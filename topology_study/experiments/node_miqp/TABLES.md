@@ -130,6 +130,14 @@ controls (no segment): 4 feeders
 decided = the node decision at margin 4.6 with its flip test (right: names the segment, or certifies none);
 leader = the best union without the margin (right: it pays and is the segment, or none pays without one)
 
+Identification rate over all inputs with a line: certified / named
+| inputs | n | history only | passive | greedy1 | greedy3 | random3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | 60 | 22% / 42% | 28% / 47% | 38% / 62% | 47% / 60% | 32% / 57% |
+| r = 0.006 ohm | 12 | 0% / 8% | 0% / 17% | 0% / 25% | 0% / 17% | 0% / 25% |
+| r = 0.01 ohm | 24 | 12% / 42% | 21% / 46% | 38% / 67% | 46% / 67% | 29% / 58% |
+| r = 0.014 ohm | 24 | 42% / 58% | 50% / 62% | 58% / 75% | 71% / 75% | 50% / 71% |
+
 all inputs: 72 inputs (segments 60, controls 12)
 | arm | union decided right | decided wrong | open | existence decided right | existence wrong | leader right | overlap with segment (mean) | probing hours per day | homes per day | kWh per day | CNY per day |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -401,6 +409,17 @@ After the history (before probing): decided right / wrong / open
 exact line decided = the root line named and every one-lateral change beaten by 4.6 (node flip test);
 existence = some union beats the flat junction by 4.6; leader = the best union without the margin.
 
+Identification rate over all inputs with a line: certified / named
+| inputs | n | history only | passive | greedy1 | greedy3 | random3 | greedy6 | random6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | 72 | 35% / 65% | 38% / 54% | 43% / 65% | 47% / 72% | 36% / 62% | 54% / 81% | 39% / 69% |
+| setting base | 24 | 29% / 71% | 33% / 58% | 42% / 79% | 46% / 79% | 29% / 71% | 62% / 92% | 33% / 83% |
+| setting noisy | 24 | 0% / 25% | 0% / 8% | 0% / 17% | 4% / 38% | 0% / 17% | 4% / 50% | 0% / 29% |
+| setting varied | 24 | 75% / 100% | 79% / 96% | 88% / 100% | 92% / 100% | 79% / 100% | 96% / 100% | 83% / 96% |
+| r = 0.004 ohm | 24 | 8% / 50% | 12% / 38% | 21% / 50% | 25% / 50% | 12% / 50% | 33% / 67% | 17% / 54% |
+| r = 0.006 ohm | 24 | 42% / 71% | 42% / 54% | 50% / 62% | 50% / 79% | 42% / 54% | 58% / 83% | 42% / 67% |
+| r = 0.008 ohm | 24 | 54% / 75% | 58% / 71% | 58% / 83% | 67% / 88% | 54% / 83% | 71% / 92% | 58% / 88% |
+
 All open inputs: 71 inputs (47 with a root line, 24 controls)
 | arm | exact line decided right | decided wrong | existence decided right | leader right | overlap with the line (mean) | hours with orders per day | homes per day | kWh per day | CNY per day | CNY per extra decided line |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -538,3 +557,106 @@ r = 0.008 ohm (all settings): 11 inputs (11 with a root line, 0 controls)
   greedy6 vs greedy3 (verdict): right only with greedy6 2, only with greedy3 1, sign test p = 1
 
 Seconds per input (median / max): 443 / 744
+
+
+## N8 confirmation of the frozen method
+
+80 feeders from confirm.jsonl (64 with root lines, 16 controls)
+
+Root lines with positive true evidence, layout A: 44 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 5 (11%) | 3 (7%) | 0 (0%) | 12 (27%) | 23 (52%) | 0 (0%) | 8 (18%) | 2 (5%) | 2 (5%) | 29 (66%) | 24 (55%) | 30 (68%) | 33 (75%) | 19 (43%) |
+  found by D only 8 (8 of them swapped in), by B only 5; found by D and in no builder's tree 11
+
+Root lines with positive true evidence, layout B: 43 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 7 (16%) | 3 (7%) | 0 (0%) | 7 (16%) | 16 (37%) | 0 (0%) | 2 (5%) | 0 (0%) | 0 (0%) | 20 (47%) | 17 (40%) | 17 (40%) | 24 (56%) | 16 (37%) |
+  found by D only 7 (7 of them swapped in), by B only 0; found by D and in no builder's tree 6
+
+Root lines with positive true evidence, both layouts: 87 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 12 (14%) | 6 (7%) | 0 (0%) | 19 (22%) | 39 (45%) | 0 (0%) | 10 (11%) | 2 (2%) | 2 (2%) | 49 (56%) | 41 (47%) | 47 (54%) | 57 (66%) | 35 (40%) |
+  found by D only 15 (15 of them swapped in), by B only 5; found by D and in no builder's tree 17
+
+... of them feeding more than half of the meters (the EU LV class), both layouts: 64 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 10 (16%) | 5 (8%) | 0 (0%) | 19 (30%) | 35 (55%) | 0 (0%) | 7 (11%) | 2 (3%) | 1 (2%) | 40 (62%) | 36 (56%) | 42 (66%) | 46 (72%) | 34 (53%) |
+  found by D only 8 (8 of them swapped in), by B only 4; found by D and in no builder's tree 11
+
+layout A, one, r = 0.002 ohm: 8 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 2 (25%) | 0 (0%) | 1 (12%) | 0 (0%) | 0 (0%) | 3 (38%) | 3 (38%) | 5 (62%) | 5 (62%) | 1 (12%) |
+  found by D only 2 (2 of them swapped in), by B only 2; found by D and in no builder's tree 4
+
+layout A, one, r = 0.003 ohm: 8 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (12%) | 0 (0%) | 0 (0%) | 6 (75%) | 7 (88%) | 0 (0%) | 2 (25%) | 0 (0%) | 1 (12%) | 8 (100%) | 5 (62%) | 7 (88%) | 5 (62%) | 5 (62%) |
+  found by D only 0 (0 of them swapped in), by B only 2; found by D and in no builder's tree 0
+
+layout A, chain, r = 0.002 ohm: 12 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 (17%) | 1 (8%) | 0 (0%) | 1 (8%) | 4 (33%) | 0 (0%) | 2 (17%) | 1 (8%) | 1 (8%) | 6 (50%) | 5 (42%) | 6 (50%) | 8 (67%) | 4 (33%) |
+  found by D only 2 (2 of them swapped in), by B only 0; found by D and in no builder's tree 3
+
+layout A, chain, r = 0.003 ohm: 16 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 (12%) | 2 (12%) | 0 (0%) | 5 (31%) | 10 (62%) | 0 (0%) | 3 (19%) | 1 (6%) | 0 (0%) | 12 (75%) | 11 (69%) | 12 (75%) | 15 (94%) | 9 (56%) |
+  found by D only 4 (4 of them swapped in), by B only 1; found by D and in no builder's tree 4
+
+layout B, one, r = 0.003 ohm: 8 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 1 (12%) | 0 (0%) |
+  found by D only 1 (1 of them swapped in), by B only 0; found by D and in no builder's tree 1
+
+layout B, one, r = 0.0045 ohm: 8 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 (12%) | 0 (0%) | 0 (0%) | 2 (25%) | 4 (50%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 5 (62%) | 5 (62%) | 5 (62%) | 6 (75%) | 4 (50%) |
+  found by D only 1 (1 of them swapped in), by B only 0; found by D and in no builder's tree 1
+
+layout B, chain, r = 0.003 ohm: 11 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 (18%) | 0 (0%) | 0 (0%) | 2 (18%) | 5 (45%) | 0 (0%) | 1 (9%) | 0 (0%) | 0 (0%) | 5 (45%) | 4 (36%) | 4 (36%) | 7 (64%) | 4 (36%) |
+  found by D only 3 (3 of them swapped in), by B only 0; found by D and in no builder's tree 2
+
+layout B, chain, r = 0.0045 ohm: 16 root lines
+| builder trees: rnj | nj | rg | volt | volt_m | resid | rrows | upgma | ward | pool | first solve | B final | D final | D decided (node flip test) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 4 (25%) | 3 (19%) | 0 (0%) | 3 (19%) | 7 (44%) | 0 (0%) | 1 (6%) | 0 (0%) | 0 (0%) | 10 (62%) | 8 (50%) | 8 (50%) | 10 (62%) | 8 (50%) |
+  found by D only 2 (2 of them swapped in), by B only 0; found by D and in no builder's tree 2
+
+| feeders | arm or builder | mean F1 | extra lines per feeder | decided wrong lines (pool labels) | swaps per feeder | node MIQP calls per feeder | median minutes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| layout A, with root lines (32) | B | 0.957 | 0.59 | 0 | 0.1 | 0.0 | 11.9 |
+| layout A, with root lines (32) | D | 0.962 | 0.47 | 0 | 0.8 | 17.8 | 11.7 |
+| layout A, with root lines (32) | best builder (rg) | 0.557 | 14.34 | - | - | - | - |
+| layout A, controls (8) | B | 0.972 | 0.38 | 0 | 0.2 | 0.0 | 9.9 |
+| layout A, controls (8) | D | 0.972 | 0.38 | 0 | 0.4 | 29.5 | 14.0 |
+| layout A, controls (8) | best builder (rg) | 0.571 | 14.75 | - | - | - | - |
+| layout B, with root lines (32) | B | 0.867 | 1.28 | 0 | 0.0 | 0.0 | 8.8 |
+| layout B, with root lines (32) | D | 0.872 | 1.25 | 0 | 1.4 | 15.1 | 11.2 |
+| layout B, with root lines (32) | best builder (rnj) | 0.683 | 13.78 | - | - | - | - |
+| layout B, controls (8) | B | 0.933 | 0.62 | 0 | 0.0 | 0.0 | 8.2 |
+| layout B, controls (8) | D | 0.886 | 1.25 | 0 | 0.9 | 28.1 | 15.1 |
+| layout B, controls (8) | best builder (rnj) | 0.696 | 14.00 | - | - | - | - |
+
+Registered predictions:
+  1. both layouts: found by D only 15 (15 by node MIQP swaps), by B only 5, sign test p = 0.0414 -> met
+  2. layout A: D 33 of 44, best builder tree or pool (pool) 29
+  2. layout B: D 24 of 43, best builder tree or pool (pool) 20
+     -> met
+  3. decided wrong: pool labels 0, node flip test 2 -> NOT met
+  4. controls where D's tree has more lines than B's: 0 of 16 [] -> met
+  5. layout A: D recall 75%, found by D only 8 (8 by node MIQP swaps), by B only 5, p = 0.581
+  5. layout B: D recall 56%, found by D only 7 (7 by node MIQP swaps), by B only 0, p = 0.0156
+     -> met

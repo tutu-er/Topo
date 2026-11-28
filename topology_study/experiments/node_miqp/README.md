@@ -13,7 +13,7 @@ line. It can propose a line that no candidate pool contains. These tests ask fou
 | N4 | When the node question stays open, can probing settle it? | `node_probe.py` | `probe.jsonl` |
 | N5 | Root lines (short lines near the substation that carry many homes): does the node MIQP find them where the builders and a local search do not? | `node_roots.py` | `roots.jsonl` |
 | N7 | End to end on short root lines: does Algorithm 1 with the node MIQP recover the root lines that every builder misses, and without it not? (the EU LV comparison with a known truth; version 2 with the line swap) | `node_roots_e2e.py` | `roots_e2e.jsonl` (version 1: `roots_e2e_v1.jsonl`) |
-| N8 | Confirmation: does N7 version 2 hold, with the method frozen and the predictions registered, on new seeds and a second feeder layout? | `node_confirm.py` | `confirm.jsonl` |
+| N8 | Confirmation: does N7 version 2 hold, with the method frozen and the predictions registered, on new seeds and a second feeder layout? Yes for the gain (15 to 5); 2 one-meter-short lines decided by the node flip test | `node_confirm.py` | `confirm.jsonl` |
 | N6 | When a root line stays open, does probing settle it, under noisier meters, other loads and higher caps? | `node_probe_roots.py` | `probe_roots.jsonl` |
 
 Shared pieces (feeder generator, AC simulation, meters, node scan, enumeration) are in `ptid/runs/node_study.py`;
@@ -56,7 +56,8 @@ checks of them in `ptid/tests/test_node_study.py`.
    junction a local search over the same unions finds nearly as many (8 to 4, N5), so the claim is against the
    builders' trees, not against every search.
 3. **Its decisions are reliable only with its flip test.** The excluded-union solve certifies the chosen union
-   against all other unions at the node: 0 wrong of 240, against 30 wrong on the gain alone (N2).
+   against all other unions at the node: 0 wrong of 240, against 30 wrong on the gain alone (N2). It does so given
+   the node's children: end to end it decided 2 root lines one meter short, the meter held in another group (N8).
 4. **A line found among M candidates needs ln M more price.** The draft's price lets the best of thousands of noise
    unions pay; the extended BIC (gamma = 0.5) removes the noise additions in the controls at almost no loss (N2b, N3).
    To be registered before it is adopted.
@@ -69,12 +70,16 @@ checks of them in `ptid/tests/test_node_study.py`.
 6. **End to end, with the line swap, it recovers root lines that Algorithm 1 without it misses.** On fresh seeds 35
    of 46 root lines against 25 (11 to 1, p = 0.006), against 46% for the best builder's tree; the gain is largest on
    the shortest single root lines (10 of 16 against 4); no decided line is wrong; about 5% more time (N7 version 2).
-   The swap was added after N7 version 1 and is to be registered before it is adopted.
+   The swap was added after N7 version 1. The registered confirmation (N8: new seeds, a second layout, method
+   frozen) repeats it: 57 of 87 root lines against 47 (15 to 5, p = 0.041), against 45% for the best builder's tree;
+   4 of its 5 predictions met.
 
 The two claims for the paper, with their evidence: **the node MIQP finds root lines** that no builder's tree holds
 (N5, N7 version 2), and **it proves them** against every other union at junctions beyond enumeration (N1; 0 wrong
-decisions in N2, N5, N7), with probing for those it leaves open (N4, N6). Their limits: at 0.002 ohm it finds lines
-it cannot yet certify; in some chains Algorithm 1 misses lateral lines, and the root lines with them, within its
+decisions in N2, N5, N7), with probing for those it leaves open (N4, N6). Their limits: the proof is against the
+unions of the node's children, given the groups below them; in N8 it decided 2 root lines that were one meter short,
+because that meter sat in another group (against 35 decided right; the pool labels decided neither); at 0.002 ohm
+it finds lines it cannot yet certify; in some chains Algorithm 1 misses lateral lines, and the root lines with them, within its
 2 rounds; at 20 or more children it often stops at
 its time limit; every feeder here is synthetic.
 
@@ -499,3 +504,61 @@ the root line's voltage drop is about A's). 80 feeders, 16 of them controls. The
 `node_confirm.py`: D finds more root lines than B pooled (p < 0.05), mostly by node MIQP swaps; D beats every
 builder's tree and the pool in each layout; no decided line is wrong; no control tree of D has more lines than B's;
 layout A repeats N7 (D at least 60%) and D finds more than B in each layout. Every row is reported, whatever it shows.
+
+**Result (80 feeders, run once, nothing changed).** Root lines with positive true evidence (every builder's own
+column is in `TABLES.md`; the best is volt_m):
+
+| root lines | n | best builder's tree (volt_m) | any builder's tree (pool) | first solve | B final | D final | D decided by its flip test |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| layout A (N7's) | 44 | 23 (52%) | 29 (66%) | 24 (55%) | 30 (68%) | 33 (75%) | 19 (43%) |
+| layout B (new) | 43 | 16 (37%) | 20 (47%) | 17 (40%) | 17 (40%) | 24 (56%) | 16 (37%) |
+| both | 87 | 39 (45%) | 49 (56%) | 41 (47%) | 47 (54%) | 57 (66%) | 35 (40%) |
+| over half the meters (EU LV class) | 64 | 35 (55%) | 40 (62%) | 36 (56%) | 42 (66%) | 46 (72%) | 34 (53%) |
+| A, one root line, 0.002 ohm | 8 | 2 | 3 | 3 | 5 | 5 | 1 |
+| A, one root line, 0.003 ohm | 8 | 7 | 8 | 5 | 7 | 5 | 5 |
+| A, chain, 0.002 ohm | 12 | 4 | 6 | 5 | 6 | 8 | 4 |
+| A, chain, 0.003 ohm | 16 | 10 | 12 | 11 | 12 | 15 | 9 |
+| B, one root line, 0.003 ohm | 8 | 0 | 0 | 0 | 0 | 1 | 0 |
+| B, one root line, 0.0045 ohm | 8 | 4 | 5 | 5 | 5 | 6 | 4 |
+| B, chain, 0.003 ohm | 11 | 5 | 5 | 4 | 4 | 7 | 4 |
+| B, chain, 0.0045 ohm | 16 | 7 | 10 | 8 | 8 | 10 | 8 |
+
+Paired (found by one arm only; two-sided sign test): both layouts D 15 to B 5 (p = 0.041), all 15 brought in by a
+swap the node MIQP made; layout A 8 to 5 (p = 0.58); layout B 7 to 0 (p = 0.016); lines over half the meters 8 to 4.
+17 root lines found by D are in no builder's tree.
+
+Whole trees: with root lines, mean F1 0.962 (D) and 0.957 (B) in layout A, 0.872 and 0.867 in layout B; extra lines
+per feeder 0.47 and 0.59 (A), 1.25 and 1.28 (B); no decided wrong line by the pool labels in either arm. Controls:
+identical in layout A (F1 0.972, 0.38 extra lines); in layout B, D's F1 is lower (0.886 against 0.933) with no
+more lines than B's: in 4 of the 8 controls swaps replaced true groups by wrong ones of nearly equal score (10 extra
+lines against 5). Median minutes per feeder: 11.7 (D) and 11.9 (B) in layout A, 11.2 and 8.8 in layout B, 14 to 15
+and 8 to 10 in the controls.
+
+**Registered predictions:**
+
+1. D finds more root lines than B, pooled (p < 0.05), mostly by node MIQP swaps: **met** (15 to 5, p = 0.041; all 15
+   by such swaps).
+2. In each layout D beats every builder's tree and the pool: **met** (A 33 against the pool's 29; B 24 against 20).
+3. No decided line is wrong: **not met.** The pool labels decided no wrong line, but the node flip test decided 2 of
+   D's extra lines over half the meters, against 35 root lines it decided right. Both are the true root line with one
+   meter missing: in a layout A chain at 0.002 ohm (seed 73) meter 6 sits in another group with the trunk lateral
+   45-47; in a layout B single root line at 0.0045 ohm (seed 74) meter 32 sits with meters 0, 1, 20 and 21. The same
+   one-meter-short line is in B's tree, so it did not come from a node MIQP swap. The flip test compares the unions
+   of the node's children; a meter held in another child group cannot move, so the true line was not among the
+   unions it compared. **The certificate is exact among unions of the node's children, given the groups below; it
+   does not cover single meters placed elsewhere.**
+4. No control tree of D has more lines than B's: **met** (0 of 16).
+5. Layout A repeats N7 (D at least 60%) and D finds more than B in each layout: **met** (75%, against 76% on N7's
+   fresh seeds; A 8 to 5, B 7 to 0).
+
+- **Where the swap acts.** D made 80 swaps (70 by the node MIQP): 18 brought a true root line in, 6 took one out,
+  56 changed other lines. All moved the score by less than 9.1 units, 70 of them by less than the margin 4.6: the
+  swap picks the better scoring of nearly equal unions, so it is a search step, not a decision. None of the 5 lines
+  found by B only had been decided (B's labels: unsettled or open); 4 were taken out by a swap, the fifth was never
+  in D's tree. This is also why B's controls in layout B score better: there the near-equal choice went
+  the wrong way more often.
+- **Layout B** (two meters per lateral, up to 18 children at the root) is harder for every method: the pool holds 47%
+  of its root lines and B finds 40%, D 56%. The single root lines at 0.003 ohm are found by nobody but D (1 of 8).
+- **What it confirms.** The end-to-end gain of the node MIQP repeats on new seeds and on a second layout (15 to 5),
+  and layout A gives N7's recall again (75%). What it adds is a limit on the proof: a node certificate is conditional
+  on the node's children being right.

@@ -56,9 +56,12 @@
     under noisier meters, more load variation and raised caps. N7 runs Algorithm 1 end to end on these feeders; its
     first version showed that Algorithm 1 needs a line swap at a node (near misses at the root), and version 2 tests
     it with and without the node MIQP. Version 2 held on fresh seeds (35 of 46 root lines against 25 without the
-    node MIQP, 11 to 1; N6: probing decides 9 to 14 of 47 open root lines against 2). Next: register the swap and
-    gamma 0.5, then one confirmation on new seeds and a second layout (N8, registered); in 6 chain feeders lateral lines are
-    missed within Algorithm 1's 2 rounds, and the root lines with them.
+    node MIQP, 11 to 1; N6: probing decides 9 to 14 of 47 open root lines against 2). The registered confirmation
+    on new seeds and a second layout (N8, method frozen) repeats the gain: 57 of 87 root lines against 47 (15 to 5,
+    p = 0.041), 75% in N7's layout; 4 of 5 predictions met. Not met: the node flip test decided 2 root lines one
+    meter short (the meter sat in another group), so its certificate holds given the node's children. In 6 chain
+    feeders of N7 lateral lines are missed within Algorithm 1's 2 rounds, and the root lines with them. The method
+    is not changed further (your word of 2026-11-28).
 
 ## 3. Decisions needed from you
 
