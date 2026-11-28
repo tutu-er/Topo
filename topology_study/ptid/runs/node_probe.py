@@ -253,6 +253,32 @@ def leader(scan, target):
     return "right" if pays and same(scan["line"], target) else "wrong"
 
 
+def outcome(r, arm):
+    """(certified, named) for one input with a line, before probing (arm None) or after the arm's day. A question
+    decided by the history is not probed (as in the method), so its outcome counts for every arm."""
+    t = tuple(r["target"])
+    if arm is None or r["start_verdict"] != "open":
+        return r["start_verdict"] == "right", leader(r["start"], t) == "right"
+    a = r["arms"][arm]
+    return a["verdict"] == "right", a["leader"] == "right"
+
+
+def rate_table(rows, arms, groups):
+    """Identification rate over every input with a line (decided by the history or not), before and after the
+    probing day: certified = the exact line decided by the node flip test at margin 4.6; named = the best union is
+    the line, without the margin (it can flip between near-equal unions). groups: [(title, predicate on a row)]."""
+    print("Identification rate over all inputs with a line: certified / named")
+    print("| inputs | n | history only | " + " | ".join(arms) + " |")
+    print("| --- | ---: | ---: |" + " ---: |"*len(arms))
+    for title, keep in groups:
+        g = [r for r in rows if r["target"] is not None and keep(r)]
+        if not g:
+            continue
+        cell = lambda arm: "{:.0f}% / {:.0f}%".format(*(100*np.mean(x) for x in zip(*(outcome(r, arm) for r in g))))
+        print(f"| {title} | {len(g)} | {cell(None)} | " + " | ".join(cell(a) for a in arms) + " |")
+    print()
+
+
 def instances(seeds, r_levels, excitation, hours):
     for e in excitation:
         for r in r_levels:
@@ -310,6 +336,9 @@ def summary(args):
     print(f"{len(rows)} inputs from {args.out}")
     print("decided = the node decision at margin 4.6 with its flip test (right: names the segment, or certifies none);"
           "\nleader = the best union without the margin (right: it pays and is the segment, or none pays without one)\n")
+    rate_table(rows, list(ARMS), [("all", lambda r: True)]
+               + [(f"r = {rr:g} ohm", lambda r, rr=rr: r["feeder"]["r_shared"] == rr)
+                  for rr in sorted({r["feeder"]["r_shared"] for r in rows}) if rr > 0])
     opened = [r for r in rows if r["start_verdict"] == "open"]
     groups = [("all inputs", rows), ("open after the history", opened)]
     extra = [r for r in opened if r["feeder"]["seed"] not in SEEDS]

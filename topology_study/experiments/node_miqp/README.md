@@ -64,7 +64,8 @@ checks of them in `ptid/tests/test_node_study.py`.
    hidden line in 15 of 47 open segments against 4 passively, with no wrong decision (N4). On root lines feeding
    more than half the homes they decide 9 of 47 against 2, and 14 of 47 with raised caps, at about 1000 CNY per
    extra decided line against the 2000 CNY value, with no wrong decision; with meters twice as noisy one day of
-   orders is not enough (N6).
+   orders is not enough (N6). As identification rates over all lines: 28% to 47% certified with one probing day
+   (N4); on root lines 38% to 47%, and 54% with raised caps (N6).
 6. **End to end, with the line swap, it recovers root lines that Algorithm 1 without it misses.** On fresh seeds 35
    of 46 root lines against 25 (11 to 1, p = 0.006), against 46% for the best builder's tree; the gain is largest on
    the shortest single root lines (10 of 16 against 4); no decided line is wrong; about 5% more time (N7 version 2).
@@ -257,6 +258,10 @@ All 59 open inputs:
 | greedy3 (up to 3 homes, per CNY) | 15 | 30 | 0 | 34 | 0.68 | 23.1 | 61.2 | 83.8 |
 | random3 (same hours and homes) | 6 | 23 | 0 | 33 | 0.61 | 21.9 | 36.4 | 84.9 |
 
+Identification rate over all 60 inputs with a segment (decided by the history or after the probing day),
+certified / named: history only 22% / 42%; passive 28% / 47%; greedy1 38% / 62%; greedy3 47% / 60%; random3
+32% / 57%. One day of aggregated orders raises the certified rate by 19 points over a passive day.
+
 "Existence decided" means some union beats the flat junction by 4.6 (a hidden shared line is there) without naming it
 exactly; "exact union" also needs every one-block change to lose by 4.6 (the node flip test).
 
@@ -355,6 +360,28 @@ operation's (as in N4, where it was about 450).
 Paired on the same inputs (exact line, right with one arm only; two-sided sign test): greedy3 against passive 8 to 0
 (p = 0.008); greedy3 against random3 9 to 1 (p = 0.021); greedy1 against passive 5 to 1 (p = 0.22); greedy6 against
 passive 12 to 0 (p < 0.001); greedy6 against random6 11 to 0 (p = 0.001); greedy6 against greedy3 6 to 2 (p = 0.29).
+
+**Identification rate over all 72 root lines** (decided by the history or after the probing day; a question
+decided by the history is not probed). Certified = the exact line decided by the node flip test; named = the best
+union is the line, without the margin:
+
+| root lines | n | history only (8 days) | passive (+1 day) | greedy1 | greedy3 | random3 | greedy6 | random6 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| all | 72 | 35% / 65% | 38% / 54% | 43% / 65% | 47% / 72% | 36% / 62% | 54% / 81% | 39% / 69% |
+| base | 24 | 29% / 71% | 33% / 58% | 42% / 79% | 46% / 79% | 29% / 71% | 62% / 92% | 33% / 83% |
+| noisy | 24 | 0% / 25% | 0% / 8% | 0% / 17% | 4% / 38% | 0% / 17% | 4% / 50% | 0% / 29% |
+| varied | 24 | 75% / 100% | 79% / 96% | 88% / 100% | 92% / 100% | 79% / 100% | 96% / 100% | 83% / 96% |
+| r = 0.004 ohm | 24 | 8% / 50% | 12% / 38% | 21% / 50% | 25% / 50% | 12% / 50% | 33% / 67% | 17% / 54% |
+| r = 0.006 ohm | 24 | 42% / 71% | 42% / 54% | 50% / 62% | 50% / 79% | 42% / 54% | 58% / 83% | 42% / 67% |
+| r = 0.008 ohm | 24 | 54% / 75% | 58% / 71% | 58% / 83% | 67% / 88% | 54% / 83% | 71% / 92% | 58% / 88% |
+
+- One probing day raises the certified identification rate of root lines from 38% (a passive day) to 47% with
+  N4's caps and 54% with raised caps, +9 and +16 points; random orders of the same cost reach 36% and 39%. The
+  differences are the paired counts above (8 to 0 and 12 to 0 against passive operation).
+- The certified rate is the measure to report. Without the margin, a passive day lowers the named rate from 65% to
+  54%: in those 8 inputs the true line and a neighbour one lateral off are within 0.02 to 2.8 score units
+  (checked by rebuilding them from the simulator), so which one leads changes with one more day of weakly varying
+  load. With probing the named rate rises to 72% and 81%.
 
 Root lines decided right, by setting and by r (open root lines only):
 

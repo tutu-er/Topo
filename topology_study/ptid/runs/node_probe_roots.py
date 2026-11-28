@@ -44,7 +44,7 @@ import time
 
 import numpy as np
 
-from ptid.runs.node_probe import exists, leader, overlap, paired, probe_arms, verdict
+from ptid.runs.node_probe import exists, leader, overlap, paired, probe_arms, rate_table, verdict
 from ptid.runs.node_study import (Feeder, Simulator, draw_shared, feeder_dict, model_of, node_scan, read_rows, score,
                                   truth, widest, write_row)
 
@@ -159,6 +159,10 @@ def summary(args):
                   f"{v.count('wrong')} | {v.count('open')} |")
     print("\nexact line decided = the root line named and every one-lateral change beaten by 4.6 (node flip test);"
           "\nexistence = some union beats the flat junction by 4.6; leader = the best union without the margin.\n")
+    rate_table(rows, arms, [("all", lambda r: True)]
+               + [(f"setting {k}", lambda r, k=k: r["setting"] == k) for k in SETTINGS]
+               + [(f"r = {rr:g} ohm", lambda r, rr=rr: r["feeder"]["r_shared"] == rr)
+                  for rr in sorted({r["feeder"]["r_shared"] for r in rows}) if rr > 0])
     groups = [("All open inputs", opened)]
     groups += [(f"Setting {k}", [r for r in opened if r["setting"] == k]) for k in SETTINGS]
     groups += [(f"r = {rr:g} ohm (all settings)", [r for r in opened if r["feeder"]["r_shared"] == rr])
