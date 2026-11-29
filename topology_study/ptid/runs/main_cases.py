@@ -32,10 +32,22 @@ Design steps on development seeds 81-82 (true evidence and builder trees only, n
      builder's tree, volt_m, 0 of 12 on seed 81; the pool at most 4 of 9 builders), at every r; true evidence 5 to
      230. r = 0.0025 and 0.0035 were chosen to cover both hard lines (evidence 5 to 15, where probing has room) and
      clear ones.
+  3. Node refinement from the true children (`check`, rows main_design.jsonl and main_design_warm.jsonl): with a
+     30 s limit the node MIQP missed root lines at 16 and 20 children (it stopped at the limit with a poor union;
+     at 120 s it proved the optimum). With 60 s it found every root line at 16 children of the base mix; at 20
+     children only the node MIQP started from a greedy incumbent found them (5 of 6 against 0). So the proposed
+     arm uses that warm start (identify.Settings.node_warm) and the 'mid' limits (60 s per tree and node solve).
+     Mixes with many single homes ('dense', 'street') were dropped: there the best union often differs from the
+     root line by one single home, a data limit no passive search removes.
+  4. Baselines (the user's choice, 2026-11-29): the nine tree builders (NJ, RNJ, RG, ...) and the basic method
+     (Algorithm 1 without the node MIQP). A greedy union search at wide nodes (identify.Settings.wide_node_greedy,
+     arm L) stays available as an ablation and is not a case-study baseline.
+  Final development design: base mix, 12, 16 and 20 children, r = 0.0025 and 0.0035 ohm, excitation 0.32.
 
 Run from topology_study:
     python -m ptid.runs.main_cases show --seeds 81            # the feeders and the true evidence of every line
-    python -m ptid.runs.main_cases run --seeds 81 --workers 6 # basic (B) and proposed (D), N8's per-feeder code
+    python -m ptid.runs.main_cases run --seeds 81 --limits mid --out experiments/node_miqp/main_mid_dev.jsonl
+                                                              # basic (B) and proposed (D), end to end
     python -m ptid.runs.main_cases summary
     python -m ptid.runs.main_cases probe --seeds 81 --workers 6   # N10's equal-data probing on the proposed trees
     python -m ptid.runs.main_cases ladder                         # basic, proposed, proposed with probing
@@ -55,10 +67,13 @@ from ptid.runs.node_study import BASE_KV, BASE_MVA, SEED, TRUNK, read_rows, writ
 HERE = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"
 OUT = HERE/"main_dev.jsonl"
 PROBE_OUT = HERE/"main_probe_dev.jsonl"
-WIDTHS = (12, 16)
+CHECK_OUT = HERE/"main_design.jsonl"
+WIDTHS = (12, 16, 20)
 R_LEVELS = (.0025, .0035)
 SHARES = dict(one=(.7,), chain=(.8, .5))
-KIND_P = (.15, .55, .30)            # home, lateral, split
+MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
+         "dense": (.50, .35, .15),
+         "street": (.70, .20, .10)}
 
 
 @dataclass(frozen=True)
@@ -144,41 +159,122 @@ class Case:
                     base_mva=BASE_MVA), labels
 
 
-def draw_kids(width, seed):
+def draw_kids(width, seed, mix="base"):
     rng = np.random.default_rng([SEED, 11, width, seed])
+    share = MIXES[mix]
     kids = []
     for _ in range(width):
         u = rng.random()
-        if u < KIND_P[0]:
+        if u < share[0]:
             kids.append((1,))
-        elif u < KIND_P[0]+KIND_P[1]:
+        elif u < share[0]+share[1]:
             kids.append((int(rng.integers(3, 5)),))
         else:
             kids.append((3, int(rng.integers(1, 3))))
     return tuple(kids)
 
 
-def make(width, kind, r, seed):
-    """One feeder: kind 'control', 'one' or 'chain'; r the root lines' resistance."""
-    kids = draw_kids(width, seed)
+def make(width, kind, r, seed, mix="base", excitation=.32):
+    """One feeder: kind 'control', 'one' or 'chain'; r the root lines' resistance; mix the shares of child kinds;
+    excitation the relative size of each home's own hourly load variation (node_study.loads)."""
+    kids = draw_kids(width, seed, mix)
+    pre = "" if mix == "base" else f"{mix}_"
+    post = "" if excitation == .32 else f"_e{excitation:g}"
     if kind == "control":
-        return Case(kids=kids, label=f"w{width}_control", seed=seed)
+        return Case(kids=kids, label=f"{pre}w{width}_control{post}", seed=seed, excitation=excitation)
     perm = [int(j) for j in np.random.default_rng([SEED, 13, width, seed]).permutation(width)]
     shares = SHARES[kind]
     outer = tuple(sorted(perm[:round(shares[0]*width)]))
     roots = [(outer, float(r), -1)]
     if len(shares) > 1:
         roots.append((tuple(sorted(perm[:round(shares[1]*width)])), float(r), 0))
-    return Case(kids=kids, roots=tuple(roots), label=f"w{width}_{kind}_r{r:g}", seed=seed)
+    return Case(kids=kids, roots=tuple(roots), label=f"{pre}w{width}_{kind}_r{r:g}{post}", seed=seed,
+                excitation=excitation)
 
 
-def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS):
+def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32):
     for seed in seeds:
         for w in widths:
-            yield make(w, "control", 0., seed)
+            if controls:
+                yield make(w, "control", 0., seed, mix, excitation)
             for kind in ("one", "chain"):
                 for r in r_levels:
-                    yield make(w, kind, r, seed)
+                    yield make(w, kind, r, seed, mix, excitation)
+
+
+# ------------------------------------------------------------------ check: which search finds the root lines
+def check_one(f, seconds=60., gamma=.5):
+    """From the true children (the root lines removed): node refinement by the node MIQP (N5's price_loop) and by
+    the greedy union search (N5's local_loop), same price; plus the true evidence and the nine builders' trees."""
+    import time
+    from ptid.method.builders import NAMES, builder_trees
+    from ptid.runs.node_study import Simulator, local_loop, model_of, price_loop, score
+    data = Simulator(f).history()
+    model, _ = model_of(data)
+    true, flat, _ = f.truth()
+    h = score(model, true)
+    trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)
+    t0 = time.perf_counter()
+    miqp, _, _ = price_loop(model, flat, seconds, gamma=gamma)
+    t1 = time.perf_counter()
+    greedy, _, _ = local_loop(model, flat, gamma=gamma)
+    t2 = time.perf_counter()
+    warm = warm_loop(model, flat, seconds, gamma)
+    t3 = time.perf_counter()
+    return dict(feeder=f.name, label=f.label, n=f.n, width=len(f.kids),
+                roots=[dict(size=len(rl), evidence=score(model, [C for C in true if C != rl])-h,
+                            pool=sum(rl in t for t in trees), volt_m=rl in trees[NAMES.index("volt_m")],
+                            miqp=rl in set(miqp), greedy=rl in set(greedy), warm=rl in set(warm))
+                       for rl in f.root_lines()],
+                extra_miqp=len(set(miqp)-set(true)), extra_greedy=len(set(greedy)-set(true)),
+                extra_warm=len(set(warm)-set(true)), seconds_miqp=t1-t0, seconds_greedy=t2-t1, seconds_warm=t3-t2,
+                node_seconds=seconds)
+
+
+def warm_loop(model, tree, seconds, gamma, K=9, max_add=10):
+    """N5's price_loop with each node MIQP warm-started from the greedy union (search.best_addition, node_warm)."""
+    from ptid.method.search import best_addition
+    tree = list(canonical(tree))
+    for _ in range(max_add):
+        best, _ = best_addition(model, tree, K, seconds, node_gamma=gamma, node_warm=True)
+        if best is None:
+            break
+        tree.append(tuple(best))
+    return canonical(tree)
+
+
+def check(args):
+    out = Path(args.check_out)
+    done = {r["feeder"] for r in read_rows(out)}
+    todo = [f for mix in args.mixes for f in instances(args.seeds, args.widths or WIDTHS, mix=mix, controls=False,
+                                                         excitation=args.excitation) if f.name not in done]
+    print(f"{len(todo)} feeders to check ({len(done)} done) -> {out}", flush=True)
+    with ProcessPoolExecutor(args.workers) as pool:
+        for job in as_completed([pool.submit(check_one, f) for f in todo]):
+            row = job.result()
+            write_row(out, row)
+            print(f"{row['feeder']}: " + " | ".join(
+                f"{x['size']}m ev {x['evidence']:.1f} pool {x['pool']} miqp {int(x['miqp'])} greedy {int(x['greedy'])} "
+                f"warm {int(x['warm'])}" for x in row["roots"]) + f"; extra {row['extra_miqp']}/{row['extra_greedy']}/"
+                f"{row['extra_warm']}; {row['seconds_miqp']:.0f}s/{row['seconds_greedy']:.0f}s/"
+                f"{row['seconds_warm']:.0f}s", flush=True)
+    rows = read_rows(out)
+    print("\n| mix | excitation | width | MIQP limit s | root lines | evidence (median) | best builder | node MIQP | "
+          "greedy | MIQP warm | MIQP only | greedy only | warm only (vs greedy) |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    groups = {}
+    for r in rows:
+        mix = r["label"].split("_")[0] if not r["label"].startswith("w") else "base"
+        exc = r["label"].split("_e")[-1] if "_e" in r["label"] else "0.32"
+        key = (mix, exc, r["width"], r.get("node_seconds", 30.))
+        groups.setdefault(key, []).extend(x for x in r["roots"] if x["evidence"] > 0)
+    for (mix, exc, w, sec), xs in sorted(groups.items()):
+        warm = [x.get("warm") for x in xs]
+        print(f"| {mix} | {exc} | {w} | {sec:.0f} | {len(xs)} | {np.median([x['evidence'] for x in xs]):.1f} | "
+              f"{sum(x['volt_m'] for x in xs)} | {sum(x['miqp'] for x in xs)} | {sum(x['greedy'] for x in xs)} | "
+              f"{sum(w for w in warm if w) if None not in warm else '-'} | "
+              f"{sum(x['miqp'] and not x['greedy'] for x in xs)} | {sum(x['greedy'] and not x['miqp'] for x in xs)} | "
+              f"{sum(bool(x.get('warm')) and not x['greedy'] for x in xs) if None not in warm else '-'} |")
 
 
 # ------------------------------------------------------------------ show: the feeders and the true evidence
@@ -204,58 +300,153 @@ def show(args):
               f"{sum(e < 4.6 for e, _ in rest)}" if rest else "   no other lines")
 
 
-# ------------------------------------------------------------------ run and summary
+# ------------------------------------------------------------------ run: three arms end to end
+def limits(name):
+    """Solver limits: 'short' (node_pipeline.SHORT, every N test so far), 'mid' (60 s per tree and node solve, 30 s
+    per flip test) or 'full' (the protocol's: identify.Settings defaults)."""
+    from dataclasses import replace
+    from ptid.runs.node_pipeline import FULL, SHORT
+    return {"short": SHORT, "full": FULL,
+            "mid": replace(SHORT, short_seconds=60, long_seconds=60, flip_seconds=30, node_seconds=60,
+                           start_seconds=5)}[name]
+
+
+def arm_settings(st):
+    """B: Algorithm 1 without the node MIQP (wide nodes skipped); L: a greedy union search at wide nodes in its place
+    (search.greedy_union), same price; D: the method (node MIQP at wide nodes, warm-started from the greedy union,
+    gamma 0.5). All with the line swap."""
+    from dataclasses import replace
+    return {"B": replace(st, wide_node_miqp=False, node_swap=True),
+            "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True),
+            "D": replace(st, node_gamma=.5, node_swap=True, node_warm=True)}
+
+
+def one(f, limit="short", label_seconds=60., arms=("B", "D")):
+    """N8's per-feeder code (node_roots_e2e.one) with the greedy arm L added, and N10's certificate (the node flip
+    test and the one-meter check) for D's root lines and for its extra lines over half the meters."""
+    import time
+    from ptid.method.builders import NAMES, builder_trees
+    from ptid.method.identify import identify
+    from ptid.runs.node_probe2 import certify
+    from ptid.runs.node_study import Simulator, feeder_dict, grouping_f1, model_of, score
+    t0 = time.perf_counter()
+    data = Simulator(f).history()
+    true, flat, _ = f.truth()
+    roots = f.root_lines()
+    model, load = model_of(data)
+    trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)
+    pool = {C for t in trees for C in t}
+    h_true = score(model, true)
+    row = dict(feeder=feeder_dict(f), load_modelled=load, limits=limit,
+               roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,
+                           in_pool=rl in pool, builders=[n for n, t in zip(NAMES, trees) if rl in t]) for rl in roots],
+               builder_f1={n: grouping_f1(t, true) for n, t in zip(NAMES, trees)},
+               builder_extra={n: len(set(t)-set(true)) for n, t in zip(NAMES, trees)}, arms={})
+    first = None
+    for name, st in arm_settings(limits(limit)).items():
+        if name not in arms:
+            continue
+        s0 = time.perf_counter()
+        out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], st,
+                       paired_first=first)
+        if first is None:
+            first = out["first"]
+            row["roots_in_first"] = [rl in set(map(tuple, first["tree"])) for rl in roots]
+        tree = [tuple(g) for g in out["tree"]]
+        labels = {tuple(x["grouping"]): x["label"] for x in out["labels"]}
+        rounds = [x for x in out["rounds"] if "price" in x]
+        wide = [w for x in rounds for s in x["price"].get("scans", [x["price"]]) for w in s.get("wide_nodes", [])]
+        swaps = [s for x in rounds for s in x.get("swap", {}).get("swaps", [])]
+        found = [rl in set(tree) for rl in roots]
+        arm = dict(tree=[list(C) for C in tree], f1=grouping_f1(tree, true), extra=[list(C) for C in set(tree)-set(true)],
+                   found=found, labels=[labels.get(rl) for rl in roots],
+                   decided_wrong=sum(labels.get(C) == "decided" for C in set(tree)-set(true)),
+                   wide_searches=dict(miqp=sum(w["status"] not in ("skipped", "greedy") for w in wide),
+                                      greedy=sum(w["status"] == "greedy" for w in wide),
+                                      skipped=sum(w["status"] == "skipped" for w in wide)),
+                   swaps=swaps, swapped_in=[any(tuple(s["new"]) == rl for s in swaps) for rl in roots],
+                   stop=out["stop"], seconds=time.perf_counter()-s0)
+        if name == "D":
+            cert = [certify(model, tree, rl, f.n, label_seconds) if ok else None for rl, ok in zip(roots, found)]
+            arm["node_labels"] = [c and c["node"] for c in cert]
+            arm["certified"] = [bool(c and c["decided"]) for c in cert]
+            big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
+            arm["extra_decided"] = sum(certify(model, tree, C, f.n, label_seconds)["decided"] for C in big)
+        row["arms"][name] = arm
+    row["seconds"] = time.perf_counter()-t0
+    return row
+
+
 def run(args):
-    from ptid.runs.node_roots_e2e import one
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds) if f.name not in done][:args.limit or None]
-    print(f"{len(todo)} feeders to run ({len(done)} done) -> {out}", flush=True)
+    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, mix=args.mixes[0], excitation=args.excitation)
+            if f.name not in done]
+    todo = todo[:args.limit or None]
+    print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
-        jobs = {pool.submit(one, f): f for f in todo}
+        jobs = {pool.submit(one, f, args.limits, 60., args.arms): f for f in todo}
         for job in as_completed(jobs):
             row = job.result()
             write_row(out, row)
-            B, D = row["arms"]["B"], row["arms"]["D"]
+            A = row["arms"]
             print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
-                  f"B {B['found']} F1 {B['f1']:.3f}; D {D['found']} {D['node_labels']} F1 {D['f1']:.3f} "
-                  f"extra {len(D['extra'])}; {row['seconds']/60:.0f} min", flush=True)
+                  + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f} extra {len(A[k]['extra'])}" for k in A)
+                  + f"; D certified {A['D'].get('certified')}; {row['seconds']/60:.0f} min", flush=True)
 
 
 def summary(args):
+    """Root lines found per arm (B, L, D, whichever the rows hold) and D's certificate, by group and by evidence band;
+    paired counts; accuracy (F1, extra lines, wrong decisions) and the controls."""
+    from ptid.runs.node_probe2 import sign_p
     rows = read_rows(args.out)
+    arms = [a for a in ("B", "L", "D") if rows and a in rows[0]["arms"]]
     lines = [(r, i, x) for r in rows for i, x in enumerate(r["roots"]) if x["evidence"] > 0]
     pct = lambda xs: f"{sum(xs)}/{len(xs)} ({100*np.mean(xs):.0f}%)" if xs else "-"
-    print(f"{len(rows)} feeders, {len(lines)} root lines with positive true evidence\n")
-    print("| group | lines | best builder's tree | builder pool | basic (B) found | proposed (D) found | "
-          "D certified (node flip test) |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    cert = lambda r, i: r["arms"]["D"]["certified"][i] if "certified" in r["arms"]["D"] else \
+        r["arms"]["D"]["node_labels"][i] == "decided"
+    print(f"{len(rows)} feeders, {len(lines)} root lines with positive true evidence; limits "
+          f"{sorted({r.get('limits', 'short') for r in rows})}\n")
+    names = dict(B="basic (B)", L="greedy at wide nodes (L)", D="proposed (D)")
+    print("| group | lines | best builder's tree | builder pool | " + " | ".join(f"{names[a]} found" for a in arms)
+          + " | D certified |")
+    print("| --- | ---: | ---: | ---: |" + " ---: |"*(len(arms)+1))
     groups = {"all": lines}
-    for w in sorted({r["feeder"]["label"].split("_")[0] for r in rows}):
-        groups[w] = [x for x in lines if x[0]["feeder"]["label"].startswith(w+"_")]
+    width = lambda r: len(r["feeder"]["kids"])
+    for w in sorted({width(x[0]) for x in lines}):
+        groups[f"{w} children"] = [x for x in lines if width(x[0]) == w]
     for k in ("one", "chain"):
         groups[k] = [x for x in lines if f"_{k}_" in x[0]["feeder"]["label"]]
+    for lo, hi in ((0, 15), (15, 50), (50, 1e9)):
+        groups[f"evidence {lo}-{hi if hi < 1e9 else 'up'}"] = [x for x in lines if lo < x[2]["evidence"] <= hi]
     for title, g in groups.items():
         print(f"| {title} | {len(g)} | {pct(['volt_m' in x['builders'] for _, _, x in g])} | "
-              f"{pct([x['in_pool'] for _, _, x in g])} | {pct([r['arms']['B']['found'][i] for r, i, _ in g])} | "
-              f"{pct([r['arms']['D']['found'][i] for r, i, _ in g])} | "
-              f"{pct([r['arms']['D']['node_labels'][i] == 'decided' for r, i, _ in g])} |")
-    b_only = sum(r["arms"]["B"]["found"][i] and not r["arms"]["D"]["found"][i] for r, i, _ in lines)
-    d_only = sum(r["arms"]["D"]["found"][i] and not r["arms"]["B"]["found"][i] for r, i, _ in lines)
-    print(f"\nFound by one arm only: D {d_only}, B {b_only}")
-    print("\n| arm | mean F1 (all lines) | extra lines | decided wrong (pool labels) | extra lines over half the "
-          "meters decided by the node flip test | lines in control trees |")
+              f"{pct([x['in_pool'] for _, _, x in g])} | "
+              + " | ".join(pct([r['arms'][a]['found'][i] for r, i, _ in g]) for a in arms)
+              + f" | {pct([cert(r, i) for r, i, _ in g])} |")
+    print("\nPaired, root lines found by one arm only:")
+    for a in arms:
+        for b in arms:
+            if a < b:
+                x = sum(r["arms"][a]["found"][i] and not r["arms"][b]["found"][i] for r, i, _ in lines)
+                y = sum(r["arms"][b]["found"][i] and not r["arms"][a]["found"][i] for r, i, _ in lines)
+                print(f"  {a} only {x}, {b} only {y}, sign test p = {sign_p(x, y):.3g}")
+    print("\n| tree | mean F1 (all lines) | extra lines | decided wrong (pool labels) | extra lines over half the "
+          "meters certified | lines in control trees (true) |")
     print("| --- | ---: | ---: | ---: | ---: | ---: |")
     ctl = [r for r in rows if not r["roots"]]
     f1 = {k: np.mean([r["builder_f1"][k] for r in rows]) for k in rows[0]["builder_f1"]}
     best = max(f1, key=f1.get)
-    print(f"| best builder's tree ({best}) | {f1[best]:.3f} | {sum(r['builder_extra'][best] for r in rows)} | - | - | "
+    print(f"| best builder ({best}) | {f1[best]:.3f} | {sum(r['builder_extra'][best] for r in rows)} | - | - | "
           f"{sum(r['builder_extra'][best] for r in ctl)} extra |")
-    for a in ("B", "D"):
-        print(f"| {a} | {np.mean([r['arms'][a]['f1'] for r in rows]):.3f} | "
-              f"{sum(len(r['arms'][a]['extra']) for r in rows)} | {sum(r['arms'][a]['decided_wrong'] for r in rows)} | "
-              f"{sum(r['arms'][a].get('extra_node_decided', 0) for r in rows) if a == 'D' else '-'} | "
-              f"{sum(len(r['arms'][a]['tree']) for r in ctl)} (true {sum(len(r['arms'][a]['tree'])-len(r['arms'][a]['extra']) for r in ctl)}) |")
+    for a in arms:
+        A = [r["arms"][a] for r in rows]
+        dec = sum(x.get("extra_decided", x.get("extra_node_decided", 0)) for x in A) if a == "D" else "-"
+        print(f"| {names[a]} | {np.mean([x['f1'] for x in A]):.3f} | {sum(len(x['extra']) for x in A)} | "
+              f"{sum(x['decided_wrong'] for x in A)} | {dec} | "
+              f"{sum(len(r['arms'][a]['tree']) for r in ctl)} "
+              f"({sum(len(r['arms'][a]['tree'])-len(r['arms'][a]['extra']) for r in ctl)}) |")
+    print(f"\nMean minutes per feeder: {np.mean([r['seconds'] for r in rows])/60:.0f}")
 
 
 def probe(args):
@@ -285,7 +476,14 @@ def ladder(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder"))
+    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check"))
+    p.add_argument("--check-out", default=str(CHECK_OUT))
+    p.add_argument("--mixes", type=lambda s: s.split(","), default=["base"])
+    p.add_argument("--widths", type=lambda s: tuple(int(x) for x in s.split(",")), default=None)
+    p.add_argument("--excitation", type=float, default=.32)
+    p.add_argument("--limits", choices=("short", "mid", "full"), default="short")
+    p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),
+                   help="B (basic), D (proposed); L (greedy at wide nodes) is an ablation, not a case-study baseline")
     p.add_argument("--out", default=str(OUT))
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
@@ -293,7 +491,7 @@ def main():
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
-    {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder}[args.command](args)
+    {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check}[args.command](args)
 
 
 if __name__ == "__main__":

@@ -64,6 +64,11 @@ class Settings:
                                  # one lowers the score (search.node_swap; node MIQP beyond K children unless
                                  # wide_node_miqp is False). False keeps the draft's Algorithm 1.
     swap_passes: int = 3         # swap passes per round at most (each pass visits every line once)
+    wide_node_greedy: bool = False  # True: a greedy union search (search.greedy_union: best pair, then one-child
+                                 # moves) in place of the node MIQP at wide nodes, in pricing and swaps; the baseline
+                                 # arm that shows what exactness adds. False: the method.
+    node_warm: bool = False      # True: each node MIQP in pricing starts from the greedy union (search.greedy_union),
+                                 # so it never returns a worse union than the greedy search. False: cold start.
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -144,13 +149,13 @@ def price(model, tree, universe, require, seconds, st):
                           enumerated=0, by_miqp=0, evaluated=0, unproved=0, wide_nodes=[])
     added, re_solve = [], None
     best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma)
+                               node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
     scans = [info]
     while best is not None and len(added) < st.repairs:
         tree = lines_of([*tree, best], model.leaves)
         added.append(best)
         best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma)
+                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
         scans.append(info)
     if added:
         again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
@@ -158,7 +163,8 @@ def price(model, tree, universe, require, seconds, st):
         if fit.crit(again) < fit.crit(tree)-1e-12:
             tree = again
             best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma)
+                                       node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy,
+                                       node_warm=st.node_warm)
             scans.append(info)
     return tree, dict(info, scans=scans, added=[list(C) for C in added], still_paying=None if best is None else list(best),
                       re_solve=re_solve)
@@ -170,7 +176,8 @@ def swaps(model, tree, require, st):
     made, passes = [], 0
     keep = [C for group in require for C in group]
     for passes in range(1, st.swap_passes+1):
-        tree, info = node_swap(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp, keep=keep)
+        tree, info = node_swap(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp, keep=keep,
+                               wide_greedy=st.wide_node_greedy)
         made += info["swaps"]
         if not info["swaps"]:
             break

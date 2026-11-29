@@ -229,29 +229,77 @@ def node_price(model, children_count, gamma):
     return gamma*math.log(2**c-c-2)/(model.N/2)
 
 
-def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.):
+def greedy_union(model, tree, kids, start=None):
+    """The greedy baseline at a wide node (it shows what the exactness of the node MIQP adds): the best pair of
+    children, or `start` (a set of child indices), then the best one-child addition or removal while one lowers crit
+    by more than PRICING_TOL. Returns the line (its meters) or None. It gives no bound, so it never rules out a better
+    union."""
+    from itertools import combinations
+    leaves = model.leaves
+    tree = lines_of(tree, leaves)
+    family = set(canonical([*basis(leaves), *tree]))
+    d = len(kids)
+    line = lambda S: tuple(sorted(i for a in S for i in kids[a]))
+
+    def best_of(cands):
+        cands = [S for S in cands if 2 <= len(S) <= d-1 and line(S) not in family]
+        if not cands:
+            return None, math.inf
+        fit = Fitter(model, [*family, *(line(S) for S in cands)])
+        return min(((S, fit.crit([*tree, line(S)])) for S in cands), key=lambda x: x[1])
+
+    S, value = best_of([frozenset(start)]) if start else best_of([frozenset(p) for p in combinations(range(d), 2)])
+    while S is not None:
+        T, v = best_of([S ^ {a} for a in range(d)])
+        if T is None or v >= value-PRICING_TOL:
+            break
+        S, value = T, v
+    return None if S is None else line(S)
+
+
+def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,
+                  wide_greedy=False, node_warm=False):
     """Find an improving line compatible with the tree. A wide-node time limit can leave better lines untested.
     info["certified"] means all nodes exclude any single-line improvement larger than PRICING_TOL in crit.
     node_gamma > 0 charges a line found at a node with c children the extra price node_price(c): it must improve crit
-    by more than that, and lines are ranked by their improvement less it."""
+    by more than that, and lines are ranked by their improvement less it. wide_greedy: greedy_union in place of the
+    node MIQP at wide nodes (the baseline arm; such nodes stay unproved). node_warm: the node MIQP starts from the
+    greedy union, so it returns a union at least as good as the greedy one."""
     leaves = model.leaves
     tree = lines_of(tree, leaves)
     family = canonical([*basis(leaves), *tree])
     current = Fitter(model, family).crit(tree)
     best, gain = None, 0.
-    info = dict(enumerated=0, by_miqp=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
+    info = dict(enumerated=0, by_miqp=0, by_greedy=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
                 wide_nodes=[], tree_crit=current, node_gamma=node_gamma)
     for node, kids in children(family, leaves).items():
         if len(kids) < 3:
             continue
         extra = node_price(model, len(kids), node_gamma)
+        if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved
+            line = greedy_union(model, tree, kids)
+            info["by_greedy"] += 1
+            improves = False
+            if line is not None:
+                value = Fitter(model, [*family, line]).crit([*tree, line])
+                improves = current-value-extra > PRICING_TOL
+                if current-value-extra > max(gain, PRICING_TOL):
+                    best, gain = line, current-value-extra
+            info["unproved"] += not improves
+            info["wide_nodes"].append(dict(node=node, children=len(kids), status="greedy", upper=None, bound=None,
+                                           no_improvement=False))
+            continue
         if len(kids) > max_children:                       # too wide to enumerate: the node MIQP
             if not wide_node_miqp:
                 info["unproved"] += 1
                 info["wide_nodes"].append(dict(node=node, children=len(kids), status="skipped",
                                                upper=None, bound=None, no_improvement=False))
                 continue
-            line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True)
+            start = None
+            if node_warm:
+                g = greedy_union(model, tree, kids)
+                start = {a for a, kid in enumerate(kids) if set(kid) <= set(g)} if g is not None else None
+            line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)
             info["by_miqp"] += 1
             # Any child union with both new coefficients set to zero attains this upper bound.
             upper = current+model.alpha
@@ -285,7 +333,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
     return best, info
 
 
-def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=()):
+def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=(),
+              wide_greedy=False):
     """One pass of line swaps at their own nodes, largest lines first. Line L leaves the tree; its parent's children
     (L's children among them) are searched for the best union, which takes L's place when it lowers crit by more than
     PRICING_TOL. The number of lines and the node stay the same, so no price enters (node_price cancels). Pricing only
@@ -296,7 +345,7 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
     leaves = model.leaves
     tree = list(lines_of(tree, leaves))
     keep = set(map(tuple, keep))
-    info = dict(swaps=[], enumerated=0, by_miqp=0, skipped=0)
+    info = dict(swaps=[], enumerated=0, by_miqp=0, by_greedy=0, skipped=0)
     current = Fitter(model, tree).crit(tree)
     for L in sorted(tree, key=lambda C: (-len(C), C)):
         if L not in tree or L in keep:
@@ -305,10 +354,15 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
         family = canonical([*basis(leaves), *rest])
         parent = min((v for v in family if set(L) < set(v)), key=len)
         kids = children(family, leaves)[parent]
-        if len(kids) > max_children and not wide_node_miqp:
+        if len(kids) > max_children and wide_greedy:      # the greedy baseline, started at L
+            start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+            line = greedy_union(model, rest, kids, start=start)
+            info["by_greedy"] += 1
+            candidates, by = ([] if line is None else [line]), "greedy"
+        elif len(kids) > max_children and not wide_node_miqp:
             info["skipped"] += 1
             continue
-        if len(kids) > max_children:
+        elif len(kids) > max_children:
             start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
             line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)
             info["by_miqp"] += 1
