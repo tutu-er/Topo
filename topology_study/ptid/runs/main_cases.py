@@ -800,9 +800,61 @@ def plot(args):
     print("written", out)
 
 
+def probe_one(f, D_tree, splits, budget):
+    """N10's equal-data ladder (node_probe2.one) on one evaluation, with the probing budget
+    (homes per order, CNY per hour, CNY per day, CNY per resolved question) set in this worker."""
+    from ptid.method import probe as P
+    from ptid.runs import node_probe, node_probe2
+    homes, hour, day, value = budget
+    node_probe2.HOMES = int(homes)
+    node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
+    node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
+    row = node_probe2.one(f, D_tree, splits)
+    row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
+    return row
+
+
+def full_one(f, limit, splits, budget):
+    """One evaluation end to end: basic and proposed (one), then the probing ladder on the proposed tree."""
+    row = one(f, limit)
+    return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget)
+
+
+def full(args):
+    """basic, proposed and the probing ladder, evaluation by evaluation (results arrive as each one finishes)."""
+    out, pout = Path(args.out), Path(args.probe_out)
+    done = {r["feeder"] for r in read_rows(pout)}
+    base = {r["feeder"]["name"]: r for r in read_rows(out)}
+    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else
+                                 R_LEVELS), loads=args.loads, pool=args.pool, cabinets=args.cabinets,
+                                 layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
+            if f.name not in done][:args.limit or None]
+    print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
+    with ProcessPoolExecutor(args.workers) as pool:
+        jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget)
+                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget)): f
+                for f in todo}
+        for job in as_completed(jobs):
+            res = job.result()
+            row, pr = res if isinstance(res, tuple) else (None, res)
+            if row is not None:
+                write_row(out, row)
+                A = row["arms"]
+                print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
+                      + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f}" for k in A)
+                      + f"; D certified {A['D'].get('certified')}", flush=True)
+            write_row(pout, pr)
+            fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']}"
+            print(f"   ladder {pr['feeder']}: 8+0 {fin(pr['proposed'])}; "
+                  + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
+                              for k, v in pr["splits"].items()) + f"; {pr['seconds']/60:.0f} min", flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot"))
+    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot", "full"))
+    p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),
+                   help="probing: homes per order, CNY per hour, CNY per day, CNY per resolved question")
     p.add_argument("--plot-out", default=str(HERE/"figures"/"main_case_cabinets.png"))
     p.add_argument("--loads", choices=("synthetic", "edp"), default="synthetic")
     p.add_argument("--pool", choices=("dev", "test"), default="dev")
@@ -826,7 +878,7 @@ def main():
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
     {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
-     "scan": scan, "plot": plot}[args.command](args)
+     "scan": scan, "plot": plot, "full": full}[args.command](args)
 
 
 if __name__ == "__main__":
