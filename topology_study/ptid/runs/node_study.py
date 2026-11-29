@@ -97,6 +97,8 @@ def block_meters(f):
 def truth(f):
     """(true meter groupings, the same with the hidden segment contracted, the segment's grouping or None).
     For a feeder with root lines, `flat` is the laterals only and the root lines are in `true` (see root_lines)."""
+    if hasattr(f, "truth"):                # a feeder of another layout (main_cases.Case) answers itself
+        return f.truth()
     blocks = [b for b in block_meters(f) if len(b) >= 2]
     target = tuple(sorted(i for j in f.shared for i in block_meters(f)[j])) if f.shared else None
     flat = canonical(blocks)
@@ -105,6 +107,8 @@ def truth(f):
 
 def root_lines(f):
     """The meter groupings of the root lines, in the order of f.roots."""
+    if hasattr(f, "root_lines"):
+        return f.root_lines()
     bm = block_meters(f)
     return [tuple(sorted(i for j in b for i in bm[j])) for b, _, _ in f.roots]
 
@@ -120,6 +124,8 @@ def lateral_parent(f, j):
 
 def network(f):
     """The circuit (dict for physics.power_flow) and the meter bus labels."""
+    if hasattr(f, "network"):
+        return f.network()
     rng = np.random.default_rng([SEED, 2, f.blocks, f.per, f.seed])
     labels = list(range(1000, 1000+f.n))
     lines = []
