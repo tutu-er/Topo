@@ -322,6 +322,9 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
         "A2s": dict(children=20, cabinets=((15, -1), (8, 0)), r=.0025,
                     note="two cabinets in series: the first carries 15 of 20 children (75%), the second, fed from "
                          "the first, 8 of them; 5 children directly on the LV board"),
+        "A2s2": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s",
+                     note="A2s with a larger second cabinet (10 of the first cabinet's 15 children); iteration 2 "
+                          "on seed 81, after the second cabinet's line was left uncertified"),
         "A2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025,
                     note="two cabinets side by side, 8 and 7 of 20 children (75%); 5 directly on the LV board"),
         "N0": dict(children=16, cabinets=(), r=0.,
@@ -331,7 +334,7 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
 def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
     """One evaluation of a main-case layout: its fixed topology with loads drawn for (seed, index)."""
     spec = MAIN[layout]
-    topo = zlib.crc32(f"main|{layout}".encode())
+    topo = zlib.crc32(f"main|{spec.get('topo', layout)}".encode())
     kids = draw_kids(spec["children"], 0, key=topo)
     rng = np.random.default_rng([SEED, 13, topo])
     order = [int(j) for j in rng.permutation(spec["children"])]
