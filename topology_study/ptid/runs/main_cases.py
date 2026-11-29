@@ -75,6 +75,7 @@ R_LEVELS = (.0025, .0035)
 SHARES = dict(one=(.7,), chain=(.8, .5))
 LOAD_SCALE = 3.                      # real (EDP apartment) profiles times 3: houses, mean about 1 kW
 TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
+FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it
 MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
          "dense": (.50, .35, .15),
          "street": (.70, .20, .10)}
@@ -92,6 +93,8 @@ class Case:
     v_noise: float = 5e-4
     shared: tuple = ()              # node_study's interface: no hidden segment here
     r_shared: float = 0.
+    cabinet: tuple = ()             # the cabinet of each child (several cabinets, each on its own cable from the
+                                    # transformer); () = one cabinet
     profiles: tuple = ()            # real loads: one EDP customer per meter (indices into the pool); () = synthetic
     pool: str = ""                  # 'dev' or 'test' (ptid.cases.edp)
     start: int = 0                  # first hour of the profiles used
@@ -122,7 +125,8 @@ class Case:
         """node_study.loads for real profiles: each meter's EDP customer, hourly kW times `scale`, held over the four
         quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's."""
         H = self.hours+extra_hours
-        x = pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale
+        x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
+                       FUSE_KW)
         rng = np.random.default_rng([SEED, 14, self.key])
         p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
         t = np.arange(4*H)
@@ -141,17 +145,28 @@ class Case:
         return [tuple(sorted(i for j in kids for i in km[j])) for kids, _, _ in self.roots]
 
     def truth(self):
-        """(true groupings, the same without the root lines, None): node_study.truth's form."""
+        """(true groupings, the same without the root lines, None): node_study.truth's form. With several cabinets,
+        each cabinet's meters are a group too (its cable from the transformer)."""
         km = self.kid_meters()
         laterals = [m for m in km if len(m) >= 2]
         subs = [m[:k[0]] for k, m in zip(self.kids, km) if len(k) == 2 and k[0] >= 2]
-        flat = canonical([*laterals, *subs])
+        cabinets = [tuple(i for j, m in enumerate(km) if self.cabinet[j] == c for i in m)
+                    for c in range(self.cabinets)] if self.cabinets > 1 else []
+        flat = canonical([*laterals, *subs, *(m for m in cabinets if len(m) >= 2)])
         return canonical([*flat, *self.root_lines()]), flat, None
 
+    @property
+    def cabinets(self):
+        return max(self.cabinet)+1 if self.cabinet else 1
+
+    def cabinet_bus(self, j):
+        """The bus of child j's cabinet: bus 1 with one cabinet, 10 + c with several."""
+        return 1 if self.cabinets == 1 else 10+self.cabinet[j]
+
     def parent(self, j):
-        """The bus feeding child j: the deepest root line holding it, else the cabinet (bus 1)."""
+        """The bus feeding child j: the deepest root line holding it, else its cabinet."""
         inside = [k for k, (kids, _, _) in enumerate(self.roots) if j in kids]
-        return 200+min(inside, key=lambda k: len(self.roots[k][0])) if inside else 1
+        return 200+min(inside, key=lambda k: len(self.roots[k][0])) if inside else self.cabinet_bus(j)
 
     def network(self):
         """The circuit for physics.power_flow and the meter bus labels. Cable draws depend on the children and the
@@ -163,9 +178,12 @@ class Case:
         def edge(a, b, r, x=None):
             lines.append(dict(from_bus=a, to_bus=b, r_ohm=float(r), x_ohm=float(.4*r if x is None else x),
                               status=True))
-        edge(0, 1, TRUNK[0], TRUNK[1])
-        for k, (_, r, parent) in enumerate(self.roots):
-            edge(1 if parent < 0 else 200+parent, 200+k, r)
+        if self.cabinets == 1:
+            edge(0, 1, TRUNK[0], TRUNK[1])
+        for c in range(self.cabinets if self.cabinets > 1 else 0):
+            edge(0, 10+c, TRUNK[0], TRUNK[1])
+        for k, (kids, r, parent) in enumerate(self.roots):
+            edge(self.cabinet_bus(kids[0]) if parent < 0 else 200+parent, 200+k, r)
         for j, (kind, meters) in enumerate(zip(self.kids, self.kid_meters())):
             lat, sub = rng.uniform(.03, .05), rng.uniform(.035, .05)
             service = rng.uniform(.015, .025, len(meters))
@@ -222,37 +240,46 @@ def make(width, kind, r, seed, mix="base", excitation=.32):
                 excitation=excitation)
 
 
-def make_edp(width, kind, r, seed, pool="dev", scale=LOAD_SCALE):
-    """One feeder with real loads, drawn whole: its own children, root-line children, cables, customers and days."""
-    label = f"edp_{pool}_w{width}_{kind}" + ("" if kind == "control" else f"_r{r:g}")
+def make_edp(width, kind, r, seed, pool="dev", scale=LOAD_SCALE, cabinets=1):
+    """One feeder with real loads, drawn whole: its own children, root-line children, cables, customers and days.
+    cabinets > 1: that many cabinets, each with `width` children and its own root lines of the given kind, each on its
+    own cable from the transformer."""
+    label = f"edp_{pool}_" + (f"c{cabinets}_" if cabinets > 1 else "") + f"w{width}_{kind}" + \
+        ("" if kind == "control" else f"_r{r:g}")
     key = zlib.crc32(f"{label}|{seed}".encode())
-    kids = draw_kids(width, seed, key=key)
-    roots = []
-    if kind != "control":
-        perm = [int(j) for j in np.random.default_rng([SEED, 13, key]).permutation(width)]
-        shares = SHARES[kind]
-        roots = [(tuple(sorted(perm[:round(shares[0]*width)])), float(r), -1)]
-        if len(shares) > 1:
-            roots.append((tuple(sorted(perm[:round(shares[1]*width)])), float(r), 0))
+    kids, cab, roots = [], [], []
+    for c in range(cabinets):
+        sub = zlib.crc32(f"{label}|{seed}|{c}".encode()) if cabinets > 1 else key
+        first = len(kids)
+        kids += draw_kids(width, seed, key=sub)
+        cab += [c]*width
+        if kind != "control":
+            perm = [first+int(j) for j in np.random.default_rng([SEED, 13, sub]).permutation(width)]
+            shares = SHARES[kind]
+            top = len(roots)
+            roots.append((tuple(sorted(perm[:round(shares[0]*width)])), float(r), -1))
+            if len(shares) > 1:
+                roots.append((tuple(sorted(perm[:round(shares[1]*width)])), float(r), top))
+    kids = tuple(kids)
     n = sum(sum(k) for k in kids)
     rng = np.random.default_rng([SEED, 15, key])
     customers = pool_profiles(pool).shape[0]
     profiles = tuple(int(i) for i in rng.choice(customers, n, replace=False))
     days = (pool_profiles(pool).shape[1]-1-(192+24))//24
     return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,
-                start=24*int(rng.integers(0, days+1)), scale=scale)
+                start=24*int(rng.integers(0, days+1)), scale=scale, cabinet=tuple(cab) if cabinets > 1 else ())
 
 
 def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32, loads="synthetic",
-              pool="dev"):
+              pool="dev", cabinets=1):
     for seed in seeds:
         for w in widths:
             if loads == "edp":
                 if controls:
-                    yield make_edp(w, "control", 0., seed, pool)
+                    yield make_edp(w, "control", 0., seed, pool, cabinets=cabinets)
                 for kind in ("one", "chain"):
                     for r in r_levels:
-                        yield make_edp(w, kind, r, seed, pool)
+                        yield make_edp(w, kind, r, seed, pool, cabinets=cabinets)
                 continue
             if controls:
                 yield make(w, "control", 0., seed, mix, excitation)
@@ -280,7 +307,7 @@ def scan_one(f):
 
 def scan(args):
     fs = list(instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, loads=args.loads,
-                        pool=args.pool))
+                        pool=args.pool, cabinets=args.cabinets))
     with ProcessPoolExecutor(args.workers) as pool:
         for row in pool.map(scan_one, fs):
             low = sum(e < 4.6 for e in row["others"])
@@ -562,11 +589,89 @@ def ladder(args):
     node_probe2.summary(argparse.Namespace(out=args.probe_out, confirm=args.out))
 
 
+def plot_case(f, ax, title):
+    """The feeder's circuit as a tree: transformer at the top, then cabinets, root lines, laterals, sub-laterals and
+    homes (one dot per meter)."""
+    net, labels = f.network()
+    kids_of, kind_of = {}, {}
+    for e in net["branches"]:
+        a, b = e["from_bus"], e["to_bus"]
+        kids_of.setdefault(a, []).append(b)
+        kind_of[b] = ("trunk" if a == 0 else "root line" if b >= 200 and b < 300 else "lateral" if 100 <= b < 200
+                      else "sub-lateral" if 300 <= b < 400 else "service")
+    x, y = {}, {}
+    order = []
+
+    def walk(u, d):
+        y[u] = -d
+        ch = sorted(kids_of.get(u, []), key=lambda b: (b >= 1000, b))
+        for b in ch:
+            walk(b, d+1)
+        if not ch:
+            x[u] = len(order)
+            order.append(u)
+        else:
+            x[u] = float(np.mean([x[b] for b in ch]))
+    walk(0, 0)
+    color = {"trunk": "#0b0b0b", "root line": "#eb6834", "lateral": "#2a78d6", "sub-lateral": "#1baf7a",
+             "service": "#a9a8a2"}
+    width = {"trunk": 2.2, "root line": 3.0, "lateral": 1.6, "sub-lateral": 1.6, "service": .8}
+    for b, a in ((b, a) for a, bs in kids_of.items() for b in bs):
+        k = kind_of[b]
+        ax.plot([x[a], x[b]], [y[a], y[b]], color=color[k], lw=width[k], solid_capstyle="round", zorder=1)
+    meters = [u for u in x if u >= 1000]
+    ax.scatter([x[u] for u in meters], [y[u] for u in meters], s=9, color="#52514e", zorder=2)
+    cab = [u for u in x if u == 1 or 10 <= u < 100]
+    ax.scatter([x[u] for u in cab], [y[u] for u in cab], s=70, marker="s", color="#0b0b0b", zorder=3)
+    ax.scatter([x[0]], [y[0]], s=110, marker="^", color="#0b0b0b", zorder=3)
+    ax.annotate("transformer", (x[0], y[0]), xytext=(8, 4), textcoords="offset points", fontsize=9, color="#0b0b0b")
+    for u in cab:
+        ax.annotate("cabinet", (x[u], y[u]), xytext=(8, 4), textcoords="offset points", fontsize=8, color="#52514e",
+                    bbox=dict(boxstyle="round,pad=0.15", fc="#fcfcfb", ec="none"), zorder=4)
+    for k, (kids, r, _) in enumerate(f.roots):
+        share = len(kids)/sum(1 for j in range(len(f.kids)) if f.cabinet_bus(j) == f.cabinet_bus(kids[0]))
+        ax.annotate(f"{1000*r:g} m\u03a9, {share:.0%} of the cabinet's children", (x[200+k], y[200+k]),
+                    xytext=(8, -2), textcoords="offset points", fontsize=8, color="#52514e",
+                    bbox=dict(boxstyle="round,pad=0.15", fc="#fcfcfb", ec="none"), zorder=4)
+    ax.set_title(title, fontsize=10, color="#0b0b0b", loc="left")
+    ax.set_axis_off()
+
+
+def plot(args):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
+    cases = [(make_edp(12, "chain", .0025, 81, "dev"), "(a) one cabinet, 12 children, a nested pair of root lines"),
+             (make_edp(12, "one", .0025, 81, "dev", cabinets=2),
+              "(b) two cabinets, 12 children each, one root line in each"),
+             (make_edp(10, "chain", .0025, 81, "dev", cabinets=2),
+              "(c) two cabinets, 10 children each, a nested pair in each")]
+    fig, axes = plt.subplots(len(cases), 1, figsize=(13, 4.2*len(cases)), facecolor="#fcfcfb")
+    for ax, (f, title) in zip(axes, cases):
+        ax.set_facecolor("#fcfcfb")
+        plot_case(f, ax, f"{title}: {f.n} meters")
+    handles = [Line2D([], [], color=c, lw=w, label=k) for k, c, w in
+               (("cable from the transformer", "#0b0b0b", 2.2), ("short root line", "#eb6834", 3.0),
+                ("lateral", "#2a78d6", 1.6), ("sub-lateral", "#1baf7a", 1.6), ("service cable", "#a9a8a2", .8))]
+    handles.append(Line2D([], [], color="#52514e", marker="o", ls="", ms=4, label="home (one meter)"))
+    fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False, fontsize=9,
+               title="Drawn as a tree, not to scale: a root line is about 20 m of cable (2.5 milliohm).",
+               title_fontsize=8)
+    fig.tight_layout(rect=(0, .04, 1, 1))
+    out = Path(args.plot_out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, dpi=150, facecolor=fig.get_facecolor())
+    print("written", out)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan"))
+    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot"))
+    p.add_argument("--plot-out", default=str(HERE/"figures"/"main_case_structure.png"))
     p.add_argument("--loads", choices=("synthetic", "edp"), default="synthetic")
     p.add_argument("--pool", choices=("dev", "test"), default="dev")
+    p.add_argument("--cabinets", type=int, default=1)
     p.add_argument("--r-levels", type=lambda s: tuple(float(x) for x in s.split(",")), default=None)
     p.add_argument("--check-out", default=str(CHECK_OUT))
     p.add_argument("--mixes", type=lambda s: s.split(","), default=["base"])
@@ -583,7 +688,7 @@ def main():
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
     {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
-     "scan": scan}[args.command](args)
+     "scan": scan, "plot": plot}[args.command](args)
 
 
 if __name__ == "__main__":

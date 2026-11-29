@@ -8,7 +8,8 @@ writes one pool file:
     python -m ptid.cases.edp            # outputs/topology_study/edp_profiles.npz
 
 Transformers whose whole LV networks are the Stage M inputs of the earlier study are left out (PROTOCOL.md: not used
-without the user's word); so are customers whose profile is almost flat. The remaining transformers are split into a
+without the user's word). Only homes are kept: single-phase customers whose hourly peak is at most 6 kW and whose mean
+is at least 0.05 kW (three-phase and larger customers are shops and the like). The remaining transformers are split into a
 development pool and a test pool (alternating by transformer, so a customer is in one pool only).
 """
 from __future__ import annotations
@@ -32,8 +33,8 @@ def stage_m_transformers():
 
 
 def customers_by_transformer():
-    """{transformer name: [profile file names]}: every customer reachable from the transformer's LV bus through closed
-    lines and fuses (lines commented out in the tables are open and not followed)."""
+    """{transformer name: [(profile file name, three-phase)]}: every customer reachable from the transformer's LV bus
+    through closed lines and fuses (lines commented out in the tables are open and not followed)."""
     adj = collections.defaultdict(list)
     for name in ("Line_indexed_check.txt", "fuse_indexed.txt"):
         for raw in (RUN/name).read_text(errors="replace").splitlines():
@@ -56,9 +57,9 @@ def customers_by_transformer():
             shapes[m.group(1).lower()] = re.split(r"[\\/]", m.group(2).strip())[-1]
     at = collections.defaultdict(list)
     for raw in (RUN/"Load_indexed.txt").read_text().splitlines():
-        m = re.search(r"Load\.\S+.*?Bus1=([^.\s]+).*?daily=(\S+)", raw, re.I)
+        m = re.search(r"Load\.\S+.*?Bus1=([^.\s]+)(\S*).*?daily=(\S+)", raw, re.I)
         if m:
-            at[m.group(1)].append(shapes[m.group(2).lower()])
+            at[m.group(1)].append((shapes[m.group(3).lower()], m.group(2).count(".") >= 4))
     out = {}
     for lv, name in tx.items():
         seen, todo = {lv}, [lv]
@@ -72,15 +73,17 @@ def customers_by_transformer():
     return out
 
 
-def build(out=OUT, min_mean_kw=.05):
+def build(out=OUT, min_mean_kw=.05, max_peak_kw=6.):
     reserved = stage_m_transformers()
     groups = customers_by_transformer()
     free = sorted(t for t in groups if t not in reserved and groups[t])
     p, owner = [], []
     for t in free:
-        for shape in groups[t]:
+        for shape, three_phase in groups[t]:
+            if three_phase:
+                continue
             x = np.loadtxt(RUN/"day_20_profile"/shape)
-            if x.mean() >= min_mean_kw and x.std() > 0:
+            if x.mean() >= min_mean_kw and x.max() <= max_peak_kw and x.std() > 0:
                 p.append(x)
                 owner.append(t)
     p, owner = np.array(p), np.array(owner)
