@@ -59,14 +59,15 @@ def union(kids, S):
     return tuple(sorted(i for a in S for i in kids[a]))
 
 
-def hypotheses(model, flat, kids, S, rescan, seconds):
+def hypotheses(model, flat, kids, S, rescan, seconds, node=None):
     """The competing trees at a gate: the flat junction, the leading union S (child indices) and every union that
     differs from it in one child. S is first improved: by the node MIQP when `rescan`, then by one-child moves while
-    one scores better. Returns (S, {name: lines})."""
+    one scores better. node: the junction of `kids` (default: the widest node of flat, as in N4 and N6).
+    Returns (S, {name: lines})."""
     d = len(kids)
     ok = lambda U: 2 <= len(U) <= d-1
     if rescan:
-        best = node_scan(model, flat, seconds, flip=False)
+        best = node_scan(model, flat, seconds, flip=False, node=node)
         if best["line"] is not None:
             S = frozenset(a for a, kid in enumerate(kids) if set(kid) <= set(best["line"]))
     while True:
@@ -158,17 +159,18 @@ def random_order(model, lead, rivals, fc, up, down, budget, count, rng):
 ARMS = ("passive", "greedy1", "greedy3", "random3")     # greedy<k>: up to k homes per hour; random<k>: paired
 
 
-def day(f, sim, hist, flat, kids, S, arm, plan=None, seconds=60., caps=None):
+def day(f, sim, hist, flat, kids, S, arm, plan=None, seconds=60., caps=None, node=None):
     """One probing day from the leading union S. arm: passive, greedy<k> (eq. 15, up to k homes per hour; k > 1 ranks
     offers per CNY) or random<k> (random offers at as many homes, in the hours of plan = {hour: homes} of the paired
-    greedy arm). caps: (CNY per hour, CNY per day), default the draft's. Returns the data with the day, and the log."""
+    greedy arm). caps: (CNY per hour, CNY per day), default the draft's. node: the junction of `kids` (default: the
+    widest node of flat). Returns the data with the day, and the log."""
     cap_hour, cap_day = caps or (PS.cap_hour, PS.cap_day)
     up, down = participants(f)
     data, spent, log, settled = hist, 0., [], 0
     rng = np.random.default_rng([20261128, 6, f.seed, f.n])
     for h in range(24):
         model, _ = model_of(data)
-        S, trees = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds)
+        S, trees = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
         H = {k: score(model, t) for k, t in trees.items()}
         lead = min(H, key=H.get)
         gaps = {k: H[k]-H[lead] for k in H if k != lead}

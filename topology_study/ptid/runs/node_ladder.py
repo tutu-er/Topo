@@ -13,7 +13,11 @@ The probing question is the root node of D's tree. When the tree's largest line 
 line at a junction, not a lateral), it is taken out (flat = the rest; its parent is the root) and the question is which
 union of the root's children it should be; otherwise flat = D's tree and the question is whether the root holds a
 line. (Changed after a try on 3 feeders, before the run: the first rule, the largest line over half the meters,
-missed a root-level line of exactly half the meters and asked at an inner node. The try's rows are not results.) The node MIQP and its flip test on flat with the
+missed a root-level line of exactly half the meters and asked at an inner node. The try's rows are not results.
+Fixed after 34 rows: the code asked at the widest node of flat, which in 3 chain feeders was the inner root line
+(more children than the root once the outer line is out); it now asks at the root, as written above, and those 3
+rows were run again. Their outcomes were not looked at before the fix; the other rows are unchanged, since there the
+widest node was the root.) The node MIQP and its flip test on flat with the
 history (node_scan): a decided question (present or absent) is not probed and keeps D's outcome in every arm, as in
 the method; an open one gets each arm's day, then node_scan again on all the data. The final tree is flat plus the
 best union when it beats flat (no price when it replaces D's line; the extended price gamma ln(2^c - c - 2) when D's
@@ -45,11 +49,11 @@ import time
 
 import numpy as np
 
-from ptid.method.sets import canonical
+from ptid.method.sets import basis, canonical, children
 from ptid.runs import node_confirm
 from ptid.runs.node_probe import BASE_KW, day
 from ptid.runs.node_probe_roots import CAPS
-from ptid.runs.node_study import (Simulator, model_of, node_label, node_scan, read_rows, root_lines, truth, widest,
+from ptid.runs.node_study import (Simulator, model_of, node_label, node_scan, read_rows, root_lines, truth,
                                   write_row)
 
 HERE = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"
@@ -60,7 +64,7 @@ GAMMA, SECONDS = .5, 60.
 
 def question(tree):
     """(flat, the line taken out or None): the tree's largest line leaves it when it contains another line of the
-    tree. The largest line's parent is the root, so the question is always at the root."""
+    tree. The largest line's parent is the root; the question is asked there (root_of)."""
     tree = canonical(tree)
     L = max(tree, key=lambda C: (len(C), C)) if tree else None
     if L is None or not any(set(C) < set(L) for C in tree):
@@ -68,11 +72,18 @@ def question(tree):
     return canonical(C for C in tree if C != L), L
 
 
+def root_of(model, flat):
+    """The root node of flat (all meters) and its children."""
+    kids = children(canonical([*basis(model.leaves), *flat]), model.leaves)
+    node = max(kids, key=len)
+    return node, list(kids[node])
+
+
 def final_tree(model, flat, scan, replaces):
     """flat plus the scan's best union when it beats flat by the price (0 when it replaces D's line)."""
     if scan["line"] is None or scan["gain"] is None:
         return flat
-    c = len(widest(model, flat)[1])
+    c = len(root_of(model, flat)[1])
     need = 0. if replaces else GAMMA*log(2**c-c-2)
     return canonical([*flat, tuple(scan["line"])]) if scan["gain"] > need else flat
 
@@ -95,16 +106,16 @@ def one(f, D_tree):
     true, _, _ = truth(f)
     roots = root_lines(f)
     flat, L = question([tuple(C) for C in D_tree])
-    node, kids = widest(model, flat)
-    start = node_scan(model, flat, SECONDS)
+    node, kids = root_of(model, flat)
+    start = node_scan(model, flat, SECONDS, node=node)
     row = dict(feeder=f.name, replaced=None if L is None else list(L), at_root=len(node) == f.n, children=len(kids),
                start=start, probed=start["decision"] == "open", arms={})
     if row["probed"]:
         S0 = frozenset(a for a, kid in enumerate(kids) if start["line"] and set(kid) <= set(start["line"]))
         for arm in ARMS:
-            data, log_ = day(f, sim, hist, flat, kids, S0, arm, None, SECONDS, CAPS.get(arm))
+            data, log_ = day(f, sim, hist, flat, kids, S0, arm, None, SECONDS, CAPS.get(arm), node)
             end_model, _ = model_of(data)
-            end = node_scan(end_model, flat, SECONDS)
+            end = node_scan(end_model, flat, SECONDS, node=node)
             tree = final_tree(end_model, flat, end, L is not None)
             row["arms"][arm] = dict(end=end, **outcome(end_model, tree, true, roots, f.n),
                                     cost=sum(e["cost"] for e in log_), hours=sum(e["order"] is not None for e in log_),
