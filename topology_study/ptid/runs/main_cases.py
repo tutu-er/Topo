@@ -73,7 +73,9 @@ CHECK_OUT = HERE/"main_design.jsonl"
 WIDTHS = (12, 16, 20)
 R_LEVELS = (.0025, .0035)
 SHARES = dict(one=(.7,), chain=(.8, .5))
-LOAD_SCALE = 3.                      # real (EDP apartment) profiles times 3: houses, mean about 1 kW
+LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29), figures/main_case_structure.png
+           "c": dict(cabinets=2, width=10)}
+LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW
 TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
 FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it
 MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
@@ -271,7 +273,17 @@ def make_edp(width, kind, r, seed, pool="dev", scale=LOAD_SCALE, cabinets=1):
 
 
 def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32, loads="synthetic",
-              pool="dev", cabinets=1):
+              pool="dev", cabinets=1, layouts=None, kinds=("one", "chain")):
+    if loads == "edp" and layouts:              # the main case: layouts (a) and (c)
+        for seed in seeds:
+            for name in layouts:
+                lay = LAYOUTS[name]
+                if controls:
+                    yield make_edp(lay["width"], "control", 0., seed, pool, cabinets=lay["cabinets"])
+                for kind in kinds:
+                    for r in r_levels:
+                        yield make_edp(lay["width"], kind, r, seed, pool, cabinets=lay["cabinets"])
+        return
     for seed in seeds:
         for w in widths:
             if loads == "edp":
@@ -307,7 +319,7 @@ def scan_one(f):
 
 def scan(args):
     fs = list(instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, loads=args.loads,
-                        pool=args.pool, cabinets=args.cabinets))
+                        pool=args.pool, cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds))
     with ProcessPoolExecutor(args.workers) as pool:
         for row in pool.map(scan_one, fs):
             low = sum(e < 4.6 for e in row["others"])
@@ -495,8 +507,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, mix=args.mixes[0], excitation=args.excitation)
-            if f.name not in done]
+    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, mix=args.mixes[0],
+                                 excitation=args.excitation, loads=args.loads, pool=args.pool, cabinets=args.cabinets,
+                                 layouts=args.layouts, kinds=args.kinds) if f.name not in done]
     todo = todo[:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
@@ -672,6 +685,8 @@ def main():
     p.add_argument("--loads", choices=("synthetic", "edp"), default="synthetic")
     p.add_argument("--pool", choices=("dev", "test"), default="dev")
     p.add_argument("--cabinets", type=int, default=1)
+    p.add_argument("--layouts", type=lambda s: tuple(s.split(",")), default=None, help="main case: a,c")
+    p.add_argument("--kinds", type=lambda s: tuple(s.split(",")), default=("one", "chain"))
     p.add_argument("--r-levels", type=lambda s: tuple(float(x) for x in s.split(",")), default=None)
     p.add_argument("--check-out", default=str(CHECK_OUT))
     p.add_argument("--mixes", type=lambda s: s.split(","), default=["base"])
