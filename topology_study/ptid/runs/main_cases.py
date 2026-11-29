@@ -327,6 +327,15 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
                           "on seed 81, after the second cabinet's line was left uncertified"),
         "A2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025,
                     note="two cabinets side by side, 8 and 7 of 20 children (75%); 5 directly on the LV board"),
+        # iteration 3 (seed 81): the second cabinet's line was blocked by single homes on their own service
+        # cables next to it (one-meter gap 4.3-4.6 against m = 4.6). Cabinets feed laterals; single homes are
+        # connected directly to the LV board. Same networks (children and cables) as A1, A2s, A2p.
+        "A1b": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", singles_direct=True,
+                    note="A1 with the single homes on the LV board: the cabinet feeds 12 laterals"),
+        "A2s3": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", singles_direct=True,
+                     note="A2s2 with the single homes on the LV board"),
+        "A2p2": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", singles_direct=True,
+                     note="A2p with the single homes on the LV board"),
         "N0": dict(children=16, cabinets=(), r=0.,
                    note="control: no cabinet, every child directly on the LV board")}
 
@@ -338,6 +347,8 @@ def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
     kids = draw_kids(spec["children"], 0, key=topo)
     rng = np.random.default_rng([SEED, 13, topo])
     order = [int(j) for j in rng.permutation(spec["children"])]
+    if spec.get("singles_direct"):              # single homes last, so they stay on the LV board
+        order = sorted(order, key=lambda j: kids[j] == (1,))
     roots = []
     for size, parent in spec["cabinets"]:
         pool_of = order if parent < 0 else [j for j in order if j in roots[parent][0]]
