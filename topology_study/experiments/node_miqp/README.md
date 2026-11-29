@@ -14,6 +14,7 @@ line. It can propose a line that no candidate pool contains. These tests ask fou
 | N5 | Root lines (short lines near the substation that carry many homes): does the node MIQP find them where the builders and a local search do not? | `node_roots.py` | `roots.jsonl` |
 | N7 | End to end on short root lines: does Algorithm 1 with the node MIQP recover the root lines that every builder misses, and without it not? (the EU LV comparison with a known truth; version 2 with the line swap) | `node_roots_e2e.py` | `roots_e2e.jsonl` (version 1: `roots_e2e_v1.jsonl`) |
 | N8 | Confirmation: does N7 version 2 hold, with the method frozen and the predictions registered, on new seeds and a second feeder layout? Yes for the gain (15 to 5); 2 one-meter-short lines decided by the node flip test | `node_confirm.py` | `confirm.jsonl` |
+| N9 | The identification ladder on N8's feeders: basic method, proposed method, proposed method with one probing day (registered) | `node_ladder.py` | `ladder.jsonl` |
 | N6 | When a root line stays open, does probing settle it, under noisier meters, other loads and higher caps? | `node_probe_roots.py` | `probe_roots.jsonl` |
 
 Shared pieces (feeder generator, AC simulation, meters, node scan, enumeration) are in `ptid/runs/node_study.py`;
@@ -66,7 +67,9 @@ checks of them in `ptid/tests/test_node_study.py`.
    more than half the homes they decide 9 of 47 against 2, and 14 of 47 with raised caps, at about 1000 CNY per
    extra decided line against the 2000 CNY value, with no wrong decision; with meters twice as noisy one day of
    orders is not enough (N6). As identification rates over all lines: 28% to 47% certified with one probing day
-   (N4); on root lines 38% to 47%, and 54% with raised caps (N6).
+   (N4); on root lines 38% to 47%, and 54% with raised caps (N6). End to end on the proposed method's trees one day
+   adds less (N9): 40% to 45% certified (41% with a passive day), with 2 wrong decisions, both in feeders whose
+   laterals the method got wrong; the basic method certifies 0%.
 6. **End to end, with the line swap, it recovers root lines that Algorithm 1 without it misses.** On fresh seeds 35
    of 46 root lines against 25 (11 to 1, p = 0.006), against 46% for the best builder's tree; the gain is largest on
    the shortest single root lines (10 of 16 against 4); no decided line is wrong; about 5% more time (N7 version 2).
@@ -562,3 +565,58 @@ and 8 to 10 in the controls.
 - **What it confirms.** The end-to-end gain of the node MIQP repeats on new seeds and on a second layout (15 to 5),
   and layout A gives N7's recall again (75%). What it adds is a limit on the proof: a node certificate is conditional
   on the node's children being right.
+
+### N9: the identification ladder (registered before the run)
+
+The share of root lines identified by the basic method, the proposed method and the proposed method with one probing
+day, on N8's 80 feeders. The first rungs are N8's rows; the last starts from the proposed method's tree (N8 arm D) and
+adds one more day: passive, greedy3 (up to 3 homes per hour, 20 CNY per hour and 100 per day) or greedy6 (up to 6, 40
+and 200), with N6's procedure. The question is the root of D's tree: its largest line at a junction is taken out and
+the node MIQP asks which union of the root's children it should be (a question decided by the history is not
+probed); at the end of the day the node MIQP and its flip test run on all the data, and every root line in the final
+tree gets the node flip test. Predictions are in `node_ladder.py`. Two changes before any outcome was looked at: the
+question rule after a try on 3 feeders, and asking at the root rather than the widest node after 34 rows (3 chain
+feeders had asked at the inner root line; they were run again).
+
+Root lines with positive true evidence, identified (in the final tree and certified) / found (in the final tree):
+
+| method | both layouts (87) | layout A (44) | layout B (43) | over half the meters, EU LV class (64) |
+| --- | ---: | ---: | ---: | ---: |
+| best builder's tree (volt_m) | - / 45% | - / 52% | - / 37% | - / 55% |
+| pool of the nine builders' trees | - / 56% | - / 66% | - / 47% | - / 62% |
+| basic: Algorithm 1 without the node MIQP | 0% / 54% | 0% / 68% | 0% / 40% | 0% / 66% |
+| proposed: with the node MIQP, the swap and gamma 0.5 | 40% / 66% | 43% / 75% | 37% / 56% | 53% / 72% |
+| proposed + a passive day | 41% / 69% | 48% / 80% | 35% / 58% | 55% / 77% |
+| proposed + a greedy3 day | 43% / 68% | 48% / 80% | 37% / 56% | 56% / 75% |
+| proposed + a greedy6 day | 45% / 71% | 50% / 80% | 40% / 63% | 59% / 80% |
+
+46 of the 80 root questions were open after the history and probed. Per probed feeder: greedy3 88 CNY (8.5 hours with
+orders, 22 home-hours, 54 kWh), greedy6 169 CNY (8.4 hours, 36 home-hours, 90 kWh).
+
+**Registered predictions:**
+
+1. One probing day certifies more root lines than a passive day (p < 0.05): **not met.** Greedy3 1 to 0 (p = 1),
+   greedy6 3 to 0 (p = 0.25).
+2. The certified share rises along the ladder: **met** (0%, 40%, 45%).
+3. Probing adds no wrong decision: **not met.** Two lines decided wrong after a probing day: in a single root line at
+   0.003 ohm, the line one lateral too wide, decided after the greedy6 day with 4.72 to spare; in a layout B chain, a
+   line two laterals short of the outer root line, decided after the greedy3 day with 4.91. Both feeders have lateral
+   errors in D's tree (1 missing lateral group; 2 missing and 1 group cutting through a lateral).
+4. The greedy days lose no root line: **met** (found 57, 59, 62).
+
+- **The basic method certifies no root line.** Its labels compare a line only with groupings from the builders' pool;
+  at root junctions of 12 to 18 children all of its 47 found root lines stay unsettled or open. The node MIQP's
+  certificate is what makes 40% certified.
+- **End to end, one probing day adds little:** 40% to 45% certified with greedy6, against 41% with a passive day,
+  where N6 (true laterals given) gained 16 points. Among the 32 probed root lines with positive evidence, greedy6
+  certified 6 that D had not (3 of them also after a passive day) and lost 2 that D had certified: in two feeders of
+  18 laterals the root scan's runner-up solve stopped at its time limit with a bound below the margin.
+- **Why less than N6: the errors are mostly elsewhere.** 33 of the 64 feeders with root lines have lateral errors in
+  D's tree: 77 of the 960 true lateral groups missing, and 21 groups cutting through a lateral (a meter in the wrong
+  group); 23 of the 29 feeders with a missed root line have them, while only 6 of the 31 feeders without them miss a
+  root line. The probing day asks
+  only the root question with the children fixed, so it cannot repair them; 11 of D's 30 missed root lines are off by
+  single meters, which no union of the children can fix.
+- **The margin assumes the rest of the tree is right.** Both wrong decisions come after orders in feeders with
+  lateral errors and pass the margin narrowly (4.72 and 4.91 against 4.6): with the laterals wrong, the orders'
+  evidence can favour a wrong root line.

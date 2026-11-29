@@ -660,3 +660,34 @@ Registered predictions:
   5. layout A: D recall 75%, found by D only 8 (8 by node MIQP swaps), by B only 5, p = 0.581
   5. layout B: D recall 56%, found by D only 7 (7 by node MIQP swaps), by B only 0, p = 0.0156
      -> met
+
+
+## N9 the identification ladder: basic, proposed, proposed with probing
+
+80 of 80 feeders run from ladder.jsonl; 46 root questions open after the history and probed; 0 questions not at the root
+
+Root lines identified (in the final tree and certified) / found (in the final tree):
+
+| method | both layouts (87) | layout A (44) | layout B (43) | over half the meters (EU LV class) (64) |
+| --- | ---: | ---: | ---: | ---: |
+| best builder's tree (volt_m) | - / 45% | - / 52% | - / 37% | - / 55% |
+| pool of nine builders | - / 56% | - / 66% | - / 47% | - / 62% |
+| basic (no node MIQP) | 0% / 54% | 0% / 68% | 0% / 40% | 0% / 66% |
+| proposed | 40% / 66% | 43% / 75% | 37% / 56% | 53% / 72% |
+| proposed + passive day | 41% / 69% | 48% / 80% | 35% / 58% | 55% / 77% |
+| proposed + greedy3 day | 43% / 68% | 48% / 80% | 37% / 56% | 56% / 75% |
+| proposed + greedy6 day | 45% / 71% | 50% / 80% | 40% / 63% | 59% / 80% |
+
+| day | mean CNY per probed feeder | hours with orders | homes ordered | kWh | decided wrong lines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| passive | 0 | 0.0 | 0.0 | 0.0 | 0 |
+| greedy3 | 88 | 8.5 | 22.0 | 54.3 | 1 |
+| greedy6 | 169 | 8.4 | 36.2 | 90.3 | 1 |
+
+Registered predictions:
+  1. greedy3 against passive: certified by greedy3 only 1, by passive only 0, p = 1
+  1. greedy6 against passive: certified by greedy6 only 3, by passive only 0, p = 0.25
+     -> NOT met
+  2. certified share: basic (no node MIQP) 0%, proposed 40%, proposed + greedy6 day 45% -> met
+  3. wrong lines decided after a probing day (controls included): 2 -> NOT met
+  4. found: proposed 57, + greedy3 59, + greedy6 62 -> met

@@ -61,7 +61,11 @@
     p = 0.041), 75% in N7's layout; 4 of 5 predictions met. Not met: the node flip test decided 2 root lines one
     meter short (the meter sat in another group), so its certificate holds given the node's children. In 6 chain
     feeders of N7 lateral lines are missed within Algorithm 1's 2 rounds, and the root lines with them. The method
-    is not changed further (your word of 2026-11-28).
+    is not changed further (your word of 2026-11-28). N9, the ladder on N8's feeders (registered): root lines
+    certified / found: basic 0% / 54%, proposed 40% / 66%, proposed + one greedy6 day 45% / 71% (passive day 41%);
+    probing helps little end to end because half the trees have lateral errors that a root-only question cannot
+    repair, and it decided 2 wrong lines there. Next: a revised Algorithm 2 (wider targets, end-of-day Algorithm 1
+    refit, a single-meter certificate, up to 3 days), developed on N8's feeders and confirmed on fresh seeds.
 
 ## 3. Decisions needed from you
 
