@@ -1,10 +1,16 @@
-"""N10 (development, after N9): the revised Algorithm 2 on the proposed method's trees.
+"""N10 (development, after N9): the revised Algorithm 2, compared with the same amount of data.
 
-N9 found that one probing day of N6's kind adds little end to end (root lines certified 40% -> 45%), because half of
-the proposed method's trees have lateral errors (missing lateral groups, a meter in the wrong group) and that day asks
-only the root question with the children fixed; it also decided 2 wrong lines in such trees. The revision, per day:
+Design (the user's, 2026-11-28): every arm has the same 8 days of meter readings; probing replaces passive days:
+  8 + 0   the proposed method (Algorithm 1, arm D) on 8 passive days: N8's tree, and the same with N9's root swap and
+          the single-meter polish below (no new data);
+  7 + 1   Algorithm 1 on 7 passive days, then 1 probing day;
+  6 + 2   Algorithm 1 on 6 passive days, then 2 probing days;
+  5 + 3   Algorithm 1 on 5 passive days, then 3 probing days.
+The days are the same simulated days in every arm (the same loads and meter noise); only the orders differ. A passive
+(8 - k) + k arm would give Algorithm 1 the same 8 passive days as 8 + 0, so 8 + 0 is its control.
 
-  Start of the day: targets on all data so far, fixed for the day:
+Each probing day (probe_day):
+  Start: the day's tree after the single-meter polish; targets on all data so far, fixed for the day:
     a. the root question, as in N9: the tree's largest junction line taken out; at the root, the leading union S, its
        one-child neighbours, and the tree without a line there;
     b. meter placements: for every meter, the tree with it moved to its best other place (out of every line that holds
@@ -12,29 +18,28 @@ only the root question with the children fixed; it also decided 2 wrong lines in
        within m of the day's tree;
     c. lateral lines: at every node, the best union of the meters hanging directly from it (2 to 9 such meters,
        enumerated), when the tree with it scores within m.
-  Every hourly gate: every candidate tree (the root family, and b and c applied to the leading root tree) is refitted
-    on all data so far by the bounded least squares (Fitter: a QP, Gurobi when a bound binds), sigma^2 included; the
-    leader is the best of them, and the rivals within m set the order by eq. 15 (N6's rule: up to 6 homes per hour,
-    ranked by evidence per CNY, 40 CNY per hour and 200 per day).
-  End of the day: Algorithm 1 (arm D's settings, node_pipeline.SHORT) runs again on all data, then N9's root swap
-    (the node MIQP at the root, adopted when it scores better), then a single-meter polish (the best one-meter move
-    while one lowers the score). The next day starts from that tree. (The polish was added after the first check:
-    in an N8 tree moving one meter lowered the score by 7.0, and it fixed the line N8 certified one meter short.)
-  Certificate: a line is decided when the node flip test decides it and no tree with one meter moved across its
-    boundary scores within m of the tree (the gap N8 found: a line one meter short certified).
-  Up to 3 days; the outcome is recorded after each.
+  Every hourly gate: every candidate tree is refitted on all data so far by the bounded least squares (Fitter: a QP,
+    Gurobi when a bound binds), sigma^2 included. Edits (b, c) that improve the leading root tree are applied to the
+    whole root family; each edit's rival is the leader with that edit made or undone. The rivals within m of the leader
+    set the order by eq. 15 (N6's rule ranked by evidence per CNY), with the raised budget: up to 12 homes per hour,
+    150 CNY per hour and 2000 per day ("the cost is not the problem"; psi stays 2000 CNY / 4.6, so an order is still
+    bought only when its expected evidence is worth its price).
+  End of the day: Algorithm 1 (arm D's settings, node_pipeline.SHORT) runs again on all data, then N9's root swap (the
+    node MIQP at the root, adopted when it scores better), then the single-meter polish (the best one-meter move while
+    one lowers the score). The next day starts from that tree.
+Certificate: a line is decided when the node flip test decides it and no tree with one meter moved across its boundary
+scores within m of the tree (the gap N8 found: a line one meter short certified).
 
-Arms: passive (the same days without orders; Algorithm 1 still re-run each day) and greedy6.
+The polish and the one-meter check were added after a first check on N8's trees (one meter move lowered the score by
+7.0 and fixed the line N8 certified one meter short); the rival building after a smoke test in which a leading move
+left no rival within m.
 
-Feeders: development on N8's feeders (whose Algorithm 1 results and N9 outcomes are known), starting from N8 arm D's
-tree. The history and the first extra day are N9's exactly; later days come from loads_after, an extension of the load
-generator (the same per-meter means and daily shape, new random streams), since the frozen generator makes one extra
-day only. Settings chosen here may be tuned on these feeders; a version to adopt is then registered and confirmed on
-fresh seeds, from Algorithm 1's own output.
+Feeders: development on N8's feeders (their Algorithm 1 results and N9 outcomes are known). Settings chosen here may be
+tuned on them; a version to adopt is then registered and confirmed on fresh seeds.
 
 Run from topology_study:
     python -m ptid.runs.node_probe2 run --seeds 71 --workers 8        # experiments/node_miqp/probe2_dev.jsonl
-    python -m ptid.runs.node_probe2 run --limit 1 --days 1 --out try.jsonl
+    python -m ptid.runs.node_probe2 run --limit 1 --out try.jsonl
     python -m ptid.runs.node_probe2 summary
 """
 from __future__ import annotations
@@ -57,42 +62,16 @@ from ptid.runs.node_ladder import final_tree, question, root_of
 from ptid.runs.node_pipeline import SHORT
 from ptid.runs.node_probe import choose_order, hypotheses, participants
 from ptid.runs.node_roots_e2e import settings
-from ptid.runs.node_study import (BASE_KW, M, SEED, Simulator, grouping_f1, join, loads, model_of, node_label,
-                                  node_scan, read_rows, root_lines, score, truth, union_search, write_row)
+from ptid.runs.node_study import (BASE_KW, M, Simulator, grouping_f1, join, model_of, node_label, node_scan,
+                                  read_rows, root_lines, score, truth, union_search, write_row)
 
 HERE = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"
 OUT = HERE/"probe2_dev.jsonl"
-ARMS = ("passive", "greedy6")
-CAPS = {"greedy6": (40., 200.)}
-HOMES = 6
-DAYS, SECONDS = 3, 60.
+ARM = "greedy12"
+CAPS = {ARM: (150., 2000.)}
+HOMES = 12
+SPLITS, SECONDS = (1, 2, 3), 60.
 ST = settings(SHORT)["D"]
-
-
-# ------------------------------------------------------------------ days after the first
-def loads_after(f, days):
-    """loads(f) (history and one more day, unchanged) followed by days-1 more days: the same per-meter means and daily
-    shape, own load variation and noise from a new random stream."""
-    p, q, v0 = loads(f)
-    extra = 24*(days-1)
-    if extra <= 0:
-        return p, q, v0
-    key = [SEED, 3, f.n, f.seed, int(round(1e4*f.excitation))]
-    mean = f.load_kw/BASE_KW*np.random.default_rng(key).uniform(.6, 1.4, f.n)      # loads(f)'s first draw
-    rng = np.random.default_rng([*key, 9])
-    t = np.arange(len(p), len(p)+4*extra)
-    day = np.sin(2*np.pi*(t/96-.3))
-    own = rng.normal(size=(extra, f.n)).repeat(4, axis=0)
-    p2 = mean*np.clip(1+.3*day[:, None]+f.excitation*own+.04*rng.normal(size=(4*extra, f.n)), .1, 3.)
-    q2 = .3*p2+.05*mean*rng.normal(size=(extra, f.n)).repeat(4, axis=0)
-    v02 = 1.02+.002*day+.001*rng.normal(size=extra).repeat(4)
-    return np.vstack([p, p2]), np.vstack([q, q2]), np.concatenate([v0, v02])
-
-
-class LongSimulator(Simulator):
-    def __init__(self, f, days):
-        super().__init__(f)
-        self.p, self.q, self.v0 = loads_after(f, days)
 
 
 # ------------------------------------------------------------------ candidate trees
@@ -251,38 +230,45 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     return data, log, dict(moves=len(moves), laterals=len(lats))
 
 
-def refit(data, seconds=SECONDS):
-    """Algorithm 1 on all data (arm D's settings), the root swap of N9, then the single-meter polish."""
-    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
-    tree = canonical(tuple(g) for g in out["tree"])
-    model, _ = model_of(data)
-    flat, L = question(tree)
+def finish(model, tree, seconds=SECONDS):
+    """N9's root swap, then the single-meter polish."""
+    flat, L = question(canonical(tree))
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node)
-    tree, moves = polish(model, final_tree(model, flat, scan, L is not None), model.n)
+    return polish(model, final_tree(model, flat, scan, L is not None), model.n)
+
+
+def refit(data, seconds=SECONDS):
+    """Algorithm 1 on all data (arm D's settings), then finish()."""
+    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+    model, _ = model_of(data)
+    tree, moves = finish(model, [tuple(g) for g in out["tree"]], seconds)
     return tree, model, moves
 
 
-def one(f, D_tree, days=DAYS, seconds=SECONDS):
+def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
     t0 = time.perf_counter()
-    sim = LongSimulator(f, days)
-    hist = sim.history()
-    model, _ = model_of(hist)
-    polished, moves = polish(model, D_tree, f.n)
-    row = dict(feeder=f.name, days=days, day0=outcome(model, D_tree, f, seconds),
-               day0_polished=dict(**outcome(model, polished, f, seconds), moves=moves), arms={})
-    for arm in ARMS:
-        data, tree, out = hist, canonical(tuple(C) for C in D_tree), []
-        for d in range(days):
-            s0 = time.perf_counter()
-            data, log, targets = probe_day(f, sim, data, tree, arm, f.hours+24*d, seconds)
+    sim = Simulator(f)
+    model, _ = model_of(sim.history())
+    ref, moves = finish(model, D_tree, seconds)
+    row = dict(feeder=f.name, proposed=outcome(model, D_tree, f, seconds),
+               proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={})
+    for k in splits:
+        s0 = time.perf_counter()
+        start = f.hours-24*k
+        data = sim.hours(0, start)
+        tree, model, moves = refit(data, seconds)
+        split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
+        for d in range(k):
+            data, log, targets = probe_day(f, sim, data, tree, ARM, start+24*d, seconds)
             tree, model, moves = refit(data, seconds)
-            out.append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
-                            cost=sum(e["cost"] for e in log), hours=sum(e["order"] is not None for e in log),
-                            homes=sum(len(e["order"] or {}) for e in log),
-                            kwh=sum(abs(a) for e in log for a in (e["order"] or {}).values())*BASE_KW,
-                            rivals=[e["rivals"] for e in log], seconds=time.perf_counter()-s0))
-        row["arms"][arm] = out
+            split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
+                                      cost=sum(e["cost"] for e in log), hours=sum(e["order"] is not None for e in log),
+                                      homes=sum(len(e["order"] or {}) for e in log),
+                                      kwh=sum(abs(a) for e in log for a in (e["order"] or {}).values())*BASE_KW,
+                                      rivals=[e["rivals"] for e in log]))
+        split["seconds"] = time.perf_counter()-s0
+        row["splits"][str(k)] = split
     row["seconds"] = time.perf_counter()-t0
     return row
 
@@ -295,52 +281,60 @@ def run(args):
             if f.name not in done and f.name in n8][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done) -> {out}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
-        jobs = {pool.submit(one, f, n8[f.name]["arms"]["D"]["tree"], args.days): f for f in todo}
+        jobs = {pool.submit(one, f, n8[f.name]["arms"]["D"]["tree"]): f for f in todo}
         for job in as_completed(jobs):
             row = job.result()
             write_row(out, row)
-            print(f"{row['feeder'][:60]}: day 0 found {row['day0']['found']} cert {row['day0']['certified']}; "
-                  + "; ".join(f"{k} " + " ".join(f"d{x['day']} {x['found']}/{x['certified']} w{x['wrong']} "
-                                                  f"miss{x['missing_laterals']} {x['cost']:.0f}CNY" for x in v)
-                              for k, v in row["arms"].items()) + f"; {row['seconds']/60:.0f} min", flush=True)
+            fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
+            print(f"{row['feeder'][:60]}: 8+0 {fin(row['proposed'])}, finished {fin(row['proposed_finished'])}; "
+                  + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
+                              for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min", flush=True)
 
 
 # ------------------------------------------------------------------ summary
+def sign_p(a, b):
+    n = a+b
+    return min(1., 2*sum(math.comb(n, i) for i in range(min(a, b)+1))/2**n) if n else 1.
+
+
 def summary(args):
     n8 = {r["feeder"]["name"]: r for r in read_rows(args.confirm)}
     rows = read_rows(args.out)
-    print(f"{len(rows)} feeders from {args.out}\n")
-    lines = []                                  # (n8 row, root index, ladder row)
-    for r in rows:
-        p = n8[r["feeder"]]
-        lines += [(p, i, r) for i, x in enumerate(p["roots"]) if x["evidence"] > 0]
-    days = max((r["days"] for r in rows), default=0)
+    print(f"{len(rows)} feeders from {args.out}; every arm has 8 days of readings\n")
+    lines = [(n8[r["feeder"]], i, r) for r in rows for i, x in enumerate(n8[r["feeder"]]["roots"]) if x["evidence"] > 0]
+    arms = {"basic, 8 + 0 (N8 arm B)": None,
+            "proposed, 8 + 0 (N8 arm D)": lambda r: r["proposed"],
+            "proposed + root swap and polish, 8 + 0": lambda r: r["proposed_finished"]}
+    for k in sorted({int(k) for r in rows for k in r["splits"]}):
+        arms[f"proposed on {8-k} days, no probing ({8-k} + 0)"] = lambda r, k=str(k): r["splits"][k]["start"]
+        arms[f"revised probing, {8-k} + {k}"] = lambda r, k=str(k): r["splits"][k]["days"][-1]
     print(f"Root lines with positive true evidence ({len(lines)}): certified (node flip test and one-meter check) / "
-          "found; node flip test alone in brackets\n")
-    print("| method | certified / found | (node flip test alone) | decided wrong lines over half the meters | "
-          "missing lateral groups | groups cutting a lateral | mean F1 | CNY per feeder |")
+          "found\n")
+    print("| method | certified / found | node flip test alone | decided wrong lines over half the meters "
+          "(node test alone) | missing lateral groups | groups cutting a lateral | mean F1 | CNY per feeder |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     pct = lambda xs: f"{100*np.mean(xs):.0f}%" if xs else "-"
-
-    def line(title, get_line, get_tree, cost):
-        c = [get_line(p, i, r)["certified"][i] for p, i, r in lines]
-        f = [get_line(p, i, r)["found"][i] for p, i, r in lines]
-        nc = [get_line(p, i, r)["node_certified"][i] for p, i, r in lines]
-        t = [get_tree(r) for r in rows]
-        print(f"| {title} | {pct(c)} / {pct(f)} | ({pct(nc)}) | {sum(x['wrong'] for x in t)} "
-              f"(node test alone {sum(x['wrong_node'] for x in t)}) | {sum(x['missing_laterals'] for x in t)} | "
-              f"{sum(x['split'] for x in t)} | {np.mean([x['f1'] for x in t]):.3f} | {cost} |")
-
-    print(f"| basic (no node MIQP, N8) | 0% / {pct([p['arms']['B']['found'][i] for p, i, _ in lines])} | - | - | - | "
-          f"- | - | - |")
-    line("proposed (N8 arm D)", lambda p, i, r: r["day0"], lambda r: r["day0"], 0)
-    line("proposed + single-meter polish (no new data)", lambda p, i, r: r["day0_polished"],
-         lambda r: r["day0_polished"], 0)
-    for arm in ARMS:
-        for d in range(days):
-            line(f"proposed + {arm}, day {d+1}", lambda p, i, r, a=arm, d=d: r["arms"][a][d],
-                 lambda r, a=arm, d=d: r["arms"][a][d],
-                 f"{np.mean([sum(x['cost'] for x in r['arms'][arm][:d+1]) for r in rows]):.0f}")
+    for title, get in arms.items():
+        if get is None:
+            print(f"| {title} | 0% / {pct([p['arms']['B']['found'][i] for p, i, _ in lines])} | 0% | - | - | - | - |"
+                  " - |")
+            continue
+        t = [get(r) for r in rows]
+        cost = [sum(d["cost"] for d in r["splits"][title.split("+ ")[-1]]["days"]) for r in rows] \
+            if title.startswith("revised") else [0.]
+        print(f"| {title} | {pct([get(r)['certified'][i] for _, i, r in lines])} / "
+              f"{pct([get(r)['found'][i] for _, i, r in lines])} | {pct([get(r)['node_certified'][i] for _, i, r in lines])}"
+              f" | {sum(x['wrong'] for x in t)} ({sum(x['wrong_node'] for x in t)}) | "
+              f"{sum(x['missing_laterals'] for x in t)} | {sum(x['split'] for x in t)} | "
+              f"{np.mean([x['f1'] for x in t]):.3f} | {np.mean(cost):.0f} |")
+    ref = arms["proposed + root swap and polish, 8 + 0"]
+    print("\nPaired against 8 + 0 with root swap and polish (certified by one only):")
+    for title, get in arms.items():
+        if get is None or get is ref or not title.startswith("revised"):
+            continue
+        a = sum(get(r)["certified"][i] and not ref(r)["certified"][i] for _, i, r in lines)
+        b = sum(ref(r)["certified"][i] and not get(r)["certified"][i] for _, i, r in lines)
+        print(f"  {title}: {a} to {b}, sign test p = {sign_p(a, b):.3g}")
 
 
 def main():
@@ -349,7 +343,6 @@ def main():
     p.add_argument("--out", default=str(OUT))
     p.add_argument("--confirm", default=str(HERE/"confirm.jsonl"))
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(71,))
-    p.add_argument("--days", type=int, default=DAYS)
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--limit", type=int, default=0, help="run only the first N feeders (a try)")
     args = p.parse_args()
