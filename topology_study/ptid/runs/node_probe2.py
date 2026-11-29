@@ -183,10 +183,28 @@ def outcome(model, tree, f, seconds=SECONDS):
 
 
 # ------------------------------------------------------------------ one day
+def apply_edits(tree, edits, n):
+    """The tree with each edit applied in turn where it applies: ("move", meter, destination group or None), moving the
+    meter when its destination is in the tree; ("lateral", union), added when it fits the tree and is not in it."""
+    tree = canonical(tree)
+    for e in edits:
+        if e[0] == "move":
+            if e[2] is None or tuple(e[2]) in set(tree):
+                tree = move(tree, e[1], e[2], n)
+        elif e[1] not in set(tree) and all(compatible(e[1], C) for C in tree):
+            tree = canonical([*tree, e[1]])
+    return tree
+
+
+def edit_name(e):
+    return f"move {e[1]}" if e[0] == "move" else f"lateral {e[1]}"
+
+
 def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     """One day from `tree` on `data`; returns the data with the day, the hourly log and the day's targets."""
     n = f.n
     model, _ = model_of(data)
+    tree, _ = polish(model, tree, n)                # improving one-meter moves first, so the root question sees them
     flat, _ = question(tree)
     node, kids = root_of(model, flat)
     start = node_scan(model, flat, seconds, node=node, flip=False)
@@ -198,20 +216,21 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     cap_hour, cap_day = CAPS.get(arm, (0., 0.))
     up, down = participants(f)
     spent, settled, log = 0., 0, []
+    edits = [("move", i, dest) for i, dest in moves]+[("lateral", U) for U in lats]
     for h in range(24):
         model, _ = model_of(data)
-        S, trees = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
+        S, root = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
+        H = {k: score(model, T) for k, T in root.items()}
+        base = canonical(root[min(H, key=H.get)])
+        gain = {e: H[min(H, key=H.get)]-score(model, apply_edits(base, [e], n)) for e in edits}
+        taken = [e for e in sorted(edits, key=lambda e: -gain[e]) if gain[e] > 1e-3]   # edits that improve the tree
+        trees = {k: apply_edits(T, taken, n) for k, T in root.items()}               # the root family, edits applied
+        top = canonical(trees[min(H, key=H.get)])
+        for e in edits:                         # each edit's rival: undone if taken, made if not
+            T = apply_edits(base, [x for x in taken if x != e], n) if e in taken else apply_edits(top, [e], n)
+            if T != top:
+                trees[edit_name(e)] = T
         H = {k: score(model, T) for k, T in trees.items()}
-        base = canonical(trees[min(H, key=H.get)])
-        for i, dest in moves:
-            if dest is None or tuple(dest) in set(base):
-                T = move(base, i, dest, n)
-                if T != base:
-                    trees[f"move {i}"] = T
-        for U in lats:
-            if U not in set(base) and all(compatible(U, C) for C in base):
-                trees[f"lateral {U}"] = canonical([*base, U])
-        H.update({k: score(model, T) for k, T in trees.items() if k not in H})
         lead = min(H, key=H.get)
         gaps = {k: H[k]-H[lead] for k in H if k != lead}
         settled = settled+1 if all(g >= M for g in gaps.values()) else 0
