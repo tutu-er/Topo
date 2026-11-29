@@ -1,4 +1,4 @@
-# Case studies of the paper: structure and plan (updated 2026-11-29)
+# Case studies of the paper: structure and plan (updated 2026-11-29, evening)
 
 One main case set carries the paper's results. A few supporting tests explain the mechanism and its limits.
 
@@ -6,52 +6,62 @@ One main case set carries the paper's results. A few supporting tests explain th
 
 Development uses **one seed (81) only**, run again and again until its results are ideal (the user, 2026-11-29). Every
 choice is made on it, by the best results there:
-- the root-line resistance r;
+- which layouts carry the main experiment;
+- the cabinet cable's resistance;
 - the load scale;
 - the solver limits;
 - Algorithm 2's settings.
 
-Seed 81 with the development pool gives 8 feeders, each drawn whole (its own children, cables, customers and days):
-- layout (a): 1 control and 3 nested pairs, one at each of r = 2, 2.5 and 3 milliohm;
-- layout (c): the same.
+The choices are then frozen and the predictions written down. The main experiment then runs once on fresh seeds and on
+customers from other transformers, and every row is reported. Selection happens before the confirmation, never after
+it, so the confirmation can be trusted.
 
-That is 18 root lines. Each is a paired comparison of the methods on the same data. The choices are then frozen and
-the predictions written down. The main experiment then runs once on fresh seeds and on customers from other
-transformers, and every row is reported. Selection happens before the confirmation, never after it, so the
-confirmation can be trusted.
+## Motivation: short cables to cabinets (root lines)
 
-## Motivation: short root lines
+> Most homes of an LV network reach the transformer through one or two distribution cabinets, each fed by a short
+> cable from the LV board; a few homes are connected directly. A cabinet cable is short, so distance-based tree
+> builders miss it. Because it feeds many children, missing it attaches all of them, and every meter below them, to
+> the wrong node (directly to the LV board).
 
-> Near the transformer, a feeder often has short cable sections in series, each carrying many of its customers (in
-> the 33 real EU LV feeders, 88 lines each feed more than half of the meters, about 2.7 per feeder). Being short,
-> they are missed by distance-based tree builders. Because each feeds many children, missing one attaches all of
-> those children, and every meter below them, to the wrong node.
+**Is this layout real?** In the real EDP networks of the Non-Synthetic European LV Test System outside Stage M
+(12 transformers, 111-301 customers each, on 3-6 feeders):
+- the largest feeder carries a median 53% of a transformer's customers;
+- the two largest carry a median 72%;
+- in 6 of 12 transformers the two largest carry 70% or more, and in 10 of 12 at least 57%.
 
-Measured so far (meters whose whole path to the transformer is right):
+The other feeders are short and serve the rest. Cable distribution cabinets are the points where the 400 V circuits
+branch to the house connections ([OpenStreetMap, power cable distribution cabinet][osm]). Radial LV feeders branch
+along streets within about 300 m of the substation ([Electrical Installation Guide][eig]; [Wikipedia, low-voltage
+network][wiki]). The share of homes per cabinet was not found in a quick search; synthetic LV grid models built with
+a German DSO ([Kaiserslautern][kl]) are the place to check it.
+
+Measured so far on earlier cabinets (meters whose whole path to the transformer is right):
 - N11 cabinets: basic 72%, proposed 100%.
 - Meters behind a root line in the same cabinets: basic 63%, proposed 100%.
 - N8: basic 61%, proposed 67%.
 
-## A. The main case set (`ptid/runs/main_cases.py --loads edp --layouts a,c`)
+## A. The main case set (`ptid/runs/main_cases.py`, `make_main`, figure `figures/main_case_cabinets.png`)
 
-Two layouts, chosen by the user (`figures/main_case_structure.png`):
+**One fixed topology per layout; the load data change between evaluations.** Each evaluation draws its own customers
+and days (the user: "we can even just set a single topology, but change the load data").
 
-| layout | structure | meters | root lines per feeder |
-| --- | --- | ---: | ---: |
-| (a) | one cabinet with 12 children; a nested pair of short root lines feeding 80% and 50% of them | about 40 | 2 |
-| (c) | two cabinets on their own cables from the transformer, 10 children each; a nested pair in each cabinet | about 70 | 4 |
+| layout | structure | meters | cabinet cables (root lines) |
+| --- | --- | ---: | --- |
+| A1 | one cabinet with 12 of the 16 children at the LV board level; 4 children directly on the LV board | 52 | 1, carrying 71% of the homes |
+| A2s | two cabinets in series: the first carries 15 of 20 children, the second (fed from the first) 8 of them; 5 children directly | 68 | 2, carrying 71% and 47% (nested) |
+| A2p | two cabinets side by side, 8 and 7 of 20 children; 5 directly | 74 | 2, carrying 42% and 30% (siblings) |
+| N0 | control: no cabinet, every child directly on the LV board | about 52 | none |
 
-Common to both:
+Common to all:
 
 | part | design |
 | --- | --- |
 | children | 15% single homes; 55% laterals of 3-4 homes; 30% laterals with a 3-home sub-lateral and 1-2 more homes; laterals 0.03-0.05 ohm, services 0.015-0.025 ohm |
-| root lines | short cables near the transformer (r from the development scan, between 1.5 and 3 milliohm, about 12-25 m of cable); controls: the same layouts without root lines |
-| feeders | every feeder drawn whole: its own children, root-line children, cables, customers and days |
+| cabinet cables | 2.5 milliohm (about 20 m of 240 mm2 cable), x = 0.4 r; chosen on seed 81 |
 | loads | real smart-meter data: each home is one EDP customer (Non-Synthetic European LV Test System, 20 days of hourly readings). Homes only (single-phase, hourly peak at most 6 kW), times 3 for houses, capped at a 14.5 kW fuse; Q at power factor 0.95. Customers come from the 11 transformers outside Stage M: development pool of 996 homes (6 transformers), confirmation pool of 651 (5 others) |
 | data | 8 days of hourly readings from an AC power flow at quarter hours, with meter errors (voltage 0.05%, P and Q 0.3% gain and 0.5% noise) |
-| truth | known by construction, including each cabinet's group in (c). Root lines count when their true evidence is positive |
-| per seed | 8 feeders: 2 layouts, by 1 control and 3 feeders with a nested pair (r = 2, 2.5, 3 milliohm). That gives 18 root lines |
+| truth | known by construction. Root lines count when their true evidence is positive |
+| per seed | 4 load draws per layout: 16 evaluations (A1, A2s, A2p, N0). That gives 20 root lines and 4 controls |
 
 ## B. Methods
 
@@ -65,48 +75,51 @@ Common to both:
 ## C. Metrics
 
 - grouping F1;
-- meters with the right path to the transformer (all, and behind root lines);
-- root lines found and certified. Certified means the node flip test plus the one-meter check;
+- meters with the right path to the transformer (all, and behind cabinets);
+- cabinet cables (root lines) found and certified. Certified means the node flip test plus the one-meter check;
 - wrong decided lines;
-- false root lines in controls;
+- false lines in the controls;
 - probing cost (CNY), hours and homes ordered.
 
 ## D. Experiments
 
 | | role | content | cases | status |
 | --- | --- | --- | --- | --- |
-| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, root lines by layout (found, certified, right path behind them). Figure 1, certified root lines and right path against probing days at equal data, with cost | confirmation: 4 fresh seeds (91-94), confirmation pool; 32 feeders, 72 root lines, 8 controls | after development |
-| E2 | illustration | one feeder of layout (c) traced: the builders miss the root lines, basic hangs their children on the cabinets, proposed finds and certifies them; one probing day settles an open line | from E1 | after E1 |
-| E3 | exactness and scale | node MIQP against enumeration on the cabinets of (a) and (c) (true children, 10 to 12 children, and wider ones up to 20 for scale): same best union and runner-up; time against width | main design | to run (N1 already: 54 of 54 on node_study junctions) |
+| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, cabinet cables by layout (found, certified, right path behind them). Figure 1, certified cabinet cables and right path against probing days at equal data, with cost | confirmation: the chosen layouts on 4 fresh seeds (91-94) with the confirmation pool | after development |
+| E2 | illustration | one evaluation traced: the builders miss a cabinet cable, basic hangs the cabinet's children on the LV board, proposed finds and certifies it; one probing day settles an open line | from E1 | after E1 |
+| E3 | exactness and scale | node MIQP against enumeration at the LV board with the cabinet cable removed (16-20 children), and wider ones for scale: same best union and runner-up; time against width | main design | to run (N1 already: 54 of 54 on node_study junctions) |
 | E4 | certificate reliability | certified lines right across evidence levels; wrong without the flip test | N2, 240 junctions | done: 0 wrong against 30 |
 | E5 | second layout family | does the gain repeat on other feeders? | N8, 80 feeders; N9 ladder | done: 57 against 47 root lines, p = 0.041 |
-| E6 | robustness | meters twice as noisy; 6 passive days; loads scaled by 2 instead of 3 | layouts (a) and (c), 1-2 seeds each | after E1 |
+| E6 | robustness | meters twice as noisy; 6 passive days; loads scaled by 2 instead of 3 | chosen layouts, 1-2 seeds each | after E1 |
 | E7 | realistic feeders | the real EDP feeders as they are (no junction over 9 children): no loss against the builders | real feeders | partly done (RESULTS.md); optional |
 
 E1 predictions (written into `main_cases.py` before the confirmation run):
-1. Proposed finds more root lines than basic (paired sign test, p < 0.05) and than every builder's tree.
-2. At equal data, probing certifies more root lines than 8 + 0 (paired, p < 0.05).
-3. No wrong decided line in any arm; no false root line in the controls.
+1. Proposed finds more cabinet cables than basic (paired sign test, p < 0.05) and than every builder's tree.
+2. At equal data, probing certifies more cabinet cables than 8 + 0 (paired, p < 0.05).
+3. No wrong decided line in any arm; no false line in the controls.
 4. Proposed has the best F1 and the most meters with the right path.
-5. The gain over basic appears in each layout.
+5. The gain over basic appears in each chosen layout.
 
 ## E. Order in the paper
 
-1. Setup: the main case set (with the structure figure), methods, metrics.
+1. Setup: the main case set (with the structure figure and the real-network check above), methods, metrics.
 2. E1: Tables 1-2, Figure 1.
-3. E2: how it works on one feeder.
+3. E2: how it works on one evaluation.
 4. E3: exactness and scale.
 5. E4 and E5: reliability and a second layout family.
-6. E6: robustness. Limits: the feeders' arrangement is constructed (with real loads and real cable classes); real
-   EU LV junctions are narrow (E7).
+6. E6: robustness. Limits: the topologies are constructed (with real loads and real cable classes); real EU LV
+   junctions are narrow (E7).
 
 ## F. Work left, in order
 
-1. Development scan of (a) and (c) with real loads over r = 1.5-3 milliohm. At 1.5 milliohm the root lines are
-   nearly invisible (true evidence 0.4 to 9), so r = 2, 2.5 and 3 milliohm.
-2. Seed 81 only, repeated until ideal: basic and proposed, then the probing ladder (the right-path count is in both
-   summaries). Choose the remaining settings by the best seed-81 results.
-3. Freeze Algorithm 2 (with N10's results on N8's feeders).
-4. Register the E1 predictions; run seeds 91-94 once (about 2 days on this PC).
-5. E3 and E6, then E2's traces.
-6. Write the section.
+1. Seed 81: scan of A1, A2s, A2p, N0 (running), then basic and proposed, then the probing ladder; choose the layouts
+   and settings by the best seed-81 results.
+2. Freeze Algorithm 2 (with N10's results on N8's feeders).
+3. Register the E1 predictions; run seeds 91-94 once.
+4. E3 and E6, then E2's traces.
+5. Write the section.
+
+[osm]: https://wiki.openstreetmap.org/wiki/Template:De:Description:Power:Cable_Distribution_Cabinet
+[eig]: https://www.electrical-installation.org/enwiki/Low-voltage_distribution_networks
+[wiki]: https://en.wikipedia.org/wiki/Low-voltage_network
+[kl]: https://kluedo.ub.uni-kl.de/files/6755/_Synthetic+LV-Grid+Models+for+Scientific+Investigations.pdf
