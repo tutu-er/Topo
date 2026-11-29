@@ -539,6 +539,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             first = out["first"]
             row["roots_in_first"] = [rl in set(map(tuple, first["tree"])) for rl in roots]
         tree = [tuple(g) for g in out["tree"]]
+        pruned = []
+        if name == "D" and PRUNE:
+            tree, pruned = prune(model, tree)
         labels = {tuple(x["grouping"]): x["label"] for x in out["labels"]}
         rounds = [x for x in out["rounds"] if "price" in x]
         wide = [w for x in rounds for s in x["price"].get("scans", [x["price"]]) for w in s.get("wide_nodes", [])]
@@ -551,7 +554,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                       greedy=sum(w["status"] == "greedy" for w in wide),
                                       skipped=sum(w["status"] == "skipped" for w in wide)),
                    swaps=swaps, swapped_in=[any(tuple(s["new"]) == rl for s in swaps) for rl in roots],
-                   stop=out["stop"], seconds=time.perf_counter()-s0)
+                   stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned])
         if name == "D":
             cert = [certify(model, tree, rl, f.n, label_seconds) if ok else None for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
@@ -561,6 +564,36 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         row["arms"][name] = arm
     row["seconds"] = time.perf_counter()-t0
     return row
+
+
+PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
+
+
+def prune(model, tree, gamma=.5, K=9):
+    """Drop lines that no longer pay their price: while some line's removal raises H by less than the extra price of
+    its node (gamma ln(2^c - c - 2) at nodes wider than K children, 0 at narrower ones; the base price is in H), remove
+    the one with the smallest margin. Pricing only adds lines, so a line added early can stop paying once a later line
+    explains the same data. Returns (tree, removed lines)."""
+    import math
+    from ptid.method.sets import basis, children
+    from ptid.runs.node_study import score
+    tree, removed = [tuple(C) for C in canonical(tree)], []
+    while True:
+        h = score(model, tree)
+        worst = None
+        for C in tree:
+            rest = [D for D in tree if D != C]
+            fam = canonical([*basis(model.leaves), *rest])
+            parent = min((v for v in fam if set(C) < set(v)), key=len)
+            c = len(children(fam, model.leaves)[parent])
+            price = gamma*math.log(2**c-c-2) if c > K else 0.
+            margin = score(model, rest)-h-price
+            if margin < 0 and (worst is None or margin < worst[0]):
+                worst = (margin, C)
+        if worst is None:
+            return tree, removed
+        tree = [D for D in tree if D != worst[1]]
+        removed.append(worst[1])
 
 
 def run(args):
