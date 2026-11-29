@@ -149,6 +149,8 @@ def network(f):
 
 def loads(f, extra_hours=24):
     """Quarter-hour active and reactive loads (pu) and PCC voltage for the history and `extra_hours` more."""
+    if getattr(f, "profiles", ()):         # a feeder with real customer profiles (main_cases.Case) answers itself
+        return f.loads(extra_hours)
     H = f.hours+extra_hours
     rng = np.random.default_rng([SEED, 3, f.n, f.seed, int(round(1e4*f.excitation))])
     t = np.arange(4*H)

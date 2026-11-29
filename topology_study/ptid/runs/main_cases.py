@@ -57,12 +57,14 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
+import zlib
 
 import numpy as np
 
 from ptid.method.sets import canonical
-from ptid.runs.node_study import BASE_KV, BASE_MVA, SEED, TRUNK, read_rows, write_row
+from ptid.runs.node_study import BASE_KV, BASE_KW, BASE_MVA, SEED, TRUNK, read_rows, write_row
 
 HERE = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"
 OUT = HERE/"main_dev.jsonl"
@@ -71,6 +73,8 @@ CHECK_OUT = HERE/"main_design.jsonl"
 WIDTHS = (12, 16, 20)
 R_LEVELS = (.0025, .0035)
 SHARES = dict(one=(.7,), chain=(.8, .5))
+LOAD_SCALE = 3.                      # real (EDP apartment) profiles times 3: houses, mean about 1 kW
+TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
 MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
          "dense": (.50, .35, .15),
          "street": (.70, .20, .10)}
@@ -88,6 +92,10 @@ class Case:
     v_noise: float = 5e-4
     shared: tuple = ()              # node_study's interface: no hidden segment here
     r_shared: float = 0.
+    profiles: tuple = ()            # real loads: one EDP customer per meter (indices into the pool); () = synthetic
+    pool: str = ""                  # 'dev' or 'test' (ptid.cases.edp)
+    start: int = 0                  # first hour of the profiles used
+    scale: float = 1.
 
     @property
     def n(self):
@@ -104,6 +112,22 @@ class Case:
     @property
     def name(self):
         return f"main_{self.label}_n{self.n}_s{self.seed}"
+
+    @property
+    def key(self):
+        """An integer for this feeder's random streams (feeders with real loads are drawn whole, one by one)."""
+        return zlib.crc32(f"{self.label}|{self.seed}".encode())
+
+    def loads(self, extra_hours=24):
+        """node_study.loads for real profiles: each meter's EDP customer, hourly kW times `scale`, held over the four
+        quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's."""
+        H = self.hours+extra_hours
+        x = pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale
+        rng = np.random.default_rng([SEED, 14, self.key])
+        p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
+        t = np.arange(4*H)
+        v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*rng.normal(size=H).repeat(4)
+        return p, p*TAN_PF, v0
 
     def kid_meters(self):
         out, i = [], 0
@@ -132,7 +156,7 @@ class Case:
     def network(self):
         """The circuit for physics.power_flow and the meter bus labels. Cable draws depend on the children and the
         seed only, so the five feeders of a seed and width share them."""
-        rng = np.random.default_rng([SEED, 12, len(self.kids), self.n, self.seed])
+        rng = np.random.default_rng([SEED, 12, self.key] if self.profiles else [SEED, 12, len(self.kids), self.n, self.seed])
         labels = list(range(1000, 1000+self.n))
         lines = []
 
@@ -159,8 +183,14 @@ class Case:
                     base_mva=BASE_MVA), labels
 
 
-def draw_kids(width, seed, mix="base"):
-    rng = np.random.default_rng([SEED, 11, width, seed])
+@lru_cache(maxsize=2)
+def pool_profiles(name):
+    from ptid.cases.edp import load_pool
+    return load_pool(name)[0]
+
+
+def draw_kids(width, seed, mix="base", key=None):
+    rng = np.random.default_rng([SEED, 11, width, seed] if key is None else [SEED, 11, key])
     share = MIXES[mix]
     kids = []
     for _ in range(width):
@@ -192,14 +222,72 @@ def make(width, kind, r, seed, mix="base", excitation=.32):
                 excitation=excitation)
 
 
-def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32):
+def make_edp(width, kind, r, seed, pool="dev", scale=LOAD_SCALE):
+    """One feeder with real loads, drawn whole: its own children, root-line children, cables, customers and days."""
+    label = f"edp_{pool}_w{width}_{kind}" + ("" if kind == "control" else f"_r{r:g}")
+    key = zlib.crc32(f"{label}|{seed}".encode())
+    kids = draw_kids(width, seed, key=key)
+    roots = []
+    if kind != "control":
+        perm = [int(j) for j in np.random.default_rng([SEED, 13, key]).permutation(width)]
+        shares = SHARES[kind]
+        roots = [(tuple(sorted(perm[:round(shares[0]*width)])), float(r), -1)]
+        if len(shares) > 1:
+            roots.append((tuple(sorted(perm[:round(shares[1]*width)])), float(r), 0))
+    n = sum(sum(k) for k in kids)
+    rng = np.random.default_rng([SEED, 15, key])
+    customers = pool_profiles(pool).shape[0]
+    profiles = tuple(int(i) for i in rng.choice(customers, n, replace=False))
+    days = (pool_profiles(pool).shape[1]-1-(192+24))//24
+    return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,
+                start=24*int(rng.integers(0, days+1)), scale=scale)
+
+
+def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32, loads="synthetic",
+              pool="dev"):
     for seed in seeds:
         for w in widths:
+            if loads == "edp":
+                if controls:
+                    yield make_edp(w, "control", 0., seed, pool)
+                for kind in ("one", "chain"):
+                    for r in r_levels:
+                        yield make_edp(w, kind, r, seed, pool)
+                continue
             if controls:
                 yield make(w, "control", 0., seed, mix, excitation)
             for kind in ("one", "chain"):
                 for r in r_levels:
                     yield make(w, kind, r, seed, mix, excitation)
+
+
+# ------------------------------------------------------------------ scan: true evidence and the builders' trees
+def scan_one(f):
+    from ptid.method.builders import NAMES, builder_trees
+    from ptid.runs.node_study import Simulator, model_of, score
+    data = Simulator(f).history()
+    model, _ = model_of(data)
+    true, flat, _ = f.truth()
+    h = score(model, true)
+    ev = {C: score(model, [D for D in true if D != C])-h for C in true}
+    trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)
+    rl = f.root_lines()
+    return dict(feeder=f.name, label=f.label, n=f.n, width=len(f.kids),
+                roots=[dict(size=len(C), evidence=ev[C], pool=sum(C in t for t in trees),
+                            volt_m=C in trees[NAMES.index("volt_m")]) for C in rl],
+                others=sorted(ev[C] for C in ev if C not in rl), mean_kw=float(data["P"].mean()*BASE_KW))
+
+
+def scan(args):
+    fs = list(instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, loads=args.loads,
+                        pool=args.pool))
+    with ProcessPoolExecutor(args.workers) as pool:
+        for row in pool.map(scan_one, fs):
+            low = sum(e < 4.6 for e in row["others"])
+            print(f"{row['feeder']}: {row['n']} meters, {row['mean_kw']:.2f} kW per meter; " + " | ".join(
+                f"root {x['size']}m ev {x['evidence']:.1f} pool {x['pool']}/9 volt_m {int(x['volt_m'])}"
+                for x in row["roots"]) + f"; other lines {len(row['others'])}, min ev "
+                f"{min(row['others']) if row['others'] else float('nan'):.1f}, below 4.6: {low}", flush=True)
 
 
 # ------------------------------------------------------------------ check: which search finds the root lines
@@ -476,7 +564,10 @@ def ladder(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check"))
+    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan"))
+    p.add_argument("--loads", choices=("synthetic", "edp"), default="synthetic")
+    p.add_argument("--pool", choices=("dev", "test"), default="dev")
+    p.add_argument("--r-levels", type=lambda s: tuple(float(x) for x in s.split(",")), default=None)
     p.add_argument("--check-out", default=str(CHECK_OUT))
     p.add_argument("--mixes", type=lambda s: s.split(","), default=["base"])
     p.add_argument("--widths", type=lambda s: tuple(int(x) for x in s.split(",")), default=None)
@@ -491,7 +582,8 @@ def main():
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
-    {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check}[args.command](args)
+    {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
+     "scan": scan}[args.command](args)
 
 
 if __name__ == "__main__":
