@@ -4,15 +4,21 @@ One main case set carries the paper's results. A few supporting tests explain th
 
 ## How "the best results" are chosen
 
-Every choice is made on development data, by the best results there:
+Development uses **one seed (81) only**, run again and again until its results are ideal (the user, 2026-11-29). Every
+choice is made on it, by the best results there:
 - the root-line resistance r;
 - the load scale;
 - the solver limits;
 - Algorithm 2's settings.
 
-Development data means seeds 81-83 and the development pool of customers. The choices are then frozen and the
-predictions written down. The main experiment then runs once on fresh seeds and on customers from other transformers,
-and every row is reported. Selection happens before the confirmation, never after it, so the confirmation can be trusted.
+Seed 81 with the development pool gives 8 feeders, each drawn whole (its own children, cables, customers and days):
+- layout (a): 1 control and 3 nested pairs, one at each of r = 2, 2.5 and 3 milliohm;
+- layout (c): the same.
+
+That is 18 root lines. Each is a paired comparison of the methods on the same data. The choices are then frozen and
+the predictions written down. The main experiment then runs once on fresh seeds and on customers from other
+transformers, and every row is reported. Selection happens before the confirmation, never after it, so the
+confirmation can be trusted.
 
 ## Motivation: short root lines
 
@@ -45,7 +51,7 @@ Common to both:
 | loads | real smart-meter data: each home is one EDP customer (Non-Synthetic European LV Test System, 20 days of hourly readings). Homes only (single-phase, hourly peak at most 6 kW), times 3 for houses, capped at a 14.5 kW fuse; Q at power factor 0.95. Customers come from the 11 transformers outside Stage M: development pool of 996 homes (6 transformers), confirmation pool of 651 (5 others) |
 | data | 8 days of hourly readings from an AC power flow at quarter hours, with meter errors (voltage 0.05%, P and Q 0.3% gain and 0.5% noise) |
 | truth | known by construction, including each cabinet's group in (c). Root lines count when their true evidence is positive |
-| per seed | 6 feeders: 2 layouts, by 1 control and 2 feeders with root lines (two r levels). That gives 12 root lines |
+| per seed | 8 feeders: 2 layouts, by 1 control and 3 feeders with a nested pair (r = 2, 2.5, 3 milliohm). That gives 18 root lines |
 
 ## B. Methods
 
@@ -69,7 +75,7 @@ Common to both:
 
 | | role | content | cases | status |
 | --- | --- | --- | --- | --- |
-| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, root lines by layout (found, certified, right path behind them). Figure 1, certified root lines and right path against probing days at equal data, with cost | confirmation: 6 fresh seeds (91-96), confirmation pool; 36 feeders, 72 root lines, 12 controls | after development |
+| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, root lines by layout (found, certified, right path behind them). Figure 1, certified root lines and right path against probing days at equal data, with cost | confirmation: 4 fresh seeds (91-94), confirmation pool; 32 feeders, 72 root lines, 8 controls | after development |
 | E2 | illustration | one feeder of layout (c) traced: the builders miss the root lines, basic hangs their children on the cabinets, proposed finds and certifies them; one probing day settles an open line | from E1 | after E1 |
 | E3 | exactness and scale | node MIQP against enumeration on the cabinets of (a) and (c) (true children, 10 to 12 children, and wider ones up to 20 for scale): same best union and runner-up; time against width | main design | to run (N1 already: 54 of 54 on node_study junctions) |
 | E4 | certificate reliability | certified lines right across evidence levels; wrong without the flip test | N2, 240 junctions | done: 0 wrong against 30 |
@@ -96,10 +102,11 @@ E1 predictions (written into `main_cases.py` before the confirmation run):
 
 ## F. Work left, in order
 
-1. Development scan of (a) and (c) with real loads over r = 1.5-3 milliohm (running); choose r.
-2. Development runs, seeds 81-83: basic and proposed, then the probing ladder; add the right-path count to the
-   summaries; choose the remaining settings by the best development results.
+1. Development scan of (a) and (c) with real loads over r = 1.5-3 milliohm. At 1.5 milliohm the root lines are
+   nearly invisible (true evidence 0.4 to 9), so r = 2, 2.5 and 3 milliohm.
+2. Seed 81 only, repeated until ideal: basic and proposed, then the probing ladder (the right-path count is in both
+   summaries). Choose the remaining settings by the best seed-81 results.
 3. Freeze Algorithm 2 (with N10's results on N8's feeders).
-4. Register the E1 predictions; run seeds 91-96 once (about 2 days on this PC).
+4. Register the E1 predictions; run seeds 91-94 once (about 2 days on this PC).
 5. E3 and E6, then E2's traces.
 6. Write the section.

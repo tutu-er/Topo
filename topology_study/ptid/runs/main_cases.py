@@ -71,7 +71,8 @@ OUT = HERE/"main_dev.jsonl"
 PROBE_OUT = HERE/"main_probe_dev.jsonl"
 CHECK_OUT = HERE/"main_design.jsonl"
 WIDTHS = (12, 16, 20)
-R_LEVELS = (.0025, .0035)
+R_LEVELS = (.0025, .0035)                # synthetic-load runs; the main case uses MAIN_R
+MAIN_R = (.002, .0025, .003)              # the main case (layouts a, c): from the development scan
 SHARES = dict(one=(.7,), chain=(.8, .5))
 LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29), figures/main_case_structure.png
            "c": dict(cabinets=2, width=10)}
@@ -318,7 +319,7 @@ def scan_one(f):
 
 
 def scan(args):
-    fs = list(instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, loads=args.loads,
+    fs = list(instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS), loads=args.loads,
                         pool=args.pool, cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds))
     with ProcessPoolExecutor(args.workers) as pool:
         for row in pool.map(scan_one, fs):
@@ -468,7 +469,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,
                            in_pool=rl in pool, builders=[n for n, t in zip(NAMES, trees) if rl in t]) for rl in roots],
                builder_f1={n: grouping_f1(t, true) for n, t in zip(NAMES, trees)},
-               builder_extra={n: len(set(t)-set(true)) for n, t in zip(NAMES, trees)}, arms={})
+               builder_extra={n: len(set(t)-set(true)) for n, t in zip(NAMES, trees)},
+               builder_trees={n: [list(C) for C in t] for n, t in zip(NAMES, trees)}, arms={})
     first = None
     for name, st in arm_settings(limits(limit)).items():
         if name not in arms:
@@ -507,7 +509,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or R_LEVELS, mix=args.mixes[0],
+    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS), mix=args.mixes[0],
                                  excitation=args.excitation, loads=args.loads, pool=args.pool, cabinets=args.cabinets,
                                  layouts=args.layouts, kinds=args.kinds) if f.name not in done]
     todo = todo[:args.limit or None]
@@ -521,6 +523,41 @@ def run(args):
             print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
                   + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f} extra {len(A[k]['extra'])}" for k in A)
                   + f"; D certified {A['D'].get('certified')}; {row['seconds']/60:.0f} min", flush=True)
+
+
+def case_of(fd):
+    """The Case of a row's feeder record (node_study.feeder_dict of a Case)."""
+    tup = lambda x: tuple(tup(y) for y in x) if isinstance(x, list) else x
+    keys = {k: tup(fd[k]) for k in Case.__dataclass_fields__ if k in fd}
+    keys["roots"] = tuple((tuple(k), r, p) for k, r, p in fd.get("roots", ()))
+    return Case(**keys)
+
+
+def right_paths(tree, f, meters=None):
+    """Meters whose set of lines (their path to the transformer) is the true one: (right, of how many)."""
+    true = set(map(tuple, f.truth()[0]))
+    tree = set(map(tuple, canonical([tuple(C) for C in tree])))
+    meters = range(f.n) if meters is None else meters
+    ok = [{C for C in tree if i in C} == {C for C in true if i in C} for i in meters]
+    return sum(ok), len(ok)
+
+
+def path_table(rows, trees):
+    """Meters with the right path, all and behind a root line, for each named tree getter (row -> tree or None)."""
+    print("\n| tree | meters with the right path | behind a root line |")
+    print("| --- | ---: | ---: |")
+    for title, get in trees.items():
+        a = b = c = d = 0
+        for r in rows:
+            t = get(r)
+            if t is None:
+                continue
+            f = case_of(r["feeder"])
+            behind = sorted({i for rl in f.root_lines() for i in rl})
+            x, y = right_paths(t, f)
+            u, v = right_paths(t, f, behind)
+            a, b, c, d = a+x, b+y, c+u, d+v
+        print(f"| {title} | {a}/{b} ({100*a/max(b, 1):.0f}%) | {c}/{d} ({100*c/max(d, 1):.0f}%) |")
 
 
 def summary(args):
@@ -574,6 +611,13 @@ def summary(args):
               f"{sum(x['decided_wrong'] for x in A)} | {dec} | "
               f"{sum(len(r['arms'][a]['tree']) for r in ctl)} "
               f"({sum(len(r['arms'][a]['tree'])-len(r['arms'][a]['extra']) for r in ctl)}) |")
+    if "builder_trees" in rows[0]:
+        names_b = list(rows[0]["builder_trees"])
+        ok = {k: sum(right_paths(r["builder_trees"][k], case_of(r["feeder"]))[0] for r in rows) for k in names_b}
+        bb = max(ok, key=ok.get)
+        getters = {f"best builder by right paths ({bb})": lambda r, k=bb: r["builder_trees"][k]}
+        getters.update({names[a]: (lambda r, a=a: r["arms"][a]["tree"]) for a in arms})
+        path_table(rows, getters)
     print(f"\nMean minutes per feeder: {np.mean([r['seconds'] for r in rows])/60:.0f}")
 
 
@@ -584,7 +628,9 @@ def probe(args):
     base = {r["feeder"]["name"]: r for r in read_rows(args.out)}
     out = Path(args.probe_out)
     done = {r["feeder"] for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds) if f.name in base and f.name not in done][:args.limit or None]
+    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS), loads=args.loads,
+                                 pool=args.pool, cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds)
+            if f.name in base and f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to probe ({len(done)} done) -> {out}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
         jobs = {pool.submit(node_probe2.one, f, base[f.name]["arms"]["D"]["tree"], args.splits): f for f in todo}
@@ -600,6 +646,14 @@ def probe(args):
 def ladder(args):
     from ptid.runs import node_probe2
     node_probe2.summary(argparse.Namespace(out=args.probe_out, confirm=args.out))
+    base = {r["feeder"]["name"]: r for r in read_rows(args.out)}
+    rows = [dict(r, feeder=base[r["feeder"]]["feeder"], base=base[r["feeder"]]) for r in read_rows(args.probe_out)]
+    getters = {"basic, 8 + 0": lambda r: r["base"]["arms"]["B"]["tree"],
+               "proposed, 8 + 0": lambda r: r["proposed"]["tree"],
+               "proposed + root swap and polish, 8 + 0": lambda r: r["proposed_finished"]["tree"]}
+    for k in sorted({k for r in rows for k in r["splits"]}, key=int):
+        getters[f"proposed + probing, {8-int(k)} + {k}"] = lambda r, k=k: r["splits"][k]["days"][-1]["tree"]
+    path_table(rows, getters)
 
 
 def plot_case(f, ax, title):
