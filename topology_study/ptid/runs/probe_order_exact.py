@@ -220,6 +220,112 @@ def pair_greedy(case, budget, L=8):
     return (J, u, cost) if homes else (0., np.zeros(case.model.n), 0.)
 
 
+KAPPA_CONCAVE = .5    # kappa(delta, .) is concave on (0, inf) iff delta >= 1/2: kappa'' = phi(b)/(4 sqrt q) [1/q -
+                      # (delta/q + 1/2)^2], which is <= 0 for every q iff delta >= max_q (sqrt q - q/2) = 1/2
+
+
+def kappa_slope(delta, q):
+    """d kappa / d q for Z ~ N(q/2, q): Phi(b)/2 - phi(b)/(2 sqrt q), b = (delta - q/2)/sqrt q."""
+    b = (delta-q/2)/math.sqrt(q)
+    return .5*ndtr(b)-math.exp(-b*b/2)/math.sqrt(2*math.pi)/(2*math.sqrt(q))
+
+
+def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=4):
+    """The hour's order as a binary quadratic program solved by Gurobi with a certificate.
+
+    x_k in {0, 1} buys offer k (at most one per customer); u = P x. Each rival's separation q_j(x) = (d + G P x)' W
+    (d + G P x) is a quadratic in binaries. The evidence term t_j <= kappa(delta_j, q_j) is replaced by a valid
+    upper envelope: tangents of kappa(max(delta, 1/2), .) at geometrically spaced q (concave there, so each tangent
+    lies above it everywhere; kappa is nondecreasing in delta, so for delta < 1/2 they bound kappa(delta, .) too),
+    and t <= delta. The solver maximises psi sum_j t_j - cost over the full menu; its bound UB is therefore an upper
+    bound on the true optimum, and the true J of its order (rescored with kappa) a lower bound. Cutting-plane rounds
+    add the tangent at each rival's q of the incumbent and solve again (warm), so the bound tightens where it matters.
+    Returns (J, u, cost, UB, status)."""
+    import gurobipy as gp
+    from ptid.method.model import env
+    groups = menu(case, budget)
+    offers = [(i, a, c) for i, opts in groups.items() for a, c in opts[1:]]
+    n, N = case.model.n, len(offers)
+    zero = np.zeros(n)
+    if not N:
+        return 0., zero, 0., 0., "empty"
+    ps = node_probe.PS
+    P = np.zeros((n, N))
+    for k, (i, a, _) in enumerate(offers):
+        P[i, k] = a
+    cost = np.array([c for _, _, c in offers])
+    m = gp.Model(env=env())
+    m.Params.OutputFlag, m.Params.TimeLimit, m.Params.NonConvex, m.Params.Threads = 0, seconds, 2, 1
+    x = m.addMVar(N, vtype=gp.GRB.BINARY)
+    buy = m.addMVar(1, vtype=gp.GRB.BINARY)
+    for i in groups:
+        m.addConstr(gp.quicksum(x[k] for k, o in enumerate(offers) if o[0] == i) <= 1)
+    m.addConstr(x.sum() <= HOMES*buy[0])
+    m.addConstr(cost@x <= budget)
+    m.addConstr(np.abs(P).sum(0)@x <= case.max_total)
+    m.addConstr(P.sum(0)@x <= ps.transformer-case.forecast["pcc"])
+    low, high, y, dy = predictions(case)
+    D = dy@P
+    big = np.abs(D).sum(1)+np.abs(y)+abs(low)+abs(high)+1.
+    B = big[:, None]
+    m.addConstr(D@x-B@buy >= low-y-big)        # the band binds only when something is bought
+    m.addConstr(D@x+B@buy <= high-y+big)
+    obj = -cost@x
+    base = 0.
+    rivals = []
+    for k_name, rival in case.rivals.items():
+        d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
+        delta = M-case.now[k_name]["high"]
+        A = G@P
+        H = A.T@W@A
+        lin = 2*(d@W@A)
+        c0 = float(d@W@d)
+        q = m.addVar(lb=0.)
+        t = m.addVar(lb=-gp.GRB.INFINITY)
+        m.addConstr(q <= c0+lin@x+x@H@x)
+        m.addConstr(t <= delta)
+        dc = max(delta, KAPPA_CONCAVE)
+        for qk in np.geomspace(1e-3, 40.+20*dc, cuts):
+            m.addConstr(t <= probe.kappa(dc, qk)+kappa_slope(dc, qk)*(q-qk))
+        rivals.append((q, t, dc, c0, lin, H))
+        obj = obj+ps.psi*t
+        base += ps.psi*probe.kappa(delta, c0)
+    m.setObjective(obj-base, gp.GRB.MAXIMIZE)
+    if start is not None and np.any(start):
+        x0 = np.zeros(N)
+        for k, (i, a, _) in enumerate(offers):
+            if abs(start[i]-a) < 1e-12:
+                x0[k] = 1.
+        x.Start = x0
+        buy.Start = np.ones(1)
+    t0 = time.perf_counter()
+    for _ in range(rounds):
+        m.Params.TimeLimit = max(1., seconds-(time.perf_counter()-t0))
+        m.optimize()
+        if m.SolCount == 0 or m.Status != 2:
+            break
+        xs = x.X
+        added = 0
+        for q, t, dc, c0, lin, H in rivals:
+            qs = max(float(c0+lin@xs+xs@H@xs), 1e-6)
+            if t.X > probe.kappa(dc, qs)+1e-9:
+                m.addConstr(t <= probe.kappa(dc, qs)+kappa_slope(dc, qs)*(q-qs))
+                added += 1
+        if not added:
+            break
+        x.Start = xs
+    status = {2: "optimal", 9: "time limit"}.get(m.Status, str(m.Status))
+    if m.SolCount == 0:
+        return 0., zero, 0., float("inf"), status
+    sel = x.X > .5
+    u = P@sel
+    c = float(cost@sel)
+    J = order_value(case, u)-c if sel.any() else 0.
+    if J < 0:
+        u, c, J = zero, 0., 0.
+    return J, u, c, max(float(m.ObjBound), J), status
+
+
 def compare(case, budget, scalar=False):
     groups = menu(case, budget)
     started = time.perf_counter()
