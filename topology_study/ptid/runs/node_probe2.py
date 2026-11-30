@@ -194,6 +194,7 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     lats = [U for g, U in lateral_lines(model, tree, n) if g < M]
     cap_hour, cap_day = CAPS.get(arm, (0., 0.))
     up, down = participants(f)
+    total = AGG_SHARE*float(data["P"].sum(axis=1).mean()) if AGG_SHARE else None
     spent, settled, log = 0., 0, []
     edits = [("move", i, dest) for i, dest in moves]+[("lateral", U) for U in lats]
     for h in range(24):
@@ -221,7 +222,7 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *rivals]}
             now = {k: dict(high=gaps[k], kind="inside") for k in rivals}
             _, u, cost, homes = choose_order(model, pred[lead], {k: pred[k] for k in rivals}, now, fc, up, down,
-                                             budget, HOMES, ratio=True)
+                                             budget, HOMES, ratio=True, max_total=total)
             if u is not None:
                 entry.update(order={int(i): float(u[i]) for i in homes}, cost=float(cost))
         spent += entry["cost"]
@@ -238,6 +239,10 @@ def finish(model, tree, seconds=SECONDS):
     return polish(model, final_tree(model, flat, scan, L is not None), model.n)
 
 
+AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load
+                       # (seed-81 iteration 2: orders moving 40-200% of a day's energy made the linear model misfit and
+                       # Algorithm 1 add false shared lines)
+PRUNE_DAYS = False     # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
 KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
                        # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
 
@@ -248,8 +253,13 @@ def refit(data, seconds=SECONDS, prev=None):
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data)
     tree, moves = finish(model, [tuple(g) for g in out["tree"]], seconds)
+    if PRUNE_DAYS:
+        from ptid.runs.main_cases import prune
+        tree = prune(model, tree)[0]
     if KEEP_BETTER and prev is not None:
         old, old_moves = finish(model, [tuple(g) for g in prev], seconds)
+        if PRUNE_DAYS:
+            old = prune(model, old)[0]
         if score(model, old) <= score(model, tree):
             tree, moves = old, old_moves
     return tree, model, moves

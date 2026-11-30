@@ -94,12 +94,13 @@ def band_ok(preds, u, fc, sigma2):
     return all(np.all((t["y"]+t["dy"]@u >= lo) & (t["y"]+t["dy"]@u <= hi)) for t in preds)
 
 
-def choose_order(model, lead, rivals, now, fc, up, down, budget, meters, ratio=False):
+def choose_order(model, lead, rivals, now, fc, up, down, budget, meters, ratio=False, max_total=None):
     """Eq. (15) over orders of at most `meters` participating homes in one hour, built greedily: the best one-home
     offer, then the home whose offer raises J most, while J rises. meters=1 is the draft's one-meter block.
     ratio=True ranks the offers by their expected evidence per CNY (psi * value gain / price) instead of by J, still
     adding a home only when its value gain exceeds its price: with the daily cap binding, ranking by J spends the cap in
-    the first hours on the dearest offers. Returns (J, u or None, cost, homes)."""
+    the first hours on the dearest offers. max_total (pu): the hour's orders together move at most this much power
+    (None: no limit). Returns (J, u or None, cost, homes)."""
     seps = [(now[k], *probe.separation(lead, rivals[k], model.sigma2)) for k in rivals]
     value = lambda u: sum(probe.term(s, (d0+G@u)@S@(d0+G@u), M, PS.variant) for s, d0, G, S in seps)
     zero = np.zeros(model.n)
@@ -111,6 +112,8 @@ def choose_order(model, lead, rivals, now, fc, up, down, budget, meters, ratio=F
         best, now_value = None, value(u)
         for i, a, c in offers:
             if i in homes or cost+c > budget+1e-9:
+                continue
+            if max_total is not None and np.abs(u).sum()+abs(a) > max_total+1e-12:
                 continue
             v = u.copy()
             v[i] += a
