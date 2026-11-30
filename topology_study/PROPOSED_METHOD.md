@@ -345,6 +345,9 @@ for h in range(24):
 
 ### 7.2 End of the day (`refit`, [node_probe2.py:263](ptid/runs/node_probe2.py#L263))
 
+`ST` is arm D's settings (§9): `main_cases.probe_settings` sets it in each worker (`PROBE_LIMITS = "mid"`), so the
+probing ladder starts from, and ends each day with, the same Algorithm 1 as the proposed arm.
+
 ```python
 def refit(data, seconds=SECONDS, prev=None):
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)   # Algorithm 1
@@ -516,7 +519,7 @@ finite, the rounds end at a **proven optimum**, or at the time limit
 | voltage band | 0.96–1.035 pu, margin 2.33 σ_V, for the leader and every rival |
 | stop buying | no rival within m at two consecutive gates |
 | root rescan | node MIQP every 6 hours |
-| end of day | Algorithm 1, root swap, polish, prune, keep-better |
+| end of day | Algorithm 1 (arm D's settings above), root swap, polish, prune, keep-better |
 
 ## 10. The baselines
 
@@ -531,10 +534,10 @@ The greedy union search at wide nodes (`wide_node_greedy`, arm L) exists as an a
 
 ## 11. Known gaps
 
-1. **Probing reruns Algorithm 1 with shorter, cold settings.** `node_probe2.ST = settings(SHORT)["D"]` uses 20 s
-   tree solves, a 30 s node MIQP and no warm start, while arm D uses 60 s and the warm start. In development, the 30 s
-   cold node MIQP missed lines at 16–20 children; keep-better guards against losing them. Aligning ST with arm D's
-   settings is a one-line change in `probe_one`, but it would lengthen probing.
+1. **Fixed 2026-11-30: probing's Algorithm 1 now uses arm D's settings.** Before, `node_probe2.ST` was
+   `settings(SHORT)["D"]`: 20 s tree solves, a 30 s node MIQP and no warm start. In development, the 30 s cold node
+   MIQP missed lines at 16–20 children. Iterations 1–5 on seed 81 ran with the old settings; the confirmation and later
+   runs use `probe_settings` (`PROBE_LIMITS = "mid"`). Probing takes longer.
 2. **Probing does not model a hidden source.** Its candidate trees are meter trees. E8 tests identification only.
 3. **The gate is one-sided.** Unmetered generation (PCC below the meters) is not modelled.
 4. **Single-line pricing.** Two lines that pay only together can be missed. The pair flip test checks siblings, but

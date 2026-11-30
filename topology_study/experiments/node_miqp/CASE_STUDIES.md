@@ -86,6 +86,9 @@ Settings fixed on seed 81 (iterations 2-5):
 - the hourly order is chosen by shortlist-exact: exact enumeration over the 6 customers whose best single offer
   carries the most evidence (64 of 64 benchmark hours at the exact optimum, against 18 of 64 for the old ratio greedy).
   The order MIQP (exact over the whole menu, with a certificate) checks how far from the optimum each hour is.
+- from 2026-11-30, Algorithm 1 inside probing (the ladder's start and each day's end) uses arm D's settings (warm node
+  MIQP, 60 s limits; `main_cases.PROBE_LIMITS`). Iterations 1-5 used node_probe2's older settings (20 s tree solves,
+  a 30 s cold node MIQP), which missed cabinet lines at 16-20 children in development.
 
 ## C. Metrics
 
@@ -164,7 +167,8 @@ runs start when the user frees the CPUs (at most 8 workers).
    source are N11's rows (28 rows, the gate closed in all). About 2 h on 6 workers.
 3. The order benchmark with the bend-aware bound (one core, 1-2 h, alongside).
 4. E1 confirmation, reduced: seeds 91-92, the confirmation pool, A1, A2s2, A2p, N0, 2 draws each (16 evaluations,
-   20 cabinet cables), ladder 8 + 0 against 7 + 1. About 9 h on 6 workers. Every row is reported.
+   20 cabinet cables), ladder 8 + 0 against 7 + 1. About 9 h on 6 workers with the older probing settings; with arm
+   D's settings inside probing (from 2026-11-30) probably 11-13 h (not measured yet). Every row is reported.
 5. If they hold: E8 on A2p and at 5%; the 6 + 2 rung; seeds 93-94. The extra draws on seeds 81-82 are dropped.
 6. E3, E6, E2's traces; then the section, N10's d18 feeders and the literature check.
 

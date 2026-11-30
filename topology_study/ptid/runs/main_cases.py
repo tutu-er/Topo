@@ -1113,6 +1113,23 @@ def plot(args):
 def probe_one(f, D_tree, splits, budget):
     """N10's equal-data ladder (node_probe2.one) on one evaluation, with the probing budget
     (homes per order, CNY per hour, CNY per day, CNY per resolved question) set in this worker."""
+    from ptid.runs import node_probe2
+    probe_settings(budget)
+    row = node_probe2.one(f, D_tree, splits)
+    homes, hour, day, value = budget
+    row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
+    row["refit_settings"] = PROBE_LIMITS
+    return row
+
+
+PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): arm D's settings with these
+                       # limits, as the proposed arm. Until 2026-11-30 (iterations 1-5) it was node_probe2's default,
+                       # node_roots_e2e.settings(SHORT)["D"]: 20 s tree solves, a 30 s node MIQP, no warm start.
+
+
+def probe_settings(budget):
+    """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
+    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS)."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2
     homes, hour, day, value = budget
@@ -1123,9 +1140,7 @@ def probe_one(f, D_tree, splits, budget):
     node_probe2.AGG_SHARE = AGG_SHARE
     node_probe2.ORDER_RULE = ORDER_RULE
     node_probe2.PRUNE_DAYS = PRUNE
-    row = node_probe2.one(f, D_tree, splits)
-    row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
-    return row
+    node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
 
 
 def full_one(f, limit, splits, budget):

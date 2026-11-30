@@ -37,7 +37,16 @@ def test_upper():
             assert abs(np.interp(q, xs, ys)-probe.kappa(delta, q)) < 1e-9
 
 
+def test_probe_refit_settings():
+    """Algorithm 1 inside probing runs with arm D's settings (warm node MIQP, the 'mid' limits)."""
+    from ptid.runs import main_cases as mc, node_probe2
+    mc.probe_settings((40, 2000, 30000, 20000))
+    assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
+    assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
+
+
 if __name__ == "__main__":
     test_bends()
     test_upper()
+    test_probe_refit_settings()
     print("ok")
