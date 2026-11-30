@@ -45,7 +45,9 @@ def test_probe_refit_settings():
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
     assert node_probe2.DEVICES == mc.DEVICES
     from ptid.runs import probe_cert
-    assert node_probe2.KEEP_MARGIN == node_probe2.M and probe_cert.DEVICES == 2     # the certificate-driven day
+    assert node_probe2.KEEP_MARGIN == node_probe2.M and probe_cert.DEVICES == 0     # the certificate-driven day
+    mc.probe_settings((40, 2000, 30000, 20000), ("devices",))
+    assert probe_cert.DEVICES == 2 and node_probe2.DEVICES == mc.DEVICES             # the device sensitivity
     mc.probe_settings((40, 2000, 30000, 20000), ("no_devices",))
     assert probe_cert.DEVICES == 0
     mc.probe_settings((40, 2000, 30000, 20000), ("v1", "devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
@@ -91,16 +93,18 @@ def test_one_records_hours(monkeypatch):
 
 
 def test_cert_lines_and_devices():
-    """probe_cert: cabinet lines hold two or more lines; devices go to the open one-meter questions' meters that cannot
-    take DEVICE_KW, smallest gap first, at most DEVICES."""
+    """probe_cert: cabinet lines hold two or more lines; devices go to the meters of the open one-meter questions the
+    participants cannot answer within the day, that cannot take DEVICE_UP_KW, smallest gap first, at most DEVICES."""
     from ptid.runs import probe_cert as P
     tree = [(1, 2), (3, 4), (1, 2, 3, 4, 5), (6, 7), (6, 7, 8), (1, 2, 3, 4, 5, 6, 7, 8)]
     assert P.cabinet_lines(tree) == [(1, 2, 3, 4, 5), (1, 2, 3, 4, 5, 6, 7, 8)]
     room = np.zeros(8)
-    room[4] = P.DEVICE_KW/P.BASE_KW
-    gaps, meters = {"a": 1., "b": .5, "c": 3., "d": .2}, {"a": 4, "b": 2, "c": 7, "d": 2}
+    room[4] = P.DEVICE_UP_KW/P.BASE_KW
+    gaps, meters = {"a": 1., "b": .5, "c": 3., "d": .2, "e": .1}, {"a": 4, "b": 2, "c": 7, "d": 2, "e": 5}
     old, P.DEVICES = P.DEVICES, 2
-    assert P.place_devices(gaps, meters, room) == [2, 7]
+    assert P.place_devices(gaps, meters, room, {"a", "b", "c", "d"}) == [2, 7]      # e is answerable without one
+    assert P.place_devices(gaps, meters, room, {"c"}) == [7]
+    assert not P.day_enough(1.4, .37) and P.day_enough(11., 3.) and not P.day_enough(10., 3.)  # E - 1.64 sqrt(2E)
     P.DEVICES = old
 
 

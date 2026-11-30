@@ -237,8 +237,14 @@ v1`):
 1. Questions, fixed for the day: for every cabinet line L of the day's tree T (a line holding two or more lines), the
    certificate's alternatives that score within m of T: one meter moved into or out of L; T without L; every union
    one child away from L at its node; the node MIQP's best other union there. None: a passive day.
-2. Devices: a one-meter question whose meter cannot take DEVICE_KW gets a 3.7 kW device there (at most 2 a day, most
-   open first; 500 CNY a day each).
+2. Devices, a labelled sensitivity (`--probe-switches devices`; the user agreed, 2026-11-30): a plug-in device at the
+   meter of an open one-meter question that the participants cannot answer within the day with 95% confidence (a
+   day's evidence is about N(E, 2E), so E - 1.64 sqrt(2E) >= delta is needed; E from the participants' best orders
+   for that question alone at 5 sampled hours). It adds up to 2.3 kW (a heater or charger on a socket all day) and
+   lowers the draw by at most 0.8 kW (a plug-in inverter's limit); at most 2 a day, 500 CNY each. A first version
+   placed 3.7 kW both ways wherever a single home could not take an order: on A1_1 that was 500 CNY for a question
+   the participants could have answered, and a 3.7 kW export through a socket is not allowed. Without devices on
+   A1_1 the participants' expected 1.4 against a shortfall of 0.37 realised 0.21, hence the 95% rule.
 3. Every hour, on all data so far: refit T and every alternative (sigma^2 too); the leader is the best scored; the
    open questions are those within m of it (shortfall delta_R = m - gap_R). Model check: after an order hour that
    the leader explains badly (z > 3) the next order may move half the power. Order (eq. 15): the offers (each meter
@@ -292,6 +298,29 @@ Reference, the earlier day (iteration 5, rows `main_cab_probe_dev5.jsonl`; 10 ca
 certified 2 at 8 + 0, 2 at 7 + 1 (480-860 CNY) and 5 at 6 + 2 (980-1660 CNY); found 9, 8 and 10; no wrong decided line,
 N0 clean.
 
+## J. What limits probing, and the hypotheses that would change it (2026-11-30)
+
+An open question is whether a single home c sits behind a cabinet cable L. One hour with a power change dp at c gives
+about e = |L| (r_eff dp / sigma_v)^2 / 2 per reading of every meter, r_eff = r + x tan(phi) of the cable (A1: 2.5
+mOhm, 0.0035 pu), |L| the meters behind it (36), sigma_v the voltage reading error (0.05%). At 3.7 kW that is 0.30
+an hour (the smoke day measured 0.37), at 2.3 kW 0.12 (about 3 a day). Ordering the participants behind the cable
+instead is read by c's own meter only: about (r_eff sum dp / sigma_v)^2 / 2, about 1 a day at the 25% cap. A day's
+evidence E varies like N(E, 2E), so a shortfall delta closes with 95% confidence only when E - 1.64 sqrt(2E) >=
+delta: about 10.5 a day for delta = 3. The signal is 3 to 10 times short, whatever the order rule.
+
+What could change it within energy probing (orders of power, meter readings), as stated hypotheses:
+
+| lever | hypothesis | realistic? | gain in e |
+| --- | --- | --- | --- |
+| readings | 15-min voltage readings on the campaign day, for the passive arm too (96-point daily curves, DLMS load profiles) | yes, standard in many AMI systems | x4 |
+| readings | a burst test with 1-min readings, the order switched on and off within the hour (minute data used for transformer-area identification) | where meters support it | up to x30 |
+| flexibility at c | utility-switched water heaters (ripple control, meter relays), 2-3 kW, no crew visit | yes in several grids | like a device |
+| decision | prior odds from connection records (90% right: m - ln 9 = 2.4) | records exist; a prior changes the certificate | threshold -2.2 |
+| scope | a cabinet line certified up to its single homes, which are reported open | a reporting choice | many lines passive |
+| duration | two probing days (6 + 2) | yes | x2 |
+
+Fixed by the case or the physics: the cable's r (short cables are the paper's point), the meter class, |L|.
+
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
 Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,
@@ -300,7 +329,8 @@ min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the m
 runs start when the user frees the CPUs (at most 8 workers).
 
 1. Seed 81 (AWS server, from 2026-11-30 14:14 UTC on 4561bb3; about 5.5-6 h): the certificate-driven day (section I) on
-   A1, A2s2, A2p and N0, 2 draws, 7 + 1 and 6 + 2, with devices (rows s81_cert) and without (s81_cert_nodev, the
+   A1, A2s2, A2p and N0, 2 draws, 7 + 1 and 6 + 2, with devices (rows s81_cert_dev: 2.3 kW up, 0.8 kW down, the 95%
+   rule; it replaced s81_cert's 3.7 kW version) and without (s81_cert_nodev, the
    group-bump route alone). The section-H arms (s81_dp, s81_dpk) were stopped before writing rows; iteration 5
    (shortlist orders, local) is the earlier day's reference.
 2. E8 on seed 81, reduced: A1 only, 10% share, the 3 places, 2 draws (6 twins); arms B, D and D0. The twins without a

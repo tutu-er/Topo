@@ -1142,7 +1142,7 @@ def probe_settings(budget, switches=()):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
     resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS).
     switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
-    certificate-driven day, no_devices. The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
+    certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
     beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2, probe_cert
@@ -1158,11 +1158,12 @@ def probe_settings(budget, switches=()):
     node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
-    if "v1" not in switches:
+    v1 = "v1" in switches
+    if not v1:
         node_probe2.KEEP_MARGIN = node_probe2.M
-    probe_cert.DEVICES = 0 if "no_devices" in switches else 2
-    for s in switches:
-        if s not in ("v1", "no_devices"):
+    probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
+    for s in switches if v1 else ():                                        # default, kept for rows of 2026-11-30)
+        if s != "v1":
             setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
                                    "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
                                    "moves_first": ("MOVES_FIRST", True)}[s])
@@ -1237,7 +1238,7 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="probing (full): no_devices for the certificate-driven day; v1 for the earlier day, with its "
+                   help="probing (full): devices (sensitivity) for the certificate-driven day; v1 for the earlier day, with its "
                         "candidates devices, keep_margin, pf_orders, backoff, moves_first")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)

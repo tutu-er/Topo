@@ -16,8 +16,13 @@ A cabinet line is a line of T that holds two or more lines of T.
 One probing day from T, on all data so far:
   1. Questions: the alternatives of (a) and (b) for every cabinet line of T that score within m of T, fixed for the
      day. With none, the day is passive.
-  2. Devices: a one-meter question whose meter cannot take an order of DEVICE_KW gets a temporary device there (what
-     one 16 A socket carries: a portable battery or a controllable heater), at most DEVICES a day, the most open first.
+  2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
+     of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
+     evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
+     orders for that question alone at SAMPLE_HOURS), at most DEVICES a day, the most open first.
+     It adds up to DEVICE_UP_KW (a heater or a charger on a household socket, held for hours) and can lower the
+     meter's draw by at most DEVICE_DOWN_KW (a plug-in inverter's limit; more would need an installed grid-tie
+     inverter).
   3. Every hour (closed loop on all data so far):
      a. refit T and every alternative (bounded least squares, sigma^2 re-estimated); the leader is the best scored;
         the open questions are the trees within m of it, with shortfalls delta_R = m - gap_R;
@@ -57,9 +62,13 @@ from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean hourly load (seed-81 iteration 2:
                        # orders of 40-200% made the linear model misfit)
-DEVICES = 2            # temporary devices per probing day
-DEVICE_KW = 3.7        # one 16 A household socket (7 kW would be a 32 A wallbox that needs an installation)
+DEVICES = 0            # temporary devices per probing day (main_cases' switch `devices`: 2, a sensitivity)
+DEVICE_UP_KW = 2.3     # added load: a 10 A continuous draw at 230 V, what plug-in chargers use on a 16 A socket all day
+DEVICE_DOWN_KW = .8    # lowered draw: a plug-in inverter's export limit (0.6-0.8 kW in European rules)
 DEVICE_CNY = 500.      # a device for one day: equipment and a crew visit
+SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose orders estimate a day's evidence (day_estimate)
+Z_DAY = 1.64           # a day's evidence must reach the shortfall with 95% confidence (A1_1: expected 1.4 against
+                       # 0.37 without a device, realised 0.21)
 ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 Z_MISFIT = 3.          # model check: passive hours on seed 81 gave z with mean -0.18 and sd 0.79
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
@@ -114,15 +123,36 @@ def questions(model, tree, seconds=SECONDS):
     return trees, meters
 
 
-def place_devices(gaps, meters, room):
-    """The meters of the open one-meter questions (smallest gap first) that cannot take an order of DEVICE_KW, at most
-    DEVICES of them. gaps: {question: gap}; meters: {question: meter}; room: headroom per meter (pu)."""
+def place_devices(gaps, meters, room, short):
+    """The meters of the open one-meter questions that the participants cannot answer within the day (short: those
+    questions), smallest gap first, that cannot take DEVICE_UP_KW already, at most DEVICES of them.
+    gaps: {question: gap}; meters: {question: meter}; room: up headroom per meter (pu)."""
     out = []
     for k in sorted(meters, key=lambda k: gaps[k]):
         i = meters[k]
-        if room[i] < DEVICE_KW/BASE_KW and i not in out:
+        if k in short and room[i] < DEVICE_UP_KW/BASE_KW and i not in out:
             out.append(i)
     return out[:DEVICES]
+
+
+def day_enough(E, delta):
+    """A day with expected evidence E (about N(E, 2E)) reaches the shortfall delta with 95% confidence."""
+    return E-Z_DAY*math.sqrt(2*max(E, 0.)) >= delta
+
+
+def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, budget):
+    """Expected evidence of one day against question k from the participants alone: at each of SAMPLE_HOURS the
+    shortlist's best order for k alone, its expected evidence e_k = q_k / 2 (eq. 13); their mean times 24."""
+    total = 0.
+    for h in SAMPLE_HOURS:
+        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        pred = {x: probe.prediction(model, trees[x], fc) for x in (lead, k)}
+        case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,
+                               max_total=cap, now={k: dict(high=gap, kind="inside")})
+        _, u, _ = shortlist_exact(case, budget)
+        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
+        total += float((d+G@u)@W@(d+G@u))/2
+    return 24*total/len(SAMPLE_HOURS)
 
 
 # ------------------------------------------------------------------ the hour's order
@@ -255,12 +285,18 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     trees, meters = questions(model, tree, seconds)
     H = {k: score(model, T) for k, T in trees.items()}
     up, down = node_probe.participants(f)
-    devices = place_devices({k: H[k]-H["T"] for k in meters}, meters, up) if DEVICES else []
-    if devices:
-        up, down = up.copy(), down.copy()
-        up[devices] = down[devices] = DEVICE_KW/BASE_KW
     cap = AGG_SHARE*float(data["P"].sum(axis=1).mean())
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
+    gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
+    if DEVICES:
+        for k in meters:
+            if M-gaps[k] > 0 and up[meters[k]] < DEVICE_UP_KW/BASE_KW:
+                estimate[k] = day_estimate(model, trees, "T", k, gaps[k], data, first_hour, up, down, cap, cap_hour)
+    short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
+    devices = place_devices(gaps, meters, up, short) if DEVICES else []
+    if devices:
+        up, down = up.copy(), down.copy()
+        up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
     scale, lead, log, spent = 1., "T", [], 0.
     for h in range(24):
         model, _ = model_of(data)
@@ -290,6 +326,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     H = {k: score(model, T) for k, T in trees.items()}
     lead = min(H, key=H.get)
     targets = dict(questions=len(trees)-1, lines=len(cabinet_lines(tree)), devices=[int(i) for i in devices],
+                   estimate={k: round(e, 2) for k, e in estimate.items()},
                    lead=lead, end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
     return data, log, targets, trees[lead]
 

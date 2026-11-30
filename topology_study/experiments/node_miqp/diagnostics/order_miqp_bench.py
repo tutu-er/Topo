@@ -21,16 +21,16 @@ CASES = (("A1", 1), ("A2s2", 0), ("A2p", 1))
 
 def job(args):
     layout, draw = args
-    mc.probe_settings((40, 2000, 30000, 20000))
+    mc.probe_settings((40, 2000, 30000, 20000), ("devices",))
     f = mc.make_main(layout, 81, draw, "dev")
     data = Simulator(f).hours(0, f.hours-24)
     model, _ = model_of(data)
     trees, meters = P.questions(model, canonical(f.truth()[0]), seconds=10.)
     H = {k: score(model, T) for k, T in trees.items()}
     up, down = node_probe.participants(f)
-    devices = P.place_devices({k: H[k]-H["T"] for k in meters}, meters, up)
+    devices = P.place_devices({k: H[k]-H["T"] for k in meters}, meters, up, set(meters))
     up, down = up.copy(), down.copy()
-    up[devices] = down[devices] = P.DEVICE_KW/BASE_KW
+    up[devices] = down[devices] = 3.7/BASE_KW   # the devices these rows were run with (3.7 kW both ways)
     cap = P.AGG_SHARE*float(data["P"].sum(axis=1).mean())
     lead = min(H, key=H.get)
     delta = {k: M-(H[k]-H[lead]) for k in H if k != lead and H[k]-H[lead] < M}
