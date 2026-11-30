@@ -221,8 +221,18 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
             fc = probe.forecast(data, data["P"], data["Q"], first_hour+h)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *rivals]}
             now = {k: dict(high=gaps[k], kind="inside") for k in rivals}
-            _, u, cost, homes = choose_order(model, pred[lead], {k: pred[k] for k in rivals}, now, fc, up, down,
-                                             budget, HOMES, ratio=True, max_total=total)
+            if ORDER_RULE == "shortlist":
+                from types import SimpleNamespace
+                from ptid.runs.probe_order_exact import shortlist_exact
+                case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in rivals}, now=now,
+                                       forecast=fc, up=up, down=down,
+                                       max_total=total if total is not None else float("inf"))
+                _, u, cost = shortlist_exact(case, budget)
+                homes = [int(i) for i in np.flatnonzero(u)]
+                u = u if homes else None
+            else:
+                _, u, cost, homes = choose_order(model, pred[lead], {k: pred[k] for k in rivals}, now, fc, up, down,
+                                                 budget, HOMES, ratio=True, max_total=total)
             if u is not None:
                 entry.update(order={int(i): float(u[i]) for i in homes}, cost=float(cost))
         spent += entry["cost"]
@@ -242,6 +252,9 @@ def finish(model, tree, seconds=SECONDS):
 AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load
                        # (seed-81 iteration 2: orders moving 40-200% of a day's energy made the linear model misfit and
                        # Algorithm 1 add false shared lines)
+ORDER_RULE = "ratio"   # "ratio": node_probe.choose_order ranked by value per CNY (N10); "shortlist": exact enumeration of
+                       # the hour's offers over the 6 customers whose best single offer carries the most evidence value
+                       # (probe_order_exact.shortlist_exact; optimal in 64 of 64 benchmark hours, ratio in 18)
 PRUNE_DAYS = False     # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
 KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
                        # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)

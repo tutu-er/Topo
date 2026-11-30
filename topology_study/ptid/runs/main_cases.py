@@ -583,6 +583,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
 PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
 KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
 AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
+ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
 
 
 def prune(model, tree, gamma=.5, K=9):
@@ -860,6 +861,7 @@ def probe_one(f, D_tree, splits, budget):
     node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
     node_probe2.KEEP_BETTER = KEEP_BETTER
     node_probe2.AGG_SHARE = AGG_SHARE
+    node_probe2.ORDER_RULE = ORDER_RULE
     node_probe2.PRUNE_DAYS = PRUNE
     row = node_probe2.one(f, D_tree, splits)
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)

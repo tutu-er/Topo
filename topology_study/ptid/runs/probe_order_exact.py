@@ -139,6 +139,87 @@ def scalar_reference(case, groups, budget):
     return best, count
 
 
+def order_value(case, u):
+    """psi [V(u) - V(0)] for one order (the production scalar terms)."""
+    gain = 0.
+    for k, rival in case.rivals.items():
+        d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
+        z = d+G@u
+        gain += (probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
+                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
+    return node_probe.PS.psi*gain
+
+
+def shortlist_exact(case, budget, K=6):
+    """Exact enumeration over the K customers whose best single offer carries the most evidence value (before its
+    price, so that customers worth buying only together are kept). With at most K eligible customers it is the exact
+    optimum of the menu. Returns (J, u, cost)."""
+    groups = menu(case, budget)
+    if len(groups) > K:
+        preds = [case.lead, *case.rivals.values()]
+        best = {}
+        for i, opts in groups.items():
+            for a, _ in opts[1:]:
+                u = np.zeros(case.model.n)
+                u[i] = a
+                if node_probe.band_ok(preds, u, case.forecast, case.model.sigma2):
+                    best[i] = max(best.get(i, -math.inf), order_value(case, u))
+        keep = sorted(best, key=best.get, reverse=True)[:K]
+        mask = np.zeros(case.model.n)
+        mask[keep] = 1.
+        case = SimpleNamespace(**{**vars(case), "up": case.up*mask, "down": case.down*mask})
+    j, u, c, *_ = exact(case, budget)
+    return j, u, c
+
+
+def pair_greedy(case, budget, L=8):
+    """Net-value greedy with pair moves: from the empty order, add the single offer or the pair of offers (among the L
+    single offers of highest marginal value) that raises J = psi [V(u) - V(0)] - cost most, while one does.
+    Returns (J, u, cost)."""
+    groups = menu(case, budget)
+    preds = [case.lead, *case.rivals.values()]
+    u, cost, homes = np.zeros(case.model.n), 0., set()
+    J = 0.
+
+    def ok(v, c):
+        return (c <= budget+1e-9 and np.abs(v).sum() <= case.max_total+1e-12 and np.count_nonzero(v) <= HOMES
+                and node_probe.band_ok(preds, v, case.forecast, case.model.sigma2))
+    while True:
+        base = order_value(case, u)
+        singles = []
+        for i, opts in groups.items():
+            if i in homes:
+                continue
+            for a, c in opts[1:]:
+                v = u.copy()
+                v[i] += a
+                if ok(v, cost+c):
+                    singles.append((order_value(case, v)-base, i, a, c))
+        moves = [(g-c, ((i, a, c),)) for g, i, a, c in singles]
+        top = sorted(singles, reverse=True)[:L]
+        for x in range(len(top)):
+            for y in range(x+1, len(top)):
+                (_, i, a, c), (_, k, b, e) = top[x], top[y]
+                if i == k:
+                    continue
+                v = u.copy()
+                v[i] += a
+                v[k] += b
+                if ok(v, cost+c+e):
+                    moves.append((order_value(case, v)-base-c-e, ((i, a, c), (k, b, e))))
+        if not moves:
+            break
+        gain, move = max(moves, key=lambda m: m[0])
+        if gain <= 1e-9:
+            break
+        for i, a, c in move:
+            u[i] += a
+            cost += c
+            homes.add(i)
+        J += gain
+    return (J, u, cost) if homes else (0., np.zeros(case.model.n), 0.)
+
+
 def compare(case, budget, scalar=False):
     groups = menu(case, budget)
     started = time.perf_counter()
@@ -163,6 +244,11 @@ def compare(case, budget, scalar=False):
                                                max_total=case.max_total)
         row[name] = record(jg, ug, cg, time.perf_counter()-started)
         assert jg <= j+1e-8
+    for name, fn in (("pairs", pair_greedy), ("shortlist6", shortlist_exact)):
+        started = time.perf_counter()
+        jg, ug, cg = fn(case, budget)
+        row[name] = record(jg, ug, cg, time.perf_counter()-started)
+        assert jg <= j+1e-8, (name, jg, j)
     if scalar:
         started = time.perf_counter()
         jr, fr = scalar_reference(case, groups, budget)
