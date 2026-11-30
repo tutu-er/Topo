@@ -109,6 +109,7 @@ class Case:
     scale: float = 1.
     topo: int = 0                   # a fixed topology (make_main): cable draws from it, loads from the seed
     hidden: tuple = ()              # E8: (place, share, kind) of one unmetered load, the hidden source; () = none
+    single_scale: float = 1.        # the load of the single connections (children of kind (1,)) times this
 
     @property
     def n(self):
@@ -138,6 +139,7 @@ class Case:
         H = self.hours+extra_hours
         x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
                        FUSE_KW)
+        x[:, self.singles()] *= self.single_scale
         rng = np.random.default_rng([SEED, 14, self.key])
         p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
         t = np.arange(4*H)
@@ -218,6 +220,10 @@ class Case:
             out.append(tuple(range(i, i+sum(k))))
             i += sum(k)
         return out
+
+    def singles(self):
+        """The meters of the single connections (children of kind (1,))."""
+        return [m[0] for k, m in zip(self.kids, self.kid_meters()) if k == (1,)]
 
     def root_lines(self):
         km = self.kid_meters()
