@@ -24,12 +24,17 @@ One probing day from T, on all data so far:
      b. model check: z of the last hour under the last leader (about N(0, 1) when the model holds); after an order
         hour with z > Z_MISFIT the next order may move half the power (down to 1/8), and it doubles back after an
         order hour that fits;
-     c. order: u maximising sum_R min(1, e_R(u) / delta_R), the expected number of open questions this hour answers
-        (e_R = q_R / 2, the expected evidence of the hour against R, eq. 13; a share of a question when it needs more
-        than an hour), within the participants' and devices' room, the power cap (AGG_SHARE of the feeder's mean
-        load, times the model check's factor) and the voltage band of every tree; Gurobi, global (non-convex QCQP).
-        Ties go to the smaller order (TIE_KW), so an order that adds nothing is not bought and one that more than
-        answers a question is trimmed. Orders draw Q at the loads' power factor.
+     c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
+        J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
+        Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
+        CNY budget, the homes limit, the power cap (AGG_SHARE of the feeder's mean load, times the model check's
+        factor), the transformer and every tree's voltage band (`order`): the exact optimum over the 6 customers
+        whose best single offer is worth most; accepted when the predicted gain is enough (every open question on
+        track to close by the end of the day: e_R >= delta_R / hours left); otherwise the certified per-rival MIQP
+        started from it, until 1% of its bound or 20 s. With no positive J, no order. Orders draw Q at the loads'
+        power factor. (order_oa implements the exact mixed-integer convex reformulation of
+        experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
+        best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
   4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m
      (node_probe2.refit with prev = the leader).
 """
@@ -37,6 +42,7 @@ from __future__ import annotations
 
 import math
 import time
+from types import SimpleNamespace
 
 import gurobipy as gp
 import numpy as np
@@ -47,6 +53,7 @@ from ptid.method.sets import basis, canonical, children
 from ptid.runs import node_probe, node_probe2
 from ptid.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
 from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score
+from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean hourly load (seed-81 iteration 2:
                        # orders of 40-200% made the linear model misfit)
@@ -55,9 +62,11 @@ DEVICE_KW = 3.7        # one 16 A household socket (7 kW would be a 32 A wallbox
 DEVICE_CNY = 500.      # a device for one day: equipment and a crew visit
 ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 Z_MISFIT = 3.          # model check: passive hours on seed 81 gave z with mean -0.18 and sd 0.79
-ORDER_SECONDS = 10.    # Gurobi's limit for one hour's order
-TIE_KW = 1e-4          # ties go to the smaller order: 1e-4 questions per kW (a device's order answers about 0.03 per kW
-                       # an hour), so an order that adds nothing is not bought and one that more than answers is trimmed
+ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
+ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
+OA_GAP = .01           # order_oa (the DC reformulation; benchmark and tests only): stop within 1% of the bound
+OA_ROUNDS = 200        # outer-approximation rounds at most
+OA_SECONDS = 30.       # and seconds at most (the best order found is used)
 SECONDS = node_probe2.SECONDS
 
 
@@ -122,45 +131,113 @@ def evidence(seps, u):
     return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}
 
 
-def value(seps, delta, u):
+def enough(seps, delta, u, hours_left):
+    """The predicted gain is enough: every open question is on track to close by the end of the day, its expected
+    evidence this hour e_R(u) at least delta_R / hours_left."""
     e = evidence(seps, u)
-    return sum(min(1., e[k]/delta[k]) for k in seps)
+    return all(e[k] >= delta[k]/hours_left for k in delta)
 
 
-def order(model, pred, lead, delta, fc, up, down, cap, seconds=ORDER_SECONDS):
-    """The hour's order (pu per meter) maximising sum_R min(1, e_R(u) / delta_R) - TIE_KW * sum |u| (kW) within the
-    room (up, down), the cap (pu, on sum |u|), the transformer and every tree's voltage band. Returns (u or None,
-    value, solver status)."""
+def order(model, pred, lead, delta, fc, up, down, cap, budget, hours_left):
+    """The hour's order (eq. 15 over the offer menu): the exact optimum over the 6 customers whose best single offer is
+    worth most (probe_order_exact.shortlist_exact); accepted when it is enough; otherwise the certified per-rival
+    MIQP (probe_order_exact.order_miqp, each rival's kappa bounded through its own q) started from it, stopped within
+    ORDER_GAP of its bound or after ORDER_SECONDS. Returns (u in pu or None, info)."""
+    t0 = time.perf_counter()
+    case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
+                           down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()})
     seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}
-    J = np.flatnonzero((up > 0) | (down > 0))
-    if not len(J) or cap <= 0:
-        return None, value(seps, delta, np.zeros(model.n)), None
-    ps, sv = node_probe.PS, math.sqrt(model.sigma2)/2
+    J0, u0, _ = shortlist_exact(case, budget)
+    info = dict(short6=float(J0))
+    if np.any(u0) and enough(seps, delta, u0, hours_left):
+        info.update(rule="enough", J=float(J0), seconds=time.perf_counter()-t0)
+        return u0, info
+    J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
+    if J0 >= J:
+        J, u = J0, u0
+    info.update(rule="miqp", J=float(J), bound=float(bound), status=status, seconds=time.perf_counter()-t0)
+    return (u if J > 0 and np.any(u) else None), info
+
+
+def order_oa(model, pred, lead, delta, fc, up, down, cap, budget, homes, gap=OA_GAP, rounds=OA_ROUNDS,
+             seconds=OA_SECONDS, curvature="diagonal", trace=None):
+    """The hour's order maximising J (eq. 15) over the offer menu, by outer approximation.
+
+    In kW on the offered meters, V(v) = sum_R kappa(delta_R, q_R(v)) with q_R = (d + A v)' W (d + A v). kappa(delta,
+    |z|^2) - |z|^2 / 2 is concave in z (probe_convex_reformulation.md), so H(v) = V(v) - v' D v / 2 is concave when
+    D - sum_R A' W A is positive semidefinite: "lambda_max" takes D = lambda_max(sum_R A' W A) I (the note's L),
+    "diagonal" its Gershgorin row sums |.| (a meter no question sees then gets no credit). With one offer per meter,
+    v_i^2 = sum_a p_a^2 x_a on every choice, so J = psi [H(Px) + sum_a D_i p_a^2 x_a / 2 - V(0)] - c'x is concave in
+    the binaries x. A MILP master bounds H by tangent planes (valid everywhere, exact where taken), proposes an order,
+    which is scored exactly; a plane is added there; it stops when the master's bound U is within `gap` of the best J
+    (or after `rounds` or `seconds`). Returns (u in pu or None, info: J, the bound, rounds, seconds, offers)."""
+    t0, ps = time.perf_counter(), node_probe.PS
+    rivals = {k: pred[k] for k in delta}
+    menu = list(probe.feasible_blocks(model, pred[lead], rivals, fc, up, down, budget, BASE_KW, ps))
+    info = dict(J=0., bound=0., rounds=0, seconds=0., offers=len(menu))
+    if not menu or cap <= 0:
+        return None, info
+    meters = sorted({int(i) for i, _, _ in menu})
+    P = np.zeros((len(meters), len(menu)))                    # kW of offer a at its meter
+    for a, (i, s, _) in enumerate(menu):
+        P[meters.index(int(i)), a] = s*BASE_KW
+    cost = np.array([c for _, _, c in menu])
+    terms = []
+    for k in delta:
+        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
+        terms.append((delta[k], d, G[:, meters]/BASE_KW, W))
+    curv = sum(A.T@W@A for _, _, A, W in terms)               # the Hessian of sum_R q_R / 2
+    D = (np.abs(curv).sum(1) if curvature == "diagonal"
+         else np.full(len(meters), max(float(np.linalg.eigvalsh(curv)[-1]), 0.)))
+    V = lambda v: sum(probe.kappa(dl, float((d+A@v)@W@(d+A@v))) for dl, d, A, W in terms)
+    H = lambda v: V(v)-.5*v@(D*v)
+
+    def grad_H(v):
+        g = -D*v
+        for dl, d, A, W in terms:
+            r = W@(d+A@v)
+            g = g+kappa_slope(dl, max(float((d+A@v)@r), 1e-300))*2*(A.T@r)
+        return g
+
+    sv = math.sqrt(model.sigma2)/2
     lo, hi = fc["v0sq"]-(ps.band[1]-ps.z*sv)**2, fc["v0sq"]-(ps.band[0]+ps.z*sv)**2
+    zero, best, B = np.zeros(len(meters)), None, 0.
+    V0 = V(zero)
     with gp.Model(env=env()) as m:
-        for key, val in dict(TimeLimit=seconds, NonConvex=2, Threads=1, MIPGap=1e-6).items():
-            m.setParam(key, val)
-        x = m.addMVar(len(J), lb=-down[J]*BASE_KW, ub=up[J]*BASE_KW)       # kW
-        a = m.addMVar(len(J), lb=0.)
-        p = m.addMVar(len(seps), lb=0., ub=1.)
-        m.addConstr(a >= x)
-        m.addConstr(a >= -x)
-        m.addConstr(a.sum() <= cap*BASE_KW)
-        m.addConstr(x.sum() <= (ps.transformer-fc["pcc"])*BASE_KW)
-        for t in pred.values():
-            m.addConstr(t["dy"][:, J]@x/BASE_KW >= lo-t["y"])
-            m.addConstr(t["dy"][:, J]@x/BASE_KW <= hi-t["y"])
-        for j, (k, (d, G, W)) in enumerate(seps.items()):
-            A = G[:, J]/BASE_KW
-            m.addConstr(.5*(x@(A.T@W@A)@x)+(A.T@W@d)@x+.5*float(d@W@d) >= delta[k]*p[j])
-        m.setObjective(p.sum()-TIE_KW*a.sum(), gp.GRB.MAXIMIZE)
-        m.optimize()
-        if m.SolCount == 0:
-            return None, value(seps, delta, np.zeros(model.n)), int(m.Status)
-        u = np.zeros(model.n)
-        u[J] = np.where(np.abs(x.X) > 1e-3, x.X, 0.)/BASE_KW            # below 1 W: no order at that meter
-        status = int(m.Status)
-    return (u if np.any(u) else None), value(seps, delta, u), status
+        m.setParam("Threads", 1)
+        x = m.addMVar(len(menu), vtype=gp.GRB.BINARY)
+        theta = m.addVar(lb=-gp.GRB.INFINITY, ub=sum(dl for dl, *_ in terms))      # H <= V <= sum delta
+        m.addConstr((P != 0).astype(float)@x <= 1.)                               # one offer per meter
+        m.addConstr(cost@x <= budget)
+        m.addConstr(x.sum() <= homes)
+        m.addConstr(np.abs(P).sum(0)@x <= cap*BASE_KW)
+        m.addConstr(P.sum(0)@x <= (ps.transformer-fc["pcc"])*BASE_KW)
+        for t in [pred[lead], *rivals.values()]:
+            Dy = t["dy"][:, meters]/BASE_KW@P
+            m.addConstr(Dy@x >= lo-t["y"])
+            m.addConstr(Dy@x <= hi-t["y"])
+        m.setObjective(ps.psi*theta+ps.psi*.5*(D@P**2)@x-cost@x-ps.psi*V0, gp.GRB.MAXIMIZE)
+        m.addConstr(theta <= H(zero)+grad_H(zero)@P@x)
+        for r in range(1, rounds+1):
+            m.optimize()
+            if m.SolCount == 0:
+                break
+            U, xs = float(m.ObjBound), np.round(x.X)
+            v = P@xs
+            J = ps.psi*(V(v)-V0)-float(cost@xs)
+            if J > B:
+                B, best = J, v
+            info.update(J=B, bound=U, rounds=r, seconds=time.perf_counter()-t0)
+            if trace is not None:
+                trace.append((r, round(U, 2), round(B, 2), round(J, 2), round(info["seconds"], 2)))
+            if U-B <= max(gap*B, 1e-6) or info["seconds"] > seconds:
+                break
+            m.addConstr(theta <= H(v)+grad_H(v)@(P@x-v))
+    if best is None:
+        return None, info
+    u = np.zeros(model.n)
+    u[meters] = best/BASE_KW
+    return u, info
 
 
 def cost_of(u):
@@ -183,7 +260,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         up, down = up.copy(), down.copy()
         up[devices] = down[devices] = DEVICE_KW/BASE_KW
     cap = AGG_SHARE*float(data["P"].sum(axis=1).mean())
-    scale, lead, log = 1., "T", []
+    cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
+    scale, lead, log, spent = 1., "T", [], 0.
     for h in range(24):
         model, _ = model_of(data)
         fit = hour_fit(model, trees[lead]) if log else None
@@ -194,17 +272,18 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         delta = {k: M-(H[k]-H[lead]) for k in H if k != lead and H[k]-H[lead] < M}
         entry = dict(hour=h, lead=lead, open={k: round(M-v, 2) for k, v in delta.items()}, fit=fit, scale=scale,
                      order=None, cost=0.)
-        u = None
-        if delta:
+        u, budget = None, min(cap_hour, cap_day-spent)
+        if delta and budget > 1e-6:
             fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
-            u, v, status = order(model, pred, lead, delta, fc, up, down, cap*scale)
+            u, info = order(model, pred, lead, delta, fc, up, down, cap*scale, budget, 24-h)
             seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}
-            entry.update(value=round(v, 3), status=status,
+            entry.update(solver={k: round(v, 3) if isinstance(v, float) else v for k, v in info.items()},
                          passive={k: round(e, 3) for k, e in evidence(seps, np.zeros(model.n)).items()})
             if u is not None:
                 entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=cost_of(u),
                              expect={k: round(e, 3) for k, e in evidence(seps, u).items()})
+        spent += entry["cost"]
         log.append(entry)
         data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
     model, _ = model_of(data)

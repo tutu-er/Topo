@@ -104,23 +104,70 @@ def test_cert_lines_and_devices():
     P.DEVICES = old
 
 
-def test_cert_order():
-    """probe_cert.order on a 3-meter toy: only meter 2's order separates the rival (e = 1250 u2^2, u in pu). With the cap
-    at 0.01 pu and delta = 2 it orders 0.01 pu there (value 0.0625); with delta = 0.05 the smallest order that answers
-    the question, sqrt(0.05 / 1250) = 0.00632 pu; with no separating meter, no order."""
+def oa_case(seed, n=4, rivals=3):
+    """A random small hour: rivals separated by random sensitivities, shortfalls 0.2-4.6 (some below 1/2)."""
     from types import SimpleNamespace
+    rng = np.random.default_rng(seed)
+    tree = lambda s, ds: dict(s=s, ds=ds, y=np.zeros(n), dy=np.zeros((n, n)), cov=np.zeros((n, n)))
+    lead = tree(np.zeros(n), np.zeros((n, n)))
+    pred = {f"R{k}": tree(rng.normal(0, 4e-4, n), rng.normal(0, .05, (n, n))*(rng.random((n, n)) < .5))
+            for k in range(rivals)}
+    delta = {k: float(rng.uniform(.2, 4.6)) for k in pred}
+    room = np.full(n, .015)
+    return SimpleNamespace(model=SimpleNamespace(n=n, sigma2=1e-6), lead=lead, pred=pred, delta=delta,
+                           fc=dict(v0sq=1., pcc=0.), up=room, down=room, cap=.03)
+
+
+def test_cert_order_oa_exact():
+    """probe_cert.order_oa run to a zero gap equals the exact enumeration of the same menu (probe_order_exact.exact),
+    with D = lambda_max I (the note's L) and with the Gershgorin diagonal."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P, probe_order_exact as X
+    for seed in range(6):
+        c = oa_case(seed)
+        case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
+                               max_total=c.cap, now={k: dict(high=P.M-d, kind="inside") for k, d in c.delta.items()})
+        best = X.exact(case, 150.)[0]
+        for curvature in ("diagonal", "lambda_max"):
+            pred = {"T": c.lead, **c.pred}
+            u, info = P.order_oa(c.model, pred, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., X.HOMES, gap=0.,
+                                 rounds=500, seconds=60., curvature=curvature)
+            assert abs(info["J"]-best) <= 1e-6*max(1., abs(best)), (seed, curvature, info, best)
+            assert info["bound"] >= best-1e-6*max(1., abs(best))
+
+
+def test_cert_enough():
+    """The predicted gain is enough when every open question's expected evidence this hour is at least its shortfall
+    divided by the hours left."""
     from ptid.runs import probe_cert as P
-    n, model = 3, SimpleNamespace(n=3, sigma2=1e-6)
-    tree = lambda ds: dict(s=np.zeros(n), ds=ds, y=np.zeros(n), dy=np.zeros((n, n)), cov=np.zeros((n, n)))
-    ds = np.zeros((n, n))
-    ds[1, 2] = .05
-    pred, fc, room = {"T": tree(np.zeros((n, n))), "R": tree(ds)}, dict(v0sq=1., pcc=0.), np.full(n, .015)
-    u, v, _ = P.order(model, pred, "T", {"R": 2.}, fc, room, room, .01)
-    assert abs(abs(u[2])-.01) < 1e-6 and abs(v-.0625) < 1e-4
-    u, v, _ = P.order(model, pred, "T", {"R": .05}, fc, room, room, .01)
-    assert abs(abs(u[2])-np.sqrt(.05/1250)) < 1e-5 and abs(v-1.) < 1e-3 and not u[0] and not u[1]
-    pred["R"] = tree(np.zeros((n, n)))
-    assert P.order(model, pred, "T", {"R": 2.}, fc, room, room, .01)[0] is None
+    n, W = 2, np.eye(2)
+    seps = {"a": (np.zeros(n), np.eye(n), W), "b": (np.zeros(n), np.diag([0., 1.]), W)}      # e_a = |u|^2/2
+    u = np.array([1., 1.])
+    assert P.enough(seps, {"a": 2., "b": 1.}, u, 4)                  # e = 1, 0.5 against 0.5, 0.25
+    assert not P.enough(seps, {"a": 2., "b": 3.}, u, 4)              # b needs 0.75
+    assert not P.enough(seps, {"a": 2., "b": 1.}, u, 1)
+
+
+def test_cert_order_rule():
+    """probe_cert.order on the random small hours: with one hour left the shortlist is rarely enough, so the certified
+    MIQP refines it; the order's J then equals the exact enumeration's (4 meters: the shortlist is the whole menu)."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P, probe_order_exact as X
+    for seed in range(3):
+        c = oa_case(seed)
+        case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
+                               max_total=c.cap, now={k: dict(high=P.M-d, kind="inside") for k, d in c.delta.items()})
+        best = X.exact(case, 150.)[0]
+        u, info = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., 1)
+        assert abs(info["J"]-best) <= 1e-6*max(1., abs(best)) and info["rule"] in ("enough", "miqp"), (seed, info)
+
+
+def test_cert_order_oa_none():
+    """No rival is separated by any meter: no order."""
+    from ptid.runs import probe_cert as P
+    c = oa_case(0)
+    pred = {"T": c.lead, **{k: dict(p, ds=np.zeros((4, 4))) for k, p in c.pred.items()}}
+    assert P.order_oa(c.model, pred, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., 12)[0] is None
 
 
 if __name__ == "__main__":

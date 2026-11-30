@@ -267,7 +267,7 @@ def kappa_upper(delta, touch, top):
     return [a for a, _ in pts], [b for _, b in pts]
 
 
-def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12):
+def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):
     """The hour's order as a binary quadratic program solved by Gurobi with a certificate.
 
     x_k in {0, 1} buys offer k (at most one per customer); u = P x. Each rival's separation q_j(x) = (d + G P x)' W
@@ -294,6 +294,8 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12):
     cost = np.array([c for _, _, c in offers])
     m = gp.Model(env=env())
     m.Params.OutputFlag, m.Params.TimeLimit, m.Params.NonConvex, m.Params.Threads = 0, seconds, 2, 1
+    if gap is not None:                 # stop each solve within this relative gap (probe_cert: 1%)
+        m.Params.MIPGap = gap
     x = m.addMVar(N, vtype=gp.GRB.BINARY)
     buy = m.addMVar(1, vtype=gp.GRB.BINARY)
     for i in groups:

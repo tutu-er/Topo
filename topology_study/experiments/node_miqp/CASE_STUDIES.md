@@ -241,17 +241,33 @@ v1`):
    open first; 500 CNY a day each).
 3. Every hour, on all data so far: refit T and every alternative (sigma^2 too); the leader is the best scored; the
    open questions are those within m of it (shortfall delta_R = m - gap_R). Model check: after an order hour that
-   the leader explains badly (z > 3) the next order may move half the power. Order: the u that maximises the expected
-   number of open questions the hour answers, sum_R min(1, e_R(u) / delta_R) with e_R = q_R / 2 (eq. 13), within the
-   participants' and devices' room, 25% of the mean load and every tree's voltage band (Gurobi, non-convex QCQP);
-   ties go to the smaller order. With no open question, no order.
+   the leader explains badly (z > 3) the next order may move half the power. Order (eq. 15): the offers (each meter
+   1/4-4/4 of its room, up or down, at most one) maximising J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R,
+   q_R(0))] - cost(u) within the CNY budget, the homes limit, 25% of the mean load, the transformer and every tree's
+   voltage band, solved by outer approximation (`order_oa`, the user's reformulation in
+   `experiments/probe_order/probe_convex_reformulation.md`): kappa(delta, |z|^2) - |z|^2 / 2 is concave, so
+   V(v) - v' D v / 2 is concave for any D above sum_R A_R' W A_R, and with one offer per meter v_i^2 = sum_a p_a^2 x_a
+   makes J concave in the binaries; a MILP master with tangent planes gives an upper bound, each proposed order is
+   scored exactly, and the hour stops once the best order is within 1% of the bound (at most 200 rounds or 30 s).
+   D is the Gershgorin diagonal of sum_R A_R' W A_R rather than the note's lambda_max I, so meters that no question
+   sees get no credit in the master. Checked against exact enumeration (`test_cert_order_oa_exact`). With no open
+   question or no positive J, no order.
 4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m.
 
 What it replaces: the sub-grouping questions and the hourly root-family rescans (not certificate questions; they took
-23 of 24 order hours on A1_1); kappa per question priced with psi, the 6-customer shortlist, the 12-home limit and
-the CNY budgets (the cost is reported; the power cap is the limit); `moves_first`; and the end-of-day choice between
-the rerun and the day's starting tree (the day's own answer was not used). Kept from section H: devices, orders at the
-power factor, the 25% cap, the voltage band, the model check, and keeping a tree unless beaten by m.
+23 of 24 order hours on A1_1); the 6-customer shortlist (now the whole menu, with a bound); `moves_first`; and the
+end-of-day choice between the rerun and the day's starting tree (the day's own answer was not used). Kept from
+section H: devices, orders at the power factor, the 25% cap, the voltage band, the model check, and keeping a tree
+unless beaten by m. Eq. 15 and its budget are unchanged.
+
+Smoke days (true tree as the start, 7 passive days, a first version whose order maximised sum_R min(1, e_R/delta_R)
+with Gurobi's non-convex QCQP; it hit its 10 s limit in every hour without a proof, hence the outer approximation):
+- A1_1: one question (single home 27), a device there; closed in hour 0, no orders after; 10 CNY of orders;
+- A2s2_0: three questions at the inner cabinet; the flip closed by hour 3; homes 29 and 47 (devices) got about
+  0.1-0.2 expected evidence an hour each against shortfalls of 3.5-4 and ended open (1.64, 3.12); the model check
+  halved one hour (z = 4.17); 694 CNY;
+- A2p_1: five questions; the flips closed; homes 28 and 61 (devices) about 0.15-0.25 an hour, ended open (1.71,
+  1.58); 868 CNY. The true tree led all day in all three. The A2 single homes need about two days (the 6 + 2 rung).
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
@@ -260,9 +276,10 @@ proposed, certificate) A1 and N0 70 min, A2s2 114 min, A2p 133 min; the probing 
 min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the machine; the reduced one about 12 h. The
 runs start when the user frees the CPUs (at most 8 workers).
 
-1. Seed 81 (running on the AWS server since 2026-11-30 12:05): the new probing design (section H) on A1, A2s2,
-   A2p and N0, 2 draws, 7 + 1 and 6 + 2: devices + orders at the power factor, with and without keep_margin
-   (rows s81_dpk, s81_dp). Then choose the design; iteration 5 (shortlist orders, local) for ORDER_RULE.
+1. Seed 81 (AWS server, from 2026-11-30 13:15 server time; about 5.5-6 h): the certificate-driven day (section I) on
+   A1, A2s2, A2p and N0, 2 draws, 7 + 1 and 6 + 2, with devices (rows s81_cert) and without (s81_cert_nodev, the
+   group-bump route alone). The section-H arms (s81_dp, s81_dpk) were stopped before writing rows; iteration 5
+   (shortlist orders, local) is the earlier day's reference.
 2. E8 on seed 81, reduced: A1 only, 10% share, the 3 places, 2 draws (6 twins); arms B, D and D0. The twins without a
    source are N11's rows (28 rows, the gate closed in all). About 2 h on 6 workers.
 3. The order benchmark with the bend-aware bound (one core, 1-2 h, alongside).
