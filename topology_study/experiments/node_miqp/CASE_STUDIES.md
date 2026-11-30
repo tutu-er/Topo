@@ -1,4 +1,4 @@
-# Case studies of the paper: structure and plan (updated 2026-11-29, evening)
+# Case studies of the paper: structure and plan (updated 2026-11-29, night)
 
 One main case set carries the paper's results. A few supporting tests explain the mechanism and its limits.
 
@@ -48,9 +48,15 @@ and days (the user: "we can even just set a single topology, but change the load
 | layout | structure | meters | cabinet cables (root lines) |
 | --- | --- | ---: | --- |
 | A1 | one cabinet with 12 of the 16 children at the LV board level; 4 children directly on the LV board | 52 | 1, carrying 71% of the homes |
-| A2s | two cabinets in series: the first carries 15 of 20 children, the second (fed from the first) 8 of them; 5 children directly | 68 | 2, carrying 71% and 47% (nested) |
+| A2s2 | two cabinets in series: the first carries 15 of 20 children, the second (fed from the first) 10 of them; 5 children directly | 68 | 2, carrying 71% and 50% (nested) |
 | A2p | two cabinets side by side, 8 and 7 of 20 children; 5 directly | 74 | 2, carrying 42% and 30% (siblings) |
 | N0 | control: no cabinet, every child directly on the LV board | about 52 | none |
+
+Dropped on seed 81 (they do not show the node MIQP's advantage):
+- A2s (second cabinet 8 of 15): its second cabinet was never certified in any arm (one-meter gap 4.3-4.6, single homes
+  next to the cabinet); A2s2 replaces it.
+- A1b, A2s3, A2p2 (single homes moved onto the LV board): every cabinet cable certified, but basic is just as perfect,
+  so they show nothing about the node MIQP (the user: "If A2S3 can not align with this goal, we can do not show them").
 
 Common to all:
 
@@ -71,6 +77,15 @@ Common to all:
 | basic | Algorithm 1 without the node MIQP (junctions over 9 children not searched) |
 | proposed | Algorithm 1 with the node MIQP at junctions over 9 children: warm start from a quick incumbent, extended-BIC price (gamma 0.5), line swap, 60 s per solve |
 | proposed + probing | Algorithm 2 at equal data: 8 + 0 against 7 + 1 and 6 + 2 (probing days replace passive days); QP refit of every candidate topology at every hourly gate; Algorithm 1 again at the end of each day |
+
+Settings fixed on seed 81 (iterations 2-5):
+- proposed prunes after the search: a line goes when removing it raises the score by less than its extended price;
+- probing caps each hour's orders at 25% of the feeder's mean hourly load (larger orders made the linear model misfit
+  and added false lines at 6 + 2), prunes at the end of each day, and keeps the day's starting tree when it scores
+  better;
+- the hourly order is chosen by shortlist-exact: exact enumeration over the 6 customers whose best single offer
+  carries the most evidence (64 of 64 benchmark hours at the exact optimum, against 18 of 64 for the old ratio greedy).
+  The order MIQP (exact over the whole menu, with a certificate) checks how far from the optimum each hour is.
 
 ## C. Metrics
 
@@ -112,12 +127,15 @@ E1 predictions (written into `main_cases.py` before the confirmation run):
 
 ## F. Work left, in order
 
-1. Seed 81: scan of A1, A2s, A2p, N0 (running), then basic and proposed, then the probing ladder; choose the layouts
-   and settings by the best seed-81 results.
-2. Freeze Algorithm 2 (with N10's results on N8's feeders).
-3. Register the E1 predictions; run seeds 91-94 once.
-4. E3 and E6, then E2's traces.
-5. Write the section.
+1. Seed 81, dev pool: iteration 5 (all settings above) on A1, A2s2, A2p, N0, 2 load draws each; iteration 4 (the old
+   ratio rule) on A1 and A2p as the order-rule ablation. Choose the order rule by the ladder.
+2. Seed 81-82, more load draws (6 per layout): the paired counts for E1's predictions on dev data.
+3. Order MIQP: finish the benchmark (3-20 customers), write the lemma and the formulation; add it as an order rule and
+   run it once in the loop against shortlist-exact on A1 and A2p.
+4. Freeze Algorithm 2; register the E1 predictions in `main_cases.py`; run seeds 91-94 with the confirmation pool once
+   and report every row.
+5. E3 (exactness and scale), E6 (robustness), E2's traces.
+6. Write the section; then N10's d18 feeders and the literature check.
 
 [osm]: https://wiki.openstreetmap.org/wiki/Template:De:Description:Power:Cable_Distribution_Cabinet
 [eig]: https://www.electrical-installation.org/enwiki/Low-voltage_distribution_networks
