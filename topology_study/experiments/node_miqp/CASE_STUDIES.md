@@ -155,6 +155,46 @@ Design check (`hidden-check`, A1 draw 0 on seed 81, rows `hidden_check_dev.jsonl
 Not yet: probing with a source (node_probe2 scores meter trees without the source leaf). Unmetered generation (PCC
 below the meters) is outside the one-sided gate.
 
+## H. Why probing left cabinet lines open on seed 81, and the changes (2026-11-30)
+
+Iterations 2-5 (seed 81): with the 25% order cap, 7 + 1 certified 0 of 4 A2p cabinet lines. Without the cap
+(iteration 2) it certified 2, but only by moving 73-108% of the feeder's mean load in every hour (about 19 of 27
+participating homes an hour, 1.1-2.5k CNY a day), which is not a realistic order, and the trees lost right paths
+(A1 at 6 + 2: 19-34 of 52). The uncapped design is not a fallback.
+
+What blocked the certificate (true trees, 8 passive days, `meter_moves` across each cabinet line):
+- every one-meter bottleneck is a single connection: A1 meter 27 (gap 4.1-6.4), A2s2 meters 47 and 29 next to the
+  inner cabinet (0.1-2.8), A2p meters 61 and 28 (1.7-5.0). Every other meter's move costs 8.9 or more. Most of these
+  homes are outside the 40% that take orders;
+- larger single loads (x3) do not fix it reliably (A1_1: 4.1 -> 3.5; A2s2_0: 3.7-4.0) and make every cabinet easier
+  for every method, so the passive ladder has nothing left for probing;
+- the order cap is not the limit: on A2p_0 the hardest question got 0.13 score units an hour at a 25%, 50% or 100%
+  cap, also with the largest possible order;
+- aiming the orders at the certificate's questions alone gave them the same evidence (removed again);
+- the planner was blind to the cabinets: every home's Q is P tan(phi) (corr(sum P, sum Q) = 0.99998), so the passive
+  fit fixes each line's r + x tan(phi) but puts r and x at a corner (A2p cabinet cables r = 0, x = 16 mOhm; A1's r =
+  5.6, x = 0). A P-only order through an r = 0 cable was predicted to show nothing, so it was never placed.
+
+Changes (switches of `main_cases full --probe-switches`, development):
+- `pf_orders`: an order draws Q at the loads' power factor (an inverter battery or charger set to cos phi 0.95); its
+  predicted effect then uses r + x tan(phi), which the passive data identifies;
+- `devices` (the user's proposal): each probing day Algorithm 2 places up to 2 temporary 7 kW flexible devices (500
+  CNY a day each) at the meters whose place is most open (best one-meter move within m) and that cannot take such an
+  order. The choice uses the identified tree only;
+- `keep_margin`: a probing day replaces its starting tree only when the rerun of Algorithm 1 beats it by m (the reruns
+  added undecided unions of 3-5 laterals inside a cabinet: A2p 74 -> 51 right paths).
+
+Expected evidence per day for the single connections' questions (true tree, 25% cap, orders for all open questions
+together, 5 sampled hours times 24; the shortfall is 4.6 minus the passive gap):
+
+| question | shortfall | P-only orders | orders at the power factor | and a 7 kW device |
+| --- | ---: | ---: | ---: | ---: |
+| A1_1 meter 27 | 0.5 | 2.9 | 2.8 | 31.8 |
+| A2s2_0 meter 29 / 47 | 2.8 / 4.5 | 5.4 / 2.1 | 4.5 / 0.9 | 11.6 / 3.4 (shared) |
+| A2s2_1 meter 29 / 47 | 1.8 / 2.5 | 2.2 / 4.8 | 3.2 / 2.9 | 5.7 / 8.5 |
+| A2p_0 meter 61 (cab. 31 / 22) | 2.1 / 0.3 | 3.4 / 0.9 | 4.7 / 3.8 | 44.5 / 44.9 |
+| A2p_1 meter 61 / 28 | 2.9 / 1.8 | 38 / 4.6 (planned on a wrong split) | 4.1 / 0.7 | 16.8 / 6.2 |
+
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
 Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,
@@ -162,7 +202,9 @@ proposed, certificate) A1 and N0 70 min, A2s2 114 min, A2p 133 min; the probing 
 min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the machine; the reduced one about 12 h. The
 runs start when the user frees the CPUs (at most 8 workers).
 
-1. Seed 81 (running): iteration 5 (shortlist orders) and iteration 4 (ratio orders) on A1 and A2p; choose ORDER_RULE.
+1. Seed 81 (running on the AWS server since 2026-11-30 12:05): the new probing design (section H) on A1, A2s2,
+   A2p and N0, 2 draws, 7 + 1 and 6 + 2: devices + orders at the power factor, with and without keep_margin
+   (rows s81_dpk, s81_dp). Then choose the design; iteration 5 (shortlist orders, local) for ORDER_RULE.
 2. E8 on seed 81, reduced: A1 only, 10% share, the 3 places, 2 draws (6 twins); arms B, D and D0. The twins without a
    source are N11's rows (28 rows, the gate closed in all). About 2 h on 6 workers.
 3. The order benchmark with the bend-aware bound (one core, 1-2 h, alongside).
