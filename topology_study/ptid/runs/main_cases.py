@@ -460,18 +460,22 @@ HIDDEN_KINDS = ("homes", "lights", "charger")
 HIDDEN_ARMS = ("B", "D", "B0", "D0")   # with the PCC (the gate decides), then the PCC ignored
 
 
-def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev"):
-    """E8's twins: the evaluation without the source, then one twin per place and share. The source's kind follows
-    the layout and the evaluation index (A1: homes, lights; A2p: charger, homes with two draws)."""
+def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev", places=HIDDEN_PLACES,
+                     shares=HIDDEN_SHARES, controls=True):
+    """E8's twins: the evaluation without the source (controls=True), then one twin per place and share. The source's
+    kind follows the layout's place in HIDDEN_LAYOUTS and the evaluation index (A1: homes, lights; A2p: charger,
+    homes with two draws)."""
     from dataclasses import replace
     for seed in seeds:
-        for li, layout in enumerate(layouts):
+        for layout in layouts:
+            li = HIDDEN_LAYOUTS.index(layout) if layout in HIDDEN_LAYOUTS else 0
             for i in range(per_seed):
                 f = make_main(layout, seed, i, pool)
-                yield f
+                if controls:
+                    yield f
                 kind = HIDDEN_KINDS[(2*li+i) % len(HIDDEN_KINDS)]
-                for place in HIDDEN_PLACES:
-                    for share in HIDDEN_SHARES:
+                for place in places:
+                    for share in shares:
                         yield replace(f, hidden=(place, share, kind))
 
 
@@ -548,11 +552,14 @@ def hidden_summary(args):
             g = [r for r in src if r["feeder"]["hidden"][0] == place and abs(r["feeder"]["hidden"][1]-share) < 1e-9]
             if not g:
                 continue
-            f = lambda a: sum(sum(r["arms"][a]["found"]) for r in g if a in r["arms"])
+            f = lambda a: sum(sum(r["arms"][a]["found"]) for r in g if a in r["arms"]) \
+                if any(a in r["arms"] for r in g) else "-"
             tot = sum(len(r["arms"]["D"]["found"]) for r in g if "D" in r["arms"])
             print(f"| {place} | {share:.0%} | {len(g)} | {f('B')} / {f('D')} / {f('B0')} / {f('D0')} of {tot} | "
                   f"{sum(sum(r['arms']['D'].get('certified', [])) for r in g if 'D' in r['arms'])} | "
                   f"{sum(r['arms']['D'].get('source', {}).get('path_right', False) for r in g if 'D' in r['arms'])} |")
+    if not ctl:
+        print("\nNo twins without a source here (run with --no-controls): N11's rows of the same evaluations serve.")
     if ctl:
         alarms = sum(r["load_modelled"] for r in ctl)
         print(f"\nTwins without a source: the gate modelled a load in {alarms} of {len(ctl)} (false alarms); "
@@ -806,6 +813,19 @@ KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1
 AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
 ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
 
+# E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 and the 6 + 2 rung
+# later if it holds). Every row is reported; paired one-sided sign tests at 5% over the cabinet cables.
+CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("A1", "A2s2", "A2p", "N0"), per_seed=2, limits="mid",
+               splits=(1,), budget=(40, 2000, 30000, 20000))      # 16 evaluations, 20 cabinet cables
+PREDICTIONS = (
+    "1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every "
+    "builder's tree.",
+    "2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05).",
+    "3. No wrong decided line in any arm; no false cabinet line in N0.",
+    "4. Proposed has the best mean F1 and the most meters with the right path; 7 + 1 at least as many right paths "
+    "as 8 + 0.",
+    "5. Proposed finds at least as many cabinet cables as basic in each of A1, A2s2 and A2p.")
+
 
 def prune(model, tree, gamma=.5, K=9):
     """Drop lines that no longer pay their price: while some line's removal raises H by less than the extra price of
@@ -837,15 +857,16 @@ def prune(model, tree, gamma=.5, K=9):
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
-    if args.hidden:                             # E8: the twins; B0 and D0 only where there is a source
-        cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool)
+    if args.hidden:                             # E8: the twins; the PCC-ignored arms only where there is a source
+        cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,
+                                 args.hidden_places, args.hidden_shares, not args.no_controls)
     else:
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
     todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
-    arms_of = (lambda f: HIDDEN_ARMS if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
+    arms_of = (lambda f: args.hidden_arms if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
     with ProcessPoolExecutor(args.workers) as pool:
         jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}
         for job in as_completed(jobs):
@@ -1148,6 +1169,12 @@ def main():
     p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot", "full",
                                        "hidden-check", "hidden-summary"))
     p.add_argument("--hidden", action="store_true", help="E8: the hidden-source twins (run, plot)")
+    p.add_argument("--hidden-places", type=lambda s: tuple(s.split(",")), default=HIDDEN_PLACES)
+    p.add_argument("--hidden-shares", type=lambda s: tuple(float(x) for x in s.split(",")), default=HIDDEN_SHARES)
+    p.add_argument("--hidden-arms", type=lambda s: tuple(s.split(",")), default=HIDDEN_ARMS,
+                   help="arms on the twins with a source (the twins without one run B and D)")
+    p.add_argument("--no-controls", action="store_true",
+                   help="E8: skip the twins without a source (N11's rows of the same evaluations serve)")
     p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),
                    help="probing: homes per order, CNY per hour, CNY per day, CNY per resolved question")
     p.add_argument("--plot-out", default=str(HERE/"figures"/"main_case_cabinets.png"))

@@ -100,7 +100,7 @@ Settings fixed on seed 81 (iterations 2-5):
 
 | | role | content | cases | status |
 | --- | --- | --- | --- | --- |
-| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, cabinet cables by layout (found, certified, right path behind them). Figure 1, certified cabinet cables and right path against probing days at equal data, with cost | confirmation: the chosen layouts on 4 fresh seeds (91-94) with the confirmation pool | after development |
+| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, cabinet cables by layout (found, certified, right path behind them). Figure 1, certified cabinet cables and right path against probing days at equal data, with cost | confirmation: the chosen layouts on 2 fresh seeds (91-92), 2 load draws each, with the confirmation pool (reduced, 2026-11-30) | after development |
 | E2 | illustration | one evaluation traced: the builders miss a cabinet cable, basic hangs the cabinet's children on the LV board, proposed finds and certifies it; one probing day settles an open line | from E1 | after E1 |
 | E3 | exactness and scale | node MIQP against enumeration at the LV board with the cabinet cable removed (16-20 children), and wider ones for scale: same best union and runner-up; time against width | main design | to run (N1 already: 54 of 54 on node_study junctions) |
 | E4 | certificate reliability | certified lines right across evidence levels; wrong without the flip test | N2, 240 junctions | done: 0 wrong against 30 |
@@ -109,12 +109,12 @@ Settings fixed on seed 81 (iterations 2-5):
 | E7 | realistic feeders | the real EDP feeders as they are (no junction over 9 children): no loss against the builders | real feeders | partly done (RESULTS.md); optional |
 | E8 | hidden source | the PCC meter reads more than the meters: one unmetered load (unmetered homes, street lights or a charger) behind a cabinet, at the end of a sub-lateral or on the LV board, 5% or 10% of the metered power. The method models it as one more leaf (gate at 1%) and places it with the tree. Arms: builders; basic and proposed with the source modelled and with the PCC ignored. Section G | A1 and A2p twins, seed 81 first | built; design check on one evaluation done; runs wait for the CPUs |
 
-E1 predictions (written into `main_cases.py` before the confirmation run):
-1. Proposed finds more cabinet cables than basic (paired sign test, p < 0.05) and than every builder's tree.
-2. At equal data, probing certifies more cabinet cables than 8 + 0 (paired, p < 0.05).
-3. No wrong decided line in any arm; no false line in the controls.
-4. Proposed has the best F1 and the most meters with the right path.
-5. The gain over basic appears in each chosen layout.
+E1 predictions (registered in `main_cases.py`, `CONFIRM` and `PREDICTIONS`, on 2026-11-30 before the run):
+1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every builder's tree.
+2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05).
+3. No wrong decided line in any arm; no false cabinet line in N0.
+4. Proposed has the best mean F1 and the most meters with the right path; 7 + 1 at least as many right paths as 8 + 0.
+5. Proposed finds at least as many cabinet cables as basic in each of A1, A2s2 and A2p.
 
 ## E. Order in the paper
 
@@ -142,7 +142,7 @@ in 96.7%, no false alarms), but never with cabinets or the node MIQP, and the ma
 | kinds | unmetered homes (EDP customers not metered here, real shape), street lights (18:00-07:00), a 7-22 kW charger (one evening session a day); rotating with the layout and draw |
 | arms | builders; B and D with the PCC (the gate decides); B0 and D0 with the PCC ignored |
 | metrics | as E1, plus the gate (false alarms on the twins without a source), the source's path right, the true place within 4.6 |
-| size | seed 81: 2 layouts x 2 draws x 7 twins = 28 evaluations (4 arms on the 24 with a source) |
+| size | seed 81: 2 layouts x 2 draws x 7 twins = 28 evaluations (4 arms on the 24 with a source); the first run is reduced to 6 twins (section F) |
 
 Design check (`hidden-check`, A1 draw 0 on seed 81, rows `hidden_check_dev.jsonl`, no search):
 - gate: -0.23% without a source (not modelled); 4.97-9.95% with one (modelled);
@@ -152,18 +152,33 @@ Design check (`hidden-check`, A1 draw 0 on seed 81, rows `hidden_check_dev.jsonl
 Not yet: probing with a source (node_probe2 scores meter trees without the source leaf). Unmetered generation (PCC
 below the meters) is outside the one-sided gate.
 
-## F. Work left, in order
+## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
-1. Seed 81, dev pool: iteration 5 (all settings above) on A1, A2s2, A2p, N0, 2 load draws each; iteration 4 (the old
-   ratio rule) on A1 and A2p as the order-rule ablation. Choose the order rule by the ladder.
-2. Seed 81-82, more load draws (6 per layout): the paired counts for E1's predictions on dev data.
-3. Order MIQP: finish the benchmark (3-20 customers), write the lemma and the formulation; add it as an order rule and
-   run it once in the loop against shortlist-exact on A1 and A2p.
-4. Freeze Algorithm 2; register the E1 predictions in `main_cases.py`; run seeds 91-94 with the confirmation pool once
-   and report every row.
-5. E3 (exactness and scale), E6 (robustness), E2's traces.
-6. E8 (section G): seed 81 runs when the CPUs are free, then the same on the confirmation seeds.
-7. Write the section; then N10's d18 feeders and the literature check.
+Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,
+proposed, certificate) A1 and N0 70 min, A2s2 114 min, A2p 133 min; the probing ladder with 7 + 1 and 6 + 2 A1 160
+min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the machine; the reduced one about 12 h. The
+runs start when the user frees the CPUs (at most 8 workers).
+
+1. Seed 81 (running): iteration 5 (shortlist orders) and iteration 4 (ratio orders) on A1 and A2p; choose ORDER_RULE.
+2. E8 on seed 81, reduced: A1 only, 10% share, the 3 places, 2 draws (6 twins); arms B, D and D0. The twins without a
+   source are N11's rows (28 rows, the gate closed in all). About 2 h on 6 workers.
+3. The order benchmark with the bend-aware bound (one core, 1-2 h, alongside).
+4. E1 confirmation, reduced: seeds 91-92, the confirmation pool, A1, A2s2, A2p, N0, 2 draws each (16 evaluations,
+   20 cabinet cables), ladder 8 + 0 against 7 + 1. About 9 h on 6 workers. Every row is reported.
+5. If they hold: E8 on A2p and at 5%; the 6 + 2 rung; seeds 93-94. The extra draws on seeds 81-82 are dropped.
+6. E3, E6, E2's traces; then the section, N10's d18 feeders and the literature check.
+
+Commands (from `topology_study`, with `conda run -n Topo310`):
+
+```
+python -B -m ptid.runs.main_cases run --hidden --layouts A1 --hidden-shares 0.1 --hidden-arms B,D,D0 --no-controls --seeds 81 --per-seed 2 --pool dev --limits mid --workers 6 --out experiments/node_miqp/hidden_dev.jsonl
+python -B -m ptid.runs.main_cases hidden-summary --out experiments/node_miqp/hidden_dev.jsonl
+
+python -B -m ptid.runs.probe_order_bench experiments/probe_order/miqp_bend_bound.json
+
+python -B -m ptid.runs.main_cases full --layouts A1,A2s2,A2p,N0 --per-seed 2 --pool test --seeds 91,92 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 6 --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
+python -B -m ptid.runs.main_cases ladder --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
+```
 
 [osm]: https://wiki.openstreetmap.org/wiki/Template:De:Description:Power:Cable_Distribution_Cabinet
 [eig]: https://www.electrical-installation.org/enwiki/Low-voltage_distribution_networks
