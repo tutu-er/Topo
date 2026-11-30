@@ -339,6 +339,28 @@ Reference, the earlier day (iteration 5, rows `main_cab_probe_dev5.jsonl`; 10 ca
 certified 2 at 8 + 0, 2 at 7 + 1 (480-860 CNY) and 5 at 6 + 2 (980-1660 CNY); found 9, 8 and 10; no wrong decided line,
 N0 clean.
 
+Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2p, N0, 2 draws each; rows
+`main_cab_probe_cert_nodev.jsonl`, `main_cab_probe_cert_dev.jsonl`; 10 cabinet cables):
+
+| probing day | certified 8+0 / 7+1 / 6+2 | found | wrong decided lines | CNY, all 8 evaluations, 7+1 / 6+2 |
+| --- | --- | --- | ---: | --- |
+| earlier day (iteration 5) | 2 / 2 / 5 | 9 / 8 / 10 | 0 | 5275 / 10418 |
+| certificate-driven, no devices (default) | 2 / **4** / **6** | 9 / 10 / 10 | 0 | **3217 / 4785** |
+| certificate-driven, devices (sensitivity) | 2 / 4 / 6 | 9 / 9 / 10 | 0 | 5981 / 10169 |
+
+- Nothing is spent where nothing is open: A1_0 (certified passively) and the N0 controls cost 0 CNY (the earlier day
+  spent 480-1150 CNY on each). No found line was lost (the earlier day lost both of A2s2_0's at 7 + 1).
+- The devices certified nothing more at about twice the cost, so they stay a sensitivity.
+- Still open: A1_1's home 27 ended at gap 4.45 (7 + 1) and 4.43 (6 + 2), just below m = 4.6. Both times the orders
+  stopped once its gap passed m (hours 9-21) and the passive hours after pulled it back. A2p: the flips at the
+  wide node (gaps 0.4-3.2 at 7 + 1) and homes 28 and 61; A2s2: homes 29 and 47.
+- The orders delivered less evidence than predicted: over the 1105 question-hours without devices the gaps grew by
+  0.43 of the predicted evidence (0.51 with devices). By case: A2s2_0 1.1, A2s2_1 0.51, A2p_1 0.38, A1_1 0.23,
+  A2p_0 -0.18. The hourly changes scatter as the noise model says (sd 0.36 against about 0.39), so the bias is in the
+  mean. Hypothesis under test: after each hour the rival re-estimates its parameters and absorbs part of the order's
+  effect, which eq. 13 does not see (the covariance is taken at the passive flows, with parameters at a bound held
+  fixed). Test: `diagnostics/evidence_calibration.py` replays the logged days.
+
 ## J. What limits probing, and the hypotheses that would change it (2026-11-30)
 
 An open question is whether a single home c sits behind a cabinet cable L. One hour with a power change dp at c gives
