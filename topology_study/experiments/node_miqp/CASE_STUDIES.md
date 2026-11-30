@@ -332,7 +332,8 @@ its PCC switch is a known, metered asset, so that is an application, not the cas
 
 Cases (`main_cases.MAIN`: M1, M2s, M2p, M0; `Case.der`, `Case.mg_net`, `DERS`): each the twin of A1, A2s2, A2p or N0
 (the same network, customers, days and meter noise; `Case.twin`). 80% of the nodes are microgrids: rooftop PV 2-4 kWp
-(a common sun with a daily cloudiness factor and hourly clouds, east, south or west orientation, 5% per-node noise)
+(PVGIS hourly output of Oviedo, 2019, near the EDP networks, in local time, for east, south or west roofs at 30 deg;
+a 9-day window starting between 1 March and 31 October per case; 5% per-node noise; data_external/pvgis_oviedo_2019)
 and a 5-10 kW / 2-hour battery under the microgrid's controller (60% on self-consumption, 40% on a time-of-use
 schedule: charge 02:00-06:00, cover the own import 18:00-22:00). The rest are plain homes. DERs at unity power factor;
 Q stays the loads'. Probing: each microgrid can run its battery at full power for an hour's order; plain homes take
@@ -353,6 +354,23 @@ make each node's net load distinctive, so M1's and M2p's single nodes are decide
 questions are at M2s's inner cabinet (a node on the outer cabinet's bus or behind the inner one), where a node's
 own 8-10 kW gives only about 0.1-0.2 a day per kW: these need about two probing days. The ladder starts from 7 and
 6 passive days, where more questions are open.
+
+With the PVGIS series, at 7 passive days (where 7 + 1 starts; `mg_design_pvgis_s81_d7.jsonl`), seed 81:
+
+| batteries | open one-meter questions | answered by a day of orders on average | with 95% confidence | builders holding a cabinet line |
+| --- | ---: | ---: | ---: | ---: |
+| A cases (plain homes, no devices; section H) | 8 | about 0 | 0 | 0-1 |
+| `mg`: 40% on the time-of-use schedule (the M layouts) | 8 | 4 | 2 | 0 |
+| `mg_tou`: 80% on it | 5 | 4 | 1 | 0 |
+
+Open: M1 home 27 (both draws; in draw 1 the wrong tree scores 0.83 better), M2s's inner cabinet (nodes 47 and 29),
+M2p_1 node 61 and a lateral's meter 49. The real weather makes the PCCs' net power milder (feeder -35 to +138 kW).
+
+A microgrid on self-consumption holds its PCC near zero for hours, so the fit cannot fix its own service cable (it
+sits at the 2 pu bound) and an order at it was predicted to move its voltage a hundred times too much (a day's
+estimate of 6,800). Predictions of an order's effect now use at most 0.05 pu per line (`probe.RB_MAX`, 0.04 ohm, above
+every cable of the cases); the fit and the score are unchanged. In operation this is the useful case: such a node is
+nearly invisible in passive data and an order at its battery shows where it is.
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 

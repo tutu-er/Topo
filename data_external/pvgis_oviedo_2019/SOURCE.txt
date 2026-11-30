@@ -1,0 +1,14 @@
+PVGIS hourly PV output, Oviedo (Asturias, Spain), 2019: the rooftop PV of the M cases (main_cases.pv_profiles).
+
+Source: European Commission Joint Research Centre, PVGIS 5.3, hourly radiation and PV series (seriescalc API),
+radiation database PVGIS-SARAH3. https://re.jrc.ec.europa.eu/pvg_tools/en/  (PVGIS data: free to use, cite PVGIS).
+Site: 43.36 N, 5.85 W, elevation 251 m, near the EDP LV networks of the load data (Universidad de Oviedo / EDP).
+Systems: 1 kWp crystalline silicon, 14% losses, slope 30 deg; aspect 0 (south.csv), -90 (east.csv), 90 (west.csv).
+Requests (2026-11-30):
+  https://re.jrc.ec.europa.eu/api/v5_3/seriescalc?lat=43.36&lon=-5.85&raddatabase=PVGIS-SARAH3&peakpower=1&loss=14&angle=30&aspect=<0|-90|90>&startyear=2019&endyear=2019&pvcalculation=1&outputformat=csv
+Files: south.csv 392,828 bytes; east.csv 392,336 bytes; west.csv 392,231 bytes; 8,760 hourly rows each, column P in W
+per kWp, time stamps in UTC (HH10 = the hour starting at HH:00 UTC). Not in Git (data_external/*/*.csv is ignored).
+SHA-256: south.csv f4dc674198e76c84ba0fc0c5a699fd4433d3f24b753bcff31bcbdea10e874f69
+         east.csv  907fc076fab21f8cc91c67156f147a5e1c613527c682ac3a1491be0e7db6fe7b
+         west.csv  b6db8b9b2e5f85373daa972845a96844c94700ddca163bbef69d3a66c4b8c73a
+Copied to the AWS server (~/Topo/data_external/pvgis_oviedo_2019/) the same day.

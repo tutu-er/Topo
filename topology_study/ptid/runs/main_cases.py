@@ -91,7 +91,28 @@ FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no 
 # (a 2-hour battery can, from half charge); plain homes take no orders. PV within the 200 kVA transformer: about
 # 0.7 x 3 kWp per node. Seed-81 design check (diagnostics/mg_design_s81.jsonl): with half the battery power a day
 # gave the open questions 1.6-2.5 against shortfalls of 3.4-3.9, the same as a 2.3 kW device.
-DERS = {"mg": dict(share=.8, kwp=(2., 4.), shift=1.5, bat_kw=(5., 10.), hours=2., tou=.4, room=1.)}
+DERS = {"mg": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.4, room=1.),
+        "mg_tou": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.8, room=1.)}
+PV_DAYS = (59, 304)                   # the PV window starts between 1 March and 31 October (days of 2019, from 0)
+PV_DIR = Path(__file__).resolve().parents[3]/"data_external"/"pvgis_oviedo_2019"
+
+
+@lru_cache(maxsize=1)
+def pv_profiles():
+    """(3, 8760) kW per kWp, hours of 2019 in Spanish local time (CET, CEST 31 March - 27 October): PVGIS's hourly
+    series (data_external/pvgis_oviedo_2019/SOURCE.txt) for east, south and west roofs. PVGIS stamps hours in UTC."""
+    import re
+    out = np.zeros((3, 8760))
+    dst = (24*89+1, 24*299+1)                 # UTC hours when CEST starts and ends in 2019
+    for j, name in enumerate(("east", "south", "west")):
+        rows = [r for r in (PV_DIR/f"{name}.csv").read_text().splitlines() if re.match(r"\d{8}:\d{4},", r)]
+        w = np.array([float(r.split(",")[1]) for r in rows])/1000.
+        assert len(w) == 8760, (name, len(w))
+        for k in range(8760):
+            local = k+1+(dst[0] <= k < dst[1])
+            if local < 8760:
+                out[j, local] = w[k]
+    return out
 MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
          "dense": (.50, .35, .15),
          "street": (.70, .20, .10)}
@@ -146,34 +167,34 @@ class Case:
 
     def mg(self):
         """The microgrid nodes (DERS[der]), drawn per node from the case's own stream: (is a microgrid, PV kWp, the
-        PV's orientation shift in hours, battery kW, battery kWh, on the time-of-use schedule)."""
+        roof's orientation (0 east, 1 south, 2 west), battery kW, battery kWh, on the time-of-use schedule)."""
         d, n = DERS[self.der], self.n
         rng = np.random.default_rng([SEED, 17, self.key])
         is_mg = rng.random(n) < d["share"]
         kwp = np.where(is_mg, rng.uniform(*d["kwp"], n), 0.)
-        shift = rng.choice((-d["shift"], 0., d["shift"]), n, p=(.25, .5, .25))
+        orient = rng.choice(3, n, p=(.25, .5, .25))
         bat = np.where(is_mg, rng.uniform(*d["bat_kw"], n), 0.)
         tou = is_mg & (rng.random(n) < d["tou"])
-        return is_mg, kwp, shift, bat, bat*d["hours"], tou
+        return is_mg, kwp, orient, bat, bat*d["hours"], tou
 
     def mg_room(self):
         """kW each meter can move for an hour's order: DERS[der]['room'] of its battery's power (0 at plain homes)."""
         return self.mg()[3]*DERS[self.der]["room"] if self.der else np.zeros(self.n)
 
     def mg_net(self, p):
-        """The PCC's net power (kW, quarter-hours x meters) from the loads' p: minus the PV, plus the battery. PV: a
-        common sun (clear-sky shape 06:30-19:30 shifted by the orientation, a cloudiness factor per day U(0.35, 1),
-        common hourly clouds N(1, 0.15)) with 5% per-node noise. Batteries start half full; self-consumption charges
-        from the surplus and discharges while importing; the time-of-use schedule charges at half power 02:00-06:00
-        and covers the node's own import 18:00-22:00 (no export). Unity power factor."""
-        is_mg, kwp, shift, bat, kwh, tou = self.mg()
+        """The PCC's net power (kW, quarter-hours x meters) from the loads' p: minus the PV, plus the battery. PV: the
+        PVGIS series of Oviedo, 2019 (pv_profiles), for the node's roof orientation, over 9 days starting on a day of
+        PV_DAYS drawn per case, times its kWp, with 5% per-node noise (shading, soiling). Batteries start half full;
+        self-consumption charges from the surplus and discharges while importing; the time-of-use schedule (the
+        2.0TD tariff's off-peak night and evening peak) charges at half power 02:00-06:00 and covers the node's own
+        import 18:00-22:00 (no export). Unity power factor."""
+        is_mg, kwp, orient, bat, kwh, tou = self.mg()
         rng = np.random.default_rng([SEED, 18, self.key])
         T = len(p)
         hod = (np.arange(T)//4) % 24+.5
-        days = np.repeat(rng.uniform(.35, 1., T//96+1), 96)[:T]
-        clouds = np.repeat(np.clip(rng.normal(1., .15, T//4+1), .3, 1.3), 4)[:T]
-        sun = np.clip(np.sin(np.pi*(hod[:, None]-6.5-shift[None, :])/13), 0., None)
-        net = p-sun*(days*clouds)[:, None]*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)
+        day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-T//96))
+        sun = np.repeat(pv_profiles()[orient][:, 24*day0:24*day0+T//4].T, 4, axis=0)
+        net = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)
         soc = kwh/2
         for t in range(T):
             h = hod[t]-.5

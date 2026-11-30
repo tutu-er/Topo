@@ -56,6 +56,14 @@ class ProbeSettings:
     hours: int = 24
 
 
+RB_MAX = .05  # pu (0.04 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A line
+              # the data cannot fix sits at the fit's bound, 2 pu (1.6 ohm, more than any LV cable); a microgrid on
+              # self-consumption holds its PCC's net power near zero for hours, so its own service cable sits there
+              # and an order at it was predicted to move its voltage a hundred times too much (M2p_1, 2026-11-30). The
+              # cases' cables are at most 0.025 ohm (services) and 0.0025 ohm (cabinets). Predictions only; the fit
+              # and the score are unchanged.
+
+
 def kappa(delta, q):
     """E min(delta, Z) for Z ~ N(q/2, q): the expected evidence (Lemma 4), counted up to delta."""
     if q <= 0.:
@@ -104,6 +112,7 @@ def prediction(model, family, fc):
     cov = np.zeros((2*k, 2*k))
     cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2
     rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P
+    rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)
     return dict(s=Phi@theta, ds=(W.T*rb)@Zm, y=fc["ybar"]+Zm.T@(r*flow_p+x*flow_q), dy=(Zm.T*rb)@Zm,
                 cov=Phi@cov@Phi.T)
 
