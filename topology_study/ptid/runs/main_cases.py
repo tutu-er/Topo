@@ -1120,11 +1120,12 @@ def plot(args):
 
 
 def probe_one(f, D_tree, splits, budget, switches=()):
-    """N10's equal-data ladder (node_probe2.one) on one evaluation, with the probing budget
-    (homes per order, CNY per hour, CNY per day, CNY per resolved question) and the switches set in this worker."""
-    from ptid.runs import node_probe2
+    """N10's equal-data ladder on one evaluation: the certificate-driven day (probe_cert.one), or with the switch v1
+    the earlier day (node_probe2.one, with the probing budget: homes per order, CNY per hour, CNY per day, CNY per
+    resolved question); the switches are set in this worker."""
+    from ptid.runs import node_probe2, probe_cert
     probe_settings(budget, switches)
-    row = node_probe2.one(f, D_tree, splits)
+    row = (node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits)
     homes, hour, day, value = budget
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
     row["refit_settings"] = PROBE_LIMITS
@@ -1140,9 +1141,11 @@ PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of
 def probe_settings(budget, switches=()):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
     resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS).
-    switches: candidate settings turned on for a development run (--probe-switches devices,keep_margin)."""
+    switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
+    certificate-driven day, no_devices. The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
+    beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
     from ptid.method import probe as P
-    from ptid.runs import node_probe, node_probe2
+    from ptid.runs import node_probe, node_probe2, probe_cert
     homes, hour, day, value = budget
     node_probe2.HOMES = int(homes)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
@@ -1155,10 +1158,14 @@ def probe_settings(budget, switches=()):
     node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
+    if "v1" not in switches:
+        node_probe2.KEEP_MARGIN = node_probe2.M
+    probe_cert.DEVICES = 0 if "no_devices" in switches else 2
     for s in switches:
-        setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
-                               "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
-                               "moves_first": ("MOVES_FIRST", True)}[s])
+        if s not in ("v1", "no_devices"):
+            setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
+                                   "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
+                                   "moves_first": ("MOVES_FIRST", True)}[s])
 
 
 def full_one(f, limit, splits, budget, switches=()):
@@ -1230,7 +1237,8 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="development candidates for probing: devices, keep_margin, pf_orders, backoff, moves_first (full)")
+                   help="probing (full): no_devices for the certificate-driven day; v1 for the earlier day, with its "
+                        "candidates devices, keep_margin, pf_orders, backoff, moves_first")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)

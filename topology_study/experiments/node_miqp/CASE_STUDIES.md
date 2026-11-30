@@ -211,6 +211,48 @@ together, 5 sampled hours times 24; the shortfall is 4.6 minus the passive gap):
 The orders are shared among the open questions at the gap they start from; once one settles, the next hours' orders
 go to the others, so a question short in the table (A2s2_0's meter 47) can still settle within the day or on day 2.
 
+## I. Probing, simplified: a probing day asks the certificate's questions (2026-11-30)
+
+The user asked for a clear, effective and simple way to apply probing, not a growing set of heuristics, and asked
+what probing mainly solves: the root line, the terminal lines, or which node a group of children connects to.
+
+What is left open after the passive days (seed 81, true trees, 8 passive days, `diagnostics/hard_meters_s81.jsonl`):
+- whether a cabinet line exists: the tree without it scores 28-92 worse. Decided passively;
+- the terminal lines (laterals, sub-laterals): true evidence 7 or more each (design step 1). Decided passively;
+- which bus a lightly loaded child hangs from: every open question is one single home at a cabinet node (A1: 27;
+  A2s2: 47, 29; A2p: 61, 28), gaps 0.13-6.35. The next weakest meter is at 8.95.
+
+So probing settles the boundary of the cabinet's union at its node, child by child, for the few children whose own
+load varies too little to show which side of the cabinet cable they are on. The two trees of such a question differ
+only in whether the child's current passes the cabinet cable (r_L), and there are two ways to make that visible:
+- bump the child (a device there): every meter behind the cable moves by about r_L dp_c, read by |L| = 30-45 meters;
+- bump the group behind the cable (participating homes, same sign): the child's own meter moves by about
+  r_L sum(dp_L), read by one meter.
+The hour's evidence grows like r_L^2 (|L| dp_c^2 + sum(dp_L)^2) / sigma^2, so per kW a device at the child is |L| times
+as effective. Group orders can still answer it when enough homes behind the cable take part and the planner sees
+r + x tan(phi) (section H); the run without devices measures that.
+
+The procedure (`ptid/runs/probe_cert.py`, default of `main_cases full`; the earlier day stays behind `--probe-switches
+v1`):
+1. Questions, fixed for the day: for every cabinet line L of the day's tree T (a line holding two or more lines), the
+   certificate's alternatives that score within m of T: one meter moved into or out of L; T without L; every union
+   one child away from L at its node; the node MIQP's best other union there. None: a passive day.
+2. Devices: a one-meter question whose meter cannot take DEVICE_KW gets a 3.7 kW device there (at most 2 a day, most
+   open first; 500 CNY a day each).
+3. Every hour, on all data so far: refit T and every alternative (sigma^2 too); the leader is the best scored; the
+   open questions are those within m of it (shortfall delta_R = m - gap_R). Model check: after an order hour that
+   the leader explains badly (z > 3) the next order may move half the power. Order: the u that maximises the expected
+   number of open questions the hour answers, sum_R min(1, e_R(u) / delta_R) with e_R = q_R / 2 (eq. 13), within the
+   participants' and devices' room, 25% of the mean load and every tree's voltage band (Gurobi, non-convex QCQP);
+   ties go to the smaller order. With no open question, no order.
+4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m.
+
+What it replaces: the sub-grouping questions and the hourly root-family rescans (not certificate questions; they took
+23 of 24 order hours on A1_1); kappa per question priced with psi, the 6-customer shortlist, the 12-home limit and
+the CNY budgets (the cost is reported; the power cap is the limit); `moves_first`; and the end-of-day choice between
+the rerun and the day's starting tree (the day's own answer was not used). Kept from section H: devices, orders at the
+power factor, the 25% cap, the voltage band, the model check, and keeping a tree unless beaten by m.
+
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
 Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,

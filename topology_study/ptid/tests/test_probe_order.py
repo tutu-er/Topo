@@ -43,12 +43,16 @@ def test_probe_refit_settings():
     mc.probe_settings((40, 2000, 30000, 20000))
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
-    assert node_probe2.DEVICES == mc.DEVICES and node_probe2.KEEP_MARGIN == mc.KEEP_MARGIN
-    mc.probe_settings((40, 2000, 30000, 20000), ("devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
+    assert node_probe2.DEVICES == mc.DEVICES
+    from ptid.runs import probe_cert
+    assert node_probe2.KEEP_MARGIN == node_probe2.M and probe_cert.DEVICES == 2     # the certificate-driven day
+    mc.probe_settings((40, 2000, 30000, 20000), ("no_devices",))
+    assert probe_cert.DEVICES == 0
+    mc.probe_settings((40, 2000, 30000, 20000), ("v1", "devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
     assert node_probe2.DEVICES == 2 and node_probe2.KEEP_MARGIN == node_probe2.M and node_probe2.BACKOFF
     assert node_probe2.MOVES_FIRST
     assert abs(node_probe2.ORDER_TAN-mc.TAN_PF) < 1e-12
-    mc.probe_settings((40, 2000, 30000, 20000))
+    mc.probe_settings((40, 2000, 30000, 20000), ("v1",))
     assert node_probe2.DEVICES == mc.DEVICES and node_probe2.KEEP_MARGIN == mc.KEEP_MARGIN
     assert node_probe2.ORDER_TAN == 0. and not node_probe2.BACKOFF and not node_probe2.MOVES_FIRST
 
@@ -84,6 +88,39 @@ def test_one_records_hours(monkeypatch):
     day = row["splits"]["1"]["days"][0]
     assert day["kept"] is True and day["cost"] == 5.+P2.DEVICE_CNY and len(day["hourly"]) == 24
     assert day["hourly"][1]["order"] == {3: round(.01*P2.BASE_KW, 2)} and day["hourly"][1]["expect"] == {"move 3": .4}
+
+
+def test_cert_lines_and_devices():
+    """probe_cert: cabinet lines hold two or more lines; devices go to the open one-meter questions' meters that cannot
+    take DEVICE_KW, smallest gap first, at most DEVICES."""
+    from ptid.runs import probe_cert as P
+    tree = [(1, 2), (3, 4), (1, 2, 3, 4, 5), (6, 7), (6, 7, 8), (1, 2, 3, 4, 5, 6, 7, 8)]
+    assert P.cabinet_lines(tree) == [(1, 2, 3, 4, 5), (1, 2, 3, 4, 5, 6, 7, 8)]
+    room = np.zeros(8)
+    room[4] = P.DEVICE_KW/P.BASE_KW
+    gaps, meters = {"a": 1., "b": .5, "c": 3., "d": .2}, {"a": 4, "b": 2, "c": 7, "d": 2}
+    old, P.DEVICES = P.DEVICES, 2
+    assert P.place_devices(gaps, meters, room) == [2, 7]
+    P.DEVICES = old
+
+
+def test_cert_order():
+    """probe_cert.order on a 3-meter toy: only meter 2's order separates the rival (e = 1250 u2^2, u in pu). With the cap
+    at 0.01 pu and delta = 2 it orders 0.01 pu there (value 0.0625); with delta = 0.05 the smallest order that answers
+    the question, sqrt(0.05 / 1250) = 0.00632 pu; with no separating meter, no order."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P
+    n, model = 3, SimpleNamespace(n=3, sigma2=1e-6)
+    tree = lambda ds: dict(s=np.zeros(n), ds=ds, y=np.zeros(n), dy=np.zeros((n, n)), cov=np.zeros((n, n)))
+    ds = np.zeros((n, n))
+    ds[1, 2] = .05
+    pred, fc, room = {"T": tree(np.zeros((n, n))), "R": tree(ds)}, dict(v0sq=1., pcc=0.), np.full(n, .015)
+    u, v, _ = P.order(model, pred, "T", {"R": 2.}, fc, room, room, .01)
+    assert abs(abs(u[2])-.01) < 1e-6 and abs(v-.0625) < 1e-4
+    u, v, _ = P.order(model, pred, "T", {"R": .05}, fc, room, room, .01)
+    assert abs(abs(u[2])-np.sqrt(.05/1250)) < 1e-5 and abs(v-1.) < 1e-3 and not u[0] and not u[1]
+    pred["R"] = tree(np.zeros((n, n)))
+    assert P.order(model, pred, "T", {"R": 2.}, fc, room, room, .01)[0] is None
 
 
 if __name__ == "__main__":
