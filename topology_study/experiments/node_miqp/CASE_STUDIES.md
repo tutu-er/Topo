@@ -331,7 +331,8 @@ or Bronzeville, is a subtree of the DSO's network; the lines found give the cust
 its PCC switch is a known, metered asset, so that is an application, not the case premise.)
 
 Cases (`main_cases.MAIN`: M1, M2s, M2p, M0; `Case.der`, `Case.mg_net`, `DERS`): each the twin of A1, A2s2, A2p or N0
-(the same network, customers, days and meter noise; `Case.twin`). 80% of the nodes are microgrids: rooftop PV 2-4 kWp
+(the same network, customers, days and meter noise; `Case.twin`). 80% of the nodes are microgrids (`mg`; the M layouts
+now use `mg_today`, below): rooftop PV 2-4 kWp
 (PVGIS hourly output of Oviedo, 2019, near the EDP networks, in local time, for east, south or west roofs at 30 deg;
 a 9-day window starting between 1 March and 31 October per case; 5% per-node noise; data_external/pvgis_oviedo_2019)
 and a 5-10 kW / 2-hour battery under the microgrid's controller (60% on self-consumption, 40% on a time-of-use
@@ -371,6 +372,30 @@ sits at the 2 pu bound) and an order at it was predicted to move its voltage a h
 estimate of 6,800). Predictions of an order's effect now use at most 0.05 pu per line (`probe.RB_MAX`, 0.04 ohm, above
 every cable of the cases); the fit and the score are unchanged. In operation this is the useful case: such a node is
 nearly invisible in passive data and an order at its battery shows where it is.
+
+Is it still a realistic LV grid? (the user, 2026-11-30; one phase represents the grid, as in every case here.) The
+network is 0.4 kV with a 200 kVA transformer and LV cables, the power flow AC, voltages 0.996-1.030 pu. But `mg`
+(80% microgrids, 5-10 kW batteries) puts 1.6-2.4 times the transformer's rating in batteries (316-473 kW, 124-187 kWp
+of PV): a future network, not today's. The M layouts therefore use `mg_today`: 60% microgrids, PV 2-4 kWp, 3-6 kW /
+2-hour batteries (130-211 kW in all, 0.65-1.06 times the transformer; PV 85-138 kWp, 43-69%), the battery never making
+its PCC import more than the house's main fuse (14.5 kW, as the A cases' homes); feeder -34 to +92 kW, voltages
+0.996-1.028 pu. `mg` stays as a labelled future-network variant. At 7 passive days, seed 81
+(`mg_design_today_s81_d7.jsonl`):
+
+| setting | open questions | answered by a day of orders on average | with 95% confidence | builders holding a cabinet line |
+| --- | ---: | ---: | ---: | ---: |
+| A cases (plain homes) | 8 | about 0 | 0 | 0-1 of 10 |
+| `mg` (future) | 8 | 4 | 2 | 0 of 10 |
+| `mg_today` (the M layouts) | 8 | 5 | 0 | 1 of 10 |
+
+In M1_1 home 27 is a plain home and the wrong tree scores 1.77 better passively; without flexibility of its own a day
+gives it 1.1 against 6.4, so the certificate must leave that line open.
+
+Latent nodes (the unmetered buses: LV board, cabinets, lateral junctions), the model's assumptions: radial (lines
+nested or disjoint); no load or generation at a junction (one unmetered source modelled, E8); at least two children
+per junction (a chain of cables reads as one); meters at the leaves plus the transformer's (V0, P, Q); one PCC per
+microgrid; the topology fixed over the days (islanding hours would be dropped); linearised drops against AC data.
+All hold for radial LV networks of this kind.
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 

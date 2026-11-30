@@ -92,7 +92,11 @@ FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no 
 # 0.7 x 3 kWp per node. Seed-81 design check (diagnostics/mg_design_s81.jsonl): with half the battery power a day
 # gave the open questions 1.6-2.5 against shortfalls of 3.4-3.9, the same as a 2.3 kW device.
 DERS = {"mg": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.4, room=1.),
-        "mg_tou": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.8, room=1.)}
+        "mg_tou": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.8, room=1.),
+        # today's high-DER LV (the user, 2026-11-30: "is the situation reasonable?"): 60% microgrids, 3-6 kW home
+        # batteries (0.65-1.06 times the transformer in all, against 1.6-2.4 for "mg"), and the battery never makes
+        # its PCC import more than the house's main fuse (FUSE_KW, as the A cases' homes)
+        "mg_today": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=2., tou=.4, room=1., import_kw=FUSE_KW)}
 PV_DAYS = (59, 304)                   # the PV window starts between 1 March and 31 October (days of 2019, from 0)
 PV_DIR = Path(__file__).resolve().parents[3]/"data_external"/"pvgis_oviedo_2019"
 
@@ -203,6 +207,8 @@ class Case:
                                                           0.))
             b = np.where(tou, sched, want)
             b = np.clip(b, -soc/.25, (kwh-soc)/.25)
+            if "import_kw" in DERS[self.der]:            # the controller keeps the PCC within its contracted power
+                b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))
             soc = soc+.25*b
             net[t] += b
         return net
@@ -500,13 +506,13 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
         "N0": dict(children=16, cabinets=(), r=0.,
                    note="control: no cabinet, every child directly on the LV board"),
         # Microgrid PCC nodes (DERS["mg"]); each the twin of an A case: the same network, customers, days and noise
-        "M1": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", twin="A1", der="mg",
+        "M1": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", twin="A1", der="mg_today",
                    note="A1 with microgrid PCC nodes"),
-        "M2s": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", twin="A2s2", der="mg",
+        "M2s": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", twin="A2s2", der="mg_today",
                     note="A2s2 with microgrid PCC nodes"),
-        "M2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", twin="A2p", der="mg",
+        "M2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", twin="A2p", der="mg_today",
                     note="A2p with microgrid PCC nodes"),
-        "M0": dict(children=16, cabinets=(), r=0., topo="N0", twin="N0", der="mg",
+        "M0": dict(children=16, cabinets=(), r=0., topo="N0", twin="N0", der="mg_today",
                    note="N0 with microgrid PCC nodes (control)")}
 
 
