@@ -581,6 +581,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
 
 
 PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
+KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
 
 
 def prune(model, tree, gamma=.5, K=9):
@@ -856,6 +857,7 @@ def probe_one(f, D_tree, splits, budget):
     node_probe2.HOMES = int(homes)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
     node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
+    node_probe2.KEEP_BETTER = KEEP_BETTER
     row = node_probe2.one(f, D_tree, splits)
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
     return row

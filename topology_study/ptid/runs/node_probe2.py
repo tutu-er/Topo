@@ -238,11 +238,20 @@ def finish(model, tree, seconds=SECONDS):
     return polish(model, final_tree(model, flat, scan, L is not None), model.n)
 
 
-def refit(data, seconds=SECONDS):
-    """Algorithm 1 on all data (arm D's settings), then finish()."""
+KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
+                       # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
+
+
+def refit(data, seconds=SECONDS, prev=None):
+    """Algorithm 1 on all data (arm D's settings), then finish(). prev: the tree the day started from; with
+    KEEP_BETTER it is finished on all data too and kept when it scores at least as well."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data)
     tree, moves = finish(model, [tuple(g) for g in out["tree"]], seconds)
+    if KEEP_BETTER and prev is not None:
+        old, old_moves = finish(model, [tuple(g) for g in prev], seconds)
+        if score(model, old) <= score(model, tree):
+            tree, moves = old, old_moves
     return tree, model, moves
 
 
@@ -261,7 +270,7 @@ def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
         split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
         for d in range(k):
             data, log, targets = probe_day(f, sim, data, tree, ARM, start+24*d, seconds)
-            tree, model, moves = refit(data, seconds)
+            tree, model, moves = refit(data, seconds, prev=tree)
             split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
                                       cost=sum(e["cost"] for e in log), hours=sum(e["order"] is not None for e in log),
                                       homes=sum(len(e["order"] or {}) for e in log),
