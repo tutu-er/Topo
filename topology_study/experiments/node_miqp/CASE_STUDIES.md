@@ -244,30 +244,53 @@ v1`):
    the leader explains badly (z > 3) the next order may move half the power. Order (eq. 15): the offers (each meter
    1/4-4/4 of its room, up or down, at most one) maximising J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R,
    q_R(0))] - cost(u) within the CNY budget, the homes limit, 25% of the mean load, the transformer and every tree's
-   voltage band, solved by outer approximation (`order_oa`, the user's reformulation in
-   `experiments/probe_order/probe_convex_reformulation.md`): kappa(delta, |z|^2) - |z|^2 / 2 is concave, so
-   V(v) - v' D v / 2 is concave for any D above sum_R A_R' W A_R, and with one offer per meter v_i^2 = sum_a p_a^2 x_a
-   makes J concave in the binaries; a MILP master with tangent planes gives an upper bound, each proposed order is
-   scored exactly, and the hour stops once the best order is within 1% of the bound (at most 200 rounds or 30 s).
-   D is the Gershgorin diagonal of sum_R A_R' W A_R rather than the note's lambda_max I, so meters that no question
-   sees get no credit in the master. Checked against exact enumeration (`test_cert_order_oa_exact`). With no open
-   question or no positive J, no order.
+   voltage band (`order`): the exact optimum over the 6 customers whose best single offer is worth most; accepted
+   when the predicted gain is enough (every open question on track to close by the end of the day, e_R >= delta_R /
+   hours left; the user's "stop once the predicted gain is enough"); otherwise the certified per-rival MIQP
+   (`probe_order_exact.order_miqp`) started from it, to 1% of its bound or 20 s. With no open question or no positive
+   J, no order.
 4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m.
 
 What it replaces: the sub-grouping questions and the hourly root-family rescans (not certificate questions; they took
-23 of 24 order hours on A1_1); the 6-customer shortlist (now the whole menu, with a bound); `moves_first`; and the
-end-of-day choice between the rerun and the day's starting tree (the day's own answer was not used). Kept from
-section H: devices, orders at the power factor, the 25% cap, the voltage band, the model check, and keeping a tree
+23 of 24 order hours on A1_1); `moves_first`; and the end-of-day choice between the rerun and the day's starting tree
+(the day's own answer was not used). Kept from section H: devices, orders at the power factor, the 25% cap, the voltage band, the model check, and keeping a tree
 unless beaten by m. Eq. 15 and its budget are unchanged.
 
+The user's exact mixed-integer convex reformulation (`experiments/probe_order/probe_convex_reformulation.md`) is
+implemented as `probe_cert.order_oa`: kappa(delta, |z|^2) - |z|^2 / 2 is concave, so V(v) - v' D v / 2 is concave for
+any D above sum_R A_R' W A_R (the note's lambda_max I, or the Gershgorin diagonal, which gives meters no question sees
+no credit); with one offer per meter v_i^2 = sum_a p_a^2 x_a makes J concave in the binaries, and outer
+approximation (a MILP master with tangent planes, each proposed order scored exactly) closes on the optimum. It
+equals exact enumeration on random small hours (`test_cert_order_oa_exact`, both D). Is it fast enough? 25 real
+hours (seed 81, true trees with their questions and devices, the main budget; `diagnostics/order_oa_bench.py`,
+`order_miqp_bench.py`):
+
+| solver | best order in | mean / worst share of the best order found | bound above the best | time |
+| --- | ---: | ---: | --- | ---: |
+| 6-customer exact shortlist | 18 of 25 | 99.1% / 93.4% | none | 1-3 s |
+| outer approximation, Gershgorin D, stop at 1% | 12 | 98.2% / 89.1% | 1% never reached | 30 s |
+| the same to a proof | 14 | 99.5% / 96.8% | median 51%, at least 28% | 120 s (limit) |
+| outer approximation, lambda_max I | 3 | 94.2% / 83.6% | larger | 120 s (limit) |
+| per-rival certified MIQP from the shortlist (9 hours) | ties, +0.1-7% in 3 | | 1.4-26% (A2), 3-6x (A1_1) | 20 s (limit) |
+
+No solver proved an hour optimal. The reformulation's relaxation credits every offer with D p^2 / 2 but cannot see
+how strongly kappa discounts one hour's noisy evidence (on A1_1 the device's hour has mean evidence 0.37, equal to the
+shortfall, yet E min(delta, Z) = 0.03), and each tangent plane removes the optimism near one order of a menu of 100-200 offers.
+So the hour uses the shortlist, accepts it when its predicted gain is enough, and only otherwise spends up to 20 s on
+the certified per-rival MIQP (tighter bounds than the reformulation).
+
 Smoke days (true tree as the start, 7 passive days, a first version whose order maximised sum_R min(1, e_R/delta_R)
-with Gurobi's non-convex QCQP; it hit its 10 s limit in every hour without a proof, hence the outer approximation):
+with Gurobi's non-convex QCQP; it hit its 10 s limit in every hour without a proof):
 - A1_1: one question (single home 27), a device there; closed in hour 0, no orders after; 10 CNY of orders;
 - A2s2_0: three questions at the inner cabinet; the flip closed by hour 3; homes 29 and 47 (devices) got about
   0.1-0.2 expected evidence an hour each against shortfalls of 3.5-4 and ended open (1.64, 3.12); the model check
   halved one hour (z = 4.17); 694 CNY;
 - A2p_1: five questions; the flips closed; homes 28 and 61 (devices) about 0.15-0.25 an hour, ended open (1.71,
   1.58); 868 CNY. The true tree led all day in all three. The A2 single homes need about two days (the 6 + 2 rung).
+
+Reference, the earlier day (iteration 5, rows `main_cab_probe_dev5.jsonl`; 10 cabinet cables on A1, A2s2, A2p):
+certified 2 at 8 + 0, 2 at 7 + 1 (480-860 CNY) and 5 at 6 + 2 (980-1660 CNY); found 9, 8 and 10; no wrong decided line,
+N0 clean.
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
@@ -276,7 +299,7 @@ proposed, certificate) A1 and N0 70 min, A2s2 114 min, A2p 133 min; the probing 
 min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the machine; the reduced one about 12 h. The
 runs start when the user frees the CPUs (at most 8 workers).
 
-1. Seed 81 (AWS server, from 2026-11-30 13:15 server time; about 5.5-6 h): the certificate-driven day (section I) on
+1. Seed 81 (AWS server, from 2026-11-30 14:14 UTC on 4561bb3; about 5.5-6 h): the certificate-driven day (section I) on
    A1, A2s2, A2p and N0, 2 draws, 7 + 1 and 6 + 2, with devices (rows s81_cert) and without (s81_cert_nodev, the
    group-bump route alone). The section-H arms (s81_dp, s81_dpk) were stopped before writing rows; iteration 5
    (shortlist orders, local) is the earlier day's reference.
