@@ -110,6 +110,7 @@ class Case:
     topo: int = 0                   # a fixed topology (make_main): cable draws from it, loads from the seed
     hidden: tuple = ()              # E8: (place, share, kind) of one unmetered load, the hidden source; () = none
     single_scale: float = 1.        # the load of the single connections (children of kind (1,)) times this
+    single_flex_kw: float = 0.      # > 0: the single connections take part in probing with this much (node_probe)
 
     @property
     def n(self):

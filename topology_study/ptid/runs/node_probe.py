@@ -50,9 +50,13 @@ SHARE, FLEX_KW = .4, 3.
 
 
 def participants(f):
+    """Up and down headroom (pu) per meter: a share of the homes with FLEX_KW each; with main_cases.Case.single_flex_kw
+    the single connections take part too, with that much (a flexible device: an EV charger or a battery)."""
     rng = np.random.default_rng([20261128, 5, f.n, f.seed])
     room = np.where(rng.random(f.n) < SHARE, FLEX_KW/BASE_KW, 0.)
-    return room, room                       # up, down headroom (pu)
+    if getattr(f, "single_flex_kw", 0.):
+        room[f.singles()] = np.maximum(room[f.singles()], f.single_flex_kw/BASE_KW)
+    return room, room
 
 
 def union(kids, S):
