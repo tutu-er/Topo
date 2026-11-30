@@ -287,7 +287,8 @@ v1`):
    the participants could have answered, and a 3.7 kW export through a socket is not allowed. Without devices on
    A1_1 the participants' expected 1.4 against a shortfall of 0.37 realised 0.21, hence the 95% rule.
 3. Every hour, on all data so far: refit T and every alternative (sigma^2 too); the leader is the best scored; the
-   open questions are those within m of it (shortfall delta_R = m - gap_R). Model check: after an order hour that
+   open questions are those within m of it (shortfall delta_R = m - gap_R; since 2026-11-30 late, the answered
+   rule's margin in place of m, see the results below). Model check: after an order hour that
    the leader explains badly (z > 3) the next order may move half the power. Order (eq. 15): the offers (each meter
    1/4-4/4 of its room, up or down, at most one) maximising J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R,
    q_R(0))] - cost(u) within the CNY budget, the homes limit, 25% of the mean load, the transformer and every tree's
@@ -354,12 +355,25 @@ Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2
 - Still open: A1_1's home 27 ended at gap 4.45 (7 + 1) and 4.43 (6 + 2), just below m = 4.6. Both times the orders
   stopped once its gap passed m (hours 9-21) and the passive hours after pulled it back. A2p: the flips at the
   wide node (gaps 0.4-3.2 at 7 + 1) and homes 28 and 61; A2s2: homes 29 and 47.
-- The orders delivered less evidence than predicted: over the 1105 question-hours without devices the gaps grew by
-  0.43 of the predicted evidence (0.51 with devices). By case: A2s2_0 1.1, A2s2_1 0.51, A2p_1 0.38, A1_1 0.23,
-  A2p_0 -0.18. The hourly changes scatter as the noise model says (sd 0.36 against about 0.39), so the bias is in the
-  mean. Hypothesis under test: after each hour the rival re-estimates its parameters and absorbs part of the order's
-  effect, which eq. 13 does not see (the covariance is taken at the passive flows, with parameters at a bound held
-  fixed). Test: `diagnostics/evidence_calibration.py` replays the logged days.
+- Do the orders deliver the evidence they are predicted to? A first count (0.43 of the prediction) kept only the hours
+  after which the question was still open, so it dropped the hours that closed one: biased low. Counting those at
+  their lower bound (the gap reached m), the gaps grew by at least 0.62 of the predicted evidence without devices
+  (0.65 with): A1_1 >= 1.18, A2s2_0 >= 1.20, A2p_1 >= 0.73, A2s2_1 >= 0.64, A2p_0 >= 0.07. Replaying A1_1's day hour by
+  hour with the logged orders (`diagnostics/evidence_calibration.py`): realised 1.21 against 0.76 predicted, and
+  the rival's refit (its parameters re-estimated on the hour, the covariance at the ordered flows, all parameters)
+  predicts the same as eq. 13 (0.76). Each hour adds about 31 to both trees' half-RSS (1.2 per reading, as a
+  correct model should); the gap moves by their small difference, with sd about sqrt(2e), larger than e itself when
+  e is 0.1 an hour; re-estimating sigma^2 moves it by 0.01 at most (`decomp` of A1_1, hours 0-8). So the shortfall
+  is A2p_0's (the wide node, below).
+- Why A1_1 ended open: home 27's gap reached 4.80 at hour 6 and the orders stopped; one passive hour took 0.54 off
+  (a 2-sigma draw at e = 0.03) and it ended the day at 4.45. A question answered at m in mid-day is a coin flip at
+  the end of the day, hence the answered rule (probe_cert step 0): answered only when the passive rest of the day
+  keeps the gap above m with 95% confidence, gap >= m + max(0, 1.64 sqrt(2E) - E), at most m + 1.34; the same
+  95% rule as the devices' `day_enough`.
+- A2p_0: at the wide cabinet node the true union and the union one child away were nearly tied (gaps 0.1-1.5, the
+  leader switched at hour 4), the orders were held to 13.5 kW an hour by the 25% cap (5 homes at 1.5-3 kW), and each
+  hour's predicted evidence was 0.1-0.2 per question against shortfalls of 3-4.5: a day could not close them even as
+  predicted, and the realised evidence was near zero.
 
 ## J. What limits probing, and the hypotheses that would change it (2026-11-30)
 

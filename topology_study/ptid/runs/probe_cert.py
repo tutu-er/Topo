@@ -14,8 +14,15 @@ Certificate of a cabinet line L of the tree T (node_probe2.certify): T scores be
 A cabinet line is a line of T that holds two or more lines of T.
 
 One probing day from T, on all data so far:
-  1. Questions: the alternatives of (a) and (b) for every cabinet line of T that score within m of T, fixed for the
-     day. With none, the day is passive.
+  0. Answered (2026-11-30): the certificate is read at the end of the day, and every hour adds evidence about
+     N(e, 2e) against each alternative (eq. 13) whether or not anything is ordered. So a question counts as answered
+     at hour h only when its gap stays at least m to the end of the day with 95% confidence if the rest of the day is
+     passive: gap >= m + max(0, Z_DAY sqrt(2E) - E), E = the passive evidence expected over the hours left (`margin`,
+     E from e_R(0) at SAMPLE_HOURS, `passive_rate`). The term is at most Z_DAY^2 / 2 = 1.34. (Seed 81, A1_1: home
+     27's gap reached 4.80 at hour 6, the orders stopped, and one passive hour took it to 4.26, where it ended the
+     day; the same rule as `day_enough`.)
+  1. Questions: the alternatives of (a) and (b) for every cabinet line of T that are not answered at the start of the
+     day (within m + Z_DAY^2 / 2 of T, then the margin), fixed for the day. With none, the day is passive.
   2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
      of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
      evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
@@ -25,7 +32,8 @@ One probing day from T, on all data so far:
      inverter).
   3. Every hour (closed loop on all data so far):
      a. refit T and every alternative (bounded least squares, sigma^2 re-estimated); the leader is the best scored;
-        the open questions are the trees within m of it, with shortfalls delta_R = m - gap_R;
+        the open questions are the trees not answered against it (step 0), with shortfalls delta_R = margin_R -
+        gap_R;
      b. model check: z of the last hour under the last leader (about N(0, 1) when the model holds); after an order
         hour with z > Z_MISFIT the next order may move half the power (down to 1/8), and it doubles back after an
         order hour that fits;
@@ -108,15 +116,15 @@ def alternatives(model, tree, L, seconds=SECONDS):
     return out
 
 
-def questions(model, tree, seconds=SECONDS):
-    """{name: tree} of the certificate's alternatives that score within m of the tree (the first name of a tree kept),
-    with the tree itself as "T"; and {name: meter} for the one-meter questions."""
+def questions(model, tree, seconds=SECONDS, within=M):
+    """{name: tree} of the certificate's alternatives that score within `within` of the tree (the first name of a tree
+    kept), with the tree itself as "T"; and {name: meter} for the one-meter questions."""
     tree = canonical(tree)
     h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
     for c, L in enumerate(cabinet_lines(tree)):
         for name, T in alternatives(model, tree, L, seconds).items():
             T = canonical(T)
-            if T not in seen and score(model, T)-h0 < M:
+            if T not in seen and score(model, T)-h0 < within:
                 seen.add(T)
                 trees[f"L{c} {name}"] = T
                 if name.startswith("meter"):
@@ -146,6 +154,27 @@ def place_devices(gaps, meters, room, short):
 def day_enough(E, delta):
     """A day with expected evidence E (about N(E, 2E)) reaches the shortfall delta with 95% confidence."""
     return E-Z_DAY*math.sqrt(2*max(E, 0.)) >= delta
+
+
+def margin(rate, hours_left):
+    """The gap a question needs now to keep at least m to the end of the day with 95% confidence when the hours left
+    are passive (their evidence about N(E, 2E), E = rate x hours left): m + max(0, Z_DAY sqrt(2E) - E), at most
+    m + Z_DAY^2 / 2."""
+    E = max(rate, 0.)*hours_left
+    return M+max(0., Z_DAY*math.sqrt(2*E)-E)
+
+
+def passive_rate(model, trees, lead, keys, data, first_hour):
+    """{question: the passive evidence expected per hour against it, e_R(0) = q_R(0) / 2, the mean over
+    SAMPLE_HOURS}."""
+    rate = dict.fromkeys(keys, 0.)
+    for h in SAMPLE_HOURS:
+        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        pl = probe.prediction(model, trees[lead], fc)
+        for k in keys:
+            d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)
+            rate[k] += float(d@W@d)/2/len(SAMPLE_HOURS)
+    return rate
 
 
 def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, budget):
@@ -290,8 +319,11 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     leader's tree at the end of the day)."""
     model, _ = model_of(data)
     tree, _ = polish(model, tree, f.n)
-    trees, meters = questions(model, tree, seconds)
+    trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2)
     H = {k: score(model, T) for k, T in trees.items()}
+    rates = {"T": passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)}
+    trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rates["T"][k], 24)}
+    meters = {k: i for k, i in meters.items() if k in trees}
     up, down = node_probe.participants(f)
     cap = order_cap(data)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
@@ -313,9 +345,12 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             scale = max(scale/2, 1/8) if fit > Z_MISFIT else min(2*scale, 1.)
         H = {k: score(model, T) for k, T in trees.items()}
         lead = min(H, key=H.get)
-        delta = {k: M-(H[k]-H[lead]) for k in H if k != lead and H[k]-H[lead] < M}
-        entry = dict(hour=h, lead=lead, open={k: round(M-v, 2) for k, v in delta.items()}, fit=fit, scale=scale,
-                     order=None, cost=0.)
+        if lead not in rates:
+            rates[lead] = passive_rate(model, trees, lead, [k for k in trees if k != lead], data, first_hour)
+        need = {k: margin(rates[lead][k], 24-h) for k in trees if k != lead}
+        delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}
+        entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
+                     need={k: round(need[k], 2) for k in delta}, fit=fit, scale=scale, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
         if delta and budget > 1e-6:
             fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)

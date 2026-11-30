@@ -108,6 +108,22 @@ def test_cert_lines_and_devices():
     P.DEVICES = old
 
 
+def test_cert_margin():
+    """A question is answered when the passive rest of the day keeps its gap above m with 95% confidence: the margin is
+    m + max(0, 1.64 sqrt(2E) - E), E = rate x hours left; m at the end of the day; at most m + 1.64^2 / 2."""
+    from ptid.runs import probe_cert as P
+    assert P.margin(.05, 0) == P.M and P.margin(0., 24) == P.M
+    E = .05*20
+    assert abs(P.margin(.05, 20)-(P.M+1.64*np.sqrt(2*E)-E)) < 1e-12               # 1.32 above m
+    top = P.M+P.Z_DAY**2/2
+    assert all(P.M <= P.margin(r, h) <= top+1e-12 for r in np.linspace(0, 1, 41) for h in range(25))
+    assert abs(P.margin(P.Z_DAY**2/2/24, 24)-top) < 1e-12                           # the largest, at E = 1.64^2 / 2
+    assert P.margin(.5, 24) == P.M                                                  # the passive day alone answers it
+    # the gap passes the margin before it is answered: day_enough's rule for the passive hours left
+    g = P.margin(.05, 20)
+    assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
+
+
 def oa_case(seed, n=4, rivals=3):
     """A random small hour: rivals separated by random sensitivities, shortfalls 0.2-4.6 (some below 1/2)."""
     from types import SimpleNamespace
