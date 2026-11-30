@@ -178,22 +178,38 @@ What blocked the certificate (true trees, 8 passive days, `meter_moves` across e
 Changes (switches of `main_cases full --probe-switches`, development):
 - `pf_orders`: an order draws Q at the loads' power factor (an inverter battery or charger set to cos phi 0.95); its
   predicted effect then uses r + x tan(phi), which the passive data identifies;
-- `devices` (the user's proposal): each probing day Algorithm 2 places up to 2 temporary 7 kW flexible devices (500
-  CNY a day each) at the meters whose place is most open (best one-meter move within m) and that cannot take such an
-  order. The choice uses the identified tree only;
+- `devices` (the user's proposal): each probing day Algorithm 2 places up to 2 temporary 3.7 kW flexible devices
+  (500 CNY a day each) at the meters whose place is most open (best one-meter move within m) and that cannot take such
+  an order. The choice uses the identified tree only. 3.7 kW is what one 16 A household socket carries (a portable
+  battery or a controllable heater plugged in for the day), an ordinary appliance's size; a first check used 7 kW (a
+  32 A EV wallbox), which needs an installation;
 - `keep_margin`: a probing day replaces its starting tree only when the rerun of Algorithm 1 beats it by m (the reruns
-  added undecided unions of 3-5 laterals inside a cabinet: A2p 74 -> 51 right paths).
+  added undecided unions of 3-5 laterals inside a cabinet: A2p 74 -> 51 right paths);
+- `backoff`, feedback on the last hour (the user, 2026-11-30): every hour refits all candidate trees on all data (as
+  before) and now also checks how well the leading tree explains the last hour, z = (RSS_h / sigma^2 - n) / sqrt(2 n)
+  (on passive hours under the true tree: mean -0.18, sd 0.79). After an order hour with z > 3 the next orders get half
+  the cap (down to 1/8); after a well-explained order hour the cap doubles back. Every hour logs z, the open gaps and
+  each question's expected evidence from its order, so realized and expected evidence can be compared;
+- `moves_first`: the hour's order serves the open meter-place questions (one-meter moves) and the root family first,
+  the lateral sub-groupings only when none of those is open. One probing day on A1_1 without it (devices, orders at
+  the power factor, back-off; the true tree as the start): 16 open sub-groupings such as "are homes 37 and 38 a
+  sub-lateral?" took the orders all day and none settled, and the device at the cabinet's single home was ordered in 1
+  hour of 24. A question's value is capped at its distance to m, so far-off questions outbid a nearly settled one. The
+  hourly fit z stayed between -1.8 and 1.1 (no back-off).
 
 Expected evidence per day for the single connections' questions (true tree, 25% cap, orders for all open questions
 together, 5 sampled hours times 24; the shortfall is 4.6 minus the passive gap):
 
-| question | shortfall | P-only orders | orders at the power factor | and a 7 kW device |
-| --- | ---: | ---: | ---: | ---: |
-| A1_1 meter 27 | 0.5 | 2.9 | 2.8 | 31.8 |
-| A2s2_0 meter 29 / 47 | 2.8 / 4.5 | 5.4 / 2.1 | 4.5 / 0.9 | 11.6 / 3.4 (shared) |
-| A2s2_1 meter 29 / 47 | 1.8 / 2.5 | 2.2 / 4.8 | 3.2 / 2.9 | 5.7 / 8.5 |
-| A2p_0 meter 61 (cab. 31 / 22) | 2.1 / 0.3 | 3.4 / 0.9 | 4.7 / 3.8 | 44.5 / 44.9 |
-| A2p_1 meter 61 / 28 | 2.9 / 1.8 | 38 / 4.6 (planned on a wrong split) | 4.1 / 0.7 | 16.8 / 6.2 |
+| question | shortfall | P-only orders | orders at the power factor | and a 3.7 kW device | and a 7 kW device |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A1_1 meter 27 | 0.5 | 2.9 | 2.8 | 13.3 | 31.8 |
+| A2s2_0 meter 29 / 47 | 2.8 / 4.5 | 5.4 / 2.1 | 4.5 / 0.9 | 4.5 / 3.1 | 11.6 / 3.4 |
+| A2s2_1 meter 29 / 47 | 1.8 / 2.5 | 2.2 / 4.8 | 3.2 / 2.9 | 3.4 / 3.5 | 5.7 / 8.5 |
+| A2p_0 meter 61 (cab. 31 / 22) | 2.1 / 0.3 | 3.4 / 0.9 | 4.7 / 3.8 | 20.0 / 17.9 | 44.5 / 44.9 |
+| A2p_1 meter 61 / 28 | 2.9 / 1.8 | 38 / 4.6 (planned on a wrong split) | 4.1 / 0.7 | 7.5 / 3.8 | 16.8 / 6.2 |
+
+The orders are shared among the open questions at the gap they start from; once one settles, the next hours' orders
+go to the others, so a question short in the table (A2s2_0's meter 47) can still settle within the day or on day 2.
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 

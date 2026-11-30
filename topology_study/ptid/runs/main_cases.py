@@ -1152,11 +1152,13 @@ def probe_settings(budget, switches=()):
     node_probe2.ORDER_RULE = ORDER_RULE
     node_probe2.DEVICES = DEVICES
     node_probe2.KEEP_MARGIN = KEEP_MARGIN
+    node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
     for s in switches:
         setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
-                               "pf_orders": ("ORDER_TAN", TAN_PF)}[s])
+                               "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
+                               "moves_first": ("MOVES_FIRST", True)}[s])
 
 
 def full_one(f, limit, splits, budget, switches=()):
@@ -1228,7 +1230,7 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="development candidates for probing: devices, keep_margin, pf_orders (full)")
+                   help="development candidates for probing: devices, keep_margin, pf_orders, backoff, moves_first (full)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)

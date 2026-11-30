@@ -187,6 +187,15 @@ def place_devices(moves, room):
     return [i for _, i in open_ if room[i] < DEVICE_KW/BASE_KW][:DEVICES]
 
 
+def hour_fit(model, tree):
+    """How well the tree explains the last hour of the data: z = (RSS_h / sigma^2 - n) / sqrt(2 n), RSS_h the last
+    row's residual under the tree fitted on all rows (about N(0, 1) when the model holds)."""
+    last = dict(p=model.Pt[-1], q=model.Qt[-1], ybar=0.)
+    s = probe.prediction(model, tree, last)["s"]
+    rss = float(np.sum((model.Yt[-1]-s)**2))/model.sigma2
+    return round((rss-model.n)/math.sqrt(2*model.n), 2)
+
+
 def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     """One day from `tree` on `data`; returns the data with the day, the hourly log and the day's targets."""
     n = f.n
@@ -210,8 +219,12 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     total = AGG_SHARE*float(data["P"].sum(axis=1).mean()) if AGG_SHARE else None
     spent, settled, log = DEVICE_CNY*len(devices), 0, []
     edits = [("move", i, dest) for i, dest in moves]+[("lateral", U) for U in lats]
+    scale, lead_tree = 1., None
     for h in range(24):
         model, _ = model_of(data)
+        fit = None if lead_tree is None else hour_fit(model, lead_tree)
+        if BACKOFF and fit is not None and log[-1]["order"] is not None:
+            scale = max(scale/2, 1/8) if fit > Z_MISFIT else min(2*scale, 1.)
         S, root = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
         H = {k: score(model, T) for k, T in root.items()}
         base = canonical(root[min(H, key=H.get)])
@@ -227,27 +240,36 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
         lead = min(H, key=H.get)
         gaps = {k: H[k]-H[lead] for k in H if k != lead}
         settled = settled+1 if all(g >= M for g in gaps.values()) else 0
-        entry = dict(hour=h, lead=lead, rivals=sum(g < M for g in gaps.values()), order=None, cost=0.)
+        lead_tree = trees[lead]
+        entry = dict(hour=h, lead=lead, rivals=sum(g < M for g in gaps.values()), order=None, cost=0.,
+                     fit=fit, scale=scale, gaps={k: round(g, 2) for k, g in gaps.items() if g < M})
         budget, u = min(cap_hour, cap_day-spent), None
         if arm != "passive" and settled < 2 and budget > 1e-6:
             rivals = [k for k, g in gaps.items() if g < M]
+            if MOVES_FIRST:                     # meter places and the root question first, sub-groupings when none is open
+                rivals = [k for k in rivals if not k.startswith("lateral")] or rivals
             fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *rivals]}
             now = {k: dict(high=gaps[k], kind="inside") for k in rivals}
+            cap_now = None if total is None else total*scale
             if ORDER_RULE == "shortlist":
                 from types import SimpleNamespace
                 from ptid.runs.probe_order_exact import shortlist_exact
                 case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in rivals}, now=now,
                                        forecast=fc, up=up, down=down,
-                                       max_total=total if total is not None else float("inf"))
+                                       max_total=cap_now if cap_now is not None else float("inf"))
                 _, u, cost = shortlist_exact(case, budget)
                 homes = [int(i) for i in np.flatnonzero(u)]
                 u = u if homes else None
             else:
                 _, u, cost, homes = choose_order(model, pred[lead], {k: pred[k] for k in rivals}, now, fc, up, down,
-                                                 budget, HOMES, ratio=True, max_total=total)
+                                                 budget, HOMES, ratio=True, max_total=cap_now)
             if u is not None:
-                entry.update(order={int(i): float(u[i]) for i in homes}, cost=float(cost))
+                expect = {}                     # each open question's expected evidence from this order (q/2)
+                for k in rivals:
+                    d0, G, Sinv = probe.separation(pred[lead], pred[k], model.sigma2)
+                    expect[k] = round(float((d0+G@u)@Sinv@(d0+G@u))/2, 3)
+                entry.update(order={int(i): float(u[i]) for i in homes}, cost=float(cost), expect=expect)
         spent += entry["cost"]
         log.append(entry)
         data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
@@ -273,13 +295,29 @@ DEVICES = 0            # main_cases sets it: temporary flexible devices per prob
                        # sits at a meter nobody can adjust, probing cannot settle it, so put flexibility there. Seed 81:
                        # the cabinets' one-meter questions all sat at single homes outside the 40% that take part; on
                        # A2p_0 even the largest order elsewhere gave such a question 0.13 score units an hour.
-DEVICE_KW = 7.         # a device's size (a 32 A single-phase load or battery)
+DEVICE_KW = 3.7        # a device's size: what one 16 A household socket carries (a portable battery or a controllable
+                       # heater plugged in for the day; an ordinary appliance's size, below the 3 x EDP homes' peaks).
+                       # 7 kW (a 32 A EV wallbox) would need an installation. Seed 81 (true trees): 3.7 kW gives the
+                       # single homes' questions 3.4-20 score units a day against shortfalls of 0.3-2.9, except A2s2_0's
+                       # meter 47 (3.1 against 4.5)
 ORDER_TAN = 0.         # main_cases sets it: an order draws Q = ORDER_TAN * P (an inverter at a set power factor; 0: P
                        # only). The case's loads all have power factor 0.95, so the passive data fixes each line's
                        # r + x tan(phi) but not r and x apart (seed 81: the fit put the cabinet cables at r = 0); a
                        # P-only order was then planned with an arbitrary split and the cabinets' questions got none
 DEVICE_CNY = 500.      # its cost for one day (equipment and a crew visit), counted in the day's cost
-PRUNE_DAYS = False    # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
+MOVES_FIRST = False    # main_cases sets it: the hour's order serves the open meter-place questions (one-meter moves) and
+                       # the root family first, the lateral sub-groupings only when none of those is open. A probing day
+                       # on A1_1 (devices, orders at the power factor): 16 open sub-groupings such as "are homes 37 and
+                       # 38 a sub-lateral?" took the orders all day (none settled) and the device at the cabinet's
+                       # single home was ordered in 1 hour of 24; each question's value is capped at its distance to m,
+                       # so far-off questions outbid a nearly settled one
+BACKOFF = False        # main_cases sets it: feedback on the last hour's data. When the leading tree explains an order
+                       # hour badly (hour_fit z > Z_MISFIT) the next orders get half the cap (down to 1/8), and the cap
+                       # doubles back after an order hour it explains (seed-81 iteration 2: large orders made the linear
+                       # model misfit and Algorithm 1 add false lines). Every hour logs z, the open gaps and the
+                       # expected evidence of its order, so realized and expected evidence can be compared.
+Z_MISFIT = 3.
+PRUNE_DAYS = False   # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
 KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
                        # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
                        # inside a cabinet, 23 of 74 meters then on a wrong path)
@@ -289,7 +327,8 @@ KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep 
 
 def refit(data, seconds=SECONDS, prev=None):
     """Algorithm 1 on all data (arm D's settings), then finish(). prev: the tree the day started from; with
-    KEEP_BETTER it is finished on all data too and kept when it scores at least as well."""
+    KEEP_BETTER it is finished on all data too and kept when it scores at least as well (by KEEP_MARGIN). Returns
+    (tree, model, moves, whether the starting tree was kept)."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data)
     tree, moves = finish(model, [tuple(g) for g in out["tree"]], seconds)
@@ -301,8 +340,8 @@ def refit(data, seconds=SECONDS, prev=None):
         if PRUNE_DAYS:
             old = prune(model, old)[0]
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
-            tree, moves = old, old_moves
-    return tree, model, moves
+            return old, model, old_moves, True
+    return tree, model, moves, False
 
 
 def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
@@ -316,17 +355,21 @@ def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
         s0 = time.perf_counter()
         start = f.hours-24*k
         data = sim.hours(0, start)
-        tree, model, moves = refit(data, seconds)
+        tree, model, moves, _ = refit(data, seconds)
         split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
         for d in range(k):
             data, log, targets = probe_day(f, sim, data, tree, ARM, start+24*d, seconds)
-            tree, model, moves = refit(data, seconds, prev=tree)
+            tree, model, moves, kept = refit(data, seconds, prev=tree)
             split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
                                       cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
                                       hours=sum(e["order"] is not None for e in log),
                                       homes=sum(len(e["order"] or {}) for e in log),
                                       kwh=sum(abs(a) for e in log for a in (e["order"] or {}).values())*BASE_KW,
-                                      rivals=[e["rivals"] for e in log]))
+                                      rivals=[e["rivals"] for e in log], kept=kept,
+                                      hourly=[dict(hour=e["hour"], lead=e["lead"], fit=e["fit"], scale=e["scale"],
+                                                   cost=round(e["cost"], 1), gaps=e["gaps"], expect=e.get("expect"),
+                                                   order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
+                                              for e in log]))
         split["seconds"] = time.perf_counter()-s0
         row["splits"][str(k)] = split
     row["seconds"] = time.perf_counter()-t0
