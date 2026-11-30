@@ -43,10 +43,31 @@ def test_probe_refit_settings():
     mc.probe_settings((40, 2000, 30000, 20000))
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
+    assert node_probe2.CERT_FIRST == mc.CERT_FIRST and node_probe2.KEEP_MARGIN == mc.KEEP_MARGIN
+    mc.probe_settings((40, 2000, 30000, 20000), ("cert_first", "keep_margin"))
+    assert node_probe2.CERT_FIRST and node_probe2.KEEP_MARGIN == node_probe2.M
+    mc.probe_settings((40, 2000, 30000, 20000))
+    assert node_probe2.CERT_FIRST == mc.CERT_FIRST and node_probe2.KEEP_MARGIN == mc.KEEP_MARGIN
+
+
+def test_certificate_edits_apply():
+    """CERT_FIRST's edits: a junction line holds two or more lines; drop removes it; cross moves a meter over its
+    boundary; names are unique per meter and per line."""
+    from ptid.runs.node_probe2 import apply_edits, edit_name, junction_lines
+    cab, a, b, c = (0, 1, 2, 3, 4, 5, 6), (0, 1, 2), (3, 4, 5), (7, 8, 9)
+    tree = [cab, a, b, c]
+    assert junction_lines(tree) == [cab]
+    assert set(apply_edits(tree, [("drop", cab)], 10)) == {a, b, c}
+    out = set(apply_edits(tree, [("cross", 6, None)], 10))       # meter 6 out of the cabinet, to the board
+    assert (0, 1, 2, 3, 4, 5) in out and cab not in out
+    into = set(apply_edits(tree, [("cross", 9, cab)], 10))        # meter 9 into the cabinet (out of its lateral)
+    assert (0, 1, 2, 3, 4, 5, 6, 9) in into and (7, 8) in into
+    assert len({edit_name(e) for e in [("drop", cab), ("drop", c), ("cross", 6, None), ("move", 6, None)]}) == 4
 
 
 if __name__ == "__main__":
     test_bends()
     test_upper()
     test_probe_refit_settings()
+    test_certificate_edits_apply()
     print("ok")

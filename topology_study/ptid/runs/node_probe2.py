@@ -163,20 +163,46 @@ def outcome(model, tree, f, seconds=SECONDS):
 
 # ------------------------------------------------------------------ one day
 def apply_edits(tree, edits, n):
-    """The tree with each edit applied in turn where it applies: ("move", meter, destination group or None), moving the
-    meter when its destination is in the tree; ("lateral", union), added when it fits the tree and is not in it."""
+    """The tree with each edit applied in turn where it applies: ("move" or "cross", meter, destination group or None),
+    moving the meter when its destination is in the tree; ("lateral", union), added when it fits the tree and is not in
+    it; ("drop", line), removed when it is in the tree."""
     tree = canonical(tree)
     for e in edits:
-        if e[0] == "move":
+        if e[0] in ("move", "cross"):
             if e[2] is None or tuple(e[2]) in set(tree):
                 tree = move(tree, e[1], e[2], n)
+        elif e[0] == "drop":
+            tree = canonical(C for C in tree if C != tuple(e[1]))
         elif e[1] not in set(tree) and all(compatible(e[1], C) for C in tree):
             tree = canonical([*tree, e[1]])
     return tree
 
 
 def edit_name(e):
-    return f"move {e[1]}" if e[0] == "move" else f"lateral {e[1]}"
+    if e[0] == "drop":
+        return f"drop {len(e[1])} from {min(e[1])}"
+    return f"{e[0]} {e[1]}"
+
+
+def junction_lines(tree):
+    """The tree's lines that hold two or more of its other lines (cabinets and feeder cables, not laterals)."""
+    tree = canonical(tree)
+    return [L for L in tree if sum(set(C) < set(L) for C in tree) >= 2]
+
+
+def certificate_edits(model, tree, n):
+    """CERT_FIRST: the open parts of the certificate of each junction line L, as edits: every meter whose best move
+    across L's boundary scores within m ("cross"), and L's removal when it scores within m ("drop"; the largest line's
+    flip is the root family's question)."""
+    tree, cross, drops = canonical(tree), {}, []
+    h0, L0 = score(model, tree), question(tree)[1]
+    for L in junction_lines(tree):
+        for i, (g, dest, _) in meter_moves(model, tree, n, cross=L).items():
+            if g < min(M, cross.get(i, (math.inf,))[0]):      # a meter near two boundaries: its closer move
+                cross[i] = (g, dest)
+        if L != L0 and score(model, [C for C in tree if C != L])-h0 < M:
+            drops.append(("drop", L))
+    return [("cross", i, dest) for i, (_, dest) in sorted(cross.items())]+drops
 
 
 def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
@@ -197,6 +223,10 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     total = AGG_SHARE*float(data["P"].sum(axis=1).mean()) if AGG_SHARE else None
     spent, settled, log = 0., 0, []
     edits = [("move", i, dest) for i, dest in moves]+[("lateral", U) for U in lats]
+    cert = certificate_edits(model, tree, n) if CERT_FIRST else []
+    cert = [("move", *e[1:]) if ("move", *e[1:]) in edits else e for e in cert]     # a meter's best move kept as is
+    edits += [e for e in cert if e not in edits]
+    first_names = {edit_name(e) for e in cert}
     for h in range(24):
         model, _ = model_of(data)
         S, root = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
@@ -218,6 +248,10 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
         budget, u = min(cap_hour, cap_day-spent), None
         if arm != "passive" and settled < 2 and budget > 1e-6:
             rivals = [k for k, g in gaps.items() if g < M]
+            if CERT_FIRST:                      # the certificate's open questions first, the others when none is open
+                first = [k for k in rivals if k in root or k in first_names]
+                entry["certificate"] = bool(first)
+                rivals = first or rivals
             fc = probe.forecast(data, data["P"], data["Q"], first_hour+h)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *rivals]}
             now = {k: dict(high=gaps[k], kind="inside") for k in rivals}
@@ -238,7 +272,7 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
         spent += entry["cost"]
         log.append(entry)
         data = join(data, sim.hours(first_hour+h, 1, u))
-    return data, log, dict(moves=len(moves), laterals=len(lats))
+    return data, log, dict(moves=len(moves), laterals=len(lats), certificate=len(cert))
 
 
 def finish(model, tree, seconds=SECONDS):
@@ -255,7 +289,14 @@ AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this
 ORDER_RULE = "ratio"   # "ratio": node_probe.choose_order ranked by value per CNY (N10); "shortlist": exact enumeration of
                        # the hour's offers over the 6 customers whose best single offer carries the most evidence value
                        # (probe_order_exact.shortlist_exact; optimal in 64 of 64 benchmark hours, ratio in 18)
+CERT_FIRST = False     # main_cases sets it: each hour's order serves the open certificate questions first (the root family,
+                       # one-meter moves across a junction line, a junction line's removal), the other rivals only when
+                       # none is open (seed-81 iteration 4: 22-23 lateral questions shared the capped orders with 1-2
+                       # certificate questions on A2p, and its cabinet lines stayed uncertified)
 PRUNE_DAYS = False     # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
+KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
+                       # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
+                       # inside a cabinet, 23 of 74 meters then on a wrong path)
 KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
                        # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
 
@@ -273,7 +314,7 @@ def refit(data, seconds=SECONDS, prev=None):
         old, old_moves = finish(model, [tuple(g) for g in prev], seconds)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
-        if score(model, old) <= score(model, tree):
+        if score(model, old) <= score(model, tree)+KEEP_MARGIN:
             tree, moves = old, old_moves
     return tree, model, moves
 
@@ -298,7 +339,8 @@ def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
                                       cost=sum(e["cost"] for e in log), hours=sum(e["order"] is not None for e in log),
                                       homes=sum(len(e["order"] or {}) for e in log),
                                       kwh=sum(abs(a) for e in log for a in (e["order"] or {}).values())*BASE_KW,
-                                      rivals=[e["rivals"] for e in log]))
+                                      rivals=[e["rivals"] for e in log],
+                                      certificate_hours=sum(bool(e.get("certificate")) for e in log)))
         split["seconds"] = time.perf_counter()-s0
         row["splits"][str(k)] = split
     row["seconds"] = time.perf_counter()-t0

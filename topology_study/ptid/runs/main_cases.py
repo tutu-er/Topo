@@ -812,6 +812,8 @@ PRUNE = True        # development (seed 81): the proposed arm ends with prune();
 KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
 AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
 ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
+CERT_FIRST = False  # candidate (2026-11-30, not yet run): orders serve the open certificate questions first (node_probe2)
+KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day changes the tree only by a decided margin
 
 # E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 and the 6 + 2 rung
 # later if it holds). Every row is reported; paired one-sided sign tests at 5% over the cabinet cables.
@@ -1110,15 +1112,16 @@ def plot(args):
     print("written", out)
 
 
-def probe_one(f, D_tree, splits, budget):
+def probe_one(f, D_tree, splits, budget, switches=()):
     """N10's equal-data ladder (node_probe2.one) on one evaluation, with the probing budget
-    (homes per order, CNY per hour, CNY per day, CNY per resolved question) set in this worker."""
+    (homes per order, CNY per hour, CNY per day, CNY per resolved question) and the switches set in this worker."""
     from ptid.runs import node_probe2
-    probe_settings(budget)
+    probe_settings(budget, switches)
     row = node_probe2.one(f, D_tree, splits)
     homes, hour, day, value = budget
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
     row["refit_settings"] = PROBE_LIMITS
+    row["switches"] = list(switches)
     return row
 
 
@@ -1127,9 +1130,10 @@ PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of
                        # node_roots_e2e.settings(SHORT)["D"]: 20 s tree solves, a 30 s node MIQP, no warm start.
 
 
-def probe_settings(budget):
+def probe_settings(budget, switches=()):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
-    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS)."""
+    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS).
+    switches: candidate settings turned on for a development run (--probe-switches cert_first,keep_margin)."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2
     homes, hour, day, value = budget
@@ -1139,14 +1143,19 @@ def probe_settings(budget):
     node_probe2.KEEP_BETTER = KEEP_BETTER
     node_probe2.AGG_SHARE = AGG_SHARE
     node_probe2.ORDER_RULE = ORDER_RULE
+    node_probe2.CERT_FIRST = CERT_FIRST
+    node_probe2.KEEP_MARGIN = KEEP_MARGIN
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
+    for s in switches:                         # cap50: a labelled sensitivity (orders up to half the mean load an hour)
+        setattr(node_probe2, *{"cert_first": ("CERT_FIRST", True), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
+                               "cap50": ("AGG_SHARE", .5)}[s])
 
 
-def full_one(f, limit, splits, budget):
+def full_one(f, limit, splits, budget, switches=()):
     """One evaluation end to end: basic and proposed (one), then the probing ladder on the proposed tree."""
     row = one(f, limit)
-    return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget)
+    return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget, switches)
 
 
 def full(args):
@@ -1160,8 +1169,9 @@ def full(args):
             if f.name not in done][:args.limit or None]
     print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
-        jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget)
-                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget)): f
+        sw = args.probe_switches
+        jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget, sw)
+                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw)): f
                 for f in todo}
         for job in as_completed(jobs):
             res = job.result()
@@ -1210,6 +1220,8 @@ def main():
     p.add_argument("--out", default=str(OUT))
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
+    p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
+                   help="development candidates for probing: cert_first, keep_margin, cap50 (full)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
