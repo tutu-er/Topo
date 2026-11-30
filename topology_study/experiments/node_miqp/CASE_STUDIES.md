@@ -1,6 +1,47 @@
-# Case studies of the paper: structure and plan (updated 2026-11-29, night)
+# Case studies of the paper: structure and plan (updated 2026-11-30)
 
 One main case set carries the paper's results. A few supporting tests explain the mechanism and its limits.
+
+## Overview (2026-11-30): the problem, the method, the cases, the experiments
+
+**Problem.** A DSO's LV records are out of date (customers, prosumers and microgrids connected to old networks). From
+hourly smart-meter data (P, Q, V at every customer's or microgrid's PCC, and V0, P, Q at the transformer) identify the
+network between the meters: which meters sit behind which cable (a line), up to the short cabinet cables near the
+transformer. Every meter is a leaf; the inside of a microgrid is its owner's business (section K). One phase
+represents the grid; the data come from an AC power flow with meter gain and noise errors.
+
+**Method.**
+1. Identification (Algorithm 1): the score H = RSS / (2 sigma^2) + price of the lines (extended BIC); a search over
+   trees with the **node MIQP** at wide junctions (it finds cabinet lines no builder finds), a line swap and pruning.
+2. Certificate: a line is decided when the node flip test and the one-meter check beat every alternative by m = 4.6.
+3. Probing (Algorithm 2, section I): on the certificate's open questions only; every hour it refits every candidate
+   tree and orders flexible meters (the microgrids' batteries) to separate them (eq. 15: the 6-customer exact
+   shortlist, accepted when its predicted gain is enough, otherwise the certified MIQP for up to 20 s); a model check
+   halves the orders after a misfit hour; it stops when every question is answered; the day ends with its leader unless
+   Algorithm 1's rerun beats it by m. Compared at equal data: 8 passive days against 7 + 1 and 6 + 2.
+
+**Cases.** Four topologies, one per question the method must answer: one cabinet (A1/M1), two cabinets in series
+(A2s2/M2s), two side by side (A2p/M2p), and a control without a cabinet (N0/M0); 16-20 children at the LV board, 52-74
+meters, EDP homes' loads (Asturias). The M set (main framing): 60% of the meters are microgrid PCCs with PVGIS PV
+(Oviedo 2019) and a 3-6 kW home battery (`mg_today`); its A twins (plain homes) show what microgrids change. Plug-in
+devices and the 80%-microgrid future network (`mg`) are labelled sensitivities.
+
+**Baselines.** The nine tree builders (NJ, RNJ, RG, volt_m, ...) and basic (Algorithm 1 without the node MIQP).
+
+**Metrics.** Cabinet cables found and certified; wrong decided lines; false lines in the controls; grouping F1;
+meters with the right path; probing cost.
+
+**Experiments** (section D): E1 the main ladder (builders, basic, proposed, proposed + probing); E2 one evaluation
+traced; E3 node MIQP exactness and scale; E4 certificate reliability (done); E5 a second layout family (done); E6
+robustness; E7 the real EDP feeders; E8 a hidden (unmetered) source.
+
+**Where things stand.** Development on seed 81: the A set's probing ladder (iteration 5: certified cabinet cables 2
+at 8 + 0, 2 at 7 + 1, 5 at 6 + 2) and the certificate-driven day (AWS, rows `s81_cert_nodev`, `s81_cert_dev`); the M
+set's design check (8 open questions at 7 days, 5 answerable by a day of orders on average) and its first full runs
+(seed 81 on the local PC, seeds 82-83 on AWS, more development evidence; started 2026-11-30). Before the
+confirmation (E1 on seeds 91-92, the test pool), its registration in `main_cases.CONFIRM` and `PREDICTIONS` must name
+the M layouts and be written down before it runs.
+
 
 ## How "the best results" are chosen
 
