@@ -103,7 +103,9 @@ def prediction(model, family, fc):
     free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))
     cov = np.zeros((2*k, 2*k))
     cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2
-    return dict(s=Phi@theta, ds=(W.T*r)@Zm, y=fc["ybar"]+Zm.T@(r*flow_p+x*flow_q), dy=(Zm.T*r)@Zm, cov=Phi@cov@Phi.T)
+    rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P
+    return dict(s=Phi@theta, ds=(W.T*rb)@Zm, y=fc["ybar"]+Zm.T@(r*flow_p+x*flow_q), dy=(Zm.T*rb)@Zm,
+                cov=Phi@cov@Phi.T)
 
 
 def separation(lead, rival, sigma2):

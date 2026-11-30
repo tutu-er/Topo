@@ -819,7 +819,7 @@ PRUNE = True        # development (seed 81): the proposed arm ends with prune();
 KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
 AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
 ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
-CERT_FIRST = False  # candidate (2026-11-30, not yet run): orders serve the open certificate questions first (node_probe2)
+DEVICES = 0         # candidate (2026-11-30): temporary flexible devices per probing day at the most open meters (node_probe2)
 KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day changes the tree only by a decided margin
 
 # E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 and the 6 + 2 rung
@@ -1140,7 +1140,7 @@ PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of
 def probe_settings(budget, switches=()):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
     resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS).
-    switches: candidate settings turned on for a development run (--probe-switches cert_first,keep_margin)."""
+    switches: candidate settings turned on for a development run (--probe-switches devices,keep_margin)."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2
     homes, hour, day, value = budget
@@ -1150,13 +1150,13 @@ def probe_settings(budget, switches=()):
     node_probe2.KEEP_BETTER = KEEP_BETTER
     node_probe2.AGG_SHARE = AGG_SHARE
     node_probe2.ORDER_RULE = ORDER_RULE
-    node_probe2.CERT_FIRST = CERT_FIRST
+    node_probe2.DEVICES = DEVICES
     node_probe2.KEEP_MARGIN = KEEP_MARGIN
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
-    for s in switches:                         # cap50: a labelled sensitivity (orders up to half the mean load an hour)
-        setattr(node_probe2, *{"cert_first": ("CERT_FIRST", True), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
-                               "cap50": ("AGG_SHARE", .5)}[s])
+    for s in switches:
+        setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
+                               "pf_orders": ("ORDER_TAN", TAN_PF)}[s])
 
 
 def full_one(f, limit, splits, budget, switches=()):
@@ -1228,7 +1228,7 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="development candidates for probing: cert_first, keep_margin, cap50 (full)")
+                   help="development candidates for probing: devices, keep_margin, pf_orders (full)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)

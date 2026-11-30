@@ -198,13 +198,16 @@ class Simulator:
         self.extra = f.hidden_load() if getattr(f, "hidden", ()) else None
         self.meters = Meters(f)
 
-    def hours(self, first, count, order=None):
+    def hours(self, first, count, order=None, order_q=None):
         """Readings of hours first..first+count-1; order: None or the active power (pu, one value per meter) added to
-        each meter's load during these hours (a battery or EV behind the meter, so the meter measures it)."""
+        each meter's load during these hours (a battery or EV behind the meter, so the meter measures it); order_q:
+        the reactive power it draws (None: none)."""
         rows = slice(4*first, 4*(first+count))
-        p, q, v0 = self.p[rows].copy(), self.q[rows], self.v0[rows]
+        p, q, v0 = self.p[rows].copy(), self.q[rows].copy(), self.v0[rows]
         if order is not None:
             p += np.asarray(order, float)[None, :]
+        if order_q is not None:
+            q += np.asarray(order_q, float)[None, :]
         extra = None if self.extra is None else (self.extra[0], self.extra[1][rows], self.extra[2][rows])
         order, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0, extra)
         v = v[:, [order.index(b) for b in self.labels]]
