@@ -51,6 +51,11 @@ Run from topology_study:
     python -m ptid.runs.main_cases summary
     python -m ptid.runs.main_cases probe --seeds 81 --workers 6   # N10's equal-data probing on the proposed trees
     python -m ptid.runs.main_cases ladder                         # basic, proposed, proposed with probing
+E8, the hidden source (twins of A1 and A2p with one unmetered load):
+    python -m ptid.runs.main_cases hidden-check --layouts A1 --per-seed 1 --out experiments/node_miqp/hidden_check_dev.jsonl
+    python -m ptid.runs.main_cases run --hidden --seeds 81 --per-seed 2 --limits mid --pool dev \\
+        --out experiments/node_miqp/hidden_dev.jsonl              # B, D (PCC used) and B0, D0 (PCC ignored)
+    python -m ptid.runs.main_cases hidden-summary --out experiments/node_miqp/hidden_dev.jsonl
 """
 from __future__ import annotations
 
@@ -103,6 +108,7 @@ class Case:
     start: int = 0                  # first hour of the profiles used
     scale: float = 1.
     topo: int = 0                   # a fixed topology (make_main): cable draws from it, loads from the seed
+    hidden: tuple = ()              # E8: (place, share, kind) of one unmetered load, the hidden source; () = none
 
     @property
     def n(self):
@@ -118,7 +124,8 @@ class Case:
 
     @property
     def name(self):
-        return f"main_{self.label}_n{self.n}_s{self.seed}"
+        tag = f"_h{self.hidden[0]}{round(100*self.hidden[1])}{self.hidden[2]}" if self.hidden else ""
+        return f"main_{self.label}{tag}_n{self.n}_s{self.seed}"
 
     @property
     def key(self):
@@ -136,6 +143,74 @@ class Case:
         t = np.arange(4*H)
         v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*rng.normal(size=H).repeat(4)
         return p, p*TAN_PF, v0
+
+    def source_host(self):
+        """E8: the bus the hidden source hangs from (on its own 0.02 ohm cable to bus 900): 'board' the LV board (bus
+        1), 'cabinet' the first cabinet's bus, 'end' the sub-lateral bus of the first split lateral behind the first
+        cabinet (else the bus of its first lateral)."""
+        place = self.hidden[0]
+        if place == "board":
+            return 1
+        if place == "cabinet":
+            return 200
+        inside = self.roots[0][0]
+        split = [j for j in inside if len(self.kids[j]) == 2]
+        return 300+split[0] if split else 100+[j for j in inside if self.kids[j] != (1,)][0]
+
+    def hidden_load(self, extra_hours=24):
+        """E8: the hidden source's quarter-hour P and Q (pu) at bus 900, with `share` of the metered mean power:
+        'homes'   round(share n) EDP customers of the same pool that are not metered here (same days, times scale,
+                  fuse cap, 4% noise), their sum scaled to the share;
+        'lights'  street lights, constant from 18:00 to 07:00;
+        'charger' a charger of 7, 11 or 22 kW (the smallest that reaches the share in 10 h), one session a day
+                  starting between 18:00 and 22:00, as long as the share needs.
+        Q at power factor 0.95. Returns (900, p, q)."""
+        _, share, kind = self.hidden
+        H = self.hours+extra_hours
+        target = share*float(self.loads(extra_hours)[0].sum(1).mean())
+        rng = np.random.default_rng([SEED, 16, self.key])
+        if kind == "homes":
+            pool = pool_profiles(self.pool)
+            free = np.setdiff1d(np.arange(pool.shape[0]), self.profiles)
+            who = rng.choice(free, max(1, round(share*self.n)), replace=False)
+            x = np.minimum(pool[who][:, self.start:self.start+H].T*self.scale, FUSE_KW).sum(1)
+            p = np.repeat(x, 4)*np.clip(1+.04*rng.normal(size=4*H), .5, 1.5)/BASE_KW
+            p *= target/p.mean()                # their real shape, at the share's mean
+        elif kind == "lights":
+            hour = (np.arange(4*H)//4) % 24
+            p = ((hour >= 18) | (hour < 7))*target*24/13
+        else:
+            kw = next(k for k in (7., 11., 22., 1e9) if target*24/(k/BASE_KW) <= 10.)/BASE_KW
+            length = int(round(4*min(target*24/kw, 10.)))
+            p = np.zeros(4*H+96)
+            for d in range(-1, H//24+1):       # from the evening before the first day
+                a = 4*(24*d+18)+int(rng.integers(0, 17))
+                p[max(a, 0):max(a+length, 0)] = kw
+            p = p[:4*H]
+        return 900, p, p*TAN_PF
+
+    def source_lines(self):
+        """E8: the true meter groupings above the hidden source, smallest first (its place is the first one, or the
+        LV board when there is none)."""
+        net, labels = self.network()
+        parent = {e["to_bus"]: e["from_bus"] for e in net["branches"]}
+        below = {}
+        for i, b in enumerate(labels):
+            while b in parent:
+                below.setdefault(b, set()).add(i)
+                b = parent[b]
+        true, out, b = set(self.truth()[0]), [], self.source_host()
+        while b in parent:
+            g = tuple(sorted(below.get(b, ())))
+            if g in true and g not in out:
+                out.append(g)
+            b = parent[b]
+        return out
+
+    def truth_leaves(self):
+        """E8: the true lines over the meters and the source (leaf n): the source joins the lines above it."""
+        src = set(self.source_lines()) if self.hidden else set()
+        return [(*C, self.n) if C in src else C for C in self.truth()[0]]
 
     def kid_meters(self):
         out, i = [], 0
@@ -201,6 +276,8 @@ class Case:
                 edge(100+j, 300+j, sub)
             for t, i in enumerate(meters):
                 edge(300+j if t < a else 100+j, labels[i], service[t])
+        if self.hidden:                         # E8: after every draw, so the twins share their cables
+            edge(self.source_host(), 900, .02)
         buses = sorted({e[k] for e in lines for k in ("from_bus", "to_bus")})
         return dict(root_bus=0, buses=[dict(bus_id=b) for b in buses], branches=lines, base_kv=BASE_KV,
                     base_mva=BASE_MVA), labels
@@ -372,6 +449,118 @@ def main_instances(seeds, layouts, per_seed=4, pool="dev"):
                 yield make_main(layout, seed, i, pool)
 
 
+# ------------------------------------------------------------------ E8: a hidden source (one unmetered load)
+# The PCC meter reads more than the meters and the losses: unmetered homes, street lights or a charger. The method
+# models it when the gate's share is 1% or more, as one more leaf (identify, line 0), placed with the tree. Twins: each
+# evaluation without the source and with it at each place and share; the same customers, days and meter errors.
+HIDDEN_LAYOUTS = ("A1", "A2p")
+HIDDEN_PLACES = ("cabinet", "end", "board")
+HIDDEN_SHARES = (.05, .10)
+HIDDEN_KINDS = ("homes", "lights", "charger")
+HIDDEN_ARMS = ("B", "D", "B0", "D0")   # with the PCC (the gate decides), then the PCC ignored
+
+
+def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev"):
+    """E8's twins: the evaluation without the source, then one twin per place and share. The source's kind follows
+    the layout and the evaluation index (A1: homes, lights; A2p: charger, homes with two draws)."""
+    from dataclasses import replace
+    for seed in seeds:
+        for li, layout in enumerate(layouts):
+            for i in range(per_seed):
+                f = make_main(layout, seed, i, pool)
+                yield f
+                kind = HIDDEN_KINDS[(2*li+i) % len(HIDDEN_KINDS)]
+                for place in HIDDEN_PLACES:
+                    for share in HIDDEN_SHARES:
+                        yield replace(f, hidden=(place, share, kind))
+
+
+def hidden_check_one(f):
+    """E8 design check (no search): the gate, the true place's rank among the load places of the true meter tree,
+    and each cabinet cable's true evidence with the source modelled and with the PCC ignored."""
+    from ptid.method.identify import place_costs
+    from ptid.method.model import Model, balance, load_share
+    from ptid.runs.node_study import Simulator, feeder_dict, model_of, score
+    data = Simulator(f).history()
+    model, load = model_of(data)
+    plain = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96)
+    true = f.truth()[0]
+    leaves = f.truth_leaves() if load else true
+    src = f.source_lines() if f.hidden else []
+    u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])
+    row = dict(feeder=feeder_dict(f), load_modelled=load, share=load_share(data["P"], u),
+               true_path=[list(g) for g in src])
+    if load:
+        places = place_costs(model, true)
+        where = str(src[0]) if src else "None"
+        row["true_place_gap"] = next((g for g, D, _ in places if D == where), None)
+        row["best_place"] = places[0][1]
+    for name, m, t in (("modelled", model, leaves), ("ignored", plain, true)):
+        h = score(m, t)
+        row[name] = dict(h_true=h, evidence=[score(m, [C for C in t if tuple(i for i in C if i < f.n) != rl])-h
+                                             for rl in f.root_lines()])
+    return row
+
+
+def hidden_check(args):
+    rows = []
+    for f in hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool):
+        r = hidden_check_one(f)
+        rows.append(r)
+        print(f"{f.name}: share {100*r['share']:.2f}% load {r['load_modelled']}; place gap {r.get('true_place_gap')} "
+              f"best {r.get('best_place')}; cabinet evidence modelled {[round(x, 1) for x in r['modelled']['evidence']]}"
+              f", ignored {[round(x, 1) for x in r['ignored']['evidence']]}", flush=True)
+    if args.out != str(OUT):
+        for r in rows:
+            write_row(Path(args.out), r)
+
+
+def hidden_summary(args):
+    """E8's tables: the source twins by arm (cabinet cables, accuracy, the source's place) and by place; the twins
+    without a source (the gate's false alarms)."""
+    rows = read_rows(Path(args.out))
+    src = [r for r in rows if r["feeder"].get("hidden")]
+    ctl = [r for r in rows if not r["feeder"].get("hidden")]
+    names = {"B": "basic, source modelled", "D": "proposed, source modelled", "B0": "basic, PCC ignored",
+             "D0": "proposed, PCC ignored"}
+    print(f"{len(src)} twins with a source, {len(ctl)} without\n")
+    print("| arm | cabinet cables found | certified | mean F1 | meters with the right path | decided wrong | "
+          "source path right | true place within 4.6 |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for a in HIDDEN_ARMS:
+        A = [(r, r["arms"][a]) for r in src if a in r["arms"]]
+        if not A:
+            continue
+        found = sum(sum(x["found"]) for _, x in A)
+        total = sum(len(x["found"]) for _, x in A)
+        cert = sum(sum(x.get("certified", [])) for _, x in A) if a.startswith("D") else "-"
+        paths = [right_paths(x["tree"], case_of(r["feeder"])) for r, x in A]
+        s = [x["source"] for _, x in A if "source" in x]
+        right = f"{sum(y['path_right'] for y in s)}/{len(A)}" if s else "-"
+        near = f"{sum(y['place_gap'] is not None and y['place_gap'] <= 4.6 for y in s)}/{len(A)}" if s else "-"
+        print(f"| {names[a]} | {found}/{total} | {cert} | {np.mean([x['f1'] for _, x in A]):.3f} | "
+              f"{100*sum(p[0] for p in paths)/sum(p[1] for p in paths):.0f}% | "
+              f"{sum(x['decided_wrong'] for _, x in A)} | {right} | {near} |")
+    print("\n| place | share | twins | found: B / D / B0 / D0 | D certified | D source path right |")
+    print("| --- | ---: | ---: | --- | ---: | ---: |")
+    for place in HIDDEN_PLACES:
+        for share in HIDDEN_SHARES:
+            g = [r for r in src if r["feeder"]["hidden"][0] == place and abs(r["feeder"]["hidden"][1]-share) < 1e-9]
+            if not g:
+                continue
+            f = lambda a: sum(sum(r["arms"][a]["found"]) for r in g if a in r["arms"])
+            tot = sum(len(r["arms"]["D"]["found"]) for r in g if "D" in r["arms"])
+            print(f"| {place} | {share:.0%} | {len(g)} | {f('B')} / {f('D')} / {f('B0')} / {f('D0')} of {tot} | "
+                  f"{sum(sum(r['arms']['D'].get('certified', [])) for r in g if 'D' in r['arms'])} | "
+                  f"{sum(r['arms']['D'].get('source', {}).get('path_right', False) for r in g if 'D' in r['arms'])} |")
+    if ctl:
+        alarms = sum(r["load_modelled"] for r in ctl)
+        print(f"\nTwins without a source: the gate modelled a load in {alarms} of {len(ctl)} (false alarms); "
+              f"cabinet cables found B {sum(sum(r['arms']['B']['found']) for r in ctl if 'B' in r['arms'])}, "
+              f"D {sum(sum(r['arms']['D']['found']) for r in ctl if 'D' in r['arms'])} of "
+              f"{sum(len(r['arms']['D']['found']) for r in ctl if 'D' in r['arms'])}")
+
+
 # ------------------------------------------------------------------ scan: true evidence and the builders' trees
 def scan_one(f):
     from ptid.method.builders import NAMES, builder_trees
@@ -515,9 +704,10 @@ def arm_settings(st):
     (search.greedy_union), same price; D: the method (node MIQP at wide nodes, warm-started from the greedy union,
     gamma 0.5). All with the line swap."""
     from dataclasses import replace
-    return {"B": replace(st, wide_node_miqp=False, node_swap=True),
-            "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True),
-            "D": replace(st, node_gamma=.5, node_swap=True, node_warm=True)}
+    B = replace(st, wide_node_miqp=False, node_swap=True)
+    D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)
+    return {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
+            "B0": B, "D0": D}     # E8: B and D with the PCC ignored (one() passes no PCC power)
 
 
 def one(f, limit="short", label_seconds=60., arms=("B", "D")):
@@ -526,6 +716,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     import time
     from ptid.method.builders import NAMES, builder_trees
     from ptid.method.identify import identify
+    from ptid.method.labels import grouping
+    from ptid.method.model import Model
     from ptid.runs.node_probe2 import certify
     from ptid.runs.node_study import Simulator, feeder_dict, grouping_f1, model_of, score
     t0 = time.perf_counter()
@@ -542,20 +734,37 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                builder_f1={n: grouping_f1(t, true) for n, t in zip(NAMES, trees)},
                builder_extra={n: len(set(t)-set(true)) for n, t in zip(NAMES, trees)},
                builder_trees={n: [list(C) for C in t] for n, t in zip(NAMES, trees)}, arms={})
-    first = None
+    if load:                                   # E8: the root lines' evidence over the leaves with the source
+        leaves = f.truth_leaves() if hasattr(f, "truth_leaves") else true
+        h_leaves = score(model, leaves)
+        for x, rl in zip(row["roots"], roots):
+            x["evidence"] = score(model, [C for C in leaves if grouping(C, f.n) != rl])-h_leaves
+        if getattr(f, "hidden", ()):
+            src = f.source_lines()
+            row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")
+    firsts = {}
     for name, st in arm_settings(limits(limit)).items():
         if name not in arms:
             continue
         s0 = time.perf_counter()
-        out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], st,
-                       paired_first=first)
-        if first is None:
-            first = out["first"]
-            row["roots_in_first"] = [rl in set(map(tuple, first["tree"])) for rl in roots]
-        tree = [tuple(g) for g in out["tree"]]
+        blind = name.endswith("0")             # E8: the PCC ignored
+        m = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96) if blind else model
+        out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else
+                       (data["Ppcc"], data["Qpcc"])), st, paired_first=firsts.get(blind))
+        if blind not in firsts:
+            firsts[blind] = out["first"]
+            if not blind:
+                row["roots_in_first"] = [rl in set(map(tuple, out["first"]["tree"])) for rl in roots]
+        with_source = m.leaves > f.n
+        lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned = []
-        if name == "D" and PRUNE:
-            tree, pruned = prune(model, tree)
+        if name.startswith("D") and PRUNE:
+            lines, pruned = prune(m, lines)
+        tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines
+        support = {}                           # meter grouping -> its line (with the source when it is below)
+        for C in sorted(lines, key=len):
+            if grouping(C, f.n):
+                support[grouping(C, f.n)] = C
         labels = {tuple(x["grouping"]): x["label"] for x in out["labels"]}
         rounds = [x for x in out["rounds"] if "price" in x]
         wide = [w for x in rounds for s in x["price"].get("scans", [x["price"]]) for w in s.get("wide_nodes", [])]
@@ -567,14 +776,26 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                    wide_searches=dict(miqp=sum(w["status"] not in ("skipped", "greedy") for w in wide),
                                       greedy=sum(w["status"] == "greedy" for w in wide),
                                       skipped=sum(w["status"] == "skipped" for w in wide)),
-                   swaps=swaps, swapped_in=[any(tuple(s["new"]) == rl for s in swaps) for rl in roots],
+                   swaps=swaps, swapped_in=[any(grouping(tuple(s["new"]), f.n) == rl for s in swaps) for rl in roots],
                    stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned])
-        if name == "D":
-            cert = [certify(model, tree, rl, f.n, label_seconds) if ok else None for rl, ok in zip(roots, found)]
+        if name.startswith("D"):
+            cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
+                    for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
             arm["certified"] = [bool(c and c["decided"]) for c in cert]
             big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
-            arm["extra_decided"] = sum(certify(model, tree, C, f.n, label_seconds)["decided"] for C in big)
+            arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, label_seconds)["decided"] for C in big)
+        if with_source:                        # E8: where the method put the source
+            arm["gate"] = out["gate"]
+            arm["source"] = dict(path=[list(g) for g in out["path"] if g], places=out["places"][:6],
+                                 evidence=out.get("evidence"))
+            if "source" in row:
+                gaps = {D: g for g, D in out["places"]}
+                arm["source"].update(path_right=sorted(map(tuple, arm["source"]["path"])) ==
+                                     sorted(map(tuple, row["source"]["true_path"])),
+                                     place_gap=gaps.get(row["source"]["true_place"]))
+        elif not blind and "gate" in out:
+            arm["gate"] = out["gate"]
         row["arms"][name] = arm
     row["seconds"] = time.perf_counter()-t0
     return row
@@ -616,13 +837,17 @@ def prune(model, tree, gamma=.5, K=9):
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS), mix=args.mixes[0],
-                                 excitation=args.excitation, loads=args.loads, pool=args.pool, cabinets=args.cabinets,
-                                 layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed) if f.name not in done]
-    todo = todo[:args.limit or None]
+    if args.hidden:                             # E8: the twins; B0 and D0 only where there is a source
+        cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool)
+    else:
+        cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
+                          mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
+                          cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
+    todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
+    arms_of = (lambda f: HIDDEN_ARMS if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
     with ProcessPoolExecutor(args.workers) as pool:
-        jobs = {pool.submit(one, f, args.limits, 60., args.arms): f for f in todo}
+        jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}
         for job in as_completed(jobs):
             row = job.result()
             write_row(out, row)
@@ -763,9 +988,9 @@ def ladder(args):
     path_table(rows, getters)
 
 
-def plot_case(f, ax, title):
+def plot_case(f, ax, title, sources=()):
     """The feeder's circuit as a tree: transformer at the top, then cabinets, root lines, laterals, sub-laterals and
-    homes (one dot per meter)."""
+    homes (one dot per meter). sources: (bus, text) of E8's hidden-source places."""
     net, labels = f.network()
     kids_of, kind_of = {}, {}
     for e in net["branches"]:
@@ -777,7 +1002,7 @@ def plot_case(f, ax, title):
     order = []
 
     def first(u):                              # the smallest meter below u: children drawn in meter order
-        return u if u >= 1000 else min(first(b) for b in kids_of[u])
+        return u if u >= 1000 else 999 if u == 900 else min(first(b) for b in kids_of[u])
 
     def walk(u, d):
         y[u] = -d
@@ -799,6 +1024,12 @@ def plot_case(f, ax, title):
     meters = [u for u in x if u >= 1000]
     ax.scatter([x[u] for u in meters], [y[u] for u in meters], s=9, color="#52514e", zorder=2)
     box = dict(boxstyle="round,pad=0.15", fc="#fcfcfb", ec="none")
+    for host, text in sources:                 # E8: where the hidden source can hang (one per twin)
+        sx, sy = x[host]+.6, y[host]-.55
+        ax.plot([x[host], sx], [y[host], sy], color="#b5338a", lw=1.2, ls=(0, (2, 1.5)), zorder=1)
+        ax.scatter([sx], [sy], s=120, marker="*", color="#b5338a", zorder=3)
+        ax.annotate(text, (sx, sy), xytext=(6, -10), textcoords="offset points", fontsize=8, color="#b5338a",
+                    bbox=box, zorder=4)
     main = bool(f.topo)                        # make_main: bus 1 is the LV board, root-line buses are cabinets
     cab = [u for u in x if 200 <= u < 300] if main else [u for u in x if u == 1 or 10 <= u < 100]
     ax.scatter([x[u] for u in cab], [y[u] for u in cab], s=70, marker="s", color="#0b0b0b", zorder=3)
@@ -830,17 +1061,25 @@ def plot(args):
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
-    names = args.layouts or ("A1", "A2s", "A2p")
+    from dataclasses import replace
+    names = args.layouts or (HIDDEN_LAYOUTS if args.hidden else ("A1", "A2s", "A2p"))
     cases = [(make_main(k, 81), f"({k}) {MAIN[k]['note']}") for k in names]
     fig, axes = plt.subplots(len(cases), 1, figsize=(13, 4.4*len(cases)), facecolor="#fcfcfb")
     axes = np.atleast_1d(axes)
+    words = {"cabinet": "hidden source behind the cabinet", "end": "at the end of a sub-lateral",
+             "board": "on the LV board"}
     for ax, (f, title) in zip(axes, cases):
         ax.set_facecolor("#fcfcfb")
-        plot_case(f, ax, f"{title}: {f.n} meters")
+        src = [(replace(f, hidden=(p, .05, "homes")).source_host(), words[p]) for p in HIDDEN_PLACES] \
+            if args.hidden else ()
+        plot_case(f, ax, f"{title}: {f.n} meters", src)
     handles = [Line2D([], [], color=c, lw=w, label=k) for k, c, w in
                (("transformer and LV board", "#0b0b0b", 2.2), ("short cable to a cabinet (root line)", "#eb6834", 3.0),
                 ("lateral", "#2a78d6", 1.6), ("sub-lateral", "#1baf7a", 1.6), ("service cable", "#a9a8a2", .8))]
     handles.append(Line2D([], [], color="#52514e", marker="o", ls="", ms=4, label="home (one meter)"))
+    if args.hidden:
+        handles.append(Line2D([], [], color="#b5338a", marker="*", ls="", ms=10,
+                              label="hidden source, unmetered (one place per twin)"))
     fig.legend(handles=handles, loc="lower center", ncol=6, frameon=False, fontsize=9,
                title="Drawn as a tree, not to scale: a cabinet cable of 2.5 milliohm is about 20 m.", title_fontsize=8)
     fig.tight_layout(rect=(0, .035, 1, 1))
@@ -906,7 +1145,9 @@ def full(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot", "full"))
+    p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot", "full",
+                                       "hidden-check", "hidden-summary"))
+    p.add_argument("--hidden", action="store_true", help="E8: the hidden-source twins (run, plot)")
     p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),
                    help="probing: homes per order, CNY per hour, CNY per day, CNY per resolved question")
     p.add_argument("--plot-out", default=str(HERE/"figures"/"main_case_cabinets.png"))
@@ -932,7 +1173,8 @@ def main():
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
     {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
-     "scan": scan, "plot": plot, "full": full}[args.command](args)
+     "scan": scan, "plot": plot, "full": full, "hidden-check": hidden_check,
+     "hidden-summary": hidden_summary}[args.command](args)
 
 
 if __name__ == "__main__":

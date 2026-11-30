@@ -194,6 +194,8 @@ class Simulator:
         self.f = f
         self.net, self.labels = network(f)
         self.p, self.q, self.v0 = loads(f)
+        # E8 (main_cases.Case.hidden): one unmetered load, (bus, p, q) per quarter-hour; the PCC meter sees it
+        self.extra = f.hidden_load() if getattr(f, "hidden", ()) else None
         self.meters = Meters(f)
 
     def hours(self, first, count, order=None):
@@ -203,7 +205,8 @@ class Simulator:
         p, q, v0 = self.p[rows].copy(), self.q[rows], self.v0[rows]
         if order is not None:
             p += np.asarray(order, float)[None, :]
-        order, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0)
+        extra = None if self.extra is None else (self.extra[0], self.extra[1][rows], self.extra[2][rows])
+        order, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0, extra)
         v = v[:, [order.index(b) for b in self.labels]]
         h = physics.hourly
         return self.meters.read(first, h(p), h(q), h(v), h(v0), h(s))

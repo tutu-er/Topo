@@ -107,6 +107,7 @@ Settings fixed on seed 81 (iterations 2-5):
 | E5 | second layout family | does the gain repeat on other feeders? | N8, 80 feeders; N9 ladder | done: 57 against 47 root lines, p = 0.041 |
 | E6 | robustness | meters twice as noisy; 6 passive days; loads scaled by 2 instead of 3 | chosen layouts, 1-2 seeds each | after E1 |
 | E7 | realistic feeders | the real EDP feeders as they are (no junction over 9 children): no loss against the builders | real feeders | partly done (RESULTS.md); optional |
+| E8 | hidden source | the PCC meter reads more than the meters: one unmetered load (unmetered homes, street lights or a charger) behind a cabinet, at the end of a sub-lateral or on the LV board, 5% or 10% of the metered power. The method models it as one more leaf (gate at 1%) and places it with the tree. Arms: builders; basic and proposed with the source modelled and with the PCC ignored. Section G | A1 and A2p twins, seed 81 first | built; design check on one evaluation done; runs wait for the CPUs |
 
 E1 predictions (written into `main_cases.py` before the confirmation run):
 1. Proposed finds more cabinet cables than basic (paired sign test, p < 0.05) and than every builder's tree.
@@ -125,6 +126,32 @@ E1 predictions (written into `main_cases.py` before the confirmation run):
 6. E6: robustness. Limits: the topologies are constructed (with real loads and real cable classes); real EU LV
    junctions are narrow (E7).
 
+## G. E8: the hidden source (`main_cases.py`: `hidden_instances`, `hidden-check`, `run --hidden`, `hidden-summary`)
+
+The method (Algorithm 1, line 0) estimates the unmetered power u = PCC power - the meters' power - the losses. When its
+mean is 1% of the metered mean or more, u becomes one more leaf: every candidate line appears with and without it, the
+node MIQP chooses among unions with and without it, and the method reports the source's path and the cost of each place.
+The registered predecessor showed this on the sealed set (H2-H4: +8.7 F1 points from the PCC, the true place within 4.6
+in 96.7%, no false alarms), but never with cabinets or the node MIQP, and the main case set's PCC holds no source.
+
+| part | design |
+| --- | --- |
+| twins | each evaluation of A1 and A2p without a source, then with one at each place and share: the same customers, days, cables and meter errors; the source has its own 0.02 ohm cable (figure `figures/hidden_source_places.png`) |
+| places | behind the first cabinet; at the end of a sub-lateral behind it; on the LV board |
+| shares | 5% and 10% of the metered mean power |
+| kinds | unmetered homes (EDP customers not metered here, real shape), street lights (18:00-07:00), a 7-22 kW charger (one evening session a day); rotating with the layout and draw |
+| arms | builders; B and D with the PCC (the gate decides); B0 and D0 with the PCC ignored |
+| metrics | as E1, plus the gate (false alarms on the twins without a source), the source's path right, the true place within 4.6 |
+| size | seed 81: 2 layouts x 2 draws x 7 twins = 28 evaluations (4 arms on the 24 with a source) |
+
+Design check (`hidden-check`, A1 draw 0 on seed 81, rows `hidden_check_dev.jsonl`, no search):
+- gate: -0.23% without a source (not modelled); 4.97-9.95% with one (modelled);
+- the true place is the best place of the true meter tree in all 6 twins (gap 0);
+- the cabinet cable's true evidence stays high with the source modelled (65.7-92.0).
+
+Not yet: probing with a source (node_probe2 scores meter trees without the source leaf). Unmetered generation (PCC
+below the meters) is outside the one-sided gate.
+
 ## F. Work left, in order
 
 1. Seed 81, dev pool: iteration 5 (all settings above) on A1, A2s2, A2p, N0, 2 load draws each; iteration 4 (the old
@@ -135,7 +162,8 @@ E1 predictions (written into `main_cases.py` before the confirmation run):
 4. Freeze Algorithm 2; register the E1 predictions in `main_cases.py`; run seeds 91-94 with the confirmation pool once
    and report every row.
 5. E3 (exactness and scale), E6 (robustness), E2's traces.
-6. Write the section; then N10's d18 feeders and the literature check.
+6. E8 (section G): seed 81 runs when the CPUs are free, then the same on the confirmation seeds.
+7. Write the section; then N10's d18 feeders and the literature check.
 
 [osm]: https://wiki.openstreetmap.org/wiki/Template:De:Description:Power:Cable_Distribution_Cabinet
 [eig]: https://www.electrical-installation.org/enwiki/Low-voltage_distribution_networks
