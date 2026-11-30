@@ -7,6 +7,11 @@ line its evidence (H without it - H) and the weakest one-meter moves across it, 
            unity power factor
   pv_bat   pv, and 40% of the PV homes with a 3 kW / 7 kWh battery on self-consumption (charge from surplus, discharge
            while importing, quarter-hour steps)
+The user's correction (2026-11-30): every meter is a microgrid's PCC (its inside is the microgrid's business):
+  mg_self  every node a microgrid: PV 2-3.5 kWp (total within the transformer), a 2.5 kW / 5 kWh battery on
+           self-consumption
+  mg_tou   the same PV, the batteries on one time-of-use schedule (charge 01:00-04:00, discharge 18:00-21:00), as
+           tariff-driven controllers do
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/der_check.py > experiments/node_miqp/diagnostics/der_check_s81.jsonl
 """
@@ -21,14 +26,14 @@ from ptid.runs import main_cases as mc
 from ptid.runs.node_probe2 import meter_moves
 from ptid.runs.node_study import BASE_KW, Simulator, model_of, score
 
-VARIANTS = ("base", "pv", "pv_bat")
+VARIANTS = ("base", "pv", "pv_bat", "mg_self", "mg_tou")
 
 
-def ders(n, quarters, seed, battery):
-    """Quarter-hour PV generation (kW, n meters) and the battery rule's parameters."""
+def ders(n, quarters, seed, battery, every=False):
+    """Quarter-hour PV generation (kW, n meters) and which meters have a battery."""
     rng = np.random.default_rng([20261130, 7, seed, n])
-    has_pv = rng.random(n) < .6
-    kwp = np.where(has_pv, rng.uniform(3., 5., n), 0.)*rng.uniform(.75, 1., n)
+    has_pv = np.ones(n, bool) if every else rng.random(n) < .6
+    kwp = np.where(has_pv, rng.uniform(2., 3.5, n) if every else rng.uniform(3., 5., n), 0.)*rng.uniform(.75, 1., n)
     hours = quarters//4
     hod = np.arange(hours) % 24+.5
     sun = np.clip(np.sin(np.pi*(hod-6.5)/13), 0., None)
@@ -36,7 +41,7 @@ def ders(n, quarters, seed, battery):
     cloud = np.clip(rng.normal(1., .15, hours), .3, 1.3)
     common = np.repeat(sun*day*cloud, 4)
     pv = common[:, None]*kwp[None, :]*np.clip(1+.05*rng.normal(size=(quarters, n)), 0., None)
-    bat = has_pv & (rng.random(n) < .4) if battery else np.zeros(n, bool)
+    bat = np.ones(n, bool) if every else has_pv & (rng.random(n) < .4) if battery else np.zeros(n, bool)
     return pv, bat
 
 
@@ -44,12 +49,22 @@ def apply(sim, variant, seed):
     if variant == "base":
         return dict(pv=0, bat=0)
     p = sim.p*BASE_KW
-    pv, bat = ders(p.shape[1], p.shape[0], seed, variant == "pv_bat")
+    mg = variant.startswith("mg")
+    pv, bat = ders(p.shape[1], p.shape[0], seed, variant == "pv_bat", every=mg)
+    kw, kwh = (2.5, 5.) if mg else (3., 7.)
     net = p-pv
-    soc = np.full(p.shape[1], 3.5)
-    for t in range(len(net)):                       # self-consumption, 0.25 h steps, 3 kW / 7 kWh
-        charge = np.where(bat & (net[t] < 0), np.minimum(np.minimum(-net[t], 3.), (7.-soc)/.25), 0.)
-        dis = np.where(bat & (net[t] > 0), np.minimum(np.minimum(net[t], 3.), soc/.25), 0.)
+    soc = np.full(p.shape[1], kwh/2)
+    for t in range(len(net)):                       # 0.25 h steps
+        hod = (t//4) % 24
+        if variant == "mg_tou":
+            want = kw if 1 <= hod < 4 else -kw if 18 <= hod < 21 else 0.
+            charge = np.where(bat, np.clip(want, 0., None), 0.)
+            charge = np.minimum(charge, (kwh-soc)/.25)
+            dis = np.where(bat, np.minimum(np.minimum(np.clip(-want, 0., None), np.clip(net[t], 0., None)), soc/.25),
+                           0.)
+        else:                                       # self-consumption
+            charge = np.where(bat & (net[t] < 0), np.minimum(np.minimum(-net[t], kw), (kwh-soc)/.25), 0.)
+            dis = np.where(bat & (net[t] > 0), np.minimum(np.minimum(net[t], kw), soc/.25), 0.)
         soc += .25*(charge-dis)
         net[t] += charge-dis
     sim.p = net/BASE_KW                             # the meters see the net power; Q stays the loads' Q
@@ -77,7 +92,8 @@ def job(args):
 
 
 if __name__ == "__main__":
-    jobs = [(lay, d, v) for v in VARIANTS for lay in ("A1", "A2s2", "A2p") for d in (0, 1)]
+    variants = sys.argv[2].split(",") if len(sys.argv) > 2 else VARIANTS
+    jobs = [(lay, d, v) for v in variants for lay in ("A1", "A2s2", "A2p") for d in (0, 1)]
     with ProcessPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 4) as pool:
         for r in pool.map(job, jobs):
             print(json.dumps(r), flush=True)
