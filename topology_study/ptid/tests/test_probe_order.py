@@ -1,0 +1,43 @@
+"""Checks of the hourly order bounds (no solver): kappa's bends and the piecewise-linear upper bound."""
+import numpy as np
+
+from ptid.method import probe
+from ptid.runs.probe_order_exact import kappa_bends, kappa_upper
+
+DELTAS = (.01, .12, .25, .3843, .49)
+
+
+def second(delta, q, h=1e-4):
+    return (probe.kappa(delta, q+h)-2*probe.kappa(delta, q)+probe.kappa(delta, q-h))/h**2
+
+
+def test_bends():
+    """kappa'' changes sign at q- and q+ (concave, convex, concave)."""
+    for delta in DELTAS:
+        lo, hi = kappa_bends(delta)
+        for q, sign in ((lo*.8, -1), ((lo+hi)/2, 1), (hi*1.2, -1)):
+            if q > 1e-3:
+                assert np.sign(second(delta, q)) == sign, (delta, q)
+    assert kappa_bends(.5)[0] == kappa_bends(.5)[1] == 1.
+
+
+def test_upper():
+    """U >= kappa on a fine grid (and beyond top), with equality at the touch points."""
+    for delta in DELTAS:
+        touch = list(np.geomspace(1e-3, 50., 25))+[.7, 2.2]
+        xs, ys = kappa_upper(delta, touch, 50.)
+        assert np.all(np.diff(xs) >= -1e-12)
+        grid = np.concatenate([np.linspace(0., 5., 5001), np.linspace(5., 80., 3001)])
+        u = np.interp(grid, xs, ys, right=np.nan)
+        beyond = grid > xs[-1]
+        u[beyond] = ys[-1]+(ys[-1]-ys[-2])/(xs[-1]-xs[-2])*(grid[beyond]-xs[-1])
+        k = np.array([probe.kappa(delta, q) for q in grid])
+        assert np.all(u >= k-1e-9), (delta, float((k-u).max()))
+        for q in touch:
+            assert abs(np.interp(q, xs, ys)-probe.kappa(delta, q)) < 1e-9
+
+
+if __name__ == "__main__":
+    test_bends()
+    test_upper()
+    print("ok")

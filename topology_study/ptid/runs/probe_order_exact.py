@@ -230,17 +230,55 @@ def kappa_slope(delta, q):
     return .5*ndtr(b)-math.exp(-b*b/2)/math.sqrt(2*math.pi)/(2*math.sqrt(q))
 
 
-def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=4):
+def kappa_bends(delta):
+    """For delta < 1/2, kappa(delta, .) is convex on [q-, q+] and concave outside it, q+- = (1 +- sqrt(1 - 2 delta))^2.
+    Multiplying the bracket of kappa'' by q and taking the root, its sign is that of sqrt q - q/2 - delta, whose roots in
+    s = sqrt q are 1 +- sqrt(1 - 2 delta). (delta <= 0: convex on (0, q+].)"""
+    r = math.sqrt(1-2*delta)
+    return max(1-r, 0.)**2, (1+r)**2
+
+
+def kappa_upper(delta, touch, top):
+    """Breakpoints (xs, ys) of a piecewise-linear U >= kappa(delta, .) for delta < 1/2, equal to kappa at every touch
+    point: on the concave pieces [0, q-] and [q+, top] the least of the tangents at the touch points (consecutive
+    tangents meet at their intersection), on the convex piece [q-, q+] the chords between them. Gurobi extends the last
+    piece, the tangent at top, beyond top. At q = 0, kappa = 0 with slope 1/2."""
+    lo, hi = kappa_bends(delta)
+    top = max(top, *touch)
+
+    def f(q):
+        return probe.kappa(delta, q)
+
+    def g(q):
+        return kappa_slope(delta, q) if q > 0 else .5
+
+    def tangents(ps):
+        pts = [(ps[0], f(ps[0]))]
+        for a, b in zip(ps, ps[1:]):
+            if g(a)-g(b) > 1e-12:
+                z = min(max((f(b)-g(b)*b-f(a)+g(a)*a)/(g(a)-g(b)), a), b)
+                pts.append((z, f(a)+g(a)*(z-a)))
+            pts.append((b, f(b)))
+        return pts
+    left = sorted({0., lo, *[t for t in touch if 0. < t < lo]})
+    mid = sorted({lo, hi, *[t for t in touch if lo < t < hi]})
+    right = sorted({hi, top, *[t for t in touch if hi < t < top]})
+    pts = tangents(left)+[(t, f(t)) for t in mid[1:]]+tangents(right)[1:]
+    return [a for a, _ in pts], [b for _, b in pts]
+
+
+def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12):
     """The hour's order as a binary quadratic program solved by Gurobi with a certificate.
 
     x_k in {0, 1} buys offer k (at most one per customer); u = P x. Each rival's separation q_j(x) = (d + G P x)' W
-    (d + G P x) is a quadratic in binaries. The evidence term t_j <= kappa(delta_j, q_j) is replaced by a valid
-    upper envelope: tangents of kappa(max(delta, 1/2), .) at geometrically spaced q (concave there, so each tangent
-    lies above it everywhere; kappa is nondecreasing in delta, so for delta < 1/2 they bound kappa(delta, .) too),
-    and t <= delta. The solver maximises psi sum_j t_j - cost over the full menu; its bound UB is therefore an upper
-    bound on the true optimum, and the true J of its order (rescored with kappa) a lower bound. Cutting-plane rounds
-    add the tangent at each rival's q of the incumbent and solve again (warm), so the bound tightens where it matters.
-    Returns (J, u, cost, UB, status)."""
+    (d + G P x) is a quadratic in binaries. The evidence term t_j <= kappa(delta_j, q_j) is replaced by a valid upper
+    bound that is exact at chosen touch points, and t <= delta:
+    - delta >= 1/2 (kappa concave): tangents at geometrically spaced q, with q <= q_j(x) (kappa nondecreasing);
+    - delta < 1/2 (concave-convex-concave, kappa_bends): the piecewise-linear kappa_upper, with q = q_j(x).
+    The solver maximises psi sum_j t_j - cost over the full menu, so its bound UB is an upper bound on the true optimum
+    and the true J of its order (rescored with kappa) a lower bound. Refinement rounds add each rival's q at the
+    solution as a touch point and solve again: the bound then equals the truth at that order, so the rounds stop at a
+    proven optimum (finitely many orders) or at the time limit. Returns (J, u, cost, UB, status)."""
     import gurobipy as gp
     from ptid.method.model import env
     groups = menu(case, budget)
@@ -282,12 +320,20 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=4):
         c0 = float(d@W@d)
         q = m.addVar(lb=0.)
         t = m.addVar(lb=-gp.GRB.INFINITY)
-        m.addConstr(q <= c0+lin@x+x@H@x)
         m.addConstr(t <= delta)
-        dc = max(delta, KAPPA_CONCAVE)
-        for qk in np.geomspace(1e-3, 40.+20*dc, cuts):
-            m.addConstr(t <= probe.kappa(dc, qk)+kappa_slope(dc, qk)*(q-qk))
-        rivals.append((q, t, dc, c0, lin, H))
+        top = 40.+20*max(delta, KAPPA_CONCAVE)
+        grid = list(np.geomspace(1e-3, top, cuts))
+        if delta >= KAPPA_CONCAVE:
+            m.addConstr(q <= c0+lin@x+x@H@x)
+            for qk in grid:
+                m.addConstr(t <= probe.kappa(delta, qk)+kappa_slope(delta, qk)*(q-qk))
+            pwl = None
+        else:
+            m.addConstr(q == c0+lin@x+x@H@x)
+            up = m.addVar(lb=-gp.GRB.INFINITY)
+            m.addConstr(t <= up)
+            pwl = [grid, up, top, m.addGenConstrPWL(q, up, *kappa_upper(delta, grid, top))]
+        rivals.append((q, t, delta, c0, lin, H, pwl))
         obj = obj+ps.psi*t
         base += ps.psi*probe.kappa(delta, c0)
     m.setObjective(obj-base, gp.GRB.MAXIMIZE)
@@ -306,11 +352,17 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=4):
             break
         xs = x.X
         added = 0
-        for q, t, dc, c0, lin, H in rivals:
+        for q, t, delta, c0, lin, H, pwl in rivals:
             qs = max(float(c0+lin@xs+xs@H@xs), 1e-6)
-            if t.X > probe.kappa(dc, qs)+1e-9:
-                m.addConstr(t <= probe.kappa(dc, qs)+kappa_slope(dc, qs)*(q-qs))
-                added += 1
+            if t.X <= probe.kappa(delta, qs)+1e-6:
+                continue
+            if pwl is None:
+                m.addConstr(t <= probe.kappa(delta, qs)+kappa_slope(delta, qs)*(q-qs))
+            else:
+                pwl[0].append(qs)
+                m.remove(pwl[3])
+                pwl[3] = m.addGenConstrPWL(q, pwl[1], *kappa_upper(delta, pwl[0], pwl[2]))
+            added += 1
         if not added:
             break
         x.Start = xs
