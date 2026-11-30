@@ -51,7 +51,11 @@ SHARE, FLEX_KW = .4, 3.
 
 def participants(f):
     """Up and down headroom (pu) per meter: a share of the homes with FLEX_KW each; with main_cases.Case.single_flex_kw
-    the single connections take part too, with that much (a flexible device: an EV charger or a battery)."""
+    the single connections take part too, with that much (a flexible device: an EV charger or a battery). With
+    main_cases.Case.der (microgrid PCC nodes), the microgrids are the participants, each with Case.mg_room()."""
+    if getattr(f, "der", ""):
+        room = f.mg_room()/BASE_KW
+        return room, room.copy()
     rng = np.random.default_rng([20261128, 5, f.n, f.seed])
     room = np.where(rng.random(f.n) < SHARE, FLEX_KW/BASE_KW, 0.)
     if getattr(f, "single_flex_kw", 0.):

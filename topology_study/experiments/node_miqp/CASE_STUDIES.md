@@ -321,6 +321,39 @@ What could change it within energy probing (orders of power, meter readings), as
 
 Fixed by the case or the physics: the cable's r (short cables are the paper's point), the meter class, |L|.
 
+## K. The M case set: microgrid PCCs as the nodes (2026-11-30)
+
+The user's framing: many nodes of today's distribution networks are microgrids, often connected to old networks whose
+records were not updated. The inside of a microgrid is its owner's business; the DSO's question is its own network
+between the microgrids' PCCs. So every meter is a PCC (IEEE 1547: the point between the area EPS and the local
+EPS), with a complicated net load and flexibility of its own. (A utility community microgrid, such as Borrego Springs
+or Bronzeville, is a subtree of the DSO's network; the lines found give the customers inside its island boundary, but
+its PCC switch is a known, metered asset, so that is an application, not the case premise.)
+
+Cases (`main_cases.MAIN`: M1, M2s, M2p, M0; `Case.der`, `Case.mg_net`, `DERS`): each the twin of A1, A2s2, A2p or N0
+(the same network, customers, days and meter noise; `Case.twin`). 80% of the nodes are microgrids: rooftop PV 2-4 kWp
+(a common sun with a daily cloudiness factor and hourly clouds, east, south or west orientation, 5% per-node noise)
+and a 5-10 kW / 2-hour battery under the microgrid's controller (60% on self-consumption, 40% on a time-of-use
+schedule: charge 02:00-06:00, cover the own import 18:00-22:00). The rest are plain homes. DERs at unity power factor;
+Q stays the loads'. Probing: each microgrid can run its battery at full power for an hour's order; plain homes take
+none (`node_probe.participants`). The order cap is 25% of the feeder's mean absolute net power (`probe_cert.order_cap`;
+with PV the net power can cancel out), unchanged for the A cases.
+
+Design check, seed 81, true trees, 8 passive days (`diagnostics/mg_design_check.py`): net power -105 to +138 kW on
+the 200 kVA transformer, voltages 0.997-1.037 pu. Open one-meter questions and one probing day's expected evidence:
+
+| setting | microgrids | open questions (gap) | a day of orders against the shortfall |
+| --- | --- | --- | --- |
+| 3-5 kW batteries, half their power offered (`mg_design_s81_halfroom.jsonl`) | 70% | M2s_0: 47 (0.73), 29 (1.20); M2s_1: 47 (1.26), 29 (2.19); M2p_0: 61 (3.93) | 1.6-2.5 against 2.4-3.9; M2p_0 11.2 against 0.67 |
+| the same, full power (`mg_design_s81_bat35.jsonl`) | 70% | the same | 0.7-2.8 against 2.4-3.9; M2p_0 23 against 0.67 |
+| 5-10 kW batteries, full power (the case set, `mg_design_s81.jsonl`) | 80% | M2s_0: 47 (0.07), 29 (0.44); M2s_1: 47 (0.67), 29 (1.69) | 2.6-4.1 against 2.9-4.5 |
+
+In the case set the builders hold none of the 10 cabinet lines, and the lines' own evidence is 45-101. Large batteries
+make each node's net load distinctive, so M1's and M2p's single nodes are decided passively (6.7-16.5); the open
+questions are at M2s's inner cabinet (a node on the outer cabinet's bus or behind the inner one), where a node's
+own 8-10 kW gives only about 0.1-0.2 a day per kW: these need about two probing days. The ladder starts from 7 and
+6 passive days, where more questions are open.
+
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
 Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,

@@ -84,6 +84,14 @@ LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29)
 LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW
 TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
 FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it
+# The M layouts (the user, 2026-11-30): each meter is the PCC of a microgrid, whose inside is its owner's business; the
+# DSO identifies its own network between the PCCs. "Most of the nodes are under DERs/microgrids": 70% of the nodes are
+# microgrids (rooftop PV and a battery under the microgrid's controller, on self-consumption or a time-of-use
+# schedule); the rest plain homes. A microgrid's controller can run its battery at full power for an hour's order
+# (a 2-hour battery can, from half charge); plain homes take no orders. PV within the 200 kVA transformer: about
+# 0.7 x 3 kWp per node. Seed-81 design check (diagnostics/mg_design_s81.jsonl): with half the battery power a day
+# gave the open questions 1.6-2.5 against shortfalls of 3.4-3.9, the same as a 2.3 kW device.
+DERS = {"mg": dict(share=.8, kwp=(2., 4.), shift=1.5, bat_kw=(5., 10.), hours=2., tou=.4, room=1.)}
 MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split
          "dense": (.50, .35, .15),
          "street": (.70, .20, .10)}
@@ -111,6 +119,8 @@ class Case:
     hidden: tuple = ()              # E8: (place, share, kind) of one unmetered load, the hidden source; () = none
     single_scale: float = 1.        # the load of the single connections (children of kind (1,)) times this
     single_flex_kw: float = 0.      # > 0: the single connections take part in probing with this much (node_probe)
+    der: str = ""                   # microgrid PCC nodes (DERS[der], the M layouts); "" = plain homes
+    twin: str = ""                  # the label whose random streams this case shares (an M case: its A case)
 
     @property
     def n(self):
@@ -132,11 +142,55 @@ class Case:
     @property
     def key(self):
         """An integer for this feeder's random streams (feeders with real loads are drawn whole, one by one)."""
-        return zlib.crc32(f"{self.label}|{self.seed}".encode())
+        return zlib.crc32(f"{self.twin or self.label}|{self.seed}".encode())
+
+    def mg(self):
+        """The microgrid nodes (DERS[der]), drawn per node from the case's own stream: (is a microgrid, PV kWp, the
+        PV's orientation shift in hours, battery kW, battery kWh, on the time-of-use schedule)."""
+        d, n = DERS[self.der], self.n
+        rng = np.random.default_rng([SEED, 17, self.key])
+        is_mg = rng.random(n) < d["share"]
+        kwp = np.where(is_mg, rng.uniform(*d["kwp"], n), 0.)
+        shift = rng.choice((-d["shift"], 0., d["shift"]), n, p=(.25, .5, .25))
+        bat = np.where(is_mg, rng.uniform(*d["bat_kw"], n), 0.)
+        tou = is_mg & (rng.random(n) < d["tou"])
+        return is_mg, kwp, shift, bat, bat*d["hours"], tou
+
+    def mg_room(self):
+        """kW each meter can move for an hour's order: DERS[der]['room'] of its battery's power (0 at plain homes)."""
+        return self.mg()[3]*DERS[self.der]["room"] if self.der else np.zeros(self.n)
+
+    def mg_net(self, p):
+        """The PCC's net power (kW, quarter-hours x meters) from the loads' p: minus the PV, plus the battery. PV: a
+        common sun (clear-sky shape 06:30-19:30 shifted by the orientation, a cloudiness factor per day U(0.35, 1),
+        common hourly clouds N(1, 0.15)) with 5% per-node noise. Batteries start half full; self-consumption charges
+        from the surplus and discharges while importing; the time-of-use schedule charges at half power 02:00-06:00
+        and covers the node's own import 18:00-22:00 (no export). Unity power factor."""
+        is_mg, kwp, shift, bat, kwh, tou = self.mg()
+        rng = np.random.default_rng([SEED, 18, self.key])
+        T = len(p)
+        hod = (np.arange(T)//4) % 24+.5
+        days = np.repeat(rng.uniform(.35, 1., T//96+1), 96)[:T]
+        clouds = np.repeat(np.clip(rng.normal(1., .15, T//4+1), .3, 1.3), 4)[:T]
+        sun = np.clip(np.sin(np.pi*(hod[:, None]-6.5-shift[None, :])/13), 0., None)
+        net = p-sun*(days*clouds)[:, None]*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)
+        soc = kwh/2
+        for t in range(T):
+            h = hod[t]-.5
+            want = np.where(net[t] < 0, np.minimum(-net[t], bat), -np.minimum(np.clip(net[t], 0., None), bat))
+            sched = np.where(2 <= h < 6, bat/2, np.where(18 <= h < 22, -np.minimum(np.clip(net[t], 0., None), bat),
+                                                          0.))
+            b = np.where(tou, sched, want)
+            b = np.clip(b, -soc/.25, (kwh-soc)/.25)
+            soc = soc+.25*b
+            net[t] += b
+        return net
 
     def loads(self, extra_hours=24):
         """node_study.loads for real profiles: each meter's EDP customer, hourly kW times `scale`, held over the four
-        quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's."""
+        quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's. With
+        `der`, P is the microgrid PCC's net power (mg_net); Q stays the loads' (the DERs run at unity power
+        factor)."""
         H = self.hours+extra_hours
         x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
                        FUSE_KW)
@@ -145,6 +199,8 @@ class Case:
         p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
         t = np.arange(4*H)
         v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*rng.normal(size=H).repeat(4)
+        if self.der:
+            return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0
         return p, p*TAN_PF, v0
 
     def source_host(self):
@@ -421,7 +477,16 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
         "A2p2": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", singles_direct=True,
                      note="A2p with the single homes on the LV board"),
         "N0": dict(children=16, cabinets=(), r=0.,
-                   note="control: no cabinet, every child directly on the LV board")}
+                   note="control: no cabinet, every child directly on the LV board"),
+        # Microgrid PCC nodes (DERS["mg"]); each the twin of an A case: the same network, customers, days and noise
+        "M1": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", twin="A1", der="mg",
+                   note="A1 with microgrid PCC nodes"),
+        "M2s": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", twin="A2s2", der="mg",
+                    note="A2s2 with microgrid PCC nodes"),
+        "M2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", twin="A2p", der="mg",
+                    note="A2p with microgrid PCC nodes"),
+        "M0": dict(children=16, cabinets=(), r=0., topo="N0", twin="N0", der="mg",
+                   note="N0 with microgrid PCC nodes (control)")}
 
 
 def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
@@ -440,13 +505,14 @@ def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
         free = [j for j in pool_of if j not in taken]
         roots.append((tuple(sorted(free[:size])), float(spec["r"]), parent))
     label = f"edp_{pool}_{layout}_{index}"
-    key = zlib.crc32(f"{label}|{seed}".encode())
+    twin = f"edp_{pool}_{spec['twin']}_{index}" if "twin" in spec else ""
+    key = zlib.crc32(f"{twin or label}|{seed}".encode())
     n = sum(sum(k) for k in kids)
     lr = np.random.default_rng([SEED, 15, key])
     profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))
     days = (pool_profiles(pool).shape[1]-1-(192+24))//24
     return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,
-                start=24*int(lr.integers(0, days+1)), scale=scale, topo=topo)
+                start=24*int(lr.integers(0, days+1)), scale=scale, topo=topo, der=spec.get("der", ""), twin=twin)
 
 
 def main_instances(seeds, layouts, per_seed=4, pool="dev"):

@@ -32,7 +32,7 @@ One probing day from T, on all data so far:
      c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
         J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
         Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
-        CNY budget, the homes limit, the power cap (AGG_SHARE of the feeder's mean load, times the model check's
+        CNY budget, the homes limit, the power cap (AGG_SHARE of the feeder's mean |net power|, times the model check's
         factor), the transformer and every tree's voltage band (`order`): the exact optimum over the 6 customers
         whose best single offer is worth most; accepted when the predicted gain is enough (every open question on
         track to close by the end of the day: e_R >= delta_R / hours left); otherwise the certified per-rival MIQP
@@ -60,7 +60,8 @@ from ptid.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
 from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score
 from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
 
-AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean hourly load (seed-81 iteration 2:
+AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
+                       # seed-81 iteration 2:
                        # orders of 40-200% made the linear model misfit)
 DEVICES = 0            # temporary devices per probing day (main_cases' switch `devices`: 2, a sensitivity)
 DEVICE_UP_KW = 2.3     # added load: a 10 A continuous draw at 230 V, what plug-in chargers use on a 16 A socket all day
@@ -121,6 +122,13 @@ def questions(model, tree, seconds=SECONDS):
                 if name.startswith("meter"):
                     meters[f"L{c} {name}"] = int(name.split()[1])
     return trees, meters
+
+
+def order_cap(data):
+    """The most power an hour's orders may move (pu): AGG_SHARE of the feeder's mean absolute net power. Without
+    generation it is the mean load (as before 2026-11-30); with PV the net power can cancel out or reverse, so its
+    magnitude is used."""
+    return AGG_SHARE*float(np.abs(data["P"].sum(axis=1)).mean())
 
 
 def place_devices(gaps, meters, room, short):
@@ -285,7 +293,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     trees, meters = questions(model, tree, seconds)
     H = {k: score(model, T) for k, T in trees.items()}
     up, down = node_probe.participants(f)
-    cap = AGG_SHARE*float(data["P"].sum(axis=1).mean())
+    cap = order_cap(data)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
     gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
     if DEVICES:
