@@ -485,6 +485,18 @@ its PCC import more than the house's main fuse (14.5 kW, as the A cases' homes);
 In M1_1 home 27 is a plain home and the wrong tree scores 1.77 better passively; without flexibility of its own a day
 gives it 1.1 against 6.4, so the certificate must leave that line open.
 
+Seed-81 ladder, M1 (local run with the earlier stopping rule, `mg_dev_probe.jsonl`): no cabinet line certified at
+8 + 0, 7 + 1 (319-385 CNY) or 6 + 2 (638-741 CNY), none wrong. M1_1's probing days moved home 27 into the true line
+from a wrong start tree (found at 7 + 1 and at 6 + 2, not at 8 + 0). Home 27 stayed open: under orders worth 0.14-0.17
+an hour (noise sd about 0.55 an hour) its gap wandered and ended 0.6-1.1 on M1_0, while the A1 twin decides it
+passively (gap 6-7.5). Does its evidence build as predicted when the leader is the true tree? Over passive days 5-9
+(`diagnostics/mg_drift_check.py`, rows `diagnostics/mg_drift_s81.jsonl`) the true tree's lead over the tree with home
+27 moved grew by 1.02 against 2.13 predicted on M1_0 and by 0.77 against 3.35 on A1_0: short on both, within noise
+(z = -0.5 and -1.0), so no misfit peculiar to the microgrids. The microgrids take the passive evidence away (their
+batteries flatten the cable's flow) and shrink the order cap (25% of the mean absolute net power: 6 kW an hour on M1
+against 9 kW on A1). The metered order is exactly the simulated one (`Simulator.hours` adds it behind the meter), and
+no unmetered load is modelled on any A or M feeder (load shares within +-0.2%).
+
 Latent nodes (the unmetered buses: LV board, cabinets, lateral junctions), the model's assumptions: radial (lines
 nested or disjoint); no load or generation at a junction (one unmetered source modelled, E8); at least two children
 per junction (a chain of cables reads as one); meters at the leaves plus the transformer's (V0, P, Q); one PCC per
