@@ -17,8 +17,11 @@ represents the grid; the data come from an AC power flow with meter gain and noi
 3. Probing (Algorithm 2, section I): on the certificate's open questions only; every hour it refits every candidate
    tree and orders flexible meters (the microgrids' batteries) to separate them (eq. 15: the 6-customer exact
    shortlist, accepted when its predicted gain is enough, otherwise the certified MIQP for up to 20 s); a model check
-   halves the orders after a misfit hour; it stops when every question is answered; the day ends with its leader unless
-   Algorithm 1's rerun beats it by m. Compared at equal data: 8 passive days against 7 + 1 and 6 + 2.
+   halves the orders after a misfit hour; each question's realised evidence is compared with the predicted, the
+   realised share scales the plan, and a 95% shortfall searches the questions again (feedback, 2026-11-30); a question
+   is answered only when its gap stays above m to the end of the day with 95% confidence (the answered rule); the day
+   ends with its leader unless Algorithm 1's rerun beats it by m. Compared at equal data: 8 passive days against
+   7 + 1 and 6 + 2.
 
 **Cases.** Four topologies, one per question the method must answer: one cabinet (A1/M1), two cabinets in series
 (A2s2/M2s), two side by side (A2p/M2p), and a control without a cabinet (N0/M0); 16-20 children at the LV board, 52-74
@@ -35,12 +38,13 @@ meters with the right path; probing cost.
 traced; E3 node MIQP exactness and scale; E4 certificate reliability (done); E5 a second layout family (done); E6
 robustness; E7 the real EDP feeders; E8 a hidden (unmetered) source.
 
-**Where things stand.** Development on seed 81: the A set's probing ladder (iteration 5: certified cabinet cables 2
-at 8 + 0, 2 at 7 + 1, 5 at 6 + 2) and the certificate-driven day (AWS, rows `s81_cert_nodev`, `s81_cert_dev`); the M
-set's design check (8 open questions at 7 days, 5 answerable by a day of orders on average) and its first full runs
-(seed 81 on the local PC, seeds 82-83 on AWS, more development evidence; started 2026-11-30). Before the
-confirmation (E1 on seeds 91-92, the test pool), its registration in `main_cases.CONFIRM` and `PREDICTIONS` must name
-the M layouts and be written down before it runs.
+**Where things stand (2026-11-30, night).** Development on seed 81. A set, certificate-driven day: certified cabinet
+cables 2 / 4 / 6 of 10 at 8 + 0 / 7 + 1 / 6 + 2, none wrong (section I). The answered rule and the feedback were added
+after it and are being checked on the days that ended open. M set: M1 certified none, none wrong (section K); M2s,
+M2p, M0 (seed 81, local) and seeds 82-83 (AWS) are running with the earlier stopping rule, so their probing part
+reruns with the frozen day. Confirmation (the user, 2026-11-30): the M layouts on seeds 91-92 are the main
+experiment, and the A twins run on seed 91 only (`main_cases.CONFIRM`); Algorithm 2's version, the ladder's rungs and
+prediction 2's rung are written down when development freezes, before the run.
 
 
 ## How "the best results" are chosen
@@ -144,7 +148,7 @@ Settings fixed on seed 81 (iterations 2-5):
 
 | | role | content | cases | status |
 | --- | --- | --- | --- | --- |
-| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, cabinet cables by layout (found, certified, right path behind them). Figure 1, certified cabinet cables and right path against probing days at equal data, with cost | confirmation: the chosen layouts on 2 fresh seeds (91-92), 2 load draws each, with the confirmation pool (reduced, 2026-11-30) | after development |
+| **E1** | **main** | the identification ladder: builders, basic, proposed, proposed + probing. Table 1, accuracy (F1, right path, missed and extra lines, wrong decisions). Table 2, cabinet cables by layout (found, certified, right path behind them). Figure 1, certified cabinet cables and right path against probing days at equal data, with cost | confirmation: the M layouts (M1, M2s, M2p, M0) on 2 fresh seeds (91-92), 2 load draws each, with the confirmation pool (16 evaluations, 20 cabinet cables); the A twins on seed 91 (8 evaluations, 10 cabinet cables) | after development |
 | E2 | illustration | one evaluation traced: the builders miss a cabinet cable, basic hangs the cabinet's children on the LV board, proposed finds and certifies it; one probing day settles an open line | from E1 | after E1 |
 | E3 | exactness and scale | node MIQP against enumeration at the LV board with the cabinet cable removed (16-20 children), and wider ones for scale: same best union and runner-up; time against width | main design | to run (N1 already: 54 of 54 on node_study junctions) |
 | E4 | certificate reliability | certified lines right across evidence levels; wrong without the flip test | N2, 240 junctions | done: 0 wrong against 30 |
@@ -153,12 +157,15 @@ Settings fixed on seed 81 (iterations 2-5):
 | E7 | realistic feeders | the real EDP feeders as they are (no junction over 9 children): no loss against the builders | real feeders | partly done (RESULTS.md); optional |
 | E8 | hidden source | the PCC meter reads more than the meters: one unmetered load (unmetered homes, street lights or a charger) behind a cabinet, at the end of a sub-lateral or on the LV board, 5% or 10% of the metered power. The method models it as one more leaf (gate at 1%) and places it with the tree. Arms: builders; basic and proposed with the source modelled and with the PCC ignored. Section G | A1 and A2p twins, seed 81 first | built; design check on one evaluation done; runs wait for the CPUs |
 
-E1 predictions (registered in `main_cases.py`, `CONFIRM` and `PREDICTIONS`, on 2026-11-30 before the run):
+E1 predictions (registered in `main_cases.py`, `CONFIRM` and `PREDICTIONS`, on 2026-11-30 before the run; layouts
+changed to the M set the same night, before any confirmation run):
 1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every builder's tree.
-2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05).
-3. No wrong decided line in any arm; no false cabinet line in N0.
+2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05). Open: with
+   about 20 cabinet cables this needs at least 5 gained and none lost; seed 81 gained 2 at 7 + 1 and 4 at 6 + 2 (A
+   set) and none on M1, so the rung (7 + 1, 6 + 2 or both pooled) is fixed when development freezes.
+3. No wrong decided line in any arm; no false cabinet line in M0 (or N0).
 4. Proposed has the best mean F1 and the most meters with the right path; 7 + 1 at least as many right paths as 8 + 0.
-5. Proposed finds at least as many cabinet cables as basic in each of A1, A2s2 and A2p.
+5. Proposed finds at least as many cabinet cables as basic in each of M1, M2s and M2p.
 
 ## E. Order in the paper
 
@@ -526,19 +533,22 @@ proposed, certificate) A1 and N0 70 min, A2s2 114 min, A2p 133 min; the probing 
 min, N0 155, A2s2 231, A2p about 320. The full plan needed about 5 days of the machine; the reduced one about 12 h. The
 runs start when the user frees the CPUs (at most 8 workers).
 
-1. Seed 81 (AWS server, from 2026-11-30 14:14 UTC on 4561bb3; about 5.5-6 h): the certificate-driven day (section I) on
-   A1, A2s2, A2p and N0, 2 draws, 7 + 1 and 6 + 2, with devices (rows s81_cert_dev: 2.3 kW up, 0.8 kW down, the 95%
-   rule; it replaced s81_cert's 3.7 kW version) and without (s81_cert_nodev, the
-   group-bump route alone). The section-H arms (s81_dp, s81_dpk) were stopped before writing rows; iteration 5
-   (shortlist orders, local) is the earlier day's reference.
-2. E8 on seed 81, reduced: A1 only, 10% share, the 3 places, 2 draws (6 twins); arms B, D and D0. The twins without a
-   source are N11's rows (28 rows, the gate closed in all). About 2 h on 6 workers.
-3. The order benchmark with the bend-aware bound (one core, 1-2 h, alongside).
-4. E1 confirmation, reduced: seeds 91-92, the confirmation pool, A1, A2s2, A2p, N0, 2 draws each (16 evaluations,
-   20 cabinet cables), ladder 8 + 0 against 7 + 1. About 9 h on 6 workers with the older probing settings; with arm
-   D's settings inside probing (from 2026-11-30) probably 11-13 h (not measured yet). Every row is reported.
-5. If they hold: E8 on A2p and at 5%; the 6 + 2 rung; seeds 93-94. The extra draws on seeds 81-82 are dropped.
-6. E3, E6, E2's traces; then the section, N10's d18 feeders and the literature check.
+Updated 2026-11-30, night (the M set is the main case set; the A twins on one seed):
+
+1. Done: seed 81, A set, certificate-driven day (AWS, rows `main_cab_probe_cert_nodev/dev.jsonl`); the answered rule;
+   the evidence calibration, drift and own-order checks (section I, K).
+2. Running: the feedback (probe_cert step 3b) rerun on the seed-81 days that ended open (A2p_0, A2p_1, A2s2_0, M1_0;
+   A1_1 done: certified, 332 CNY). Freeze Algorithm 2 (answered rule + feedback) if they hold.
+3. Running: the M set's identification rows and old-rule ladders, seed 81 (local, `mg_dev_base/probe.jsonl`) and
+   seeds 82-83 (AWS, `~/runs/mg_dev_*.jsonl`).
+4. Rerun the M probing with the frozen day on those identification rows (`full` with the same `--out` and a new
+   `--probe-out`); the M1 answered-rule rerun (`mg_dev_probe_ans.jsonl`) is its first part.
+5. Freeze and register before the run: Algorithm 2's commit, the ladder's rungs (`CONFIRM['splits']`) and prediction
+   2's rung.
+6. E1 confirmation: the M layouts on seeds 91-92, the confirmation pool (16 evaluations, 20 cabinet cables), and the
+   A twins on seed 91 (8 evaluations, 10 cabinet cables). On AWS with 16 workers; every row is reported.
+7. If they hold: E8 reduced (A1 or M1, 10%, 3 places, 2 draws), the order benchmark, seeds 93-94; then E3, E6, E2's
+   traces, the section, N10's d18 feeders and the literature check.
 
 Commands (from `topology_study`, with `conda run -n Topo310`):
 
@@ -548,7 +558,8 @@ python -B -m ptid.runs.main_cases hidden-summary --out experiments/node_miqp/hid
 
 python -B -m ptid.runs.probe_order_bench experiments/probe_order/miqp_bend_bound.json
 
-python -B -m ptid.runs.main_cases full --layouts A1,A2s2,A2p,N0 --per-seed 2 --pool test --seeds 91,92 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 6 --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
+python -B -m ptid.runs.main_cases full --layouts M1,M2s,M2p,M0 --per-seed 2 --pool test --seeds 91,92 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
+python -B -m ptid.runs.main_cases full --layouts A1,A2s2,A2p,N0 --per-seed 2 --pool test --seeds 91 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm_twins.jsonl --probe-out experiments/node_miqp/main_confirm_twins_probe.jsonl
 python -B -m ptid.runs.main_cases ladder --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
 ```
 

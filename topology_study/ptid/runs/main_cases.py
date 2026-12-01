@@ -915,18 +915,23 @@ ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative 
 DEVICES = 0         # candidate (2026-11-30): temporary flexible devices per probing day at the most open meters (node_probe2)
 KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day changes the tree only by a decided margin
 
-# E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 and the 6 + 2 rung
-# later if it holds). Every row is reported; paired one-sided sign tests at 5% over the cabinet cables.
-CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("A1", "A2s2", "A2p", "N0"), per_seed=2, limits="mid",
-               splits=(1,), budget=(40, 2000, 30000, 20000))      # 16 evaluations, 20 cabinet cables
+# E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 later if it holds).
+# Every row is reported; paired one-sided sign tests at 5% over the cabinet cables. Layouts (the user, 2026-11-30,
+# before any confirmation run): the M set is the main case set; its A twins (the same networks, customers and days
+# with plain homes) run on seed 91 only, to show what the microgrids change. Still open until development freezes
+# (written here before the run): Algorithm 2's version (probe_cert with the answered rule and the feedback, if the
+# seed-81 reruns hold), the ladder's rungs (`splits`) and prediction 2's rung.
+CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("M1", "M2s", "M2p", "M0"), per_seed=2, limits="mid",
+               splits=(1,), budget=(40, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
+               twins=dict(seeds=(91,), layouts=("A1", "A2s2", "A2p", "N0")))   # 8 more, 10 cabinet cables
 PREDICTIONS = (
     "1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every "
     "builder's tree.",
     "2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05).",
-    "3. No wrong decided line in any arm; no false cabinet line in N0.",
+    "3. No wrong decided line in any arm; no false cabinet line in M0 (or N0).",
     "4. Proposed has the best mean F1 and the most meters with the right path; 7 + 1 at least as many right paths "
     "as 8 + 0.",
-    "5. Proposed finds at least as many cabinet cables as basic in each of A1, A2s2 and A2p.")
+    "5. Proposed finds at least as many cabinet cables as basic in each of M1, M2s and M2p.")
 
 
 def prune(model, tree, gamma=.5, K=9):
