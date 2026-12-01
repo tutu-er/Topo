@@ -1301,9 +1301,10 @@ def probe_settings(budget, switches=()):
                                    "moves_first": ("MOVES_FIRST", True)}[s])
 
 
-def full_one(f, limit, splits, budget, switches=()):
-    """One evaluation end to end: basic and proposed (one), then the probing ladder on the proposed tree."""
-    row = one(f, limit)
+def full_one(f, limit, splits, budget, switches=(), arms=("B", "D")):
+    """One evaluation end to end: basic and proposed (one; --arms D skips basic for a quick test), then the probing
+    ladder on the proposed tree."""
+    row = one(f, limit, arms=arms)
     return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget, switches)
 
 
@@ -1320,7 +1321,8 @@ def full(args):
     with ProcessPoolExecutor(args.workers) as pool:
         sw = args.probe_switches
         jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget, sw)
-                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw)): f
+                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw,
+                                                       args.arms)): f
                 for f in todo}
         for job in as_completed(jobs):
             res = job.result()
