@@ -490,15 +490,16 @@ def passive_rung(f, seconds=SECONDS):
     return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0)
 
 
-def split_rung(f, k, seconds=SECONDS):
-    """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days, each ended by Algorithm 1."""
+def split_rung(f, k, seconds=SECONDS, days=None):
+    """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days (or the first `days` of them: 6 + 1 is
+    k = 2, days = 1, against 7 passive days), each ended by Algorithm 1."""
     s0 = time.perf_counter()
     sim = Simulator(f)
     start = f.hours-24*k
     data = sim.hours(0, start)
     tree, model, moves, _ = node_probe2.refit(data, seconds)
     split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
-    for d in range(k):
+    for d in range(k if days is None else min(days, k)):
         data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)
         split["days"].append(day)
     split["seconds"] = time.perf_counter()-s0

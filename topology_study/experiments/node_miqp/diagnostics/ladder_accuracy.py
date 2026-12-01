@@ -44,24 +44,32 @@ def main():
     p.add_argument("--refit", nargs="*", default=[])
     a = p.parse_args()
     refit = {r["feeder"]: r for fn in a.refit for r in map(json.loads, open(fn)) if r.get("rung") == "8+0 refit"}
-    sets, names = {}, {}
+    by_feeder = {}                              # rows of one evaluation from several files (extra_split.py) merged
     for fn in a.rows:
         for line in open(fn):
             r = json.loads(line)
-            f = feeder_of(r["feeder"])
-            rungs = {"8+0": r["proposed_finished"]}
+            rungs = by_feeder.setdefault(r["feeder"], {})
+            if "proposed_finished" in r:
+                rungs["8+0"] = r["proposed_finished"]
             if "passive" in r:                  # ladders run from 2026-12-01 carry the fair 8 + 0
                 rungs["8+0 refit"] = r["passive"]
             if r["feeder"] in refit:
                 rungs["8+0 refit"] = refit[r["feeder"]]
             for k, S in r["splits"].items():
-                rungs[f"{k} start"], rungs[k] = S["start"], S["days"][-1]
-                if len(S["days"]) > 1:
+                rungs[f"{k} start"] = S["start"]
+                if len(S["days"]) == int(k):     # all k probing days (a 6 + 1 row has split 2 with one day)
+                    rungs[k] = S["days"][-1]
+                if int(k) > 1 and S["days"]:
                     rungs[f"{k} day 1"] = S["days"][0]
-            key = "M" if f.der else "A"
-            names.setdefault(key, []).append(f.label.replace("edp_dev_", "")+f"_s{f.seed}")
-            for name, d in rungs.items():
-                sets.setdefault(key, {}).setdefault(name, []).append(score(f, d))
+    sets, names = {}, {}
+    for name_, rungs in by_feeder.items():
+        if "8+0" not in rungs:                  # an extra split without its ladder row
+            continue
+        f = feeder_of(name_)
+        key = "M" if f.der else "A"
+        names.setdefault(key, []).append(f.label.replace("edp_dev_", "")+f"_s{f.seed}")
+        for name, d in rungs.items():
+            sets.setdefault(key, {}).setdefault(name, []).append(score(f, d))
     for key, by in sets.items():
         n = len(by["8+0"])
         print(f"\n{key} set ({n} evaluations, {sum(x['n'] for x in by['8+0'])} meters: {', '.join(names[key])})\n")
