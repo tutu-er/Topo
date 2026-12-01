@@ -558,6 +558,29 @@ per junction (a chain of cables reads as one); meters at the leaves plus the tra
 microgrid; the topology fixed over the days (islanding hours would be dropped); linearised drops against AC data.
 All hold for radial LV networks of this kind.
 
+### Locally balanced microgrids (2026-11-30, night)
+
+The user: "MGs may tend to exchange less energy through PCC, using local balance; we can call them to DR or produce
+more", and copy what makes probing pay in A. In A: (1) the passive days leave real structure undecided (plain homes
+vary little), (2) a probing day carries far more evidence on it than a passive day, (3) orders are sized by the
+customers' demand. The M set as built broke (1) (PV and batteries make every PCC distinctive) and (3) (PV cancelled the
+net power the cap was taken from). `DERS["mg_balanced"]`: 60% microgrids, PV 2-4 kWp, 3-6 kW batteries of 4 hours, all
+on self-consumption with zero export (PV curtailed when the battery cannot take it; Spain's self-consumption without
+surplus requires an anti-export device), the same 3-6 kW offered to the DSO's calls; orders sized by the customers'
+demand (`probe_cert.order_cap`, an M case gets its A twin's cap). Design check, seed 81, true tree, 8 passive days
+(`diagnostics/balance_design_check.py`, rows `diagnostics/balance_design_s81.jsonl`):
+
+| setting | right paths passive data can support (decided true tree) | true lines passive data cannot decide (meters) | decided by one probing day | median evidence, probing day / passive day | mean PCC exchange per meter |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A twins (plain homes) | 99.4% | 1 (3) | 1 | 21 / 0.26 | 0.71 kW |
+| `mg_today` | 99.4% | 1 (3) | 1 | 36 / 0.47 | 0.62 kW |
+| `mg_balanced` | 96.8% | 5 (16) | 5 of 5 | 130 / 0.23 | 0.48 kW |
+
+All five are laterals of 3-4 homes with a battery inside; for three the passive evidence points the wrong way (-4.2,
+-4.9, -7.0). A probing day decides each (49-537 against needs of 2-12), so they are recovered only if the day asks
+about laterals (`probe_cert.LATERAL_QUESTIONS`, `additions`: unions of 2-4 single-meter children of a node with a
+flexible meter among them).
+
 ## L. Accuracy per rung, and the undecided lines (2026-11-30, night)
 
 The user asked whether probing improves accuracy or only certifies, and to lead results with this table
