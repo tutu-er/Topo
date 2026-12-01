@@ -151,7 +151,7 @@ def toy_questions(monkeypatch, gain):
     monkeypatch.setattr(P, "score", lambda model, tree: 100.-sum(gain.get(tuple(C), 0.) for C in tree))
     monkeypatch.setattr(P, "meter_moves", lambda model, tree, n, cross=None: {})
     monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
-    monkeypatch.setattr(P, "polish", lambda model, tree, n: (tree, []))
+    monkeypatch.setattr(P, "polish", lambda model, tree, n, margin=1e-3: (tree, []))
     monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
     monkeypatch.setattr(P, "union_search", lambda model, tree, kids: None)
     monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: (None, None, 0))
@@ -184,14 +184,18 @@ def test_new_line_question(monkeypatch):
 
 
 def test_ask_climbs_and_keeps_leaders(monkeypatch):
-    """ask moves to a better one-edit rival before asking (here: without the line (2, 3), 2 better), and keeps the
-    trees that led earlier that day as rivals ("led j") while not answered."""
-    P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -2.})
-    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(0, 1), (2, 3)], [(4, 5)]])
-    assert trees["T"] == P.canonical([(0, 1)])
-    assert trees.get("led 0") is None or trees["led 0"] != trees["T"]
-    assert P.canonical([(0, 1), (2, 3)]) in trees.values()           # the earlier leader: 2 worse, still a rival
+    """ask moves to a one-edit rival better by m (STEADY; here: without the line (2, 3), 6 better) and asks again from
+    it; a rival better by less than m stays a question instead. The trees the questions were built from earlier that
+    day stay rivals ("led j") while not answered."""
+    P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -6.})
+    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(4, 5)]])
+    assert trees["T"] == P.canonical([(0, 1)])                      # climbed: 6 >= m
     assert P.canonical([(4, 5)]) not in trees.values()               # 10 worse: answered, out
+    P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -2., (6, 7): -1.})
+    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(0, 1), (2, 3), (6, 7)]])
+    assert trees["T"] == P.canonical([(0, 1), (2, 3)])              # 2 better is not decided: no climb
+    assert P.canonical([(0, 1)]) in trees.values()                   # ... it is a question
+    assert trees["led 0"] == P.canonical([(0, 1), (2, 3), (6, 7)])  # 1 worse: still a rival
 
 
 def test_decided_tree(monkeypatch):

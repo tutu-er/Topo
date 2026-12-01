@@ -26,10 +26,12 @@ One probing day from T, on all data so far:
      the certificate's own alternatives are all asked); a lateral added (`additions`: 2-4 single-meter children of
      a node with a flexible meter among them, the trace a missed lateral leaves); and at every node with 5 or more
      children the node MIQP's best new line (`new_lines`: a cabinet line the tree misses). Kept within m + Z_DAY^2 / 2 of T,
-     then while not answered. If a rival scores better, the day starts again from it (at most CLIMB times). Whenever
-     the leader changes during the day, the questions are asked again from the new leader, and the trees that led
-     earlier that day stay rivals (M1_0: a confirmed lateral stays a question until its removal is answered). With no
-     question the day is passive.
+     then while not answered. If a rival scores better by m, the day starts again from it (at most CLIMB times).
+     Whenever the leader beats the tree the questions were built from by m, they are asked again from the new leader,
+     and the trees they were built from stay rivals (M1_0: a confirmed lateral stays a question until its removal is
+     answered). With STEADY (the combined day, 2026-12-01) the working tree thus changes only on decided evidence; the
+     hourly leader, which plans the orders and is the day's result, is always the best-scored tree. With no question
+     the day is passive.
   2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
      of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
      evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
@@ -98,6 +100,12 @@ ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
                        # confirmed it and ended with 52 of 52 meters right (49 without, and at 8 + 0)
 CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
+STEADY = True          # the combined day (2026-12-01, the user: combine the old and the simplified day): the day's
+                       # working tree changes only on decided evidence. Its questions are rebuilt only when the leader
+                       # beats the tree they were built from by m, the climb takes only a rival better by m, and the
+                       # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
+                       # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
+                       # (68 -> 31 right paths). The hourly leader and the day's result stay the best-scored tree.
 NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
@@ -396,17 +404,19 @@ def shrink(lead, rival, kappa):
 
 
 def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):
-    """Step 1 from `tree`: polish it and take its one-edit rivals within m + Z_DAY^2 / 2 (`questions`); while one of
-    them scores better, start again from it (at most CLIMB times), so the leader has no better one-edit rival. The
+    """Step 1 from `tree`: polish it (with STEADY, moves of m or more) and take its one-edit rivals within
+    m + Z_DAY^2 / 2 (`questions`); while one of them scores better (by m with STEADY), start again from it (at most
+    CLIMB times). The
     trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a confirmed lateral, 37-39, stays a question
     until its removal is answered, or the end of the day's decided step drops it again). Keep those not answered for
     the hours left. Returns (trees with the leader as "T", {question: meter}, {question: its passive rate})."""
+    step = M if STEADY else 0.                  # a change of the working tree needs this much
     for _ in range(CLIMB):
-        tree, _ = polish(model, tree, model.n)
+        tree, _ = polish(model, tree, model.n, max(step, 1e-3))
         trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
         H = {k: score(model, T) for k, T in trees.items()}
         best = min(H, key=H.get)
-        if best == "T":
+        if best == "T" or H["T"]-H[best] < step:
             break
         tree = trees[best]
     for j, T in enumerate(led):
@@ -447,12 +457,14 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)
         H = {k: score(model, T) for k, T in trees.items()}
         prev, lead = lead, min(H, key=H.get)
-        asked = lead != prev
-        if asked:                                       # a new leader: its own one-edit rivals (step 1 from it), the
-            led.append(trees[prev])                     # trees that led before stay rivals; the evidence sums restart
-            trees, _, rate = ask(model, trees[lead], data, first_hour+h, 24-h, seconds, up=up, led=led)
-            H = {k: score(model, T) for k, T in trees.items()}
-            lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1
+        asked = lead != "T" and H["T"]-H[lead] >= (M if STEADY else 0.)
+        if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
+            led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
+            trees, _, rate = ask(model, trees[lead], data, first_hour+h, 24-h, seconds, up=up, led=led)   # were built
+            H = {k: score(model, T) for k, T in trees.items()}                            # from stay rivals; the
+            lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1                         # evidence sums restart
+        elif lead != prev:                              # a new leader within the same questions: the sums restart
+            acc = {}
         else:                                           # last hour's realised gap change against its prediction
             for k, (g, e) in last.items():
                 a = acc.setdefault(k, [0., 0.])
