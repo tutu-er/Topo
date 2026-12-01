@@ -497,6 +497,16 @@ batteries flatten the cable's flow) and shrink the order cap (25% of the mean ab
 against 9 kW on A1). The metered order is exactly the simulated one (`Simulator.hours` adds it behind the meter), and
 no unmetered load is modelled on any A or M feeder (load shares within +-0.2%).
 
+Does flexibility at the open node itself settle it? On M1_0 home 27 is a microgrid with a 3.9 kW battery, and the
+second 6 + 2 day ordered it in all 24 hours (the order rule chose it), yet the gap fell from 0.91 to 0.59 under a
+leader that lacks one lateral. With the true tree, 7 passive days, then home 27's battery alone at +-3.94 kW
+alternating for a day (`diagnostics/own_order_check.py`, rows `diagnostics/own_order_s81.jsonl`): M1_0's gap went
+1.98 -> 3.95 (predicted +3.65; the same hours passive gave +0.36), and A1_0's 7.48 -> 8.74 with the same order as a
+device (predicted +4.06; passive -1.13). So the node's own battery does carry the question, about 5 times a passive
+day, but one day at 3.9 kW still ends below m. Across the four truth-led checks (passive and ordered, A1_0 and M1_0)
+the gaps grew by 5.0 against 13.2 predicted (z = -1.6): not conclusive, but if eq. 13 is twice too optimistic for a
+true leader, the order rule's "enough" test and the answered rule's E are too.
+
 Latent nodes (the unmetered buses: LV board, cabinets, lateral junctions), the model's assumptions: radial (lines
 nested or disjoint); no load or generation at a junction (one unmetered source modelled, E8); at least two children
 per junction (a chain of cables reads as one); meters at the leaves plus the transformer's (V0, P, Q); one PCC per
