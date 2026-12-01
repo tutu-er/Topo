@@ -601,6 +601,20 @@ when its existence is decided, as the certificate decides):
 13 lines dropped, 12 of them false (rises 0.07-1.36). Adopted as Algorithm 1's last step for basic and proposed and
 inside probing (`main_cases.DECIDED`, `node_probe2.decided`; I decided it when the user asked me to, 2026-11-30).
 
+**Builders, basic and proposed on the same accuracy measures** (8 passive days, identification rows; proposed is the
+identification arm's tree before the polish and the decided step; the user asked whether the builders are too strong):
+
+| method | A seed 81: right path | behind cabinets | cabinet lines found | M seeds 81-83: right path | behind cabinets | cabinet lines found |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| nine builders (NJ, RNJ, RG, volt_m, ...) | 0-1.8% | 0% | 0-1 of 10 | 0-2.8% | 0% | 0-1 of 10 |
+| basic | 57.4% | 31.9% | 5 of 10 | 77.1% | 58.2% | 8 of 10 |
+| proposed | 84.9% | 77.2% | 9 of 10 | 91.8% | 84.0% | 10 of 10 |
+
+(F1: builders 0.18-0.50, basic 0.93 / 0.98, proposed 0.96 / 0.99.) The builders are not too strong: they return fully
+binary trees (every meter under many invented junctions) and miss the short cabinet cables, so almost no meter's
+whole path is right. Basic is Algorithm 1 started from their trees without the node MIQP; it loses the meters of every
+cabinet line it misses. With the polish and the decided step proposed reaches 99.4% / 99.6% (above).
+
 **If 8 + 0 is almost right, why probe?** (the user, 2026-11-30.) Because "almost right" is known only in simulation.
 A DSO has no true network to compare with; the part of the tree it can act on is the part a certificate vouches for.
 Overall accuracy is the share of meters with the right path to the transformer; the second number is the share of
