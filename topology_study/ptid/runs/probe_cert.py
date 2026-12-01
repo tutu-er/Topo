@@ -176,11 +176,14 @@ def questions(model, tree, seconds=SECONDS, within=M, up=None):
     return trees, meters
 
 
-def order_cap(data):
-    """The most power an hour's orders may move (pu): AGG_SHARE of the power the customers move, the sum over meters of
-    each meter's mean absolute net power. Without generation it is the mean load, as before (the A cases' caps are
-    unchanged). With microgrids (2026-11-30, night) the feeder's net sum let PV export and battery charging cancel: M had
-    twice A's flexible power (130-211 kW) but a smaller cap (5-11 kW against 8.5-13.6); this one gives 7-12 kW."""
+def order_cap(data, f=None):
+    """The most power an hour's orders may move (pu): AGG_SHARE of the customers' demand. Plain homes: the sum over
+    meters of each meter's mean metered power, the mean load as before (the A cases' caps are unchanged). Microgrids
+    (2026-11-30, night): their consumption before PV and battery (main_cases.Case.demand over the case's hours), as a
+    DR programme sizes its calls; their PCC exchange let PV and batteries cancel or hide it (M had twice A's flexible
+    power, 130-211 kW, but a smaller cap, 5-11 kW against 8.5-13.6), so an M case now gets its A twin's cap."""
+    if f is not None and getattr(f, "der", ""):
+        return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())
     return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
 
 
@@ -399,7 +402,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
     H = {k: score(model, T) for k, T in trees.items()}
     rates = {"T": rate}
-    cap = order_cap(data)
+    cap = order_cap(data, f)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
     gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
     if DEVICES:

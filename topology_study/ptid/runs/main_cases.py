@@ -96,7 +96,14 @@ DERS = {"mg": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.4, r
         # today's high-DER LV (the user, 2026-11-30: "is the situation reasonable?"): 60% microgrids, 3-6 kW home
         # batteries (0.65-1.06 times the transformer in all, against 1.6-2.4 for "mg"), and the battery never makes
         # its PCC import more than the house's main fuse (FUSE_KW, as the A cases' homes)
-        "mg_today": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=2., tou=.4, room=1., import_kw=FUSE_KW)}
+        "mg_today": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=2., tou=.4, room=1., import_kw=FUSE_KW),
+        # locally balanced microgrids (the user, 2026-11-30, night: "MGs may tend to exchange less energy through PCC,
+        # using local balance; we can call them to DR or produce more"): every microgrid on self-consumption with zero
+        # export (Spain's self-consumption without surplus requires an anti-export device; the PV is curtailed when the
+        # battery cannot take it), 4-hour batteries, the same 3-6 kW offered to the DSO's calls. The PCC then carries
+        # only the residual import, so passive data say little and the calls say much, A's pattern
+        "mg_balanced": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,
+                            zero_export=True)}
 PV_DAYS = (59, 304)                   # the PV window starts between 1 March and 31 October (days of 2019, from 0)
 PV_DIR = Path(__file__).resolve().parents[3]/"data_external"/"pvgis_oviedo_2019"
 
@@ -211,6 +218,8 @@ class Case:
                 b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))
             soc = soc+.25*b
             net[t] += b
+            if DERS[self.der].get("zero_export"):        # the anti-export device curtails the PV the battery cannot take
+                net[t] = np.where(is_mg, np.maximum(net[t], 0.), net[t])
         return net
 
     def loads(self, extra_hours=24):
@@ -218,6 +227,15 @@ class Case:
         quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's. With
         `der`, P is the microgrid PCC's net power (mg_net); Q stays the loads' (the DERs run at unity power
         factor)."""
+        p, v0 = self.demand(extra_hours)
+        if self.der:
+            return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0
+        return p, p*TAN_PF, v0
+
+    def demand(self, extra_hours=24):
+        """The meters' own consumption before any DER (pu, quarter-hours x meters) and the PCC voltage: each meter's EDP
+        customer, hourly kW times `scale`, held over the four quarter-hours with 4% noise (loads() and, for sizing the
+        hour's orders, probe_cert.order_cap: a DR programme sizes its calls by the customers' demand)."""
         H = self.hours+extra_hours
         x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
                        FUSE_KW)
@@ -226,9 +244,7 @@ class Case:
         p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
         t = np.arange(4*H)
         v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*rng.normal(size=H).repeat(4)
-        if self.der:
-            return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0
-        return p, p*TAN_PF, v0
+        return p, v0
 
     def source_host(self):
         """E8: the bus the hidden source hangs from (on its own 0.02 ohm cable to bus 900): 'board' the LV board (bus
