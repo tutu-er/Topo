@@ -320,3 +320,22 @@ if __name__ == "__main__":
     test_place_devices()
     print("ok")
 
+
+
+def test_day_end_climbs_before_the_rerun(monkeypatch):
+    """Step 4: with END_CLIMB the day's leader climbs on all data first (here: adding the missing line (2, 3), 6
+    better), and Algorithm 1's rerun is weighed against the climbed tree; without it, against the leader."""
+    P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): 6.})
+    seen = []
+    monkeypatch.setattr(P, "model_of", lambda data: (model, False))
+    monkeypatch.setattr(P.node_probe, "participants", lambda f: (None, None))
+    monkeypatch.setattr(P.node_probe2, "refit", lambda data, seconds, prev=None: (seen.append(prev) or prev, model,
+                                                                                  [], True))
+    monkeypatch.setattr(P, "questions", lambda model, tree, seconds=0, within=0, up=None: (
+        {"T": P.canonical(tree), "add 2 3": P.canonical([*tree, (2, 3)])}, {}))
+    monkeypatch.setattr(P, "END_CLIMB", True)
+    tree, *_, climbed = P.day_end(None, None, [(0, 1)])
+    assert seen[-1] == P.canonical([(0, 1), (2, 3)]) and climbed == [[0, 1], [2, 3]]
+    monkeypatch.setattr(P, "END_CLIMB", False)
+    tree, *_, climbed = P.day_end(None, None, [(0, 1)])
+    assert seen[-1] == [(0, 1)] and climbed is None

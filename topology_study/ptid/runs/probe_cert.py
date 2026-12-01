@@ -59,9 +59,10 @@ One probing day from T, on all data so far:
         implements the exact mixed-integer convex reformulation of
         experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
         best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
-  4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m
-     (node_probe2.refit with prev = the leader). Algorithm 1 ends with the decided tree (node_probe2.decided: a line
-     kept only when its removal costs at least m; 2026-11-30, night), at the ladder's start, each day's end and 8 + 0.
+  4. End of the day: the leader climbs on all data as in step 1 (`climb`, END_CLIMB); Algorithm 1 on all data
+     replaces it only when its tree scores better by m (node_probe2.refit with prev = the climbed leader).
+     Algorithm 1 ends with the decided tree (node_probe2.decided: a line kept only when its removal costs at least m;
+     2026-11-30, night), at the ladder's start, each day's end and 8 + 0.
 """
 from __future__ import annotations
 
@@ -111,6 +112,11 @@ STAKES = False         # (the user, 2026-12-01: test with and without) eq. 15 we
                        # day's value is the expected number of meters put on the right path: V n_R / n per question.
                        # Seed 81 (diagnostics/attention_check.py): added laterals were 81-95% of the open questions and
                        # 61-92% of eq. 15's weight, cabinet questions 1-17%
+END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
+                       # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
+                       # leader (70 of 74 right, a 4-home lateral missing) by 62 against the truth, but no question held
+                       # the lateral; the rerun fell to a 21-of-74 tree and replaced it. The climb reached the truth
+                       # (diagnostics/end_climb_check.py, 10 min)
 NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
@@ -416,13 +422,10 @@ def shrink(lead, rival, kappa):
     return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):
-    """Step 1 from `tree`: polish it (with STEADY, moves of m or more) and take its one-edit rivals within
-    m + Z_DAY^2 / 2 (`questions`); while one of them scores better (by m with STEADY), start again from it (at most
-    CLIMB times). The
-    trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a confirmed lateral, 37-39, stays a question
-    until its removal is answered, or the end of the day's decided step drops it again). Keep those not answered for
-    the hours left. Returns (trees with the leader as "T", {question: meter}, {question: its passive rate})."""
+def climb(model, tree, seconds=SECONDS, up=None):
+    """Polish `tree` (with STEADY, moves of m or more) and take its one-edit rivals within m + Z_DAY^2 / 2
+    (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
+    Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
     step = M if STEADY else 0.                  # a change of the working tree needs this much
     for _ in range(CLIMB):
         tree, _ = polish(model, tree, model.n, max(step, 1e-3))
@@ -432,6 +435,15 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
         if best == "T" or H["T"]-H[best] < step:
             break
         tree = trees[best]
+    return trees, meters, H
+
+
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):
+    """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
+    confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
+    drops it again). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question:
+    meter}, {question: its passive rate})."""
+    trees, meters, H = climb(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
         if T not in trees.values():
@@ -562,11 +574,23 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     return split
 
 
+def day_end(f, data, lead, seconds=SECONDS):
+    """Step 4: with END_CLIMB the leader climbs on all data (`climb`), then Algorithm 1 on all data replaces it only
+    when it scores better by m (node_probe2.refit). Returns (tree, model, moves, kept, the climbed leader or None)."""
+    climbed = None
+    if END_CLIMB:
+        model, _ = model_of(data)
+        climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]
+        lead = climbed
+    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+    return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
+
+
 def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
     """Day d of a split: probe_day from `tree`, then the end of the day's Algorithm 1 (kept only by m). Returns (data
     with the day, the day's tree, the day's row)."""
     data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)
-    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+    tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds)
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
                             cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
