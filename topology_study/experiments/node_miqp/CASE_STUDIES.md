@@ -422,7 +422,10 @@ Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2
   The same certificates as the answered rule alone, 5-11% cheaper where both ran. kappa settled at 0.4-0.7 on A2p
   (all day) and fell to the floor 0.25 by hour 2-5 on M1_0 and A2s2_0, whose fresh search at hour 7 changed nothing:
   it polishes single meters, and M1_0's leader lacks a whole lateral. The realised share agrees with the replays and
-  the truth-led checks: about half of eq. 13 on these questions.
+  the truth-led checks: about half of eq. 13 on these questions. With Algorithm 1 in the fresh search (the end of the
+  day's step, kept only by m; rows `diagnostics/research_check_s81.jsonl`) it fired at hour 7 on both days and kept
+  the leader both times: A2s2_0 1 of 2 (12.33, 2.41), M1_0 open (0.82). The fresh search is therefore off
+  (`probe_cert.REFRESH`); kappa stays.
 - A2p_0: at the wide cabinet node the true union and the union one child away were nearly tied (gaps 0.1-1.5, the
   leader switched at hour 4), the orders were held to 13.5 kW an hour by the 25% cap (5 homes at 1.5-3 kW), and each
   hour's predicted evidence was 0.1-0.2 per question against shortfalls of 3-4.5: a day could not close them even as
