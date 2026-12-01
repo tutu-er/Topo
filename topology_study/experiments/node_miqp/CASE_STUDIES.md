@@ -415,6 +415,12 @@ What could change it within energy probing (orders of power, meter readings), as
 
 Fixed by the case or the physics: the cable's r (short cables are the paper's point), the meter class, |L|.
 
+15-min readings are held (the user, 2026-11-30): on the probing day alone they would give 7 + 1 more readings than
+8 + 0 (7 x 24 + 96 against 8 x 24), breaking the equal-data comparison, so a gain could come from the extra readings
+rather than the orders. A fair version gives the passive arm's last day 15-min readings too. Also, the x4 assumes each
+15-min reading has the hourly reading's error; a meter whose hourly value averages its samples has a smaller hourly
+error, and calibration errors do not average out, so the gain would be partly the noise model's.
+
 ## K. The M case set: microgrid PCCs as the nodes (2026-11-30)
 
 The user's framing: many nodes of today's distribution networks are microgrids, often connected to old networks whose
