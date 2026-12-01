@@ -1,4 +1,4 @@
-"""Does the answered rule (probe_cert step 0, 2026-11-30) keep the questions answered to the end of the day?
+"""Reruns a logged probing day with the current probe_cert (the answered rule, step 0; the feedback, step 3b).
 Reruns one logged 7 + 1 probing day (main_cab_probe_cert_*.jsonl) from its start tree with the current probe_cert, and
 prints the day's cost and orders and the end-of-day certificate of the leader, next to the logged day's.
 Run from topology_study (one process per day):
@@ -29,11 +29,13 @@ def check(rows_file, feeder, split="1"):
     old = S["days"][0]
     print(json.dumps(dict(feeder=row["feeder"], switches=row.get("switches"), split=int(split),
                           new=dict(certified=out["certified"], found=out["found"], wrong=out["wrong"],
-                                   meter_gap=[round(g, 2) for g in out["meter_gap"]], cost=round(sum(e["cost"] for e in log)),
+                                   meter_gap=[g if g is None else round(g, 2) for g in out["meter_gap"]], cost=round(sum(e["cost"] for e in log)),
                                    hours=len(orders), questions=targets["questions"], end=targets["end"],
-                                   open_by_hour=[len(e["open"]) for e in log]),
+                                   open_by_hour=[len(e["open"]) for e in log], refreshes=targets.get("refreshes"),
+                                   refresh_hours=[e["hour"] for e in log if e.get("refresh")],
+                                   kappa_by_hour=[min(e.get("kappa", {}).values(), default=None) for e in log]),
                           logged=dict(certified=old["certified"], found=old["found"], wrong=old["wrong"],
-                                      meter_gap=[round(g, 2) for g in old["meter_gap"]], cost=round(old["cost"]),
+                                      meter_gap=[g if g is None else round(g, 2) for g in old["meter_gap"]], cost=round(old["cost"]),
                                       hours=old["hours"], questions=old["targets"]["questions"], end=old["targets"]["end"]),
                           seconds=round(time.perf_counter()-t0))), flush=True)
 

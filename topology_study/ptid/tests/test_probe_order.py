@@ -124,6 +124,31 @@ def test_cert_margin():
     assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
 
 
+def test_cert_feedback():
+    """Realised against predicted evidence (probe_cert step 3b): kappa is the posterior mean of the realised share with
+    the prior N(1, 1), within [KAPPA_MIN, 1]; the shortfall test is 95% one-sided; shrinking the rival by sqrt(kappa)
+    makes q_R(u) kappa times eq. 13's and leaves its voltages alone."""
+    from ptid.method import probe
+    from ptid.runs import probe_cert as P
+    assert P.kappa_of(0., 0.) == 1.                                    # nothing seen: the prior
+    assert P.kappa_of(5., 3.) == 1.                                    # more than predicted: never above 1
+    assert abs(P.kappa_of(1., 4.)-(1+.5)/(1+2.)) < 1e-12               # 0.5
+    assert P.kappa_of(-3., 4.) == P.KAPPA_MIN                          # (1 - 1.5) / 3 < 0: the floor
+    E = 4.
+    lo = E-P.Z_DAY*np.sqrt(2*E)                                        # 0.72
+    assert P.falls_short(lo-1e-9, E) and not P.falls_short(lo+1e-9, E) and not P.falls_short(0., 0.)
+    rng = np.random.default_rng(3)
+    n = 5
+    tree = lambda: dict(s=rng.normal(size=n), ds=rng.normal(size=(n, n)), cov=np.diag(rng.uniform(.1, .2, n)),
+                        y=rng.normal(size=n), dy=rng.normal(size=(n, n)))
+    lead, rival, u = tree(), tree(), rng.normal(size=n)
+    q = lambda R: (lambda d, G, W: float((d+G@u)@W@(d+G@u)))(*probe.separation(lead, R, .3))
+    for k in (.25, .6, 1.):
+        felt = P.shrink(lead, rival, k)
+        assert abs(q(felt)-k*q(rival)) < 1e-9*q(rival)
+        assert felt["y"] is rival["y"] and felt["dy"] is rival["dy"] and felt["cov"] is rival["cov"]
+
+
 def oa_case(seed, n=4, rivals=3):
     """A random small hour: rivals separated by random sensitivities, shortfalls 0.2-4.6 (some below 1/2)."""
     from types import SimpleNamespace
