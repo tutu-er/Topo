@@ -2,8 +2,9 @@
 from its start tree with the current probe_cert, LATERAL_QUESTIONS on or off, then the end of the day as the ladder
 does it (Algorithm 1 on all data, kept only by m, the decided tree), and prints the meters with the right path for the
 day's leader and the end-of-day tree, the questions asked and the certificate. Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/lateral_question_check.py ROWS FEEDER SPLIT ON(0|1) >> OUT.jsonl
+    python -B experiments/node_miqp/diagnostics/lateral_question_check.py ROWS FEEDER SPLIT ON(0|1) [DER] >> OUT.jsonl
 """
+import dataclasses
 import json
 import sys
 import time
@@ -25,12 +26,14 @@ def right(f, tree):
                 right_behind=sum(path(tree, i) == path(T, i) for i in behind), behind=len(behind))
 
 
-def check(rows_file, feeder, split, on):
+def check(rows_file, feeder, split, on, der=None):
     row = next(json.loads(line) for line in open(rows_file) if feeder in line.split('"rule"')[0])
     mc.probe_settings((12, 2000, 30000, 20000), row.get("switches") or ())
     P.LATERAL_QUESTIONS = bool(int(on))
     pool, layout, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
     f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
+    if der is not None:                                # the DER setting the logged rows were made with
+        f = dataclasses.replace(f, der=der)
     sim = Simulator(f)
     start = f.hours-24*int(split)
     t0 = time.perf_counter()
@@ -45,4 +48,4 @@ def check(rows_file, feeder, split, on):
 
 
 if __name__ == "__main__":
-    check(*sys.argv[1:5])
+    check(*sys.argv[1:6])

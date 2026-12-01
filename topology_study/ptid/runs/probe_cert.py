@@ -23,8 +23,10 @@ One probing day from T, on all data so far:
      27's gap reached 4.80 at hour 6, the orders stopped, and one passive hour took it to 4.26, where it ended the
      day; the same rule as `day_enough`.)
   1. Questions: the alternatives of (a) and (b) for every cabinet line of T that are not answered at the start of the
-     day (within m + Z_DAY^2 / 2 of T, then the margin), fixed until step 3b asks them again. With none, the day is
-     passive.
+     day (within m + Z_DAY^2 / 2 of T, then the margin), and (LATERAL_QUESTIONS, 2026-11-30) the laterals the tree
+     may miss that an order can test (`additions`: 2-4 single-meter children of a node with a flexible meter among
+     them). When such a lateral becomes the leader, the questions are asked again from it (the others were built
+     without it). Otherwise fixed for the day. With none, the day is passive.
   2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
      of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
      evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
@@ -98,8 +100,10 @@ Z_MISFIT = 3.          # model check: passive hours on seed 81 gave z with mean 
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
-LATERAL_QUESTIONS = False   # step 1 also asks about the laterals the tree may miss that an order can test
-                            # (`additions`; under test 2026-11-30 on M1_0, whose lateral 37-39 passive data get wrong)
+LATERAL_QUESTIONS = True    # step 1 also asks about the laterals the tree may miss that an order can test
+                            # (`additions`). Seed 81, M1_0, 7 + 1 (diagnostics/lateral_question_check.py): the day asked
+                            # "add 37 38 39", confirmed it and ended with 52 of 52 meters right (49 without, and at
+                            # 8 + 0), for 63 CNY against 369
 REFRESH = False        # ... and with REFRESH a 95% shortfall searches the questions again. Off (2026-11-30, night): it
                        # fired on seed 81 three times (M1_0 and A2s2_0 at hour 7, M1_0 again with Algorithm 1) and changed
                        # no certificate, while it adds a moving part; kappa stays
@@ -431,11 +435,13 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                 a = acc.setdefault(k, [0., 0.])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
-        refresh = REFRESH and h-refreshed >= REFRESH_HOURS and any(falls_short(*a) for a in acc.values())
+        relead = lead != prev and lead.startswith("add")    # a missed lateral confirmed: the questions of the tree
+        refresh = relead or (REFRESH and h-refreshed >= REFRESH_HOURS                # with it (M1_0: home 27's question,
+                             and any(falls_short(*a) for a in acc.values()))         # built without it, fell out of reach)
         kept = None
         if refresh:
             start = trees[lead]
-            if REFRESH_ALGORITHM1:                      # the end of the day's step, now: replaced only by m
+            if REFRESH_ALGORITHM1 and not relead:       # the end of the day's step, now: replaced only by m
                 start, model, _, kept = node_probe2.refit(data, seconds, prev=start)
             trees, _, rate = ask(model, start, data, first_hour+h, 24-h, seconds, up=up)
             H = {k: score(model, T) for k, T in trees.items()}

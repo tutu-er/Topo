@@ -11,7 +11,7 @@ def test_m_twins_and_ders():
         fm, fa = mc.make_main(m, 81, 0, "dev"), mc.make_main(a, 81, 0, "dev")
         assert (fm.kids, fm.roots, fm.profiles, fm.start, fm.key, fm.topo) == \
                (fa.kids, fa.roots, fa.profiles, fa.start, fa.key, fa.topo)
-        assert fm.name != fa.name and fm.der == "mg_today" and not fa.der
+        assert fm.name != fa.name and fm.der == "mg_balanced" and not fa.der
         (pm, qm, vm), (pa, qa, va) = fm.loads(), fa.loads()
         assert np.array_equal(qm, qa) and np.array_equal(vm, va)        # Q and V0: the twin's
         is_mg = fm.mg()[0]

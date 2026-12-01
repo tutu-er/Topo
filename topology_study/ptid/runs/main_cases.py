@@ -529,13 +529,13 @@ MAIN = {"A1": dict(children=16, cabinets=((12, -1),), r=.0025,
         "N0": dict(children=16, cabinets=(), r=0.,
                    note="control: no cabinet, every child directly on the LV board"),
         # Microgrid PCC nodes (DERS["mg"]); each the twin of an A case: the same network, customers, days and noise
-        "M1": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", twin="A1", der="mg_today",
+        "M1": dict(children=16, cabinets=((12, -1),), r=.0025, topo="A1", twin="A1", der="mg_balanced",
                    note="A1 with microgrid PCC nodes"),
-        "M2s": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", twin="A2s2", der="mg_today",
+        "M2s": dict(children=20, cabinets=((15, -1), (10, 0)), r=.0025, topo="A2s", twin="A2s2", der="mg_balanced",
                     note="A2s2 with microgrid PCC nodes"),
-        "M2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", twin="A2p", der="mg_today",
+        "M2p": dict(children=20, cabinets=((8, -1), (7, -1)), r=.0025, topo="A2p", twin="A2p", der="mg_balanced",
                     note="A2p with microgrid PCC nodes"),
-        "M0": dict(children=16, cabinets=(), r=0., topo="N0", twin="N0", der="mg_today",
+        "M0": dict(children=16, cabinets=(), r=0., topo="N0", twin="N0", der="mg_balanced",
                    note="N0 with microgrid PCC nodes (control)")}
 
 
