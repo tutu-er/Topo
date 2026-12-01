@@ -358,10 +358,20 @@ Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2
 - Do the orders deliver the evidence they are predicted to? A first count (0.43 of the prediction) kept only the hours
   after which the question was still open, so it dropped the hours that closed one: biased low. Counting those at
   their lower bound (the gap reached m), the gaps grew by at least 0.62 of the predicted evidence without devices
-  (0.65 with): A1_1 >= 1.18, A2s2_0 >= 1.20, A2p_1 >= 0.73, A2s2_1 >= 0.64, A2p_0 >= 0.07. Replaying A1_1's day hour by
-  hour with the logged orders (`diagnostics/evidence_calibration.py`): realised 1.21 against 0.76 predicted, and
-  the rival's refit (its parameters re-estimated on the hour, the covariance at the ordered flows, all parameters)
-  predicts the same as eq. 13 (0.76). Each hour adds about 31 to both trees' half-RSS (1.2 per reading, as a
+  (0.65 with): A1_1 >= 1.18, A2s2_0 >= 1.20, A2p_1 >= 0.73, A2s2_1 >= 0.64, A2p_0 >= 0.07. Replaying four days hour by
+  hour with the logged orders (`diagnostics/evidence_calibration.py`; A1_1, A2s2_0, A2p_0, A2p_1 at 7 + 1; 328
+  ordered question-hours, `diagnostics/evidence_calibration_s81.jsonl`), split by which tree is nearer the true one:
+
+  | question-hours | n | gap change, realised | predicted (eq. 13) | ratio |
+  | --- | ---: | ---: | ---: | ---: |
+  | leader nearer the truth | 144 | +18.9 | 13.9 | 1.36 |
+  | neither nearer (mostly A2p_0's wide node) | 158 | +4.1 | 14.2 | 0.29 |
+  | rival nearer the truth | 26 | -1.3 | 4.0 | - |
+
+  So eq. 13 is right, or conservative, when the leader is right, and evidence that fails to come is itself the sign
+  of a wrong leader (the certificate cannot be reached by orders alone). The rival's refit (its parameters
+  re-estimated on the hour, the covariance at the ordered flows, all parameters) predicts within 15% of eq. 13 (27.3
+  against 32.1 overall; 0.76 and 0.76 on A1_1), so it is not used. Each hour adds about 31 to both trees' half-RSS (1.2 per reading, as a
   correct model should); the gap moves by their small difference, with sd about sqrt(2e), larger than e itself when
   e is 0.1 an hour; re-estimating sigma^2 moves it by 0.01 at most (`decomp` of A1_1, hours 0-8). So the shortfall
   is A2p_0's (the wide node, below).
@@ -370,6 +380,13 @@ Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2
   the end of the day, hence the answered rule (probe_cert step 0): answered only when the passive rest of the day
   keeps the gap above m with 95% confidence, gap >= m + max(0, 1.64 sqrt(2E) - E), at most m + 1.34; the same
   95% rule as the devices' `day_enough`.
+- The answered rule, rerun from the logged 7 + 1 start trees (`diagnostics/answered_rule_check.py`, rows
+  `diagnostics/answered_rule_check_s81.jsonl`): A1_1 certified (gap 4.71, 375 CNY, orders in 17 hours; logged 4.43
+  open, 151 CNY); A2s2_0 the same (1 of 2 lines; 676 against 646 CNY); A2p_1 one fewer (0 of 2; 796 against 848
+  CNY). A2p_1's home 61 was open all 24 hours in both days: its gap wandered between 1.7 and 3.9 under orders worth
+  0.1-0.25 an hour (noise sd about 0.55 an hour), and the logged day certified it only through a +1.53 jump in its
+  last hour (0.15 predicted, a 2.6-sigma draw). Net: the same 2 lines certified at 12% more cost. The rule removes
+  the stop-then-drift failure; what is left is the signal limit (section J).
 - A2p_0: at the wide cabinet node the true union and the union one child away were nearly tied (gaps 0.1-1.5, the
   leader switched at hour 4), the orders were held to 13.5 kW an hour by the 25% cap (5 homes at 1.5-3 kW), and each
   hour's predicted evidence was 0.1-0.2 per question against shortfalls of 3-4.5: a day could not close them even as
