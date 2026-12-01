@@ -26,7 +26,8 @@ One probing day from T, on all data so far:
      day (within m + Z_DAY^2 / 2 of T, then the margin), and (LATERAL_QUESTIONS, 2026-11-30) the laterals the tree
      may miss that an order can test (`additions`: 2-4 single-meter children of a node with a flexible meter among
      them). When such a lateral becomes the leader, the questions are asked again from it (the others were built
-     without it). Otherwise fixed for the day. With none, the day is passive.
+     without it), and every lateral confirmed that day stays a question, "drop A", until answered (`drops`).
+     Otherwise fixed for the day. With none, the day is passive.
   2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
      of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
      evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
@@ -55,8 +56,8 @@ One probing day from T, on all data so far:
      d. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
         J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
         Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
-        CNY budget, the homes limit, the power cap (AGG_SHARE of the customers' summed mean |net power|, times the model check's
-        factor), the transformer and every tree's voltage band (`order`): the exact optimum over the 6 customers
+        CNY budget, the homes limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the
+        consumption before PV and batteries in the DER cases, times the model check's factor), the transformer and every tree's voltage band (`order`): the exact optimum over the 6 customers
         whose best single offer is worth most; accepted when the predicted gain is enough (every open question on
         track to close by the end of the day: e_R >= delta_R / hours left); otherwise the certified per-rival MIQP
         started from it, until 1% of its bound or 20 s. With no positive J, no order. Orders draw Q at the loads'
