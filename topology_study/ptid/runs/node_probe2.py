@@ -126,12 +126,12 @@ def lateral_lines(model, tree, n):
     return out
 
 
-def polish(model, tree, n):
-    """Single-meter moves, the best first, while one lowers the score by more than 0.001. Returns (tree, moves)."""
+def polish(model, tree, n, margin=1e-3):
+    """Single-meter moves, the best first, while one lowers the score by more than `margin`. Returns (tree, moves)."""
     tree, moves = canonical(tree), []
     for _ in range(n):
         best = min(meter_moves(model, tree, n).items(), key=lambda kv: kv[1][0], default=None)
-        if best is None or best[1][0] >= -1e-3:
+        if best is None or best[1][0] >= -margin:
             break
         i, (gap, dest, tree) = best
         moves.append(dict(meter=i, dest=None if dest is None else list(dest), gain=-float(gap)))
@@ -276,12 +276,12 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     return data, log, dict(moves=len(moves), laterals=len(lats), devices=[int(i) for i in devices])
 
 
-def finish(model, tree, seconds=SECONDS):
-    """N9's root swap, then the single-meter polish."""
+def finish(model, tree, seconds=SECONDS, margin=1e-3):
+    """N9's root swap, then the single-meter polish (moves gaining more than `margin`)."""
     flat, L = question(canonical(tree))
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node)
-    return polish(model, final_tree(model, flat, scan, L is not None), model.n)
+    return polish(model, final_tree(model, flat, scan, L is not None), model.n, margin)
 
 
 AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load
@@ -321,6 +321,12 @@ PRUNE_DAYS = False   # main_cases sets True: the end-of-day tree is pruned (main
 KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
                        # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
                        # inside a cabinet, 23 of 74 meters then on a wrong path)
+PREV_POLISH = 1e-3     # the end of a probing day polishes its leader with moves gaining more than this. main_cases sets m
+                       # for the certificate-driven day (2026-12-01): a probing day changes its tree only on decided
+                       # evidence; seed 81, A2s2_0, 7 + 1: a move of home 47 for 0.07 across the inner cabinet took the
+                       # right paths from 68 to 20, the only move below m at the end of 16 logged days
+                       # (diagnostics/end_rule_check.py: keeping the start tree unless beaten by m would also undo
+                       # M1_1's 15 -> 52 at a margin of 1.79, so that rule was not taken)
 KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
                        # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
 DECIDED = False        # main_cases sets True: Algorithm 1's last step is the decided tree (`decided`)
@@ -358,7 +364,7 @@ def refit(data, seconds=SECONDS, prev=None):
     if DECIDED:
         tree = decided(model, tree)[0]
     if KEEP_BETTER and prev is not None:
-        old, old_moves = finish(model, [tuple(g) for g in prev], seconds)
+        old, old_moves = finish(model, [tuple(g) for g in prev], seconds, PREV_POLISH)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
         if DECIDED:

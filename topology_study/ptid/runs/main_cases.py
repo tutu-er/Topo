@@ -1290,6 +1290,7 @@ def probe_settings(budget, switches=()):
     node_probe2.ORDER_RULE = ORDER_RULE
     node_probe2.DEVICES = DEVICES
     node_probe2.KEEP_MARGIN = KEEP_MARGIN
+    node_probe2.PREV_POLISH = 1e-3
     node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
@@ -1297,6 +1298,7 @@ def probe_settings(budget, switches=()):
     node_probe2.DECIDED = DECIDED and not v1
     if not v1:
         node_probe2.KEEP_MARGIN = node_probe2.M
+        node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence
     probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
     for s in switches if v1 else ():                                        # default, kept for rows of 2026-11-30)
         if s != "v1":

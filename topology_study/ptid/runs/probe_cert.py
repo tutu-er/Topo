@@ -461,7 +461,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     lead = min(H, key=H.get)
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
-                   lead=lead, end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
+                   lead=lead, lead_tree=[list(C) for C in trees[lead]],
+                   end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
     return data, log, targets, trees[lead]
 
 

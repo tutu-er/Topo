@@ -44,6 +44,7 @@ def test_probe_refit_settings():
     from ptid.runs import probe_order_exact
     assert probe_order_exact.HOMES == 12 == node_probe2.HOMES       # the budget's customers per hour reach the orders
     assert node_probe2.DECIDED == mc.DECIDED is True                 # Algorithm 1 ends with the decided tree
+    assert node_probe2.PREV_POLISH == node_probe2.M                  # the day's end moves a meter only by m
     from ptid.runs import probe_cert as P
     assert P.ADDITIONS and not hasattr(P, "REFRESH")                 # one-edit rivals with additions; no re-search
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
@@ -269,9 +270,21 @@ def test_cert_order_oa_none():
     assert P.order_oa(c.model, pred, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., 12)[0] is None
 
 
+def test_polish_margin(monkeypatch):
+    """The polish moves a meter only while the best move gains more than `margin` (a probing day's end: m)."""
+    from types import SimpleNamespace
+    from ptid.runs import node_probe2
+    moves = {(): {3: (-.07, None, ((0, 1),))}, ((0, 1),): {}}
+    monkeypatch.setattr(node_probe2, "meter_moves", lambda model, tree, n: moves.get(tuple(tree), {}))
+    model = SimpleNamespace(n=4)
+    assert node_probe2.polish(model, [], 4)[0] == ((0, 1),)          # the default: any gain above 0.001
+    assert node_probe2.polish(model, [], 4, margin=node_probe2.M)[0] == ()    # 0.07 < m: no move
+
+
 if __name__ == "__main__":
     test_bends()
     test_upper()
     test_probe_refit_settings()
     test_place_devices()
     print("ok")
+
