@@ -45,7 +45,7 @@ def test_probe_refit_settings():
     assert probe_order_exact.HOMES == 12 == node_probe2.HOMES       # the budget's customers per hour reach the orders
     assert node_probe2.DECIDED == mc.DECIDED is True                 # Algorithm 1 ends with the decided tree
     from ptid.runs import probe_cert as P
-    assert P.REFRESH is False                                        # the fresh search is off; kappa stays
+    assert P.ADDITIONS and not hasattr(P, "REFRESH")                 # one-edit rivals with additions; no re-search
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
     assert node_probe2.DEVICES == mc.DEVICES
@@ -143,12 +143,42 @@ def test_lateral_additions():
     assert out["add 0 1"] == ((0, 1), (0, 1, 2, 3, 4, 5))
 
 
-def test_confirmed_lateral_drops():
-    """A lateral confirmed today stays a question after the re-ask: "drop A" is the tree without A, only if it has A."""
+def toy_questions(monkeypatch, gain):
+    """probe_cert with a toy score (H = 100 - each line's gain), no meter moves and no node MIQP."""
+    from types import SimpleNamespace
     from ptid.runs import probe_cert as P
-    tree = [(0, 1, 2, 3, 4, 5), (3, 2)]
-    out = P.drops(tree, [(2, 3), (6, 7)])
-    assert out == {"drop 2 3": ((0, 1, 2, 3, 4, 5),)}
+    monkeypatch.setattr(P, "score", lambda model, tree: 100.-sum(gain.get(tuple(C), 0.) for C in tree))
+    monkeypatch.setattr(P, "meter_moves", lambda model, tree, n, cross=None: {})
+    monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
+    monkeypatch.setattr(P, "polish", lambda model, tree, n: (tree, []))
+    monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
+    return P, SimpleNamespace(leaves=8, n=8)
+
+
+def test_one_edit_questions(monkeypatch):
+    """The questions are the tree's one-edit rivals within reach, for every line (a lateral too, not only cabinet
+    lines): remove it, or make it one child bigger or smaller at its node; and the additions."""
+    P, model = toy_questions(monkeypatch, {(0, 1): 3., (0, 1, 2, 3): 1., (4, 5): 50.})
+    up = np.zeros(8)
+    up[6] = 1.
+    trees, _ = P.questions(model, [(0, 1), (0, 1, 2, 3), (4, 5)], within=P.M, up=up)
+    names = {k: T for k, T in trees.items() if k != "T"}
+    assert P.canonical([(0, 1, 2, 3), (4, 5)]) in names.values()     # the lateral (0, 1) removed: 3 worse, kept
+    assert P.canonical([(0, 1), (4, 5)]) in names.values()           # the line (0, 1, 2, 3) removed: 1 worse
+    assert not any((0, 1) in T and (0, 1, 2, 3) in T and (4, 5) not in T for T in names.values())    # 50: out
+    assert P.canonical([(0, 1), (6, 7), (0, 1, 2, 3), (4, 5)]) in names.values()    # "add 6 7" (6 is flexible)
+    assert any(k.startswith("add") for k in names)
+
+
+def test_ask_climbs_and_keeps_leaders(monkeypatch):
+    """ask moves to a better one-edit rival before asking (here: without the line (2, 3), 2 better), and keeps the
+    trees that led earlier that day as rivals ("led j") while not answered."""
+    P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -2.})
+    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(0, 1), (2, 3)], [(4, 5)]])
+    assert trees["T"] == P.canonical([(0, 1)])
+    assert trees.get("led 0") is None or trees["led 0"] != trees["T"]
+    assert P.canonical([(0, 1), (2, 3)]) in trees.values()           # the earlier leader: 2 worse, still a rival
+    assert P.canonical([(4, 5)]) not in trees.values()               # 10 worse: answered, out
 
 
 def test_decided_tree(monkeypatch):
@@ -165,7 +195,7 @@ def test_decided_tree(monkeypatch):
 
 def test_cert_feedback():
     """Realised against predicted evidence (probe_cert step 3b): kappa is the posterior mean of the realised share with
-    the prior N(1, 1), within [KAPPA_MIN, 1]; the shortfall test is 95% one-sided; shrinking the rival by sqrt(kappa)
+    the prior N(1, 1), within [KAPPA_MIN, 1]; shrinking the rival by sqrt(kappa)
     makes q_R(u) kappa times eq. 13's and leaves its voltages alone."""
     from ptid.method import probe
     from ptid.runs import probe_cert as P
@@ -173,9 +203,6 @@ def test_cert_feedback():
     assert P.kappa_of(5., 3.) == 1.                                    # more than predicted: never above 1
     assert abs(P.kappa_of(1., 4.)-(1+.5)/(1+2.)) < 1e-12               # 0.5
     assert P.kappa_of(-3., 4.) == P.KAPPA_MIN                          # (1 - 1.5) / 3 < 0: the floor
-    E = 4.
-    lo = E-P.Z_DAY*np.sqrt(2*E)                                        # 0.72
-    assert P.falls_short(lo-1e-9, E) and not P.falls_short(lo+1e-9, E) and not P.falls_short(0., 0.)
     rng = np.random.default_rng(3)
     n = 5
     tree = lambda: dict(s=rng.normal(size=n), ds=rng.normal(size=(n, n)), cov=np.diag(rng.uniform(.1, .2, n)),
@@ -220,21 +247,9 @@ def test_cert_order_oa_exact():
             assert info["bound"] >= best-1e-6*max(1., abs(best))
 
 
-def test_cert_enough():
-    """The predicted gain is enough when every open question's expected evidence this hour is at least its shortfall
-    divided by the hours left."""
-    from ptid.runs import probe_cert as P
-    n, W = 2, np.eye(2)
-    seps = {"a": (np.zeros(n), np.eye(n), W), "b": (np.zeros(n), np.diag([0., 1.]), W)}      # e_a = |u|^2/2
-    u = np.array([1., 1.])
-    assert P.enough(seps, {"a": 2., "b": 1.}, u, 4)                  # e = 1, 0.5 against 0.5, 0.25
-    assert not P.enough(seps, {"a": 2., "b": 3.}, u, 4)              # b needs 0.75
-    assert not P.enough(seps, {"a": 2., "b": 1.}, u, 1)
-
-
 def test_cert_order_rule():
-    """probe_cert.order on the random small hours: with one hour left the shortlist is rarely enough, so the certified
-    MIQP refines it; the order's J then equals the exact enumeration's (4 meters: the shortlist is the whole menu)."""
+    """probe_cert.order on the random small hours: the certified MIQP, started from the shortlist, reaches the exact
+    enumeration's J (4 meters: the shortlist is the whole menu)."""
     from types import SimpleNamespace
     from ptid.runs import probe_cert as P, probe_order_exact as X
     for seed in range(3):
@@ -242,8 +257,8 @@ def test_cert_order_rule():
         case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
                                max_total=c.cap, now={k: dict(high=P.M-d, kind="inside") for k, d in c.delta.items()})
         best = X.exact(case, 150.)[0]
-        u, info = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., 1)
-        assert abs(info["J"]-best) <= 1e-6*max(1., abs(best)) and info["rule"] in ("enough", "miqp"), (seed, info)
+        u, info = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150.)
+        assert abs(info["J"]-best) <= 1e-6*max(1., abs(best)) and info["rule"] == "miqp", (seed, info)
 
 
 def test_cert_order_oa_none():

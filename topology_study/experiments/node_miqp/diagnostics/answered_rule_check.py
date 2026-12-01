@@ -31,7 +31,7 @@ def check(rows_file, feeder, split="1"):
                           new=dict(certified=out["certified"], found=out["found"], wrong=out["wrong"],
                                    meter_gap=[g if g is None else round(g, 2) for g in out["meter_gap"]], cost=round(sum(e["cost"] for e in log)),
                                    hours=len(orders), questions=targets["questions"], end=targets["end"],
-                                   open_by_hour=[len(e["open"]) for e in log], refreshes=targets.get("refreshes"),
+                                   open_by_hour=[len(e["open"]) for e in log], asks=targets.get("asks", targets.get("refreshes")),
                                    refresh_hours=[(e["hour"], e.get("refresh_kept")) for e in log if e.get("refresh")],
                                    kappa_by_hour=[min(e.get("kappa", {}).values(), default=None) for e in log]),
                           logged=dict(certified=old["certified"], found=old["found"], wrong=old["wrong"],
