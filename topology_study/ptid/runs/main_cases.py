@@ -1254,7 +1254,11 @@ def probe_one(f, D_tree, splits, budget, switches=()):
     resolved question); the switches are set in this worker."""
     from ptid.runs import node_probe2, probe_cert
     probe_settings(budget, switches)
-    row = (node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits)
+    return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches)
+
+
+def stamp(row, budget, switches):
+    """The ladder row's settings: the budget, Algorithm 1's limits inside probing and the switches."""
     homes, hour, day, value = budget
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
     row["refit_settings"] = PROBE_LIMITS
@@ -1302,14 +1306,34 @@ def probe_settings(budget, switches=()):
 
 
 def full_one(f, limit, splits, budget, switches=(), arms=("B", "D")):
-    """One evaluation end to end: basic and proposed (one; --arms D skips basic for a quick test), then the probing
-    ladder on the proposed tree."""
+    """One evaluation end to end in one worker (the earlier day, switch v1): basic and proposed (one; --arms D skips
+    basic for a quick test), then the probing ladder on the proposed tree."""
     row = one(f, limit, arms=arms)
     return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget, switches)
 
 
+def part(f, what, budget, switches=(), D_tree=None, limit="mid", arms=("B", "D"), k=None):
+    """One independent part of an evaluation, so the parts run side by side (probe_cert.head): "base" (basic and
+    proposed, then the ladder's 8 + 0 rows from the proposed tree), "head" (those rows from a logged proposed tree),
+    "passive" (the fair 8 + 0) or "split" ((8 - k) + k). Returns (the base row or None, the part)."""
+    from ptid.runs import probe_cert
+    row = one(f, limit, arms=arms) if what == "base" else None
+    probe_settings(budget, switches)
+    if what in ("base", "head"):
+        return row, probe_cert.head(f, row["arms"]["D"]["tree"] if row else D_tree)
+    return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
+
+
+def part_cost(f, what, k, arms):
+    """Rough length in Algorithm 1 runs times the meters, so the longest parts start first."""
+    return f.n*{"split": 1+1.25*(k or 0), "base": .3+len(arms), "head": .3, "passive": 1.}[what]
+
+
 def full(args):
-    """basic, proposed and the probing ladder, evaluation by evaluation (results arrive as each one finishes)."""
+    """basic, proposed and the probing ladder. Each evaluation's parts (part) run side by side, longest first (8
+    evaluations and one split on 16 workers: about two Algorithm 1 runs and a day instead of four in a row); its ladder
+    row is written once all its parts are in. With the switch v1, one worker per evaluation as before."""
+    from ptid.runs import probe_cert
     out, pout = Path(args.out), Path(args.probe_out)
     done = {r["feeder"] for r in read_rows(pout)}
     base = {r["feeder"]["name"]: r for r in read_rows(out)}
@@ -1318,26 +1342,48 @@ def full(args):
                                  layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
             if f.name not in done][:args.limit or None]
     print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
-    with ProcessPoolExecutor(args.workers) as pool:
-        sw = args.probe_switches
-        jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget, sw)
-                 if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw,
-                                                       args.arms)): f
-                for f in todo}
-        for job in as_completed(jobs):
-            res = job.result()
-            row, pr = res if isinstance(res, tuple) else (None, res)
-            if row is not None:
-                write_row(out, row)
-                A = row["arms"]
-                print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
-                      + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f}" for k in A)
-                      + f"; D certified {A['D'].get('certified')}", flush=True)
+    sw = args.probe_switches
+    fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']}"
+
+    def report(row, pr):
+        if row is not None:
+            write_row(out, row)
+            A = row["arms"]
+            print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
+                  + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f}" for k in A)
+                  + f"; D certified {A['D'].get('certified')}", flush=True)
+        if pr is not None:
             write_row(pout, pr)
-            fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']}"
             print(f"   ladder {pr['feeder']}: 8+0 {fin(pr['proposed'])}; "
                   + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
                               for k, v in pr["splits"].items()) + f"; {pr['seconds']/60:.0f} min", flush=True)
+
+    with ProcessPoolExecutor(args.workers) as pool:
+        if "v1" in sw:
+            jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget, sw)
+                     if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw,
+                                                           args.arms)): (f, "all", None)
+                    for f in todo}
+        else:
+            parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),
+                                                          ("passive", None), *(("split", k) for k in args.splits)]]
+            parts.sort(key=lambda p: -part_cost(*p, args.arms))
+            jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"]["D"]["tree"] if w == "head" else None,
+                                args.limits, args.arms, k): (f, w, k) for f, w, k in parts}
+        got = {f.name: {} for f in todo}
+        for job in as_completed(jobs):
+            f, w, k = jobs[job]
+            if w == "all":
+                res = job.result()
+                report(*(res if isinstance(res, tuple) else (None, res)))
+                continue
+            row, piece = job.result()
+            report(row, None)
+            g = got[f.name]
+            g["head" if w == "base" else w, k] = piece
+            if len(g) == 2+len(args.splits):
+                report(None, stamp(probe_cert.assemble(g["head", None], g["passive", None],
+                                                       {s: g["split", s] for s in args.splits}), args.budget, sw))
 
 
 def main():

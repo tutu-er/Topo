@@ -31,3 +31,33 @@ def test_mg_battery_limits():
     net = f.mg_net(p.copy())
     assert np.all(np.abs(net[:, ~is_mg]-p[:, ~is_mg]) < 1e-12)
     assert np.all(net[:, is_mg] <= np.maximum(p[:, is_mg], mc.FUSE_KW)+1e-9)       # the battery respects the fuse
+
+
+def test_full_runs_parts_side_by_side(monkeypatch, tmp_path):
+    """main_cases.full splits each evaluation into parts (base, passive, split k), runs them side by side and writes
+    the base row and the assembled ladder row (probe_cert.assemble, the budget stamped). Threads and a stub part."""
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert
+    ok = dict(found=[True], certified=[True], wrong=0)
+
+    def fake(f, what, budget, switches=(), D_tree=None, limit="mid", arms=("D",), k=None):
+        if what == "base":
+            return (dict(feeder=dict(name=f.name), roots=[], arms=dict(D=dict(ok, f1=1., tree=[]))),
+                    dict(feeder=f.name, rule="cert", proposed=ok, proposed_finished=ok, splits={}, head_seconds=1.))
+        if what == "passive":
+            return None, dict(ok, seconds=2.)
+        return None, dict(start=ok, days=[dict(ok, cost=5.)], seconds=3.*k)
+
+    monkeypatch.setattr(mc, "ProcessPoolExecutor", ThreadPoolExecutor)
+    monkeypatch.setattr(mc, "part", fake)
+    args = SimpleNamespace(out=str(tmp_path/"base.jsonl"), probe_out=str(tmp_path/"probe.jsonl"), seeds=(81,),
+                           widths=None, r_levels=None, loads="synthetic", pool="dev", cabinets=1, layouts=("M1",),
+                           kinds=("one", "chain"), per_seed=1, limit=0, budget=(12, 2000, 30000, 20000),
+                           probe_switches=(), workers=4, splits=(1, 2), arms=("D",), limits="mid")
+    mc.full(args)
+    base, (pr,) = mc.read_rows(args.out), mc.read_rows(args.probe_out)
+    assert [r["feeder"]["name"] for r in base] == [pr["feeder"]] and "M1_0" in pr["feeder"]
+    assert set(pr["splits"]) == {"1", "2"} and pr["passive"]["seconds"] == 2.
+    assert pr["seconds"] == 1.+2.+3.+6. and pr["budget"]["homes"] == 12 and pr["switches"] == []
+    assert probe_cert.assemble(dict(head_seconds=0.), dict(seconds=1.), {})["seconds"] == 1.

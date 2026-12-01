@@ -495,40 +495,63 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     return data, log, targets, trees[lead]
 
 
-def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
-    """The equal-data ladder (node_probe2.one's row format): 8 + 0 is the proposed tree on 8 passive days; k + (8-k)
-    runs Algorithm 1 on the first 8 - k days and then k probing days."""
+def head(f, D_tree, seconds=SECONDS):
+    """The ladder's 8 + 0 rows from the proposed tree: as identified, and after root swap and polish. The ladder's
+    parts (head, passive_rung, split_rung) share nothing (the Simulator is stateless), so main_cases runs them side by
+    side; one() runs them in a row."""
     t0 = time.perf_counter()
-    sim = Simulator(f)
-    model, _ = model_of(sim.history())
+    model, _ = model_of(Simulator(f).history())
     if node_probe2.DECIDED:                     # rows made before Algorithm 1 ended with the decided tree
         D_tree = node_probe2.decided(model, D_tree)[0]
     ref, moves = node_probe2.finish(model, D_tree, seconds)
     if node_probe2.DECIDED:
         ref = node_probe2.decided(model, ref)[0]
-    passive, _, passive_moves, _ = node_probe2.refit(sim.history(), seconds)     # the fair 8 + 0: the ladder's own run
-    row = dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
-               proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves),
-               passive=dict(**outcome(model, passive, f, seconds), moves=passive_moves), splits={})
-    for k in splits:
-        s0 = time.perf_counter()
-        start = f.hours-24*k
-        data = sim.hours(0, start)
-        tree, model, moves, _ = node_probe2.refit(data, seconds)
-        split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
-        for d in range(k):
-            data, log, targets, lead = probe_day(f, sim, data, tree, start+24*d, seconds)
-            tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
-            orders = [e for e in log if e["order"] is not None]
-            split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
-                                      kept=kept, cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
-                                      hours=len(orders), homes=sum(len(e["order"]) for e in orders),
-                                      kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
-                                      rivals=[len(e["open"]) for e in log],
-                                      hourly=[dict(e, cost=round(e["cost"], 1),
-                                                   order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
-                                              for e in log]))
-        split["seconds"] = time.perf_counter()-s0
-        row["splits"][str(k)] = split
-    row["seconds"] = time.perf_counter()-t0
+    return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
+                proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},
+                head_seconds=time.perf_counter()-t0)
+
+
+def passive_rung(f, seconds=SECONDS):
+    """The fair 8 + 0: the ladder's own Algorithm 1 run on the 8 passive days."""
+    t0 = time.perf_counter()
+    data = Simulator(f).history()
+    model, _ = model_of(data)
+    passive, _, passive_moves, _ = node_probe2.refit(data, seconds)
+    return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0)
+
+
+def split_rung(f, k, seconds=SECONDS):
+    """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days, each ended by Algorithm 1."""
+    s0 = time.perf_counter()
+    sim = Simulator(f)
+    start = f.hours-24*k
+    data = sim.hours(0, start)
+    tree, model, moves, _ = node_probe2.refit(data, seconds)
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
+    for d in range(k):
+        data, log, targets, lead = probe_day(f, sim, data, tree, start+24*d, seconds)
+        tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+        orders = [e for e in log if e["order"] is not None]
+        split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
+                                  kept=kept, cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
+                                  hours=len(orders), homes=sum(len(e["order"]) for e in orders),
+                                  kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
+                                  rivals=[len(e["open"]) for e in log],
+                                  hourly=[dict(e, cost=round(e["cost"], 1),
+                                               order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
+                                          for e in log]))
+    split["seconds"] = time.perf_counter()-s0
+    return split
+
+
+def assemble(top, passive, splits):
+    """The ladder row from its parts; "seconds" is the parts' total (the time one worker would take)."""
+    row = dict(top, passive=passive, splits={str(k): s for k, s in splits.items()})
+    row["seconds"] = top["head_seconds"]+passive["seconds"]+sum(s["seconds"] for s in splits.values())
     return row
+
+
+def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
+    """The equal-data ladder (node_probe2.one's row format): 8 + 0 is the proposed tree on 8 passive days; k + (8-k)
+    runs Algorithm 1 on the first 8 - k days and then k probing days."""
+    return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})
