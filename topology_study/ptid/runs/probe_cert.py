@@ -106,6 +106,11 @@ STEADY = True          # the combined day (2026-12-01, the user: combine the old
                        # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
                        # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
                        # (68 -> 31 right paths). The hourly leader and the day's result stay the best-scored tree.
+STAKES = False         # (the user, 2026-12-01: test with and without) eq. 15 weighs each open question by its stakes,
+                       # the share of meters whose path differs between the leader and the rival (`stakes`), so the
+                       # day's value is the expected number of meters put on the right path: V n_R / n per question.
+                       # Seed 81 (diagnostics/attention_check.py): added laterals were 81-95% of the open questions and
+                       # 61-92% of eq. 15's weight, cabinet questions 1-17%
 NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
@@ -283,14 +288,22 @@ def evidence(seps, u):
     return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}
 
 
-def order(model, pred, lead, delta, fc, up, down, cap, budget):
+def stakes(a, b, n):
+    """Meters whose path to the transformer (the set of lines holding them) differs between trees a and b."""
+    a, b = canonical(a), canonical(b)
+    path = lambda T, i: frozenset(C for C in T if i in C)
+    return sum(path(a, i) != path(b, i) for i in range(n))
+
+
+def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
     """The hour's order (eq. 15 over the offer menu): the certified per-rival MIQP (probe_order_exact.order_miqp, each
     rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
     from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). Returns
     (u in pu or None, info)."""
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
-                           down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()})
+                           down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
+                           weight=weight or {})
     J0, u0, _ = shortlist_exact(case, budget)
     info = dict(short6=float(J0))
     J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
@@ -483,7 +496,10 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
-            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget)
+            weight = {k: stakes(trees[lead], trees[k], model.n)/model.n for k in delta} if STAKES else None
+            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
+            if weight:
+                entry["weight"] = {k: round(w, 3) for k, w in weight.items()}
             seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
             e = evidence(seps, np.zeros(model.n) if u is None else u)
             last = {k: (H[k]-H[lead], e[k]) for k in delta}

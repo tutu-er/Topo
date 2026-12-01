@@ -62,6 +62,11 @@ def predictions(case):
     return low, high, ys, dy
 
 
+def weight(case, k):
+    """Question k's weight in the objective (probe_cert.STAKES: the share of meters whose path it decides; 1 without)."""
+    return getattr(case, "weight", {}).get(k, 1.)
+
+
 def exact(case, budget):
     """Enumerate all complete orders. Include zero even when its voltage is outside the band."""
     groups = menu(case, budget)
@@ -74,7 +79,7 @@ def exact(case, budget):
         return (*best, total, feasible_count, len(indices))
     low, high, y, dy = predictions(case)
     ps = node_probe.PS
-    terms = [(M-case.now[k]["high"], *probe.separation(case.lead, rival, case.model.sigma2))
+    terms = [(weight(case, k), M-case.now[k]["high"], *probe.separation(case.lead, rival, case.model.sigma2))
              for k, rival in case.rivals.items()]
     for start in range(1, total, BATCH):
         keys = np.unravel_index(np.arange(start, min(start+BATCH, total)), dims)
@@ -92,10 +97,10 @@ def exact(case, budget):
         if not len(u):
             continue
         value = -c
-        for delta, d, G, W in terms:
+        for w, delta, d, G, W in terms:
             diff = d+u@G[:, indices].T
             q = np.sum((diff@W)*diff, axis=1)
-            value += ps.psi*(expected_gain(delta, q)-probe.kappa(delta, float(d@W@d)))
+            value += ps.psi*w*(expected_gain(delta, q)-probe.kappa(delta, float(d@W@d)))
         i = int(np.argmax(value))
         if value[i] > best[0]:
             full = np.zeros(case.model.n)
@@ -116,8 +121,8 @@ def checked_score(case, groups, u, budget):
     for k, rival in case.rivals.items():
         d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
         z = d+G@u
-        gain += (probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
-                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
+        gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
+                                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
     return node_probe.PS.psi*gain-c, c
 
 
@@ -145,8 +150,8 @@ def order_value(case, u):
     for k, rival in case.rivals.items():
         d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
         z = d+G@u
-        gain += (probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
-                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
+        gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
+                                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
     return node_probe.PS.psi*gain
 
 
@@ -336,8 +341,8 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=No
             m.addConstr(t <= up)
             pwl = [grid, up, top, m.addGenConstrPWL(q, up, *kappa_upper(delta, grid, top))]
         rivals.append((q, t, delta, c0, lin, H, pwl))
-        obj = obj+ps.psi*t
-        base += ps.psi*probe.kappa(delta, c0)
+        obj = obj+ps.psi*weight(case, k_name)*t
+        base += ps.psi*weight(case, k_name)*probe.kappa(delta, c0)
     m.setObjective(obj-base, gp.GRB.MAXIMIZE)
     if start is not None and np.any(start):
         x0 = np.zeros(N)

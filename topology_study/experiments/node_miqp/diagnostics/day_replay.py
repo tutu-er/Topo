@@ -3,7 +3,8 @@ type help?). For each ladder row of ROWS, rerun the first probing day of split K
 6 + 1) with the current probe_cert from the row's own start tree (the same data, the same start: only the day
 differs), then the end of the day as the ladder does it, and write the row with splits[K]["days"] replaced (and
 "replay" set), so ladder_accuracy.py reads old and new files alike. Longest first. Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,FEEDER,...]]
+    python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
+(NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1)
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
@@ -14,7 +15,9 @@ from ptid.runs import main_cases as mc, probe_cert as P
 from ptid.runs.node_study import Simulator, read_rows, write_row
 
 
-def job(row, k):
+def job(row, k, settings=()):
+    for name, value in settings:                # probe_cert switches for this replay, e.g. STAKES=1
+        setattr(P, name, type(getattr(P, name))(float(value)))
     b = row["budget"]
     mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or ())
     pool, layout, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
@@ -26,20 +29,22 @@ def job(row, k):
     _, _, day = P.probing_day(f, sim, sim.hours(0, start), row["splits"][str(k)]["start"]["tree"], start, 1)
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0)
     return dict(row, splits={str(k): split}, replay=f"probing day of split {k} with probe_cert as of this run (one-edit "
-                                                    f"rivals, new lines {P.NEW_LINES}) from the logged start")
+                                                    f"rivals, new lines {P.NEW_LINES}, steady {P.STEADY}, stakes "
+                                                    f"{P.STAKES}) from the logged start")
 
 
 if __name__ == "__main__":
     rows_file, out, workers = sys.argv[1], sys.argv[2], int(sys.argv[3])
     k = int(sys.argv[4]) if len(sys.argv) > 4 else 1
-    only = sys.argv[5].split(",") if len(sys.argv) > 5 else None
+    only = sys.argv[5].split(",") if len(sys.argv) > 5 and sys.argv[5] != "all" else None
+    settings = [x.split("=") for x in sys.argv[6].split(",")] if len(sys.argv) > 6 else []
     done = {r["feeder"] for r in read_rows(out)}
     rows = [r for r in read_rows(rows_file) if r["feeder"] not in done and str(k) in r["splits"]
             and (only is None or any(x in r["feeder"] for x in only))]
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))
     print(f"{len(rows)} days to replay (split {k}) -> {out}", flush=True)
     with ProcessPoolExecutor(workers) as pool:
-        for job_ in as_completed([pool.submit(job, r, k) for r in rows]):
+        for job_ in as_completed([pool.submit(job, r, k, settings) for r in rows]):
             r = job_.result()
             write_row(Path(out), r)
             S = r["splits"][str(k)]

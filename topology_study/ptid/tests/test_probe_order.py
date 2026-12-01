@@ -297,6 +297,22 @@ def test_polish_margin(monkeypatch):
     assert node_probe2.polish(model, [], 4, margin=node_probe2.M)[0] == ()    # 0.07 < m: no move
 
 
+
+def test_stakes_weights():
+    """STAKES: a question's weight is the share of meters whose path it decides; a weight of 0 removes it from eq. 15
+    (no order for it), and weights of 1 leave the order as it was."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P, probe_order_exact as X
+    assert P.stakes([(0, 1), (0, 1, 2, 3)], [(0, 1, 2, 3)], 6) == 2          # the lateral (0, 1): its two meters
+    assert P.stakes([(0, 1), (0, 1, 2, 3)], [(0, 1), (0, 1, 2)], 6) == 4     # meter 3 out of the cabinet: all 4
+    c = oa_case(0)
+    case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
+                           max_total=c.cap, now={k: dict(high=P.M-d, kind="inside") for k, d in c.delta.items()})
+    ones = SimpleNamespace(**{**vars(case), "weight": dict.fromkeys(c.pred, 1.)})
+    zeros = SimpleNamespace(**{**vars(case), "weight": dict.fromkeys(c.pred, 0.)})
+    assert abs(X.exact(ones, 150.)[0]-X.exact(case, 150.)[0]) < 1e-9
+    assert X.exact(zeros, 150.)[0] == 0.
+
 if __name__ == "__main__":
     test_bends()
     test_upper()
