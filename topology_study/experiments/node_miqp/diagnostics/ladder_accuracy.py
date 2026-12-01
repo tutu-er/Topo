@@ -13,7 +13,7 @@ from ptid.runs.node_study import root_lines, truth
 
 RUNGS = (("8+0", "8+0 (identification tree, polished)"), ("8+0 refit", "8+0 (the ladder's Algorithm 1, fair)"),
          ("1 start", "7 passive days, before probing"), ("1", "7+1"),
-         ("2 start", "6 passive days, before probing"), ("2", "6+2"))
+         ("2 start", "6 passive days, before probing"), ("2 day 1", "6+1 (7 days, against 7 passive)"), ("2", "6+2"))
 
 
 def path(tree, i):
@@ -48,10 +48,14 @@ def main():
             r = json.loads(line)
             f = feeder_of(r["feeder"])
             rungs = {"8+0": r["proposed_finished"]}
+            if "passive" in r:                  # ladders run from 2026-12-01 carry the fair 8 + 0
+                rungs["8+0 refit"] = r["passive"]
             if r["feeder"] in refit:
                 rungs["8+0 refit"] = refit[r["feeder"]]
             for k, S in r["splits"].items():
                 rungs[f"{k} start"], rungs[k] = S["start"], S["days"][-1]
+                if len(S["days"]) > 1:
+                    rungs[f"{k} day 1"] = S["days"][0]
             key = "M" if f.der else "A"
             names.setdefault(key, []).append(f.label.replace("edp_dev_", "")+f"_s{f.seed}")
             for name, d in rungs.items():

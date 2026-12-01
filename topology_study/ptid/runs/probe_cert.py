@@ -40,7 +40,7 @@ One probing day from T, on all data so far:
         leader, each open question's gap change in an hour, r_h, against that hour's eq. 13 prediction e_h (the
         order placed, or none). When the model holds r_h ~ N(e_h, 2 e_h). kappa_R = (1 + sum r / 2) / (1 + sum e / 2)
         (`kappa_of`: the posterior mean of the realised share with the prior N(1, 1)), within [KAPPA_MIN, 1]; the
-        order and the answered rule then use kappa_R e_R (`shrink`). When some question's sum r falls short of sum e
+        order and the answered rule then use kappa_R e_R (`shrink`). (Off by default, REFRESH:) when some question's sum r falls short of sum e
         at 95% (`falls_short`: sum r < sum e - Z_DAY sqrt(2 sum e)), the pair is not what the model says (seed-81 replays:
         evidence came at 0.29 of eq. 13 where neither tree is the true one, 1.36 where the leader is nearer): the
         tree is searched again on all data, as at the end of the day (with REFRESH_ALGORITHM1: Algorithm 1, its tree
@@ -62,7 +62,8 @@ One probing day from T, on all data so far:
         experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
         best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
   4. End of the day: the leader; Algorithm 1 on all data replaces it only when its tree scores better by m
-     (node_probe2.refit with prev = the leader).
+     (node_probe2.refit with prev = the leader). Algorithm 1 ends with the decided tree (node_probe2.decided: a line
+     kept only when its removal costs at least m; 2026-11-30, night), at the ladder's start, each day's end and 8 + 0.
 """
 from __future__ import annotations
 
@@ -96,9 +97,11 @@ Z_MISFIT = 3.          # model check: passive hours on seed 81 gave z with mean 
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
-REFRESH_HOURS = 6      # ... and a 95% shortfall searches the questions again, at most once in this many hours
-REFRESH_ALGORITHM1 = True   # that search runs Algorithm 1 on all data first (the end of the day's step; under test,
-                            # 2026-11-30: the leader-only polish changed nothing on M1_0 and A2s2_0)
+REFRESH = False        # ... and with REFRESH a 95% shortfall searches the questions again. Off (2026-11-30, night): it
+                       # fired on seed 81 three times (M1_0 and A2s2_0 at hour 7, M1_0 again with Algorithm 1) and changed
+                       # no certificate, while it adds a moving part; kappa stays
+REFRESH_HOURS = 6      # at most once in this many hours
+REFRESH_ALGORITHM1 = True   # that search runs Algorithm 1 on all data first (the end of the day's step)
 OA_GAP = .01           # order_oa (the DC reformulation; benchmark and tests only): stop within 1% of the bound
 OA_ROUNDS = 200        # outer-approximation rounds at most
 OA_SECONDS = 30.       # and seconds at most (the best order found is used)
@@ -400,7 +403,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                 a = acc.setdefault(k, [0., 0.])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
-        refresh = h-refreshed >= REFRESH_HOURS and any(falls_short(*a) for a in acc.values())
+        refresh = REFRESH and h-refreshed >= REFRESH_HOURS and any(falls_short(*a) for a in acc.values())
         kept = None
         if refresh:
             start = trees[lead]
@@ -449,9 +452,15 @@ def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
     t0 = time.perf_counter()
     sim = Simulator(f)
     model, _ = model_of(sim.history())
+    if node_probe2.DECIDED:                     # rows made before Algorithm 1 ended with the decided tree
+        D_tree = node_probe2.decided(model, D_tree)[0]
     ref, moves = node_probe2.finish(model, D_tree, seconds)
+    if node_probe2.DECIDED:
+        ref = node_probe2.decided(model, ref)[0]
+    passive, _, passive_moves, _ = node_probe2.refit(sim.history(), seconds)     # the fair 8 + 0: the ladder's own run
     row = dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
-               proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={})
+               proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves),
+               passive=dict(**outcome(model, passive, f, seconds), moves=passive_moves), splits={})
     for k in splits:
         s0 = time.perf_counter()
         start = f.hours-24*k

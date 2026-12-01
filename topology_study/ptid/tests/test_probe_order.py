@@ -43,6 +43,9 @@ def test_probe_refit_settings():
     mc.probe_settings((12, 2000, 30000, 20000))
     from ptid.runs import probe_order_exact
     assert probe_order_exact.HOMES == 12 == node_probe2.HOMES       # the budget's customers per hour reach the orders
+    assert node_probe2.DECIDED == mc.DECIDED is True                 # Algorithm 1 ends with the decided tree
+    from ptid.runs import probe_cert as P
+    assert P.REFRESH is False                                        # the fresh search is off; kappa stays
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
     assert node_probe2.DEVICES == mc.DEVICES
@@ -124,6 +127,18 @@ def test_cert_margin():
     # the gap passes the margin before it is answered: day_enough's rule for the passive hours left
     g = P.margin(.05, 20)
     assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
+
+
+def test_decided_tree(monkeypatch):
+    """The decided tree drops, one at a time, the line whose removal costs least while that cost is below m, and keeps
+    a line whose removal costs m or more. A toy score: H = 100 - (each line's gain), lines disjoint."""
+    from ptid.runs import node_probe2
+    gain = {(0, 1): 10., (2, 3): 2., (4, 5): node_probe2.M-1e-6, (6, 7): node_probe2.M+1e-6}
+    monkeypatch.setattr(node_probe2, "score", lambda model, tree: 100.-sum(gain[tuple(C)] for C in tree))
+    tree, dropped = node_probe2.decided(None, list(gain))
+    assert [tuple(C) for C in tree] == [(0, 1), (6, 7)]
+    assert [tuple(C) for C, _ in dropped] == [(2, 3), (4, 5)] and abs(dropped[0][1]-2.) < 1e-9
+    assert len(node_probe2.decided(None, [])[0]) == 0
 
 
 def test_cert_feedback():

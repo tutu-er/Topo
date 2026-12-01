@@ -10,9 +10,18 @@ network between the meters: which meters sit behind which cable (a line), up to 
 transformer. Every meter is a leaf; the inside of a microgrid is its owner's business (section K). One phase
 represents the grid; the data come from an AC power flow with meter gain and noise errors.
 
-**Method.**
+**Method (consolidated 2026-11-30, night; the user asked me to decide after many adjustments).** One rule runs through
+all of it: a structure is reported as decided only when the data favour it over every alternative by m = 4.6.
+What stays: Algorithm 1 (node MIQP search, line swap, pruning, single-meter polish) ending with the decided tree; the
+certificate; Algorithm 2 with the certificate's questions, the answered rule, kappa (realised against predicted
+evidence), the model check, the eq. 15 order, and the end-of-day Algorithm 1 kept only by m. What is out or only a
+labelled sensitivity: plug-in devices, the fresh search on a shortfall (fired 3 times, changed nothing), 15-min
+readings (unequal data), the future-network batteries, the older day (v1) and its sub-lateral questions.
 1. Identification (Algorithm 1): the score H = RSS / (2 sigma^2) + price of the lines (extended BIC); a search over
-   trees with the **node MIQP** at wide junctions (it finds cabinet lines no builder finds), a line swap and pruning.
+   trees with the **node MIQP** at wide junctions (it finds cabinet lines no builder finds), a line swap and pruning;
+   last, the decided tree (`node_probe2.decided`): a line is kept only when removing it costs at least m, for basic
+   and proposed alike (the builders are reported as they are). The search compares thousands of candidate lines, so
+   some false ones pay a line's price by chance; on seeds 81-83 the step dropped 13 lines, 12 of them false (section L).
 2. Certificate: a line is decided when the node flip test and the one-meter check beat every alternative by m = 4.6.
 3. Probing (Algorithm 2, section I): on the certificate's open questions only; every hour it refits every candidate
    tree and orders flexible meters (the microgrids' batteries) to separate them (eq. 15: the 6-customer exact
@@ -581,9 +590,15 @@ when its existence is decided, as the certificate decides):
 | M set, as identified | 0.994 | 91.8% | 84.0% | 2 | - |
 | M set, decided tree | 0.998 | 99.6% | 99.1% | 0 | 0 |
 
-13 lines dropped, 12 of them false (rises 0.07-1.36). Not adopted: it changes Algorithm 1 for every arm and needs the
-user's word; with it, most of probing's accuracy gain at 8 + 0 would come from the rule instead, and probing's role
-would be certification.
+13 lines dropped, 12 of them false (rises 0.07-1.36). Adopted as Algorithm 1's last step for basic and proposed and
+inside probing (`main_cases.DECIDED`, `node_probe2.decided`; I decided it when the user asked me to, 2026-11-30).
+
+What it leaves for probing. Passive data with the decided tree are already about 99% right on these cases, so probing's
+main contribution is certainty at equal data: which cabinet lines, and which meters behind them, are decided (A seed
+81: 3 -> 4 -> 6 of 10 cabinet lines; M so far 2 -> 4 -> 5 of 10), with nothing decided wrongly. Its accuracy
+contribution shows where passive data are short: 6 passive days gave 79.5% right paths on A and two probing days took
+them to 99.2%. Both are measured in the next dev ladder with the same procedure on every rung (the fair 8 + 0 is now
+part of each ladder row, `passive`), and the table gains the rung 6 + 1 against 7 passive days (7 days each).
 
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 

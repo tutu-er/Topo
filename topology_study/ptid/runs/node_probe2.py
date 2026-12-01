@@ -323,6 +323,26 @@ KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's star
                        # inside a cabinet, 23 of 74 meters then on a wrong path)
 KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
                        # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
+DECIDED = False        # main_cases sets True: Algorithm 1's last step is the decided tree (`decided`)
+
+
+def decided(model, tree, margin=M):
+    """The decided tree (2026-11-30, night): drop, one at a time, the line whose removal raises H least while that rise
+    is below `margin`, so a line is reported only when its existence is decided at m, as the certificate decides. The
+    search compares thousands of candidate lines, so some false ones pay the line's price by chance (seed 81, M2s_0: a
+    52-meter line above the outer cabinet paid 0.64 above it even on the true tree). Offline on the 8 + 0 trees of seeds
+    81-83 (diagnostics/prune_margin_check.py): 13 lines dropped, 12 false; right paths 92.4 -> 99.4% (A), 91.8 ->
+    99.6% (M). Returns (tree, [(line, rise), ...] in the order dropped)."""
+    tree, dropped = canonical(tree), []
+    while tree:
+        h = score(model, tree)
+        rise = {C: score(model, canonical(D for D in tree if D != C))-h for C in tree}
+        C = min(rise, key=rise.get)
+        if rise[C] >= margin:
+            break
+        tree = canonical(D for D in tree if D != C)
+        dropped.append((C, rise[C]))
+    return tree, dropped
 
 
 def refit(data, seconds=SECONDS, prev=None):
@@ -335,10 +355,14 @@ def refit(data, seconds=SECONDS, prev=None):
     if PRUNE_DAYS:
         from ptid.runs.main_cases import prune
         tree = prune(model, tree)[0]
+    if DECIDED:
+        tree = decided(model, tree)[0]
     if KEEP_BETTER and prev is not None:
         old, old_moves = finish(model, [tuple(g) for g in prev], seconds)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
+        if DECIDED:
+            old = decided(model, old)[0]
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
             return old, model, old_moves, True
     return tree, model, moves, False

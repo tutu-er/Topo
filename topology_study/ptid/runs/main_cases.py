@@ -864,9 +864,12 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                 row["roots_in_first"] = [rl in set(map(tuple, out["first"]["tree"])) for rl in roots]
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
-        pruned = []
+        pruned, undecided = [], []
         if name.startswith("D") and PRUNE:
             lines, pruned = prune(m, lines)
+        if DECIDED and not with_source:        # basic and proposed alike: report the lines decided at m
+            from ptid.runs.node_probe2 import decided
+            lines, undecided = decided(m, lines)
         tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines
         support = {}                           # meter grouping -> its line (with the source when it is below)
         for C in sorted(lines, key=len):
@@ -884,7 +887,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                       greedy=sum(w["status"] == "greedy" for w in wide),
                                       skipped=sum(w["status"] == "skipped" for w in wide)),
                    swaps=swaps, swapped_in=[any(grouping(tuple(s["new"]), f.n) == rl for s in swaps) for rl in roots],
-                   stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned])
+                   stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned],
+                   undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided])
         if name.startswith("D"):
             cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
                     for rl, ok in zip(roots, found)]
@@ -909,6 +913,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
 
 
 PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
+DECIDED = True      # Algorithm 1's last step for basic and proposed and inside probing (2026-11-30, night; decided by me
+                    # when the user asked me to): the decided tree, node_probe2.decided (a line kept only when its removal
+                    # costs at least m). Not the builders: they are reported as they are. Not with a hidden source (E8).
 KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
 AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
 ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
@@ -918,9 +925,10 @@ KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day cha
 # E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 later if it holds).
 # Every row is reported; paired one-sided sign tests at 5% over the cabinet cables. Layouts (the user, 2026-11-30,
 # before any confirmation run): the M set is the main case set; its A twins (the same networks, customers and days
-# with plain homes) run on seed 91 only, to show what the microgrids change. Still open until development freezes
-# (written here before the run): Algorithm 2's version (probe_cert with the answered rule and the feedback, if the
-# seed-81 reruns hold), the ladder's rungs (`splits`) and prediction 2's rung.
+# with plain homes) run on seed 91 only, to show what the microgrids change. Consolidated 2026-11-30 (night): Algorithm
+# 1 ends with the decided tree (DECIDED); Algorithm 2 = probe_cert with the answered rule and kappa, the fresh search off.
+# Still open until development freezes (written here before the run): the ladder's rungs (`splits`) and prediction 2's
+# rung.
 CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("M1", "M2s", "M2p", "M0"), per_seed=2, limits="mid",
                splits=(1,), budget=(12, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
                twins=dict(seeds=(91,), layouts=("A1", "A2s2", "A2p", "N0")))   # 8 more, 10 cabinet cables
@@ -1259,6 +1267,7 @@ def probe_settings(budget, switches=()):
     node_probe2.PRUNE_DAYS = PRUNE
     node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
     v1 = "v1" in switches
+    node_probe2.DECIDED = DECIDED and not v1
     if not v1:
         node_probe2.KEEP_MARGIN = node_probe2.M
     probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
