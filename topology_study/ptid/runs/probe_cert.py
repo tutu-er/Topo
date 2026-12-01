@@ -499,19 +499,26 @@ def split_rung(f, k, seconds=SECONDS):
     tree, model, moves, _ = node_probe2.refit(data, seconds)
     split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
     for d in range(k):
-        data, log, targets, lead = probe_day(f, sim, data, tree, start+24*d, seconds)
-        tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
-        orders = [e for e in log if e["order"] is not None]
-        split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
-                                  kept=kept, cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
-                                  hours=len(orders), homes=sum(len(e["order"]) for e in orders),
-                                  kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
-                                  rivals=[len(e["open"]) for e in log],
-                                  hourly=[dict(e, cost=round(e["cost"], 1),
-                                               order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
-                                          for e in log]))
+        data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)
+        split["days"].append(day)
     split["seconds"] = time.perf_counter()-s0
     return split
+
+
+def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
+    """Day d of a split: probe_day from `tree`, then the end of the day's Algorithm 1 (kept only by m). Returns (data
+    with the day, the day's tree, the day's row)."""
+    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)
+    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+    orders = [e for e in log if e["order"] is not None]
+    return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
+                            cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
+                            hours=len(orders), homes=sum(len(e["order"]) for e in orders),
+                            kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
+                            rivals=[len(e["open"]) for e in log],
+                            hourly=[dict(e, cost=round(e["cost"], 1),
+                                         order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
+                                    for e in log])
 
 
 def assemble(top, passive, splits):
