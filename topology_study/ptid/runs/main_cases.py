@@ -98,12 +98,17 @@ DERS = {"mg": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.4, r
         # its PCC import more than the house's main fuse (FUSE_KW, as the A cases' homes)
         "mg_today": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=2., tou=.4, room=1., import_kw=FUSE_KW),
         # locally balanced microgrids (the user, 2026-11-30, night: "MGs may tend to exchange less energy through PCC,
-        # using local balance; we can call them to DR or produce more"): every microgrid on self-consumption with zero
-        # export (Spain's self-consumption without surplus requires an anti-export device; the PV is curtailed when the
-        # battery cannot take it), 4-hour batteries, the same 3-6 kW offered to the DSO's calls. The PCC then carries
-        # only the residual import, so passive data say little and the calls say much, A's pattern
+        # using local balance; we can call them to DR or produce more"; then: "they can buy and sell, just do not
+        # want"): every microgrid balances itself first (self-consumption, no time-of-use arbitrage) with a 4-hour
+        # battery, and buys or sells only what the battery cannot cover or take; a share `no_surplus` never sells
+        # (Spain's self-consumption without surplus: an anti-export device curtails the PV). The same 3-6 kW go to
+        # the DSO's calls, under which they exchange more. Passive data then say less and the calls say much
         "mg_balanced": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,
-                            zero_export=True)}
+                            no_surplus=0.),
+        "mg_balanced_ns": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,
+                               no_surplus=.3),
+        "mg_balanced_all_ns": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1.,
+                                   import_kw=FUSE_KW, no_surplus=1.)}   # the first design check's setting (all without surplus)
 PV_DAYS = (59, 304)                   # the PV window starts between 1 March and 31 October (days of 2019, from 0)
 PV_DIR = Path(__file__).resolve().parents[3]/"data_external"/"pvgis_oviedo_2019"
 
@@ -200,6 +205,8 @@ class Case:
         2.0TD tariff's off-peak night and evening peak) charges at half power 02:00-06:00 and covers the node's own
         import 18:00-22:00 (no export). Unity power factor."""
         is_mg, kwp, orient, bat, kwh, tou = self.mg()
+        no_surplus = is_mg & (np.random.default_rng([SEED, 19, self.key]).random(self.n)
+                              < DERS[self.der].get("no_surplus", 0.))
         rng = np.random.default_rng([SEED, 18, self.key])
         T = len(p)
         hod = (np.arange(T)//4) % 24+.5
@@ -218,8 +225,8 @@ class Case:
                 b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))
             soc = soc+.25*b
             net[t] += b
-            if DERS[self.der].get("zero_export"):        # the anti-export device curtails the PV the battery cannot take
-                net[t] = np.where(is_mg, np.maximum(net[t], 0.), net[t])
+            if no_surplus.any():                         # the anti-export device curtails the PV the battery cannot take
+                net[t] = np.where(no_surplus, np.maximum(net[t], 0.), net[t])
         return net
 
     def loads(self, extra_hours=24):
