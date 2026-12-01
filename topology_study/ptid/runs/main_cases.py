@@ -1366,7 +1366,8 @@ def full(args):
                     for f in todo}
         else:
             parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),
-                                                          ("passive", None), *(("split", k) for k in args.splits)]]
+                                                          *[("passive", None)][:not args.no_fair],
+                                                          *(("split", k) for k in args.splits)]]
             parts.sort(key=lambda p: -part_cost(*p, args.arms))
             jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"]["D"]["tree"] if w == "head" else None,
                                 args.limits, args.arms, k): (f, w, k) for f, w, k in parts}
@@ -1381,8 +1382,8 @@ def full(args):
             report(row, None)
             g = got[f.name]
             g["head" if w == "base" else w, k] = piece
-            if len(g) == 2+len(args.splits):
-                report(None, stamp(probe_cert.assemble(g["head", None], g["passive", None],
+            if len(g) == 1+(not args.no_fair)+len(args.splits):
+                report(None, stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),
                                                        {s: g["split", s] for s in args.splits}), args.budget, sw))
 
 
@@ -1412,6 +1413,8 @@ def main():
     p.add_argument("--widths", type=lambda s: tuple(int(x) for x in s.split(",")), default=None)
     p.add_argument("--excitation", type=float, default=.32)
     p.add_argument("--limits", choices=("short", "mid", "full"), default="short")
+    p.add_argument("--no-fair", action="store_true", help="full: skip the fair 8 + 0 (the ladder's own Algorithm 1 run "
+                   "on the 8 passive days), for a quick check")
     p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),
                    help="B (basic), D (proposed); L (greedy at wide nodes) is an ablation, not a case-study baseline")
     p.add_argument("--out", default=str(OUT))

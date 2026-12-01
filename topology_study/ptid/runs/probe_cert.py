@@ -524,8 +524,10 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
 
 def assemble(top, passive, splits):
     """The ladder row from its parts; "seconds" is the parts' total (the time one worker would take)."""
-    row = dict(top, passive=passive, splits={str(k): s for k, s in splits.items()})
-    row["seconds"] = top["head_seconds"]+passive["seconds"]+sum(s["seconds"] for s in splits.values())
+    row = dict(top, splits={str(k): s for k, s in splits.items()})
+    if passive is not None:                     # main_cases full --no-fair: no fair 8 + 0
+        row["passive"] = passive
+    row["seconds"] = top["head_seconds"]+(passive or {}).get("seconds", 0.)+sum(s["seconds"] for s in splits.values())
     return row
 
 
