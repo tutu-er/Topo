@@ -394,6 +394,21 @@ Seed-81 ladder with the certificate-driven day (server, 2026-11-30; A1, A2s2, A2
   0.1-0.25 an hour (noise sd about 0.55 an hour), and the logged day certified it only through a +1.53 jump in its
   last hour (0.15 predicted, a 2.6-sigma draw). Net: the same 2 lines certified at 12% more cost. The rule removes
   the stop-then-drift failure; what is left is the signal limit (section J).
+- The feedback (probe_cert step 3b) on the same start trees (`diagnostics/answered_rule_check.py` at 7424703, rows
+  `diagnostics/feedback_check_s81.jsonl`):
+
+  | day | logged (old day) | answered rule | answered rule + feedback | fresh searches |
+  | --- | --- | --- | --- | ---: |
+  | A1_1 | 0 of 1, 151 CNY | 1 of 1, 375 | 1 of 1 (4.79), 332 | 0 |
+  | A2s2_0 | 1 of 2, 646 | 1 of 2, 676 | 1 of 2, 634 | 1 (hour 7) |
+  | A2p_1 | 1 of 2, 848 | 0 of 2, 796 | 0 of 2 (2.67, 3.46), 760 | 0 |
+  | A2p_0 | 0 of 2, 838 | - | 0 of 2 (1.95, 4.56), 851 | 0 |
+  | M1_0 | 0 of 1, 385 | - | 0 of 1 (0.81), 370 | 1 (hour 7) |
+
+  The same certificates as the answered rule alone, 5-11% cheaper where both ran. kappa settled at 0.4-0.7 on A2p
+  (all day) and fell to the floor 0.25 by hour 2-5 on M1_0 and A2s2_0, whose fresh search at hour 7 changed nothing:
+  it polishes single meters, and M1_0's leader lacks a whole lateral. The realised share agrees with the replays and
+  the truth-led checks: about half of eq. 13 on these questions.
 - A2p_0: at the wide cabinet node the true union and the union one child away were nearly tied (gaps 0.1-1.5, the
   leader switched at hour 4), the orders were held to 13.5 kW an hour by the 25% cap (5 homes at 1.5-3 kW), and each
   hour's predicted evidence was 0.1-0.2 per question against shortfalls of 3-4.5: a day could not close them even as
