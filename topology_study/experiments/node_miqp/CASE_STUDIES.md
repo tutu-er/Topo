@@ -146,8 +146,13 @@ Settings fixed on seed 81 (iterations 2-5):
 
 ## C. Metrics
 
+Headline (the user, 2026-11-30): **overall accuracy = meters with the right path to the transformer (%)**, and next to
+it the **meters behind cabinets verified by a certificate (%)** (behind a certified cabinet line, path right), the
+share a DSO can act on. Tables per rung: `diagnostics/ladder_accuracy.py`.
+
 - grouping F1;
 - meters with the right path to the transformer (all, and behind cabinets);
+- meters behind cabinets verified by a certificate;
 - cabinet cables (root lines) found and certified. Certified means the node flip test plus the one-meter check;
 - wrong decided lines;
 - false lines in the controls;
@@ -592,6 +597,26 @@ when its existence is decided, as the certificate decides):
 
 13 lines dropped, 12 of them false (rises 0.07-1.36). Adopted as Algorithm 1's last step for basic and proposed and
 inside probing (`main_cases.DECIDED`, `node_probe2.decided`; I decided it when the user asked me to, 2026-11-30).
+
+**If 8 + 0 is almost right, why probe?** (the user, 2026-11-30.) Because "almost right" is known only in simulation.
+A DSO has no true network to compare with; the part of the tree it can act on is the part a certificate vouches for.
+Overall accuracy is the share of meters with the right path to the transformer; the second number is the share of
+meters behind cabinets whose place is verified by a certificate (behind a certified cabinet line, path right). Rows
+with the earlier stopping rule and without the decided step (they change in the next dev ladder):
+
+| rung | A: right path | A: verified by a certificate | M: right path | M: verified by a certificate |
+| --- | ---: | ---: | ---: | ---: |
+| 8+0 | 92.4% (99.4% with the decided tree) | 42.0% | 91.8% (99.6%) | 26.7% |
+| 7 passive days | 95.2% | 47.5% | 89.8% | 33.0% |
+| 6+1 (7 days) | 98.4% | 55.4% | 84.7% | 38.4% |
+| 7+1 | 97.0% | 59.4% | 90.9% | 50.0% |
+| 6+2 | 99.2% | 56.2% | 91.8% | 50.0% |
+
+At the same 8 days, one probing day raises the verified share from 42% to 59% (A) and from 27% to 50% (M): the
+accuracy is the same, but the DSO knows twice as much of it. Where passive data are short, a probing day is worth more
+than a passive day: on A, 6 + 1 is 98.4% right against 95.2% for 7 passive days (on M it was not, 84.7% against
+89.8%, from M2s_0's spurious line). And what stays open after 8 passive days is what passive days cannot settle: home
+27's question gains about 0.15 a day passively and about 2 a day with its own battery ordered.
 
 What it leaves for probing. Passive data with the decided tree are already about 99% right on these cases, so probing's
 main contribution is certainty at equal data: which cabinet lines, and which meters behind them, are decided (A seed

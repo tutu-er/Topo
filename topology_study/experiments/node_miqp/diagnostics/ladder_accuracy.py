@@ -29,8 +29,10 @@ def score(f, d):
     T = [tuple(sorted(C)) for C in truth(f)[0]]
     tree = [tuple(sorted(C)) for C in d["tree"]]
     behind = sorted({i for L in root_lines(f) for i in L})
+    certified = {i for L, c in zip(root_lines(f), d["certified"]) if c for i in L}
     return dict(f1=d["f1"], right=sum(path(tree, i) == path(T, i) for i in range(f.n)), n=f.n,
                 right_b=sum(path(tree, i) == path(T, i) for i in behind), nb=len(behind),
+                verified=sum(path(tree, i) == path(T, i) for i in certified),
                 extra=len(set(tree)-set(T)), missing=len(set(T)-set(tree)),
                 found=sum(map(bool, d["found"])), cert=sum(map(bool, d["certified"])), lines=len(d["found"]),
                 wrong=d["wrong"])
@@ -63,8 +65,9 @@ def main():
     for key, by in sets.items():
         n = len(by["8+0"])
         print(f"\n{key} set ({n} evaluations, {sum(x['n'] for x in by['8+0'])} meters: {', '.join(names[key])})\n")
-        print("| rung | F1 | meters with the right path | behind cabinets | extra lines | cabinet lines found / certified |")
-        print("| --- | ---: | ---: | ---: | ---: | ---: |")
+        print("| rung | F1 | meters with the right path | behind cabinets | extra lines | cabinet lines found / certified "
+              "| meters behind cabinets verified by a certificate |")
+        print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
         for name, label in RUNGS:
             xs = by.get(name)
             if not xs:
@@ -72,7 +75,8 @@ def main():
             tag = "" if len(xs) == n else f" ({len(xs)} of {n})"
             s = lambda k: sum(x[k] for x in xs)
             print(f"| {label}{tag} | {s('f1')/len(xs):.3f} | {100*s('right')/s('n'):.1f}% | "
-                  f"{100*s('right_b')/max(s('nb'), 1):.1f}% | {s('extra')} | {s('found')} / {s('cert')} of {s('lines')} |")
+                  f"{100*s('right_b')/max(s('nb'), 1):.1f}% | {s('extra')} | {s('found')} / {s('cert')} of {s('lines')} | "
+                  f"{100*s('verified')/max(s('nb'), 1):.1f}% |")
 
 
 if __name__ == "__main__":
