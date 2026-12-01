@@ -143,6 +143,14 @@ def test_lateral_additions():
     assert out["add 0 1"] == ((0, 1), (0, 1, 2, 3, 4, 5))
 
 
+def test_confirmed_lateral_drops():
+    """A lateral confirmed today stays a question after the re-ask: "drop A" is the tree without A, only if it has A."""
+    from ptid.runs import probe_cert as P
+    tree = [(0, 1, 2, 3, 4, 5), (3, 2)]
+    out = P.drops(tree, [(2, 3), (6, 7)])
+    assert out == {"drop 2 3": ((0, 1, 2, 3, 4, 5),)}
+
+
 def test_decided_tree(monkeypatch):
     """The decided tree drops, one at a time, the line whose removal costs least while that cost is below m, and keeps
     a line whose removal costs m or more. A toy score: H = 100 - (each line's gain), lines disjoint."""

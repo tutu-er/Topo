@@ -398,6 +398,14 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None):
     return trees, {k: i for k, i in meters.items() if k in trees}, rate
 
 
+def drops(tree, confirmed):
+    """{"drop A": tree without A} for each lateral A confirmed today that `tree` has: a confirmed lateral stays a
+    question until its evidence reaches the answered rule (M1_0: re-asking from the tree with 37-39 lost the question,
+    its gap stayed below m and the end of the day's decided step dropped it again)."""
+    tree = canonical(tree)
+    return {"drop "+" ".join(map(str, A)): canonical(C for C in tree if C != A) for A in confirmed if A in tree}
+
+
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
     leader's tree at the end of the day)."""
@@ -420,6 +428,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
     scale, lead, log, spent = 1., "T", [], 0.
     acc, last, refreshed, refreshes = {}, {}, 0, 0     # step 3b: {question: [sum r, sum e]}, {question: (gap, e)}
+    confirmed = []                                      # laterals an "add" leader confirmed today
     questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
     for h in range(24):
         model, _ = model_of(data)
@@ -441,9 +450,15 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         kept = None
         if refresh:
             start = trees[lead]
+            if relead:
+                confirmed.append(tuple(sorted(int(i) for i in lead.split()[1:])))
             if REFRESH_ALGORITHM1 and not relead:       # the end of the day's step, now: replaced only by m
                 start, model, _, kept = node_probe2.refit(data, seconds, prev=start)
             trees, _, rate = ask(model, start, data, first_hour+h, 24-h, seconds, up=up)
+            back = drops(trees["T"], confirmed)
+            if back:
+                trees.update(back)
+                rate.update(passive_rate(model, trees, "T", list(back), data, first_hour+h))
             H = {k: score(model, T) for k, T in trees.items()}
             lead, rates, acc, refreshed, refreshes = "T", {"T": rate}, {}, h, refreshes+1
         if lead not in rates:
@@ -475,7 +490,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     H = {k: score(model, T) for k, T in trees.items()}
     lead = min(H, key=H.get)
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
-                   estimate={k: round(e, 2) for k, e in estimate.items()}, refreshes=refreshes,
+                   estimate={k: round(e, 2) for k, e in estimate.items()}, refreshes=refreshes, confirmed=confirmed,
                    lead=lead, end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
     return data, log, targets, trees[lead]
 
