@@ -153,6 +153,8 @@ def toy_questions(monkeypatch, gain):
     monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
     monkeypatch.setattr(P, "polish", lambda model, tree, n: (tree, []))
     monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
+    monkeypatch.setattr(P, "union_search", lambda model, tree, kids: None)
+    monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: (None, None, 0))
     return P, SimpleNamespace(leaves=8, n=8)
 
 
@@ -169,6 +171,16 @@ def test_one_edit_questions(monkeypatch):
     assert not any((0, 1) in T and (0, 1, 2, 3) in T and (4, 5) not in T for T in names.values())    # 50: out
     assert P.canonical([(0, 1), (6, 7), (0, 1, 2, 3), (4, 5)]) in names.values()    # "add 6 7" (6 is flexible)
     assert any(k.startswith("add") for k in names)
+
+
+def test_new_line_question(monkeypatch):
+    """At a node with NEW_LINE_KIDS or more children the node MIQP's best new line is a question (a cabinet line the
+    tree misses); a narrower node gets none."""
+    P, model = toy_questions(monkeypatch, {(2, 3, 4): 1.})
+    monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: ((2, 3, 4), 0., 2))
+    trees, _ = P.questions(model, [(0, 1)], within=P.M)
+    assert trees["new at root"] == P.canonical([(0, 1), (2, 3, 4)])          # the root: (0, 1) and 6 single meters
+    assert not any(k.startswith("new at L") for k in trees)                  # (0, 1) has 2 children
 
 
 def test_ask_climbs_and_keeps_leaders(monkeypatch):

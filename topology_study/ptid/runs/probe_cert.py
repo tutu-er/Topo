@@ -23,8 +23,9 @@ One probing day from T, on all data so far:
      reached 4.80 at hour 6, the orders stopped, and one passive hour took it to 4.26.)
   1. Questions (`ask`): the leader's one-edit rivals (`questions`): for every line L of T, a meter moved across L, L
      removed, L one child bigger or smaller at its node (at a cabinet line also the node MIQP's best other union, so
-     the certificate's own alternatives are all asked); and a lateral added (`additions`: 2-4 single-meter children of
-     a node with a flexible meter among them, the trace a missed lateral leaves). Kept within m + Z_DAY^2 / 2 of T,
+     the certificate's own alternatives are all asked); a lateral added (`additions`: 2-4 single-meter children of
+     a node with a flexible meter among them, the trace a missed lateral leaves); and at every node with 5 or more
+     children the node MIQP's best new line (`new_lines`: a cabinet line the tree misses). Kept within m + Z_DAY^2 / 2 of T,
      then while not answered. If a rival scores better, the day starts again from it (at most CLIMB times). Whenever
      the leader changes during the day, the questions are asked again from the new leader, and the trees that led
      earlier that day stay rivals (M1_0: a confirmed lateral stays a question until its removal is answered). With no
@@ -73,9 +74,10 @@ import numpy as np
 from ptid.method import probe
 from ptid.method.model import env
 from ptid.method.sets import basis, canonical, children
+from ptid.method.search import node_miqp
 from ptid.runs import node_probe, node_probe2
 from ptid.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
-from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score
+from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
 from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
@@ -96,6 +98,10 @@ ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
                        # confirmed it and ended with 52 of 52 meters right (49 without, and at 8 + 0)
 CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
+NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
+NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
+                       # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
+                       # ordered in 5 hours; a missing cabinet line is a union of many children, which the node MIQP finds
 # Simplified 2026-12-01 (the user: one rule per part). Gone: the re-search on a 95% evidence shortfall (REFRESH; off
 # since 2026-11-30, it changed no certificate), the model check that halved the order power after a misfit hour (it
 # acted in 11 of 1254 seed-81 order hours) and the shortlist's "enough" acceptance (the MIQP now always runs; order
@@ -151,12 +157,28 @@ def additions(model, tree, up, sizes=(2, 3, 4)):
     return out
 
 
+def new_lines(model, tree, seconds=SECONDS):
+    """{name: tree} with the node MIQP's best new line added at every node with NEW_LINE_KIDS or more children (the
+    root or a line of the tree): a union of 2 to c-1 of its children, the line Algorithm 1's node refinement would add
+    there, so a cabinet line the tree misses becomes a question an order can test."""
+    tree, out = canonical(tree), {}
+    for v, kids in children(canonical([*basis(model.leaves), *tree]), model.leaves).items():
+        kids = list(kids)
+        if len(kids) < NEW_LINE_KIDS:
+            continue
+        S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]
+        if S is not None:
+            out["new at "+("root" if len(v) >= model.leaves else f"L{tree.index(v)}")] = canonical([*tree, tuple(S)])
+    return out
+
+
 def questions(model, tree, seconds=SECONDS, within=M, up=None):
     """{name: tree} of the tree's one-edit rivals that score within `within` of it (the first name of a tree kept),
     with the tree itself as "T"; and {name: meter} for the one-meter questions. One edit: for every line L of the tree
     (named L0, L1, ... in canonical order), a meter moved across L, L removed, L one child bigger or smaller at its node
-    (`alternatives`; at a cabinet line also the node MIQP's best other union, the certificate's own alternative); and
-    with ADDITIONS and the participants' room `up`, a lateral added (`additions`)."""
+    (`alternatives`; at a cabinet line also the node MIQP's best other union, the certificate's own alternative); with
+    ADDITIONS and the participants' room `up`, a lateral added (`additions`); and with NEW_LINES, the node MIQP's best
+    new line at each wide node (`new_lines`: a missing cabinet line)."""
     tree = canonical(tree)
     h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
     cabinets = set(cabinet_lines(tree))
@@ -172,6 +194,11 @@ def questions(model, tree, seconds=SECONDS, within=M, up=None):
                     meters[f"L{c} {name}"] = int(name.split()[1])
     if ADDITIONS and up is not None:
         for name, T in additions(model, tree, up).items():
+            if T not in seen and score(model, T)-h0 < within:
+                seen.add(T)
+                trees[name] = T
+    if NEW_LINES:
+        for name, T in new_lines(model, tree, seconds).items():
             if T not in seen and score(model, T)-h0 < within:
                 seen.add(T)
                 trees[name] = T
