@@ -541,6 +541,50 @@ per junction (a chain of cables reads as one); meters at the leaves plus the tra
 microgrid; the topology fixed over the days (islanding hours would be dropped); linearised drops against AC data.
 All hold for radial LV networks of this kind.
 
+## L. Accuracy per rung, and the undecided lines (2026-11-30, night)
+
+The user asked whether probing improves accuracy or only certifies, and to lead results with this table
+(`diagnostics/ladder_accuracy.py`; rows with the earlier stopping rule):
+
+| A set, seed 81 (8 evaluations, 498 meters) | F1 | meters with the right path | behind cabinets | extra lines |
+| --- | ---: | ---: | ---: | ---: |
+| 8+0 (identification tree, polished) | 0.972 | 92.4% | 89.1% | 10 |
+| 7 passive days, before probing | 0.978 | 95.2% | 93.5% | 8 |
+| 7+1 | 0.989 | 97.0% | 96.0% | 4 |
+| 6 passive days, before probing | 0.962 | 79.5% | 65.9% | 13 |
+| 6+2 | 0.994 | 99.2% | 100% | 2 |
+
+| M set, seeds 81-83 so far (12 evaluations, 668 meters) | F1 | meters with the right path | behind cabinets | extra lines |
+| --- | ---: | ---: | ---: | ---: |
+| 8+0 (identification tree, polished) | 0.994 | 91.8% | 84.0% | 2 |
+| 7 passive days, before probing | 0.985 | 89.8% | 78.6% | 5 |
+| 7+1 | 0.994 | 90.9% | 84.0% | 2 |
+| 6 passive days, before probing | 0.979 | 73.5% | 48.4% | 4 |
+| 6+2 | 0.996 | 91.8% | 84.0% | 1 |
+
+The 8+0 row skips the pruning the ladder's Algorithm 1 run does at each day's end, so it is not yet the fair passive
+row (`diagnostics/passive_refit_check.py`, running). The M set's error is nearly all one evaluation: M2s_0 (seed 81)
+keeps a line of 52 meters above the outer cabinet (its 48 meters and the direct lateral 39-42), so those 52 meters
+have a wrong path at every rung. On the true tree that line pays 0.64 more than a line's price (2.78) on M2s_0, a
+reactance-only line (x = 0.0046 pu, r = 0), -0.63 on its A twin, and no other direct child pays
+(`diagnostics/extra_line_check.py`): a noise-level spurious line, which the certificate leaves open (its "none" gap
+0.6-2.5) and which orders barely excite.
+
+The decided tree (offline, `diagnostics/prune_margin_check.py`, rows `diagnostics/prune_margin_s81_83.jsonl`): drop
+from the 8+0 tree, one at a time, the line whose removal raises H least while that rise is below m (a line kept only
+when its existence is decided, as the certificate decides):
+
+| 8+0 tree | F1 | meters with the right path | behind cabinets | extra lines | true lines lost |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A set, as identified | 0.972 | 92.4% | 89.1% | 10 | - |
+| A set, decided tree | 0.996 | 99.4% | 98.9% | 0 | 1 (A1_0's 3-meter sub-lateral, rise 0.75) |
+| M set, as identified | 0.994 | 91.8% | 84.0% | 2 | - |
+| M set, decided tree | 0.998 | 99.6% | 99.1% | 0 | 0 |
+
+13 lines dropped, 12 of them false (rises 0.07-1.36). Not adopted: it changes Algorithm 1 for every arm and needs the
+user's word; with it, most of probing's accuracy gain at 8 + 0 would come from the rule instead, and probing's role
+would be certification.
+
 ## F. Work left, in order (reduced plan, the user, 2026-11-30)
 
 Time per evaluation (median, one worker, measured with 4-8 runs on the 8-core machine): identification (basic,
