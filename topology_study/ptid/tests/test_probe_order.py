@@ -129,6 +129,20 @@ def test_cert_margin():
     assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
 
 
+def test_lateral_additions():
+    """Missed-lateral questions: unions of 2-4 single-meter children of one node, never all its children, with a
+    flexible meter among them."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P
+    model = SimpleNamespace(leaves=8, n=8)
+    up = np.zeros(8)
+    up[0] = 1.
+    out = P.additions(model, [(0, 1, 2, 3, 4, 5)], up)
+    assert len(out) == 5+10+10                                  # with meter 0, from 1-3 of the other 5 singles
+    assert "add 0 1" in out and "add 0 3 4 5" in out and "add 6 7" not in out
+    assert out["add 0 1"] == ((0, 1), (0, 1, 2, 3, 4, 5))
+
+
 def test_decided_tree(monkeypatch):
     """The decided tree drops, one at a time, the line whose removal costs least while that cost is below m, and keeps
     a line whose removal costs m or more. A toy score: H = 100 - (each line's gain), lines disjoint."""

@@ -53,7 +53,7 @@ One probing day from T, on all data so far:
      d. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
         J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
         Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
-        CNY budget, the homes limit, the power cap (AGG_SHARE of the feeder's mean |net power|, times the model check's
+        CNY budget, the homes limit, the power cap (AGG_SHARE of the customers' summed mean |net power|, times the model check's
         factor), the transformer and every tree's voltage band (`order`): the exact optimum over the 6 customers
         whose best single offer is worth most; accepted when the predicted gain is enough (every open question on
         track to close by the end of the day: e_R >= delta_R / hours left); otherwise the certified per-rival MIQP
@@ -68,6 +68,7 @@ One probing day from T, on all data so far:
 from __future__ import annotations
 
 import math
+from itertools import combinations
 import time
 from types import SimpleNamespace
 
@@ -97,6 +98,8 @@ Z_MISFIT = 3.          # model check: passive hours on seed 81 gave z with mean 
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
+LATERAL_QUESTIONS = False   # step 1 also asks about the laterals the tree may miss that an order can test
+                            # (`additions`; under test 2026-11-30 on M1_0, whose lateral 37-39 passive data get wrong)
 REFRESH = False        # ... and with REFRESH a 95% shortfall searches the questions again. Off (2026-11-30, night): it
                        # fired on seed 81 three times (M1_0 and A2s2_0 at hour 7, M1_0 again with Algorithm 1) and changed
                        # no certificate, while it adds a moving part; kappa stays
@@ -136,9 +139,25 @@ def alternatives(model, tree, L, seconds=SECONDS):
     return out
 
 
-def questions(model, tree, seconds=SECONDS, within=M):
+def additions(model, tree, up, sizes=(2, 3, 4)):
+    """{name: tree} with one line added that the tree may miss: the union of 2-4 single-meter children of one node of
+    the tree, with a flexible meter (up > 0) among them, so an order can test it (a lateral whose meters the tree hangs
+    on the node one by one; seed 81, M1_0: homes 37-39, 37 with a 4 kW battery, scored 1.89 worse than without it after
+    8 passive days)."""
+    tree, out = canonical(tree), {}
+    for node, kids in children(tree, model.leaves).items():
+        singles = [k[0] for k in kids if len(k) == 1 and k[0] < model.n]
+        for s in sizes:
+            for combo in combinations(singles, s):
+                if len(combo) < len(kids) and any(up[i] > 0 for i in combo):
+                    out["add "+" ".join(map(str, combo))] = canonical([*tree, combo])
+    return out
+
+
+def questions(model, tree, seconds=SECONDS, within=M, up=None):
     """{name: tree} of the certificate's alternatives that score within `within` of the tree (the first name of a tree
-    kept), with the tree itself as "T"; and {name: meter} for the one-meter questions."""
+    kept), with the tree itself as "T"; and {name: meter} for the one-meter questions. With LATERAL_QUESTIONS and the
+    participants' room `up`, also the laterals the tree may miss (`additions`) within `within`."""
     tree = canonical(tree)
     h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
     for c, L in enumerate(cabinet_lines(tree)):
@@ -149,14 +168,20 @@ def questions(model, tree, seconds=SECONDS, within=M):
                 trees[f"L{c} {name}"] = T
                 if name.startswith("meter"):
                     meters[f"L{c} {name}"] = int(name.split()[1])
+    if LATERAL_QUESTIONS and up is not None:
+        for name, T in additions(model, tree, up).items():
+            if T not in seen and score(model, T)-h0 < within:
+                seen.add(T)
+                trees[name] = T
     return trees, meters
 
 
 def order_cap(data):
-    """The most power an hour's orders may move (pu): AGG_SHARE of the feeder's mean absolute net power. Without
-    generation it is the mean load (as before 2026-11-30); with PV the net power can cancel out or reverse, so its
-    magnitude is used."""
-    return AGG_SHARE*float(np.abs(data["P"].sum(axis=1)).mean())
+    """The most power an hour's orders may move (pu): AGG_SHARE of the power the customers move, the sum over meters of
+    each meter's mean absolute net power. Without generation it is the mean load, as before (the A cases' caps are
+    unchanged). With microgrids (2026-11-30, night) the feeder's net sum let PV export and battery charging cancel: M had
+    twice A's flexible power (130-211 kW) but a smaller cap (5-11 kW against 8.5-13.6); this one gives 7-12 kW."""
+    return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
 
 
 def place_devices(gaps, meters, room, short):
@@ -354,12 +379,12 @@ def shrink(lead, rival, kappa):
     return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS):
-    """Step 1 from `tree`: polish it, take the certificate's alternatives within m + Z_DAY^2 / 2 and keep those not
-    answered for the hours left. Returns (trees with the polished tree as "T", {question: meter}, {question: its
-    passive rate against "T"})."""
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None):
+    """Step 1 from `tree`: polish it, take the certificate's alternatives (and with LATERAL_QUESTIONS the missed
+    laterals an order can test) within m + Z_DAY^2 / 2 and keep those not answered for the hours left. Returns (trees
+    with the polished tree as "T", {question: meter}, {question: its passive rate against "T"})."""
     tree, _ = polish(model, tree, model.n)
-    trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2)
+    trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
     H = {k: score(model, T) for k, T in trees.items()}
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
     trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left)}
@@ -370,10 +395,10 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
     leader's tree at the end of the day)."""
     model, _ = model_of(data)
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds)
+    up, down = node_probe.participants(f)
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
     H = {k: score(model, T) for k, T in trees.items()}
     rates = {"T": rate}
-    up, down = node_probe.participants(f)
     cap = order_cap(data)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
     gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
@@ -409,7 +434,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             start = trees[lead]
             if REFRESH_ALGORITHM1:                      # the end of the day's step, now: replaced only by m
                 start, model, _, kept = node_probe2.refit(data, seconds, prev=start)
-            trees, _, rate = ask(model, start, data, first_hour+h, 24-h, seconds)
+            trees, _, rate = ask(model, start, data, first_hour+h, 24-h, seconds, up=up)
             H = {k: score(model, T) for k, T in trees.items()}
             lead, rates, acc, refreshed, refreshes = "T", {"T": rate}, {}, h, refreshes+1
         if lead not in rates:
