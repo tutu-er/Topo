@@ -43,8 +43,10 @@ One probing day from T, on all data so far:
         order and the answered rule then use kappa_R e_R (`shrink`). When some question's sum r falls short of sum e
         at 95% (`falls_short`: sum r < sum e - Z_DAY sqrt(2 sum e)), the pair is not what the model says (seed-81 replays:
         evidence came at 0.29 of eq. 13 where neither tree is the true one, 1.36 where the leader is nearer): the
-        questions are asked again from the leader on all data (step 1, `ask`, for the hours left), at most once in
-        REFRESH_HOURS. A new leader or new questions start the sums again;
+        tree is searched again on all data, as at the end of the day (with REFRESH_ALGORITHM1: Algorithm 1, its tree
+        kept only when it beats the leader by m, `node_probe2.refit`; otherwise the leader alone), and its questions
+        are asked again (step 1, `ask`, for the hours left), at most once in REFRESH_HOURS. A new leader or new
+        questions start the sums again;
      c. model check: z of the last hour under the last leader (about N(0, 1) when the model holds); after an order
         hour with z > Z_MISFIT the next order may move half the power (down to 1/8), and it doubles back after an
         order hour that fits;
@@ -95,6 +97,8 @@ ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 REFRESH_HOURS = 6      # ... and a 95% shortfall searches the questions again, at most once in this many hours
+REFRESH_ALGORITHM1 = True   # that search runs Algorithm 1 on all data first (the end of the day's step; under test,
+                            # 2026-11-30: the leader-only polish changed nothing on M1_0 and A2s2_0)
 OA_GAP = .01           # order_oa (the DC reformulation; benchmark and tests only): stop within 1% of the bound
 OA_ROUNDS = 200        # outer-approximation rounds at most
 OA_SECONDS = 30.       # and seconds at most (the best order found is used)
@@ -397,8 +401,12 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
         refresh = h-refreshed >= REFRESH_HOURS and any(falls_short(*a) for a in acc.values())
+        kept = None
         if refresh:
-            trees, _, rate = ask(model, trees[lead], data, first_hour+h, 24-h, seconds)
+            start = trees[lead]
+            if REFRESH_ALGORITHM1:                      # the end of the day's step, now: replaced only by m
+                start, model, _, kept = node_probe2.refit(data, seconds, prev=start)
+            trees, _, rate = ask(model, start, data, first_hour+h, 24-h, seconds)
             H = {k: score(model, T) for k, T in trees.items()}
             lead, rates, acc, refreshed, refreshes = "T", {"T": rate}, {}, h, refreshes+1
         if lead not in rates:
@@ -408,7 +416,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}
         entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
                      need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
-                     refresh=refresh, fit=fit, scale=scale, order=None, cost=0.)
+                     refresh=refresh, refresh_kept=kept, fit=fit, scale=scale, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
         if delta and budget > 1e-6:
             fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
