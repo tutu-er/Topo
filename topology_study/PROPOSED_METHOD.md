@@ -505,7 +505,7 @@ finite, the rounds end at a **proven optimum**, or at the time limit
 | prune | on (γ 0.5, K 9) | after Algorithm 1 |
 | certificate | 60 s per node flip test | node flip test + one-meter check |
 
-**Probing** (`main_cases.probe_one`, budget `40,2000,30000,20000`):
+**Probing** (`main_cases.probe_one`, budget `12,2000,30000,20000`):
 
 | setting | value |
 | --- | --- |

@@ -29,7 +29,7 @@ CASES = (("A1", 0), ("A1", 1), ("A2s2", 0), ("A2s2", 1), ("A2p", 0), ("A2p", 1))
 
 def job(args):
     layout, draw = args
-    mc.probe_settings((40, 2000, 30000, 20000), ("devices",))
+    mc.probe_settings((12, 2000, 30000, 20000), ("devices",))
     f = mc.make_main(layout, 81, draw, "dev")
     sim = Simulator(f)
     data = sim.hours(0, f.hours-24)

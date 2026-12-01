@@ -25,7 +25,7 @@ HOURS = (3, 9, 13, 19, 21)
 def job(args):
     layout, draw, scale, flex, tan = args
     t0 = time.time()
-    mc.probe_settings((40, 2000, 30000, 20000))
+    mc.probe_settings((12, 2000, 30000, 20000))
     f = dataclasses.replace(mc.make_main(layout, 81, draw, "dev"), single_scale=scale, single_flex_kw=flex)
     data = Simulator(f).history()
     model, _ = model_of(data)

@@ -15,7 +15,7 @@ from ptid.runs.node_study import Simulator, model_of
 
 def check(rows_file, feeder, split="1"):
     row = next(json.loads(line) for line in open(rows_file) if feeder in line.split('"rule"')[0])
-    mc.probe_settings((40, 2000, 30000, 20000), row.get("switches") or ())
+    mc.probe_settings((12, 2000, 30000, 20000), row.get("switches") or ())
     pool, layout, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
     f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
     sim = Simulator(f)

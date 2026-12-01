@@ -62,7 +62,7 @@ def dist(T, truth):
 def replay(rows_file, feeder, split):
     rows = [json.loads(line) for line in open(rows_file)]
     row = next(r for r in rows if feeder in r["feeder"])
-    mc.probe_settings((40, 2000, 30000, 20000), row.get("switches") or ())
+    mc.probe_settings((12, 2000, 30000, 20000), row.get("switches") or ())
     _, label, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
     layout = label
     f = mc.make_main(layout, int(seed[1:]), int(draw), row["feeder"].split("_")[2])

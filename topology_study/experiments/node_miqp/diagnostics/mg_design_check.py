@@ -25,7 +25,7 @@ from ptid.runs.node_study import BASE_KW, M, Simulator, model_of, score
 def job(args):
     layout, draw, seed, der, days = args
     t0 = time.time()
-    mc.probe_settings((40, 2000, 30000, 20000))
+    mc.probe_settings((12, 2000, 30000, 20000))
     f = mc.make_main(layout, seed, draw, "dev")
     if der:
         f = dataclasses.replace(f, der=der)

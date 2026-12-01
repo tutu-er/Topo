@@ -922,7 +922,7 @@ KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day cha
 # (written here before the run): Algorithm 2's version (probe_cert with the answered rule and the feedback, if the
 # seed-81 reruns hold), the ladder's rungs (`splits`) and prediction 2's rung.
 CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("M1", "M2s", "M2p", "M0"), per_seed=2, limits="mid",
-               splits=(1,), budget=(40, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
+               splits=(1,), budget=(12, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
                twins=dict(seeds=(91,), layouts=("A1", "A2s2", "A2p", "N0")))   # 8 more, 10 cabinet cables
 PREDICTIONS = (
     "1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every "
@@ -1243,9 +1243,11 @@ def probe_settings(budget, switches=()):
     certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
     beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
     from ptid.method import probe as P
-    from ptid.runs import node_probe, node_probe2, probe_cert
+    from ptid.runs import node_probe, node_probe2, probe_cert, probe_order_exact
     homes, hour, day, value = budget
     node_probe2.HOMES = int(homes)
+    probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the
+                                            # module's 12 whatever the budget said; the user kept 12)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
     node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
     node_probe2.KEEP_BETTER = KEEP_BETTER

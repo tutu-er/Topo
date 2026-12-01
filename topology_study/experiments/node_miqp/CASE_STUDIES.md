@@ -121,7 +121,7 @@ Common to all:
 | builders | the nine starting trees: NJ, RNJ, RG, volt_m and the others |
 | basic | Algorithm 1 without the node MIQP (junctions over 9 children not searched) |
 | proposed | Algorithm 1 with the node MIQP at junctions over 9 children: warm start from a quick incumbent, extended-BIC price (gamma 0.5), line swap, 60 s per solve |
-| proposed + probing | Algorithm 2 at equal data: 8 + 0 against 7 + 1 and 6 + 2 (probing days replace passive days); QP refit of every candidate topology at every hourly gate; Algorithm 1 again at the end of each day |
+| proposed + probing | Algorithm 2 at equal data: 8 + 0 against 7 + 1 and 6 + 2 (probing days replace passive days); QP refit of every candidate topology at every hourly gate; Algorithm 1 again at the end of each day. Budget `12,2000,30000,20000`: at most 12 customers ordered an hour, 2000 CNY an hour, 30000 a day, psi = 20000 CNY / m (the user kept 12, 2026-11-30; every certificate-driven run so far had 12, since the budget's 40 did not reach the orders until `probe_settings` set `probe_order_exact.HOMES`) |
 
 Settings fixed on seed 81 (iterations 2-5):
 - proposed prunes after the search: a line goes when removing it raises the score by less than its extended price;
@@ -573,8 +573,8 @@ python -B -m ptid.runs.main_cases hidden-summary --out experiments/node_miqp/hid
 
 python -B -m ptid.runs.probe_order_bench experiments/probe_order/miqp_bend_bound.json
 
-python -B -m ptid.runs.main_cases full --layouts M1,M2s,M2p,M0 --per-seed 2 --pool test --seeds 91,92 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
-python -B -m ptid.runs.main_cases full --layouts A1,A2s2,A2p,N0 --per-seed 2 --pool test --seeds 91 --limits mid --splits 1 --budget 40,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm_twins.jsonl --probe-out experiments/node_miqp/main_confirm_twins_probe.jsonl
+python -B -m ptid.runs.main_cases full --layouts M1,M2s,M2p,M0 --per-seed 2 --pool test --seeds 91,92 --limits mid --splits 1 --budget 12,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
+python -B -m ptid.runs.main_cases full --layouts A1,A2s2,A2p,N0 --per-seed 2 --pool test --seeds 91 --limits mid --splits 1 --budget 12,2000,30000,20000 --workers 16 --out experiments/node_miqp/main_confirm_twins.jsonl --probe-out experiments/node_miqp/main_confirm_twins_probe.jsonl
 python -B -m ptid.runs.main_cases ladder --out experiments/node_miqp/main_confirm.jsonl --probe-out experiments/node_miqp/main_confirm_probe.jsonl
 ```
 

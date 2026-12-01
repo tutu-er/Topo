@@ -21,7 +21,7 @@ CASES = (("A1", 1), ("A2s2", 0), ("A2p", 1))
 
 def job(args):
     layout, draw = args
-    mc.probe_settings((40, 2000, 30000, 20000), ("devices",))
+    mc.probe_settings((12, 2000, 30000, 20000), ("devices",))
     f = mc.make_main(layout, 81, draw, "dev")
     data = Simulator(f).hours(0, f.hours-24)
     model, _ = model_of(data)

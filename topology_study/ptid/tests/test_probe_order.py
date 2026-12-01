@@ -40,21 +40,23 @@ def test_upper():
 def test_probe_refit_settings():
     """Algorithm 1 inside probing runs with arm D's settings (warm node MIQP, the 'mid' limits)."""
     from ptid.runs import main_cases as mc, node_probe2
-    mc.probe_settings((40, 2000, 30000, 20000))
+    mc.probe_settings((12, 2000, 30000, 20000))
+    from ptid.runs import probe_order_exact
+    assert probe_order_exact.HOMES == 12 == node_probe2.HOMES       # the budget's customers per hour reach the orders
     assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))["D"]
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
     assert node_probe2.DEVICES == mc.DEVICES
     from ptid.runs import probe_cert
     assert node_probe2.KEEP_MARGIN == node_probe2.M and probe_cert.DEVICES == 0     # the certificate-driven day
-    mc.probe_settings((40, 2000, 30000, 20000), ("devices",))
+    mc.probe_settings((12, 2000, 30000, 20000), ("devices",))
     assert probe_cert.DEVICES == 2 and node_probe2.DEVICES == mc.DEVICES             # the device sensitivity
-    mc.probe_settings((40, 2000, 30000, 20000), ("no_devices",))
+    mc.probe_settings((12, 2000, 30000, 20000), ("no_devices",))
     assert probe_cert.DEVICES == 0
-    mc.probe_settings((40, 2000, 30000, 20000), ("v1", "devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
+    mc.probe_settings((12, 2000, 30000, 20000), ("v1", "devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
     assert node_probe2.DEVICES == 2 and node_probe2.KEEP_MARGIN == node_probe2.M and node_probe2.BACKOFF
     assert node_probe2.MOVES_FIRST
     assert abs(node_probe2.ORDER_TAN-mc.TAN_PF) < 1e-12
-    mc.probe_settings((40, 2000, 30000, 20000), ("v1",))
+    mc.probe_settings((12, 2000, 30000, 20000), ("v1",))
     assert node_probe2.DEVICES == mc.DEVICES and node_probe2.KEEP_MARGIN == mc.KEEP_MARGIN
     assert node_probe2.ORDER_TAN == 0. and not node_probe2.BACKOFF and not node_probe2.MOVES_FIRST
 
