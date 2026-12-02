@@ -25,7 +25,7 @@ works); every solve uses one thread.
 ```
 pip install -r requirements.txt
 python setup_data.py          # copies the data from the repository, or: python setup_data.py --from DIR
-python check_equivalence.py   # about 30 min with the 28-meter test feeder; --quick skips the two Algorithm 1 runs
+python check_equivalence.py   # about 15 min (12- and 28-meter test feeders, S and S2); --quick skips the Algorithm 1 runs
 ```
 
 Data in `data/` (not in Git):
