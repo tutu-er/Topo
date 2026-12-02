@@ -1,7 +1,7 @@
 # Algorithm 1, revised (2026-12-02)
 
 The user decided on 2026-12-02 to drop the whole-tree flip test: labels and anchors changed no tree in 4 of 4 traced
-D/N pairs and doubled the run time. The first tree is now only a start for the node MIQP, built from lines that at
+D/N pairs and doubled the run time (later 8 of 8 seed-81 pairs, see the evidence below). The first tree is now only a start for the node MIQP, built from lines that at
 least 3 builders hold. The search loops until a pass changes nothing. In the code this is arm S
 (`main_cases.arm_settings`, commit 62530d2). Seed 81 is the test (`arm_S81.jsonl`). It replaces arm D once it holds,
 and basic (B) gets the same changes, so the comparison stays fair.
@@ -58,6 +58,34 @@ L is certified when both hold.
 **Not in it anymore.** The whole-tree flip test, labels and anchors. Their global claim (no tree over the pool
 within m) is not computable at 52-74 meters in useful time: 0 of about 80 tests per case settled in 30 s. The trust
 claim is now step 5, which is local and proved.
+
+**Evidence so far (seed 81, 8 passive days).**
+
+Whole-tree flip test (`step_trace.jsonl`, 8 cases, arms D and N): N is D without labels and anchors. In 8 of 8
+cases the two arms were equal after every step: first solve, each round's solve, price and swap, the end, prune and
+decided. Equal means the same right paths, cabinet lines, blocking, extra lines, F1 and H. N took 13-47 min and D
+40-92 min.
+
+Pool size (`vote_pool.jsonl`, 7 cases, first tree MIQP with 1200 s, on the laptop, so wall-clock under load):
+
+| pool | lines (mean) | crossing lines in the pool (all cases) | MIQP proved | mean MIQP time | crossing lines in the first tree | cabinet lines blocked | first tree right path (mean) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| all builder lines (≥ 1 vote) | 275 | 1117 | 0 of 7 | 1076 s | 10 | 9 of 13 | 26.5% |
+| ≥ 2 votes | 96 | 120 | 5 of 7 | 638 s | 9 | 8 of 13 | 17.5% |
+| ≥ 3 votes (arm S) | 61 | 18 | 7 of 7 | 119 s | 2 | 3 of 13 | 24.8% |
+| ≥ 4 votes | 47 | 8 | 7 of 7 | 11 s | 1 | 0 of 13 | 27.8% |
+
+- With every pool, the first tree is a start and not the answer. Nearly no pool holds a cabinet line (2 of 28 pools
+  hold one), so every first tree's right path is low.
+- What changes with the pool is how many crossing lines the first tree carries. A crossing line blocks a true cabinet
+  line from line generation (the compatibility lemma) until a swap removes it.
+- The tree MIQP never improved on its local-search start by more than 0.2 in H. Its role in the first step is the
+  proof that the start is the best tree over Ω. That proof exists with the ≥ 3 pool, not with all lines.
+- The first tree from the ≥ 3 pool holds 155 true lines over the 7 cases, against 162 from all lines. It holds every
+  true line its pool has. The missing ones are left for line generation, which can add a true line once nothing
+  crosses it.
+- At ≥ 4, no cabinet line is blocked, but the first tree holds 152 true lines, 3 fewer. Arm S stays at ≥ 3, as decided. If arm S leaves
+  a cabinet line blocked at the end, ≥ 4 is the variant to test.
 
 **Tests.** Arm S runs steps 3.1-3.3 on the 16 seed-81 cases, on the server with one worker per core. Arm S2 adds
 3.4, polish and prune inside the loop, and runs once S is done (the user, 2026-12-02). Reason for S2: on M2p_1_s83,
