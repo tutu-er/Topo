@@ -1,0 +1,5 @@
+python -B experiments/node_miqp/diagnostics/load_cert_compare.py load_e8_A1_0_cabinet10.json cabinet,0.10,homes
+(2026-12-02, after 2fe3cac; "before" is the row as run, "now" is node_probe2.certify at 2fe3cac)
+
+main_edp_dev_A1_0_hcabinet10homes_n52_s81: load modelled True; the load's path [[3, 4, 5, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 46, 47, 48, 49, 50, 51]] (true [[3, 4, 5, 6, 7, 8, 9, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 46, 47, 48, 49, 50, 51]]); place gap 2.94
+  cabinet line of 37 meters + the load: before node open, meter gap 2.94, certified False; now node decided, meter gap 8.89, certified True

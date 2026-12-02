@@ -31,3 +31,15 @@ def test_the_node_flip_test_does_not_count_the_load_as_a_rival():
         assert tuple(i for i in lab["other"] if i < F.n) != (2, 3)
     cert = certify(model, tree, line, F.n, 30.)
     assert cert["meter_gap"] > 0                                # the one-meter check moves meters only
+
+
+def test_e8_reports_the_revised_arms_load_on_their_final_lines():
+    from ptid.runs.main_cases import source_report
+    data = Simulator(F).history()
+    model, _ = model_of(data)
+    lines, tree = canonical(F.truth_leaves()), canonical(truth(F)[0])
+    stale = dict(path=[[0, 1]], places=[(0., "(0, 1)")], evidence=None)     # identify's report before the end steps
+    rep = source_report(model, lines, tree, stale, revised=True)
+    assert rep["path"] == [[2, 3]] and rep["decided"]                         # Algorithm 1, line 19, on the final lines
+    assert rep["places"][0][1] == str((2, 3))                                 # the best place: under lateral 1
+    assert source_report(model, lines, tree, stale, revised=False)["path"] == [[0, 1]]

@@ -38,8 +38,8 @@ def settings(variant):
 def algorithm1(data, variant="S", certificate_seconds=60., log=None):
     """Algorithm 1 on the readings `data` (dict P, Q, Y = V0^2 - V^2: hours x meters; V0sq; Ppcc, Qpcc).
     With an unmetered load (the gate of line 1) the load is leaf n of every tree: the pool holds each line with and
-    without it, the node MIQP's unions may hold it, the moves and the one-leaf check move it as they move a meter, and
-    its place is reported and certified (UNMETERED_LOAD.md).
+    without it, the node MIQP's unions may hold it, polish moves it as it moves a meter, cabinet lines are certified on
+    their meters, and the load's place is reported and certified by its own moves (UNMETERED_LOAD.md).
     Returns dict(tree (the meter groupings), lines (over n + 1 leaves with the load; else the tree), certified (cabinet
     line -> certificate), first (the first tree and its MIQP), passes, stop, load (None, or the load's share, path,
     place, place gap, evidence), score, seconds)."""
@@ -101,7 +101,8 @@ def algorithm1(data, variant="S", certificate_seconds=60., log=None):
     T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]
     T = [tuple(C) for C in prune(model, T)[0]]
     T = [tuple(C) for C in decided(model, T)[0]]
-    # Alg. 1, line 18: the certificate of every cabinet line (node flip test and one-leaf check, both by m)
+    # Alg. 1, line 18: the certificate of every cabinet line, on its meters (the node flip test without the union that
+    # differs only by the load, and the one-meter check, both by m)
     certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}
     # Alg. 1, line 19 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
     # load scores at least this much worse; decided at m) and its evidence (the no-load model against the load's,

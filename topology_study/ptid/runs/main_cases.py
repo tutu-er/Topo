@@ -602,6 +602,20 @@ def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev", plac
                         yield replace(f, hidden=(place, share, kind))
 
 
+def source_report(m, lines, tree, out, revised):
+    """E8: where an arm put the source. The revised Algorithm 1 (S, SL, S2) reports it on its final lines, as its line
+    19 states (node_probe2.load_place: the path and the place gap over every move of the load, decided at m; and
+    place_costs on the final meter tree); the earlier arms report it as identify left it. Returns dict(path, places
+    [(gap, place)], evidence and, for the revised arms, gap and decided)."""
+    if not revised:
+        return dict(path=[list(g) for g in out["path"] if g], places=out["places"], evidence=out.get("evidence"))
+    from ptid.method.identify import place_costs
+    from ptid.runs.node_probe2 import load_place
+    place = load_place(m, lines)
+    return dict(path=place["path"], places=[(g, D) for g, D, _ in place_costs(m, tree)], gap=place["gap"],
+                decided=place["decided"], evidence=out.get("evidence"))
+
+
 def hidden_check_one(f):
     """E8 design check (no search): the gate, the true place's rank among the load places of the true meter tree,
     and each cabinet cable's true evidence with the source modelled and with the PCC ignored."""
@@ -649,38 +663,43 @@ def hidden_summary(args):
     src = [r for r in rows if r["feeder"].get("hidden")]
     ctl = [r for r in rows if not r["feeder"].get("hidden")]
     names = {"B": "basic, source modelled", "D": "proposed, source modelled", "B0": "basic, PCC ignored",
-             "D0": "proposed, PCC ignored"}
+             "D0": "proposed, PCC ignored", "S": "revised (S), source modelled", "S2": "revised (S2), source modelled"}
+    arms = [a for a in names if any(a in r["arms"] for r in src)]
+    certifying = lambda a: a.startswith("D") or a in ("S", "S2")       # the arms with Algorithm 1's certificate
     print(f"{len(src)} twins with a source, {len(ctl)} without\n")
     print("| arm | cabinet cables found | certified | mean F1 | meters with the right path | decided wrong | "
-          "source path right | true place within 4.6 |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
-    for a in HIDDEN_ARMS:
+          "source path right | true place within 4.6 | place decided |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for a in arms:
         A = [(r, r["arms"][a]) for r in src if a in r["arms"]]
-        if not A:
-            continue
         found = sum(sum(x["found"]) for _, x in A)
         total = sum(len(x["found"]) for _, x in A)
-        cert = sum(sum(x.get("certified", [])) for _, x in A) if a.startswith("D") else "-"
+        cert = sum(sum(x.get("certified", [])) for _, x in A) if certifying(a) else "-"
         paths = [right_paths(x["tree"], case_of(r["feeder"])) for r, x in A]
         s = [x["source"] for _, x in A if "source" in x]
         right = f"{sum(y['path_right'] for y in s)}/{len(A)}" if s else "-"
         near = f"{sum(y['place_gap'] is not None and y['place_gap'] <= 4.6 for y in s)}/{len(A)}" if s else "-"
+        decided = f"{sum(y['decided'] for y in s)}/{len(A)}" if s and all("decided" in y for y in s) else "-"
         print(f"| {names[a]} | {found}/{total} | {cert} | {np.mean([x['f1'] for _, x in A]):.3f} | "
               f"{100*sum(p[0] for p in paths)/sum(p[1] for p in paths):.0f}% | "
-              f"{sum(x['decided_wrong'] for _, x in A)} | {right} | {near} |")
-    print("\n| place | share | twins | found: B / D / B0 / D0 | D certified | D source path right |")
-    print("| --- | ---: | ---: | --- | ---: | ---: |")
-    for place in HIDDEN_PLACES:
-        for share in HIDDEN_SHARES:
-            g = [r for r in src if r["feeder"]["hidden"][0] == place and abs(r["feeder"]["hidden"][1]-share) < 1e-9]
-            if not g:
-                continue
-            f = lambda a: sum(sum(r["arms"][a]["found"]) for r in g if a in r["arms"]) \
-                if any(a in r["arms"] for r in g) else "-"
-            tot = sum(len(r["arms"]["D"]["found"]) for r in g if "D" in r["arms"])
-            print(f"| {place} | {share:.0%} | {len(g)} | {f('B')} / {f('D')} / {f('B0')} / {f('D0')} of {tot} | "
-                  f"{sum(sum(r['arms']['D'].get('certified', [])) for r in g if 'D' in r['arms'])} | "
-                  f"{sum(r['arms']['D'].get('source', {}).get('path_right', False) for r in g if 'D' in r['arms'])} |")
+              f"{sum(x['decided_wrong'] for _, x in A)} | {right} | {near} | {decided} |")
+    p = next((a for a in ("S", "S2", "D") if a in arms), None)        # the proposed arm of the by-place table
+    if p is not None:
+        print(f"\n| place | share | twins | found: {' / '.join(arms)} | {p} certified | {p} source path right | "
+              f"{p} place decided |")
+        print("| --- | ---: | ---: | --- | ---: | ---: | ---: |")
+        for place in HIDDEN_PLACES:
+            for share in HIDDEN_SHARES:
+                g = [r for r in src if r["feeder"]["hidden"][0] == place and abs(r["feeder"]["hidden"][1]-share) < 1e-9]
+                X = [r["arms"][p] for r in g if p in r["arms"]]
+                if not X:
+                    continue
+                f = lambda a: str(sum(sum(r["arms"][a]["found"]) for r in g if a in r["arms"])) \
+                    if any(a in r["arms"] for r in g) else "-"
+                print(f"| {place} | {share:.0%} | {len(g)} | {' / '.join(f(a) for a in arms)} of "
+                      f"{sum(len(x['found']) for x in X)} | {sum(sum(x.get('certified', [])) for x in X)} | "
+                      f"{sum(x.get('source', {}).get('path_right', False) for x in X)} | "
+                      f"{sum(bool(x.get('source', {}).get('decided')) for x in X)} |")
     if not ctl:
         print("\nNo twins without a source here (run with --no-controls): N11's rows of the same evaluations serve.")
     if ctl:
@@ -948,11 +967,11 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, label_seconds)["decided"] for C in big)
         if with_source:                        # E8: where the method put the source
             arm["gate"] = out["gate"]
-            arm["source"] = dict(path=[list(g) for g in out["path"] if g], places=out["places"][:6],
-                                 evidence=out.get("evidence"))
+            src = source_report(m, lines, tree, out, revised)
+            arm["source"] = dict(src, places=src["places"][:6])
             if "source" in row:
-                gaps = {D: g for g, D in out["places"]}
-                arm["source"].update(path_right=sorted(map(tuple, arm["source"]["path"])) ==
+                gaps = {D: g for g, D in src["places"]}
+                arm["source"].update(path_right=sorted(map(tuple, src["path"])) ==
                                      sorted(map(tuple, row["source"]["true_path"])),
                                      place_gap=gaps.get(row["source"]["true_place"]))
         elif not blind and "gate" in out:

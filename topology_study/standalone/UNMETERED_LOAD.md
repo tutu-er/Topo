@@ -101,7 +101,10 @@ must clear `m = 4.6`:
 
 Without the exclusion, a small load whose place the data cannot settle would leave every cabinet cable near it
 uncertified, although its meters are settled. That is a plausible reason why the earlier E8 runs certified only 1 of
-12 cabinet lines.
+12 cabinet lines. On the E8 twin A1_0 (52 meters, 10% homes behind the cabinet cable of 37 meters), the cable was not
+certified when the load counted against it: the node was open, and the one-leaf check's gap, 2.94, was the load's
+place gap. On its meters it is certified (node decided, one-meter gap 8.89), and the load's place is reported as
+undecided (gap 2.94) by its own certificate (`experiments/node_miqp/diagnostics/load_cert_compare.py`).
 
 **Line 19, the load's place.** It reports:
 - `path`: the meter groupings of the lines that hold `s`, smallest first;
