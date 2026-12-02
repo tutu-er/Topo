@@ -838,6 +838,7 @@ def arm_settings(st):
     D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)
     return {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
             "B0": B, "D0": D,     # E8: B and D with the PCC ignored (one() passes no PCC power)
+            "N": replace(D, labels=False),                          # D without labels and anchors (2026-12-02)
             "P": replace(D, first_extra=9.2, vote_credit=9.2/9)}   # D with the first solve's price: +2m less 2m/9
             # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
 
@@ -890,7 +891,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        if name in ("D", "D0", "L", "P") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        if name in ("D", "D0", "L", "P", "N") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
         if DECIDED and not with_source:        # basic and proposed alike: report the lines decided at m
             from ptid.runs.node_probe2 import decided

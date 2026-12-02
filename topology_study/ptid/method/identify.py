@@ -64,6 +64,9 @@ class Settings:
                                  # one lowers the score (search.node_swap; node MIQP beyond K children unless
                                  # wide_node_miqp is False). False keeps the draft's Algorithm 1.
     swap_passes: int = 3         # swap passes per round at most (each pass visits every line once)
+    labels: bool = True          # False: no flip-test labels and so no anchors (each round's search runs over the
+                                 # pool, the tree and the narrow nodes' unions); the ablation of 2026-12-02 (88% of
+                                 # the first tree's labels were unsettled at 30 s, 11 of 16 seed-81 cases had none)
     first_extra: float = 0.      # line 3 only: each pool line pays this much more (H units) in the first solve, less
     vote_credit: float = 0.      # this much per builder tree that holds it (never below the normal price); the later
                                  # steps price lines as before (2026-12-02, the user: "raise beta in the first tree
@@ -335,6 +338,9 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
     last_domain, last_require, last_solve = pool, (), initial_solve
 
     def label_current(tree, pool):
+        if not st.labels:                                   # the ablation: no labels, no anchors
+            linfo = dict(crit=Fitter(model, tree).crit(tree), skipped=True)
+            return {}, canonical([]), dict(lines=len(tree), anchors=0, pool=len(pool), label_info=linfo, labels={})
         labels, linfo = label_groupings(model, tree, pool, st.m, st.flip_seconds or seconds, st.seed, say, st.tighten)
         if last_solve is not None and last_solve.get("bound") is not None:
             rival, info = improving_flip(labels, last_domain, last_require, model)
@@ -389,9 +395,13 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
             starts.append(frozenset(candidate))
             witness["action"] = "warm_start"
         tree, sinfo = solve(model, universe, starts, seconds, st, require)
+        snap = {"solve": [list(C) for C in tree]}                      # the tree after each step (step_trace.py)
         tree, pinfo = price(model, tree, universe, require, seconds, st)
+        snap["price"] = [list(C) for C in tree]
         if st.node_swap:
             tree, record["swap"] = swaps(model, tree, require, st)
+            snap["swap"] = [list(C) for C in tree]
+        record["trees"] = snap
         last_domain = lines_of([*universe, *pinfo["added"]], model.leaves)   # the swapped-in lines lie outside the
         # last solve's domain, so its bound does not cover them (improving_flip checks the domain)
         last_require = require
