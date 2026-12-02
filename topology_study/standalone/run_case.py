@@ -16,16 +16,17 @@ for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
 HERE = Path(__file__).resolve().parent
 
 
-def run(layout, seed, draw, variant="S", probe=False, stakes=True, k=1):
+def run(layout, seed, draw, variant="S", probe=False, stakes=True, k=1, eight=True):
     import alg1
     import alg2
     import cases
     f = cases.case(layout, seed, draw)
     t0 = time.perf_counter()
-    out = alg1.algorithm1(cases.readings(f, 8), variant)            # 8 + 0: Algorithm 1 on the 8 passive days
-    cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]
-    row = dict(case=f.name, layout=layout, seed=seed, draw=draw, variant=variant,
-               alg1=dict(out, accuracy=cases.accuracy(f, out["tree"], cert)))
+    row = dict(case=f.name, layout=layout, seed=seed, draw=draw, variant=variant)
+    if eight:                                                       # 8 + 0: Algorithm 1 on the 8 passive days
+        out = alg1.algorithm1(cases.readings(f, 8), variant)
+        cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]
+        row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert))
     if probe:                                                       # (8 - k) + k with Algorithm 2
         rung = alg2.ladder(f, k, variant, stakes)
         day = rung["days"][-1]
@@ -41,14 +42,15 @@ def run(layout, seed, draw, variant="S", probe=False, stakes=True, k=1):
 
 
 def show(row):
-    a = row["alg1"]["accuracy"]
-    behind = "-" if a["behind"] is None else f"{100*a['behind']:.1f}%"
-    print(f"{row['case']} [{row['variant']}] 8+0: right {100*a['right']:.1f}%, behind cabinets {behind}, "
-          f"cabinet lines {a['found']}/{a['cabinets']} found, {a['certified']} certified, F1 {a['f1']:.3f}, "
-          f"extra {a['extra']}; passes {len(row['alg1']['passes'])} ({row['alg1']['stop']})")
+    if "alg1" in row:
+        a = row["alg1"]["accuracy"]
+        behind = "-" if a["behind"] is None else f"{100*a['behind']:.1f}%"
+        print(f"{row['case']} [{row['variant']}] 8+0: right {100*a['right']:.1f}%, behind cabinets {behind}, "
+              f"cabinet lines {a['found']}/{a['cabinets']} found, {a['certified']} certified, F1 {a['f1']:.3f}, "
+              f"extra {a['extra']}; passes {len(row['alg1']['passes'])} ({row['alg1']['stop']})")
     if "ladder" in row:
         s, e = row["ladder"]["start"]["accuracy"], row["ladder"]["end"]["accuracy"]
-        print(f"  {8-row['ladder']['k']} passive days: right {100*s['right']:.1f}%; after the probing day: right "
+        print(f"{row['case']} [{row['variant']}]  {8-row['ladder']['k']} passive days: right {100*s['right']:.1f}%; after the probing day: right "
               f"{100*e['right']:.1f}%, cabinet lines {e['found']}/{e['cabinets']} found, {e['certified']} certified, "
               f"{row['ladder']['end']['cost']:.0f} CNY")
 
@@ -62,9 +64,10 @@ def main():
     p.add_argument("--probe", action="store_true", help="also the (8-k)+k ladder rung with Algorithm 2")
     p.add_argument("--k", type=int, default=1)
     p.add_argument("--no-stakes", action="store_true")
+    p.add_argument("--only-ladder", action="store_true", help="with --probe: skip the 8 + 0 run")
     p.add_argument("--out", default=None)
     a = p.parse_args()
-    row = run(a.layout, a.seed, a.draw, a.variant, a.probe, not a.no_stakes, a.k)
+    row = run(a.layout, a.seed, a.draw, a.variant, a.probe, not a.no_stakes, a.k, not (a.probe and a.only_ladder))
     out = Path(a.out) if a.out else HERE/"results"/f"{row['case']}_{a.variant}{'_probe' if a.probe else ''}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(row, default=str), encoding="utf-8")
