@@ -1,0 +1,70 @@
+# Topology identification with the node MIQP: standalone code
+
+Algorithm 1 (identification, variants **S** and **S2**), Algorithm 2 (one probing day), the case studies and every
+component, in one directory that runs on its own: no other part of the repository is imported
+(`check_equivalence.py` verifies it).
+
+| file | what it is |
+| --- | --- |
+| `algorithms.tex` | Algorithms 1 and 2 in paper form, with the components they call |
+| `CORRESPONDENCE.md` | every line of both algorithms, with the code statements that do it (built and checked by `correspondence.py`) |
+| `alg1.py` | Algorithm 1 written out line by line (tags `Alg. 1, line k`); variants S, S2 (and SL: S with 1200 s for the first tree MIQP) |
+| `alg2.py` | Algorithm 2: sets the probing day's switches and Algorithm 1's variant inside it, then runs the day or the (8-k)+k ladder rung |
+| `cases.py` | the case studies: layouts A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrid PCCs), seeds and draws; the accuracy measures |
+| `run_case.py` | one case: Algorithm 1 on 8 passive days, and with `--probe` the 7+1 rung (7 passive days, Algorithm 1, one probing day, Algorithm 1 at its end) |
+| `run_all.py` | the case set in parallel, with the pooled table |
+| `check_equivalence.py` | the copied code equals the study's tested code; the settings are those stated; alg1.py gives the study's tree; nothing outside is imported |
+| `setup_data.py` | puts the two data sets into `data/` |
+| `topo/` | the components: a copy of the study's `ptid` package (27 modules), with imports renamed `ptid` to `topo` and data paths pointing to `data/` |
+
+## Setup
+
+Python 3.10 or 3.11 with `numpy`, `scipy` and `gurobipy==13.0.0`. Gurobi needs a licence (an academic licence
+works); every solve uses one thread.
+
+```
+pip install -r requirements.txt
+python setup_data.py          # copies the data from the repository, or: python setup_data.py --from DIR
+python check_equivalence.py   # about 30 min with the 28-meter test feeder; --quick skips the two Algorithm 1 runs
+```
+
+Data in `data/` (not in Git):
+- `edp_profiles.npz`: real customer load profiles. They come from the Non-Synthetic European LV Test System (EDP, Spain;
+  Koirala et al., IJEPES 118 (2020) 105712; DOI 10.17632/685vgp64sm.1, CC BY 4.0). Only homes are kept, split by
+  transformer into a development pool and a test pool.
+- `pvgis_oviedo_2019/`: PVGIS hourly PV output for three roof orientations, used by the M cases.
+
+## Run
+
+```
+python run_case.py --layout M2p --draw 0 --seed 81 --variant S            # Algorithm 1, 8 + 0
+python run_case.py --layout M2p --draw 0 --seed 81 --variant S2 --probe   # and the 7 + 1 rung with Algorithm 2
+python run_all.py --seeds 81 --variants S,S2 --workers 16                 # the 16 seed-81 cases, both variants
+```
+
+Rows go to `results/`. The measures are the paper's:
+- right path: the share of meters whose whole set of lines to the transformer is right;
+- the same for the meters behind cabinet lines;
+- cabinet lines found and certified;
+- F1 of the lines;
+- extra lines.
+
+Limits are wall-clock: 900 s for the first tree MIQP, 60 s for each node MIQP and pass solve, 20 s for the hour's
+order. A loaded or slower machine searches less in the same time. Run at most one worker per physical core; the
+study's server had 16 cores and ran 16 workers. On a shared machine, use SL (1200 s).
+
+## Settings
+
+| | S | S2 |
+| --- | --- | --- |
+| pool | lines held by at least 3 of the 9 builders' trees | same |
+| first tree MIQP | 900 s | 900 s |
+| passes | line generation, selection, swaps; until a pass changes nothing (at most 8) | the same plus polish and prune in each pass |
+| end | root swap and polish, prune, the decided tree at m | same |
+| certificate | node flip test and one-meter check, both at m = 4.6 | same |
+| whole-tree flip test, labels, anchors | not used | not used |
+
+Algorithm 2's day is the version to freeze: combined (the working tree changes only on decided evidence), new lines
+from the node MIQP among the questions, stakes-weighted orders, and the end climb. The budget is 12 customers per
+order, 2000 CNY per hour, 30000 CNY per day, and a value of 20000 CNY per decided question. The order may move at most
+25% of the customers' mean demand.

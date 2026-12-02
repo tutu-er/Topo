@@ -1,0 +1,117 @@
+% Algorithms 1 and 2 as run by the standalone code (alg1.py, alg2.py); CORRESPONDENCE.md maps every line to its code.
+% Needs \usepackage{algorithm,amsmath,amssymb} and \usepackage[noend]{algpseudocode} (the line numbers below and
+% in CORRESPONDENCE.md count without end lines).
+%
+% Notation. Meters N = {1,...,n}; a line C is a set of meters (2 <= |C| < n); a tree T is a laminar set of lines.
+% A node v of T is a line of T or the root N; its children c(v) are the largest lines of T inside v and the meters of
+% v outside them; U(v) are the unions of 2 to |c(v)|-1 children. H(T) = min over bounded coefficients
+% (0 <= r, x <= 2) of ||W(y - Phi_T theta)||^2 / (2 sigma^2) + beta k(T), beta = (1/2) p_s ln N - lambda.
+% Margin m = 4.6 (a likelihood ratio of about 100); K = 9; gamma = 0.5;
+% pi(v) = gamma ln(2^{|c(v)|} - |c(v)| - 2) when |c(v)| > K, else 0.
+
+\begin{algorithm}[t]
+\caption{Topology identification with the node MIQP (variants S and S2)}\label{alg:identify}
+\begin{algorithmic}[1]
+\Require hourly readings $D$ of $P_i, Q_i, V_i$ at every meter, $V_0$ and the PCC power; $v_{\min}=3$, $R=8$,
+  $t_{\rm first}=900$ s, $t=60$ s
+\Ensure tree $T$ and its certified cabinet lines $\mathcal C$
+\State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
+  $\bar u \ge 0.01\,\overline{\sum_i P_i}$
+\State Model: $W$, $\hat\sigma^2$ from the saturated fit, $\beta$; the score $H(\cdot)$
+\State $T^{(1)},\dots,T^{(9)} \gets$ the nine builders; $\nu(C) \gets |\{j: C\in T^{(j)}\}|$
+\State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$ \Comment{the first tree is a start: few wrong lines}
+\State $T \gets \textsc{LocalSearch}(\Omega;\ \emptyset, T^{(1)}\cap\Omega,\dots,T^{(9)}\cap\Omega)$
+\State $T \gets$ the better of $T$ and $\textsc{TreeMIQP}(\Omega;\ T, t_{\rm first})$, searched to convergence
+\For{$k=1,\dots,R$}
+  \State $T_k \gets T$;\ \ $N_k\gets\emptyset$
+  \While{$|N_k|<10$ and $\max_{v,\,S\in U(v)} \big[H(T)-H(T\cup\{S\})-\pi(v)\big]>0$}
+    \Comment{line generation: all of $U(v)$ for $|c(v)|\le K$, else $\textsc{NodeMIQP}(T,v)$}
+    \State add the maximiser $S$:\ $T\gets T\cup\{S\}$,\ $N_k\gets N_k\cup\{S\}$
+  \EndWhile
+  \If{$N_k\ne\emptyset$} $T\gets$ the better of $T$ and $\textsc{Solve}(T_k\cup N_k;\ T, t)$ \Comment{selection}
+  \EndIf
+  \State $T\gets\textsc{Swaps}(T)$ \Comment{each $X\in T$: the best $S\in U(\text{parent of }X)$ replaces $X$ if $H$ falls}
+  \State \textbf{S2 only:} $T\gets\textsc{Prune}(\textsc{Polish}(T, 0))$
+  \If{$T=T_k$} \textbf{break} \EndIf
+\EndFor
+\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), 0)$
+\State $T \gets \textsc{Prune}(T)$
+\State $T \gets \textsc{Decided}(T, m)$
+\State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
+\State \Return $T,\ \mathcal C$
+\end{algorithmic}
+\end{algorithm}
+
+% Components of Algorithm 1 (one sentence each in the text):
+%  LocalSearch(Omega; starts): best-improvement moves (remove a line; add a line of Omega and remove the lines it
+%    crosses) from each start (20 s per start, 40 s beyond 35 meters), the best start searched to convergence.
+%  TreeMIQP(Lambda; T0, t): the best tree over the lines Lambda (eq. 9: a binary per line, bounded coefficients, no
+%    crossing pair, at most |W|-2 lines inside any W), from T0 and with the per-meter bounds at H(T0); its bound is kept.
+%    Its tree, when better than T0, is searched to convergence by LocalSearch.
+%  Solve(Lambda; T0, t): LocalSearch(Lambda; empty, T0), then TreeMIQP(Lambda) from its tree (identify.solve).
+%  NodeMIQP(T, v): the best union of v's children with all of T's coefficients refitted (eq. 10: a binary per child,
+%    McCormick products for the new line's coefficients), warm-started from a union search (the best pair, then
+%    one-child moves); its bound covers all of U(v). Line generation looks at every node with 3 or more children.
+%  Swaps(T): for each line X, largest first: X out, the best union S of its parent's children (all unions up to K
+%    children, the node MIQP started at X beyond), X <- S if that lowers H; repeated while a sweep swaps (at most 3).
+%  Polish(T, delta): move single meters (into or out of any line), the best first, while a move lowers H by more than
+%    delta.
+%  Prune(T): drop, one at a time, the line C with the most negative H(T \ {C}) - H(T) - pi(node of C), while one is
+%    negative.
+%  Decided(T, m): drop, one at a time, the line whose removal raises H least, while that rise is below m.
+%  RootSwap(T): take out T's largest line if it holds another line; at the root node add NodeMIQP's best union S* when
+%    it gains more than pi(root) (0 when it replaces the line taken out).
+%  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
+%    its children) of H - H(T), from NodeMIQP with L's union excluded and its proved bound.
+%  OneMeter(T, L): min over the moves of one meter into or out of L of H - H(T) (exhaustive).
+
+\begin{algorithm}[t]
+\caption{One probing day (combined, stakes, end climb)}\label{alg:probe}
+\begin{algorithmic}[1]
+\Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
+  (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
+  $V=20000$ CNY; $z=1.64$
+\Ensure the day's tree
+\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
+\For{$h=0,\dots,23$}
+  \State refit $T$ and every rival $R\in\mathcal Q$ on $D$;\ \ $\ell'\gets\arg\min H$
+  \If{$\ell'\ne T$ and $H(T)-H(\ell')\ge m$} \Comment{the working tree changes only on decided evidence}
+    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$;\ \
+      $\ell\gets T$; restart the calibration
+  \ElsIf{$\ell'\ne\ell$} $\ell\gets\ell'$; restart the calibration
+  \Else\ add last hour's realised and predicted gap changes to each rival's calibration
+  \EndIf
+  \State $\kappa_R\gets\min\{1,\max\{0.25,(1+\tfrac12\sum r_R)/(1+\tfrac12\sum e_R)\}\}$ \Comment{realised share}
+  \State $\text{need}_R\gets m+\max\{0,\ z\sqrt{2E_R}-E_R\}$,\ \ $E_R=\kappa_R\,\rho_R\,(24-h)$
+    \Comment{answered: gap $\ge m$ at day's end, 95\%}
+  \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
+  \If{some rival is open and budget is left}
+    \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
+      \Comment{$w_R$: share of meters whose path $R$ changes}
+  \EndIf
+  \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
+\EndFor
+\State $\ell\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$
+\State $\ell\gets\textsc{Climb}(\ell, D)$ \Comment{end climb}
+\State $T_A\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
+  $T_\ell\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
+\State \Return $T_\ell$ if $H(T_\ell)\le H(T_A)+m$, else $T_A$
+\end{algorithmic}
+\end{algorithm}
+
+% Components of Algorithm 2:
+%  Rivals(T): the trees one edit from T: for every line L, each meter's best move across L, T without L, L one
+%    child bigger or smaller at its node, and at a cabinet line NodeMIQP's best other union there; a lateral added
+%    (2-4 single-meter children of a node, one of them flexible); at every node with 5 or more children NodeMIQP's
+%    best new line.
+%  Climb(T, D): repeat at most 10 times: T <- Polish(T, m); Q <- the rivals of T within m + z^2/2; if the best rival
+%    scores better by m, T <- it, else stop. Returns T and Q.
+%  Ask(T, D, h, L): (T, Q) <- Climb(T, D); the trees of L stay rivals; rho_R <- the passive evidence per hour
+%    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m + max(0, z sqrt(2E) - E),
+%    E = rho_R h.
+%  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
+%    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R); offers are
+%    1/4 to 4/4 of each participant's room, up or down, at most one per customer, within the CNY budget, the homes
+%    limit, the power cap and every tree's voltage band. Solved by the order MIQP over all offers (each rival's
+%    kappa bounded through its own q; 20 s or 1% of its bound), started from the exact optimum over the 6 customers
+%    whose best single offer is worth most; the better of the two is placed.

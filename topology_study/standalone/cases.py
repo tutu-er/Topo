@@ -1,0 +1,66 @@
+"""The case studies: the main case set and its accuracy measures.
+
+Layouts (topo.runs.main_cases.MAIN), each a fixed feeder topology with customers and days drawn per seed and draw:
+    A1, A2s2, A2p, N0     plain homes (52-74 meters; one cabinet line, two nested, two parallel, none)
+    M1, M2s, M2p, M0      the same networks, every meter a microgrid's PCC (PV and batteries behind it)
+Seeds: 81-83 development, 91-92 confirmation (registered before it runs); draws 0 and 1; customers from the
+development pool. 8 days of hourly readings (AC power flow at quarter hours, meter errors of topo.cases.physics).
+
+Measures (as in the paper's tables): F1 of the lines; right path, the share of meters whose whole set of lines to
+the transformer is right; behind cabinets, the same for the meters behind true cabinet lines; cabinet lines found
+and certified; extra lines; lines crossing a true line.
+"""
+from __future__ import annotations
+
+from topo.method.sets import canonical
+from topo.runs import main_cases as mc
+from topo.runs.node_study import Simulator, grouping_f1, model_of
+
+LAYOUTS_A = ("A1", "A2s2", "A2p", "N0")
+LAYOUTS_M = ("M1", "M2s", "M2p", "M0")
+DEV_SEEDS, CONFIRM_SEEDS = (81, 82, 83), (91, 92)
+
+
+def case(layout, seed, draw, pool="dev"):
+    """One evaluation of a main-case layout (topo.runs.main_cases.make_main)."""
+    return mc.make_main(layout, seed, draw, pool)
+
+
+def case_set(layouts=LAYOUTS_A+LAYOUTS_M, seeds=(81,), draws=(0, 1)):
+    return [(layout, seed, draw) for seed in seeds for layout in layouts for draw in draws]
+
+
+def readings(f, days=8):
+    """The first `days` days of hourly readings (P, Q, Y = V0^2 - V^2, V0sq, PCC power)."""
+    return Simulator(f).hours(0, 24*days)
+
+
+def accuracy(f, tree, certified=()):
+    """The paper's measures for `tree` on case f; certified: the cabinet lines that passed the certificate."""
+    T = [tuple(C) for C in canonical([tuple(C) for C in tree])]
+    true = set(map(tuple, f.truth()[0]))
+    cabs = [tuple(L) for L in f.root_lines()]
+    behind = sorted({i for L in cabs for i in L})
+    cross = lambda C, R: set(C) & set(R) and not set(C) <= set(R) and not set(R) <= set(C)
+    cert = {tuple(L) for L in certified}
+    return dict(n=f.n, n_behind=len(behind), f1=round(grouping_f1(T, list(true)), 4),
+                right=round(mc.right_paths(T, f)[0]/f.n, 4),
+                behind=None if not behind else round(mc.right_paths(T, f, behind)[0]/len(behind), 4),
+                cabinets=len(cabs), found=sum(L in set(T) for L in cabs), certified=sum(L in cert for L in cabs),
+                extra=len(set(T)-true), crossing=sum(any(cross(C, R) for R in true) for C in T),
+                certified_wrong=sum(1 for L in cert if L not in true))
+
+
+def pooled(rows):
+    """Pooled measures over cases: right path and behind cabinets over all meters, sums of lines, mean F1."""
+    n = sum(r["n"] for r in rows)
+    nb = [(r["behind"], r["n_behind"]) for r in rows if r.get("behind") is not None]
+    return dict(cases=len(rows), right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),
+                behind=round(sum(b*k for b, k in nb)/max(sum(k for _, k in nb), 1), 4),
+                found=sum(r["found"] for r in rows), certified=sum(r["certified"] for r in rows),
+                cabinets=sum(r["cabinets"] for r in rows), extra=sum(r["extra"] for r in rows),
+                f1=round(sum(r["f1"] for r in rows)/max(len(rows), 1), 4))
+
+
+def model_for(f, days=8):
+    return model_of(readings(f, days))[0]

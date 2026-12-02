@@ -1,0 +1,385 @@
+"""Local search, and node pricing (draft v17: the incumbent of eq. (9), and eq. (10) with Lemma 2).
+
+Pricing asks, at every node of a tree, for the best new line: a union of 2 to c-1 of its c children. Nodes with at most
+`max_children` children (K = 9 in identify.Settings) are enumerated (every union fitted); wider nodes are solved by
+`node_miqp`, which uses the same feasible lines. The certificate is
+for single lines only (two lines can pay together when neither pays alone: draft Remark 1), and it is complete only when
+every node was enumerated or its lower bound excludes an improvement larger than the stated tolerance.
+"""
+from __future__ import annotations
+
+import math
+import time
+
+import gurobipy as gp
+import numpy as np
+
+from .model import BOUND, Fitter, env, factor_scaled
+from .sets import basis, canonical, children, lines_of, unions
+
+
+PRICING_TOL = 1e-7     # absolute improvement in crit; H improves by N/2 times this amount
+
+
+def local_search(fitter, crosses, start, deadline, require=()):
+    """Best-improvement search over trees made of the lines in `crosses` (a crossing_map). A move removes one line, or
+    adds one and removes the lines it crosses; it must keep a line of every `require` group. With deadline = inf it
+    runs until no move lowers the score: the value of every candidate line is checked (converged). Returns (lines,
+    crit)."""
+    ok = lambda S: all(any(C in S for C in group) for group in require)
+    S = frozenset(C for C in start if C in crosses)
+    best = fitter.crit(S)
+    while time.perf_counter() < deadline:
+        move, move_value = None, best-1e-12
+        for C in crosses:
+            T = S-{C} if C in S else (S-crosses[C]) | {C}
+            if ok(T):
+                value = fitter.crit(T)
+                if value < move_value:
+                    move, move_value = T, value
+            if time.perf_counter() > deadline:
+                break
+        if move is None:
+            break
+        S, best = move, move_value
+    return S, best
+
+
+def columns(model, family):
+    """Explicit columns (N x 2K) of the supports, under M and divided by sigma: r columns, then x columns."""
+    cols = {"p": [], "q": []}
+    for C in family:
+        w = np.array([float(i in C) for i in range(model.n)])
+        w -= model.gamma*w.mean()
+        for which in ("p", "q"):
+            cols[which].append(np.outer(model.flow(C, which), w).ravel())
+    return np.column_stack(cols["p"]+cols["q"])/np.sqrt(model.sigma2)
+
+
+def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):
+    """Eq. (10) at one node as an MIQP: the best union of 2 to c-1 of the node's children `kids`, with every
+    coefficient of the tree refitted. z_a = 1 when child a is in the new line. The new line's coefficient r enters as
+    u_ab = r z_a z_b (a <= b): meter rows of child a see the flow of child b and vice versa. McCormick inequalities make
+    u_ab equal to r z_a z_b at binary z, so the fit stays linear; x likewise with v_ab. The columns enter scaled
+    (model.factor_scaled), as in the tree MIQP: phi = d theta, and u_ab, v_ab likewise, so each McCormick inequality
+    carries its column's d.
+    exclude: unions (as sets of child indices) the solve may not pick, one no-good cut each; with the best union
+    excluded, the solve is the node's flip test: the best other union and a lower bound on every other union.
+    start: a union (set of child indices) given to Gurobi as the binaries' start; it changes no result, only speed.
+    Returns (line or None, objective or None, status). With return_bound=True, append the
+    lower bound for the best single addition at this node, also when no incumbent was found."""
+    leaves, c = model.leaves, len(kids)
+    family = canonical([*basis(leaves), *lines_of(tree, leaves)])
+    K = len(family)
+    pairs = [(a, b) for a in range(c) for b in range(a, c)]
+    meters = [[i for i in kid if i < model.n] for kid in kids]
+    new = {"p": [], "q": []}
+    for a, b in pairs:                                     # column of u_ab (and of v_ab), under M, divided by sigma
+        for which in ("p", "q"):
+            X = np.zeros((model.T, model.n))
+            X[:, meters[a]] += model.flow(kids[b], which)[:, None]
+            if a != b:
+                X[:, meters[b]] += model.flow(kids[a], which)[:, None]
+            X -= model.gamma*X.mean(1, keepdims=True)
+            new[which].append(X.ravel()/np.sqrt(model.sigma2))
+    F = np.column_stack([columns(model, family), *new["p"], *new["q"]])
+    y = model.Yt.ravel()/np.sqrt(model.sigma2)
+    A, cvec, const, d = factor_scaled(F.T@F, F.T@y, model.yy)
+    P = len(pairs)
+    du, dv = d[2*K:2*K+P], d[2*K+P:]
+    with gp.Model(env=env()) as m:
+        for key, value in dict(Threads=1, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():  # defaults
+            m.setParam(key, value)
+        theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])    # the tree's r and x, scaled
+        rx = m.addMVar(2, lb=0., ub=BOUND)                 # the new line's r and x
+        z = m.addMVar(c, vtype=gp.GRB.BINARY)
+        u, v = m.addMVar(P, lb=0., ub=BOUND*du), m.addMVar(P, lb=0., ub=BOUND*dv)
+        m.addConstr(z.sum() >= 2)
+        m.addConstr(z.sum() <= c-1)
+        for E in exclude:                                  # no-good cut: differ from E in at least one child
+            E = set(E)
+            m.addConstr(gp.quicksum(1-z[a] for a in E)+gp.quicksum(z[a] for a in range(c) if a not in E) >= 1)
+        if start is not None:
+            z.Start = np.array([1. if a in set(start) else 0. for a in range(c)])
+        for k, (a, b) in enumerate(pairs):
+            for w, coef, s in ((u, rx[0], du[k]), (v, rx[1], dv[k])):     # w = s * (r z_a z_b)
+                m.addConstr(w[k] <= s*coef)
+                m.addConstr(w[k] <= s*BOUND*z[a])
+                m.addConstr(w[k] <= s*BOUND*z[b])
+                if a == b:
+                    m.addConstr(w[k] >= s*coef-s*BOUND*(1-z[a]))
+                else:
+                    m.addConstr(w[k] >= s*coef-s*BOUND*(2-z[a]-z[b]))
+        res = m.addMVar(len(cvec), lb=-gp.GRB.INFINITY)
+        m.addConstr(res == A[:, :2*K]@theta+A[:, 2*K:2*K+P]@u+A[:, 2*K+P:]@v-cvec)
+        lines = sum(1 for C in family if 1 < len(C) < leaves)
+        m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))
+        m.optimize()
+        status = int(m.Status)
+        line, value = None, None
+        if m.SolCount:
+            line = tuple(sorted(i for a in range(c) if z.X[a] > .5 for i in kids[a]))
+            value = float(m.ObjVal)
+        if not return_bound:
+            return line, value, status
+        bound = None
+        if status in (gp.GRB.OPTIMAL, gp.GRB.TIME_LIMIT):
+            try:
+                raw_bound = float(m.ObjBound)
+                if abs(raw_bound) < gp.GRB.INFINITY:
+                    bound = raw_bound
+            except (gp.GurobiError, AttributeError):
+                pass
+        return line, value, status, bound
+
+
+def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., exclude=()):
+    """Up to `lines` new sibling lines at one node in one solve: disjoint unions, each of 2 to c-1 of the node's
+    children (or unused), with every coefficient of the tree refitted. Lines that pay only together (draft Remark 1),
+    such as several root lines leaving one junction, are found jointly; one line at a time, the union of all of them
+    can be the best single line and block them.
+    Because the new lines are disjoint, each product column (pair of children a, b) belongs to at most one line, so the
+    columns are those of node_miqp and the response is sum_l w^l_ab with w^l_ab = r_l z^l_a z^l_b (McCormick, as there).
+    Each used line pays the line price and, with gamma > 0, node_price. Symmetry: line l+1 is used only if line l is,
+    and its smallest child comes after line l's. exclude: sets of lines (each a set of child indices) that the solve
+    may not return, one no-good cut each (the two-line flip test of node_study.pair_test).
+    Returns (list of new lines, objective in crit units, status, lower bound or None)."""
+    leaves, c, L = model.leaves, len(kids), lines
+    family = canonical([*basis(leaves), *lines_of(tree, leaves)])
+    K = len(family)
+    pairs = [(a, b) for a in range(c) for b in range(a, c)]
+    meters = [[i for i in kid if i < model.n] for kid in kids]
+    new = {"p": [], "q": []}
+    for a, b in pairs:
+        for which in ("p", "q"):
+            X = np.zeros((model.T, model.n))
+            X[:, meters[a]] += model.flow(kids[b], which)[:, None]
+            if a != b:
+                X[:, meters[b]] += model.flow(kids[a], which)[:, None]
+            X -= model.gamma*X.mean(1, keepdims=True)
+            new[which].append(X.ravel()/np.sqrt(model.sigma2))
+    F = np.column_stack([columns(model, family), *new["p"], *new["q"]])
+    y = model.Yt.ravel()/np.sqrt(model.sigma2)
+    A, cvec, const, d = factor_scaled(F.T@F, F.T@y, model.yy)
+    P = len(pairs)
+    du, dv = d[2*K:2*K+P], d[2*K+P:]
+    extra = node_price(model, c, gamma)
+    with gp.Model(env=env()) as m:
+        for key, value in dict(Threads=1, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():
+            m.setParam(key, value)
+        theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])
+        z = m.addMVar((L, c), vtype=gp.GRB.BINARY)
+        used = m.addMVar(L, vtype=gp.GRB.BINARY)
+        rx = m.addMVar((L, 2), lb=0., ub=BOUND)
+        u, v = m.addMVar((L, P), lb=0.), m.addMVar((L, P), lb=0.)
+        m.addConstr(used.sum() >= 1)
+        for a in range(c):
+            m.addConstr(z[:, a].sum() <= 1)                                  # disjoint lines
+        for l in range(L):
+            m.addConstr(z[l, :].sum() >= 2*used[l])
+            m.addConstr(z[l, :].sum() <= (c-1)*used[l])
+            m.addConstr(rx[l, 0] <= BOUND*used[l])
+            m.addConstr(rx[l, 1] <= BOUND*used[l])
+            if l > 0:
+                m.addConstr(used[l] <= used[l-1])
+                for a in range(c):                                           # min child of line l > min of l-1
+                    m.addConstr(z[l, a] <= gp.quicksum(z[l-1, b] for b in range(a)))
+            for k, (a, b) in enumerate(pairs):
+                for w, coef, s in ((u, rx[l, 0], du[k]), (v, rx[l, 1], dv[k])):
+                    m.addConstr(w[l, k] <= s*coef)
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, a])
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, b])
+                    if a == b:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(1-z[l, a]))
+                    else:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(2-z[l, a]-z[l, b]))
+        for config in exclude:                       # in the solve's order (by smallest child); lines beyond it unused
+            order = sorted((set(Sx) for Sx in config), key=min)
+            m.addConstr(gp.quicksum((1-z[l, a]) if l < len(order) and a in order[l] else z[l, a]
+                                    for l in range(L) for a in range(c)) >= 1)
+        res = m.addMVar(len(cvec), lb=-gp.GRB.INFINITY)
+        Au, Av = A[:, 2*K:2*K+P], A[:, 2*K+P:]
+        m.addConstr(res == A[:, :2*K]@theta+sum(Au@u[l]+Av@v[l] for l in range(L))-cvec)
+        old = sum(1 for C in family if 1 < len(C) < leaves)
+        m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())
+        m.optimize()
+        status = int(m.Status)
+        found, value = [], None
+        if m.SolCount:
+            for l in range(L):
+                if used.X[l] > .5:
+                    found.append(tuple(sorted(i for a in range(c) if z.X[l, a] > .5 for i in kids[a])))
+            value = float(m.ObjVal)
+        bound = None
+        if status in (gp.GRB.OPTIMAL, gp.GRB.TIME_LIMIT):
+            try:
+                raw = float(m.ObjBound)
+                bound = raw if abs(raw) < gp.GRB.INFINITY else None
+            except (gp.GurobiError, AttributeError):
+                pass
+        return found, value, status, bound
+
+
+def node_price(model, children_count, gamma):
+    """The extra price (crit units) of a line chosen among the 2^c - c - 2 unions of a node with c children:
+    gamma ln(2^c - c - 2) in score units (the extended BIC of Chen and Chen, 2008). gamma = 0: no extra price."""
+    if gamma <= 0:
+        return 0.
+    c = children_count
+    return gamma*math.log(2**c-c-2)/(model.N/2)
+
+
+def greedy_union(model, tree, kids, start=None):
+    """The greedy baseline at a wide node (it shows what the exactness of the node MIQP adds): the best pair of
+    children, or `start` (a set of child indices), then the best one-child addition or removal while one lowers crit
+    by more than PRICING_TOL. Returns the line (its meters) or None. It gives no bound, so it never rules out a better
+    union."""
+    from itertools import combinations
+    leaves = model.leaves
+    tree = lines_of(tree, leaves)
+    family = set(canonical([*basis(leaves), *tree]))
+    d = len(kids)
+    line = lambda S: tuple(sorted(i for a in S for i in kids[a]))
+
+    def best_of(cands):
+        cands = [S for S in cands if 2 <= len(S) <= d-1 and line(S) not in family]
+        if not cands:
+            return None, math.inf
+        fit = Fitter(model, [*family, *(line(S) for S in cands)])
+        return min(((S, fit.crit([*tree, line(S)])) for S in cands), key=lambda x: x[1])
+
+    S, value = best_of([frozenset(start)]) if start else best_of([frozenset(p) for p in combinations(range(d), 2)])
+    while S is not None:
+        T, v = best_of([S ^ {a} for a in range(d)])
+        if T is None or v >= value-PRICING_TOL:
+            break
+        S, value = T, v
+    return None if S is None else line(S)
+
+
+def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,
+                  wide_greedy=False, node_warm=False):
+    """Find an improving line compatible with the tree. A wide-node time limit can leave better lines untested.
+    info["certified"] means all nodes exclude any single-line improvement larger than PRICING_TOL in crit.
+    node_gamma > 0 charges a line found at a node with c children the extra price node_price(c): it must improve crit
+    by more than that, and lines are ranked by their improvement less it. wide_greedy: greedy_union in place of the
+    node MIQP at wide nodes (the baseline arm; such nodes stay unproved). node_warm: the node MIQP starts from the
+    greedy union, so it returns a union at least as good as the greedy one."""
+    leaves = model.leaves
+    tree = lines_of(tree, leaves)
+    family = canonical([*basis(leaves), *tree])
+    current = Fitter(model, family).crit(tree)
+    best, gain = None, 0.
+    info = dict(enumerated=0, by_miqp=0, by_greedy=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
+                wide_nodes=[], tree_crit=current, node_gamma=node_gamma)
+    for node, kids in children(family, leaves).items():
+        if len(kids) < 3:
+            continue
+        extra = node_price(model, len(kids), node_gamma)
+        if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved
+            line = greedy_union(model, tree, kids)
+            info["by_greedy"] += 1
+            improves = False
+            if line is not None:
+                value = Fitter(model, [*family, line]).crit([*tree, line])
+                improves = current-value-extra > PRICING_TOL
+                if current-value-extra > max(gain, PRICING_TOL):
+                    best, gain = line, current-value-extra
+            info["unproved"] += not improves
+            info["wide_nodes"].append(dict(node=node, children=len(kids), status="greedy", upper=None, bound=None,
+                                           no_improvement=False))
+            continue
+        if len(kids) > max_children:                       # too wide to enumerate: the node MIQP
+            if not wide_node_miqp:
+                info["unproved"] += 1
+                info["wide_nodes"].append(dict(node=node, children=len(kids), status="skipped",
+                                               upper=None, bound=None, no_improvement=False))
+                continue
+            start = None
+            if node_warm:
+                g = greedy_union(model, tree, kids)
+                start = {a for a, kid in enumerate(kids) if set(kid) <= set(g)} if g is not None else None
+            line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)
+            info["by_miqp"] += 1
+            # Any child union with both new coefficients set to zero attains this upper bound.
+            upper = current+model.alpha
+            improves = False
+            if line is not None:
+                value = Fitter(model, [*family, line]).crit([*tree, line])
+                upper = min(upper, value)
+                improves = current-value-extra > PRICING_TOL
+                if current-value-extra > max(gain, PRICING_TOL):
+                    best, gain = line, current-value-extra
+            if bound is not None and bound > upper+PRICING_TOL:
+                status, bound = gp.GRB.NUMERIC, None
+            if bound is not None:
+                bound = min(bound, upper)
+            ruled_out = bound is not None and bound >= current-extra-PRICING_TOL and not improves
+            info["unproved"] += not (improves or ruled_out)
+            info["wide_nodes"].append(dict(node=node, children=len(kids), status=status, upper=upper, bound=bound,
+                                           no_improvement=ruled_out))
+            continue
+        info["enumerated"] += 1
+        new = [U for U in unions(kids) if U not in set(family)]
+        for k in range(0, len(new), chunk):
+            part = new[k:k+chunk]
+            fit = Fitter(model, [*family, *part])
+            for U in part:
+                info["evaluated"] += 1
+                g = current-fit.crit([*tree, U])-extra
+                if g > max(gain, PRICING_TOL):
+                    best, gain = U, g
+    info.update(gain=gain, certified=best is None and info["unproved"] == 0)
+    return best, info
+
+
+def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=(),
+              wide_greedy=False):
+    """One pass of line swaps at their own nodes, largest lines first. Line L leaves the tree; its parent's children
+    (L's children among them) are searched for the best union, which takes L's place when it lowers crit by more than
+    PRICING_TOL. The number of lines and the node stay the same, so no price enters (node_price cancels). Pricing only
+    adds lines: without this move a line one lateral too wide or too narrow stays whenever adding the right line does
+    not pay its price. Nodes of at most max_children children are enumerated, wider ones solved by the node MIQP
+    (started at L), or skipped without wide_node_miqp. Lines in `keep` (the anchors) stay.
+    Returns (tree, info); info["swaps"] lists dict(old, new, gain in crit, children, by)."""
+    leaves = model.leaves
+    tree = list(lines_of(tree, leaves))
+    keep = set(map(tuple, keep))
+    info = dict(swaps=[], enumerated=0, by_miqp=0, by_greedy=0, skipped=0)
+    current = Fitter(model, tree).crit(tree)
+    for L in sorted(tree, key=lambda C: (-len(C), C)):
+        if L not in tree or L in keep:
+            continue
+        rest = [C for C in tree if C != L]
+        family = canonical([*basis(leaves), *rest])
+        parent = min((v for v in family if set(L) < set(v)), key=len)
+        kids = children(family, leaves)[parent]
+        if len(kids) > max_children and wide_greedy:      # the greedy baseline, started at L
+            start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+            line = greedy_union(model, rest, kids, start=start)
+            info["by_greedy"] += 1
+            candidates, by = ([] if line is None else [line]), "greedy"
+        elif len(kids) > max_children and not wide_node_miqp:
+            info["skipped"] += 1
+            continue
+        elif len(kids) > max_children:
+            start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+            line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)
+            info["by_miqp"] += 1
+            candidates, by = ([] if line is None else [line]), "miqp"
+        else:
+            info["enumerated"] += 1
+            candidates, by = unions(kids), "enumeration"
+        best, value = L, current
+        for k in range(0, len(candidates), chunk):
+            part = candidates[k:k+chunk]
+            fit = Fitter(model, [*family, *part])
+            for U in part:
+                v = fit.crit([*rest, U])
+                if v < value-PRICING_TOL:
+                    best, value = U, v
+        if best != L:
+            tree = [*rest, best]
+            info["swaps"].append(dict(old=list(L), new=list(best), gain=current-value, children=len(kids), by=by))
+            current = value
+    return lines_of(tree, leaves), info

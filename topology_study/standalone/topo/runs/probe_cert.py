@@ -1,0 +1,617 @@
+"""Algorithm 2, probing as a sequential likelihood-ratio test (2026-11-30; simplified 2026-12-01 to one rule per
+part): a probing day asks about the trees one edit away from its leader, orders what is worth most per CNY, and stops
+ordering once every question is answered.
+
+Why (seed-81 development, CASE_STUDIES.md section H): the earlier day (node_probe2.probe_day) asked whether pairs of
+homes form a sub-lateral, which an order rarely settles; on A1_1 those questions took 23 of 24 order hours and none
+settled. Its priority, back-off and acceptance rules were added one by one; this day has one question set, one stop
+rule, one calibration and one order rule.
+
+Certificate of a cabinet line L of the tree T (node_probe2.certify): T scores better by m = 4.6 (about ln 100, a
+likelihood ratio of 100) than
+  (a) the node flip test's alternatives at L's node: T without L, and T with L replaced by another union of that
+      node's children (the node MIQP's best, and every union one child away from L);
+  (b) the one-meter check's alternatives: T with one meter moved into or out of L.
+A cabinet line is a line of T that holds two or more lines of T.
+
+One probing day from T, on all data so far:
+  0. Stop (answered): the tree is read at the end of the day, and every hour adds evidence about N(e, 2e) against
+     each rival (eq. 13) whether or not anything is ordered. So a question counts as answered at hour h only when its
+     gap stays at least m to the end of the day with 95% confidence if the rest of the day is passive:
+     gap >= m + max(0, Z_DAY sqrt(2E) - E), E = the passive evidence expected over the hours left (`margin`, E from
+     e_R(0) at SAMPLE_HOURS, `passive_rate`). The term is at most Z_DAY^2 / 2 = 1.34. (Seed 81, A1_1: home 27's gap
+     reached 4.80 at hour 6, the orders stopped, and one passive hour took it to 4.26.)
+  1. Questions (`ask`): the leader's one-edit rivals (`questions`): for every line L of T, a meter moved across L, L
+     removed, L one child bigger or smaller at its node (at a cabinet line also the node MIQP's best other union, so
+     the certificate's own alternatives are all asked); a lateral added (`additions`: 2-4 single-meter children of
+     a node with a flexible meter among them, the trace a missed lateral leaves); and at every node with 5 or more
+     children the node MIQP's best new line (`new_lines`: a cabinet line the tree misses). Kept within m + Z_DAY^2 / 2 of T,
+     then while not answered. If a rival scores better by m, the day starts again from it (at most CLIMB times).
+     Whenever the leader beats the tree the questions were built from by m, they are asked again from the new leader,
+     and the trees they were built from stay rivals (M1_0: a confirmed lateral stays a question until its removal is
+     answered). With STEADY (the combined day, 2026-12-01) the working tree thus changes only on decided evidence; the
+     hourly leader, which plans the orders and is the day's result, is always the best-scored tree. With no question
+     the day is passive.
+  2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
+     of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
+     evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
+     orders for that question alone at SAMPLE_HOURS), at most DEVICES a day, the most open first.
+     It adds up to DEVICE_UP_KW (a heater or a charger on a household socket, held for hours) and can lower the
+     meter's draw by at most DEVICE_DOWN_KW (a plug-in inverter's limit; more would need an installed grid-tie
+     inverter).
+  3. Every hour (closed loop on all data so far):
+     a. refit T and every rival (bounded least squares, sigma^2 re-estimated); the leader is the best scored (a new
+        leader: step 1 from it); the open questions are the rivals not answered against it (step 0, with E times
+        kappa_R of step b), with shortfalls delta_R = margin_R - gap_R;
+     b. calibration (2026-11-30, the user: "reflect the model error each time"): under one leader, each open
+        question's gap change in an hour, r_h, against that hour's eq. 13 prediction e_h (the order placed, or none).
+        When the model holds r_h ~ N(e_h, 2 e_h). kappa_R = (1 + sum r / 2) / (1 + sum e / 2) (`kappa_of`: the
+        posterior mean of the realised share with the prior N(1, 1)), within [KAPPA_MIN, 1]; the order and the stop
+        rule then use kappa_R e_R (`shrink`). A new leader starts the sums again;
+     c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
+        J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
+        Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
+        CNY budget, the homes limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the
+        consumption before PV and batteries in the DER cases), the transformer and every tree's voltage band
+        (`order`): the certified per-rival MIQP, until 1% of its bound or 20 s, started from the exact optimum over
+        the 6 customers whose best single offer is worth most. With no positive J, no order. Orders draw Q at the
+        loads' power factor. The last hour's fit z under the leader is logged (`hour_fit`), not acted on. (order_oa
+        implements the exact mixed-integer convex reformulation of
+        experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
+        best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
+  4. End of the day: the leader climbs on all data as in step 1 (`climb`, END_CLIMB); Algorithm 1 on all data
+     replaces it only when its tree scores better by m (node_probe2.refit with prev = the climbed leader).
+     Algorithm 1 ends with the decided tree (node_probe2.decided: a line kept only when its removal costs at least m;
+     2026-11-30, night), at the ladder's start, each day's end and 8 + 0.
+"""
+from __future__ import annotations
+
+import math
+from itertools import combinations
+import time
+from types import SimpleNamespace
+
+import gurobipy as gp
+import numpy as np
+
+from topo.method import probe
+from topo.method.model import env
+from topo.method.sets import basis, canonical, children
+from topo.method.search import node_miqp
+from topo.runs import node_probe, node_probe2
+from topo.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
+from topo.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
+from topo.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
+
+AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
+                       # seed-81 iteration 2:
+                       # orders of 40-200% made the linear model misfit)
+DEVICES = 0            # temporary devices per probing day (main_cases' switch `devices`: 2, a sensitivity)
+DEVICE_UP_KW = 2.3     # added load: a 10 A continuous draw at 230 V, what plug-in chargers use on a 16 A socket all day
+DEVICE_DOWN_KW = .8    # lowered draw: a plug-in inverter's export limit (0.6-0.8 kW in European rules)
+DEVICE_CNY = 500.      # a device for one day: equipment and a crew visit
+SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose orders estimate a day's evidence (day_estimate)
+Z_DAY = 1.64           # a day's evidence must reach the shortfall with 95% confidence (A1_1: expected 1.4 against
+                       # 0.37 without a device, realised 0.21)
+ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
+ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
+ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
+KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
+ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
+                       # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
+                       # confirmed it and ended with 52 of 52 meters right (49 without, and at 8 + 0)
+CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
+STEADY = True          # the combined day (2026-12-01, the user: combine the old and the simplified day): the day's
+                       # working tree changes only on decided evidence. Its questions are rebuilt only when the leader
+                       # beats the tree they were built from by m, the climb takes only a rival better by m, and the
+                       # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
+                       # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
+                       # (68 -> 31 right paths). The hourly leader and the day's result stay the best-scored tree.
+STAKES = False         # (the user, 2026-12-01: test with and without) eq. 15 weighs each open question by its stakes,
+                       # the share of meters whose path differs between the leader and the rival (`stakes`), so the
+                       # day's value is the expected number of meters put on the right path: V n_R / n per question.
+                       # Seed 81 (diagnostics/attention_check.py): added laterals were 81-95% of the open questions and
+                       # 61-92% of eq. 15's weight, cabinet questions 1-17%
+END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
+                       # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
+                       # leader (70 of 74 right, a 4-home lateral missing) by 62 against the truth, but no question held
+                       # the lateral; the rerun fell to a 21-of-74 tree and replaced it. The climb reached the truth
+                       # (diagnostics/end_climb_check.py, 10 min)
+NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
+NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
+                       # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
+                       # ordered in 5 hours; a missing cabinet line is a union of many children, which the node MIQP finds
+# Simplified 2026-12-01 (the user: one rule per part). Gone: the re-search on a 95% evidence shortfall (REFRESH; off
+# since 2026-11-30, it changed no certificate), the model check that halved the order power after a misfit hour (it
+# acted in 11 of 1254 seed-81 order hours) and the shortlist's "enough" acceptance (the MIQP now always runs; order
+# solves are 2-3% of a ladder's time); the re-ask only for "add" leaders and its "drop A" questions are now the
+# general rule (a new leader's one-edit rivals plus the trees that led earlier that day).
+OA_GAP = .01           # order_oa (the DC reformulation; benchmark and tests only): stop within 1% of the bound
+OA_ROUNDS = 200        # outer-approximation rounds at most
+OA_SECONDS = 30.       # and seconds at most (the best order found is used)
+SECONDS = node_probe2.SECONDS
+
+
+# ------------------------------------------------------------------ questions
+def cabinet_lines(tree):
+    """The lines of the tree that hold two or more of its lines."""
+    tree = canonical(tree)
+    return [L for L in tree if sum(set(C) < set(L) for C in tree) >= 2]
+
+
+def alternatives(model, tree, L, seconds=SECONDS, other=True):
+    """{name: tree} one edit of line L away (the certificate of a cabinet line L compares with exactly these): one-meter
+    moves across L, L's node without L, every union one child away from L at that node, and (other) the node MIQP's
+    best other union there."""
+    n, tree = model.n, canonical(tree)
+    out = {f"meter {i}": T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}
+    rest = canonical(C for C in tree if C != L)
+    fam = canonical([*basis(model.leaves), *rest])
+    parent = min((C for C in fam if set(L) < set(C)), key=len)
+    kids = list(children(fam, model.leaves)[parent])
+    chosen = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+    out["none"] = rest
+    for a in range(len(kids)):
+        S = chosen ^ {a}
+        if 2 <= len(S) < len(kids):
+            out[f"flip {a}"] = canonical([*rest, tuple(sorted(i for b in S for i in kids[b]))])
+    other = node_label(model, tree, L, seconds)["other"] if other else None
+    if other is not None:
+        out["other"] = canonical([*rest, tuple(other)])
+    return out
+
+
+def additions(model, tree, up, sizes=(2, 3, 4)):
+    """{name: tree} with one line added that the tree may miss: the union of 2-4 single-meter children of one node of
+    the tree, with a flexible meter (up > 0) among them, so an order can test it (a lateral whose meters the tree hangs
+    on the node one by one; seed 81, M1_0: homes 37-39, 37 with a 4 kW battery, scored 1.89 worse than without it after
+    8 passive days)."""
+    tree, out = canonical(tree), {}
+    for node, kids in children(tree, model.leaves).items():
+        singles = [k[0] for k in kids if len(k) == 1 and k[0] < model.n]
+        for s in sizes:
+            for combo in combinations(singles, s):
+                if len(combo) < len(kids) and any(up[i] > 0 for i in combo):
+                    out["add "+" ".join(map(str, combo))] = canonical([*tree, combo])
+    return out
+
+
+def new_lines(model, tree, seconds=SECONDS):
+    """{name: tree} with the node MIQP's best new line added at every node with NEW_LINE_KIDS or more children (the
+    root or a line of the tree): a union of 2 to c-1 of its children, the line Algorithm 1's node refinement would add
+    there, so a cabinet line the tree misses becomes a question an order can test."""
+    tree, out = canonical(tree), {}
+    for v, kids in children(canonical([*basis(model.leaves), *tree]), model.leaves).items():
+        kids = list(kids)
+        if len(kids) < NEW_LINE_KIDS:
+            continue
+        S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]
+        if S is not None:
+            out["new at "+("root" if len(v) >= model.leaves else f"L{tree.index(v)}")] = canonical([*tree, tuple(S)])
+    return out
+
+
+def questions(model, tree, seconds=SECONDS, within=M, up=None):
+    """{name: tree} of the tree's one-edit rivals that score within `within` of it (the first name of a tree kept),
+    with the tree itself as "T"; and {name: meter} for the one-meter questions. One edit: for every line L of the tree
+    (named L0, L1, ... in canonical order), a meter moved across L, L removed, L one child bigger or smaller at its node
+    (`alternatives`; at a cabinet line also the node MIQP's best other union, the certificate's own alternative); with
+    ADDITIONS and the participants' room `up`, a lateral added (`additions`); and with NEW_LINES, the node MIQP's best
+    new line at each wide node (`new_lines`: a missing cabinet line)."""
+    tree = canonical(tree)
+    h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
+    cabinets = set(cabinet_lines(tree))
+    for c, L in enumerate(tree):
+        if not 2 <= len(L) < model.leaves:
+            continue
+        for name, T in alternatives(model, tree, L, seconds, other=L in cabinets).items():
+            T = canonical(T)
+            if T not in seen and score(model, T)-h0 < within:
+                seen.add(T)
+                trees[f"L{c} {name}"] = T
+                if name.startswith("meter"):
+                    meters[f"L{c} {name}"] = int(name.split()[1])
+    if ADDITIONS and up is not None:
+        for name, T in additions(model, tree, up).items():
+            if T not in seen and score(model, T)-h0 < within:
+                seen.add(T)
+                trees[name] = T
+    if NEW_LINES:
+        for name, T in new_lines(model, tree, seconds).items():
+            if T not in seen and score(model, T)-h0 < within:
+                seen.add(T)
+                trees[name] = T
+    return trees, meters
+
+
+def order_cap(data, f=None):
+    """The most power an hour's orders may move (pu): AGG_SHARE of the customers' demand. Plain homes: the sum over
+    meters of each meter's mean metered power, the mean load as before (the A cases' caps are unchanged). Microgrids
+    (2026-11-30, night): their consumption before PV and battery (main_cases.Case.demand over the case's hours), as a
+    DR programme sizes its calls; their PCC exchange let PV and batteries cancel or hide it (M had twice A's flexible
+    power, 130-211 kW, but a smaller cap, 5-11 kW against 8.5-13.6), so an M case now gets its A twin's cap."""
+    if f is not None and getattr(f, "der", ""):
+        return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())
+    return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
+
+
+def place_devices(gaps, meters, room, short):
+    """The meters of the open one-meter questions that the participants cannot answer within the day (short: those
+    questions), smallest gap first, that cannot take DEVICE_UP_KW already, at most DEVICES of them.
+    gaps: {question: gap}; meters: {question: meter}; room: up headroom per meter (pu)."""
+    out = []
+    for k in sorted(meters, key=lambda k: gaps[k]):
+        i = meters[k]
+        if k in short and room[i] < DEVICE_UP_KW/BASE_KW and i not in out:
+            out.append(i)
+    return out[:DEVICES]
+
+
+def day_enough(E, delta):
+    """A day with expected evidence E (about N(E, 2E)) reaches the shortfall delta with 95% confidence."""
+    return E-Z_DAY*math.sqrt(2*max(E, 0.)) >= delta
+
+
+def margin(rate, hours_left):
+    """The gap a question needs now to keep at least m to the end of the day with 95% confidence when the hours left
+    are passive (their evidence about N(E, 2E), E = rate x hours left): m + max(0, Z_DAY sqrt(2E) - E), at most
+    m + Z_DAY^2 / 2."""
+    E = max(rate, 0.)*hours_left
+    return M+max(0., Z_DAY*math.sqrt(2*E)-E)
+
+
+def passive_rate(model, trees, lead, keys, data, first_hour):
+    """{question: the passive evidence expected per hour against it, e_R(0) = q_R(0) / 2, the mean over
+    SAMPLE_HOURS}."""
+    rate = dict.fromkeys(keys, 0.)
+    for h in SAMPLE_HOURS:
+        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        pl = probe.prediction(model, trees[lead], fc)
+        for k in keys:
+            d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)
+            rate[k] += float(d@W@d)/2/len(SAMPLE_HOURS)
+    return rate
+
+
+def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, budget):
+    """Expected evidence of one day against question k from the participants alone: at each of SAMPLE_HOURS the
+    shortlist's best order for k alone, its expected evidence e_k = q_k / 2 (eq. 13); their mean times 24."""
+    total = 0.
+    for h in SAMPLE_HOURS:
+        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        pred = {x: probe.prediction(model, trees[x], fc) for x in (lead, k)}
+        case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,
+                               max_total=cap, now={k: dict(high=gap, kind="inside")})
+        _, u, _ = shortlist_exact(case, budget)
+        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
+        total += float((d+G@u)@W@(d+G@u))/2
+    return 24*total/len(SAMPLE_HOURS)
+
+
+# ------------------------------------------------------------------ the hour's order
+def evidence(seps, u):
+    """{question: e_R(u)}: the expected evidence of one hour against each rival, q_R(u) / 2 (eq. 13)."""
+    return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}
+
+
+def stakes(a, b, n):
+    """Meters whose path to the transformer (the set of lines holding them) differs between trees a and b."""
+    a, b = canonical(a), canonical(b)
+    path = lambda T, i: frozenset(C for C in T if i in C)
+    return sum(path(a, i) != path(b, i) for i in range(n))
+
+
+def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
+    """The hour's order (eq. 15 over the offer menu): the certified per-rival MIQP (probe_order_exact.order_miqp, each
+    rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
+    from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). Returns
+    (u in pu or None, info)."""
+    t0 = time.perf_counter()
+    case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
+                           down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
+                           weight=weight or {})
+    J0, u0, _ = shortlist_exact(case, budget)
+    info = dict(short6=float(J0))
+    J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
+    if J0 >= J:
+        J, u = J0, u0
+    info.update(rule="miqp", J=float(J), bound=float(bound), status=status, seconds=time.perf_counter()-t0)
+    return (u if J > 0 and np.any(u) else None), info
+
+
+def order_oa(model, pred, lead, delta, fc, up, down, cap, budget, homes, gap=OA_GAP, rounds=OA_ROUNDS,
+             seconds=OA_SECONDS, curvature="diagonal", trace=None):
+    """The hour's order maximising J (eq. 15) over the offer menu, by outer approximation.
+
+    In kW on the offered meters, V(v) = sum_R kappa(delta_R, q_R(v)) with q_R = (d + A v)' W (d + A v). kappa(delta,
+    |z|^2) - |z|^2 / 2 is concave in z (probe_convex_reformulation.md), so H(v) = V(v) - v' D v / 2 is concave when
+    D - sum_R A' W A is positive semidefinite: "lambda_max" takes D = lambda_max(sum_R A' W A) I (the note's L),
+    "diagonal" its Gershgorin row sums |.| (a meter no question sees then gets no credit). With one offer per meter,
+    v_i^2 = sum_a p_a^2 x_a on every choice, so J = psi [H(Px) + sum_a D_i p_a^2 x_a / 2 - V(0)] - c'x is concave in
+    the binaries x. A MILP master bounds H by tangent planes (valid everywhere, exact where taken), proposes an order,
+    which is scored exactly; a plane is added there; it stops when the master's bound U is within `gap` of the best J
+    (or after `rounds` or `seconds`). Returns (u in pu or None, info: J, the bound, rounds, seconds, offers)."""
+    t0, ps = time.perf_counter(), node_probe.PS
+    rivals = {k: pred[k] for k in delta}
+    menu = list(probe.feasible_blocks(model, pred[lead], rivals, fc, up, down, budget, BASE_KW, ps))
+    info = dict(J=0., bound=0., rounds=0, seconds=0., offers=len(menu))
+    if not menu or cap <= 0:
+        return None, info
+    meters = sorted({int(i) for i, _, _ in menu})
+    P = np.zeros((len(meters), len(menu)))                    # kW of offer a at its meter
+    for a, (i, s, _) in enumerate(menu):
+        P[meters.index(int(i)), a] = s*BASE_KW
+    cost = np.array([c for _, _, c in menu])
+    terms = []
+    for k in delta:
+        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
+        terms.append((delta[k], d, G[:, meters]/BASE_KW, W))
+    curv = sum(A.T@W@A for _, _, A, W in terms)               # the Hessian of sum_R q_R / 2
+    D = (np.abs(curv).sum(1) if curvature == "diagonal"
+         else np.full(len(meters), max(float(np.linalg.eigvalsh(curv)[-1]), 0.)))
+    V = lambda v: sum(probe.kappa(dl, float((d+A@v)@W@(d+A@v))) for dl, d, A, W in terms)
+    H = lambda v: V(v)-.5*v@(D*v)
+
+    def grad_H(v):
+        g = -D*v
+        for dl, d, A, W in terms:
+            r = W@(d+A@v)
+            g = g+kappa_slope(dl, max(float((d+A@v)@r), 1e-300))*2*(A.T@r)
+        return g
+
+    sv = math.sqrt(model.sigma2)/2
+    lo, hi = fc["v0sq"]-(ps.band[1]-ps.z*sv)**2, fc["v0sq"]-(ps.band[0]+ps.z*sv)**2
+    zero, best, B = np.zeros(len(meters)), None, 0.
+    V0 = V(zero)
+    with gp.Model(env=env()) as m:
+        m.setParam("Threads", 1)
+        x = m.addMVar(len(menu), vtype=gp.GRB.BINARY)
+        theta = m.addVar(lb=-gp.GRB.INFINITY, ub=sum(dl for dl, *_ in terms))      # H <= V <= sum delta
+        m.addConstr((P != 0).astype(float)@x <= 1.)                               # one offer per meter
+        m.addConstr(cost@x <= budget)
+        m.addConstr(x.sum() <= homes)
+        m.addConstr(np.abs(P).sum(0)@x <= cap*BASE_KW)
+        m.addConstr(P.sum(0)@x <= (ps.transformer-fc["pcc"])*BASE_KW)
+        for t in [pred[lead], *rivals.values()]:
+            Dy = t["dy"][:, meters]/BASE_KW@P
+            m.addConstr(Dy@x >= lo-t["y"])
+            m.addConstr(Dy@x <= hi-t["y"])
+        m.setObjective(ps.psi*theta+ps.psi*.5*(D@P**2)@x-cost@x-ps.psi*V0, gp.GRB.MAXIMIZE)
+        m.addConstr(theta <= H(zero)+grad_H(zero)@P@x)
+        for r in range(1, rounds+1):
+            m.optimize()
+            if m.SolCount == 0:
+                break
+            U, xs = float(m.ObjBound), np.round(x.X)
+            v = P@xs
+            J = ps.psi*(V(v)-V0)-float(cost@xs)
+            if J > B:
+                B, best = J, v
+            info.update(J=B, bound=U, rounds=r, seconds=time.perf_counter()-t0)
+            if trace is not None:
+                trace.append((r, round(U, 2), round(B, 2), round(J, 2), round(info["seconds"], 2)))
+            if U-B <= max(gap*B, 1e-6) or info["seconds"] > seconds:
+                break
+            m.addConstr(theta <= H(v)+grad_H(v)@(P@x-v))
+    if best is None:
+        return None, info
+    u = np.zeros(model.n)
+    u[meters] = best/BASE_KW
+    return u, info
+
+
+def cost_of(u):
+    """CNY for one hour: extra consumption at price_up, reduced consumption at price_down (per kWh)."""
+    ps = node_probe.PS
+    return float(np.sum(np.where(u > 0, ps.price_up, ps.price_down)*np.abs(u)))*BASE_KW
+
+
+# ------------------------------------------------------------------ one day, one ladder
+def kappa_of(realised, predicted):
+    """The share of eq. 13's evidence an open question has realised under the current leader (step 3b). Its hourly
+    gap changes r_h ~ N(kappa e_h, 2 e_h) give kappa = sum r / sum e with precision sum e / 2; with the prior
+    kappa ~ N(1, 1) the posterior mean is (1 + sum r / 2) / (1 + sum e / 2), taken within [KAPPA_MIN, 1] (never
+    above the model's own prediction)."""
+    return min(1., max(KAPPA_MIN, (1+realised/2)/(1+predicted/2)))
+
+
+def shrink(lead, rival, kappa):
+    """The rival as the hour's order sees it after the feedback: its score-side prediction moved toward the leader's
+    by sqrt(kappa), so q_R(u) and e_R(u) are kappa times eq. 13's; its voltages (for the band) unchanged."""
+    a = math.sqrt(kappa)
+    return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))
+
+
+def climb(model, tree, seconds=SECONDS, up=None):
+    """Polish `tree` (with STEADY, moves of m or more) and take its one-edit rivals within m + Z_DAY^2 / 2
+    (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
+    Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
+    step = M if STEADY else 0.                  # a change of the working tree needs this much
+    for _ in range(CLIMB):
+        tree, _ = polish(model, tree, model.n, max(step, 1e-3))
+        trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
+        H = {k: score(model, T) for k, T in trees.items()}
+        best = min(H, key=H.get)
+        if best == "T" or H["T"]-H[best] < step:
+            break
+        tree = trees[best]
+    return trees, meters, H
+
+
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):
+    """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
+    confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
+    drops it again). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question:
+    meter}, {question: its passive rate})."""
+    trees, meters, H = climb(model, tree, seconds, up)
+    for j, T in enumerate(led):
+        T = canonical(T)
+        if T not in trees.values():
+            trees[f"led {j}"] = T
+            H[f"led {j}"] = score(model, T)
+    rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
+    trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left)}
+    return trees, {k: i for k, i in meters.items() if k in trees}, rate
+
+
+def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
+    """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
+    leader's tree at the end of the day)."""
+    model, _ = model_of(data)
+    up, down = node_probe.participants(f)
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
+    H = {k: score(model, T) for k, T in trees.items()}
+    rates = {"T": rate}
+    cap = order_cap(data, f)
+    cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
+    gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
+    if DEVICES:
+        for k in meters:
+            if M-gaps[k] > 0 and up[meters[k]] < DEVICE_UP_KW/BASE_KW:
+                estimate[k] = day_estimate(model, trees, "T", k, gaps[k], data, first_hour, up, down, cap, cap_hour)
+    short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
+    devices = place_devices(gaps, meters, up, short) if DEVICES else []
+    if devices:
+        up, down = up.copy(), down.copy()
+        up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
+    lead, log, spent, led, asks = "T", [], 0., [], 0
+    acc, last = {}, {}                                  # step 3b: {question: [sum r, sum e]}, {question: (gap, e)}
+    questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
+    for h in range(24):
+        model, _ = model_of(data)
+        fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)
+        H = {k: score(model, T) for k, T in trees.items()}
+        prev, lead = lead, min(H, key=H.get)
+        asked = lead != "T" and H["T"]-H[lead] >= (M if STEADY else 0.)
+        if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
+            led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
+            trees, _, rate = ask(model, trees[lead], data, first_hour+h, 24-h, seconds, up=up, led=led)   # were built
+            H = {k: score(model, T) for k, T in trees.items()}                            # from stay rivals; the
+            lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1                         # evidence sums restart
+        elif lead != prev:                              # a new leader within the same questions: the sums restart
+            acc = {}
+        else:                                           # last hour's realised gap change against its prediction
+            for k, (g, e) in last.items():
+                a = acc.setdefault(k, [0., 0.])
+                a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
+        last = {}
+        if lead not in rates:
+            rates[lead] = passive_rate(model, trees, lead, [k for k in trees if k != lead], data, first_hour)
+        kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}
+        need = {k: margin(kappa[k]*rates[lead][k], 24-h) for k in trees if k != lead}
+        delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}
+        entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
+                     need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
+                     asked=asked, fit=fit, order=None, cost=0.)
+        u, budget = None, min(cap_hour, cap_day-spent)
+        if delta and budget > 1e-6:
+            fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+            pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
+            felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
+            weight = {k: stakes(trees[lead], trees[k], model.n)/model.n for k in delta} if STAKES else None
+            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
+            if weight:
+                entry["weight"] = {k: round(w, 3) for k, w in weight.items()}
+            seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
+            e = evidence(seps, np.zeros(model.n) if u is None else u)
+            last = {k: (H[k]-H[lead], e[k]) for k in delta}
+            entry.update(solver={k: round(v, 3) if isinstance(v, float) else v for k, v in info.items()},
+                         passive={k: round(x, 3) for k, x in evidence(seps, np.zeros(model.n)).items()})
+            if u is not None:
+                entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=cost_of(u),
+                             expect={k: round(e[k], 3) for k in delta})
+        spent += entry["cost"]
+        log.append(entry)
+        data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
+    model, _ = model_of(data)
+    H = {k: score(model, T) for k, T in trees.items()}
+    lead = min(H, key=H.get)
+    targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
+                   estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
+                   lead=lead, lead_tree=[list(C) for C in trees[lead]],
+                   end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
+    return data, log, targets, trees[lead]
+
+
+def head(f, D_tree, seconds=SECONDS):
+    """The ladder's 8 + 0 rows from the proposed tree: as identified, and after root swap and polish. The ladder's
+    parts (head, passive_rung, split_rung) share nothing (the Simulator is stateless), so main_cases runs them side by
+    side; one() runs them in a row."""
+    t0 = time.perf_counter()
+    model, _ = model_of(Simulator(f).history())
+    if node_probe2.DECIDED:                     # rows made before Algorithm 1 ended with the decided tree
+        D_tree = node_probe2.decided(model, D_tree)[0]
+    ref, moves = node_probe2.finish(model, D_tree, seconds)
+    if node_probe2.DECIDED:
+        ref = node_probe2.decided(model, ref)[0]
+    return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
+                proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},
+                head_seconds=time.perf_counter()-t0)
+
+
+def passive_rung(f, seconds=SECONDS):
+    """The fair 8 + 0: the ladder's own Algorithm 1 run on the 8 passive days."""
+    t0 = time.perf_counter()
+    data = Simulator(f).history()
+    model, _ = model_of(data)
+    passive, _, passive_moves, _ = node_probe2.refit(data, seconds)
+    return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0)
+
+
+def split_rung(f, k, seconds=SECONDS, days=None):
+    """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days (or the first `days` of them: 6 + 1 is
+    k = 2, days = 1, against 7 passive days), each ended by Algorithm 1."""
+    s0 = time.perf_counter()
+    sim = Simulator(f)
+    start = f.hours-24*k
+    data = sim.hours(0, start)
+    tree, model, moves, _ = node_probe2.refit(data, seconds)
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
+    for d in range(k if days is None else min(days, k)):
+        data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)
+        split["days"].append(day)
+    split["seconds"] = time.perf_counter()-s0
+    return split
+
+
+def day_end(f, data, lead, seconds=SECONDS):
+    """Step 4: with END_CLIMB the leader climbs on all data (`climb`), then Algorithm 1 on all data replaces it only
+    when it scores better by m (node_probe2.refit). Returns (tree, model, moves, kept, the climbed leader or None)."""
+    climbed = None
+    if END_CLIMB:
+        model, _ = model_of(data)
+        climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]
+        lead = climbed
+    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+    return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
+
+
+def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
+    """Day d of a split: probe_day from `tree`, then the end of the day's Algorithm 1 (kept only by m). Returns (data
+    with the day, the day's tree, the day's row)."""
+    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)
+    tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds)
+    orders = [e for e in log if e["order"] is not None]
+    return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
+                            cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
+                            hours=len(orders), homes=sum(len(e["order"]) for e in orders),
+                            kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
+                            rivals=[len(e["open"]) for e in log],
+                            hourly=[dict(e, cost=round(e["cost"], 1),
+                                         order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
+                                    for e in log])
+
+
+def assemble(top, passive, splits):
+    """The ladder row from its parts; "seconds" is the parts' total (the time one worker would take)."""
+    row = dict(top, splits={str(k): s for k, s in splits.items()})
+    if passive is not None:                     # main_cases full --no-fair: no fair 8 + 0
+        row["passive"] = passive
+    row["seconds"] = top["head_seconds"]+(passive or {}).get("seconds", 0.)+sum(s["seconds"] for s in splits.values())
+    return row
+
+
+def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
+    """The equal-data ladder (node_probe2.one's row format): 8 + 0 is the proposed tree on 8 passive days; k + (8-k)
+    runs Algorithm 1 on the first 8 - k days and then k probing days."""
+    return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})
