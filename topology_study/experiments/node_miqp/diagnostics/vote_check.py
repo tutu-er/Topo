@@ -1,10 +1,12 @@
-"""Quick check of the builder-vote first step (arm V: identify.consensus_skeleton, then the anchored search, node
-MIQP pricing and swaps for up to 4 rounds) against the method (arm D), with an audit of every solver call (the user,
-2026-12-02: "check all the solver's results in the procedure: proved or just quit"). For each (case, arm): one()
-as main_cases runs it (mid limits), the accuracy measures, the skeleton's lines (true / compatible / crossing) and
-every tree MIQP, flip test, node MIQP and node pair solve with its Gurobi status, time and gap. Run from topology_study:
+"""Quick check of the first solve's vote price (arm P: identify.first_price, each pool line pays 2m more in the first
+tree MIQP, less 2m/9 per builder tree holding it; the later steps as before) against the method (arm D), with an
+audit of every solver call (the user, 2026-12-02: "check all the solver's results in the procedure: proved or just
+quit"). For each (case, arm): one() as main_cases runs it (mid limits), the accuracy measures, the first tree's lines
+(true / compatible / crossing, cabinet lines blocked) and every tree MIQP, flip test, node MIQP and node pair solve
+with its Gurobi status, time and gap. (Before: arm V, a builder-vote skeleton; dropped, the user: a plain vote can be
+wrong.) Run from topology_study:
     python -B experiments/node_miqp/diagnostics/vote_check.py OUT WORKERS ARMS CASE [CASE ...]
-(CASE: layout_draw, seed 81, e.g. A1_0; ARMS: e.g. D,V)
+(CASE: layout_draw, seed 81, e.g. A1_0; ARMS: e.g. D,P)
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import sys
@@ -55,7 +57,6 @@ def audit():
 
 
 def job(case, arm):
-    from ptid.method.identify import consensus_skeleton
     from ptid.method.sets import canonical
     from ptid.runs import main_cases as mc
     from ptid.runs.node_study import Simulator, model_of
@@ -72,14 +73,22 @@ def job(case, arm):
                right=mc.right_paths(tree, f)[0]/f.n, behind=mc.right_paths(tree, f, behind)[0]/max(len(behind), 1),
                cabinets=sum(tuple(rl) in set(tree) for rl in f.root_lines()), of=len(f.root_lines()),
                extra=len(set(tree)-true), certified=A.get("certified"), calls=calls)
-    if arm == "V":
-        model, _ = model_of(Simulator(f).history())
-        st = mc.arm_settings(mc.limits("mid"))["V"]
-        S = canonical(tuple(C) for C in consensus_skeleton(model, list(row["builder_trees"].values()), st)[1]["tree"])
-        cross = lambda C: any(set(C) & set(T) and not set(C) <= set(T) and not set(T) <= set(C) for T in true)
-        out["skeleton"] = dict(lines=len(S), true=sum(C in true for C in S),
-                               crossing=sum(cross(C) for C in S if C not in true),
-                               cabinets=sum(tuple(rl) in set(S) for rl in f.root_lines()))
+    from ptid.method.identify import first_price, solve
+    from ptid.method.builders import builder_trees
+    from ptid.runs.node_study import Simulator, model_of
+    data = Simulator(f).history()
+    model, _ = model_of(data)
+    st = mc.arm_settings(mc.limits("mid"))[arm]
+    trees = [canonical([tuple(C) for C in t]) for t in row["builder_trees"].values()]
+    pool = canonical(C for t in trees for C in t)
+    seconds = st.short_seconds if f.n <= st.large_n else st.long_seconds
+    extra = first_price(model, trees, pool, st) if st.first_extra else None
+    T = canonical(solve(model, pool, list(dict.fromkeys(frozenset(t) for t in trees)), seconds, st, extra=extra)[0])
+    cross = lambda C: any(set(C) & set(R) and not set(C) <= set(R) and not set(R) <= set(C) for R in true)
+    blocked = sum(tuple(rl) not in set(T) and any(cross(C) and set(C) & set(rl) and not set(C) <= set(rl)
+                                                  and not set(rl) <= set(C) for C in T) for rl in f.root_lines())
+    out["first"] = dict(lines=len(T), true=sum(C in true for C in T), crossing=sum(cross(C) for C in T if C not in true),
+                        cabinets=sum(tuple(rl) in set(T) for rl in f.root_lines()), blocked=blocked)
     return out
 
 
@@ -98,4 +107,4 @@ if __name__ == "__main__":
             kinds = Counter((c["kind"], c["status"]) for c in r["calls"])
             print(f"{r['feeder'].replace('main_edp_dev_', '')} {r['arm']}: right {100*r['right']:.0f}% behind "
                   f"{100*r['behind']:.0f}% cab {r['cabinets']}/{r['of']} F1 {r['f1']:.3f} extra {r['extra']}; "
-                  f"skeleton {r.get('skeleton')}; {r['seconds']/60:.0f} min; solver calls {dict(kinds)}", flush=True)
+                  f"first {r.get('first')}; {r['seconds']/60:.0f} min; solver calls {dict(kinds)}", flush=True)

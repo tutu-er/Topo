@@ -201,8 +201,9 @@ def box_ls(A, c, ub=BOUND):
 class Fitter:
     """Bounded fits of sub-families of a fixed universe of supports, from one Gram matrix (cached)."""
 
-    def __init__(self, model, universe):
+    def __init__(self, model, universe, extra=None):
         self.model = model
+        self.extra = extra or {}          # line -> price on top of alpha (crit units), >= 0: the first solve's
         self.base = basis(model.leaves)
         self.supports = canonical([*universe, *self.base])
         self.index = {C: k for k, C in enumerate(self.supports)}
@@ -222,8 +223,9 @@ class Fitter:
         return self.cache[family]
 
     def crit(self, family):
-        lines = sum(1 for C in canonical(family) if is_line(C, self.model.leaves))
-        return self.rss(family)[0]/self.model.N+self.model.alpha*lines
+        family = canonical(family)
+        lines = sum(1 for C in family if is_line(C, self.model.leaves))
+        return self.rss(family)[0]/self.model.N+self.model.alpha*lines+sum(self.extra.get(C, 0.) for C in family)
 
 
 def crit(model, family):

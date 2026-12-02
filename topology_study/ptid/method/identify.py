@@ -64,11 +64,13 @@ class Settings:
                                  # one lowers the score (search.node_swap; node MIQP beyond K children unless
                                  # wide_node_miqp is False). False keeps the draft's Algorithm 1.
     swap_passes: int = 3         # swap passes per round at most (each pass visits every line once)
-    first_step: str = "solve"    # line 3. "solve": the best tree over the whole builders' pool (solve). "consensus":
-                                 # the builder-vote skeleton (consensus_skeleton), kept as anchors in every later
-                                 # search, so pricing, the node MIQP and the swaps start from lines most builders
-                                 # agree on and that pay at m in the whole tree (2026-12-02, the user). No load only.
-    votes: int = 5               # "consensus": a line needs at least this many of the nine builders' trees
+    first_extra: float = 0.      # line 3 only: each pool line pays this much more (H units) in the first solve, less
+    vote_credit: float = 0.      # this much per builder tree that holds it (never below the normal price); the later
+                                 # steps price lines as before (2026-12-02, the user: "raise beta in the first tree
+                                 # MIQP to build fewer lines, and a -vote term so lines more builders hold come first").
+                                 # A line crossing a true line can pay the normal price with part of that line's
+                                 # evidence and then block it at its node (first_step_check.py: 11 of 21 cabinet
+                                 # lines blocked on seed 81). No load only.
     wide_node_greedy: bool = False  # True: a greedy union search (search.greedy_union: best pair, then one-child
                                  # moves) in place of the node MIQP at wide nodes, in pricing and swaps; the baseline
                                  # arm that shows what exactness adds. False: the method.
@@ -105,15 +107,16 @@ def place_load(model, meter_tree):
 
 
 # ------------------------------------------------------------------ the searches
-def solve(model, pool, starts, seconds, st, require=()):
+def solve(model, pool, starts, seconds, st, require=(), extra=None):
     """Lines 3 and 6: a first pass of local search from the empty tree and every start; the best of them searched to
     convergence (no single removal or swap of a pool line lowers the score); the tree MIQP started from it and
     tightened at its level; the MIQP's tree, when better, searched to convergence too. The MIQP's claims are checked:
     a bound above the converged tree's score, or an "optimum" that the local search still improves, is a numerical
     failure (status NUMERIC, no bound). Every tree keeps a line of each `require` group. Returns (lines, info);
-    info["bound"] is the MIQP's lower bound over this pool, None when there is none to trust."""
+    info["bound"] is the MIQP's lower bound over this pool, None when there is none to trust.
+    extra: line -> price on top of alpha (crit units, >= 0), in the local search and the tree MIQP alike."""
     lines = lines_of(pool, model.leaves)
-    fitter, crosses = Fitter(model, lines), crossing_map(lines)
+    fitter, crosses = Fitter(model, lines, extra), crossing_map(lines)
     ok = lambda S: all(any(C in S for C in group) for group in require)
     per = st.start_seconds*(1 if model.n <= st.large_n else 2)
     tried = [local_search(fitter, crosses, s, time.perf_counter()+per, require)
@@ -121,7 +124,7 @@ def solve(model, pool, starts, seconds, st, require=()):
     chosen, value = local_search(fitter, crosses, min(tried, key=lambda x: x[1])[0], math.inf, require)
     warm_tree, warm_crit = lines_of(chosen, model.leaves), value
     r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,
-                  tighten_at=value if st.tighten else None)
+                  tighten_at=value if st.tighten else None, extra=extra)
     status, bound = r["status"], r["bound"]
     solver_tree, solver_crit = None, None
     if r["family"] is not None:
@@ -285,9 +288,10 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         pool, starts = groupings, [frozenset(t) for t in trees]
 
     t0 = time.perf_counter()
-    consensus = st.first_step == "consensus" and not load
-    if consensus:
-        tree, first = consensus_skeleton(model, trees, st)                    # line 3, the vote skeleton
+    priced = st.first_extra > 0. and not load
+    if priced:                                                               # line 3 with the first solve's price
+        tree, first = solve(model, pool, list(dict.fromkeys(starts)), seconds, st,
+                            extra=first_price(model, trees, pool, st))
     elif paired_first is None:
         tree, first = solve(model, pool, list(dict.fromkeys(starts)), seconds, st)  # line 3
     else:
@@ -303,8 +307,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     timing["first_tree"] = time.perf_counter()-t0
     say(f"  first tree: {len(tree)} lines over {first['pool']} candidates, MIQP status {first['status']}")
 
-    r = refine(model, tree, pool, st, say, initial_solve=None if consensus else first,     # lines 4-11
-               anchors0=tree if consensus else ())
+    r = refine(model, tree, pool, st, say, initial_solve=None if priced else first)    # lines 4-11
     tree, pool, labels, anchors = r["tree"], r["pool"], r["labels"], r["anchors"]
     meter_tree = canonical(g for g in (grouping(C, n) for C in tree) if g)
     out = dict(gate=gate, tree=meter_tree, lines=tree, pool=pool, first=first, anchors=anchors,
@@ -322,10 +325,9 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     return out
 
 
-def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None, anchors0=()):
+def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
     """Lines 4-11 from a tree and a pool: label, take the decided groupings as anchors, solve over the anchored universe
     with every anchor required, price; until the stopping rule (Lemma 3) holds or `rounds` searches were made.
-    anchors0: lines kept as anchors besides the decided ones (the vote skeleton's), while they are in the tree.
     Algorithm 2 calls it at every gate on all data so far. Returns dict(tree, pool, labels, anchors, rounds, stop)."""
     n, load = model.n, model.leaves > model.n
     seconds = st.short_seconds if n <= st.large_n else st.long_seconds
@@ -341,8 +343,7 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None, an
                 if last_solve["bound"] > value+1e-5*(1.+abs(value)):
                     last_solve["flip_bound_conflict"] = dict(bound=last_solve["bound"], witness_crit=value)
                     last_solve.update(status=gp.GRB.NUMERIC, bound=None, gap_closed=False)
-        anchors = canonical([*(M for M, l in labels.items() if l["inside"] and l["label"] == DECIDED),
-                             *(M for M in canonical(anchors0) if M in set(canonical(tree)))])
+        anchors = canonical(M for M, l in labels.items() if l["inside"] and l["label"] == DECIDED)
         details = dict(lines=len(tree), anchors=len(anchors), pool=len(pool), label_info=linfo,
                       labels=dict(Counter(l["label"] for l in labels.values() if l["inside"])))
         return labels, anchors, details
@@ -405,40 +406,12 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None, an
     return dict(tree=tree, pool=pool, labels=labels, anchors=anchors, rounds=rounds, stop=stop)
 
 
-def consensus_skeleton(model, trees, st):
-    """Line 3 with Settings.first_step = "consensus": the lines most builders agree on that also pay in the whole
-    tree. The first solve over the whole pool takes every line that pays its price, and a line crossing a true line can
-    pay it by taking part of that line's evidence; it then stops the true line from being a union of children at its
-    node, i.e. from being found by one node MIQP (seed 81: 10 of 342 first-tree lines crossed a true line and blocked 9
-    of 19 cabinet lines; diagnostics/first_step_check.py). Here a line enters only when
-      - at least st.votes of the builders' trees hold it, and
-      - added to the skeleton so far (most votes first, then smaller lines first; it must cross none of them) it lowers
-        H by at least st.m;
-    then, as the decided tree does, the line whose removal raises H least leaves while that rise is below st.m.
-    Returns (lines, info) with info as solve's (tree, pool, status, bound None, crit)."""
+def first_price(model, trees, pool, st):
+    """The first solve's extra price per pool line (Settings.first_extra, vote_credit): first_extra - vote_credit x
+    (builder trees holding the line), in H units, never below 0, as crit units for solve and tree_miqp."""
     from collections import Counter
-    from .sets import compatible, is_line
     votes = Counter(C for t in trees for C in set(canonical(t)))
-    cands = sorted((C for C, v in votes.items() if v >= st.votes and is_line(C, model.leaves)),
-                   key=lambda C: (-votes[C], len(C), C))
-    fit, half = Fitter(model, cands), model.N/2
-    S, h = [], fit.crit([])
-    for C in cands:
-        if all(compatible(C, D) for D in S):
-            h2 = fit.crit([*S, C])
-            if (h-h2)*half >= st.m:
-                S, h = [*S, C], h2
-    while S:
-        rise = {C: (fit.crit([D for D in S if D != C])-h)*half for C in S}
-        C = min(rise, key=rise.get)
-        if rise[C] >= st.m:
-            break
-        S = [D for D in S if D != C]
-        h = fit.crit(S)
-    S = canonical(S)
-    info = dict(tree=[list(C) for C in S], pool=len(cands), status="consensus", bound=None, crit=float(h),
-                votes={str(len(C)) + ":" + ",".join(map(str, C[:3])): votes[C] for C in S})
-    return lines_of(S, model.leaves), info
+    return {C: max(0., st.first_extra-st.vote_credit*votes[C])*2./model.N for C in lines_of(pool, model.leaves)}
 
 
 def label_rows(labels, anchors):

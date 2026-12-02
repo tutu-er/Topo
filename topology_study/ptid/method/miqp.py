@@ -103,8 +103,9 @@ def _pool_claim(status, raw_bound, known, protected, cutoff_limit):
 
 
 def tree_miqp(model, pool, seconds, *, require=(), warm=None, cutoff=None, tighten_at=None, known=None, seed=7,
-              gap=1e-4):
+              gap=1e-4, extra=None):
     """Best tree over the lines of `pool`.
+    extra: line -> price on top of alpha (crit units, >= 0, so the per-meter bounds of a crit level stay valid).
     cutoff: only trees with crit below it are wanted (Gurobi Cutoff; a flip test's threshold).
     tighten_at: a crit level known to be reached (an incumbent) or the flip threshold; the per-meter bounds of
     `response_bounds` for that level are added (a quarter of the time limit at most). None: no bounds (ablation).
@@ -131,7 +132,7 @@ def tree_miqp(model, pool, seconds, *, require=(), warm=None, cutoff=None, tight
     if warm is not None:
         chosen = set(lines_of(warm, leaves)) & set(lines)
         fam = canonical([*basis(leaves), *chosen])
-        fit = Fitter(model, fam)
+        fit = Fitter(model, fam, extra)
         _, th = fit.rss(fam)
         if all(any(C in chosen for C in group) for group in require) and all(
                 compatible(C, D) for C, D in combinations(chosen, 2)):
@@ -179,7 +180,9 @@ def tree_miqp(model, pool, seconds, *, require=(), warm=None, cutoff=None, tight
                 m.addConstr(gp.quicksum(inv[K+k]*phi[K+k] for k in rows) <= sums[1][i])
         res = m.addMVar(len(c), lb=-gp.GRB.INFINITY)
         m.addConstr(res == A@phi-c)
-        m.setObjective((res@res+const)/model.N+model.alpha*gp.quicksum(on.values()))
+        extra = extra or {}
+        assert all(x >= 0. for x in extra.values())
+        m.setObjective((res@res+const)/model.N+gp.quicksum((model.alpha+extra.get(C, 0.))*v for C, v in on.items()))
         if warm is not None:                                        # start from a known tree and its fit
             start = np.zeros(2*K)
             for k, C in enumerate(fam):
