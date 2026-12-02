@@ -64,55 +64,75 @@ ST = settings(SHORT)["D"]
 
 
 # ------------------------------------------------------------------ candidate trees
-def move(tree, i, dest, n):
-    """The tree with meter i hung directly from `dest`: i leaves every line, then joins every line that holds dest with
-    i taken out of both. A line that holds i and dest keeps i, and dest may hold i (i then moves up to it). dest None:
-    under the root. Lines left with fewer than 2 meters, or with all n, drop out. The result is a tree (laminar).
+def move(tree, i, dest, leaves):
+    """The tree with leaf i (a meter, or the unmetered load, leaf n, when it is modelled) hung directly from `dest`: i
+    leaves every line, then joins every line that holds dest with i taken out of both. A line that holds i and dest
+    keeps i, and dest may hold i (i then moves up to it). dest None: under the root. Lines left with fewer than 2
+    leaves, or with all `leaves` of them, drop out. The result is a tree (laminar).
     Until 2026-12-02 a line that held both i and dest lost i: moving a meter into a sibling line inside a cabinet made
     the cabinet cross that line (68 of 2274 saved trees crossed), and moves up to a line other than the root were
-    missing."""
+    missing. Also until then the limit was the number of meters, which with the load as a leaf dropped the trunk (the
+    line of all meters, the load outside it)."""
     target = None if dest is None else set(dest)-{i}
     out = []
     for C in tree:
         s = set(C)-{i}
         if target is not None and target <= s:
             s.add(i)
-        if 2 <= len(s) < n:
+        if 2 <= len(s) < leaves:
             out.append(s)
     return canonical(out)
 
 
-def meter_options(tree, i, n, cross=None):
-    """[(dest, moved tree)]: the different trees one move of meter i away (under the root, or directly under any line of
-    the tree). cross: a line; then only the moves that take i into or out of it."""
+def meter_options(tree, i, leaves, cross=None):
+    """[(dest, moved tree)]: the different trees one move of leaf i away (under the root, or directly under any line of
+    the tree); leaves: the number of leaves. cross: a line; then only the moves that take i into or out of it."""
     out = []
     for dest in [None, *tree]:
         if cross is not None and (i in cross) == (dest is not None and set(dest)-{i} <= set(cross)):
             continue
-        moved = move(tree, i, dest, n)
+        moved = move(tree, i, dest, leaves)
         if moved != tree and all(moved != T for _, T in out):
             out.append((dest, moved))
     return out
 
 
-def meter_moves(model, tree, n, cross=None):
-    """{meter: (gap, destination, moved tree)} for each meter's best move (meter_options), gap = H(moved) - H(tree)
-    in score units. cross: a line; then only moves that take a meter into or out of it."""
+def meter_moves(model, tree, n, cross=None, which=None):
+    """{leaf: (gap, destination, moved tree)} for each leaf's best move (meter_options), gap = H(moved) - H(tree) in
+    score units. The leaves are the meters and, when the model has it, the unmetered load (leaf model.n): a move of the
+    load is a move of its place. n: unused (the model's leaves decide; kept for the callers). cross: a line; then only
+    moves that take a leaf into or out of it. which: the leaves to move (default: all)."""
     tree = canonical(tree)
     h0, half = score(model, tree), model.N/2
     best = {}
-    for i in range(n):
-        cands = meter_options(tree, i, n, cross)
+    for i in (range(model.leaves) if which is None else which):
+        cands = meter_options(tree, i, model.leaves, cross)
         if cands:
             fit = Fitter(model, [C for _, T in cands for C in T])
             best[i] = min(((fit.crit(T)*half-h0, dest, T) for dest, T in cands), key=lambda x: x[0])
     return best
 
 
+def load_place(model, tree):
+    """The unmetered load's place in a tree over n + 1 leaves (None without the load): its path (the meter groupings
+    of the lines that hold it, smallest first), and the place gap, the least H(moved) - H(tree) over every move of the
+    load (to the root or under any line of the tree; inf when it has none): the place is decided when that is at least
+    m, as a line's one-meter check is."""
+    if model.leaves == model.n:
+        return None
+    s, tree = model.n, canonical(tree)
+    path = [list(i for i in C if i != s) for C in sorted(tree, key=len) if s in C]
+    move_ = meter_moves(model, tree, model.n, which=[s]).get(s)
+    gap = math.inf if move_ is None else float(move_[0])
+    return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= M,
+                best_other=None if move_ is None else [list(C) for C in move_[2]])
+
+
 def polish(model, tree, n, margin=1e-3):
-    """Single-meter moves, the best first, while one lowers the score by more than `margin`. Returns (tree, moves)."""
+    """Single-leaf moves (a meter, or the unmetered load's place when it is modelled), the best first, while one lowers
+    the score by more than `margin` (at most one move per leaf, on average). Returns (tree, moves)."""
     tree, moves = canonical(tree), []
-    for _ in range(n):
+    for _ in range(model.leaves):
         best = min(meter_moves(model, tree, n).items(), key=lambda kv: kv[1][0], default=None)
         if best is None or best[1][0] >= -margin:
             break
@@ -122,26 +142,49 @@ def polish(model, tree, n, margin=1e-3):
 
 
 def certify(model, tree, line, n, seconds=SECONDS):
-    """The node flip test and the one-meter check across the line's boundary."""
+    """The node flip test and the one-meter check across the line's boundary: every move of one meter into or out of
+    the line (meter_gap: the least H rise). A line is certified on its meters. With the unmetered load modelled,
+    whether the load is behind the line is its place's own question (load_place); node_label likewise does not count
+    the line with or without the load as a rival."""
     lab = node_label(model, tree, line, seconds)
-    gap = min((g for g, _, _ in meter_moves(model, tree, n, cross=tuple(line)).values()), default=math.inf)
+    gap = min((g for g, _, _ in meter_moves(model, tree, n, cross=tuple(line), which=range(model.n)).values()),
+              default=math.inf)
     return dict(node=lab["decision"], meter_gap=float(gap), decided=lab["decision"] == "decided" and gap >= M)
+
+
+def meter_lines(tree, n):
+    """(the tree's meter groupings, {grouping: its line}): a line over n + 1 leaves without the unmetered load (leaf n);
+    a grouping's line is the largest line with it (with the load when the load is below it)."""
+    tree, line_of = canonical(tree), {}
+    for C in sorted(tree, key=len):
+        g = tuple(i for i in C if i < n)
+        if len(g) >= 2:
+            line_of[g] = C
+    return canonical(line_of), line_of
 
 
 def outcome(model, tree, f, seconds=SECONDS):
     true, flat, _ = truth(f)
     roots, n, tree = root_lines(f), f.n, canonical(tree)
-    found = [rl in set(tree) for rl in roots]
-    cert = [certify(model, tree, rl, n, seconds) if ok else None for rl, ok in zip(roots, found)]
-    extra = [dict(line=list(C), **certify(model, tree, C, n, seconds)) for C in set(tree)-set(true) if len(C) > n/2]
+    meter, line_of = meter_lines(tree, n)               # with the load as a leaf, compared on the meters' groupings
+    found = [rl in set(meter) for rl in roots]
+    cert = [certify(model, tree, line_of[rl], n, seconds) if ok else None for rl, ok in zip(roots, found)]
+    extra = [dict(line=list(C), **certify(model, tree, line_of[C], n, seconds)) for C in set(meter)-set(true)
+             if len(C) > n/2]
     lats = [tuple(L) for L in flat]
-    return dict(tree=[list(C) for C in tree], found=found, certified=[bool(c and c["decided"]) for c in cert],
-                node_certified=[bool(c and c["node"] == "decided") for c in cert],
-                meter_gap=[c and c["meter_gap"] for c in cert], extra_big=extra,
-                wrong=sum(x["decided"] for x in extra), wrong_node=sum(x["node"] == "decided" for x in extra),
-                missing_laterals=sum(L not in set(tree) for L in lats),
-                split=sum(any(0 < len(set(C) & set(L)) < len(L) for L in lats) for C in tree),
-                f1=grouping_f1(tree, true))
+    out = dict(tree=[list(C) for C in tree], found=found, certified=[bool(c and c["decided"]) for c in cert],
+               node_certified=[bool(c and c["node"] == "decided") for c in cert],
+               meter_gap=[c and c["meter_gap"] for c in cert], extra_big=extra,
+               wrong=sum(x["decided"] for x in extra), wrong_node=sum(x["node"] == "decided" for x in extra),
+               missing_laterals=sum(L not in set(meter) for L in lats),
+               split=sum(any(0 < len(set(C) & set(L)) < len(L) for L in lats) for C in meter),
+               f1=grouping_f1(meter, true))
+    place = load_place(model, tree)
+    if place is not None:                               # the unmetered load: its path, against the truth if known
+        out["load"] = place
+        if getattr(f, "hidden", ()):
+            out["load"]["path_right"] = sorted(map(tuple, place["path"])) == sorted(f.source_lines())
+    return out
 
 
 def hour_fit(model, tree):
@@ -228,20 +271,29 @@ def decided(model, tree, margin=M):
     return tree, dropped
 
 
+def on_leaves(tree, model):
+    """The tree on the model's leaves: without the unmetered load (leaf n) when the model has none; with a load, a tree
+    whose lines do not hold it has the load at the root."""
+    return canonical(C for C in (tuple(i for i in C if i < model.leaves) for C in tree) if 2 <= len(C) < model.leaves)
+
+
 def refit(data, seconds=SECONDS, prev=None):
-    """Algorithm 1 on all data (arm D's settings), then finish(). prev: the tree the day started from; with
-    KEEP_BETTER it is finished on all data too and kept when it scores at least as well (by KEEP_MARGIN). Returns
-    (tree, model, moves, whether the starting tree was kept)."""
+    """Algorithm 1 on all data (ST: the proposed arm's settings), then finish(). With the unmetered load modelled (the
+    gate), the tree is identify's lines over n + 1 leaves, so the load keeps its place (until 2026-12-02 the meter
+    groupings, which put it back at the root). prev: the tree the day started from; with KEEP_BETTER it is finished on
+    all data too and kept when it scores at least as well (by KEEP_MARGIN). Returns (tree, model, moves, whether the
+    starting tree was kept)."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
-    model, _ = model_of(data)
-    tree, moves = finish(model, [tuple(g) for g in out["tree"]], seconds)
+    model, _ = model_of(data, load=out["gate"]["load"])
+    start = out["lines"] if out["gate"]["load"] else out["tree"]
+    tree, moves = finish(model, [tuple(g) for g in start], seconds)
     if PRUNE_DAYS:
         from topo.runs.main_cases import prune
         tree = prune(model, tree)[0]
     if DECIDED:
         tree = decided(model, tree)[0]
     if KEEP_BETTER and prev is not None:
-        old, old_moves = finish(model, [tuple(g) for g in prev], seconds, PREV_POLISH)
+        old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
         if DECIDED:

@@ -232,12 +232,16 @@ def make():
         shutil.rmtree(DST)
     DST.mkdir()
     (DST/"__init__.py").write_bytes(PACKAGE_DOC.encode("utf-8"))
-    total = (0, 0)
+    total, dropped = (0, 0), []
     for rel, mod in mods.items():
         out = DST/rel
         out.parent.mkdir(parents=True, exist_ok=True)
         if rel.endswith("__init__.py"):
             out.write_bytes(mod.text.encode("utf-8"))
+            continue
+        if not any(mod.binds[k] for k in keep[rel]):    # nothing of it is used (arm D's anchors.py, for one)
+            dropped.append(rel)
+            total = (total[0]+len(mod.lines), total[1])
             continue
         used = set(reexport[rel])                       # names the kept statements use (for the imports)
         for k in keep[rel]:
@@ -266,7 +270,8 @@ def make():
         body = "".join(text).rstrip("\n")+"\n"
         out.write_bytes(body.encode("utf-8"))
         total = (total[0]+len(mod.lines), total[1]+len(body.splitlines()))
-    print(f"topo/: {len(FILES)} modules, {total[1]} of {total[0]} lines kept")
+    print(f"topo/: {len(FILES)-len(dropped)} of {len(FILES)} modules, {total[1]} of {total[0]} lines kept; "
+          f"not used: {', '.join(dropped) or 'none'}")
 
 
 if __name__ == "__main__":

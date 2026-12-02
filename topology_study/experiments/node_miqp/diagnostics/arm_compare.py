@@ -11,12 +11,16 @@ from ptid.runs import main_cases as mc
 from ptid.runs.node_study import read_rows
 
 arms_of, feeders = defaultdict(dict), {}
-for path in sys.argv[1:]:
+for arg in sys.argv[1:]:                    # ROWS or ROWS:SUFFIX (the file's arms renamed, e.g. S -> S_fix)
+    path, _, suffix = arg.partition(":") if not arg[1:3] == ":\\" else (arg, "", "")
+    if arg[1:3] == ":\\" and arg.count(":") > 1:
+        path, suffix = arg.rsplit(":", 1)
     for r in read_rows(path):
         name = r["feeder"]["name"]
         feeders[name] = r["feeder"]
-        arms_of[name].update(r["arms"])
-order = [a for a in ("B", "L", "D", "S", "S2") if any(a in A for A in arms_of.values())]
+        arms_of[name].update({a+suffix: x for a, x in r["arms"].items()})
+names = {a for A in arms_of.values() for a in A}
+order = [a for a in ("B", "L", "D", "S", "S2") if a in names]+sorted(names-{"B", "L", "D", "S", "S2"})
 
 
 def measures(f, x):

@@ -2,28 +2,31 @@
 % Needs \usepackage{algorithm,amsmath,amssymb} and \usepackage[noend]{algpseudocode} (the line numbers below and
 % in CORRESPONDENCE.md count without end lines).
 %
-% Notation. Meters N = {1,...,n}; a line C is a set of meters (2 <= |C| < n); a tree T is a laminar set of lines.
+% Notation. Meters N = {1,...,n}; with the unmetered load modelled (line 1), one more leaf s (UNMETERED_LOAD.md). A
+% line C is a set of 2 or more leaves, not all of them; a tree T is a laminar set of lines.
 % A node v of T is a line of T or the root N; its children c(v) are the largest lines of T inside v and the meters of
-% v outside them; U(v) are the unions of 2 to |c(v)|-1 children. H(T) = min over bounded coefficients
+% v outside them (s among them when it hangs at v); U(v) are the unions of 2 to |c(v)|-1 children. H(T) = min over bounded coefficients
 % (0 <= r, x <= 2) of ||W(y - Phi_T theta)||^2 / (2 sigma^2) + beta k(T), beta = (1/2) p_s ln N - lambda.
 % Margin m = 4.6 (a likelihood ratio of about 100); K = 9; gamma = 0.5; epsilon = 10^{-3};
 % pi(v) = gamma ln(2^{|c(v)|} - |c(v)| - 2) when |c(v)| > K, else 0 (line generation, the root swap and Prune alike).
-% A meter move (i -> D): meter i leaves every line, then joins D and every line that holds D, both taken without i
-% (D = the root: i leaves every line). The result is a tree; a line that holds i and D keeps i, and D may hold i
-% (i moves up to D).
+% A leaf move (i -> D), i a meter or s: leaf i leaves every line, then joins D and every line that holds D, both
+% taken without i (D = the root: i leaves every line). The result is a tree; a line that holds i and D keeps i, and D
+% may hold i (i moves up to D). A move of s is a move of the load's place.
 
 \begin{algorithm}[t]
 \caption{Topology identification with the node MIQP (variants S and S2)}\label{alg:identify}
 \begin{algorithmic}[1]
 \Require hourly readings $D$ of $P_i, Q_i, V_i$ at every meter, $V_0$ and the PCC power; $v_{\min}=3$, $R=8$,
   $t_{\rm first}=900$ s, $t=60$ s
-\Ensure tree $T$ and its certified cabinet lines $\mathcal C$
+\Ensure tree $T$, its certified cabinet lines $\mathcal C$ and, with the load, its place
 \State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
   $\bar u \ge 0.01\,\overline{\sum_i P_i}$
 \State Model: $W$, $\hat\sigma^2$ from the saturated fit, $\beta$; the score $H(\cdot)$
 \State $T^{(1)},\dots,T^{(9)} \gets$ the nine builders; $\nu(C) \gets |\{j: C\in T^{(j)}\}|$
-\State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$ \Comment{the first tree is a start: few wrong lines}
-\State $T \gets \textsc{LocalSearch}(\Omega;\ \emptyset, T^{(1)}\cap\Omega,\dots,T^{(9)}\cap\Omega)$
+\State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$; with the load,
+  $\Omega \gets \{M, M\cup\{s\}: M\in\Omega\}\cup\{\{i,s\}\}_i\cup\{N\}$ \Comment{the first tree is a start: few wrong lines}
+\State $T \gets \textsc{LocalSearch}(\Omega;\ \emptyset, T^{(1)}\cap\Omega,\dots,T^{(9)}\cap\Omega)$ \Comment{with the load, each
+  $T^{(j)}$ with $s$ at its best place}
 \State $T \gets$ the better of $T$ and $\textsc{TreeMIQP}(\Omega;\ T, t_{\rm first})$, searched to convergence
 \For{$k=1,\dots,R$}
   \State $T_k \gets T$;\ \ $N_k\gets\emptyset$
@@ -41,7 +44,9 @@
 \State $T \gets \textsc{Prune}(T)$
 \State $T \gets \textsc{Decided}(T, m)$
 \State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
-\State \Return $T,\ \mathcal C$
+\State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m$; its
+  evidence $D_s=\min H_0-\min H$
+\State \Return $T,\ \mathcal C$, the load's place
 \end{algorithmic}
 \end{algorithm}
 
@@ -66,7 +71,10 @@
 %    it gains more than pi(root) (0 when it replaces the line taken out); keep T when the result does not lower H.
 %  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
 %    its children) of H - H(T), from NodeMIQP with L's union excluded and its proved bound.
-%  OneMeter(T, L): min of H - H(T) over the meter moves that take a meter into or out of L (all of them).
+%  OneMeter(T, L): min of H - H(T) over the moves that take one meter into or out of L (all of them). A cabinet
+%    line is certified on its meters; the load's place is certified apart (line 19), and NodeFlip does not count
+%    the union that differs from L only by s as a rival.
+%  T_{s->D}: T with s moved under D (a line of T, or the root); H_0: the score without the load (u = 0, same sigma^2).
 
 \begin{algorithm}[t]
 \caption{One probing day (combined, stakes, end climb)}\label{alg:probe}
@@ -103,7 +111,8 @@
 \end{algorithm}
 
 % Components of Algorithm 2:
-%  Rivals(T): the trees one edit from T: for every line L, each meter's best move across L, T without L, L one
+%  Rivals(T): the trees one edit from T: with the load, its place (s moved to the root or under any line, the
+%    earlier day's place target); for every line L, each leaf's best move across L (s among them), T without L, L one
 %    child bigger or smaller at its node, and at a cabinet line NodeMIQP's best other union there; a lateral added
 %    (2-4 single-meter children of a node, one of them flexible); at every node with 5 or more children NodeMIQP's
 %    best new line.

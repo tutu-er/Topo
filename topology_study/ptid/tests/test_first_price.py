@@ -5,7 +5,8 @@ with it runs and scores within m of the method on a small feeder. Run from topol
 from dataclasses import replace
 from itertools import combinations
 
-from ptid.method.identify import Settings, first_price, identify
+from ptid.method.anchored import first_price
+from ptid.method.identify import Settings, identify
 from ptid.method.miqp import tree_miqp
 from ptid.method.model import Fitter
 from ptid.method.sets import canonical, compatible, lines_of

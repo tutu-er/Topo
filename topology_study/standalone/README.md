@@ -7,6 +7,7 @@ component, in one directory that runs on its own: no other part of the repositor
 | file | what it is |
 | --- | --- |
 | `algorithms.tex` | Algorithms 1 and 2 in paper form, with the components they call |
+| `UNMETERED_LOAD.md` | the unmetered load: the balance, the gate, the load as a leaf in the model, the pool, the node MIQP and the moves; its place certified in Algorithm 1 and asked in Algorithm 2; where each piece is in the code |
 | `CORRESPONDENCE.md` | every line of both algorithms, with the code statements that do it (built and checked by `correspondence.py`) |
 | `alg1.py` | Algorithm 1 written out line by line (tags `Alg. 1, line k`); variants S, S2 (and SL: S with 1200 s for the first tree MIQP) |
 | `alg2.py` | Algorithm 2: sets the probing day's switches and Algorithm 1's variant inside it, then runs the day or the (8-k)+k ladder rung |
@@ -17,13 +18,16 @@ component, in one directory that runs on its own: no other part of the repositor
 | `alg2_smoke.py` | a short run of Algorithm 2 (2 passive days, Algorithm 1, one probing day) on a 12-meter feeder, about 3 min, deterministic |
 | `setup_data.py` | puts the two data sets into `data/` |
 | `make_topo.py` | makes `topo/` from the study's `ptid/` |
-| `topo/` | the components: the study's `ptid` package trimmed to what Algorithms 1 and 2 run. It has 27 modules, about 4,500 of the 7,750 lines, each kept definition verbatim. Imports are renamed `ptid` to `topo`, and data paths point to `data/` |
+| `topo/` | the components: the study's `ptid` package trimmed to what Algorithms 1 and 2 run. It has 22 modules, about 3,900 of the 7,600 lines, each kept definition verbatim. Imports are renamed `ptid` to `topo`, and data paths point to `data/` |
 
 `topo/` keeps every top-level definition that the drivers reach, directly or through another kept definition, and
-nothing else. Each kept definition is the study's text: `check_equivalence.py` compares them statement by statement.
-Every name a kept definition mentions is kept, in any branch. So the code still holds paths the main cases do not
-take: the unmetered-load branch of `identify`, and inside it arm D's labels and anchors, because `identify` serves
-both arms.
+nothing else. A module nothing uses is left out. Each kept definition is the study's text: `check_equivalence.py`
+compares them statement by statement. Every name a kept definition mentions is kept, in any branch, so the code still
+holds the unmetered-load branch that the main cases do not take.
+
+Arm D, the earlier Algorithm 1 with labels and anchors, is not included. The study's `identify` hands every setting
+without `select_loop` over to `ptid/method/anchored.py`, and that module is left out here. Here `identify` runs only
+the revised Algorithm 1 (S, S2), and asking it for arm D fails with a missing module.
 
 ## Setup
 
@@ -51,6 +55,7 @@ Data in `data/` (not in Git):
 ```
 python run_case.py --layout M2p --draw 0 --seed 81 --variant S            # Algorithm 1, 8 + 0
 python run_case.py --layout M2p --draw 0 --seed 81 --variant S2 --probe   # and the 7 + 1 rung with Algorithm 2
+python run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes    # with an unmetered load
 python run_all.py --seeds 81 --variants S,S2 --workers 16                 # the 16 seed-81 cases, both variants
 ```
 

@@ -90,6 +90,42 @@ def draw_shared(blocks, seed, size=None):
     return tuple(sorted(int(j) for j in rng.choice(blocks, k, replace=False)))
 
 
+@dataclass(frozen=True)
+class LoadFeeder(Feeder):
+    """A Feeder with one unmetered load at the bus of a lateral (bus 100 + block; block -1: the LV board, bus 1, outside
+    every line; 2026-12-02, the check feeder of the unmetered-load path of Algorithms 1 and 2). hidden = (block, share):
+    the load's mean is `share` of the metered mean power, its shape an evening peak with 4% noise (its own random
+    stream), Q at power factor 0.95. The PCC meter sees it (Simulator: f.hidden_load), so the balance's unmetered power
+    u is this load plus the model's loss error."""
+    hidden: tuple = ()
+
+    @property
+    def name(self):
+        return super().name+(f"_L{self.hidden[0]}x{round(100*self.hidden[1])}" if self.hidden else "")
+
+    def hidden_load(self, extra_hours=24):
+        block, share = self.hidden
+        p, _, _ = loads(self, extra_hours)
+        t = np.arange(p.shape[0])
+        rng = np.random.default_rng([SEED, 21, self.seed])
+        x = (1.+.8*np.sin(2*np.pi*(t/96-.55)))*np.clip(1+.04*rng.normal(size=t.size), .5, 1.5)
+        pl = share*float(p.sum(1).mean())*x/x.mean()
+        return (1 if block < 0 else 100+block), pl, pl*math.tan(math.acos(.95))
+
+    def source_lines(self):
+        """The true meter groupings above the load (those that hold the block's meters), smallest first; none at the
+        board."""
+        if self.hidden[0] < 0:
+            return []
+        block = set(block_meters(self)[self.hidden[0]])
+        return sorted((C for C in truth(self)[0] if block <= set(C)), key=len)
+
+    def truth_leaves(self):
+        """The true lines over the meters and the load (leaf n): the load joins the lines above it."""
+        src = set(self.source_lines())
+        return [(*C, self.n) if C in src else C for C in truth(self)[0]]
+
+
 def block_meters(f):
     return [tuple(range(j*f.per, (j+1)*f.per)) for j in range(f.blocks)]
 
@@ -222,11 +258,13 @@ def join(a, b):
     return {k: np.concatenate([a[k], b[k]]) for k in a}
 
 
-def model_of(data, lam=1.96):
-    """The identification model on the data (the gate decides whether an unmetered load is modelled; here the
-    feeders have none, so it should not be)."""
+def model_of(data, lam=1.96, load=None):
+    """The identification model on the data, and whether it models the unmetered load (leaf n, its flow u from the
+    balance). load None: the gate decides (u's mean at least 1% of the metered mean power); True or False: as given (a
+    probing day keeps its start's decision, so every tree of the day has the same leaves)."""
     u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])
-    load = load_share(data["P"], u) >= GATE
+    if load is None:
+        load = load_share(data["P"], u) >= GATE
     return Model(data["P"], data["Q"], data["Y"], data["V0sq"], u if load else None, lam), bool(load)
 
 
@@ -316,14 +354,15 @@ def node_scan(model, tree, seconds, seed=7, node=None, flip=True, warm=False):
     return out
 
 
-def node_label(model, tree, line, seconds, seed=7, warm=True, pairs=()):
+def node_label(model, tree, line, seconds, seed=7, warm=True):
     """The flip test of a line of the tree at its node: remove it (its children join its parent node v), then compare
     the tree with every tree that differs at v by one line: the tree without it, and the tree with any other union S'
     of v's children instead (node MIQP with the line's union excluded; its bound covers every S').
-    pairs: lines of the tree to test jointly with it (pair_test) when they are its siblings at v (disjoint from it, same
-    parent node); node refinement passes the lines it added, so the given laterals are not paired.
+    With the unmetered load (leaf n) a child at v, the union that differs from the line only by the load has the
+    line's meters: it is the load's place question (node_probe2.load_place), not a rival of the line, so it is excluded
+    too and the test decides the line's meters.
     Returns dict(gap_low, gap_flat, gap_other, other, status, children, pairs, decision): gaps H(alternative) - H(tree)
-    in score units; decided when gap_low and every pair's gap_low are at least M."""
+    in score units; decided when gap_low is at least M. (The two-line test with sibling lines is node_label_pairs.)"""
     tree = canonical(tree)
     line = tuple(line)
     rest = canonical(C for C in tree if C != line)
@@ -334,12 +373,14 @@ def node_label(model, tree, line, seconds, seed=7, warm=True, pairs=()):
     h_tree = Fitter(model, tree).crit(tree)
     gap_flat = (Fitter(model, rest).crit(rest)-h_tree)*half
     chosen = frozenset(a for a, kid in enumerate(kids) if set(kid) <= set(line))
+    load = next((a for a, kid in enumerate(kids) if tuple(kid) == (model.n,)), None) if model.leaves > model.n else None
+    same = [chosen ^ {load}] if load is not None and 2 <= len(chosen ^ {load}) < len(kids) else []   # the load alone
     out = dict(line=list(line), children=len(kids), gap_flat=gap_flat, gap_other=None, other=None, status=None)
     gap_other_low = math.inf
     if len(kids) >= 3:
         start = union_search(model, rest, kids, forbid=chosen) if warm else None
-        other, _, status, bound = node_miqp(model, rest, kids, seconds, seed, return_bound=True, exclude=[chosen],
-                                            start=start)
+        other, _, status, bound = node_miqp(model, rest, kids, seconds, seed, return_bound=True,
+                                            exclude=[chosen, *same], start=start)
         out["status"] = int(status)
         if other is not None:
             refit = Fitter(model, [*rest, other]).crit([*rest, other])
@@ -352,6 +393,20 @@ def node_label(model, tree, line, seconds, seed=7, warm=True, pairs=()):
             gap_other_low = -math.inf
     out["gap_low"] = min(gap_flat, gap_other_low)
     out["pairs"] = []
+    out["decision"] = "decided" if out["gap_low"] >= M else "open"
+    return out
+
+
+def node_label_pairs(model, tree, line, seconds, seed=7, warm=True, pairs=()):
+    """node_label, and the two-line flip test (pair_test) of the line with each of `pairs` that is its sibling at its
+    node v (disjoint from it, same parent node); node refinement passed the lines it added, so the given laterals were
+    not paired. Decided when gap_low and every pair's gap_low are at least M. (An earlier study's test; split off
+    node_label on 2026-12-02, unchanged.)"""
+    out = node_label(model, tree, line, seconds, seed, warm)
+    tree, line = canonical(tree), tuple(line)
+    rest = canonical(C for C in tree if C != line)
+    fam = canonical([*basis(model.leaves), *rest])
+    parent = min((C for C in fam if set(line) < set(C)), key=len)
     for D in canonical(pairs):
         if D in rest:
             if D == parent or set(D) & set(line) or not set(D) < set(parent):

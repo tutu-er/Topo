@@ -302,7 +302,7 @@ def test_polish_margin(monkeypatch):
     from ptid.runs import node_probe2
     moves = {(): {3: (-.07, None, ((0, 1),))}, ((0, 1),): {}}
     monkeypatch.setattr(node_probe2, "meter_moves", lambda model, tree, n: moves.get(tuple(tree), {}))
-    model = SimpleNamespace(n=4)
+    model = SimpleNamespace(n=4, leaves=4)
     assert node_probe2.polish(model, [], 4)[0] == ((0, 1),)          # the default: any gain above 0.001
     assert node_probe2.polish(model, [], 4, margin=node_probe2.M)[0] == ()    # 0.07 < m: no move
 

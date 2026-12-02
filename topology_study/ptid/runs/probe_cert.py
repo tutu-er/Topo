@@ -75,7 +75,7 @@ import gurobipy as gp
 import numpy as np
 
 from ptid.method import probe
-from ptid.method.model import env
+from ptid.method.model import balance, env
 from ptid.method.sets import basis, canonical, children
 from ptid.method.search import node_miqp
 from ptid.runs import node_probe, node_probe2
@@ -145,7 +145,7 @@ def alternatives(model, tree, L, seconds=SECONDS, other=True):
     moves across L, L's node without L, every union one child away from L at that node, and (other) the node MIQP's
     best other union there."""
     n, tree = model.n, canonical(tree)
-    out = {f"meter {i}": T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}
+    out = {("load" if i == n else f"meter {i}"): T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}
     rest = canonical(C for C in tree if C != L)
     fam = canonical([*basis(model.leaves), *rest])
     parent = min((C for C in fam if set(L) < set(C)), key=len)
@@ -192,15 +192,41 @@ def new_lines(model, tree, seconds=SECONDS):
     return out
 
 
+def load_places(model, tree):
+    """{name: tree} with the unmetered load (leaf n) at another place: at the root, or directly under any line of the
+    tree (node_probe2.meter_options for the load's leaf); {} without the load. The load is a special line here: its
+    place is a question of its own, as in the earlier day (method/probe.py, the "place" target)."""
+    if model.leaves == model.n:
+        return {}
+    tree = canonical(tree)
+    return {f"load to {'root' if dest is None else 'L'+str(tree.index(dest))}": canonical(T)
+            for dest, T in node_probe2.meter_options(tree, model.n, model.leaves)}
+
+
+def leaf_flows(data, model):
+    """The flows of the model's leaves (hours x leaves): the meters' P and Q and, when the model has the unmetered load
+    as leaf n, its flow from the balance (model.balance), as the score sees it; the forecast and the predictions of
+    eq. 13 need it (until 2026-12-02 the meters' alone, which did not fit a model with the load)."""
+    if model.leaves == model.n:
+        return data["P"], data["Q"]
+    uP, uQ = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])
+    return np.column_stack([data["P"], uP]), np.column_stack([data["Q"], uQ])
+
+
 def questions(model, tree, seconds=SECONDS, within=M, up=None):
     """{name: tree} of the tree's one-edit rivals that score within `within` of it (the first name of a tree kept),
     with the tree itself as "T"; and {name: meter} for the one-meter questions. One edit: for every line L of the tree
     (named L0, L1, ... in canonical order), a meter moved across L, L removed, L one child bigger or smaller at its node
     (`alternatives`; at a cabinet line also the node MIQP's best other union, the certificate's own alternative); with
-    ADDITIONS and the participants' room `up`, a lateral added (`additions`); and with NEW_LINES, the node MIQP's best
-    new line at each wide node (`new_lines`: a missing cabinet line)."""
+    ADDITIONS and the participants' room `up`, a lateral added (`additions`); with NEW_LINES, the node MIQP's best
+    new line at each wide node (`new_lines`: a missing cabinet line); and with the unmetered load modelled, its place
+    (`load_places`: the load moved to the root or under any line, the earlier day's "place" target)."""
     tree = canonical(tree)
     h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
+    for name, T in load_places(model, tree).items():
+        if T not in seen and score(model, T)-h0 < within:
+            seen.add(T)
+            trees[name] = T
     cabinets = set(cabinet_lines(tree))
     for c, L in enumerate(tree):
         if not 2 <= len(L) < model.leaves:
@@ -266,7 +292,7 @@ def passive_rate(model, trees, lead, keys, data, first_hour):
     SAMPLE_HOURS}."""
     rate = dict.fromkeys(keys, 0.)
     for h in SAMPLE_HOURS:
-        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
         pl = probe.prediction(model, trees[lead], fc)
         for k in keys:
             d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)
@@ -279,7 +305,7 @@ def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, bu
     shortlist's best order for k alone, its expected evidence e_k = q_k / 2 (eq. 13); their mean times 24."""
     total = 0.
     for h in SAMPLE_HOURS:
-        fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+        fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
         pred = {x: probe.prediction(model, trees[x], fc) for x in (lead, k)}
         case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,
                                max_total=cap, now={k: dict(high=gap, kind="inside")})
@@ -298,7 +324,8 @@ def evidence(seps, u):
 def stakes(a, b, n):
     """Meters whose path to the transformer (the set of lines holding them) differs between trees a and b."""
     a, b = canonical(a), canonical(b)
-    path = lambda T, i: frozenset(C for C in T if i in C)
+    path = lambda T, i: frozenset(tuple(j for j in C if j < n) for C in T if i in C)   # the meters' cables only: the
+    # unmetered load's place (leaf n) moves no meter's path, so a place question has no stakes
     return sum(path(a, i) != path(b, i) for i in range(n))
 
 
@@ -457,8 +484,12 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
 
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
-    leader's tree at the end of the day)."""
-    model, _ = model_of(data)
+    leader's tree at the end of the day). With the unmetered load, the day keeps one decision on modelling it (the
+    gate at its start, or a start tree that holds it), so every tree of the day has the same leaves."""
+    model, load = model_of(data)
+    if not load and any(max(C) >= model.n for C in tree):      # the start tree holds the load: keep it modelled
+        model, load = model_of(data, load=True)
+    tree = node_probe2.on_leaves(tree, model)
     up, down = node_probe.participants(f)
     trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
     H = {k: score(model, T) for k, T in trees.items()}
@@ -479,7 +510,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     acc, last = {}, {}                                  # step 3b: {question: [sum r, sum e]}, {question: (gap, e)}
     questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
     for h in range(24):
-        model, _ = model_of(data)
+        model, _ = model_of(data, load=load)
         fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)
         H = {k: score(model, T) for k, T in trees.items()}
         prev, lead = lead, min(H, key=H.get)
@@ -506,7 +537,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                      asked=asked, fit=fit, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
         if delta and budget > 1e-6:
-            fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
+            fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             weight = {k: stakes(trees[lead], trees[k], model.n)/model.n for k in delta} if STAKES else None
@@ -524,7 +555,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         spent += entry["cost"]
         log.append(entry)
         data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
-    model, _ = model_of(data)
+    model, _ = model_of(data, load=load)
     H = {k: score(model, T) for k, T in trees.items()}
     lead = min(H, key=H.get)
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
@@ -554,8 +585,7 @@ def passive_rung(f, seconds=SECONDS):
     """The fair 8 + 0: the ladder's own Algorithm 1 run on the 8 passive days."""
     t0 = time.perf_counter()
     data = Simulator(f).history()
-    model, _ = model_of(data)
-    passive, _, passive_moves, _ = node_probe2.refit(data, seconds)
+    passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)
     return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0,
                 switches=run_switches())
 
@@ -592,8 +622,11 @@ def day_end(f, data, lead, seconds=SECONDS):
     """Step 4: with END_CLIMB the leader climbs on all data (`climb`), then Algorithm 1 on all data replaces it only
     when it scores better by m (node_probe2.refit). Returns (tree, model, moves, kept, the climbed leader or None)."""
     climbed = None
-    if END_CLIMB:
-        model, _ = model_of(data)
+    if END_CLIMB:                               # on the day's leaves (with the load when the leader holds it)
+        model, load = model_of(data)
+        if not load and any(max(C) >= model.n for C in lead):
+            model, load = model_of(data, load=True)
+        lead = node_probe2.on_leaves(lead, model)
         climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]
         lead = climbed
     tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)

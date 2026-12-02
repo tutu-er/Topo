@@ -22,7 +22,8 @@ import scipy
 from scipy.optimize import lsq_linear
 
 from ptid.cases import physics
-from ptid.method.identify import Settings, refine
+from ptid.method.anchored import refine
+from ptid.method.identify import Settings
 from ptid.method.model import BOUND, Model
 from ptid.method.search import PRICING_TOL, node_miqp
 from ptid.method.sets import basis, canonical, children, unions

@@ -16,42 +16,45 @@ NP2, MC, NS, NL, PC, POE = "topo/runs/node_probe2.py", "topo/runs/main_cases.py"
 
 ALG1 = [
     (1, "Gate: the unmetered power u and the 1% rule", [
-        (A1, 'u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])'), (A1, r"load = load_share(P, u) >= st.gate"),
+        (A1, 'u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])'), (A1, r"share = load_share(P, u)"), (A1, r"load = share >= st.gate"),
         (MO, r"def balance(P, Q, Y, V0sq, Ppcc, Qpcc):"), (MO, r"GATE = .01")]),
-    (2, "Model and score H", [(A1, r"model = Model(P, Q, Y, V0sq, None, st.lam, p_s=st.p_s)"), (MO, r"class Model:"),
+    (2, "Model and score H (with the load: leaf n, its flow u)", [(A1, r"model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)"), (MO, r"class Model:"),
                               (MO, r"    def crit(self, family):")]),
-    (3, "Nine builders' trees and votes", [(A1, r"trees = builder_trees(P, Q, Y, V0sq, None)"),
+    (3, "Nine builders' trees and votes", [(A1, r"trees = builder_trees(P, Q, Y, V0sq, u)"),
                                            (A1, r"votes = Counter(C for t in trees for C in set(canonical(t)))"),
                                            (BU, r"def builder_trees(")]),
-    (4, "Pool: lines with at least 3 votes", [
+    (4, "Pool: lines with at least 3 votes; with the load, each with and without it", [
         (A1, r"pool = canonical(C for C in canonical(C for t in trees for C in t) if votes[C] >= st.first_votes)"),
+        (A1, r"pool, starts = with_load(pool, n), [frozenset(place_load(model, t)[0]) for t in trees]"),
+        (ID, r"def with_load(groupings, n):"), (ID, r"def place_load(model, meter_tree):"),
         (ID, r"groupings = canonical(C for C in groupings if votes[C] >= st.first_votes)")]),
     (5, "Local search from the empty tree and each builder tree", [
-        (A1, r"T, first = solve(model, pool, list(dict.fromkeys(frozenset(t) for t in trees)), st.first_seconds or seconds, st)"),
+        (A1, r"T, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)"),
         (ID, r"tried = [local_search(fitter, crosses, s, time.perf_counter()+per, require)"),
         (SE, r"def local_search(fitter, crosses, start, deadline, require=()):")]),
     (6, "Tree MIQP over the pool from it (900 s), the better kept", [
         (ID, r"r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,"),
         (MQ, r"def tree_miqp(model, pool, seconds, *, require=(), warm=None, cutoff=None, tighten_at=None, known=None, seed=7,")]),
-    (7, "At most R = 8 passes", [(A1, r"for k in range(st.rounds):"), (ID, r"for rnd in range(st.rounds+1):")]),
-    (8, "T_k, the pass's starting tree", [(A1, r"Tk = set(canonical(T))"), (ID, r"round_start = set(canonical(tree))")]),
+    (7, "At most R = 8 passes", [(A1, r"for k in range(st.rounds):"), (ID, r"def passes(model, tree, pool, st, say=lambda *_: None):"), (ID, r"for rnd in range(st.rounds):")]),
+    (8, "T_k, the pass's starting tree", [(A1, r"Tk = set(canonical(T))"), (ID, r"round_start, start_lines = set(canonical(tree)), lines_of(tree, model.leaves)")]),
     (9, "Line generation: the best paying union over all nodes", [
         (ID, r"def price(model, tree, universe, require, seconds, st):"),
         (SE, r"def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,"),
         (SE, r"extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0."),
         (SE, r"line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)"),
-        (SE, r"def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):")]),
+        (SE, r"def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):"),
+        (SE, r"meters = [[i for i in kid if i < model.n] for kid in kids]")]),
     (10, "Add it, at most 10 per pass", [(ID, r"while best is not None and len(added) < st.repairs:")]),
     (11, "Selection: Solve over T_k and the added lines", [
         (A1, r"T, pinfo = price(model, T, start_lines, [], seconds, st)"),
         (ID, r"again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)"),
-        (ID, r"tree, pinfo = price(model, tree, start_lines, require, seconds, st)   # generation, then the selection")]),
+        (ID, r"tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection")]),
     (12, "Swaps (at most 3 sweeps)", [(A1, r"T, sinfo = swaps(model, T, [], st)"), (ID, r"def swaps(model, tree, require, st):"),
                                       (SE, r"def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=(),")]),
     (13, "S2 only: polish, then prune", [(A1, r"T2, moves = polish(model, canonical(T), n)"), (A1, r"T2, removed = prune(model, T2)"),
                                          (ID, r"T, moves = polish(model, canonical(tree), model.n)"),
-                                         (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, n):"),
-                                         (NP2, r"def meter_options(tree, i, n, cross=None):"),
+                                         (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, leaves):"),
+                                         (NP2, r"def meter_options(tree, i, leaves, cross=None):"),
                                          (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
     (14, "A pass that changes nothing ends the loop", [
         (A1, r"if set(canonical(T)) == Tk:"), (ID, 'stop = "stable: a pass left the tree unchanged"')]),
@@ -63,15 +66,20 @@ ALG1 = [
     (17, "The decided tree at m", [(A1, r"T = [tuple(C) for C in decided(model, T)[0]]"), (NP2, r"def decided(model, tree, margin=M):")]),
     (18, "Certificate of every cabinet line", [
         (A1, r"certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}"),
-        (NP2, r"def certify(model, tree, line, n, seconds=SECONDS):"), (NS, r"def node_label(model, tree, line, seconds, seed=7, warm=True, pairs=()):"),
-        (NP2, r"def meter_moves(model, tree, n, cross=None):")]),
-    (19, "Return T and the certified lines", [(A1, r"return dict(tree=[list(C) for C in canonical(T)], certified=certified,")]),
+        (NP2, r"def certify(model, tree, line, n, seconds=SECONDS):"), (NS, r"def node_label(model, tree, line, seconds, seed=7, warm=True):"),
+        (NP2, r"def meter_moves(model, tree, n, cross=None, which=None):")]),
+    (19, "With the load: its place, decided by its moves; its evidence", [
+        (A1, r"place = None if not load else dict(share=share, **load_place(model, T),"),
+        (NP2, r"def load_place(model, tree):"), (ID, r"def evidence(model, tree, pool, seconds, st):")]),
+    (20, "Return T, the certified lines and the load's place", [
+        (A1, r"return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],")]),
 ]
 ALG2 = [
     (1, "Ask from T0 (climb and one-edit rivals); leader T", [
         (PC, r"trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)"),
         (PC, 'lead, log, spent, led, asks = "T", [], 0., [], 0'), (PC, r"def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):"),
-        (PC, r"def climb(model, tree, seconds=SECONDS, up=None):"), (PC, r"def questions(model, tree, seconds=SECONDS, within=M, up=None):")]),
+        (PC, r"def climb(model, tree, seconds=SECONDS, up=None):"), (PC, r"def questions(model, tree, seconds=SECONDS, within=M, up=None):"),
+        (PC, r"def load_places(model, tree):"), (PC, r"def leaf_flows(data, model):")]),
     (2, "For each hour of the day", [(PC, r"for h in range(24):")]),
     (3, "Refit every tree on all data; the leader", [(PC, r"prev, lead = lead, min(H, key=H.get)")]),
     (4, "A rival beats the working tree by m", [(PC, 'asked = lead != "T" and H["T"]-H[lead] >= (M if STEADY else 0.)')]),
@@ -98,7 +106,8 @@ ALG2 = [
     (16, "Algorithm 1 on all data; the climbed leader finished", [
         (PC, r"tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)"),
         (NP2, 'out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)'),
-        (NP2, r"old, old_moves = finish(model, [tuple(g) for g in prev], seconds, PREV_POLISH)")]),
+        (NP2, r'start = out["lines"] if out["gate"]["load"] else out["tree"]'),
+        (NP2, r"old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)")]),
     (17, "Keep the climbed leader unless Algorithm 1 is better by m", [
         (NP2, r"if score(model, old) <= score(model, tree)+KEEP_MARGIN:")]),
 ]

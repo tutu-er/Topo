@@ -21,9 +21,13 @@ LAYOUTS_M = ("M1", "M2s", "M2p", "M0")
 DEV_SEEDS, CONFIRM_SEEDS = (81, 82, 83), (91, 92)
 
 
-def case(layout, seed, draw, pool="dev"):
-    """One evaluation of a main-case layout (topo.runs.main_cases.make_main)."""
-    return mc.make_main(layout, seed, draw, pool)
+def case(layout, seed, draw, pool="dev", hidden=()):
+    """One evaluation of a main-case layout (topo.runs.main_cases.make_main). hidden: () or (place, share, kind), one
+    unmetered load (the study's E8 twins): place "board", "cabinet" or "end", share of the metered mean power (0.05 or
+    0.10), kind "homes", "lights" or "charger" (topo.runs.main_cases.Case.hidden_load); the PCC meter sees it."""
+    from dataclasses import replace
+    f = mc.make_main(layout, seed, draw, pool)
+    return replace(f, hidden=tuple(hidden)) if hidden else f
 
 
 def case_set(layouts=LAYOUTS_A+LAYOUTS_M, seeds=(81,), draws=(0, 1)):
@@ -35,9 +39,16 @@ def readings(f, days=8):
     return Simulator(f).hours(0, 24*days)
 
 
+def meters_only(lines, n):
+    """Lines over the meters: the unmetered load (leaf n) taken out, lines of fewer than 2 meters dropped."""
+    return [tuple(C) for C in canonical(g for g in (tuple(i for i in C if i < n) for C in lines) if len(g) >= 2)]
+
+
 def accuracy(f, tree, certified=()):
-    """The paper's measures for `tree` on case f; certified: the cabinet lines that passed the certificate."""
-    T = [tuple(C) for C in canonical([tuple(C) for C in tree])]
+    """The paper's measures for `tree` on case f; certified: the cabinet lines that passed the certificate. Lines that
+    hold the unmetered load (leaf n) count by their meters."""
+    T = meters_only(tree, f.n)
+    certified = meters_only(certified, f.n)
     true = set(map(tuple, f.truth()[0]))
     cabs = [tuple(L) for L in f.root_lines()]
     behind = sorted({i for L in cabs for i in L})
@@ -49,6 +60,17 @@ def accuracy(f, tree, certified=()):
                 cabinets=len(cabs), found=sum(L in set(T) for L in cabs), certified=sum(L in cert for L in cabs),
                 extra=len(set(T)-true), crossing=sum(any(cross(C, R) for R in true) for C in T),
                 certified_wrong=sum(1 for L in cert if L not in true))
+
+
+def load_accuracy(f, place):
+    """The unmetered load's place against the truth (case f with a hidden load): path_right when the lines found to
+    hold it are the true lines above it (Case.source_lines); place: Algorithm 1's load record (alg1.algorithm1)."""
+    if not getattr(f, "hidden", ()) or place is None:
+        return None
+    true = sorted(f.source_lines())
+    found = sorted(tuple(C) for C in place["path"])
+    return dict(true_path=[list(C) for C in true], path=[list(C) for C in found], path_right=found == true,
+                place_decided=bool(place["decided"]), place_gap=round(place["gap"], 3))
 
 
 def pooled(rows):

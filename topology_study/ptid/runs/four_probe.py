@@ -24,7 +24,8 @@ import numpy as np
 from ptid.cases import library, physics
 from ptid.cases.world import BATTERY, ENROLLED, SOC, World
 from ptid.method import probe as pr
-from ptid.method.identify import identify, label_rows, refine
+from ptid.method.anchored import label_rows, refine
+from ptid.method.identify import identify
 from ptid.method.labels import DECIDED, OPEN, grouping
 from ptid.method.model import Fitter
 from ptid.method.sets import canonical

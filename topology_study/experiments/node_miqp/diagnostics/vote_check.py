@@ -73,7 +73,8 @@ def job(case, arm):
                right=mc.right_paths(tree, f)[0]/f.n, behind=mc.right_paths(tree, f, behind)[0]/max(len(behind), 1),
                cabinets=sum(tuple(rl) in set(tree) for rl in f.root_lines()), of=len(f.root_lines()),
                extra=len(set(tree)-true), certified=A.get("certified"), calls=calls)
-    from ptid.method.identify import first_price, solve
+    from ptid.method.anchored import first_price
+    from ptid.method.identify import solve
     from ptid.method.builders import builder_trees
     from ptid.runs.node_study import Simulator, model_of
     data = Simulator(f).history()

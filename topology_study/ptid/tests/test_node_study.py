@@ -132,14 +132,14 @@ class NodeStudyTest(unittest.TestCase):
     def test_pair_test_matches_enumeration(self):
         from itertools import combinations
         from ptid.method.model import Fitter
-        from ptid.runs.node_study import node_label, root_feeder, root_lines
+        from ptid.runs.node_study import node_label_pairs, root_feeder, root_lines
         f = root_feeder(2, 3, 1, 2, .006, hours=72, seed=4)            # 7 laterals, two root lines of 3
         data = Simulator(f).history()
         model, _ = model_of(data)
         _, flat, _ = truth(f)
         C, D = root_lines(f)
         tree = [*flat, C, D]
-        label = node_label(model, tree, C, 60., pairs=[C, D])
+        label = node_label_pairs(model, tree, C, 60., pairs=[C, D])
         self.assertEqual(len(label["pairs"]), 1)
         pair = label["pairs"][0]
         _, kids = widest(model, flat)

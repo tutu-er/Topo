@@ -23,6 +23,13 @@ HERE = Path(__file__).resolve().parent
 SRC = HERE.parent/"ptid"
 
 
+def load_feeder():
+    """The check feeder with an unmetered load: 12 meters, the load at lateral 1's bus, 10% of the metered power."""
+    from topo.runs.node_study import LoadFeeder
+    return LoadFeeder(blocks=6, per=2, shared=(0, 2, 3), r_shared=.012, excitation=.32, hours=72, seed=3,
+                      hidden=(1, .10))
+
+
 def check_same_code():
     import ast
     if not SRC.exists():
@@ -33,6 +40,8 @@ def check_same_code():
                                 and getattr(a, "level", 0) == getattr(b, "level", 0)
                                 and {(x.name, x.asname) for x in a.names} <= {(x.name, x.asname) for x in b.names})
     for rel in FILES:
+        if not (HERE/"topo"/rel).exists():              # a module nothing uses (make_topo.py leaves it out)
+            continue
         mine = ast.parse((HERE/"topo"/rel).read_text(encoding="utf-8")).body
         theirs = ast.parse(copied(rel)).body
         total += len(theirs)
@@ -73,9 +82,26 @@ def check_names():
             for c in t.get_children():
                 walk(c)
         walk(table)
+    import ast
+    from make_topo import module_of
+    left_out = {"method/anchored.py"}                     # arm D's code, which identify imports only for arm D
+    for f in sorted((HERE/"topo").rglob("*.py")):         # every topo module an import names is here (inside
+        rel = f.relative_to(HERE/"topo").as_posix()       # functions too)
+        for node in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if not isinstance(node, ast.ImportFrom) or not (node.level or (node.module or "").startswith("topo")):
+                continue
+            here = "/".join(rel.split("/")[:-1][:len(rel.split("/"))-node.level]+(node.module or "").split("."))
+            wanted = [f"{here}.py" if node.level else "/".join(node.module.split(".")[1:])+".py"]
+            for target in wanted:
+                if target in left_out:
+                    continue
+                if module_of(node.module or "", rel, node.level) is None or not (HERE/"topo"/target).exists() \
+                        and not (HERE/"topo"/target.replace(".py", "/__init__.py")).exists():
+                    bad.append(f"topo/{rel}: line {node.lineno} imports {target}, which is not in topo/")
     if bad:
         raise AssertionError("; ".join(bad[:8]))
-    return "every global name used in topo/ is defined or imported there"
+    return ("every global name used in topo/ is defined or imported there, and every module imported is there "
+            "(except arm D's anchored.py, left out)")
 
 
 def check_settings():
@@ -128,24 +154,31 @@ def check_alg1_as_written():
     from topo.method.sets import canonical
     from topo.runs.main_cases import prune
     from topo.runs.node_probe2 import decided, finish
-    from topo.runs.node_study import Feeder, Simulator, model_of
+    from topo.runs.node_study import Feeder, LoadFeeder, Simulator, model_of
     out = []
     feeders = (Feeder(blocks=6, per=2, shared=(0, 2, 3), r_shared=.012, excitation=.32, hours=72, seed=3),
-               Feeder(blocks=14, per=2, shared=(0, 3, 5, 9), r_shared=.012, excitation=.32, hours=192, seed=5))
-    for f, variant in [(f, v) for f in feeders for v in ("S", "S2")]:   # the second: a root of 11 children (node MIQP)
+               Feeder(blocks=14, per=2, shared=(0, 3, 5, 9), r_shared=.012, excitation=.32, hours=192, seed=5),
+               load_feeder())                 # the second: a root of 11 children (node MIQP); the third: a hidden load
+    for f, variant in [(f, v) for f in feeders for v in ("S", "S2")]:
         data = Simulator(f).history()
-        model, _ = model_of(data)
+        model, load = model_of(data)
         a = alg1.algorithm1(data, variant)
         st = alg1.settings(variant)
         r = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], st)
-        T = [tuple(C) for C in finish(model, [tuple(g) for g in r["tree"]], 60.)[0]]
+        if r["gate"]["load"] != load or (a["load"] is not None) != load:
+            raise AssertionError(f"{variant}: the gate differs (alg1 {a['load'] is not None}, identify {r['gate']['load']})")
+        start = r["lines"] if load else r["tree"]          # with the load, its lines over n + 1 leaves
+        T = [tuple(C) for C in finish(model, [tuple(g) for g in start], 60.)[0]]
         T = decided(model, prune(model, T)[0])[0]
-        same = set(canonical(map(tuple, a["tree"]))) == set(canonical(T))
+        same = set(canonical(map(tuple, a["lines"]))) == set(canonical(T))
         passes = len([x for x in r["rounds"] if "trees" in x])
         if not same or passes != len(a["passes"]):
-            raise AssertionError(f"{variant}: alg1 {sorted(map(tuple, a['tree']))} ({len(a['passes'])} passes) vs "
+            raise AssertionError(f"{variant}: alg1 {sorted(map(tuple, a['lines']))} ({len(a['passes'])} passes) vs "
                                  f"the study's path {sorted(canonical(T))} ({passes} passes)")
-        out.append(f"{f.n} meters, {variant}: same tree ({len(a['tree'])} lines), same {passes} passes, stop '{a['stop']}'")
+        where = "" if not load else (f", the load's path {a['load']['path']} (true {[list(C) for C in f.source_lines()]}"
+                                     f", place gap {a['load']['gap']:.1f})")
+        out.append(f"{f.n} meters{' + a load' if load else ''}, {variant}: same tree ({len(a['lines'])} lines), same "
+                   f"{passes} passes, stop '{a['stop']}'{where}")
     return "; ".join(out)
 
 

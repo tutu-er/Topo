@@ -63,6 +63,26 @@ def test_every_move_keeps_a_tree_and_ups_are_offered():
                 assert laminar(up) and (up == tree or up in got)
 
 
+def test_the_load_moves_like_a_meter_and_the_trunk_stays():
+    """With the unmetered load as leaf n (n + 1 leaves) a line may hold n leaves. The trunk (every meter, the load
+    outside it, at the PCC) survives a meter's move; the load's own moves change its place (until 2026-12-02 the size
+    limit was the number of meters, so every move dropped the trunk)."""
+    n, leaves = 4, 5                                         # meters 0-3, the load is leaf 4
+    tree = canonical([(0, 1, 2, 3), (0, 1), (2, 3)])         # trunk, two laterals; the load at the root (the PCC)
+    assert same(move(tree, 0, (2, 3), leaves), [(0, 1, 2, 3), (0, 2, 3)])                # the trunk stays
+    assert same(move(tree, 4, (2, 3), leaves), [(0, 1), (2, 3, 4)])     # inside the trunk: the trunk holds every leaf
+    assert same(move(tree, 4, (0, 1), leaves), [(0, 1, 4), (2, 3)])
+    places = {T for _, T in meter_options(tree, 4, leaves)}
+    assert {canonical([(0, 1), (2, 3, 4)]), canonical([(0, 1, 4), (2, 3)]), canonical([(0, 1), (2, 3)])} <= places
+    rng = random.Random(9)
+    for _ in range(40):
+        m = rng.randint(4, 12)
+        tree = random_tree(rng, m+1)                         # a tree over m meters and the load (leaf m)
+        for i in range(m+1):
+            for dest, T in meter_options(tree, i, m+1):
+                assert laminar(T) and all(2 <= len(C) < m+1 for C in T)
+
+
 def test_moves_across_a_line_take_the_meter_in_or_out():
     """The certificate's one-meter check: every move offered with cross=L takes the meter into L or out of it, and
     every such move of the full list is offered."""

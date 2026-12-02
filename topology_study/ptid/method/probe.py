@@ -33,7 +33,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .identify import Settings, label_rows, load_options, refine
+from .anchored import label_rows, refine
+from .identify import Settings, load_options
 from .labels import DECIDED, OPEN, UNSETTLED, flip_test, grouping, local_flips
 from .model import BOUND, Fitter, Model, balance
 from .sets import basis, canonical, compatible

@@ -910,12 +910,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        if name in ("S", "SL", "S2") and not with_source:    # the revised Algorithm 1's end steps (ALGORITHM1_REVISED.md
-            from ptid.runs.node_probe2 import finish          # 4.1), as probing's refit runs them: root swap, polish
+        revised = name in ("S", "SL", "S2")    # the revised Algorithm 1's end steps (ALGORITHM1_REVISED.md 4.1), as
+        if revised:                            # probing's refit runs them: root swap, polish (leaf moves, so with the
+            from ptid.runs.node_probe2 import finish          # unmetered load too, since 2026-12-02)
             lines = [tuple(C) for C in finish(m, lines, 60.)[0]]
         if name in ("D", "D0", "L", "P", "N", "S", "SL", "S2") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
-        if DECIDED and not with_source:        # basic and proposed alike: report the lines decided at m
+        if DECIDED and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
+            # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided
             lines, undecided = decided(m, lines)
         tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines
