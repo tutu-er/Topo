@@ -81,7 +81,7 @@ def balance(P, Q, Y, V0sq, Ppcc, Qpcc):
     return Ppcc-(P*(1+rise)).sum(1), Qpcc-(Q*(1+rise)).sum(1)
 ```
 
-**Gate (line 0).** The source is modelled when its mean is at least 1% of the metered mean (`GATE = .01`):
+**Gate (line 0).** The source is modelled when its mean is at least 1% of the metered mean in size (`GATE = .01`; two-sided since 2026-12-02, so unmetered generation is modelled too):
 
 ```python
 # ptid/method/identify.py:263
@@ -120,7 +120,7 @@ with the settings of §9 and then prunes (§5) and certifies (§6). The runner i
 
 ```
 identify(P, Q, Y, V0², Ppcc, Qpcc, st):
-  0  gate: model the hidden source as leaf n when its share >= 1%
+  0  gate: model the hidden source as leaf n when |its share| >= 1%
   1  model: offsets, whitening, sigma^2 (saturated), price beta
   2  pool: every group of the nine builder trees (NJ, RNJ, RG, volt_m, ...); with the source, each with and without it
   3  first tree = solve(pool, starts = builder trees)

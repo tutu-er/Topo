@@ -16,7 +16,7 @@ NP2, MC, NS, NL, PC, POE = "topo/runs/node_probe2.py", "topo/runs/main_cases.py"
 
 ALG1 = [
     (1, "Gate: the unmetered power u and the 1% rule", [
-        (A1, 'u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])'), (A1, r"share = load_share(P, u)"), (A1, r"load = share >= st.gate"),
+        (A1, 'u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])'), (A1, r"share = load_share(P, u)"), (A1, r"load = abs(share) >= st.gate"),
         (MO, r"def balance(P, Q, Y, V0sq, Ppcc, Qpcc):"), (MO, r"GATE = .01")]),
     (2, "Model and score H (with the load: leaf n, its flow u)", [(A1, r"model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)"), (MO, r"class Model:"),
                               (MO, r"    def crit(self, family):")]),

@@ -20,7 +20,7 @@ import numpy as np
 from .sets import basis, canonical, is_line
 
 BOUND = 2.                    # upper bound of every r_C and x_C (pu), as in the registered code
-GATE = .01                    # a load is modelled only when its mean power is at least 1% of the metered mean power
+GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power
 _ENV = None
 
 
@@ -44,8 +44,10 @@ def balance(P, Q, Y, V0sq, Ppcc, Qpcc):
 
 
 def load_share(P, u):
-    """The gate's statistic (Section II): the unmetered mean power as a share of the metered mean power. Below GATE no
-    load is modelled (a prior setting: on the development cases no-load feeders stay within +-0.66%, loads are >= 1.53%)."""
+    """The gate's statistic (Section II): the unmetered mean power as a share of the metered mean power. Below GATE in
+    size no load is modelled (a prior setting: on the development cases no-load feeders stay within +-0.66%, loads are
+    >= 1.53%). Two-sided since 2026-12-02: a negative share is generation that nobody meters (PV), and the load leaf
+    places it as it places a load (experiments/node_miqp/diagnostics/load_sign_check.py)."""
     return float(np.mean(u[0])/np.mean(P.sum(1)))
 
 

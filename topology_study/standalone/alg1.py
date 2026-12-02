@@ -49,10 +49,10 @@ def algorithm1(data, variant="S", certificate_seconds=60., log=None):
     P, Q, Y, V0sq = data["P"], data["Q"], data["Y"], data["V0sq"]
     n = P.shape[1]
     # Alg. 1, line 1: the gate: u = PCC power - the meters' power - losses (model.balance); the unmetered load is
-    # modelled, as leaf n, when its mean is at least 1% of the metered mean power
+    # modelled, as leaf n, when its mean is at least 1% of the metered mean power in size (negative: generation)
     u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])
     share = load_share(P, u)
-    load = share >= st.gate
+    load = abs(share) >= st.gate
     u = u if load else None
     # Alg. 1, line 2: the model and its score H(T) = RSS / (2 sigma^2) + beta k(T); with the load, its flow u enters
     # every line that holds leaf n, and sigma^2 comes from the saturated fit with the load's terms free

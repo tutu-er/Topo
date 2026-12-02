@@ -20,7 +20,7 @@
   $t_{\rm first}=900$ s, $t=60$ s
 \Ensure tree $T$, its certified cabinet lines $\mathcal C$ and, with the load, its place
 \State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
-  $\bar u \ge 0.01\,\overline{\sum_i P_i}$
+  $|\bar u| \ge 0.01\,\overline{\sum_i P_i}$
 \State Model: $W$, $\hat\sigma^2$ from the saturated fit, $\beta$; the score $H(\cdot)$
 \State $T^{(1)},\dots,T^{(9)} \gets$ the nine builders; $\nu(C) \gets |\{j: C\in T^{(j)}\}|$
 \State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$; with the load,

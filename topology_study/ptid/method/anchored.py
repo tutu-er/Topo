@@ -93,7 +93,7 @@ def identify_anchored(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=No
     u, gate = None, dict(share=None, threshold=st.gate, load=False)
     if Ppcc is not None:                                                     # line 0: the gate
         u = balance(P, Q, Y, V0sq, np.asarray(Ppcc, float), np.asarray(Qpcc, float))
-        gate.update(share=load_share(P, u), load=load_share(P, u) >= st.gate)
+        gate.update(share=load_share(P, u), load=abs(load_share(P, u)) >= st.gate)
         if not gate["load"]:
             u = None
     say(f"  gate: share {gate['share']}, load modelled: {gate['load']}")

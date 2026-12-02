@@ -2,7 +2,7 @@
 shares with the earlier Algorithm 1 (anchored.py: arms B, L, D, N, P, which identify hands over to). Development only.
 
 Lines of Algorithm 1 (algorithms.tex) and where they are:
-  1     the gate: a load is modelled only when its mean power is at least 1% of the metered power    model.load_share
+  1     the gate: the unmetered power is modelled when |its mean| >= 1% of the metered power     model.load_share
   2     the model: balance, M, noise variance, price                                             model.Model
   3-4   the nine builder trees (builders.py) and their votes; the pool keeps lines with at least first_votes votes;
         with a load, every grouping with and without it, and the load placed in each builder tree at its best place
@@ -250,7 +250,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     u, gate = None, dict(share=None, threshold=st.gate, load=False)
     if Ppcc is not None:                                                     # line 1: the gate
         u = balance(P, Q, Y, V0sq, np.asarray(Ppcc, float), np.asarray(Qpcc, float))
-        gate.update(share=load_share(P, u), load=load_share(P, u) >= st.gate)
+        gate.update(share=load_share(P, u), load=abs(load_share(P, u)) >= st.gate)
         if not gate["load"]:
             u = None
     say(f"  gate: share {gate['share']}, load modelled: {gate['load']}")

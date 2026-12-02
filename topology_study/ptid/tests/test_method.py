@@ -277,7 +277,7 @@ def data_test_gate_bounds_and_node_miqp(group="dev_small_003"):
     for twin in ("none", "head"):
         h = library.readings(library.open_case(f"{group}_{twin}"))
         shares[twin] = load_share(h["P"], balance(h["P"], h["Q"], h["Y"], h["V0sq"], h["Ppcc"], h["Qpcc"]))
-    assert shares["none"] < GATE <= shares["head"], shares
+    assert abs(shares["none"]) < GATE <= shares["head"], shares
     rec = library.open_case(f"{group}_none")
     h, n = library.readings(rec), rec["n"]
     model = Model(h["P"], h["Q"], h["Y"], h["V0sq"])
@@ -360,7 +360,7 @@ def legacy_test_builders_match_registered(names=("soumalas11_star_l5_middle", "d
         rec = library.open_case(name)
         h, n = library.readings(rec), rec["n"]
         u = balance(h["P"], h["Q"], h["Y"], h["V0sq"], h["Ppcc"], h["Qpcc"])
-        u = u if load_share(h["P"], u) >= GATE else None
+        u = u if abs(load_share(h["P"], u)) >= GATE else None
         data, config = rv.Series(h["P"], h["Q"], h["Y"], h["V0sq"]), rv.RevisedConfig()
         S = final.guarded(combo.setup, data, None, config) if u is None else \
             final.guarded(src.setup_projected, data, None, u[0], u[1], config)

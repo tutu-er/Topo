@@ -21,6 +21,15 @@ def test_the_load_is_a_leaf_and_its_place_is_certified():
     assert place["path"] == [[2, 3]] and place["decided"]       # every move of the load is at least m worse
 
 
+def test_the_gate_models_unmetered_generation_too():
+    G = LoadFeeder(blocks=6, per=2, shared=(0, 2, 3), r_shared=.012, excitation=.32, hours=72, seed=3,
+                   hidden=(1, -.10))                            # generation that nobody meters: u < 0
+    model, load = model_of(Simulator(G).history())
+    assert load and model.leaves == G.n+1                       # the gate is two-sided
+    tree = canonical(G.truth_leaves())
+    assert load_place(model, tree)["path"] == [[2, 3]]          # placed as a load is
+
+
 def test_the_node_flip_test_does_not_count_the_load_as_a_rival():
     data = Simulator(F).history()
     model, _ = model_of(data)

@@ -260,11 +260,11 @@ def join(a, b):
 
 def model_of(data, lam=1.96, load=None):
     """The identification model on the data, and whether it models the unmetered load (leaf n, its flow u from the
-    balance). load None: the gate decides (u's mean at least 1% of the metered mean power); True or False: as given (a
+    balance). load None: the gate decides (|u's mean| at least 1% of the metered mean power); True or False: as given (a
     probing day keeps its start's decision, so every tree of the day has the same leaves)."""
     u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])
     if load is None:
-        load = load_share(data["P"], u) >= GATE
+        load = abs(load_share(data["P"], u)) >= GATE
     return Model(data["P"], data["Q"], data["Y"], data["V0sq"], u if load else None, lam), bool(load)
 
 

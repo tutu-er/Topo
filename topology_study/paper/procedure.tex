@@ -196,8 +196,9 @@ enter the regressors, and several spatially separated unmetered loads can have d
 
 Before any topology is fitted, the PCC balance decides whether a load is modelled at all:
 \begin{equation}\label{eq:gate}
-\varsigma=\frac{\sum_tu^P_t}{\sum_t\sum_ip_{i,t}},\qquad\text{a load is modelled if and only if }\varsigma\ge\varsigma_0=1\%.
+\varsigma=\frac{\sum_tu^P_t}{\sum_t\sum_ip_{i,t}},\qquad\text{a load is modelled if and only if }|\varsigma|\ge\varsigma_0=1\%.
 \end{equation}
+A negative share is generation that nobody meters, such as unregistered PV; the leaf takes either sign.
 The gate acts on the measured balance share. A small balance makes the predicted voltages with and without
 the extra leaf similar, so small measurement errors can change its fitted position. On the 288 development cases the statistic separates cleanly (Table~\ref{tab:gate}). The threshold is
 fixed from these cases before any test, and the gate's error rates are reported by load share and kind. The spread without a
@@ -465,7 +466,7 @@ meter. The fitted augmented path is reported directly from the selected tree.
 \Require data; $\varsigma_0$, $\lambda$, $m$, $K$, $R$
 \Ensure the gate's decision; tree $\hat T$ (groupings, and with a load its path); certificate and scope; anchors; pool;
 labels with gap intervals and rivals; with a load, placement scores and evidence interval
-\State \textbf{if} the PCC power is metered: $\varsigma$ by (\ref{eq:gate}); a load is modelled iff $\varsigma\ge\varsigma_0$ \Comment{gate}
+\State \textbf{if} the PCC power is metered: $\varsigma$ by (\ref{eq:gate}); a load is modelled iff $|\varsigma|\ge\varsigma_0$ \Comment{gate}
 \State $W$, $\hat\sigma^2$, $\beta$; $\hat R$ by (\ref{eq:rhat}) \Comment{set-up}
 \State $\Omega\gets\Omega_0$ and nine starting trees \Comment{Appendix~\ref{app:pool}}
 \State $T\gets$ (\ref{eq:master}) over $\Omega$, from the converged local-search tree

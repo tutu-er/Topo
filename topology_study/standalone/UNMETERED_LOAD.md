@@ -21,10 +21,12 @@ the unmetered load plus whatever error that loss model makes.
 
 ## 2. The gate (Algorithm 1, line 1; model.load_share, GATE = 0.01)
 
-    share = mean_t u^P_t / mean_t sum_i P_i,t ;     the load is modelled  <=>  share >= 1%
+    share = mean_t u^P_t / mean_t sum_i P_i,t ;     the load is modelled  <=>  |share| >= 1%
 
-Below 1% (the main cases' loss error stays within +-0.66%), `u` is taken as error and no load is modelled. Above it,
-`u` is the flow of leaf `s` (leaf number `n` in the code).
+Below 1% in size (the main cases' loss error stays within +-0.66%), `u` is taken as error and no load is modelled.
+Above it, `u` is the flow of leaf `s` (leaf number `n` in the code). A negative share is generation that nobody meters.
+The gate was one-sided until 2026-12-02. Everything after it does not depend on the sign: on the check feeder,
+unmetered generation of -5% and -10% is placed as a load is (`load_sign_check.py`, section 7).
 
 ## 3. The model with the load as a leaf (model.Model)
 
@@ -100,8 +102,9 @@ must clear `m = 4.6`:
 - the one-meter check: every move of one meter into or out of `L` scores at least `m` worse.
 
 Without the exclusion, a small load whose place the data cannot settle would leave every cabinet cable near it
-uncertified, although its meters are settled. That is a plausible reason why the earlier E8 runs certified only 1 of
-12 cabinet lines. On the E8 twin A1_0 (52 meters, 10% homes behind the cabinet cable of 37 meters), the cable was not
+uncertified, although its meters are settled. It is not the main reason the earlier E8 runs (arm D) certified only 1 of
+12 cabinet lines: on the same four evaluations without a load, arm S certifies 1 of 4. Eight days settle few cabinet
+lines at m, with or without a load. On the E8 twin A1_0 (52 meters, 10% homes behind the cabinet cable of 37 meters), the cable was not
 certified when the load counted against it: the node was open, and the one-leaf check's gap, 2.94, was the load's
 place gap. On its meters it is certified (node decided, one-meter gap 8.89), and the load's place is reported as
 undecided (gap 2.94) by its own certificate (`experiments/node_miqp/diagnostics/load_cert_compare.py`).
@@ -183,3 +186,11 @@ the truth is known.
 - `alg2_smoke.py out.json --load`: a probing day on the load feeder. It asks about the load's place (questions named
   `load ...`) and reports where the load ends up.
 - `test_meter_moves.py`: the load moves as a meter does, and the trunk survives.
+- `experiments/node_miqp/diagnostics/load_place_check.py`: on the 12-meter check feeder, loads of 2%, 5% and 10% at the
+  board, in lateral 1 and in lateral 2 behind the shared segment. The path is right in 7 of 9. Both misses are 2% loads,
+  and the place certificate leaves both undecided.
+- `load_sign_check.py`: unmetered generation of -5% and -10% at the same three places. The path is exactly right in 5
+  of 6. In the sixth (-5% in lateral 2), the meter tree lacks lateral 2's line, as it does with no load. The reported
+  path is the true path on the tree's lines: the load is placed behind the shared segment.
+- `test_unmetered_load.py`: the gate models a load and unmetered generation, the place certificate, and the node flip
+  test without the same-meters union.

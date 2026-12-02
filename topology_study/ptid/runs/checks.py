@@ -96,7 +96,7 @@ def wide_nodes(path, K=9):
         rec = library.open_case(r["name"])
         h, n = library.readings(rec), rec["n"]
         u = balance(h["P"], h["Q"], h["Y"], h["V0sq"], h["Ppcc"], h["Qpcc"])
-        u = u if load_share(h["P"], u) >= GATE else None
+        u = u if abs(load_share(h["P"], u)) >= GATE else None
         model = Model(h["P"], h["Q"], h["Y"], h["V0sq"], u)
         meter_tree = [tuple(C) for C in r["tree"]]
         tree = list(place_load(model, meter_tree)[0]) if u is not None else lines_of(meter_tree, n)

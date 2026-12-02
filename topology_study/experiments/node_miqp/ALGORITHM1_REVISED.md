@@ -9,7 +9,7 @@ and basic (B) gets the same changes, so the comparison stays fair.
 **Input.** 8 days of hourly P, Q and V at every meter, V0 and the PCC power.
 
 **1. Set-up**
-1. Gate: u = PCC power − Σ meters' power − losses. If its mean is at least 1% of the metered mean, the unmetered load
+1. Gate: u = PCC power − Σ meters' power − losses. If |its mean| is at least 1% of the metered mean, the unmetered load
    becomes leaf n.
 2. Model: Y = V0² − V² ≈ 2 Σ_C (r_C P_C + x_C Q_C), with bounded coefficients 0 ≤ r, x ≤ 2. Score
    H(T) = RSS/(2σ̂²) + β·k(T), with β = ½ p_s ln N − λ, and σ̂² from the saturated fit.
