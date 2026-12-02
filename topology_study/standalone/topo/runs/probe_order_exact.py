@@ -1,14 +1,7 @@
 """Compare hourly order selectors on a common, finite menu of Probe offers."""
-
-import argparse
 from collections import defaultdict
-import hashlib
-from itertools import product
-import json
 import math
 import os
-from pathlib import Path
-import platform
 import time
 from types import SimpleNamespace
 
@@ -16,21 +9,15 @@ for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[key] = "1"
 
 import numpy as np
-import scipy
 from scipy.special import ndtr
 
 from topo.method import probe
 from topo.runs import node_probe
-from topo.runs.node_study import BASE_KW, M, Feeder, Simulator, draw_shared, join, model_of, score, truth, widest
+from topo.runs.node_study import BASE_KW, M
 
 
 HOMES = 12
 BATCH = 8192
-HOURS = (0, 6, 12, 18)
-SEEDS = (21, 22)
-CAPS = (8., 150.)
-PARTICIPANTS = (3, 5, 6)
-AGG_SHARE = .25
 
 
 def expected_gain(delta, q):
@@ -109,41 +96,6 @@ def exact(case, budget):
     return (*best, total, feasible_count, len(indices))
 
 
-def checked_score(case, groups, u, budget):
-    """Reconstruct the order from offers and check it with the production scalar scorer."""
-    count = np.count_nonzero(u)
-    if not count:
-        return 0., 0.
-    c = sum(next(c for a, c in groups[i] if a == u[i]) for i in np.flatnonzero(u))
-    assert c <= budget+1e-9 and np.abs(u).sum() <= case.max_total+1e-12 and count <= HOMES
-    assert node_probe.band_ok([case.lead, *case.rivals.values()], u, case.forecast, case.model.sigma2)
-    gain = 0.
-    for k, rival in case.rivals.items():
-        d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
-        z = d+G@u
-        gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
-                                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
-    return node_probe.PS.psi*gain-c, c
-
-
-def scalar_reference(case, groups, budget):
-    """Independent Cartesian enumeration using the production scalar score and band check."""
-    best, count = 0., 1
-    for choices in product(*groups.values()):
-        u = np.zeros(case.model.n)
-        u[list(groups)] = [a for a, _ in choices]
-        if not np.any(u):
-            continue
-        cost = sum(c for _, c in choices)
-        if (cost > budget+1e-9 or np.abs(u).sum() > case.max_total+1e-12
-                or np.count_nonzero(u) > HOMES):
-            continue
-        if node_probe.band_ok([case.lead, *case.rivals.values()], u, case.forecast, case.model.sigma2):
-            count += 1
-            best = max(best, checked_score(case, groups, u, budget)[0])
-    return best, count
-
-
 def order_value(case, u):
     """psi [V(u) - V(0)] for one order (the production scalar terms)."""
     gain = 0.
@@ -175,54 +127,6 @@ def shortlist_exact(case, budget, K=6):
         case = SimpleNamespace(**{**vars(case), "up": case.up*mask, "down": case.down*mask})
     j, u, c, *_ = exact(case, budget)
     return j, u, c
-
-
-def pair_greedy(case, budget, L=8):
-    """Net-value greedy with pair moves: from the empty order, add the single offer or the pair of offers (among the L
-    single offers of highest marginal value) that raises J = psi [V(u) - V(0)] - cost most, while one does.
-    Returns (J, u, cost)."""
-    groups = menu(case, budget)
-    preds = [case.lead, *case.rivals.values()]
-    u, cost, homes = np.zeros(case.model.n), 0., set()
-    J = 0.
-
-    def ok(v, c):
-        return (c <= budget+1e-9 and np.abs(v).sum() <= case.max_total+1e-12 and np.count_nonzero(v) <= HOMES
-                and node_probe.band_ok(preds, v, case.forecast, case.model.sigma2))
-    while True:
-        base = order_value(case, u)
-        singles = []
-        for i, opts in groups.items():
-            if i in homes:
-                continue
-            for a, c in opts[1:]:
-                v = u.copy()
-                v[i] += a
-                if ok(v, cost+c):
-                    singles.append((order_value(case, v)-base, i, a, c))
-        moves = [(g-c, ((i, a, c),)) for g, i, a, c in singles]
-        top = sorted(singles, reverse=True)[:L]
-        for x in range(len(top)):
-            for y in range(x+1, len(top)):
-                (_, i, a, c), (_, k, b, e) = top[x], top[y]
-                if i == k:
-                    continue
-                v = u.copy()
-                v[i] += a
-                v[k] += b
-                if ok(v, cost+c+e):
-                    moves.append((order_value(case, v)-base-c-e, ((i, a, c), (k, b, e))))
-        if not moves:
-            break
-        gain, move = max(moves, key=lambda m: m[0])
-        if gain <= 1e-9:
-            break
-        for i, a, c in move:
-            u[i] += a
-            cost += c
-            homes.add(i)
-        J += gain
-    return (J, u, cost) if homes else (0., np.zeros(case.model.n), 0.)
 
 
 KAPPA_CONCAVE = .5    # kappa(delta, .) is concave on (0, inf) iff delta >= 1/2: kappa'' = phi(b)/(4 sqrt q) [1/q -
@@ -383,111 +287,3 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=No
     if J < 0:
         u, c, J = zero, 0., 0.
     return J, u, c, max(float(m.ObjBound), J), status
-
-
-def compare(case, budget, scalar=False):
-    groups = menu(case, budget)
-    started = time.perf_counter()
-    j, u, c, examined, feasible, active = exact(case, budget)
-    sec = time.perf_counter()-started
-
-    def record(j, u, c, seconds):
-        u = np.zeros(case.model.n) if u is None else u
-        score_j, score_c = checked_score(case, groups, u, budget)
-        assert math.isclose(j, score_j, rel_tol=1e-9, abs_tol=1e-8), (j, score_j)
-        assert math.isclose(c, score_c, rel_tol=1e-9, abs_tol=1e-8), (c, score_c)
-        return dict(net_cny=j, cost_cny=c, order_kw={int(i): float(u[i]*BASE_KW) for i in np.flatnonzero(u)},
-                    seconds=seconds)
-
-    row = dict(budget=budget, max_total_kw=case.max_total*BASE_KW, eligible_meters=active,
-               rivals=len(case.rivals), full_combinations=examined, feasible_orders=feasible,
-               exact=record(j, u, c, sec))
-    for name, ratio in (("ratio", True), ("net", False)):
-        started = time.perf_counter()
-        jg, ug, cg, _ = node_probe.choose_order(case.model, case.lead, case.rivals, case.now, case.forecast,
-                                               case.up, case.down, budget, HOMES, ratio=ratio,
-                                               max_total=case.max_total)
-        row[name] = record(jg, ug, cg, time.perf_counter()-started)
-        assert jg <= j+1e-8
-    for name, fn in (("pairs", pair_greedy), ("shortlist6", shortlist_exact)):
-        started = time.perf_counter()
-        jg, ug, cg = fn(case, budget)
-        row[name] = record(jg, ug, cg, time.perf_counter()-started)
-        assert jg <= j+1e-8, (name, jg, j)
-    if scalar:
-        started = time.perf_counter()
-        jr, fr = scalar_reference(case, groups, budget)
-        assert math.isclose(jr, j, rel_tol=1e-9, abs_tol=1e-8) and fr == feasible
-        row["scalar_check_seconds"] = time.perf_counter()-started
-    return row
-
-
-def ac_cases():
-    for seed in SEEDS:
-        f = Feeder(blocks=8, per=2, shared=draw_shared(8, seed, 4), r_shared=.010,
-                   excitation=.10, hours=192, seed=seed)
-        sim = Simulator(f)
-        history = sim.history()
-        # The node study supplies the rest of the tree; start the local search at a fixed pair.
-        _, flat, _ = truth(f)
-        cap = AGG_SHARE*float(history["P"].sum(1).mean())
-        order = np.random.default_rng([20261130, seed]).permutation(f.n)
-        for hour in HOURS:
-            data = join(history, sim.hours(f.hours, hour)) if hour else history
-            model, _ = model_of(data)
-            _, kids = widest(model, flat)
-            _, trees = node_probe.hypotheses(model, flat, kids, frozenset((0, 1)), False, 0.)
-            values = {k: score(model, t) for k, t in trees.items()}
-            lead = min(values, key=values.get)
-            now = {k: dict(high=v-values[lead], kind="inside")
-                   for k, v in values.items() if k != lead and v-values[lead] < M}
-            fc = probe.forecast(data, data["P"], data["Q"], f.hours+hour)
-            rival_predictions = {k: probe.prediction(model, trees[k], fc) for k in now}
-            lead_prediction = probe.prediction(model, trees[lead], fc)
-            for n in PARTICIPANTS:
-                room = np.zeros(f.n)
-                room[order[:n]] = node_probe.FLEX_KW/BASE_KW
-                yield dict(kind="AC", seed=seed, hour=hour, nominated_meters=n, meter_ids=order[:n].tolist(),
-                           feeder=f.name, leader=lead, rival_score_gaps={k: v["high"] for k, v in now.items()}), (
-                    SimpleNamespace(model=model, lead=lead_prediction, rivals=rival_predictions, now=now,
-                                    forecast=fc, up=room, down=room, max_total=cap))
-
-
-def toy_case(shifts, limits_kw):
-    zeros = dict(s=np.zeros(2), ds=np.zeros((2, 2)), y=np.zeros(2), dy=np.zeros((2, 2)),
-                 cov=np.zeros((2, 2)))
-    room = np.asarray(limits_kw)/BASE_KW
-    lead = {**zeros, "ds": .001*np.asarray(shifts)/room}
-    return SimpleNamespace(model=SimpleNamespace(n=2, sigma2=1e-6), lead=lead, rivals={"r": zeros},
-                           now={"r": dict(high=0., kind="inside")},
-                           forecast=dict(v0sq=1., pcc=.1), up=room,
-                           down=np.zeros(2), max_total=float(room.sum()))
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, required=True)
-    args = parser.parse_args()
-    # First, aligned responses add before squaring and make the pair valuable.
-    # Then, orthogonal responses isolate the effect of ranking by price under a hard budget.
-    rows = [
-        dict(kind="complementarity", **compare(toy_case([[.07, .07], [0., 0.]], [1., 1.]), 8., scalar=True)),
-        dict(kind="ratio_counterexample", **compare(toy_case([[.105, 0.], [0., .17]], [1., 3.]), 3.6, scalar=True)),
-    ]
-    for info, case in ac_cases():
-        for budget in CAPS:
-            scalar = info["seed"] == SEEDS[0] and info["hour"] == 0 and info["nominated_meters"] == 3
-            rows.append({**info, **compare(case, budget, scalar=scalar)})
-    ptid = Path(__file__).resolve().parents[1]
-    source_files = ("cases/physics.py", "method/model.py", "method/probe.py", "method/sets.py",
-                    "runs/node_probe.py", "runs/node_study.py", "runs/probe_order_exact.py")
-    result = dict(config=dict(hours=HOURS, seeds=SEEDS, caps=CAPS, participants=PARTICIPANTS, homes=HOMES,
-                              psi=node_probe.PS.psi, m=M, agg_share=AGG_SHARE, batch=BATCH),
-                  environment=dict(python=platform.python_version(), numpy=np.__version__, scipy=scipy.__version__),
-                  source_sha256={s: hashlib.sha256((topo/s).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-                                 for s in source_files}, rows=rows)
-    args.out.write_text(json.dumps(result, indent=2, allow_nan=False)+"\n", encoding="utf-8")
-
-
-if __name__ == "__main__":
-    main()

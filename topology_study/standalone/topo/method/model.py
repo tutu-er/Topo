@@ -226,8 +226,3 @@ class Fitter:
         family = canonical(family)
         lines = sum(1 for C in family if is_line(C, self.model.leaves))
         return self.rss(family)[0]/self.model.N+self.model.alpha*lines+sum(self.extra.get(C, 0.) for C in family)
-
-
-def crit(model, family):
-    """crit of one family (its own Fitter)."""
-    return Fitter(model, family).crit(family)

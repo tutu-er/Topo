@@ -43,30 +43,19 @@ Run from topology_study:
     python -m topo.runs.node_probe2 summary
 """
 from __future__ import annotations
-
-import argparse
-from concurrent.futures import ProcessPoolExecutor, as_completed
-from itertools import combinations
 import math
-from pathlib import Path
-import time
 
 import numpy as np
 
 from topo.method import probe
 from topo.method.identify import identify
 from topo.method.model import Fitter
-from topo.method.sets import basis, canonical, children, compatible
-from topo.runs import node_confirm
+from topo.method.sets import canonical
 from topo.runs.node_ladder import final_tree, question, root_of
 from topo.runs.node_pipeline import SHORT
-from topo.runs.node_probe import choose_order, hypotheses, participants
 from topo.runs.node_roots_e2e import settings
-from topo.runs.node_study import (BASE_KW, M, Simulator, grouping_f1, join, model_of, node_label, node_scan,
-                                  read_rows, root_lines, score, truth, union_search, write_row)
+from topo.runs.node_study import M, grouping_f1, model_of, node_label, node_scan, root_lines, score, truth
 
-HERE = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"
-OUT = HERE/"probe2_dev.jsonl"
 ARM = "greedy12"
 CAPS = {ARM: (150., 2000.)}
 HOMES = 12
@@ -120,24 +109,6 @@ def meter_moves(model, tree, n, cross=None):
     return best
 
 
-def lateral_lines(model, tree, n):
-    """[(gap, union)]: at every node, the best union of the meters hanging directly from it (2 to 9 of them, short of
-    all the node's children), gap = H(tree + union) - H(tree)."""
-    tree = canonical(tree)
-    h0, half = score(model, tree), model.N/2
-    out = []
-    for node, kids in children(canonical([*basis(model.leaves), *tree]), model.leaves).items():
-        leaf = [k[0] for k in kids if len(k) == 1]
-        if not 2 <= len(leaf) <= 9:
-            continue
-        cands = [tuple(sorted(S)) for r in range(2, min(len(leaf), len(kids)-1)+1) for S in combinations(leaf, r)]
-        cands = [U for U in cands if len(U) < n]
-        if cands:
-            fit = Fitter(model, [*tree, *cands])
-            out.append(min((fit.crit([*tree, U])*half-h0, U) for U in cands))
-    return out
-
-
 def polish(model, tree, n, margin=1e-3):
     """Single-meter moves, the best first, while one lowers the score by more than `margin`. Returns (tree, moves)."""
     tree, moves = canonical(tree), []
@@ -173,32 +144,6 @@ def outcome(model, tree, f, seconds=SECONDS):
                 f1=grouping_f1(tree, true))
 
 
-# ------------------------------------------------------------------ one day
-def apply_edits(tree, edits, n):
-    """The tree with each edit applied in turn where it applies: ("move", meter, destination group or None), moving the
-    meter when its destination is in the tree; ("lateral", union), added when it fits the tree and is not in it."""
-    tree = canonical(tree)
-    for e in edits:
-        if e[0] == "move":
-            if e[2] is None or tuple(e[2]) in set(tree):
-                tree = move(tree, e[1], e[2], n)
-        elif e[1] not in set(tree) and all(compatible(e[1], C) for C in tree):
-            tree = canonical([*tree, e[1]])
-    return tree
-
-
-def edit_name(e):
-    return f"move {e[1]}" if e[0] == "move" else f"lateral {e[1]}"
-
-
-def place_devices(moves, room):
-    """The meters whose place is most open (their best one-meter move scores within m; smallest gap first) and that
-    cannot take an order of DEVICE_KW: up to DEVICES of them get a temporary flexible device for the day (a portable
-    controllable load or battery behind the meter). moves: meter_moves' output; room: the meters' headroom (pu)."""
-    open_ = sorted((g, i) for i, (g, _, _) in moves.items() if g < M)
-    return [i for _, i in open_ if room[i] < DEVICE_KW/BASE_KW][:DEVICES]
-
-
 def hour_fit(model, tree):
     """How well the tree explains the last hour of the data: z = (RSS_h / sigma^2 - n) / sqrt(2 n), RSS_h the last
     row's residual under the tree fitted on all rows (about N(0, 1) when the model holds)."""
@@ -206,86 +151,6 @@ def hour_fit(model, tree):
     s = probe.prediction(model, tree, last)["s"]
     rss = float(np.sum((model.Yt[-1]-s)**2))/model.sigma2
     return round((rss-model.n)/math.sqrt(2*model.n), 2)
-
-
-def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
-    """One day from `tree` on `data`; returns the data with the day, the hourly log and the day's targets."""
-    n = f.n
-    model, _ = model_of(data)
-    tree, _ = polish(model, tree, n)                # improving one-meter moves first, so the root question sees them
-    flat, _ = question(tree)
-    node, kids = root_of(model, flat)
-    start = node_scan(model, flat, seconds, node=node, flip=False)
-    S = frozenset(a for a, kid in enumerate(kids) if start["line"] and set(kid) <= set(start["line"]))
-    if len(S) < 2:
-        S = union_search(model, flat, kids) or frozenset((0, 1))
-    mm = meter_moves(model, tree, n)
-    moves = [(i, dest) for i, (g, dest, _) in mm.items() if g < M]
-    lats = [U for g, U in lateral_lines(model, tree, n) if g < M]
-    cap_hour, cap_day = CAPS.get(arm, (0., 0.))
-    up, down = participants(f)
-    devices = place_devices(mm, up) if DEVICES else []
-    if devices:
-        up, down = up.copy(), down.copy()
-        up[devices] = down[devices] = DEVICE_KW/BASE_KW
-    total = AGG_SHARE*float(data["P"].sum(axis=1).mean()) if AGG_SHARE else None
-    spent, settled, log = DEVICE_CNY*len(devices), 0, []
-    edits = [("move", i, dest) for i, dest in moves]+[("lateral", U) for U in lats]
-    scale, lead_tree = 1., None
-    for h in range(24):
-        model, _ = model_of(data)
-        fit = None if lead_tree is None else hour_fit(model, lead_tree)
-        if BACKOFF and fit is not None and log[-1]["order"] is not None:
-            scale = max(scale/2, 1/8) if fit > Z_MISFIT else min(2*scale, 1.)
-        S, root = hypotheses(model, flat, kids, S, h > 0 and h % 6 == 0, seconds, node)
-        H = {k: score(model, T) for k, T in root.items()}
-        base = canonical(root[min(H, key=H.get)])
-        gain = {e: H[min(H, key=H.get)]-score(model, apply_edits(base, [e], n)) for e in edits}
-        taken = [e for e in sorted(edits, key=lambda e: -gain[e]) if gain[e] > 1e-3]   # edits that improve the tree
-        trees = {k: apply_edits(T, taken, n) for k, T in root.items()}               # the root family, edits applied
-        top = canonical(trees[min(H, key=H.get)])
-        for e in edits:                         # each edit's rival: undone if taken, made if not
-            T = apply_edits(base, [x for x in taken if x != e], n) if e in taken else apply_edits(top, [e], n)
-            if T != top:
-                trees[edit_name(e)] = T
-        H = {k: score(model, T) for k, T in trees.items()}
-        lead = min(H, key=H.get)
-        gaps = {k: H[k]-H[lead] for k in H if k != lead}
-        settled = settled+1 if all(g >= M for g in gaps.values()) else 0
-        lead_tree = trees[lead]
-        entry = dict(hour=h, lead=lead, rivals=sum(g < M for g in gaps.values()), order=None, cost=0.,
-                     fit=fit, scale=scale, gaps={k: round(g, 2) for k, g in gaps.items() if g < M})
-        budget, u = min(cap_hour, cap_day-spent), None
-        if arm != "passive" and settled < 2 and budget > 1e-6:
-            rivals = [k for k, g in gaps.items() if g < M]
-            if MOVES_FIRST:                     # meter places and the root question first, sub-groupings when none is open
-                rivals = [k for k in rivals if not k.startswith("lateral")] or rivals
-            fc = dict(probe.forecast(data, data["P"], data["Q"], first_hour+h), tan=ORDER_TAN)
-            pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *rivals]}
-            now = {k: dict(high=gaps[k], kind="inside") for k in rivals}
-            cap_now = None if total is None else total*scale
-            if ORDER_RULE == "shortlist":
-                from types import SimpleNamespace
-                from topo.runs.probe_order_exact import shortlist_exact
-                case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in rivals}, now=now,
-                                       forecast=fc, up=up, down=down,
-                                       max_total=cap_now if cap_now is not None else float("inf"))
-                _, u, cost = shortlist_exact(case, budget)
-                homes = [int(i) for i in np.flatnonzero(u)]
-                u = u if homes else None
-            else:
-                _, u, cost, homes = choose_order(model, pred[lead], {k: pred[k] for k in rivals}, now, fc, up, down,
-                                                 budget, HOMES, ratio=True, max_total=cap_now)
-            if u is not None:
-                expect = {}                     # each open question's expected evidence from this order (q/2)
-                for k in rivals:
-                    d0, G, Sinv = probe.separation(pred[lead], pred[k], model.sigma2)
-                    expect[k] = round(float((d0+G@u)@Sinv@(d0+G@u))/2, 3)
-                entry.update(order={int(i): float(u[i]) for i in homes}, cost=float(cost), expect=expect)
-        spent += entry["cost"]
-        log.append(entry)
-        data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
-    return data, log, dict(moves=len(moves), laterals=len(lats), devices=[int(i) for i in devices])
 
 
 def finish(model, tree, seconds=SECONDS, margin=1e-3):
@@ -314,16 +179,10 @@ DEVICES = 0            # main_cases sets it: temporary flexible devices per prob
                        # sits at a meter nobody can adjust, probing cannot settle it, so put flexibility there. Seed 81:
                        # the cabinets' one-meter questions all sat at single homes outside the 40% that take part; on
                        # A2p_0 even the largest order elsewhere gave such a question 0.13 score units an hour.
-DEVICE_KW = 3.7        # a device's size: what one 16 A household socket carries (a portable battery or a controllable
-                       # heater plugged in for the day; an ordinary appliance's size, below the 3 x EDP homes' peaks).
-                       # 7 kW (a 32 A EV wallbox) would need an installation. Seed 81 (true trees): 3.7 kW gives the
-                       # single homes' questions 3.4-20 score units a day against shortfalls of 0.3-2.9, except A2s2_0's
-                       # meter 47 (3.1 against 4.5)
 ORDER_TAN = 0.         # main_cases sets it: an order draws Q = ORDER_TAN * P (an inverter at a set power factor; 0: P
                        # only). The case's loads all have power factor 0.95, so the passive data fixes each line's
                        # r + x tan(phi) but not r and x apart (seed 81: the fit put the cabinet cables at r = 0); a
                        # P-only order was then planned with an arbitrary split and the cabinets' questions got none
-DEVICE_CNY = 500.      # its cost for one day (equipment and a crew visit), counted in the day's cost
 MOVES_FIRST = False    # main_cases sets it: the hour's order serves the open meter-place questions (one-meter moves) and
                        # the root family first, the lateral sub-groupings only when none of those is open. A probing day
                        # on A1_1 (devices, orders at the power factor): 16 open sub-groupings such as "are homes 37 and
@@ -335,7 +194,6 @@ BACKOFF = False        # main_cases sets it: feedback on the last hour's data. W
                        # doubles back after an order hour it explains (seed-81 iteration 2: large orders made the linear
                        # model misfit and Algorithm 1 add false lines). Every hour logs z, the open gaps and the
                        # expected evidence of its order, so realized and expected evidence can be compared.
-Z_MISFIT = 3.
 PRUNE_DAYS = False   # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
 KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
                        # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
@@ -391,119 +249,3 @@ def refit(data, seconds=SECONDS, prev=None):
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
             return old, model, old_moves, True
     return tree, model, moves, False
-
-
-def one(f, D_tree, splits=SPLITS, seconds=SECONDS):
-    t0 = time.perf_counter()
-    sim = Simulator(f)
-    model, _ = model_of(sim.history())
-    ref, moves = finish(model, D_tree, seconds)
-    row = dict(feeder=f.name, proposed=outcome(model, D_tree, f, seconds),
-               proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={})
-    for k in splits:
-        s0 = time.perf_counter()
-        start = f.hours-24*k
-        data = sim.hours(0, start)
-        tree, model, moves, _ = refit(data, seconds)
-        split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
-        for d in range(k):
-            data, log, targets = probe_day(f, sim, data, tree, ARM, start+24*d, seconds)
-            tree, model, moves, kept = refit(data, seconds, prev=tree)
-            split["days"].append(dict(day=d+1, **outcome(model, tree, f, seconds), targets=targets, moves=moves,
-                                      cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
-                                      hours=sum(e["order"] is not None for e in log),
-                                      homes=sum(len(e["order"] or {}) for e in log),
-                                      kwh=sum(abs(a) for e in log for a in (e["order"] or {}).values())*BASE_KW,
-                                      rivals=[e["rivals"] for e in log], kept=kept,
-                                      hourly=[dict(hour=e["hour"], lead=e["lead"], fit=e["fit"], scale=e["scale"],
-                                                   cost=round(e["cost"], 1), gaps=e["gaps"], expect=e.get("expect"),
-                                                   order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
-                                              for e in log]))
-        split["seconds"] = time.perf_counter()-s0
-        row["splits"][str(k)] = split
-    row["seconds"] = time.perf_counter()-t0
-    return row
-
-
-def run(args):
-    out = Path(args.out)
-    done = {r["feeder"] for r in read_rows(out)}
-    n8 = {r["feeder"]["name"]: r for r in read_rows(args.confirm)}
-    todo = [f for f in node_confirm.instances(tuple(node_confirm.LAYOUTS), args.seeds)
-            if f.name not in done and f.name in n8][:args.limit or None]
-    print(f"{len(todo)} feeders to run ({len(done)} done) -> {out}", flush=True)
-    from topo.runs.main_cases import finished, log_line     # a failed feeder or log line no longer ends the run
-    with ProcessPoolExecutor(args.workers) as pool:
-        jobs = {pool.submit(one, f, n8[f.name]["arms"]["D"]["tree"]): f for f in todo}
-        fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
-        for job in as_completed(jobs):
-            row = finished(job, jobs[job], "run", out)
-            if row is None:
-                continue
-            write_row(out, row)
-            log_line(lambda: f"{row['feeder'][:60]}: 8+0 {fin(row['proposed'])}, finished "
-                     f"{fin(row['proposed_finished'])}; "
-                     + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
-                                 for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min")
-
-
-# ------------------------------------------------------------------ summary
-def sign_p(a, b):
-    n = a+b
-    return min(1., 2*sum(math.comb(n, i) for i in range(min(a, b)+1))/2**n) if n else 1.
-
-
-def summary(args):
-    n8 = {r["feeder"]["name"]: r for r in read_rows(args.confirm)}
-    rows = read_rows(args.out)
-    print(f"{len(rows)} feeders from {args.out}; every arm has 8 days of readings\n")
-    lines = [(n8[r["feeder"]], i, r) for r in rows for i, x in enumerate(n8[r["feeder"]]["roots"]) if x["evidence"] > 0]
-    arms = {"basic, 8 + 0 (N8 arm B)": None,
-            "proposed, 8 + 0 (N8 arm D)": lambda r: r["proposed"],
-            "proposed + root swap and polish, 8 + 0": lambda r: r["proposed_finished"]}
-    for k in sorted({int(k) for r in rows for k in r["splits"]}):
-        arms[f"proposed on {8-k} days, no probing ({8-k} + 0)"] = lambda r, k=str(k): r["splits"][k]["start"]
-        arms[f"revised probing, {8-k} + {k}"] = lambda r, k=str(k): r["splits"][k]["days"][-1]
-    print(f"Root lines with positive true evidence ({len(lines)}): certified (node flip test and one-meter check) / "
-          "found\n")
-    print("| method | certified / found | node flip test alone | decided wrong lines over half the meters "
-          "(node test alone) | missing lateral groups | groups cutting a lateral | mean F1 | CNY per feeder |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
-    pct = lambda xs: f"{100*np.mean(xs):.0f}%" if xs else "-"
-    for title, get in arms.items():
-        if get is None:
-            print(f"| {title} | 0% / {pct([p['arms']['B']['found'][i] for p, i, _ in lines])} | 0% | - | - | - | - |"
-                  " - |")
-            continue
-        t = [get(r) for r in rows]
-        cost = [sum(d["cost"] for d in r["splits"][title.split("+ ")[-1]]["days"]) for r in rows] \
-            if title.startswith("revised") else [0.]
-        print(f"| {title} | {pct([get(r)['certified'][i] for _, i, r in lines])} / "
-              f"{pct([get(r)['found'][i] for _, i, r in lines])} | {pct([get(r)['node_certified'][i] for _, i, r in lines])}"
-              f" | {sum(x['wrong'] for x in t)} ({sum(x['wrong_node'] for x in t)}) | "
-              f"{sum(x['missing_laterals'] for x in t)} | {sum(x['split'] for x in t)} | "
-              f"{np.mean([x['f1'] for x in t]):.3f} | {np.mean(cost):.0f} |")
-    ref = arms["proposed + root swap and polish, 8 + 0"]
-    print("\nPaired against 8 + 0 with root swap and polish (certified by one only):")
-    for title, get in arms.items():
-        if get is None or get is ref or not title.startswith("revised"):
-            continue
-        a = sum(get(r)["certified"][i] and not ref(r)["certified"][i] for _, i, r in lines)
-        b = sum(ref(r)["certified"][i] and not get(r)["certified"][i] for _, i, r in lines)
-        print(f"  {title}: {a} to {b}, sign test p = {sign_p(a, b):.3g}")
-
-
-def main():
-    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("run", "summary"))
-    p.add_argument("--out", default=str(OUT))
-    p.add_argument("--confirm", default=str(HERE/"confirm.jsonl"))
-    p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(71,))
-    p.add_argument("--workers", type=int, default=8)
-    p.add_argument("--limit", type=int, default=0, help="run only the first N feeders (a try)")
-    args = p.parse_args()
-    run(args) if args.command == "run" else summary(args)
-
-
-if __name__ == "__main__":
-    main()

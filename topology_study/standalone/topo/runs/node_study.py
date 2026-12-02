@@ -11,11 +11,9 @@ same noise.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass, field, replace
-import json
+from dataclasses import dataclass
 import math
 import os
-from pathlib import Path
 import time
 
 for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -24,17 +22,15 @@ for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
 import numpy as np
 
 from topo.cases import physics
-from topo.cases.paths import OUTPUTS
 from topo.method.model import Fitter, Model, balance, load_share, GATE
 from topo.method.search import node_miqp
-from topo.method.sets import basis, canonical, children, unions
+from topo.method.sets import basis, canonical, children
 
 SEED = 20261128            # study key; every random stream starts from it
 BASE_KV, BASE_MVA = .4, .2
 BASE_KW = BASE_MVA*1000.
 TRUNK = (.016, .008)       # ohm
 M = 4.6                    # margin of decisions, score units (as in Algorithm 1)
-RESULTS = OUTPUTS/"topology_study"/"node_miqp"
 
 
 @dataclass(frozen=True)
@@ -64,30 +60,6 @@ class Feeder:
         if self.v_noise != 5e-4:
             out += f"_v{self.v_noise:g}"
         return out
-
-
-def root_feeder(k_root, per_root, trunk_laterals, per, r, excitation=.32, hours=192, seed=0, inner=0,
-                v_noise=5e-4):
-    """A feeder whose trunk end feeds k_root short root lines of resistance r, each feeding per_root laterals, and
-    trunk_laterals laterals directly; `per` meters per lateral. inner > 0: a further root line of resistance r inside
-    the first one, feeding `inner` of its laterals (the trunk continuing: nested near-root lines). The laterals behind
-    each root line are drawn from the seed."""
-    L = k_root*per_root+trunk_laterals
-    rng = np.random.default_rng([SEED, 7, L, k_root, per_root, seed])
-    perm = [int(j) for j in rng.permutation(L)]
-    groups = [perm[k*per_root:(k+1)*per_root] for k in range(k_root)]
-    roots = [(tuple(sorted(g)), float(r), -1) for g in groups]
-    if inner and groups and 2 <= inner < len(groups[0]):
-        roots.append((tuple(sorted(groups[0][:inner])), float(r), 0))
-    return Feeder(blocks=L, per=per, excitation=excitation, hours=hours, seed=seed, roots=tuple(roots),
-                  v_noise=v_noise)
-
-
-def draw_shared(blocks, seed, size=None):
-    """A random set of 2 to blocks-2 blocks (the hidden segment's), from the seed."""
-    rng = np.random.default_rng([SEED, 1, blocks, seed])
-    k = int(rng.integers(2, blocks-1)) if size is None else size
-    return tuple(sorted(int(j) for j in rng.choice(blocks, k, replace=False)))
 
 
 def block_meters(f):
@@ -391,143 +363,8 @@ def pair_test(model, tree, C, D, parent, seconds, seed=7):
     return out
 
 
-def price_loop(model, tree, seconds, gamma=0., K=9, max_add=10):
-    """Node refinement alone (Algorithm 1's pricing without re-solves): add the best paying line while one exists
-    (enumeration at nodes of at most K children, the node MIQP beyond; extra price gamma ln(#unions) when gamma > 0).
-    Returns (tree, added lines, info)."""
-    from topo.method.search import best_addition
-    tree, added, by_miqp, unproved = list(canonical(tree)), [], 0, 0
-    certified = False
-    while len(added) < max_add:
-        best, info = best_addition(model, tree, K, seconds, node_gamma=gamma)
-        by_miqp += info["by_miqp"]
-        unproved = info["unproved"]
-        certified = info["certified"]
-        if best is None:
-            break
-        tree.append(tuple(best))
-        added.append(tuple(best))
-    return canonical(tree), added, dict(node_miqp_solves=by_miqp, last_unproved=unproved, certified=certified)
-
-
-def local_loop(model, tree, seconds=None, gamma=0., K=9, max_add=10):
-    """price_loop with a local search (union_search: best pair, then one-child moves) in place of the node MIQP at
-    nodes wider than K; enumeration at the others, the same price. The baseline that shows what exactness adds."""
-    from topo.method.search import PRICING_TOL, best_addition, node_price
-    tree, added = list(canonical(tree)), []
-    crit = lambda t: Fitter(model, t).crit(t)
-    while len(added) < max_add:
-        best, info = best_addition(model, tree, K, wide_node_miqp=False, node_gamma=gamma)
-        gain = info["gain"] if best is not None else 0.
-        current = crit(tree)
-        fam = canonical([*basis(model.leaves), *tree])
-        for node, kids in children(fam, model.leaves).items():
-            if len(kids) <= K:
-                continue
-            S = union_search(model, tree, list(kids))
-            if S is None:
-                continue
-            line = tuple(sorted(i for a in S for i in kids[a]))
-            g = current-crit([*tree, line])-node_price(model, len(kids), gamma)
-            if g > max(gain, PRICING_TOL):
-                best, gain = line, g
-        if best is None:
-            break
-        tree.append(tuple(best))
-        added.append(tuple(best))
-    return canonical(tree), added, dict(local=True)
-
-
-def price_loop_multi(model, tree, seconds, gamma=0., K=9, lines=2, max_add=10):
-    """Node refinement with sibling lines: at every step the best single line (search.best_addition) competes with
-    the best set of up to `lines` disjoint new lines at each node wider than K (search.node_miqp_multi); the larger
-    net gain is added. After each step an added line is removed again if the tree scores better without it (a line
-    that only stood in for others). Returns (tree, added lines still in the tree, info)."""
-    from topo.method.search import PRICING_TOL, best_addition, node_miqp_multi, node_price
-    tree, added, solves = list(canonical(tree)), [], 0
-    crit = lambda t: Fitter(model, t).crit(t)
-    for _ in range(max_add):
-        current = crit(tree)
-        best, info = best_addition(model, tree, K, seconds, node_gamma=gamma)
-        solves += info["by_miqp"]
-        choice = ([tuple(best)], info["gain"]) if best is not None else ([], 0.)
-        fam = canonical([*basis(model.leaves), *tree])
-        for node, kids in children(fam, model.leaves).items():
-            if len(kids) <= K:
-                continue
-            found, value, status, bound = node_miqp_multi(model, tree, list(kids), seconds, lines, gamma=gamma)
-            solves += 1
-            if found:
-                net = current-crit([*tree, *found])-len(found)*node_price(model, len(kids), gamma)
-                if net > max(choice[1], PRICING_TOL):
-                    choice = (found, net)
-        if not choice[0]:
-            break
-        tree += choice[0]
-        added += choice[0]
-        for C in list(added):                       # drop a line that the others made useless
-            rest = [D for D in tree if D != C]
-            if crit(rest) < crit(tree)-PRICING_TOL:
-                tree, added = rest, [D for D in added if D != C]
-    return canonical(tree), added, dict(node_miqp_solves=solves)
-
-
-def enumerate_node(model, tree, node=None, chunk=200):
-    """Every union of 2 to c-1 children of the node, each refitted (the exhaustive reference). Returns dict."""
-    tree = canonical(tree)
-    fam = canonical([*basis(model.leaves), *tree])
-    if node is None:
-        node, kids = widest(model, tree)
-    else:
-        kids = list(children(fam, model.leaves)[node])
-    t0 = time.perf_counter()
-    base = Fitter(model, tree).crit(tree)
-    top = [(math.inf, None), (math.inf, None)]               # the best two unions
-    count = 0
-    new = [U for U in unions(kids) if U not in set(fam)]
-    for k in range(0, len(new), chunk):
-        part = new[k:k+chunk]
-        fit = Fitter(model, [*fam, *part])
-        for U in part:
-            v = fit.crit([*tree, U])
-            count += 1
-            if v < top[1][0]:
-                top = sorted([top[0], (v, U)], key=lambda x: x[0])
-    half = model.N/2
-    return dict(line=list(top[0][1]), gain=(base-top[0][0])*half, runner=list(top[1][1]),
-                runner_gap=(top[1][0]-top[0][0])*half, unions=count, seconds=time.perf_counter()-t0)
-
-
 def grouping_f1(found, true):
     found, true = set(canonical(found)), set(canonical(true))
     if not found and not true:
         return 1.
     return 2*len(found & true)/(len(found)+len(true))
-
-
-def write_row(path, row):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(row, default=_plain)+"\n")
-
-
-def read_rows(path):
-    if not Path(path).exists():
-        return []
-    return [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines() if x.strip()]
-
-
-def _plain(x):
-    if isinstance(x, (np.integer,)):
-        return int(x)
-    if isinstance(x, (np.floating,)):
-        return float(x)
-    if isinstance(x, np.ndarray):
-        return x.tolist()
-    if isinstance(x, tuple):
-        return list(x)
-    raise TypeError(type(x))
-
-
-def feeder_dict(f):
-    return dict(asdict(f), name=f.name, n=f.n)

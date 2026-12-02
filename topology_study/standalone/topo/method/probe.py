@@ -28,15 +28,11 @@ The world (a simulated feeder, or a real one) provides:
 from __future__ import annotations
 
 import math
-import time
 from dataclasses import dataclass
 
 import numpy as np
-
-from .identify import Settings, label_rows, load_options, refine
-from .labels import DECIDED, OPEN, UNSETTLED, flip_test, grouping, local_flips
-from .model import BOUND, Fitter, Model, balance
-from .sets import basis, canonical, compatible
+from .model import BOUND, Fitter
+from .sets import basis, canonical
 
 
 @dataclass(frozen=True)
@@ -72,16 +68,6 @@ def kappa(delta, q):
     a = (q/2-delta)/s
     cdf, pdf = .5*(1+math.erf(a/math.sqrt(2))), math.exp(-a*a/2)/math.sqrt(2*math.pi)
     return q/2-(q/2-delta)*cdf-s*pdf
-
-
-# ------------------------------------------------------------------ data, forecast, prediction
-def setup(data, load, st):
-    """The model on all data so far, and the flows of the leaves (the load's last when it is modelled)."""
-    u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"]) if load else None
-    model = Model(data["P"], data["Q"], data["Y"], data["V0sq"], u, st.lam, p_s=st.p_s)
-    if u is None:
-        return model, data["P"], data["Q"]
-    return model, np.column_stack([data["P"], u[0]]), np.column_stack([data["Q"], u[1]])
 
 
 def forecast(data, fp, fq, hour):
@@ -123,80 +109,12 @@ def separation(lead, rival, sigma2):
     return lead["s"]-rival["s"], lead["ds"]-rival["ds"], np.linalg.inv(Sigma)
 
 
-# ------------------------------------------------------------------ targets and blocks
-def relabel_outside(model, tree, pool, rows, keys, st):
-    """Line 4 for the targets outside the tree that no local swap shows open: the flip test with their grouping required
-    (eq. 6), since local swaps can show a grouping open but never decided (Lemma 1). The best local swap that brings
-    the grouping in is a known flipped tree: a flip test whose bound exceeds its score is a numerical failure (labels.py).
-    Returns the rows with theirs."""
-    have = {tuple(x["grouping"]) for x in rows}
-    s0, half = Fitter(model, tree).crit(tree), model.N/2
-    swaps = local_flips(Fitter(model, canonical([*pool, *tree])), tree, canonical([*pool, *tree]), model.n)[1]
-    seconds = st.flip_seconds or (st.short_seconds if model.n <= st.large_n else st.long_seconds)
-    out = list(rows)
-    for M in keys:
-        if M != "place" and M not in have:
-            known = s0-swaps[M][0] if M in swaps else None
-            r = flip_test(model, pool, M, s0+st.m/half, seconds, st.seed, st.tighten, inside=False, known=known)
-            gap = [None if v is None else (v-s0)*half for v in (r["low"], r["high"])]
-            out.append(dict(grouping=list(M), inside=False, anchor=False, label=r["label"], gap=gap, status=r["status"],
-                            seconds=r["seconds"], rival=None if r["rival"] is None else [list(C) for C in r["rival"]]))
-    return out
-
-
-def placement_rival(model, tree):
-    """Best tested alternative load path, scored relative to the actual augmented tree."""
-    tree = canonical(tree)
-    meter_tree = canonical(g for g in (grouping(C, model.n) for C in tree) if g)
-    all_meters = tuple(range(model.n))
-
-    def load_path(lines):
-        # At the PCC the meters have their own trunk. Below the common trunk they do not.
-        return all_meters in lines, tuple(C for C in lines if model.n in C)
-
-    current = load_path(tree)
-    rivals = [lines for _, lines in load_options(meter_tree, model.n) if load_path(lines) != current]
-    if not rivals:
-        return None
-    fit = Fitter(model, [*tree, *(C for lines in rivals for C in lines)])
-    rival = min(rivals, key=fit.crit)
-    return model.N/2*(fit.crit(rival)-fit.crit(tree)), rival
-
-
-def states(model, tree, rows, place, keys, m):
-    """Each target's state at a gate: dict(label, high end of its gap, rival lines, kind), where kind is inside,
-    nested (outside the tree, compatible with it), crossing, or place (the load's place)."""
-    meter_tree = [g for g in (grouping(C, model.n) for C in tree) if g]
-    labels = {tuple(x["grouping"]): x for x in rows}
-    out = {}
-    for M in keys:
-        if M == "place":
-            if place is None:
-                out[M] = dict(label=UNSETTLED, high=None, rival=None, kind="place")
-            else:
-                gap, rival = place
-                out[M] = dict(label=OPEN if gap <= m else DECIDED, high=gap, rival=rival, kind="place")
-        else:
-            x = labels[M]
-            kind = "inside" if x["inside"] else "nested" if all(compatible(M, C) for C in meter_tree) else "crossing"
-            out[M] = dict(label=x["label"], high=x["gap"][1], kind=kind,
-                          rival=None if x["rival"] is None else [tuple(C) for C in x["rival"]])
-    return out
-
-
 def term(state, q, m, variant):
     """One target's share of J before psi: the evidence expected towards its decision."""
     e = state["high"]
     if variant == "T2" and state["kind"] == "nested":
         return kappa(m+e, q)/(1+math.exp(e))
     return kappa(m-e, q)
-
-
-def trust(model, tree, ps):
-    """The trust gate's ratio s2_L / sigma2_y."""
-    fam = canonical([*tree, *basis(model.leaves)])
-    s2 = Fitter(model, fam).rss(fam)[0]*model.sigma2/(model.N-2*len(fam)-model.n)
-    return s2/(4*ps.sigma_v**2*1.02**4)
 
 
 def band_interval(trees, i, sign, fc, sigma2, ps):
@@ -235,85 +153,3 @@ def feasible_blocks(model, lead, rivals, fc, up, down, budget, base_kw, ps):
             a = low+(high-low)*k/ps.sizes
             if a > 1e-12:
                 yield i, sign*a, base_kw*price*a
-
-
-def choose_block(model, lead, rivals, now, fc, up, down, budget, base_kw, ps, m):
-    """Eq. 15 over the feasible one-meter blocks: (J, u in pu per meter, cost in CNY) of the best, or (0, None, 0).
-    rivals: {target: its rival's prediction}; now: the targets' states."""
-    seps = {k: (now[k], *separation(lead, rivals[k], model.sigma2)) for k in rivals}
-    passive = sum(term(s, d0@S@d0, m, ps.variant) for s, d0, _, S in seps.values())
-    best = (0., None, 0.)
-    for i, signed, cost in feasible_blocks(model, lead, rivals, fc, up, down, budget, base_kw, ps):
-        value = sum(term(s, (d0+G[:, i]*signed)@S@(d0+G[:, i]*signed), m, ps.variant)
-                    for s, d0, G, S in seps.values())
-        J = ps.psi*(value-passive)-cost
-        if J > best[0]:
-            best = (J, signed*np.eye(model.n)[i], cost)
-    return best
-
-
-def day_targets(model, tree, rows, place, lead, fc, room, ps, m):
-    """Line 1: the open alternatives whose rival responds differently from the leader to a block at some meter that
-    has headroom during the day (Lemma 5); T1 leaves out the groupings nested in the leader."""
-    keys = [tuple(x["grouping"]) for x in rows]+(["place"] if place is not None else [])
-    out = []
-    for k, s in states(model, tree, rows, place, keys, m).items():
-        if s["label"] != OPEN or s["rival"] is None or (ps.variant == "T1" and s["kind"] == "nested"):
-            continue
-        if np.abs(lead["ds"]-prediction(model, s["rival"], fc)["ds"])[:, room].max(initial=0.) > 1e-12:
-            out.append(k)
-    return out
-
-
-# ------------------------------------------------------------------ Algorithm 2
-def probe_day(data, first, world, st=Settings(), ps=ProbeSettings(), say=None):
-    """One day of probing. data: the history (P, Q, Y: T x n; V0sq, Ppcc, Qpcc: T), 24 rows a day from midnight;
-    first: identify()'s output on it. Returns dict(gates, tree, lines, labels, targets, cost, stop)."""
-    say = say or (lambda *_: None)
-    data = {k: np.asarray(v, float) for k, v in data.items()}
-    n, load, m = data["P"].shape[1], first["gate"]["load"], st.m
-    tree, pool, rows = first["lines"], first["pool"], first["labels"]
-    room = np.max([np.add(*world.headroom(t)) for t in range(ps.hours)], axis=0) > 0
-    keys, pending, spent, decided_before, gates, stop = None, np.zeros(n), 0., False, [], "end of day"
-    for h in range(ps.hours+1):                          # gate h; the gate h = hours comes after the day
-        started = time.perf_counter()
-        model, fp, fq = setup(data, load, st)
-        if h > 0:                                        # line 3: Algorithm 1, lines 4-11, on all data so far
-            r = refine(model, tree, pool, st, say)
-            tree, pool, rows = r["tree"], r["pool"], label_rows(r["labels"], r["anchors"])
-        place = placement_rival(model, tree) if load else None
-        fc = forecast(data, fp, fq, h+1)
-        lead = prediction(model, tree, fc)
-        if keys is None:
-            keys = day_targets(model, tree, rows, place, lead, fc, room, ps, m)
-        rows = relabel_outside(model, tree, pool, rows, keys, st)        # line 4
-        now = states(model, tree, rows, place, keys, m)
-        decided = all(s["label"] == DECIDED for s in now.values())
-        meter_tree = canonical(g for g in (grouping(C, n) for C in tree) if g)
-        gate = dict(hour=h, tree=[list(g) for g in meter_tree], trust=None, block=None,
-                    targets={str(k): [s["label"], s["high"]] for k, s in now.items()})
-        gates.append(gate)
-        if not keys or (decided and decided_before):     # line 5
-            stop = "no target" if not keys else "every target decided at two consecutive gates"
-            gate["seconds"] = time.perf_counter()-started
-            break
-        decided_before, u = decided, np.zeros(n)
-        if h+1 < ps.hours and not decided:               # line 6
-            gate["trust"] = trust(model, tree, ps)
-            if gate["trust"] <= ps.kappa_A:
-                rivals = {k: prediction(model, s["rival"], fc) for k, s in now.items() if s["label"] == OPEN}
-                up, down = world.headroom(h+1, pending)
-                J, best, cost = choose_block(model, lead, rivals, now, fc, up, down,
-                                             min(ps.cap_hour, ps.cap_day-spent), world.base_kw, ps, m)
-                if best is not None:
-                    u, spent, i = best, spent+cost, int(np.flatnonzero(best)[0])
-                    gate["block"] = dict(meter=i, kw=float(best[i]*world.base_kw), cny=float(cost), J=float(J))
-        gate["seconds"] = time.perf_counter()-started
-        say(f"  gate {h}: {sum(s['label'] == DECIDED for s in now.values())}/{len(now)} targets decided, "
-            f"trust {gate['trust']}, block {gate['block']}, {gate['seconds']:.0f} s")
-        if h < ps.hours:                                 # line 7: hour h runs with the block sealed at gate h-1
-            row = world.run_hour(h, pending)
-            data = {k: np.concatenate([v, np.asarray(row[k], float)[None]]) for k, v in data.items()}
-            pending = u
-    return dict(gates=gates, tree=gates[-1]["tree"], lines=[list(C) for C in tree], labels=rows, targets=keys,
-                cost=spent, stop=stop)

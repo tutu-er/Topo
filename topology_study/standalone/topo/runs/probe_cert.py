@@ -70,18 +70,15 @@ import math
 from itertools import combinations
 import time
 from types import SimpleNamespace
-
-import gurobipy as gp
 import numpy as np
 
 from topo.method import probe
-from topo.method.model import env
 from topo.method.sets import basis, canonical, children
 from topo.method.search import node_miqp
 from topo.runs import node_probe, node_probe2
 from topo.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
 from topo.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
-from topo.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
+from topo.runs.probe_order_exact import order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
                        # seed-81 iteration 2:
@@ -122,14 +119,6 @@ NEW_LINES = True       # the one-edit rivals also include, at every node with NE
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
                        # ordered in 5 hours; a missing cabinet line is a union of many children, which the node MIQP finds
-# Simplified 2026-12-01 (the user: one rule per part). Gone: the re-search on a 95% evidence shortfall (REFRESH; off
-# since 2026-11-30, it changed no certificate), the model check that halved the order power after a misfit hour (it
-# acted in 11 of 1254 seed-81 order hours) and the shortlist's "enough" acceptance (the MIQP now always runs; order
-# solves are 2-3% of a ladder's time); the re-ask only for "add" leaders and its "drop A" questions are now the
-# general rule (a new leader's one-edit rivals plus the trees that led earlier that day).
-OA_GAP = .01           # order_oa (the DC reformulation; benchmark and tests only): stop within 1% of the bound
-OA_ROUNDS = 200        # outer-approximation rounds at most
-OA_SECONDS = 30.       # and seconds at most (the best order found is used)
 SECONDS = node_probe2.SECONDS
 
 
@@ -320,87 +309,6 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
     return (u if J > 0 and np.any(u) else None), info
 
 
-def order_oa(model, pred, lead, delta, fc, up, down, cap, budget, homes, gap=OA_GAP, rounds=OA_ROUNDS,
-             seconds=OA_SECONDS, curvature="diagonal", trace=None):
-    """The hour's order maximising J (eq. 15) over the offer menu, by outer approximation.
-
-    In kW on the offered meters, V(v) = sum_R kappa(delta_R, q_R(v)) with q_R = (d + A v)' W (d + A v). kappa(delta,
-    |z|^2) - |z|^2 / 2 is concave in z (probe_convex_reformulation.md), so H(v) = V(v) - v' D v / 2 is concave when
-    D - sum_R A' W A is positive semidefinite: "lambda_max" takes D = lambda_max(sum_R A' W A) I (the note's L),
-    "diagonal" its Gershgorin row sums |.| (a meter no question sees then gets no credit). With one offer per meter,
-    v_i^2 = sum_a p_a^2 x_a on every choice, so J = psi [H(Px) + sum_a D_i p_a^2 x_a / 2 - V(0)] - c'x is concave in
-    the binaries x. A MILP master bounds H by tangent planes (valid everywhere, exact where taken), proposes an order,
-    which is scored exactly; a plane is added there; it stops when the master's bound U is within `gap` of the best J
-    (or after `rounds` or `seconds`). Returns (u in pu or None, info: J, the bound, rounds, seconds, offers)."""
-    t0, ps = time.perf_counter(), node_probe.PS
-    rivals = {k: pred[k] for k in delta}
-    menu = list(probe.feasible_blocks(model, pred[lead], rivals, fc, up, down, budget, BASE_KW, ps))
-    info = dict(J=0., bound=0., rounds=0, seconds=0., offers=len(menu))
-    if not menu or cap <= 0:
-        return None, info
-    meters = sorted({int(i) for i, _, _ in menu})
-    P = np.zeros((len(meters), len(menu)))                    # kW of offer a at its meter
-    for a, (i, s, _) in enumerate(menu):
-        P[meters.index(int(i)), a] = s*BASE_KW
-    cost = np.array([c for _, _, c in menu])
-    terms = []
-    for k in delta:
-        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
-        terms.append((delta[k], d, G[:, meters]/BASE_KW, W))
-    curv = sum(A.T@W@A for _, _, A, W in terms)               # the Hessian of sum_R q_R / 2
-    D = (np.abs(curv).sum(1) if curvature == "diagonal"
-         else np.full(len(meters), max(float(np.linalg.eigvalsh(curv)[-1]), 0.)))
-    V = lambda v: sum(probe.kappa(dl, float((d+A@v)@W@(d+A@v))) for dl, d, A, W in terms)
-    H = lambda v: V(v)-.5*v@(D*v)
-
-    def grad_H(v):
-        g = -D*v
-        for dl, d, A, W in terms:
-            r = W@(d+A@v)
-            g = g+kappa_slope(dl, max(float((d+A@v)@r), 1e-300))*2*(A.T@r)
-        return g
-
-    sv = math.sqrt(model.sigma2)/2
-    lo, hi = fc["v0sq"]-(ps.band[1]-ps.z*sv)**2, fc["v0sq"]-(ps.band[0]+ps.z*sv)**2
-    zero, best, B = np.zeros(len(meters)), None, 0.
-    V0 = V(zero)
-    with gp.Model(env=env()) as m:
-        m.setParam("Threads", 1)
-        x = m.addMVar(len(menu), vtype=gp.GRB.BINARY)
-        theta = m.addVar(lb=-gp.GRB.INFINITY, ub=sum(dl for dl, *_ in terms))      # H <= V <= sum delta
-        m.addConstr((P != 0).astype(float)@x <= 1.)                               # one offer per meter
-        m.addConstr(cost@x <= budget)
-        m.addConstr(x.sum() <= homes)
-        m.addConstr(np.abs(P).sum(0)@x <= cap*BASE_KW)
-        m.addConstr(P.sum(0)@x <= (ps.transformer-fc["pcc"])*BASE_KW)
-        for t in [pred[lead], *rivals.values()]:
-            Dy = t["dy"][:, meters]/BASE_KW@P
-            m.addConstr(Dy@x >= lo-t["y"])
-            m.addConstr(Dy@x <= hi-t["y"])
-        m.setObjective(ps.psi*theta+ps.psi*.5*(D@P**2)@x-cost@x-ps.psi*V0, gp.GRB.MAXIMIZE)
-        m.addConstr(theta <= H(zero)+grad_H(zero)@P@x)
-        for r in range(1, rounds+1):
-            m.optimize()
-            if m.SolCount == 0:
-                break
-            U, xs = float(m.ObjBound), np.round(x.X)
-            v = P@xs
-            J = ps.psi*(V(v)-V0)-float(cost@xs)
-            if J > B:
-                B, best = J, v
-            info.update(J=B, bound=U, rounds=r, seconds=time.perf_counter()-t0)
-            if trace is not None:
-                trace.append((r, round(U, 2), round(B, 2), round(J, 2), round(info["seconds"], 2)))
-            if U-B <= max(gap*B, 1e-6) or info["seconds"] > seconds:
-                break
-            m.addConstr(theta <= H(v)+grad_H(v)@(P@x-v))
-    if best is None:
-        return None, info
-    u = np.zeros(model.n)
-    u[meters] = best/BASE_KW
-    return u, info
-
-
 def cost_of(u):
     """CNY for one hour: extra consumption at price_up, reduced consumption at price_down (per kWh)."""
     ps = node_probe.PS
@@ -534,32 +442,6 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     return data, log, targets, trees[lead]
 
 
-def head(f, D_tree, seconds=SECONDS):
-    """The ladder's 8 + 0 rows from the proposed tree: as identified, and after root swap and polish. The ladder's
-    parts (head, passive_rung, split_rung) share nothing (the Simulator is stateless), so main_cases runs them side by
-    side; one() runs them in a row."""
-    t0 = time.perf_counter()
-    model, _ = model_of(Simulator(f).history())
-    if node_probe2.DECIDED:                     # rows made before Algorithm 1 ended with the decided tree
-        D_tree = node_probe2.decided(model, D_tree)[0]
-    ref, moves = node_probe2.finish(model, D_tree, seconds)
-    if node_probe2.DECIDED:
-        ref = node_probe2.decided(model, ref)[0]
-    return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
-                proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},
-                head_seconds=time.perf_counter()-t0)
-
-
-def passive_rung(f, seconds=SECONDS):
-    """The fair 8 + 0: the ladder's own Algorithm 1 run on the 8 passive days."""
-    t0 = time.perf_counter()
-    data = Simulator(f).history()
-    model, _ = model_of(data)
-    passive, _, passive_moves, _ = node_probe2.refit(data, seconds)
-    return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0,
-                switches=run_switches())
-
-
 def run_switches():
     """What this worker runs, recorded in every rung: the day's switches and Algorithm 1's settings inside probing.
     Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
@@ -614,18 +496,3 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
                             hourly=[dict(e, cost=round(e["cost"], 1),
                                          order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
                                     for e in log])
-
-
-def assemble(top, passive, splits):
-    """The ladder row from its parts; "seconds" is the parts' total (the time one worker would take)."""
-    row = dict(top, splits={str(k): s for k, s in splits.items()})
-    if passive is not None:                     # main_cases full --no-fair: no fair 8 + 0
-        row["passive"] = passive
-    row["seconds"] = top["head_seconds"]+(passive or {}).get("seconds", 0.)+sum(s["seconds"] for s in splits.values())
-    return row
-
-
-def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
-    """The equal-data ladder (node_probe2.one's row format): 8 + 0 is the proposed tree on 8 passive days; k + (8-k)
-    runs Algorithm 1 on the first 8 - k days and then k probing days."""
-    return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})

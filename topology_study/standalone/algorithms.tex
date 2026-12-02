@@ -114,7 +114,8 @@
 %    E = rho_R h.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
 %    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R); offers are
-%    1/4 to 4/4 of each participant's room, up or down, at most one per customer, within the CNY budget, the homes
-%    limit, the power cap and every tree's voltage band. Solved by the order MIQP over all offers (each rival's
+%    1/4 to 4/4 of the largest size each participant can take within its room, the hour's CNY budget, the
+%    transformer and every tree's voltage band (counted from the band's smallest size, usually 0), up or down, at
+%    most one per customer, within the homes limit and the power cap. Solved by the order MIQP over all offers (each rival's
 %    kappa bounded through its own q; 20 s or 1% of its bound), started from the exact optimum over the 6 customers
 %    whose best single offer is worth most; the better of the two is placed.

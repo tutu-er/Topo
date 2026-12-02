@@ -13,9 +13,17 @@ component, in one directory that runs on its own: no other part of the repositor
 | `cases.py` | the case studies: layouts A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrid PCCs), seeds and draws; the accuracy measures |
 | `run_case.py` | one case: Algorithm 1 on 8 passive days, and with `--probe` the 7+1 rung (7 passive days, Algorithm 1, one probing day, Algorithm 1 at its end) |
 | `run_all.py` | the case set in parallel, with the pooled table |
-| `check_equivalence.py` | the copied code equals the study's tested code; the settings are those stated; alg1.py gives the study's tree; nothing outside is imported |
+| `check_equivalence.py` | every statement of `topo/` is the study's own; every name resolves; the settings of both algorithms are those stated; alg1.py gives the study's tree; nothing outside is imported |
+| `alg2_smoke.py` | a short run of Algorithm 2 (2 passive days, Algorithm 1, one probing day) on a 12-meter feeder, about 3 min, deterministic |
 | `setup_data.py` | puts the two data sets into `data/` |
-| `topo/` | the components: a copy of the study's `ptid` package (27 modules), with imports renamed `ptid` to `topo` and data paths pointing to `data/` |
+| `make_topo.py` | makes `topo/` from the study's `ptid/` |
+| `topo/` | the components: the study's `ptid` package trimmed to what Algorithms 1 and 2 run. It has 27 modules, about 4,500 of the 7,750 lines, each kept definition verbatim. Imports are renamed `ptid` to `topo`, and data paths point to `data/` |
+
+`topo/` keeps every top-level definition that the drivers reach, directly or through another kept definition, and
+nothing else. Each kept definition is the study's text: `check_equivalence.py` compares them statement by statement.
+Every name a kept definition mentions is kept, in any branch. So the code still holds paths the main cases do not
+take: the unmetered-load branch of `identify`, and inside it arm D's labels and anchors, because `identify` serves
+both arms.
 
 ## Setup
 
@@ -26,7 +34,11 @@ works); every solve uses one thread.
 pip install -r requirements.txt
 python setup_data.py          # copies the data from the repository, or: python setup_data.py --from DIR
 python check_equivalence.py   # about 15 min (12- and 28-meter test feeders, S and S2); --quick skips the Algorithm 1 runs
+python alg2_smoke.py out.json # Algorithm 2 on a 12-meter feeder, about 3 min
 ```
+
+To remake `topo/` after a change in the study's code: `python make_topo.py` (with the repository's `ptid/` next to
+this directory), then `python check_equivalence.py` and `python correspondence.py`.
 
 Data in `data/` (not in Git):
 - `edp_profiles.npz`: real customer load profiles. They come from the Non-Synthetic European LV Test System (EDP, Spain;

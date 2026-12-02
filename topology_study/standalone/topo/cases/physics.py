@@ -90,9 +90,3 @@ class Meters:
 def hourly(a):
     """Average of the four quarter-hours of every hour."""
     return a.reshape(len(a)//4, 4, *a.shape[1:]).mean(axis=1)
-
-
-def read(true, meters, per_hour):
-    """Meter readings at one value per hour (averages of the quarter-hours) or four."""
-    f = hourly if per_hour == 1 else (lambda a: a)
-    return meters.read(f(true["P"]), f(true["Q"]), f(true["V"]), f(true["V0"]), f(true["S_pcc"]))

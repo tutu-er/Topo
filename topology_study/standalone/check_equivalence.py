@@ -1,42 +1,81 @@
 """Checks that the standalone code is the tested code and that alg1.py / alg2.py run Algorithms 1 and 2 as written.
 
-    python check_equivalence.py              # all checks below; exit code 1 on any failure
-    python check_equivalence.py --quick      # skip check 4 (two Algorithm 1 runs on a small feeder, about 2 min)
+    python check_equivalence.py              # all checks below (about 15 min); exit code 1 on any failure
+    python check_equivalence.py --quick      # skip check 6 (four Algorithm 1 runs on two small feeders)
 
-1. Same code: every file of topo/ equals the study's ptid/ file it was copied from (when the repository is next to
-   this directory), after the import rewrite (ptid. -> topo.) and the three data-path lines.
-2. Settings: Algorithm 1's variants S and S2 have exactly the values algorithms.tex states.
-3. Independence: nothing from the repository (ptid) is imported.
-4. Algorithm 1 as written: alg1.algorithm1 gives the same tree as the study's path (topo.method.identify with the
-   variant's settings, then finish, prune and the decided tree, as main_cases.one runs arms S and S2) on a small
-   simulated feeder where every solve finishes (so both runs are deterministic).
+1. Same code: each topo/ module is the study's ptid/ module trimmed by make_topo.py (when the repository is next to
+   this directory): every top-level statement of it is a statement of the study's module, in the same order, after
+   the import rewrite (ptid. -> topo.) and the three data-path lines; an import may keep only some of its names.
+2. Every name resolves: no topo/ module uses a global name it does not define or import (so the trimming kept every
+   definition a kept statement needs, in any branch).
+3. Settings of Algorithm 1: the variants S and S2 have exactly the values algorithms.tex states.
+4. Settings of Algorithm 2: alg2.configure sets the day's switches (steady, new lines, end climb, stakes) and runs
+   Algorithm 1's variant inside the day.
+5. Independence: nothing from the repository (ptid) is imported.
+6. Algorithm 1 as written: alg1.algorithm1 gives the same tree as the study's path (topo.method.identify with the
+   variant's settings, then finish, prune and the decided tree, as main_cases.one runs arms S and S2) on two small
+   simulated feeders where every solve finishes (so both runs are deterministic).
 """
-import re
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent/"ptid"
-PATH_LINES = ("OUTPUTS = ", "OUT = ", "PV_DIR = ", "STUDY = ")
 
 
 def check_same_code():
+    import ast
     if not SRC.exists():
         return "skipped (the repository's ptid/ is not next to this directory)"
+    from make_topo import FILES, copied
+    bad, kept, total = [], 0, 0
+    same_import = lambda a, b: (type(a) is type(b) and getattr(a, "module", None) == getattr(b, "module", None)
+                                and getattr(a, "level", 0) == getattr(b, "level", 0)
+                                and {(x.name, x.asname) for x in a.names} <= {(x.name, x.asname) for x in b.names})
+    for rel in FILES:
+        mine = ast.parse((HERE/"topo"/rel).read_text(encoding="utf-8")).body
+        theirs = ast.parse(copied(rel)).body
+        total += len(theirs)
+        j = 0
+        for node in mine:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                if not any(same_import(node, t) for t in theirs):
+                    bad.append(f"{rel}: an import not in the study's module, line {node.lineno}")
+                kept += 1
+                continue
+            while j < len(theirs) and ast.dump(theirs[j]) != ast.dump(node):
+                j += 1
+            if j == len(theirs):
+                bad.append(f"{rel}: line {node.lineno} is not the study's statement (or is out of order)")
+            else:
+                j, kept = j+1, kept+1
+    if bad:
+        raise AssertionError("; ".join(bad[:6]))
+    return f"every statement of topo/ is the study's own ({kept} of the {total} top-level statements kept)"
+
+
+def check_names():
+    import builtins
+    import symtable
+    known = set(dir(builtins)) | {"__file__", "__name__", "__doc__", "__spec__", "__package__", "__loader__",
+                                  "__builtins__", "__path__"}
     bad = []
     for f in sorted((HERE/"topo").rglob("*.py")):
-        rel = f.relative_to(HERE/"topo")
-        if rel.as_posix() == "__init__.py":
-            continue
-        src = (SRC/rel).read_bytes().decode("utf-8").replace("\r\n", "\n")
-        src = re.sub(r"\bptid/", "topo/", re.sub(r"\bptid\.", "topo.", src))
-        a, b = src.splitlines(), f.read_text(encoding="utf-8").splitlines()
-        diff = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
-        if len(a) != len(b) or any(not a[i].lstrip().startswith(PATH_LINES) for i in diff):
-            bad.append(f"{rel}: {len(diff)} differing lines beyond the data paths, lengths {len(a)} / {len(b)}")
+        table = symtable.symtable(f.read_text(encoding="utf-8"), str(f), "exec")
+        defined = {s.get_name() for s in table.get_symbols() if s.is_assigned() or s.is_imported() or s.is_namespace()}
+
+        def walk(t):
+            for s in t.get_symbols():
+                name = s.get_name()
+                used = s.is_global() or (t.get_type() == "module" and s.is_referenced())
+                if used and name not in defined and name not in known:
+                    bad.append(f"{f.relative_to(HERE).as_posix()}: '{name}' in {t.get_name()}")
+            for c in t.get_children():
+                walk(c)
+        walk(table)
     if bad:
-        raise AssertionError("; ".join(bad))
-    return "every topo/ file equals its ptid/ source up to imports and data paths"
+        raise AssertionError("; ".join(bad[:8]))
+    return "every global name used in topo/ is defined or imported there"
 
 
 def check_settings():
@@ -54,6 +93,26 @@ def check_settings():
         if wrong:
             raise AssertionError(f"{variant}: {wrong}")
     return "S and S2 settings as stated (S2 differs only by polish and prune in the loop)"
+
+
+def check_alg2_settings():
+    import alg1
+    import alg2
+    from topo.runs import node_probe2, probe_cert
+    for variant in ("S", "S2"):
+        info = alg2.configure(variant)
+        got = dict(steady=probe_cert.STEADY, new_lines=probe_cert.NEW_LINES, end_climb=probe_cert.END_CLIMB,
+                   stakes=probe_cert.STAKES, devices=probe_cert.DEVICES, refit=node_probe2.ST,
+                   keep_margin=node_probe2.KEEP_MARGIN, prev_polish=node_probe2.PREV_POLISH, decided=node_probe2.DECIDED)
+        want = dict(steady=True, new_lines=True, end_climb=True, stakes=True, devices=0, refit=alg1.settings(variant),
+                    keep_margin=4.6, prev_polish=4.6, decided=True)
+        wrong = {k: (got[k], v) for k, v in want.items() if got[k] != v}
+        if wrong or info["variant"] != variant:
+            raise AssertionError(f"{variant}: {wrong}")
+        if probe_cert.run_switches()["refit"]["loop_prune"] != (variant == "S2"):
+            raise AssertionError(f"{variant}: the recorded switches do not show the variant")
+    return ("the day is combined + new lines + stakes + end climb, keeps its tree unless beaten by m, and runs "
+            "Algorithm 1's variant (S or S2) inside")
 
 
 def check_independent():
@@ -92,7 +151,8 @@ def check_alg1_as_written():
 
 def main():
     quick = "--quick" in sys.argv
-    checks = [("same code", check_same_code), ("settings", check_settings)]
+    checks = [("same code", check_same_code), ("names", check_names), ("settings", check_settings),
+              ("Algorithm 2 settings", check_alg2_settings)]
     if not quick:
         checks.append(("Algorithm 1 as written", check_alg1_as_written))
     checks.append(("independent", check_independent))
