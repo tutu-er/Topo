@@ -40,3 +40,14 @@ def test_failed_evaluation_is_recorded_and_skipped(tmp_path):
     rows = read_rows(str(out)+".failed.jsonl")
     assert len(rows) == 1 and rows[0]["feeder"] == "case_x" and rows[0]["part"] == "split 1"
     assert "LinAlgError" in rows[0]["error"] and "Traceback" in rows[0]["traceback"]
+
+
+def test_log_line_reads_only_the_arms_a_row_has():
+    """A row of arm S has no arm D. On 2026-12-02 the log line read arm D's certificates, so the arm S run stopped
+    writing rows after the first; the other workers finished and their rows were lost."""
+    arm = dict(found=[True], f1=1., extra=[], certified=[False])
+    row = dict(feeder=dict(name="case_x"), roots=[dict(evidence=12.34)], arms=dict(S=arm))
+    line = mc.arm_summary(row)
+    assert line.startswith("case_x: evidence [12.3]; ") and line.endswith("S [True] F1 1.000 extra 0 certified [False]")
+    del arm["certified"]
+    assert "certified" not in mc.arm_summary(row)

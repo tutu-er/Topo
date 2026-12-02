@@ -934,7 +934,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                    swaps=swaps, swapped_in=[any(grouping(tuple(s["new"]), f.n) == rl for s in swaps) for rl in roots],
                    stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned],
                    undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided])
-        if name.startswith("D"):
+        if name.startswith("D") or name in ("S", "SL", "S2"):     # the proposed arms: Algorithm 1's certificate
             cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
                     for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
@@ -1028,6 +1028,16 @@ def finished(job, f, what, out):
         return None
 
 
+def arm_summary(row):
+    """The log line of one finished evaluation: per arm, cabinet lines found, F1, extra lines and, when the arm has
+    them, the certificates. It reads only the arms the row has. Until 2026-12-02 it read arm D's certificates, so a
+    run without D (arm S) stopped writing rows after the first one; the workers finished and their rows were lost."""
+    A = row["arms"]
+    return (f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
+            + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f} extra {len(A[k].get('extra', []))}"
+                        + (f" certified {A[k]['certified']}" if "certified" in A[k] else "") for k in A))
+
+
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
@@ -1048,10 +1058,7 @@ def run(args):
             if row is None:
                 continue
             write_row(out, row)
-            A = row["arms"]
-            print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
-                  + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f} extra {len(A[k]['extra'])}" for k in A)
-                  + f"; D certified {A['D'].get('certified')}; {row['seconds']/60:.0f} min", flush=True)
+            print(f"{arm_summary(row)}; {row['seconds']/60:.0f} min", flush=True)
 
 
 def case_of(fd):
@@ -1388,10 +1395,7 @@ def full(args):
     def report(row, pr):
         if row is not None:
             write_row(out, row)
-            A = row["arms"]
-            print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
-                  + "; ".join(f"{k} {A[k]['found']} F1 {A[k]['f1']:.3f}" for k in A)
-                  + f"; D certified {A['D'].get('certified')}", flush=True)
+            print(arm_summary(row), flush=True)
         if pr is not None:
             write_row(pout, pr)
             print(f"   ladder {pr['feeder']}: 8+0 {fin(pr['proposed'])}; "
