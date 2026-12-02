@@ -56,8 +56,8 @@ study's server had 16 cores and ran 16 workers. On a shared machine, use SL (120
 ## Verification (2026-12-02, laptop, other jobs running)
 
 `check_equivalence.py` passed all four checks. Two cases were then run from this directory with S and compared with
-the study's rows. The study ran arm D, which is S plus the whole-tree flip test, with all builder lines in the pool and
-2 rounds. The rows are in `experiments/node_miqp/standalone_check.jsonl`.
+the study's rows. The study ran arm D: all builder lines in the pool, 2 rounds with the pool re-solve instead of the
+selection, and the whole-tree flip test. The rows are in `experiments/node_miqp/standalone_check.jsonl`.
 
 | case | run | right path | behind cabinets | cabinet lines found / certified | F1 | extra | the study's row |
 | --- | --- | --- | --- | --- | --- | --- | --- |
