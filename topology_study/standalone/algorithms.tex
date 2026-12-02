@@ -6,8 +6,11 @@
 % A node v of T is a line of T or the root N; its children c(v) are the largest lines of T inside v and the meters of
 % v outside them; U(v) are the unions of 2 to |c(v)|-1 children. H(T) = min over bounded coefficients
 % (0 <= r, x <= 2) of ||W(y - Phi_T theta)||^2 / (2 sigma^2) + beta k(T), beta = (1/2) p_s ln N - lambda.
-% Margin m = 4.6 (a likelihood ratio of about 100); K = 9; gamma = 0.5;
-% pi(v) = gamma ln(2^{|c(v)|} - |c(v)| - 2) when |c(v)| > K, else 0.
+% Margin m = 4.6 (a likelihood ratio of about 100); K = 9; gamma = 0.5; epsilon = 10^{-3};
+% pi(v) = gamma ln(2^{|c(v)|} - |c(v)| - 2) when |c(v)| > K, else 0 (line generation, the root swap and Prune alike).
+% A meter move (i -> D): meter i leaves every line, then joins D and every line that holds D, both taken without i
+% (D = the root: i leaves every line). The result is a tree; a line that holds i and D keeps i, and D may hold i
+% (i moves up to D).
 
 \begin{algorithm}[t]
 \caption{Topology identification with the node MIQP (variants S and S2)}\label{alg:identify}
@@ -31,10 +34,10 @@
   \If{$N_k\ne\emptyset$} $T\gets$ the better of $T$ and $\textsc{Solve}(T_k\cup N_k;\ T, t)$ \Comment{selection}
   \EndIf
   \State $T\gets\textsc{Swaps}(T)$ \Comment{each $X\in T$: the best $S\in U(\text{parent of }X)$ replaces $X$ if $H$ falls}
-  \State \textbf{S2 only:} $T\gets\textsc{Prune}(\textsc{Polish}(T, 0))$
+  \State \textbf{S2 only:} $T\gets\textsc{Prune}(\textsc{Polish}(T, \epsilon))$
   \If{$T=T_k$} \textbf{break} \EndIf
 \EndFor
-\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), 0)$
+\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), \epsilon)$
 \State $T \gets \textsc{Prune}(T)$
 \State $T \gets \textsc{Decided}(T, m)$
 \State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
@@ -54,16 +57,16 @@
 %    one-child moves); its bound covers all of U(v). Line generation looks at every node with 3 or more children.
 %  Swaps(T): for each line X, largest first: X out, the best union S of its parent's children (all unions up to K
 %    children, the node MIQP started at X beyond), X <- S if that lowers H; repeated while a sweep swaps (at most 3).
-%  Polish(T, delta): move single meters (into or out of any line), the best first, while a move lowers H by more than
-%    delta.
+%  Polish(T, delta): meter moves (i -> the root or any line of T), the best first, while one lowers H by more than
+%    delta (at most n moves).
 %  Prune(T): drop, one at a time, the line C with the most negative H(T \ {C}) - H(T) - pi(node of C), while one is
 %    negative.
 %  Decided(T, m): drop, one at a time, the line whose removal raises H least, while that rise is below m.
 %  RootSwap(T): take out T's largest line if it holds another line; at the root node add NodeMIQP's best union S* when
-%    it gains more than pi(root) (0 when it replaces the line taken out).
+%    it gains more than pi(root) (0 when it replaces the line taken out); keep T when the result does not lower H.
 %  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
 %    its children) of H - H(T), from NodeMIQP with L's union excluded and its proved bound.
-%  OneMeter(T, L): min over the moves of one meter into or out of L of H - H(T) (exhaustive).
+%  OneMeter(T, L): min of H - H(T) over the meter moves that take a meter into or out of L (all of them).
 
 \begin{algorithm}[t]
 \caption{One probing day (combined, stakes, end climb)}\label{alg:probe}

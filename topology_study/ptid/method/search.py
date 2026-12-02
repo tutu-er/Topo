@@ -261,8 +261,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                   wide_greedy=False, node_warm=False):
     """Find an improving line compatible with the tree. A wide-node time limit can leave better lines untested.
     info["certified"] means all nodes exclude any single-line improvement larger than PRICING_TOL in crit.
-    node_gamma > 0 charges a line found at a node with c children the extra price node_price(c): it must improve crit
-    by more than that, and lines are ranked by their improvement less it. wide_greedy: greedy_union in place of the
+    node_gamma > 0 charges a line found at a node with c > max_children children the extra price node_price(c): it must
+    improve crit by more than that, and lines are ranked by their improvement less it. wide_greedy: greedy_union in place of the
     node MIQP at wide nodes (the baseline arm; such nodes stay unproved). node_warm: the node MIQP starts from the
     greedy union, so it returns a union at least as good as the greedy one."""
     leaves = model.leaves
@@ -275,7 +275,9 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
     for node, kids in children(family, leaves).items():
         if len(kids) < 3:
             continue
-        extra = node_price(model, len(kids), node_gamma)
+        # the wide-node price, at nodes of more than max_children children only (prune and the root swap likewise;
+        # until 2026-12-02 it was charged at every node, so narrow nodes priced lines above basic's and prune's price)
+        extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0.
         if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved
             line = greedy_union(model, tree, kids)
             info["by_greedy"] += 1

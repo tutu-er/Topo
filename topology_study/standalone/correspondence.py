@@ -38,6 +38,7 @@ ALG1 = [
     (9, "Line generation: the best paying union over all nodes", [
         (ID, r"def price(model, tree, universe, require, seconds, st):"),
         (SE, r"def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,"),
+        (SE, r"extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0."),
         (SE, r"line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)"),
         (SE, r"def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):")]),
     (10, "Add it, at most 10 per pass", [(ID, r"while best is not None and len(added) < st.repairs:")]),
@@ -49,12 +50,15 @@ ALG1 = [
                                       (SE, r"def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=(),")]),
     (13, "S2 only: polish, then prune", [(A1, r"T2, moves = polish(model, canonical(T), n)"), (A1, r"T2, removed = prune(model, T2)"),
                                          (ID, r"T, moves = polish(model, canonical(tree), model.n)"),
-                                         (NP2, r"def polish(model, tree, n, margin=1e-3):"), (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
+                                         (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, n):"),
+                                         (NP2, r"def meter_options(tree, i, n, cross=None):"),
+                                         (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
     (14, "A pass that changes nothing ends the loop", [
         (A1, r"if set(canonical(T)) == Tk:"), (ID, 'stop = "stable: a pass left the tree unchanged"')]),
     (15, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]"),
                                     (NP2, r"def finish(model, tree, seconds=SECONDS, margin=1e-3):"),
-                                    (NL, r"def question(tree):"), (NL, r"def final_tree(model, flat, scan, replaces):")]),
+                                    (NL, r"def question(tree):"), (NL, r"def final_tree(model, flat, scan, replaces, K=9):"),
+                                    (NP2, r"if score(model, swapped) >= score(model, tree):")]),
     (16, "Prune", [(A1, r"T = [tuple(C) for C in prune(model, T)[0]]")]),
     (17, "The decided tree at m", [(A1, r"T = [tuple(C) for C in decided(model, T)[0]]"), (NP2, r"def decided(model, tree, margin=M):")]),
     (18, "Certificate of every cabinet line", [

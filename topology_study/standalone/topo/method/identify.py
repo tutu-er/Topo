@@ -166,30 +166,29 @@ def solve(model, pool, starts, seconds, st, require=(), extra=None):
 
 
 def price(model, tree, universe, require, seconds, st):
-    """Line 7: add the best paying line while one exists; after additions, solve again over the universe and the new
-    lines and keep the better tree (the score never rises). Returns (tree, info)."""
+    """Line 7: add the best paying line while one exists (at most st.repairs); after additions, solve again over the
+    universe and the new lines and keep the better tree (the score never rises). Returns (tree, info); info is the last
+    scan's, and its "certified" holds only when the solve kept the scanned tree (2026-12-02: the scan that followed a
+    changed tree only filled this record, and the next pass scans again, so it is gone)."""
     if not st.node_refinement:
         return tree, dict(disabled=True, certified=False, added=[], still_paying=None, re_solve=None,
                           enumerated=0, by_miqp=0, evaluated=0, unproved=0, wide_nodes=[])
     added, re_solve = [], None
-    best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                               node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
+    scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
+                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
+    best, info = scan(tree)
     scans = [info]
     while best is not None and len(added) < st.repairs:
         tree = lines_of([*tree, best], model.leaves)
         added.append(best)
-        best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
+        best, info = scan(tree)
         scans.append(info)
     if added:
         again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
-            tree = again
-            best, info = best_addition(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                       node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy,
-                                       node_warm=st.node_warm)
-            scans.append(info)
+            tree, best = again, None
+            info = dict(info, certified=False)          # the scan was of the tree before the selection
     return tree, dict(info, scans=scans, added=[list(C) for C in added], still_paying=None if best is None else list(best),
                       re_solve=re_solve)
 

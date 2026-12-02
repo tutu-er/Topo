@@ -107,14 +107,12 @@ STEADY = True          # the combined day (2026-12-01, the user: combine the old
                        # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
                        # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
                        # (68 -> 31 right paths). The hourly leader and the day's result stay the best-scored tree.
-STAKES = True          # on since 2026-12-02 (tested with and without, the user, 2026-12-01: stakes was never worse on a
-                       # case, A seed 82 and M seeds 82-83; experiments/node_miqp/REVIEW_2026-12-02.md; off: STAKES=0
-                       # in day_replay). Before, the default was off, so main_cases' probing ran without it unless set.
-                       # eq. 15 weighs each open question by its stakes,
-                       # the share of meters whose path differs between the leader and the rival (`stakes`), so the
-                       # day's value is the expected number of meters put on the right path: V n_R / n per question.
-                       # Seed 81 (diagnostics/attention_check.py): added laterals were 81-95% of the open questions and
-                       # 61-92% of eq. 15's weight, cabinet questions 1-17%
+STAKES = True          # eq. 15 weighs each open question by its stakes, the share of meters whose path differs between
+                       # the leader and the rival (`stakes`), so the day's value is the expected number of meters put on
+                       # the right path: V n_R / n per question. Seed 81 (diagnostics/attention_check.py): added laterals
+                       # were 81-95% of the open questions and 61-92% of eq. 15's weight, cabinet questions 1-17%. On by
+                       # default since 2026-12-02: tested with and without (the user, 2026-12-01), it was never worse on
+                       # a case (A seed 82, M seeds 82-83; REVIEW_2026-12-02.md). Off: STAKES=0 in day_replay.
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
                        # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
                        # leader (70 of 74 right, a 4-home lateral missing) by 62 against the truth, but no question held

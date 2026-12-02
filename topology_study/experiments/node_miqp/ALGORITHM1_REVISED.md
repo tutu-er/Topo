@@ -106,8 +106,12 @@ fix; compared with B, L and D from `ablation81_A.jsonl` and `ablation81_M.jsonl`
   number of passes.
 - Every wide-node search was a node MIQP. No wrong line was certified.
 - Run time is 5-18 min per case against 33-71 min for D.
-- M2p_1 stays at 21 of 74 in every arm: the evidence limit (the wrong tree scores 4.5 better than the truth on the 8
-  passive days).
+- M2p_1 stays at 21 of 74 in every arm. Rechecked on the 8 passive days (both trees valid):
+  - Arm D's tree scores 2.34 better than the truth, so the truth is not the best tree there.
+  - Arm S's tree, a different one, scores 0.32 worse than the truth. For S this is a search failure, not an evidence
+    limit.
+  - The 4.5 quoted earlier is not reproduced. The crossing trees of the meter-move bug (REVIEW_2026-12-02.md, section 5)
+    scored better than the truth in the same way.
 
 **Tests.** Arm S runs steps 3.1-3.3 on the 16 seed-81 cases, on the server with one worker per core. Arm S2 adds
 3.4, polish and prune inside the loop, and runs once S is done (the user, 2026-12-02). Reason for S2: on M2p_1_s83,

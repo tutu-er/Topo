@@ -76,32 +76,44 @@ ST = settings(SHORT)["D"]
 
 # ------------------------------------------------------------------ candidate trees
 def move(tree, i, dest, n):
-    """The tree with meter i moved: out of every line that holds it, into every line that holds `dest` (a line of the
-    tree without i), or under the root when dest is None. Lines left with fewer than 2 meters, or with all n, drop out."""
+    """The tree with meter i hung directly from `dest`: i leaves every line, then joins every line that holds dest with
+    i taken out of both. A line that holds i and dest keeps i, and dest may hold i (i then moves up to it). dest None:
+    under the root. Lines left with fewer than 2 meters, or with all n, drop out. The result is a tree (laminar).
+    Until 2026-12-02 a line that held both i and dest lost i: moving a meter into a sibling line inside a cabinet made
+    the cabinet cross that line (68 of 2274 saved trees crossed), and moves up to a line other than the root were
+    missing."""
+    target = None if dest is None else set(dest)-{i}
     out = []
     for C in tree:
         s = set(C)-{i}
-        if dest is not None and i not in C and set(dest) <= set(C):
+        if target is not None and target <= s:
             s.add(i)
         if 2 <= len(s) < n:
             out.append(s)
     return canonical(out)
 
 
+def meter_options(tree, i, n, cross=None):
+    """[(dest, moved tree)]: the different trees one move of meter i away (under the root, or directly under any line of
+    the tree). cross: a line; then only the moves that take i into or out of it."""
+    out = []
+    for dest in [None, *tree]:
+        if cross is not None and (i in cross) == (dest is not None and set(dest)-{i} <= set(cross)):
+            continue
+        moved = move(tree, i, dest, n)
+        if moved != tree and all(moved != T for _, T in out):
+            out.append((dest, moved))
+    return out
+
+
 def meter_moves(model, tree, n, cross=None):
-    """{meter: (gap, destination, moved tree)} for each meter's best move, gap = H(moved) - H(tree) in score units.
-    cross: a line; then only moves that take a meter into or out of it."""
+    """{meter: (gap, destination, moved tree)} for each meter's best move (meter_options), gap = H(moved) - H(tree)
+    in score units. cross: a line; then only moves that take a meter into or out of it."""
     tree = canonical(tree)
     h0, half = score(model, tree), model.N/2
     best = {}
     for i in range(n):
-        cands = []
-        for dest in [None, *(C for C in tree if i not in C)]:
-            if cross is not None and (i in cross) == (dest is not None and set(dest) <= set(cross)):
-                continue
-            moved = move(tree, i, dest, n)
-            if moved != tree:
-                cands.append((dest, moved))
+        cands = meter_options(tree, i, n, cross)
         if cands:
             fit = Fitter(model, [C for _, T in cands for C in T])
             best[i] = min(((fit.crit(T)*half-h0, dest, T) for dest, T in cands), key=lambda x: x[0])
@@ -277,11 +289,18 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
 
 
 def finish(model, tree, seconds=SECONDS, margin=1e-3):
-    """N9's root swap, then the single-meter polish (moves gaining more than `margin`)."""
-    flat, L = question(canonical(tree))
+    """The root swap, then the single-meter polish (moves gaining more than `margin`). Root swap: the largest line
+    leaves the tree when it holds another line, and the node MIQP's best union at the root takes its place when it pays
+    (final_tree). The tree is kept when the swap does not lower H: a time-limited node MIQP can return a union worse
+    than the line taken out (until 2026-12-02 the swap could raise H). The scan needs no runner (flip=False)."""
+    tree = canonical(tree)
+    flat, L = question(tree)
     node, _ = root_of(model, flat)
-    scan = node_scan(model, flat, seconds, node=node)
-    return polish(model, final_tree(model, flat, scan, L is not None), model.n, margin)
+    scan = node_scan(model, flat, seconds, node=node, flip=False)
+    swapped = final_tree(model, flat, scan, L is not None)
+    if score(model, swapped) >= score(model, tree):
+        swapped = tree
+    return polish(model, swapped, model.n, margin)
 
 
 AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load

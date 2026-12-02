@@ -79,12 +79,14 @@ def root_of(model, flat):
     return node, list(kids[node])
 
 
-def final_tree(model, flat, scan, replaces):
-    """flat plus the scan's best union when it beats flat by the price (0 when it replaces D's line)."""
+def final_tree(model, flat, scan, replaces, K=9):
+    """flat plus the scan's best union when it beats flat by the price: 0 when it replaces D's line, else the
+    wide-node price gamma ln(2^c - c - 2) of the root's c children when c > K (0 at a narrower root, as everywhere in
+    Algorithm 1; until 2026-12-02 it was charged at every root)."""
     if scan["line"] is None or scan["gain"] is None:
         return flat
     c = len(root_of(model, flat)[1])
-    need = 0. if replaces else GAMMA*log(2**c-c-2)
+    need = 0. if replaces or c <= K else GAMMA*log(2**c-c-2)
     return canonical([*flat, tuple(scan["line"])]) if scan["gain"] > need else flat
 
 
