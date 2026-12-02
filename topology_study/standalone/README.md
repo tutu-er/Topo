@@ -53,6 +53,21 @@ Limits are wall-clock: 900 s for the first tree MIQP, 60 s for each node MIQP an
 order. A loaded or slower machine searches less in the same time. Run at most one worker per physical core; the
 study's server had 16 cores and ran 16 workers. On a shared machine, use SL (1200 s).
 
+## Verification (2026-12-02, laptop, other jobs running)
+
+`check_equivalence.py` passed all four checks. Two cases were then run from this directory with S and compared with
+the study's rows. The study ran arm D, which is S plus the whole-tree flip test, with all builder lines in the pool and
+2 rounds. The rows are in `experiments/node_miqp/standalone_check.jsonl`.
+
+| case | run | right path | behind cabinets | cabinet lines found / certified | F1 | extra | the study's row |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| A1_1 s81 | 8 + 0 | 100% | 100% | 1/1, 0 | 1.000 | 0 | D: same tree accuracy, not certified |
+| M1_0 s81 | 8 + 0 | 94.2% | 91.9% | 1/1, 0 | 0.971 | 0 | D: same F1, found, not certified |
+| M1_0 s81 | 7 passive days | 23.1% | 0% | 0/1 | 0.914 | 1 | same start tree |
+| M1_0 s81 | 7 + 1, end of the probing day | 100% | 100% | 1/1, 0 | 1.000 | 0 | same tree; 574 CNY here, 552 CNY in the study (stakes, end climb) |
+
+The orders use wall-clock limits (20 s), so the spend differs a little from run to run.
+
 ## Settings
 
 | | S | S2 |
