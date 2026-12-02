@@ -992,6 +992,20 @@ def prune(model, tree, gamma=.5, K=9):
         removed.append(worst[1])
 
 
+def finished(job, f, what, out):
+    """A worker's result, or None when it raised: the evaluation and the traceback go to the log and to OUT.failed.jsonl
+    (every row is reported), and the other evaluations go on. Before 2026-12-02 one failed part (LAPACK's SVD, seed
+    82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
+    import traceback
+    try:
+        return job.result()
+    except Exception as e:
+        print(f"FAILED {f.name} ({what}): {e!r}\n{traceback.format_exc()}", flush=True)
+        write_row(Path(str(out)+".failed.jsonl"), dict(feeder=f.name, part=what, error=repr(e),
+                                                        traceback=traceback.format_exc()))
+        return None
+
+
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
@@ -1008,7 +1022,9 @@ def run(args):
     with ProcessPoolExecutor(args.workers) as pool:
         jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}
         for job in as_completed(jobs):
-            row = job.result()
+            row = finished(job, jobs[job], "run", out)
+            if row is None:
+                continue
             write_row(out, row)
             A = row["arms"]
             print(f"{row['feeder']['name']}: evidence {[round(x['evidence'], 1) for x in row['roots']]}; "
@@ -1376,11 +1392,13 @@ def full(args):
         got = {f.name: {} for f in todo}
         for job in as_completed(jobs):
             f, w, k = jobs[job]
+            res = finished(job, f, f"{w} {k or ''}".strip(), pout)
+            if res is None:
+                continue
             if w == "all":
-                res = job.result()
                 report(*(res if isinstance(res, tuple) else (None, res)))
                 continue
-            row, piece = job.result()
+            row, piece = res
             report(row, None)
             g = got[f.name]
             g["head" if w == "base" else w, k] = piece

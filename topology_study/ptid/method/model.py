@@ -179,9 +179,13 @@ def factor_scaled(G, b, yy):
 
 def box_ls(A, c, ub=BOUND):
     """argmin ||A theta - c||^2 subject to 0 <= theta <= ub: the unconstrained solution when it is inside the box,
-    otherwise Gurobi."""
-    theta = np.linalg.lstsq(A, c, rcond=None)[0]
-    if theta.min() >= 0. and theta.max() <= ub:
+    otherwise Gurobi. LAPACK's SVD can fail to converge (once, in a polish move of the seed 82-83 M ladder,
+    2026-12-02, which stopped the whole run); Gurobi's bounded fit then gives the answer without it."""
+    try:
+        theta = np.linalg.lstsq(A, c, rcond=None)[0]
+    except np.linalg.LinAlgError:
+        theta = None
+    if theta is not None and theta.min() >= 0. and theta.max() <= ub:
         return theta
     with gp.Model(env=env()) as m:
         for key, value in dict(Threads=1, OptimalityTol=1e-9, FeasibilityTol=1e-9, BarConvTol=1e-12).items():
