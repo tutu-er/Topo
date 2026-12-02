@@ -1,0 +1,8 @@
+python -B experiments/node_miqp/diagnostics/load_copy_check.py   (2026-12-02, at d5f3532)
+
+as simulated (balance u)      : H(true) - H(copy of (3, 4, 5, 6)) =   7.11; the best copy   7.11 at (3, 4, 5, 6); the true place's gap 19.14
+the load's true power as u    : H(true) - H(copy of (3, 4, 5, 6)) =   6.93; the best copy   6.93 at (3, 4, 5, 6); the true place's gap 19.44
+no meter gain errors          : H(true) - H(copy of (3, 4, 5, 6)) =   7.15; the best copy   7.15 at (3, 4, 5, 6); the true place's gap 19.00
+noise redrawn (1000000)       : H(true) - H(copy of (3, 4, 5, 6)) =  -2.82; the best copy  -2.53 at (62, 63, 64, 65, 66); the true place's gap 13.40
+noise redrawn (2000000)       : H(true) - H(copy of (3, 4, 5, 6)) =  -2.74; the best copy  -2.74 at (3, 4, 5, 6); the true place's gap 4.58
+noise redrawn (3000000)       : H(true) - H(copy of (3, 4, 5, 6)) =  -2.82; the best copy  -2.07 at (0, 1, 2); the true place's gap 15.83

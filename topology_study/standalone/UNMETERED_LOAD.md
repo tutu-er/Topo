@@ -118,6 +118,16 @@ The place is certified, as a line is, by its moves:
     place gap = min over every move of s (to the root, or under any line of T) of  H(T with s moved) - H(T)
     the place is decided  <=>  place gap >= m
 
+**What the place certificate can get wrong: a copy.** With the load, a tree can hold both `M` and `M + {s}`: the load
+taps `M`'s cable partway, between two cables with the same meters. That is a real topology, and it is the only way
+the model can add `u` to the rows of `M`'s meters alone. So a copy pays when those rows happen to follow `u`'s profile.
+`m` bounds each comparison, but the load brings about one copy per line, so now and then one clears `m` by chance.
+E8 has one such case in 21 decided places. On A2p_1 with 10% homes at the cabinet's bus, a copy of lateral (3,4,5,6)
+scored 7.1 better than the true tree. The gain stays with the load's true power as `u` and with no meter gain errors,
+and it goes with the noise: with the meters' noise redrawn three times the copy loses (-2.8, -2.7, -2.8), and so does
+every other copy (`experiments/node_miqp/diagnostics/load_copy_check.py`). The decided place was still behind the
+right cabinet; only the lateral was wrong.
+
 The evidence that a load exists at all (eq. 12, `identify.evidence`) compares the model without the load (`u = 0`,
 the same `sigma^2`) with the model with it:
 
@@ -183,8 +193,19 @@ the truth is known.
 
 - `check_equivalence.py`: Algorithm 1 as written gives the study's tree on the load feeder (S and S2), and it reports
   the load's path against the truth.
-- `alg2_smoke.py out.json --load`: a probing day on the load feeder. It asks about the load's place (questions named
-  `load ...`) and reports where the load ends up.
+- `alg2_smoke.py out.json --load`: a probing day on the load feeder. It keeps a question about the load's place
+  (named `load ...`) while the place is open, and reports where the load ends up. On this feeder the place is decided
+  before the day (gap 12.5), so no place question is kept; the day ends with the path right (gap 25.9).
+- E8 at scale, arm S (`experiments/node_miqp/hidden_S81.jsonl`, `diagnostics/hidden_compare.py`): 36 twins of A1, M1 and
+  A2p, two evaluations each, one load at a cabinet's bus, a lateral's end or the board, 5% and 10%. Every load is
+  modelled. The path is right in 35 of 36. The meters are never worse than in the same evaluation without the load,
+  and better with the load at a lateral's end (the load's flow shows that lateral). Cabinet lines found: 48 of 48;
+  certified: 12 with the load against 6 without, with no line certified wrong. Of 21 decided places, one is wrong; see
+  the copy below.
+- A probing day with the place open (A1_0, 10% homes behind the cabinet, place gap 2.9 after 8 days;
+  `experiments/node_miqp/hidden_7p1_fix.jsonl`): 7 passive days, 94.2% of the meters with the right path; after the
+  day, 100%, the cabinet line certified, 589 CNY. The load's path stays right and its place stays open (gap 3.5): no
+  order answers it, as section 5 says.
 - `test_meter_moves.py`: the load moves as a meter does, and the trunk survives.
 - `experiments/node_miqp/diagnostics/load_place_check.py`: on the 12-meter check feeder, loads of 2%, 5% and 10% at the
   board, in lateral 1 and in lateral 2 behind the shared segment. The path is right in 7 of 9. Both misses are 2% loads,
