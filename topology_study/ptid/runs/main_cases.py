@@ -842,10 +842,15 @@ def arm_settings(st):
             "P": replace(D, first_extra=9.2, vote_credit=9.2/9),   # D with the first solve's price: +2m less 2m/9
             # S (2026-12-02, the user): a start for the node MIQP, not a complete tree: the pool keeps lines with at
             # least 3 builder votes, line 3's tree MIQP gets 900 s (one worker per core on the server; SL: 1200 s on
-            # this PC), no labels (they changed no tree in 4 of 4 traced pairs), rounds repeated until one changes
-            # nothing (at most 8)
-            "S": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True),
-            "SL": replace(D, labels=False, first_votes=3, first_seconds=1200., rounds=8, until_stable=True)}
+            # this PC), no labels (they changed no tree in 4 of 4 traced pairs); passes of line generation, the tree
+            # MIQP over the pass's lines and the added ones, and swaps, repeated until one changes nothing (at most 8).
+            # S2: S with the one-meter polish and prune inside each pass.
+            "S": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
+                         select_loop=True),
+            "SL": replace(D, labels=False, first_votes=3, first_seconds=1200., rounds=8, until_stable=True,
+                          select_loop=True),
+            "S2": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
+                          select_loop=True, loop_prune=True)}
             # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
 
 
@@ -902,7 +907,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        if name in ("D", "D0", "L", "P", "N", "S", "SL") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        if name in ("D", "D0", "L", "P", "N", "S", "SL", "S2") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
         if DECIDED and not with_source:        # basic and proposed alike: report the lines decided at m
             from ptid.runs.node_probe2 import decided

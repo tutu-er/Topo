@@ -74,6 +74,12 @@ class Settings:
     first_seconds: float = 0.    # line 3's tree MIQP limit (0: the round solves' limit)
     until_stable: bool = False   # True: the rounds stop as soon as one leaves the tree unchanged (at most `rounds`); the
                                  # convergence rule of Lemma 3 needs proved solves, which never came at 52-74 meters
+    select_loop: bool = False    # True (the user, 2026-12-02): a pass is line generation, then the tree MIQP over the
+                                 # pass's starting lines and the lines it added (a selection: which old lines still pay
+                                 # beside the new ones), then the swaps; no re-solve over the whole pool (it returned its
+                                 # start in every traced run)
+    loop_prune: bool = False     # True: each pass ends with the one-meter polish and prune, so the stable tree is also
+                                 # stable under meter moves and removals (no load only)
     first_extra: float = 0.      # line 3 only: each pool line pays this much more (H units) in the first solve, less
     vote_credit: float = 0.      # this much per builder tree that holds it (never below the normal price); the later
                                  # steps price lines as before (2026-12-02, the user: "raise beta in the first tree
@@ -395,6 +401,37 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
                 stop = f"final flip witness adopted and relabelled ({'round limit' if rnd == st.rounds else 'stopping check'})"
             rounds.append(record)
             break
+        if st.select_loop:
+            t0 = time.perf_counter()
+            start_lines = lines_of(tree, model.leaves)
+            snap = {}
+            tree, pinfo = price(model, tree, start_lines, require, seconds, st)   # generation, then the selection
+            snap["price"] = [list(C) for C in tree]
+            if st.node_swap:
+                tree, record["swap"] = swaps(model, tree, require, st)
+                snap["swap"] = [list(C) for C in tree]
+            if st.loop_prune and not load:
+                from ptid.runs.main_cases import prune
+                from ptid.runs.node_probe2 import polish
+                T, moves = polish(model, canonical(tree), model.n)
+                T, removed = prune(model, T)
+                tree = lines_of(T, model.leaves)
+                record.update(polish=len(moves), pruned=[list(C) for C in removed])
+                snap["prune"] = [list(C) for C in tree]
+            record["trees"] = snap
+            last_domain, last_require = lines_of([*start_lines, *pinfo["added"]], model.leaves), require
+            last_solve = pinfo["re_solve"]
+            pool = lines_of([*pool, *pinfo["added"], *tree], model.leaves)
+            record.update(universe={}, solve=pinfo["re_solve"] or dict(gap_closed=False, status=None), price=pinfo,
+                          search_seconds=time.perf_counter()-t0)
+            say(f"  pass {rnd}: +{len(pinfo['added'])} lines, {len(record.get('swap', {}).get('swaps', []))} swaps, "
+                f"{record['search_seconds']:.0f} s")
+            rounds.append(record)
+            previous = anchors
+            if st.until_stable and set(canonical(tree)) == round_start:
+                stop = "stable: a pass left the tree unchanged"
+                break
+            continue
         t0 = time.perf_counter()
         meter_pool = [g for g in (grouping(C, n) for C in pool) if g]
         meter_universe, uinfo = anchored_universe(anchors, n, meter_pool, st.K)
