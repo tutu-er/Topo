@@ -837,7 +837,8 @@ def arm_settings(st):
     B = replace(st, wide_node_miqp=False, node_swap=True)
     D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)
     return {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
-            "B0": B, "D0": D}     # E8: B and D with the PCC ignored (one() passes no PCC power)
+            "B0": B, "D0": D,     # E8: B and D with the PCC ignored (one() passes no PCC power)
+            "V": replace(D, first_step="consensus", rounds=4)}   # D from the builder-vote skeleton (2026-12-02)
 
 
 def one(f, limit="short", label_seconds=60., arms=("B", "D")):
@@ -880,15 +881,16 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         blind = name.endswith("0")             # E8: the PCC ignored
         m = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96) if blind else model
         out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else
-                       (data["Ppcc"], data["Qpcc"])), st, paired_first=firsts.get(blind))
-        if blind not in firsts:
+                       (data["Ppcc"], data["Qpcc"])), st,
+                       paired_first=None if st.first_step == "consensus" else firsts.get(blind))
+        if blind not in firsts and st.first_step != "consensus":    # V's skeleton is not a first solve to share
             firsts[blind] = out["first"]
             if not blind:
                 row["roots_in_first"] = [rl in set(map(tuple, out["first"]["tree"])) for rl in roots]
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        if name in ("D", "D0", "L") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        if name in ("D", "D0", "L", "V") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
         if DECIDED and not with_source:        # basic and proposed alike: report the lines decided at m
             from ptid.runs.node_probe2 import decided
