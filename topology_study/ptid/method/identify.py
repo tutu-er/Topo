@@ -67,6 +67,13 @@ class Settings:
     labels: bool = True          # False: no flip-test labels and so no anchors (each round's search runs over the
                                  # pool, the tree and the narrow nodes' unions); the ablation of 2026-12-02 (88% of
                                  # the first tree's labels were unsettled at 30 s, 11 of 16 seed-81 cases had none)
+    first_votes: int = 1         # the pool keeps only lines held by at least this many of the builders' trees (the
+                                 # user, 2026-12-02: "the first tree need not be complete, only a start with few wrong
+                                 # lines for the node MIQP; use lines with at least 3 votes"). 98% of the pool lines that
+                                 # cross a true line have 1-2 votes (diagnostics/vote_calibration.py). No load only.
+    first_seconds: float = 0.    # line 3's tree MIQP limit (0: the round solves' limit)
+    until_stable: bool = False   # True: the rounds stop as soon as one leaves the tree unchanged (at most `rounds`); the
+                                 # convergence rule of Lemma 3 needs proved solves, which never came at 52-74 meters
     first_extra: float = 0.      # line 3 only: each pool line pays this much more (H units) in the first solve, less
     vote_credit: float = 0.      # this much per builder tree that holds it (never below the normal price); the later
                                  # steps price lines as before (2026-12-02, the user: "raise beta in the first tree
@@ -284,6 +291,9 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
 
     trees = builder_trees(P, Q, Y, V0sq, u)                                  # line 2
     groupings = canonical(C for t in trees for C in t)
+    if st.first_votes > 1 and not load:
+        votes = Counter(C for t in trees for C in set(canonical(t)))
+        groupings = canonical(C for C in groupings if votes[C] >= st.first_votes)
     if load:
         pool = with_load(groupings, n)
         starts = [frozenset(place_load(model, t)[0]) for t in trees]
@@ -296,7 +306,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         tree, first = solve(model, pool, list(dict.fromkeys(starts)), seconds, st,
                             extra=first_price(model, trees, pool, st))
     elif paired_first is None:
-        tree, first = solve(model, pool, list(dict.fromkeys(starts)), seconds, st)  # line 3
+        tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)  # line 3
     else:
         # Experimental branch from a common first solve on the same input and settings.
         # Copy the record because later numerical checks can invalidate its bound.
@@ -356,6 +366,7 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
 
     for rnd in range(st.rounds+1):
         t0 = time.perf_counter()
+        round_start = set(canonical(tree))
         labels, anchors, details = label_current(tree, pool)
         record = dict(round=rnd, **details)
         require = [[M, (*M, n)] if load else [M] for M in anchors]
@@ -412,6 +423,9 @@ def refine(model, tree, pool, st, say=lambda *_: None, *, initial_solve=None):
             f"MIQP status {sinfo['status']}, priced +{len(pinfo['added'])}, {record['search_seconds']:.0f} s")
         rounds.append(record)
         previous = anchors
+        if st.until_stable and set(canonical(tree)) == round_start:
+            stop = "stable: a round left the tree unchanged"
+            break
     say(f"  stop: {stop}")
     return dict(tree=tree, pool=pool, labels=labels, anchors=anchors, rounds=rounds, stop=stop)
 
