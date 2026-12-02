@@ -87,6 +87,28 @@ Pool size (`vote_pool.jsonl`, 7 cases, first tree MIQP with 1200 s, on the lapto
 - At ≥ 4, no cabinet line is blocked, but the first tree holds 152 true lines, 3 fewer. Arm S stays at ≥ 3, as decided. If arm S leaves
   a cabinet line blocked at the end, ≥ 4 is the variant to test.
 
+Arm S on the 16 seed-81 cases (`arm_S81.jsonl`, server, one worker per core, rerun from 16:29 UTC after the KeyError
+fix; compared with B, L and D from `ablation81_A.jsonl` and `ablation81_M.jsonl` by `diagnostics/arm_compare.py`):
+
+| arm | right path | behind cabinets | cabinet lines found / certified | mean F1 | extra lines | mean minutes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| B (basic) | 57.0% | 28.3% | 8 / - of 20 | 0.952 | 13 | 50 |
+| L (greedy at wide nodes) | 88.3% | 79.5% | 17 / - of 20 | 0.981 | 5 | 44 |
+| D (before the revision) | 88.3% | 79.5% | 17 / 3 of 20 | 0.981 | 5 | 48 |
+| S (revised) | 93.5% | 88.2% | 18 / 4 of 20 | 0.986 | 3 | 11 |
+
+- S equals D on 15 cases: the same right paths, cabinet lines and extra lines.
+- S is better on A2s2_0: 68 of 68 right paths against 16, both cabinet lines (one certified) against 1, 0 extra lines
+  against 2. That case's first tree from all lines carries 2 crossing lines and blocks a cabinet line; from the ≥ 3 pool it
+  carries none.
+- S is worse on no case.
+- All 16 runs stopped because a pass left the tree unchanged, none at the limit of 8 passes. The rows do not record the
+  number of passes.
+- Every wide-node search was a node MIQP. No wrong line was certified.
+- Run time is 5-18 min per case against 33-71 min for D.
+- M2p_1 stays at 21 of 74 in every arm: the evidence limit (the wrong tree scores 4.5 better than the truth on the 8
+  passive days).
+
 **Tests.** Arm S runs steps 3.1-3.3 on the 16 seed-81 cases, on the server with one worker per core. Arm S2 adds
 3.4, polish and prune inside the loop, and runs once S is done (the user, 2026-12-02). Reason for S2: on M2p_1_s83,
 swaps run again after the end steps raised right paths from 50% to 96% (`joint_move.jsonl`).

@@ -1,0 +1,69 @@
+"""Arms side by side on the same cases (2026-12-02: arm S, the revised Algorithm 1, against D, L and B on seed 81). Per
+case and pooled by set (A: homes, M: microgrid PCCs): meters with the right path, the same behind cabinet lines, cabinet
+lines found / certified, F1, extra lines, minutes, and the stop reason. Run from topology_study:
+    python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...]   (rows of main_cases run; arms merged by
+                                                                                  feeder, a later file's arm wins)
+"""
+import sys
+from collections import defaultdict
+
+from ptid.runs import main_cases as mc
+from ptid.runs.node_study import read_rows
+
+arms_of, feeders = defaultdict(dict), {}
+for path in sys.argv[1:]:
+    for r in read_rows(path):
+        name = r["feeder"]["name"]
+        feeders[name] = r["feeder"]
+        arms_of[name].update(r["arms"])
+order = [a for a in ("B", "L", "D", "S", "S2") if any(a in A for A in arms_of.values())]
+
+
+def measures(f, x):
+    behind = sorted({i for rl in f.root_lines() for i in rl})
+    right, n = mc.right_paths(x["tree"], f)
+    rb, nb = mc.right_paths(x["tree"], f, behind)
+    cert = x.get("certified")
+    return dict(right=right, n=n, rb=rb, nb=nb, found=sum(x["found"]), cabs=len(x["found"]),
+                cert=None if cert is None else sum(cert), f1=x["f1"], extra=len(x["extra"]),
+                minutes=x.get("seconds", 0)/60, stop=x.get("stop", ""), wrong_cert=x.get("extra_decided"))
+
+
+tot = defaultdict(lambda: defaultdict(float))
+print("| case | " + " | ".join(order) + " |")
+print("| --- |" + " --- |"*len(order))
+for name in sorted(feeders, key=lambda s: (s.split("_")[2][0], s)):
+    f = mc.case_of(feeders[name])
+    group = "M" if f.der else "A"
+    cells = []
+    for a in order:
+        x = arms_of[name].get(a)
+        if x is None:
+            cells.append("-")
+            continue
+        m = measures(f, x)
+        for k in ("right", "n", "rb", "nb", "found", "cabs", "f1", "extra", "minutes"):
+            tot[group, a][k] += m[k]
+            tot["all", a][k] += m[k]
+        tot[group, a]["cases"] += 1
+        tot["all", a]["cases"] += 1
+        if m["cert"] is not None:
+            tot[group, a]["cert"] += m["cert"]
+            tot["all", a]["cert"] += m["cert"]
+            tot[group, a]["has_cert"] = tot["all", a]["has_cert"] = 1
+        stop = "" if not m["stop"] else (" stable" if m["stop"].startswith("stable") else " limit")
+        cells.append(f"{m['right']}/{m['n']}, cab {m['found']}/{m['cabs']}"
+                     + ("" if m["cert"] is None else f" c{m['cert']}") + f", x{m['extra']}, {m['minutes']:.0f}m{stop}")
+    print(f"| {name.replace('main_edp_dev_', '')} | " + " | ".join(cells) + " |")
+
+for group in ("A", "M", "all"):
+    print(f"\n{group}: | arm | right path | behind cabinets | cabinet lines found / certified | mean F1 | extra lines | "
+          "mean minutes |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for a in order:
+        t = tot[group, a]
+        if not t["cases"]:
+            continue
+        cert = f"{t['cert']:.0f}" if t["has_cert"] else "-"
+        print(f"| {a} | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {t['found']:.0f} / {cert} of "
+              f"{t['cabs']:.0f} | {t['f1']/t['cases']:.3f} | {t['extra']:.0f} | {t['minutes']/t['cases']:.0f} |")
