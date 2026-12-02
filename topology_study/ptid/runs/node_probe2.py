@@ -413,15 +413,19 @@ def run(args):
     todo = [f for f in node_confirm.instances(tuple(node_confirm.LAYOUTS), args.seeds)
             if f.name not in done and f.name in n8][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done) -> {out}", flush=True)
+    from ptid.runs.main_cases import finished, log_line     # a failed feeder or log line no longer ends the run
     with ProcessPoolExecutor(args.workers) as pool:
         jobs = {pool.submit(one, f, n8[f.name]["arms"]["D"]["tree"]): f for f in todo}
+        fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
         for job in as_completed(jobs):
-            row = job.result()
+            row = finished(job, jobs[job], "run", out)
+            if row is None:
+                continue
             write_row(out, row)
-            fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
-            print(f"{row['feeder'][:60]}: 8+0 {fin(row['proposed'])}, finished {fin(row['proposed_finished'])}; "
-                  + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
-                              for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min", flush=True)
+            log_line(lambda: f"{row['feeder'][:60]}: 8+0 {fin(row['proposed'])}, finished "
+                     f"{fin(row['proposed_finished'])}; "
+                     + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
+                                 for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min")
 
 
 # ------------------------------------------------------------------ summary

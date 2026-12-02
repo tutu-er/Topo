@@ -768,14 +768,17 @@ def check(args):
                                                          excitation=args.excitation) if f.name not in done]
     print(f"{len(todo)} feeders to check ({len(done)} done) -> {out}", flush=True)
     with ProcessPoolExecutor(args.workers) as pool:
-        for job in as_completed([pool.submit(check_one, f) for f in todo]):
-            row = job.result()
+        jobs = {pool.submit(check_one, f): f for f in todo}
+        for job in as_completed(jobs):
+            row = finished(job, jobs[job], "check", out)
+            if row is None:
+                continue
             write_row(out, row)
-            print(f"{row['feeder']}: " + " | ".join(
+            log_line(lambda: f"{row['feeder']}: " + " | ".join(
                 f"{x['size']}m ev {x['evidence']:.1f} pool {x['pool']} miqp {int(x['miqp'])} greedy {int(x['greedy'])} "
                 f"warm {int(x['warm'])}" for x in row["roots"]) + f"; extra {row['extra_miqp']}/{row['extra_greedy']}/"
                 f"{row['extra_warm']}; {row['seconds_miqp']:.0f}s/{row['seconds_greedy']:.0f}s/"
-                f"{row['seconds_warm']:.0f}s", flush=True)
+                f"{row['seconds_warm']:.0f}s")
     rows = read_rows(out)
     print("\n| mix | excitation | width | MIQP limit s | root lines | evidence (median) | best builder | node MIQP | "
           "greedy | MIQP warm | MIQP only | greedy only | warm only (vs greedy) |")
@@ -1014,18 +1017,43 @@ def prune(model, tree, gamma=.5, K=9):
         removed.append(worst[1])
 
 
+def failed(f, what, out, e):
+    """Log and record a failure (the evaluation, the part, the error and its traceback) in OUT.failed.jsonl."""
+    import traceback
+    print(f"FAILED {f.name} ({what}): {e!r}\n{traceback.format_exc()}", flush=True)
+    write_row(Path(str(out)+".failed.jsonl"), dict(feeder=f.name, part=what, error=repr(e),
+                                                    traceback=traceback.format_exc()))
+
+
 def finished(job, f, what, out):
     """A worker's result, or None when it raised: the evaluation and the traceback go to the log and to OUT.failed.jsonl
     (every row is reported), and the other evaluations go on. Before 2026-12-02 one failed part (LAPACK's SVD, seed
     82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
-    import traceback
     try:
         return job.result()
     except Exception as e:
-        print(f"FAILED {f.name} ({what}): {e!r}\n{traceback.format_exc()}", flush=True)
-        write_row(Path(str(out)+".failed.jsonl"), dict(feeder=f.name, part=what, error=repr(e),
-                                                        traceback=traceback.format_exc()))
+        failed(f, what, out, e)
         return None
+
+
+def log_line(make):
+    """Print a finished evaluation's log line, made by make(), after its row is written. A line that fails to format
+    is reported and the run goes on. An error in the run's own loop ends the loop; the pool then waits for every
+    worker, and the finished rows are never written (2026-12-02: 15 of 16 arm S rows lost to KeyError 'D')."""
+    try:
+        print(make(), flush=True)
+    except Exception as e:
+        print(f"(log line failed, the row is written: {e!r})", flush=True)
+
+
+def proposed_arm(arms):
+    """The proposed arm among a run's arms: the one arm that is not a baseline (B, L). The probing ladder starts from
+    its tree and runs its settings as Algorithm 1 inside the day. Before 2026-12-02 both were arm D whatever the run's
+    arms were."""
+    p = [a for a in arms if a not in ("B", "L")]
+    if len(p) != 1:
+        raise ValueError(f"arms {tuple(arms)}: the probing ladder needs exactly one proposed arm besides B and L")
+    return p[0]
 
 
 def arm_summary(row):
@@ -1058,7 +1086,7 @@ def run(args):
             if row is None:
                 continue
             write_row(out, row)
-            print(f"{arm_summary(row)}; {row['seconds']/60:.0f} min", flush=True)
+            log_line(lambda: f"{arm_summary(row)}; {row['seconds']/60:.0f} min")
 
 
 def case_of(fd):
@@ -1101,17 +1129,19 @@ def summary(args):
     paired counts; accuracy (F1, extra lines, wrong decisions) and the controls."""
     from topo.runs.node_probe2 import sign_p
     rows = read_rows(args.out)
-    arms = [a for a in ("B", "L", "D") if rows and a in rows[0]["arms"]]
+    arms = list(rows[0]["arms"]) if rows else []        # every arm the rows hold (until 2026-12-02 only B, L, D)
+    certs = [a for a in arms if "certified" in rows[0]["arms"][a] or "node_labels" in rows[0]["arms"][a]]
     lines = [(r, i, x) for r in rows for i, x in enumerate(r["roots"]) if x["evidence"] > 0]
     pct = lambda xs: f"{sum(xs)}/{len(xs)} ({100*np.mean(xs):.0f}%)" if xs else "-"
-    cert = lambda r, i: r["arms"]["D"]["certified"][i] if "certified" in r["arms"]["D"] else \
-        r["arms"]["D"]["node_labels"][i] == "decided"
+    cert = lambda r, i, a: r["arms"][a]["certified"][i] if "certified" in r["arms"][a] else \
+        r["arms"][a]["node_labels"][i] == "decided"
     print(f"{len(rows)} feeders, {len(lines)} root lines with positive true evidence; limits "
           f"{sorted({r.get('limits', 'short') for r in rows})}\n")
-    names = dict(B="basic (B)", L="greedy at wide nodes (L)", D="proposed (D)")
+    names = {a: a for a in arms}
+    names.update(B="basic (B)", L="greedy at wide nodes (L)", D="proposed (D)")
     print("| group | lines | best builder's tree | builder pool | " + " | ".join(f"{names[a]} found" for a in arms)
-          + " | D certified |")
-    print("| --- | ---: | ---: | ---: |" + " ---: |"*(len(arms)+1))
+          + "".join(f" | {a} certified" for a in certs) + " |")
+    print("| --- | ---: | ---: | ---: |" + " ---: |"*(len(arms)+len(certs)))
     groups = {"all": lines}
     width = lambda r: len(r["feeder"]["kids"])
     for w in sorted({width(x[0]) for x in lines}):
@@ -1124,7 +1154,7 @@ def summary(args):
         print(f"| {title} | {len(g)} | {pct(['volt_m' in x['builders'] for _, _, x in g])} | "
               f"{pct([x['in_pool'] for _, _, x in g])} | "
               + " | ".join(pct([r['arms'][a]['found'][i] for r, i, _ in g]) for a in arms)
-              + f" | {pct([cert(r, i) for r, i, _ in g])} |")
+              + "".join(f" | {pct([cert(r, i, a) for r, i, _ in g])}" for a in certs) + " |")
     print("\nPaired, root lines found by one arm only:")
     for a in arms:
         for b in arms:
@@ -1140,11 +1170,13 @@ def summary(args):
     best = max(f1, key=f1.get)
     print(f"| best builder ({best}) | {f1[best]:.3f} | {sum(r['builder_extra'][best] for r in rows)} | - | - | "
           f"{sum(r['builder_extra'][best] for r in ctl)} extra |")
+    settings = arm_settings(limits("mid"))
     for a in arms:
         A = [r["arms"][a] for r in rows]
-        dec = sum(x.get("extra_decided", x.get("extra_node_decided", 0)) for x in A) if a == "D" else "-"
+        dec = sum(x.get("extra_decided", x.get("extra_node_decided", 0)) for x in A) if a in certs else "-"
+        labelled = a not in settings or settings[a].labels       # arms without labels (N, S, S2) have no pool labels
         print(f"| {names[a]} | {np.mean([x['f1'] for x in A]):.3f} | {sum(len(x['extra']) for x in A)} | "
-              f"{sum(x['decided_wrong'] for x in A)} | {dec} | "
+              f"{sum(x['decided_wrong'] for x in A) if labelled else '-'} | {dec} | "
               f"{sum(len(r['arms'][a]['tree']) for r in ctl)} "
               f"({sum(len(r['arms'][a]['tree'])-len(r['arms'][a]['extra']) for r in ctl)}) |")
     if "builder_trees" in rows[0]:
@@ -1168,15 +1200,17 @@ def probe(args):
                                  pool=args.pool, cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
             if f.name in base and f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to probe ({len(done)} done) -> {out}", flush=True)
-    with ProcessPoolExecutor(args.workers) as pool:
+    with ProcessPoolExecutor(args.workers) as pool:          # N10's day (node_probe2.one) from arm D's tree, unchanged
         jobs = {pool.submit(node_probe2.one, f, base[f.name]["arms"]["D"]["tree"], args.splits): f for f in todo}
+        fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
         for job in as_completed(jobs):
-            row = job.result()
+            row = finished(job, jobs[job], "probe", out)
+            if row is None:
+                continue
             write_row(out, row)
-            fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']} miss{x['missing_laterals']}"
-            print(f"{row['feeder']}: 8+0 {fin(row['proposed'])}, finished {fin(row['proposed_finished'])}; "
-                  + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
-                              for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min", flush=True)
+            log_line(lambda: f"{row['feeder']}: 8+0 {fin(row['proposed'])}, finished {fin(row['proposed_finished'])}; "
+                     + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
+                                 for k, v in row["splits"].items()) + f"; {row['seconds']/60:.0f} min")
 
 
 def ladder(args):
@@ -1293,32 +1327,36 @@ def plot(args):
     print("written", out)
 
 
-def probe_one(f, D_tree, splits, budget, switches=()):
-    """N10's equal-data ladder on one evaluation: the certificate-driven day (probe_cert.one), or with the switch v1
-    the earlier day (node_probe2.one, with the probing budget: homes per order, CNY per hour, CNY per day, CNY per
-    resolved question); the switches are set in this worker."""
+def probe_one(f, D_tree, splits, budget, switches=(), arm="D"):
+    """N10's equal-data ladder on one evaluation from the proposed tree D_tree: the certificate-driven day
+    (probe_cert.one), or with the switch v1 the earlier day (node_probe2.one, with the probing budget: homes per
+    order, CNY per hour, CNY per day, CNY per resolved question); the switches and Algorithm 1's arm are set in this
+    worker."""
     from topo.runs import node_probe2, probe_cert
-    probe_settings(budget, switches)
-    return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches)
+    probe_settings(budget, switches, arm)
+    return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches, arm)
 
 
-def stamp(row, budget, switches):
-    """The ladder row's settings: the budget, Algorithm 1's limits inside probing and the switches."""
+def stamp(row, budget, switches, arm="D"):
+    """The ladder row's settings: the budget, Algorithm 1's arm and limits inside probing, and the switches."""
     homes, hour, day, value = budget
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
+    row["refit_arm"] = arm
     row["refit_settings"] = PROBE_LIMITS
     row["switches"] = list(switches)
     return row
 
 
-PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): arm D's settings with these
-                       # limits, as the proposed arm. Until 2026-11-30 (iterations 1-5) it was node_probe2's default,
-                       # node_roots_e2e.settings(SHORT)["D"]: 20 s tree solves, a 30 s node MIQP, no warm start.
+PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings
+                       # with these limits (probe_settings' arm, D unless a run says otherwise). Until 2026-11-30
+                       # (iterations 1-5) it was node_probe2's default, node_roots_e2e.settings(SHORT)["D"]: 20 s tree
+                       # solves, a 30 s node MIQP, no warm start.
 
 
-def probe_settings(budget, switches=()):
+def probe_settings(budget, switches=(), arm="D"):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
-    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings (PROBE_LIMITS).
+    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings: arm `arm` with
+    PROBE_LIMITS (until 2026-12-02 always arm D, also in runs of another arm).
     switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
     certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
     beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
@@ -1338,7 +1376,7 @@ def probe_settings(budget, switches=()):
     node_probe2.PREV_POLISH = 1e-3
     node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
     node_probe2.PRUNE_DAYS = PRUNE
-    node_probe2.ST = arm_settings(limits(PROBE_LIMITS))["D"]
+    node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]
     v1 = "v1" in switches
     node_probe2.DECIDED = DECIDED and not v1
     if not v1:
@@ -1356,18 +1394,21 @@ def full_one(f, limit, splits, budget, switches=(), arms=("B", "D")):
     """One evaluation end to end in one worker (the earlier day, switch v1): basic and proposed (one; --arms D skips
     basic for a quick test), then the probing ladder on the proposed tree."""
     row = one(f, limit, arms=arms)
-    return row, probe_one(f, row["arms"]["D"]["tree"], splits, budget, switches)
+    a = proposed_arm(arms)
+    return row, probe_one(f, row["arms"][a]["tree"], splits, budget, switches, a)
 
 
 def part(f, what, budget, switches=(), D_tree=None, limit="mid", arms=("B", "D"), k=None):
     """One independent part of an evaluation, so the parts run side by side (probe_cert.head): "base" (basic and
     proposed, then the ladder's 8 + 0 rows from the proposed tree), "head" (those rows from a logged proposed tree),
-    "passive" (the fair 8 + 0) or "split" ((8 - k) + k). Returns (the base row or None, the part)."""
+    "passive" (the fair 8 + 0) or "split" ((8 - k) + k). The proposed arm is the one of `arms` that is not a baseline;
+    Algorithm 1 inside probing runs its settings. Returns (the base row or None, the part)."""
     from topo.runs import probe_cert
+    a = proposed_arm(arms)
     row = one(f, limit, arms=arms) if what == "base" else None
-    probe_settings(budget, switches)
+    probe_settings(budget, switches, a)
     if what in ("base", "head"):
-        return row, probe_cert.head(f, row["arms"]["D"]["tree"] if row else D_tree)
+        return row, probe_cert.head(f, row["arms"][a]["tree"] if row else D_tree)
     return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
 
 
@@ -1390,21 +1431,23 @@ def full(args):
             if f.name not in done][:args.limit or None]
     print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
     sw = args.probe_switches
+    a = proposed_arm(args.arms)                 # the ladder starts from this arm's tree and runs it inside probing
+    print(f"proposed arm {a}: the ladder starts from its tree, Algorithm 1 inside probing runs its settings", flush=True)
     fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']}"
 
     def report(row, pr):
         if row is not None:
             write_row(out, row)
-            print(arm_summary(row), flush=True)
+            log_line(lambda: arm_summary(row))
         if pr is not None:
             write_row(pout, pr)
-            print(f"   ladder {pr['feeder']}: 8+0 {fin(pr['proposed'])}; "
-                  + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
-                              for k, v in pr["splits"].items()) + f"; {pr['seconds']/60:.0f} min", flush=True)
+            log_line(lambda: f"   ladder {pr['feeder']}: 8+0 {fin(pr['proposed'])}; "
+                     + "; ".join(f"{8-int(k)}+{k} {fin(v['days'][-1])} {sum(d['cost'] for d in v['days']):.0f}CNY"
+                                 for k, v in pr["splits"].items()) + f"; {pr['seconds']/60:.0f} min")
 
     with ProcessPoolExecutor(args.workers) as pool:
         if "v1" in sw:
-            jobs = {(pool.submit(probe_one, f, base[f.name]["arms"]["D"]["tree"], args.splits, args.budget, sw)
+            jobs = {(pool.submit(probe_one, f, base[f.name]["arms"][a]["tree"], args.splits, args.budget, sw, a)
                      if f.name in base else pool.submit(full_one, f, args.limits, args.splits, args.budget, sw,
                                                            args.arms)): (f, "all", None)
                     for f in todo}
@@ -1413,7 +1456,7 @@ def full(args):
                                                           *[("passive", None)][:not args.no_fair],
                                                           *(("split", k) for k in args.splits)]]
             parts.sort(key=lambda p: -part_cost(*p, args.arms))
-            jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"]["D"]["tree"] if w == "head" else None,
+            jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"][a]["tree"] if w == "head" else None,
                                 args.limits, args.arms, k): (f, w, k) for f, w, k in parts}
         got = {f.name: {} for f in todo}
         for job in as_completed(jobs):
@@ -1429,8 +1472,13 @@ def full(args):
             g = got[f.name]
             g["head" if w == "base" else w, k] = piece
             if len(g) == 1+(not args.no_fair)+len(args.splits):
-                report(None, stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),
-                                                       {s: g["split", s] for s in args.splits}), args.budget, sw))
+                try:                            # an error here would end the loop and lose every later row
+                    pr = stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),
+                                                   {s: g["split", s] for s in args.splits}), args.budget, sw, a)
+                except Exception as e:
+                    failed(f, "assemble", pout, e)
+                    continue
+                report(None, pr)
 
 
 def main():

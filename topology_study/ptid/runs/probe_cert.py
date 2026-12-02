@@ -107,7 +107,10 @@ STEADY = True          # the combined day (2026-12-01, the user: combine the old
                        # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
                        # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
                        # (68 -> 31 right paths). The hourly leader and the day's result stay the best-scored tree.
-STAKES = False         # (the user, 2026-12-01: test with and without) eq. 15 weighs each open question by its stakes,
+STAKES = True          # on since 2026-12-02 (tested with and without, the user, 2026-12-01: stakes was never worse on a
+                       # case, A seed 82 and M seeds 82-83; experiments/node_miqp/REVIEW_2026-12-02.md; off: STAKES=0
+                       # in day_replay). Before, the default was off, so main_cases' probing ran without it unless set.
+                       # eq. 15 weighs each open question by its stakes,
                        # the share of meters whose path differs between the leader and the rival (`stakes`), so the
                        # day's value is the expected number of meters put on the right path: V n_R / n per question.
                        # Seed 81 (diagnostics/attention_check.py): added laterals were 81-95% of the open questions and
@@ -555,7 +558,20 @@ def passive_rung(f, seconds=SECONDS):
     data = Simulator(f).history()
     model, _ = model_of(data)
     passive, _, passive_moves, _ = node_probe2.refit(data, seconds)
-    return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0)
+    return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0,
+                switches=run_switches())
+
+
+def run_switches():
+    """What this worker runs, recorded in every rung: the day's switches and Algorithm 1's settings inside probing.
+    Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
+    meant."""
+    st = node_probe2.ST
+    return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, devices=DEVICES,
+                order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
+                refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
+                           rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
+                           loop_prune=st.loop_prune, node_seconds=st.node_seconds))
 
 
 def split_rung(f, k, seconds=SECONDS, days=None):
@@ -566,7 +582,7 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     start = f.hours-24*k
     data = sim.hours(0, start)
     tree, model, moves, _ = node_probe2.refit(data, seconds)
-    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[])
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[], switches=run_switches())
     for d in range(k if days is None else min(days, k)):
         data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)
         split["days"].append(day)

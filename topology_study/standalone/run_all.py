@@ -82,11 +82,14 @@ def main():
             r = j.result()
             with open(out, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps(r, default=str)+"\n")
-            if "error" in r:
-                print(f"FAILED {r['case']} [{r['variant']}]: {r['error']}", flush=True)
-            else:
-                import run_case
-                run_case.show(r)
+            try:                                 # the row is written: a failed log line must not end the loop
+                if "error" in r:
+                    print(f"FAILED {r['case']} [{r['variant']}]: {r['error']}", flush=True)
+                else:
+                    import run_case
+                    run_case.show(r)
+            except Exception as e:
+                print(f"(log line failed, the row is written: {e!r})", flush=True)
     rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     print(table([r for r in rows if "error" not in r]))
 

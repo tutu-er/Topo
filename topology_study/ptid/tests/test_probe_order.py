@@ -65,6 +65,16 @@ def test_probe_refit_settings():
     assert node_probe2.ORDER_TAN == 0. and not node_probe2.BACKOFF and not node_probe2.MOVES_FIRST
 
 
+def test_probe_runs_the_proposed_arm():
+    """Algorithm 1 inside probing runs the run's proposed arm (until 2026-12-02 always arm D), and the ladder row says
+    which one ran."""
+    from ptid.runs import main_cases as mc, node_probe2
+    for arm in ("S", "S2", "D"):
+        mc.probe_settings((12, 2000, 30000, 20000), (), arm)
+        assert node_probe2.ST == mc.arm_settings(mc.limits(mc.PROBE_LIMITS))[arm]
+    assert mc.stamp({}, (12, 2000, 30000, 20000), (), "S")["refit_arm"] == "S"
+
+
 def test_place_devices():
     """Devices go to the meters whose best move scores within m, the most open first, skipping meters that can
     already take an order of DEVICE_KW, at most DEVICES of them."""

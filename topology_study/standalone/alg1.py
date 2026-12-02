@@ -51,8 +51,8 @@ def algorithm1(data, variant="S", certificate_seconds=60., log=None):
     load = load_share(P, u) >= st.gate
     if load:                      # the study's identify() with the same settings (no vote pool, no prune in the loop)
         out = identify(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"], st)
-        return dict(tree=[list(C) for C in out["tree"]], certified={}, first=out["first"], passes=len(out["rounds"]),
-                    stop=out["stop"], load=True, seconds=time.perf_counter()-t0)
+        return dict(tree=[list(C) for C in out["tree"]], certified={}, first=out["first"], passes=list(out["rounds"]),
+                    stop=out["stop"], load=True, seconds=time.perf_counter()-t0)   # passes: a list, as below
     # Alg. 1, line 2: the model and its score H(T) = RSS / (2 sigma^2) + beta k(T)
     model = Model(P, Q, Y, V0sq, None, st.lam, p_s=st.p_s)
     seconds = st.short_seconds if n <= st.large_n else st.long_seconds

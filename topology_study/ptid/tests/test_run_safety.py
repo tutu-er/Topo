@@ -51,3 +51,21 @@ def test_log_line_reads_only_the_arms_a_row_has():
     assert line.startswith("case_x: evidence [12.3]; ") and line.endswith("S [True] F1 1.000 extra 0 certified [False]")
     del arm["certified"]
     assert "certified" not in mc.arm_summary(row)
+
+
+def test_a_failing_log_line_does_not_end_the_run(capsys):
+    mc.log_line(lambda: {}["D"])                       # the arm S failure: the line raises after the row is written
+    assert "log line failed" in capsys.readouterr().out
+
+
+def test_the_proposed_arm_is_the_runs_own():
+    """The probing ladder starts from the proposed arm's tree and runs its settings inside the day (until 2026-12-02
+    always arm D, whatever the run's arms were)."""
+    assert mc.proposed_arm(("B", "D")) == "D" and mc.proposed_arm(("D",)) == "D"
+    assert mc.proposed_arm(("B", "S")) == "S" and mc.proposed_arm(("B", "L", "S2")) == "S2"
+    for arms in (("B",), ("B", "D", "S")):
+        try:
+            mc.proposed_arm(arms)
+        except ValueError:
+            continue
+        raise AssertionError(arms)
