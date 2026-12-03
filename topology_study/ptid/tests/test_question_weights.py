@@ -68,6 +68,20 @@ def test_no_a_r_counts_every_question_once():
         P.WEIGHTS, P.A_R = old
 
 
+def test_default_weight_has_no_a_r_and_its_terms_are_the_hours():
+    """The default (2026-12-03, the user): w_R = 2 p_R (1 - pi_R) / n * m / delta_R, whatever R changes, with p_R and pi_R
+    from this hour's scores, rates and delta (`odds`): a cabinet line removed weighs what a one-meter move weighs."""
+    assert P.WEIGHTS == "accuracy" and P.A_R == "one"
+    big = tuple(range(12))
+    trees = {"T": [big, (0, 1, 2)], "cab": [(0, 1, 2)], "one": [big, (0, 1)]}
+    H, delta, rate = {"T": 0., "cab": 1., "one": 1.}, {"cab": 3., "one": 3.}, {"cab": .01, "one": .01}
+    w = P.question_weights(trees, "T", H, delta, 20, rate)
+    (p, pi), _ = P.odds(H, "T", delta, rate).values()
+    assert math.isclose(w["cab"], w["one"]) and math.isclose(w["cab"], 2*p*(1-pi)/20*P.M/3.)
+    later = P.question_weights(trees, "T", dict(H, cab=3.), dict(delta, cab=1.), 20, rate)   # an hour later: evidence
+    assert later["cab"] < w["cab"]                         # against "cab" lowers p_R more than it raises m / delta_R
+
+
 def test_accuracy_weight_at_a_near_tie_and_far_from_it():
     lead, rival = [(1, 2, 3), (1, 2, 3, 4, 5)], [(1, 2), (1, 2, 3, 4, 5)]
     trees = {"T": lead, "R": rival}

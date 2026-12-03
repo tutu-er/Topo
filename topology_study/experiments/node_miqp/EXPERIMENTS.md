@@ -23,6 +23,12 @@ PAPER_PLAN.md.
   The certificate labels lines. It never changes the tree. A solve stopped by its time limit only gives a weaker bound,
   so a time limit can cost certificates but cannot certify a wrong line. Wrong certificates so far: 0. (The whole-tree
   flip test with labels and anchors was dropped on 2026-12-02 and is not in any experiment.)
+- **Probing day's question weight** (`probe_cert.question_weights`, the user's choice of 2026-12-03). Each hour the
+  day's order serves the open questions R (one-edit rivals of the leader not yet answered), each weighted by
+  w_R = 2 p_R (1 - pi_R) / n * m / delta_R: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R, pi_R the
+  chance a week of passive data would settle R anyway, n the number of meters, delta_R the evidence R still needs.
+  All four are recomputed every hour from the data so far. Before: times a_R, the meters R would correct (dropped:
+  it let a few large questions take most of the weight whatever their chance).
 
 ## 2. The method versions in the tables (names as in the rows)
 
