@@ -54,7 +54,8 @@ def test_full_runs_parts_side_by_side(monkeypatch, tmp_path):
     args = SimpleNamespace(out=str(tmp_path/"base.jsonl"), probe_out=str(tmp_path/"probe.jsonl"), seeds=(81,),
                            widths=None, r_levels=None, loads="synthetic", pool="dev", cabinets=1, layouts=("M1",),
                            kinds=("one", "chain"), per_seed=1, limit=0, budget=(12, 2000, 30000, 20000),
-                           probe_switches=(), workers=4, splits=(1, 2), arms=("D",), limits="mid", no_fair=False)
+                           probe_switches=(), workers=4, splits=(1, 2), arms=("D",), limits="mid", no_fair=False,
+                           days=0, v_noise=0., cable_scale=1.)
     mc.full(args)
     base, (pr,) = mc.read_rows(args.out), mc.read_rows(args.probe_out)
     assert [r["feeder"]["name"] for r in base] == [pr["feeder"]] and "M1_0" in pr["feeder"]

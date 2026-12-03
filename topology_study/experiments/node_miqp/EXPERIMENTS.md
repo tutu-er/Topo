@@ -124,7 +124,7 @@ stays open to the end with phi_R - pi_R below 0.1 (orders cannot decide it in th
 | arm | part off | what the part is meant to do | the check | the aim holds if (proposed against the arm) |
 | --- | --- | --- | --- | --- |
 | A2-W | question weights w_R (`STAKES=0`: all equal) | put the orders on questions where the leader may be wrong and probing can decide them, so the day corrects meters, not only gathers evidence | share of the orders' added evidence on questions toward the truth and on questions decided by the end; CNY per decided question | a higher share toward the truth; more of those decided (the leader moves to the truer tree) per CNY |
-| A2-K | feedback kappa_R (`KAPPA_MIN=1`: kappa_R = 1) | when the predicted evidence for a question does not arrive, trust the prediction less: the stop rule waits and the orders move to other questions | per question and hour, the realised gap change against the predicted (kappa_R times e_h); Brier score of pi_R and phi_R against "decided at the end"; CNY spent on a question after its realised share fell below half | realised against predicted closer to 1, a lower Brier score, less CNY on questions whose evidence does not arrive; no question called answered that ends below m |
+| A2-K | feedback kappa_R (`KAPPA_MIN=1`: kappa_R = 1) | when the predicted evidence for a question does not arrive, trust the prediction less: the stop rule waits and the orders move to other questions | per question and hour, the realised gap change against the predicted (kappa_R times e_h); Brier score of pi_R against "decided at the end" (phi_R assumes an order on R every hour, so it is no forecast of the day); CNY spent on a question after its realised share fell below half | realised against predicted closer to 1, a lower Brier score, less CNY on questions whose evidence does not arrive; no question called answered that ends below m |
 | A2-PHI | phi_R (`PHI=0`: phi_R = 1) | take the weight off questions that probing cannot decide within the day and give it to those it can; a question where the leader is wrong keeps its weight until the leader changes | share of the weight and of the orders' added evidence on useless questions; the hour the leader moves on questions toward the truth; decided questions per CNY | less on useless questions; the leader moves no later; more decided per CNY |
 | A2-N | new-line questions (`NEW_LINES=0`) | let the day find a cabinet line the start tree misses (a union of many children, which one-edit moves cannot reach) | on cases whose start tree misses a cabinet line: does a new-line question lead, and is its line true; elsewhere: the share of the orders on new-line questions | missed cabinet lines found (true) only with new lines; little attention where nothing is missing |
 | A2-A | "add a lateral" questions (`ADDITIONS=0`) | find laterals of 2-4 homes that the start tree misses | true and false laterals added by the end; the share of open questions and of the orders on "add" questions (81-95% of the open questions on seed 81), and the cabinet questions' share beside them | true laterals added only with additions, no false ones; the cabinet questions not starved |
@@ -137,11 +137,13 @@ revisit it, whatever the accuracy); the part never acted (no hour differs: no ev
 (`ladder_accuracy.py`) is reported too, but alone it is not the verdict: on 16 cases a part can raise the accuracy by
 chance, or work as meant on cases that do not need it.
 
-Needed before E4b runs: the replay rows must log, for each question when it is asked, whether it is toward the truth
-(log only; the day never reads it). The stage-0 tests (PHI on/off, KAPPA_HALF) ran without it, so they are read with the
-checks above that need no truth direction (weights, gaps, kappa_R, pi_R, phi_R, costs, the end tree); the rest waits
-for E4b. The table script: `diagnostics/attention_check.py` (it already reads the hourly logs by question kind),
-extended to these checks.
+Logged for these checks since 2026-12-03 (log only; the day never reads them): each build's questions against the
+truth (`toward`: MAST distance and right paths against the tree the build began from, `probe_cert.truth_direction`) and
+every hour the answered questions' gaps (`closed`). The truth direction agrees with `diagnostics/question_census.py`
+on every question of two cases (A2p_0 seed 83: 78 of 78; M2p_1 seed 81: 18 of 18). The stage-0 tests (PHI on/off, KAPPA_HALF) ran before, so they are
+read with the checks that need neither (weights, gaps, kappa_R, pi_R, phi_R, costs, the end tree); the rest waits for
+E4b. The table: `python -B experiments/node_miqp/diagnostics/attention_check.py proposed=ROWS A2-W=ROWS ...` (the
+attention table per file, then one table of these checks with the files side by side).
 
 ## 5. Open questions: the only reasons left to change the method before freezing
 

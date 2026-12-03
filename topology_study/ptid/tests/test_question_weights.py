@@ -209,3 +209,18 @@ def test_kappa_measures_usefulness_not_direction():
     finally:
         P.KAPPA = old
     assert 2/3 < P.kappa_of(2., 4., 0.) < .85                 # p0 = 0: the old rule's posterior kept at kappa >= 0
+
+
+def test_truth_direction_on_a_check_feeder():
+    """The log-only truth direction (E4b's aim checks) works on a node_study feeder, which has no truth() method: from a
+    tree missing one true line, the truth is toward it (MAST and right paths both up) and a wrong extra line is away."""
+    from ptid.method.sets import canonical
+    from ptid.runs.node_study import Feeder, truth
+    f = Feeder(blocks=6, per=2, shared=(0, 2, 3), r_shared=.012, excitation=.32, hours=24, seed=3)
+    true = canonical(truth(f)[0])
+    missing = max(true, key=len)                                  # the shared line over blocks 0, 2, 3
+    base = [C for C in true if C != missing]
+    wrong = canonical([*base, (0, 1, 2, 3)])                      # blocks 0 and 1 joined: not a true line
+    d = P.truth_direction(f, {"T": base, "truth": true, "wrong": wrong})
+    assert d["truth"][0] > 0 and d["truth"][1] > 0
+    assert d["wrong"][0] <= 0 and d["wrong"][1] <= 0

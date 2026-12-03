@@ -180,6 +180,9 @@ NEW_LINES = True       # the one-edit rivals also include, at every node with NE
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
                        # ordered in 5 hours; a missing cabinet line is a union of many children, which the node MIQP finds
+AIM_LOG = True         # log only, the day never reads it (2026-12-03, E4b's aim checks): each build's questions against
+                       # the truth (`truth_direction`) and every hour the answered questions' gaps. The standalone code
+                       # folds it off
 # Simplified 2026-12-01 (the user: one rule per part). Gone: the re-search on a 95% evidence shortfall (REFRESH; off
 # since 2026-11-30, it changed no certificate), the model check that halved the order power after a misfit hour (it
 # acted in 11 of 1254 seed-81 order hours) and the shortlist's "enough" acceptance (the MIQP now always runs; order
@@ -707,6 +710,33 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
     return trees, {k: i for k, i in meters.items() if k in trees}, rate
 
 
+def truth_direction(f, trees):
+    """Log only: the day never reads it (2026-12-03, the user: E4b checks whether each part of probing does what it is
+    meant to do, EXPERIMENTS.md "E4b: each part's aim"). For each question R of a build, how much closer to the truth
+    R's tree is than the tree T the questions were built from: [MAST distance of T minus R's, R's meters with the right
+    path minus T's] (ptid.method.mast; a meter's path is the set of lines that hold it, as main_cases.right_paths counts
+    it); R is toward the truth when the first is positive, as in diagnostics/question_census.py. Leaves beyond the
+    meters (an unmetered load) are left out of both trees. Any feeder: node_study.truth answers for both kinds."""
+    from ptid.method import mast
+    from ptid.runs.node_study import truth
+    n, true = f.n, canonical(truth(f)[0])
+
+    def on_meters(T):
+        return canonical(tuple(i for i in C if i < n) for C in T if sum(i < n for i in C) >= 2)
+
+    def right(T):
+        return sum({C for C in T if i in C} == {C for C in true if i in C} for i in range(n))
+
+    base = on_meters(trees["T"])
+    d0, r0 = mast.agreement(base, true, n)[0], right(base)
+    out = {}
+    for k, T in trees.items():
+        if k != "T":
+            T = on_meters(T)
+            out[k] = [d0-mast.agreement(T, true, n)[0], right(T)-r0]
+    return out
+
+
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
     leader's tree at the end of the day). With the unmetered load, the day keeps one decision on modelling it (the
@@ -717,20 +747,23 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     tree = node_probe2.on_leaves(tree, model)
     up, down = node_probe.participants(f)
     trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
+    if AIM_LOG:                                         # log only (the hour of each build)
+        toward = truth_direction(f, trees)
     H = {k: score(model, T) for k, T in trees.items()}
     rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
     cap = order_cap(data, f)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
-    gaps, estimate = {k: H[k]-H["T"] for k in meters}, {}
-    if DEVICES:
+    devices, estimate = [], {}
+    if DEVICES:                                         # temporary devices (a labelled sensitivity, off by default)
+        gaps = {k: H[k]-H["T"] for k in meters}
         for k in meters:
             if M-gaps[k] > 0 and up[meters[k]] < DEVICE_UP_KW/BASE_KW:
                 estimate[k] = day_estimate(model, trees, "T", k, gaps[k], data, first_hour, up, down, cap, cap_hour)
-    short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
-    devices = place_devices(gaps, meters, up, short) if DEVICES else []
-    if devices:
-        up, down = up.copy(), down.copy()
-        up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
+        short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
+        devices = place_devices(gaps, meters, up, short)
+        if devices:
+            up, down = up.copy(), down.copy()
+            up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
     lead, log, spent, led, asks = "T", [], 0., [], 0
     acc, last = {}, {}                  # step 3b: {question: [sum r, sum e, p_R when the sums began]}, {question: (gap, e)}
     questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
@@ -743,6 +776,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)   # were built
+            if AIM_LOG:                                 # (log only)
+                toward = truth_direction(f, trees)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
             lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1           # evidence sums restart. The
             # rates come from the day's SAMPLE_HOURS (until 2026-12-03 a rebuild at hour h sampled the clock hours h + 3,
@@ -762,13 +797,16 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
                      need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
                      asked=asked, fit=fit, order=None, cost=0.)
+        if AIM_LOG:                                     # log only: this build's questions against the truth, and the
+            if h == 0 or asked:                         # answered questions' gaps (E4b's calibration check follows a
+                entry["toward"] = toward                # question through the hour it is answered)
+            entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and k not in delta}
         u, budget = None, min(cap_hour, cap_day-spent)
         if delta and budget > 1e-6:
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
-            reach = None
             if STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided":
                 have = orates.setdefault(lead, {})
                 for k in delta:                         # R's order rate, once per leader and question set
@@ -776,6 +814,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                         have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour)
                 reach = {k: kappa[k]*have[k] for k in delta}
                 entry["order_rate"] = {k: round(have[k], 3) for k in delta}
+            else:
+                reach = None
             weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach) if STAKES else None
             u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
             if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R, phi_R)
