@@ -178,6 +178,29 @@ attention table per file, then one table of these checks with the files side by 
    near 1 until the leader changes (gap 2 -> 0 at 0.4 an hour: 0.92 instead of 0.73). Proposal, not adopted: the rate
    calibrated on the passive days, pooled over questions. Seed-81 7 + 1 paired replays (`diagnostics/day_replay.py`,
    from the 2026-12-01 start trees): PHI on and off, then KAPPA_HALF on with PHI.
+   **Stage 0 results (2026-12-03, 16 days each; rows `phi_{a81,m81}_{on,off}.jsonl`, `p0half_{a81,m81}.jsonl`;
+   `diagnostics/attention_check.py`, `ladder_accuracy.py`).** Aims first (A cases | M cases):
+
+   | measure | PHI on (proposed) | PHI off | PHI on + KAPPA_HALF |
+   | --- | --- | --- | --- |
+   | CNY a day | 235 \| 99 | 351 \| 117 | 264 \| 100 |
+   | questions decided (of those open at some hour) | 26% \| 24% | 22% \| 25% | 14% \| 25% |
+   | decided questions per 100 CNY | 7.6 \| 7.8 | 4.3 \| 7.0 | 4.3 \| 8.3 |
+   | Brier score of pi_R | 0.021 \| 0.185 | 0.068 \| 0.119 | 0.037 \| 0.133 |
+   | questions answered that end below m | 0 \| 3 | 2 \| 3 | 2 \| 2 |
+   | right path, 7 passive days -> 7 + 1 | 99.4% -> 99.4% \| 76.7% -> 95.0% | 99.4% -> 99.4% \| 76.7% -> 89.4% | 99.4% -> 99.4% \| 76.7% -> 95.6% |
+   | behind cabinets at 7 + 1; cabinet lines found / certified | 98.9%, 10 / 4 \| 90.9%, 9 / 3 | 98.9%, 10 / 5 \| 80.8%, 8 / 2 | 98.9%, 10 / 5 \| 92.0%, 9 / 2 |
+
+   PHI: its aim holds and the accuracy follows. With phi_R the day spends a third less on A (235 against 351 CNY)
+   and decides more per CNY on both sets (7.6 against 4.3; 7.8 against 7.0); on M it ends with 95.0% of the meters
+   right against 89.4% and one cabinet line more found. pi_R forecasts better with it on A (Brier 0.021 against
+   0.068) and worse on M (0.185 against 0.119), where 24% of the questions are decided. PHI stays. KAPPA_HALF: not adopted. On A it halves the decided
+   share (26% to 14%) and the decided questions per CNY (7.6 to 4.3) and answers 2 questions that end below m (0
+   with p0 = p_R), with the same trees; on M it is about equal (95.6% against 95.0%, 8.3 against 7.8 per 100 CNY, one
+   cabinet line fewer certified). Not readable in these rows: the share on useless questions (phi_R - pi_R < 0.1)
+   needs phi_R, which the PHI-off day does not compute (E4b's A2-PHI arm must compute it for the log), and the
+   realised/predicted gap change, biased before the `closed` log (answered questions drop out). The end climb never
+   acted in the 48 days (A2-E has nothing to show on seed 81).
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.
@@ -188,7 +211,7 @@ Seed 81 first, in stages (the user, 2026-12-03: "reduce the scale, test less see
 
 | stage | server (32 cores since 2026-12-03) | this PC (8 cores) | done when |
 | --- | --- | --- | --- |
-| 0, now | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, from 15:50 UTC on 2026-12-03) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
+| 0, done | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, 15:50-19:12 UTC on 2026-12-03): PHI stays, KAPPA_HALF not adopted (section 5, item 3) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
 | 1, seed 81 | E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day | E2 (7 arms; it needs no probing setting, so it started during stage 0), E2 margin offline; tables | every experiment has its seed-81 table |
 | 2, seeds 82-83 | E1 (X240) and E4 at 7 + 1; an ablation arm only where seed 81 is unclear | standalone regenerated and checked | the main tables on 48; the method frozen |
 | 3 | E7 (your go-ahead) | paper tables and figures | done |
@@ -200,7 +223,7 @@ workers), so the server hours below roughly halve:
 
 | stage | experiment | jobs | server hours |
 | --- | --- | --- | --- |
-| 0 | PHI on/off and KAPPA_HALF together on 30 workers (running; X240 on seed 81 done on this PC) | 32 + 16 days | about 4-5 in all |
+| 0 | PHI on/off and KAPPA_HALF together on 30 workers (done: 3.4 h wall) | 32 + 16 days | 3.4 |
 | 1 | E2: 7 arms (on this PC: about 1 h per arm, 7-9 h in all) | 112 | (3) |
 | 1 | E4: x = 7, 5, 3 (passive rows from E1 and E6, `--no-fair`) | 48 ladders | 8 |
 | 1 | E4b: 7 arms | 112 days | 15 |
