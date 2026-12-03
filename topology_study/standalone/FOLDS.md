@@ -1,0 +1,50 @@
+# What make_topo.py folded (generated)
+
+The adopted method's values folded into the study's text (make_topo.py step 2), in the definitions topo/ keeps, in the order they were applied. Definitions that only a dropped branch used are left out of topo/ afterwards.
+
+| module | definition | fold |
+| --- | --- | --- |
+| method/identify.py | passes | `if 'st.pair_swap': dropped` |
+| method/identify.py | passes | `test 'st.until_stable and set(canonical(tree)) == round_start' -> 'set(canonical(tree)) == round_start'` |
+| method/identify.py | passes | `if 'st.loop_prune': dropped` |
+| method/identify.py | passes | `if 'st.node_swap': kept` |
+| method/identify.py | identify | `if 'st.evidence': dropped` |
+| method/identify.py | identify | `test 'st.labels or st.first_extra > 0. or paired_first is not None' -> 'st.first_extra > 0. or paired_first is not None'` |
+| method/identify.py | identify | `if 'not st.select_loop': dropped` |
+| method/identify.py | price | `test 'added and st.select' -> 'added'` |
+| method/identify.py | price | `if 'not st.node_refinement': dropped` |
+| method/identify.py | solve | `'st.tighten' ? -> 'value'` |
+| runs/node_probe2.py | refit | `if 'DECIDED': kept` |
+| runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
+| runs/node_probe2.py | refit | `test 'KEEP_BETTER and prev is not None' -> 'prev is not None'` |
+| runs/node_probe2.py | refit | `if 'DECIDED': kept` |
+| runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
+| runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
+| runs/probe_cert.py | run_switches | `DEVICES -> 0` |
+| runs/probe_cert.py | run_switches | `PHI -> True` |
+| runs/probe_cert.py | run_switches | `KAPPA_HALF -> False` |
+| runs/probe_cert.py | run_switches | `KAPPA -> 'usefulness'` |
+| runs/probe_cert.py | run_switches | `PI -> 'decided'` |
+| runs/probe_cert.py | run_switches | `A_R -> 'one'` |
+| runs/probe_cert.py | run_switches | `WEIGHTS -> 'accuracy'` |
+| runs/probe_cert.py | run_switches | `STAKES -> True` |
+| runs/probe_cert.py | run_switches | `END_CLIMB -> True` |
+| runs/probe_cert.py | run_switches | `NEW_LINES -> True` |
+| runs/probe_cert.py | run_switches | `STEADY -> True` |
+| runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
+| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided"': kept` |
+| runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
+| runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '1./(1.+math.exp(min(50., g)))'` |
+| runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
+| runs/probe_cert.py | probe_day | `'STEADY' ? -> 'M'` |
+| runs/probe_cert.py | probe_day | `if 'DEVICES': dropped` |
+| runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
+| runs/probe_cert.py | climb | `'STEADY' ? -> 'M'` |
+| runs/probe_cert.py | kappa_of | `if 'KAPPA == "leader"': dropped` |
+| runs/probe_cert.py | question_weights | `'A_R == "one"' ? -> '1.'` |
+| runs/probe_cert.py | question_weights | `if 'WEIGHTS == "context"': dropped` |
+| runs/probe_cert.py | question_weights | `if 'WEIGHTS == "stakes"': dropped` |
+| runs/probe_cert.py | probing_settles | `test 'reach is None or not PHI or PI != "decided"' -> 'reach is None'` |
+| runs/probe_cert.py | odds | `if 'PI == "week"': else kept` |
+| runs/probe_cert.py | questions | `if 'NEW_LINES': kept` |
+| runs/probe_cert.py | questions | `test 'ADDITIONS and up is not None' -> 'up is not None'` |

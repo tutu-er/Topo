@@ -23,4 +23,3 @@ from topo.method.identify import Settings
 
 SHORT = Settings(rounds=2, repairs=10, short_seconds=20, long_seconds=20, flip_seconds=10, node_seconds=30,
                  start_seconds=2, evidence=False)
-FULL = Settings(rounds=2, repairs=10, evidence=False)          # the protocol's limits (identify.Settings defaults)

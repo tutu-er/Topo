@@ -19,6 +19,30 @@ from .sets import basis, canonical, children, lines_of, unions
 
 
 PRICING_TOL = 1e-7     # absolute improvement in crit; H improves by N/2 times this amount
+THREADS = 1            # Gurobi threads per node MIQP (identify and main_cases.one set it from Settings.node_threads)
+SOLVES = []            # every node MIQP of this process: (children, seconds, status, relative gap), for the rows;
+                       # main_cases.one empties it before each arm (2026-12-03: does the node MIQP converge?)
+LOG = None             # a file for Gurobi's log of every node MIQP (diagnostics only)
+
+
+def _record(m, c):
+    """Note a finished node MIQP in SOLVES: its children, seconds, status (2 proved, 9 time limit) and gap."""
+    gap = None
+    if m.SolCount:
+        try:
+            gap = float(m.MIPGap)
+        except (gp.GurobiError, AttributeError):
+            pass
+    SOLVES.append((c, round(float(m.Runtime), 1), int(m.Status), None if gap is None else round(gap, 6)))
+
+
+def _params(m, seconds, seed):
+    """The node MIQP's Gurobi settings: THREADS threads, the time limit, gap 1e-4, the seed; LOG when set."""
+    for key, value in dict(Threads=THREADS, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():
+        m.setParam(key, value)
+    if LOG:
+        m.setParam("OutputFlag", 1)
+        m.setParam("LogFile", LOG)
 
 
 def local_search(fitter, crosses, start, deadline, require=()):
@@ -88,8 +112,7 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
     P = len(pairs)
     du, dv = d[2*K:2*K+P], d[2*K+P:]
     with gp.Model(env=env()) as m:
-        for key, value in dict(Threads=1, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():  # defaults
-            m.setParam(key, value)
+        _params(m, seconds, seed)
         theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])    # the tree's r and x, scaled
         rx = m.addMVar(2, lb=0., ub=BOUND)                 # the new line's r and x
         z = m.addMVar(c, vtype=gp.GRB.BINARY)
@@ -115,6 +138,7 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
         lines = sum(1 for C in family if 1 < len(C) < leaves)
         m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))
         m.optimize()
+        _record(m, c)
         status = int(m.Status)
         line, value = None, None
         if m.SolCount:
@@ -131,6 +155,98 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
             except (gp.GurobiError, AttributeError):
                 pass
         return line, value, status, bound
+
+
+def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., exclude=(), start=None):
+    """Up to `lines` new sibling lines at one node in one solve: disjoint unions, each of 2 to c-1 of the node's
+    children (or unused), with every coefficient of the tree refitted. Lines that pay only together (draft Remark 1),
+    such as several root lines leaving one junction, are found jointly; one line at a time, the union of all of them
+    can be the best single line and block them.
+    Because the new lines are disjoint, each product column (pair of children a, b) belongs to at most one line, so the
+    columns are those of node_miqp and the response is sum_l w^l_ab with w^l_ab = r_l z^l_a z^l_b (McCormick, as there).
+    Each used line pays the line price and, with gamma > 0, node_price. Symmetry: line l+1 is used only if line l is,
+    and its smallest child comes after line l's. exclude: sets of lines (each a set of child indices) that the solve
+    may not return, one no-good cut each (the two-line flip test of node_study.pair_test). start: the lines (sets of
+    child indices, by smallest child) given to Gurobi as the binaries' start; it changes no result, only speed.
+    Returns (list of new lines, objective in crit units, status, lower bound or None)."""
+    leaves, c, L = model.leaves, len(kids), lines
+    family = canonical([*basis(leaves), *lines_of(tree, leaves)])
+    K = len(family)
+    pairs = [(a, b) for a in range(c) for b in range(a, c)]
+    meters = [[i for i in kid if i < model.n] for kid in kids]
+    new = {"p": [], "q": []}
+    for a, b in pairs:
+        for which in ("p", "q"):
+            X = np.zeros((model.T, model.n))
+            X[:, meters[a]] += model.flow(kids[b], which)[:, None]
+            if a != b:
+                X[:, meters[b]] += model.flow(kids[a], which)[:, None]
+            X -= model.gamma*X.mean(1, keepdims=True)
+            new[which].append(X.ravel()/np.sqrt(model.sigma2))
+    F = np.column_stack([columns(model, family), *new["p"], *new["q"]])
+    y = model.Yt.ravel()/np.sqrt(model.sigma2)
+    A, cvec, const, d = factor_scaled(F.T@F, F.T@y, model.yy)
+    P = len(pairs)
+    du, dv = d[2*K:2*K+P], d[2*K+P:]
+    extra = node_price(model, c, gamma)
+    with gp.Model(env=env()) as m:
+        _params(m, seconds, seed)
+        theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])
+        z = m.addMVar((L, c), vtype=gp.GRB.BINARY)
+        used = m.addMVar(L, vtype=gp.GRB.BINARY)
+        rx = m.addMVar((L, 2), lb=0., ub=BOUND)
+        u, v = m.addMVar((L, P), lb=0.), m.addMVar((L, P), lb=0.)
+        m.addConstr(used.sum() >= 1)
+        for a in range(c):
+            m.addConstr(z[:, a].sum() <= 1)                                  # disjoint lines
+        for l in range(L):
+            m.addConstr(z[l, :].sum() >= 2*used[l])
+            m.addConstr(z[l, :].sum() <= (c-1)*used[l])
+            m.addConstr(rx[l, 0] <= BOUND*used[l])
+            m.addConstr(rx[l, 1] <= BOUND*used[l])
+            if l > 0:
+                m.addConstr(used[l] <= used[l-1])
+                for a in range(c):                                           # min child of line l > min of l-1
+                    m.addConstr(z[l, a] <= gp.quicksum(z[l-1, b] for b in range(a)))
+            for k, (a, b) in enumerate(pairs):
+                for w, coef, s in ((u, rx[l, 0], du[k]), (v, rx[l, 1], dv[k])):
+                    m.addConstr(w[l, k] <= s*coef)
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, a])
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, b])
+                    if a == b:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(1-z[l, a]))
+                    else:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(2-z[l, a]-z[l, b]))
+        if start is not None:
+            order = sorted((set(Sx) for Sx in start), key=min)[:L]
+            z.Start = np.array([[1. if l < len(order) and a in order[l] else 0. for a in range(c)] for l in range(L)])
+            used.Start = np.array([1. if l < len(order) else 0. for l in range(L)])
+        for config in exclude:                       # in the solve's order (by smallest child); lines beyond it unused
+            order = sorted((set(Sx) for Sx in config), key=min)
+            m.addConstr(gp.quicksum((1-z[l, a]) if l < len(order) and a in order[l] else z[l, a]
+                                    for l in range(L) for a in range(c)) >= 1)
+        res = m.addMVar(len(cvec), lb=-gp.GRB.INFINITY)
+        Au, Av = A[:, 2*K:2*K+P], A[:, 2*K+P:]
+        m.addConstr(res == A[:, :2*K]@theta+sum(Au@u[l]+Av@v[l] for l in range(L))-cvec)
+        old = sum(1 for C in family if 1 < len(C) < leaves)
+        m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())
+        m.optimize()
+        _record(m, c)
+        status = int(m.Status)
+        found, value = [], None
+        if m.SolCount:
+            for l in range(L):
+                if used.X[l] > .5:
+                    found.append(tuple(sorted(i for a in range(c) if z.X[l, a] > .5 for i in kids[a])))
+            value = float(m.ObjVal)
+        bound = None
+        if status in (gp.GRB.OPTIMAL, gp.GRB.TIME_LIMIT):
+            try:
+                raw = float(m.ObjBound)
+                bound = raw if abs(raw) < gp.GRB.INFINITY else None
+            except (gp.GurobiError, AttributeError):
+                pass
+        return found, value, status, bound
 
 
 def node_price(model, children_count, gamma):
@@ -171,18 +287,22 @@ def greedy_union(model, tree, kids, start=None):
 
 
 def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,
-                  wide_greedy=False, node_warm=False):
+                  wide_greedy=False, node_warm=False, node_pairs=False):
     """Find an improving line compatible with the tree. A wide-node time limit can leave better lines untested.
     info["certified"] means all nodes exclude any single-line improvement larger than PRICING_TOL in crit.
     node_gamma > 0 charges a line found at a node with c > max_children children the extra price node_price(c): it must
     improve crit by more than that, and lines are ranked by their improvement less it. wide_greedy: greedy_union in place of the
     node MIQP at wide nodes (the baseline arm; such nodes stay unproved). node_warm: the node MIQP starts from the
-    greedy union, so it returns a union at least as good as the greedy one."""
+    greedy union, so it returns a union at least as good as the greedy one.
+    node_pairs: at a wide node, also the best two sibling lines in one solve (node_miqp_multi, started from the best
+    single line), each paying its price; when the pair gains more than every single line, best is its first line and
+    info["pair"] its second. Two cabinets side by side pay more together than apart, and their best single line can
+    be a compromise across both that then blocks both (M2p_1 on 8 days, diagnostics/m2p1_sibling_check.py)."""
     leaves = model.leaves
     tree = lines_of(tree, leaves)
     family = canonical([*basis(leaves), *tree])
     current = Fitter(model, family).crit(tree)
-    best, gain = None, 0.
+    best, gain, pair = None, 0., None
     info = dict(enumerated=0, by_miqp=0, by_greedy=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
                 wide_nodes=[], tree_crit=current, node_gamma=node_gamma)
     for node, kids in children(family, leaves).items():
@@ -199,7 +319,7 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 value = Fitter(model, [*family, line]).crit([*tree, line])
                 improves = current-value-extra > PRICING_TOL
                 if current-value-extra > max(gain, PRICING_TOL):
-                    best, gain = line, current-value-extra
+                    best, gain, pair = line, current-value-extra, None
             info["unproved"] += not improves
             info["wide_nodes"].append(dict(node=node, children=len(kids), status="greedy", upper=None, bound=None,
                                            no_improvement=False))
@@ -224,7 +344,16 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 upper = min(upper, value)
                 improves = current-value-extra > PRICING_TOL
                 if current-value-extra > max(gain, PRICING_TOL):
-                    best, gain = line, current-value-extra
+                    best, gain, pair = line, current-value-extra, None
+            if node_pairs:                                 # two sibling lines that may pay only together
+                first = {a for a, kid in enumerate(kids) if line is not None and set(kid) <= set(line)}
+                found, _, _, _ = node_miqp_multi(model, tree, kids, node_seconds, lines=2, gamma=node_gamma,
+                                                 start=[first] if first else None)
+                info["by_pairs"] = info.get("by_pairs", 0)+1
+                if len(found) == 2:
+                    two = Fitter(model, [*family, *found]).crit([*tree, *found])
+                    if current-two-2*extra > max(gain, PRICING_TOL):
+                        best, gain, pair = found[0], current-two-2*extra, found[1]
             if bound is not None and bound > upper+PRICING_TOL:
                 status, bound = gp.GRB.NUMERIC, None
             if bound is not None:
@@ -243,8 +372,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 info["evaluated"] += 1
                 g = current-fit.crit([*tree, U])-extra
                 if g > max(gain, PRICING_TOL):
-                    best, gain = U, g
-    info.update(gain=gain, certified=best is None and info["unproved"] == 0)
+                    best, gain, pair = U, g, None
+    info.update(gain=gain, pair=pair, certified=best is None and info["unproved"] == 0)
     return best, info
 
 

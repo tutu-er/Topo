@@ -278,14 +278,18 @@ class Case:
                   fuse cap, 4% noise), their sum scaled to the share;
         'lights'  street lights, constant from 18:00 to 07:00;
         'charger' a charger of 7, 11 or 22 kW (the smallest that reaches the share in 10 h), one session a day
-                  starting between 18:00 and 22:00, as long as the share needs.
-        Q at power factor 0.95. The share is of the metered mean over DATA_HOURS and every draw covers at least
-        DATA_HOURS, cut to the case's hours: the same source at any length. Returns (900, p, q)."""
+                  starting between 18:00 and 22:00, as long as the share needs;
+        'pv'      unregistered rooftop PV (2026-12-02, E5): generation, so p < 0 with mean -share; a sine from 06:00
+                  to 19:00, each day's cloudiness drawn (0.5-1 of clear sky) and 10% quarter-hour noise; unity power
+                  factor (q = 0).
+        Q at power factor 0.95 (the loads). The share is of the metered mean over DATA_HOURS and every draw covers
+        at least DATA_HOURS, cut to the case's hours: the same source at any length. Returns (900, p, q)."""
         _, share, kind = self.hidden
         H = self.hours+extra_hours
         R = max(H, DATA_HOURS)
         target = share*float(self.loads(DATA_HOURS-self.hours)[0].sum(1).mean())
-        rng = np.random.default_rng([SEED, 16, self.key])
+        key = [SEED, 16, self.key]
+        rng = np.random.default_rng(key)
         if kind == "homes":
             pool = pool_profiles(self.pool)
             free = np.setdiff1d(np.arange(pool.shape[0]), self.profiles)
@@ -296,6 +300,14 @@ class Case:
         elif kind == "lights":
             hour = (np.arange(4*H)//4) % 24
             p = ((hour >= 18) | (hour < 7))*target*24/13
+        elif kind == "pv":
+            t = (np.arange(4*R) % 96)/4.
+            sun = np.clip(np.sin(np.pi*(t-6.)/13.), 0., None)
+            sky, e = rng.random(DATA_HOURS//24+1), rng.normal(size=4*DATA_HOURS)
+            for day in later_days(key, R):
+                e, sky = np.concatenate([e, day.normal(size=96)]), np.concatenate([sky, day.random(1)])
+            x = sun*np.repeat(1.-.5*sky, 96)[:4*R]*np.clip(1+.1*e[:4*R], 0., 2.)
+            return 900, (-target*x/x[:4*DATA_HOURS].mean())[:4*H], np.zeros(4*H)
         else:
             kw = next(k for k in (7., 11., 22., 1e9) if target*24/(k/BASE_KW) <= 10.)/BASE_KW
             length = int(round(4*min(target*24/kw, 10.)))
@@ -494,53 +506,6 @@ def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
                 start=24*int(lr.integers(0, days+1)), scale=scale, topo=topo, der=spec.get("der", ""), twin=twin)
 
 
-# ------------------------------------------------------------------ run: three arms end to end
-def limits(name):
-    """Solver limits: 'short' (node_pipeline.SHORT, every N test so far), 'mid' (60 s per tree and node solve, 30 s
-    per flip test) or 'full' (the protocol's: identify.Settings defaults)."""
-    from dataclasses import replace
-    from topo.runs.node_pipeline import FULL, SHORT
-    return {"short": SHORT, "full": FULL,
-            "mid": replace(SHORT, short_seconds=60, long_seconds=60, flip_seconds=30, node_seconds=60,
-                           start_seconds=5)}[name]
-
-
-def arm_settings(st):
-    """B: Algorithm 1 without the node MIQP (wide nodes skipped); L: a greedy union search at wide nodes in its place
-    (search.greedy_union), same price; D: the method (node MIQP at wide nodes, warm-started from the greedy union,
-    gamma 0.5). All with the line swap."""
-    from dataclasses import replace
-    B = replace(st, wide_node_miqp=False, node_swap=True)
-    D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)
-    return {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
-            "B0": B, "D0": D,     # E8: B and D with the PCC ignored (one() passes no PCC power)
-            "N": replace(D, labels=False),                          # D without labels and anchors (2026-12-02)
-            "P": replace(D, first_extra=9.2, vote_credit=9.2/9),   # D with the first solve's price: +2m less 2m/9
-            # S (2026-12-02, the user): a start for the node MIQP, not a complete tree: the pool keeps lines with at
-            # least 3 builder votes, line 3's tree MIQP gets 900 s (one worker per core on the server; SL: 1200 s on
-            # this PC), no labels (they changed no tree in 4 of 4 traced pairs); passes of line generation, the tree
-            # MIQP over the pass's lines and the added ones, and swaps, repeated until one changes nothing (at most 8).
-            # S2: S with the one-meter polish and prune inside each pass.
-            "S": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
-                         select_loop=True),
-            "SL": replace(D, labels=False, first_votes=3, first_seconds=1200., rounds=8, until_stable=True,
-                          select_loop=True),
-            "S2": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
-                          select_loop=True, loop_prune=True)}
-            # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
-
-
-PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
-DECIDED = True      # Algorithm 1's last step for basic and proposed and inside probing (2026-11-30, night; decided by me
-                    # when the user asked me to): the decided tree, node_probe2.decided (a line kept only when its removal
-                    # costs at least m). Not the builders: they are reported as they are. Not with a hidden source (E8).
-KEEP_BETTER = True  # probing days keep the day's starting tree when Algorithm 1's rerun scores worse (node_probe2)
-AGG_SHARE = .25     # an hour's orders move at most 25% of the feeder's mean hourly load (iteration 4)
-ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative customers (iteration 5)
-DEVICES = 0         # candidate (2026-11-30): temporary flexible devices per probing day at the most open meters (node_probe2)
-KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day changes the tree only by a decided margin
-
-
 def prune(model, tree, gamma=.5, K=9):
     """Drop lines that no longer pay their price: while some line's removal raises H by less than the extra price of
     its node (gamma ln(2^c - c - 2) at nodes wider than K children, 0 at narrower ones; the base price is in H), remove
@@ -575,46 +540,3 @@ def right_paths(tree, f, meters=None):
     meters = range(f.n) if meters is None else meters
     ok = [{C for C in tree if i in C} == {C for C in true if i in C} for i in meters]
     return sum(ok), len(ok)
-
-
-PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings
-                       # with these limits (probe_settings' arm, D unless a run says otherwise). Until 2026-11-30
-                       # (iterations 1-5) it was node_probe2's default, node_roots_e2e.settings(SHORT)["D"]: 20 s tree
-                       # solves, a 30 s node MIQP, no warm start.
-
-
-def probe_settings(budget, switches=(), arm="D"):
-    """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
-    resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings: arm `arm` with
-    PROBE_LIMITS (until 2026-12-02 always arm D, also in runs of another arm).
-    switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
-    certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
-    beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
-    from topo.method import probe as P
-    from topo.runs import node_probe, node_probe2, probe_cert, probe_order_exact
-    homes, hour, day, value = budget
-    node_probe2.HOMES = int(homes)
-    probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the
-                                            # module's 12 whatever the budget said; the user kept 12)
-    node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
-    node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
-    node_probe2.KEEP_BETTER = KEEP_BETTER
-    node_probe2.AGG_SHARE = AGG_SHARE
-    node_probe2.ORDER_RULE = ORDER_RULE
-    node_probe2.DEVICES = DEVICES
-    node_probe2.KEEP_MARGIN = KEEP_MARGIN
-    node_probe2.PREV_POLISH = 1e-3
-    node_probe2.ORDER_TAN, node_probe2.BACKOFF, node_probe2.MOVES_FIRST = 0., False, False   # switches turn them on
-    node_probe2.PRUNE_DAYS = PRUNE
-    node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]
-    v1 = "v1" in switches
-    node_probe2.DECIDED = DECIDED and not v1
-    if not v1:
-        node_probe2.KEEP_MARGIN = node_probe2.M
-        node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence
-    probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
-    for s in switches if v1 else ():                                        # default, kept for rows of 2026-11-30)
-        if s != "v1":
-            setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
-                                   "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
-                                   "moves_first": ("MOVES_FIRST", True)}[s])

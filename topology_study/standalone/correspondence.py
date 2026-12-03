@@ -42,36 +42,34 @@ ALG1 = [
         (SE, r"def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,"),
         (SE, r"extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0."),
         (SE, r"line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)"),
-        (SE, r"def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):"),
-        (SE, r"meters = [[i for i in kid if i < model.n] for kid in kids]")]),
+        (SE, r"def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude=(), start=None):")]),
     (10, "Add it, at most 10 per pass", [(ID, r"while best is not None and len(added) < st.repairs:")]),
     (11, "Selection: Solve over T_k and the added lines", [
         (A1, r"T, pinfo = price(model, T, start_lines, [], seconds, st)"),
         (ID, r"again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)"),
         (ID, r"tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection")]),
     (12, "Swaps (at most 3 sweeps)", [(A1, r"T, sinfo = swaps(model, T, [], st)"), (ID, r"def swaps(model, tree, require, st):"),
+                                      (ID, r'tree, record["swap"] = swaps(model, tree, [], st)'),
                                       (SE, r"def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, keep=(),")]),
-    (13, "S2 only: polish, then prune", [(A1, r"T2, moves = polish(model, canonical(T), n)"), (A1, r"T2, removed = prune(model, T2)"),
-                                         (ID, r"T, moves = polish(model, canonical(tree), model.n)"),
-                                         (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, leaves):"),
-                                         (NP2, r"def meter_options(tree, i, leaves, cross=None):"),
-                                         (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
-    (14, "A pass that changes nothing ends the loop", [
-        (A1, r"if set(canonical(T)) == Tk:"), (ID, 'stop = "stable: a pass left the tree unchanged"')]),
-    (15, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]"),
+    (13, "A pass that changes nothing ends the loop", [
+        (A1, r"if set(canonical(T)) == Tk:"), (ID, r"if set(canonical(tree)) == round_start:"),
+        (ID, 'stop = "stable: a pass left the tree unchanged"')]),
+    (14, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]"),
                                     (NP2, r"def finish(model, tree, seconds=SECONDS, margin=1e-3):"),
                                     (NL, r"def question(tree):"), (NL, r"def final_tree(model, flat, scan, replaces, K=9):"),
-                                    (NP2, r"if score(model, swapped) >= score(model, tree):")]),
-    (16, "Prune", [(A1, r"T = [tuple(C) for C in prune(model, T)[0]]")]),
-    (17, "The decided tree at m", [(A1, r"T = [tuple(C) for C in decided(model, T)[0]]"), (NP2, r"def decided(model, tree, margin=M):")]),
-    (18, "Certificate of every cabinet line", [
+                                    (NP2, r"if score(model, swapped) >= score(model, tree):"),
+                                    (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, leaves):"),
+                                    (NP2, r"def meter_options(tree, i, leaves, cross=None):")]),
+    (15, "Prune", [(A1, r"T = [tuple(C) for C in prune(model, T)[0]]"), (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
+    (16, "The decided tree at m", [(A1, r"T = [tuple(C) for C in decided(model, T)[0]]"), (NP2, r"def decided(model, tree, margin=M):")]),
+    (17, "Certificate of every cabinet line", [
         (A1, r"certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}"),
         (NP2, r"def certify(model, tree, line, n, seconds=SECONDS):"), (NS, r"def node_label(model, tree, line, seconds, seed=7, warm=True):"),
         (NP2, r"def meter_moves(model, tree, n, cross=None, which=None):")]),
-    (19, "With the load: its place, decided by its moves; its evidence", [
+    (18, "With the load: its place, decided by its moves; its evidence", [
         (A1, r"place = None if not load else dict(share=share, **load_place(model, T),"),
         (NP2, r"def load_place(model, tree):"), (ID, r"def evidence(model, tree, pool, seconds, st):")]),
-    (20, "Return T, the certified lines and the load's place", [
+    (19, "Return T, the certified lines and the load's place", [
         (A1, r"return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],")]),
 ]
 ALG2 = [
@@ -82,19 +80,25 @@ ALG2 = [
         (PC, r"def load_places(model, tree):"), (PC, r"def leaf_flows(data, model):")]),
     (2, "For each hour of the day", [(PC, r"for h in range(24):")]),
     (3, "Refit every tree on all data; the leader", [(PC, r"prev, lead = lead, min(H, key=H.get)")]),
-    (4, "A rival beats the working tree by m", [(PC, 'asked = lead != "T" and H["T"]-H[lead] >= (M if STEADY else 0.)')]),
+    (4, "A rival beats the working tree by m", [(PC, 'asked = lead != "T" and H["T"]-H[lead] >= M')]),
     (5, "Earlier leaders stay rivals; Ask from the new leader", [
-        (PC, 'led.append(trees["T"])'), (PC, r"trees, _, rate = ask(model, trees[lead], data, first_hour+h, 24-h, seconds, up=up, led=led)")]),
+        (PC, 'led.append(trees["T"])'), (PC, r"trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)")]),
     (6, "A new leader within the same questions", [(PC, r"elif lead != prev:")]),
     (7, "Calibration sums", [(PC, r"a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e")]),
-    (8, "kappa, the realised share", [(PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
-                                      (PC, r"def kappa_of(realised, predicted):")]),
+    (8, "kappa, the realised share (posterior mean, either way)", [
+        (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
+        (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., 1./(1.+math.exp(min(50., g)))])")]),
     (9, "The gap each rival needs (answered rule)", [(PC, r"need = {k: margin(kappa[k]*rates[lead][k], 24-h) for k in trees if k != lead}"),
                                                      (PC, r"def margin(rate, hours_left):")]),
     (10, "Open rivals and their shortfalls", [(PC, r"delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),
     (11, "Order only with open rivals and budget left", [(PC, r"if delta and budget > 1e-6:")]),
-    (12, "The hour's order (eq. 15, stakes weights)", [
-        (PC, r"weight = {k: stakes(trees[lead], trees[k], model.n)/model.n for k in delta} if STAKES else None"),
+    (12, "The hour's order (eq. 15) with the weights w_R = 2 p_R (phi_R - pi_R) m / (n delta_R)", [
+        (PC, r"weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)"),
+        (PC, r"def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):"),
+        (PC, r"def odds(H, lead, delta, rate=None, hours=24):"), (PC, r"def settled_by_end(gap, rate, hours):"),
+        (PC, r"def probing_settles(H, lead, delta, reach=None, hours=24):"),
+        (PC, r"reach = {k: kappa[k]*have[k] for k in delta}"),
+        (PC, r"def order_rate(model, trees, lead, k, delta, data, first_hour, up, down, cap, budget):"),
         (PC, r"u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)"),
         (PC, r"def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):"),
         (POE, r"def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):"),
@@ -128,7 +132,7 @@ def main():
                        "Generated by `correspondence.py` (every statement is found by its exact text; a missing or "
                        "repeated one fails the build). Line numbers of algorithms.tex count without end lines "
                        "(`algpseudocode` with `noend`). Paths are relative to this directory.", ""]
-    for title, table in (("Algorithm 1 (variants S and S2)", ALG1), ("Algorithm 2 (one probing day)", ALG2)):
+    for title, table in (("Algorithm 1", ALG1), ("Algorithm 2 (one probing day)", ALG2)):
         out += [f"## {title}", "", "| line | step | code |", "| ---: | --- | --- |"]
         for line, step, refs in table:
             cells = []
@@ -141,14 +145,15 @@ def main():
                 cells.append(f"[{path}:{hits[0]}]({path}#L{hits[0]}) `{shown.strip()[:90]}`")
             out.append(f"| {line} | {step} | " + "<br>".join(cells) + " |")
         out.append("")
-    out += ["## Settings (alg1.settings, checked by check_equivalence.py)", "",
-            "| setting | S | S2 |", "| --- | --- | --- |"]
+    out += ["## Settings of Algorithm 1 (alg1.settings, the proposed settings; check_equivalence.py checks them against "
+            "the study's)", "",
+            "| setting | value |", "| --- | --- |"]
     sys.path.insert(0, str(HERE))
     import alg1
-    for k in ("first_votes", "first_seconds", "rounds", "until_stable", "select_loop", "loop_prune", "labels", "K", "m",
-              "node_gamma", "node_seconds", "short_seconds", "long_seconds", "repairs", "swap_passes", "node_warm",
-              "start_seconds", "lam"):
-        out.append(f"| {k} | {getattr(alg1.settings('S'), k)} | {getattr(alg1.settings('S2'), k)} |")
+    st = alg1.settings()
+    for k in ("first_votes", "first_seconds", "rounds", "until_stable", "K", "m", "node_gamma", "node_seconds",
+              "short_seconds", "long_seconds", "repairs", "swap_passes", "node_warm", "start_seconds", "lam"):
+        out.append(f"| {k} | {getattr(st, k)} |")
     (HERE/"CORRESPONDENCE.md").write_text("\n".join(out)+"\n", encoding="utf-8")
     if errors:
         print("\n".join(errors))

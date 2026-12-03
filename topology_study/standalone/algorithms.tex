@@ -14,10 +14,10 @@
 % may hold i (i moves up to D). A move of s is a move of the load's place.
 
 \begin{algorithm}[t]
-\caption{Topology identification with the node MIQP (variants S and S2)}\label{alg:identify}
+\caption{Topology identification with the node MIQP}\label{alg:identify}
 \begin{algorithmic}[1]
 \Require hourly readings $D$ of $P_i, Q_i, V_i$ at every meter, $V_0$ and the PCC power; $v_{\min}=3$, $R=8$,
-  $t_{\rm first}=900$ s, $t=60$ s
+  $t_{\rm first}=900$ s, $t=60$ s, $t_{\rm node}=240$ s
 \Ensure tree $T$, its certified cabinet lines $\mathcal C$ and, with the load, its place
 \State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
   $|\bar u| \ge 0.01\,\overline{\sum_i P_i}$
@@ -31,13 +31,12 @@
 \For{$k=1,\dots,R$}
   \State $T_k \gets T$;\ \ $N_k\gets\emptyset$
   \While{$|N_k|<10$ and $\max_{v,\,S\in U(v)} \big[H(T)-H(T\cup\{S\})-\pi(v)\big]>0$}
-    \Comment{line generation: all of $U(v)$ for $|c(v)|\le K$, else $\textsc{NodeMIQP}(T,v)$}
+    \Comment{line generation: all of $U(v)$ for $|c(v)|\le K$, else $\textsc{NodeMIQP}(T,v;\ t_{\rm node})$}
     \State add the maximiser $S$:\ $T\gets T\cup\{S\}$,\ $N_k\gets N_k\cup\{S\}$
   \EndWhile
   \If{$N_k\ne\emptyset$} $T\gets$ the better of $T$ and $\textsc{Solve}(T_k\cup N_k;\ T, t)$ \Comment{selection}
   \EndIf
   \State $T\gets\textsc{Swaps}(T)$ \Comment{each $X\in T$: the best $S\in U(\text{parent of }X)$ replaces $X$ if $H$ falls}
-  \State \textbf{S2 only:} $T\gets\textsc{Prune}(\textsc{Polish}(T, \epsilon))$
   \If{$T=T_k$} \textbf{break} \EndIf
 \EndFor
 \State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), \epsilon)$
@@ -77,7 +76,7 @@
 %  T_{s->D}: T with s moved under D (a line of T, or the root); H_0: the score without the load (u = 0, same sigma^2).
 
 \begin{algorithm}[t]
-\caption{One probing day (combined, stakes, end climb)}\label{alg:probe}
+\caption{One probing day}\label{alg:probe}
 \begin{algorithmic}[1]
 \Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
   (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
@@ -92,13 +91,13 @@
   \ElsIf{$\ell'\ne\ell$} $\ell\gets\ell'$; restart the calibration
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
-  \State $\kappa_R\gets\min\{1,\max\{0.25,(1+\tfrac12\sum r_R)/(1+\tfrac12\sum e_R)\}\}$ \Comment{realised share}
+  \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{evidence that arrives, either way}
   \State $\text{need}_R\gets m+\max\{0,\ z\sqrt{2E_R}-E_R\}$,\ \ $E_R=\kappa_R\,\rho_R\,(24-h)$
     \Comment{answered: gap $\ge m$ at day's end, 95\%}
   \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
   \If{some rival is open and budget is left}
     \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
-      \Comment{$w_R$: share of meters whose path $R$ changes}
+      \Comment{$w_R=2p_R(\varphi_R-\pi_R)\,m/(n\,\delta_R)$}
   \EndIf
   \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
 \EndFor
@@ -121,6 +120,19 @@
 %  Ask(T, D, h, L): (T, Q) <- Climb(T, D); the trees of L stay rivals; rho_R <- the passive evidence per hour
 %    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m + max(0, z sqrt(2E) - E),
 %    E = rho_R h.
+%  Feedback (line 8): under one leader, each open rival's hourly gap changes r_h against their predictions e_h (eq. 13
+%    at the order placed); S = sum r_h, E = sum e_h. If the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right
+%    N(-kappa e_h, 2 e_h); p0 = p_R when the sums began. kappa_R = the posterior mean of kappa on [0, 2] with the prior
+%    N(1, 1): density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}];
+%    within [0.25, 1]. Evidence that goes R's way lowers the gap (p_R and pi_R follow it), not kappa.
+%  Weights (line 12), recomputed every hour: w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1), with
+%    p_R = 1/(1 + e^{H(R) - H(l)}), the chance the leader is wrong on R;
+%    pi_R = P(g_R + N(E, 2E) >= m), E = kappa_R rho_R (24 - h), g_R = H(R) - H(l): R decided for the leader at the
+%      day's end with no more orders;
+%    phi_R = the same with E = kappa_R rho^o_R (24 - h), rho^o_R the evidence per hour against R when each hour's
+%      order is the best for R alone (the exact optimum over the 6 customers at the 5 sample hours, R's evidence
+%      counted up to delta_R), at least rho_R. phi_R - pi_R is the chance that probing decides R when passive data
+%      would not: a question the orders cannot answer gets no weight.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
 %    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R); offers are
 %    1/4 to 4/4 of the largest size each participant can take within its room, the hour's CNY budget, the

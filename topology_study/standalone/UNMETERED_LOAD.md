@@ -162,8 +162,10 @@ In eq. 13:
   those are the same in both trees. So `G` differs only through the refitted coefficients.
 
 A place question is therefore answered by the load's own variation over the day (the passive rate
-`e_R(0) = q_R(0)/2`), not by orders. The order MIQP gives it next to no value. With stakes its weight is 0, because
-moving the load changes no meter's path, and stakes count meters. That is the physics, not a gap in the method.
+`e_R(0) = q_R(0)/2`), not by orders. The order MIQP gives it next to no value, and so does its weight
+`w_R = 2 p_R (phi_R - pi_R) m / (n delta_R)`: the best order for it adds next to nothing to the passive rate, so
+`phi_R`, the chance that probing decides it, is about `pi_R`, the chance that passive data do. That is the physics, not
+a gap in the method.
 
 **The day's end.** It is the same as without the load: the leader climbs on all data, and Algorithm 1 on all data
 replaces it only when it scores better by `m`. The day reports the load's path and place gap, and `path_right` when
@@ -185,17 +187,17 @@ the truth is known.
 | the day's leaves | `topo/runs/node_study.py`: `model_of(data, load=...)`; `topo/runs/node_probe2.py`: `on_leaves`, `refit` (identify's lines with the load) |
 | the forecast's flows | `topo/runs/probe_cert.py`: `leaf_flows` |
 | the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`; `alternatives` (the load's moves across a line) |
-| stakes on the meters' paths | `topo/runs/probe_cert.py`: `stakes` |
+| the questions' weights | `topo/runs/probe_cert.py`: `question_weights`, `odds`, `settled_by_end`, `probing_settles`, `order_rate` |
 | a check feeder with a hidden load | `topo/runs/node_study.py`: `LoadFeeder` (12 meters, the load at a lateral's bus) |
 | the study's cases with a hidden load | `cases.case(..., hidden=(place, share, kind))`, `run_case.py --hidden cabinet,0.10,homes` (main_cases' E8 twins) |
 
 ## 7. Checks
 
-- `check_equivalence.py`: Algorithm 1 as written gives the study's tree on the load feeder (S and S2), and it reports
-  the load's path against the truth.
+- `check_equivalence.py`: Algorithm 1 as written gives the study's tree on the load feeder, and it reports the load's
+  path against the truth (check 6); the probing day on the load feeder is the study's own day (check 7).
 - `alg2_smoke.py out.json --load`: a probing day on the load feeder. It keeps a question about the load's place
   (named `load ...`) while the place is open, and reports where the load ends up. On this feeder the place is decided
-  before the day (gap 12.5), so no place question is kept; the day ends with the path right (gap 25.9).
+  before the day (gap 12.5), so no place question is kept; the day ends with the path right (gap 25.8).
 - E8 at scale, arm S (`experiments/node_miqp/hidden_S81.jsonl`, `diagnostics/hidden_compare.py`): 36 twins of A1, M1 and
   A2p, two evaluations each, one load at a cabinet's bus, a lateral's end or the board, 5% and 10%. Every load is
   modelled. The path is right in 35 of 36. The meters are never worse than in the same evaluation without the load,

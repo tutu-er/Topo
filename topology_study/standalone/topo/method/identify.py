@@ -28,6 +28,7 @@ import time
 import gurobipy as gp
 import numpy as np
 
+from . import search as _search
 from .builders import builder_trees
 from .labels import grouping
 from .miqp import tree_miqp
@@ -93,6 +94,22 @@ class Settings:
                                  # arm that shows what exactness adds. False: the method.
     node_warm: bool = False      # True: each node MIQP in pricing starts from the greedy union (search.greedy_union),
                                  # so it never returns a worse union than the greedy search. False: cold start.
+    pair_swap: bool = False      # True (2026-12-03, the user): when a pass leaves the tree unchanged, try the pair swap
+                                 # (search.pair_swap: one line out, up to two disjoint lines in at its parent, one node
+                                 # MIQP); if it lowers H, the passes go on. It escapes a compromise across two sibling
+                                 # lines that pay more together, which no one-line or one-meter move can
+    node_threads: int = 1        # Gurobi threads per node MIQP (search.THREADS); 1 when evaluations run side by side
+    cert_seconds: float = 0.     # the certificate's node flip test limit in main_cases.one (0: its label_seconds). The
+                                 # user (2026-12-03): give the node MIQP time to converge, above all on the hard cases;
+                                 # Gurobi stops as soon as it proves the optimum, so a long limit only binds there
+    select: bool = True          # False (ablation, 2026-12-02): line generation's lines stay without the selection (the
+                                 # tree MIQP over the pass's lines and the added ones)
+    end_steps: bool = True       # False (ablation): main_cases.one skips the end steps (root swap, polish, prune)
+    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step
+    node_pairs: bool = False     # True (2026-12-02, M2p_1): line generation at a wide node also solves for the best two
+                                 # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
+                                 # when it gains more than every single line. Two cabinets side by side pay more together,
+                                 # and their best single line can be a compromise across both that blocks both.
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -141,7 +158,7 @@ def solve(model, pool, starts, seconds, st, require=(), extra=None):
     chosen, value = local_search(fitter, crosses, min(tried, key=lambda x: x[1])[0], math.inf, require)
     warm_tree, warm_crit = lines_of(chosen, model.leaves), value
     r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,
-                  tighten_at=value if st.tighten else None, extra=extra)
+                  tighten_at=value, extra=extra)
     status, bound = r["status"], r["bound"]
     solver_tree, solver_crit = None, None
     if r["family"] is not None:
@@ -171,21 +188,22 @@ def price(model, tree, universe, require, seconds, st):
     universe and the new lines and keep the better tree (the score never rises). Returns (tree, info); info is the last
     scan's, and its "certified" holds only when the solve kept the scanned tree (2026-12-02: the scan that followed a
     changed tree only filled this record, and the next pass scans again, so it is gone)."""
-    if not st.node_refinement:
-        return tree, dict(disabled=True, certified=False, added=[], still_paying=None, re_solve=None,
-                          enumerated=0, by_miqp=0, evaluated=0, unproved=0, wide_nodes=[])
     added, re_solve = [], None
     scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
+                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm,
+                                   node_pairs=st.node_pairs)
     best, info = scan(tree)
     scans = [info]
     while best is not None and len(added) < st.repairs:
-        tree = lines_of([*tree, best], model.leaves)
-        added.append(best)
+        new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
+        tree = lines_of([*tree, *new], model.leaves)
+        added += new
         best, info = scan(tree)
         scans.append(info)
     if added:
+        t1 = time.perf_counter()
         again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
+        re_solve["seconds"] = time.perf_counter()-t1
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
             tree, best = again, None
@@ -238,13 +256,11 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     Returns dict(gate, tree (meter groupings), lines and pool (over all leaves), first, anchors, labels, rounds, stop,
     scope, model, settings, timing) and, with a load, dict(path, places, evidence) as well. The revised Algorithm 1 has
     no labels, anchors or scope (empty, None)."""
-    if not st.select_loop:
-        from .anchored import identify_anchored     # arm D's code (the standalone code, which runs S and S2, has none)
-        return identify_anchored(P, Q, Y, V0sq, Ppcc, Qpcc, st, log, paired_first=paired_first)
-    if st.labels or st.first_extra > 0. or paired_first is not None:
+    if st.first_extra > 0. or paired_first is not None:
         raise ValueError("the revised Algorithm 1 (select_loop) has no labels, first-solve price or shared first solve")
     say = log or (lambda *_: None)
     started = time.perf_counter()
+    _search.THREADS = st.node_threads
     P, Q, Y, V0sq = (np.asarray(a, float) for a in (P, Q, Y, V0sq))
     n = P.shape[1]
     u, gate = None, dict(share=None, threshold=st.gate, load=False)
@@ -259,6 +275,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     seconds = st.short_seconds if n <= st.large_n else st.long_seconds
     timing = dict(model=time.perf_counter()-started)
 
+    t0 = time.perf_counter()
     trees = builder_trees(P, Q, Y, V0sq, u)                                  # line 3
     groupings = canonical(C for t in trees for C in t)
     if st.first_votes > 1:                  # line 4: the vote pool (on the meter groupings; with the load, before with_load)
@@ -270,6 +287,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     else:
         pool, starts = groupings, [frozenset(t) for t in trees]
 
+    timing["builders"] = time.perf_counter()-t0
     t0 = time.perf_counter()
     tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
     timing["first_tree"] = time.perf_counter()-t0
@@ -284,8 +302,6 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     if load:                                                                 # with a load: its path, places, evidence
         out["places"] = [(gap, str(D)) for gap, D, _ in place_costs(model, meter_tree)]
         out["path"] = [list(tuple(i for i in C if i < n)) for C in sorted(tree, key=len, reverse=True) if n in C]
-        if st.evidence:
-            out["evidence"] = evidence(model, tree, pool, seconds, st)
     timing["total"] = time.perf_counter()-started
     out["timing"] = timing
     return out
@@ -304,24 +320,22 @@ def passes(model, tree, pool, st, say=lambda *_: None):
         record, snap = dict(round=rnd), {}
         tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection
         snap["price"] = [list(C) for C in tree]
-        if st.node_swap:
-            tree, record["swap"] = swaps(model, tree, [], st)
-            snap["swap"] = [list(C) for C in tree]
-        if st.loop_prune:                                               # S2 (with the load too: leaf moves)
-            from topo.runs.main_cases import prune
-            from topo.runs.node_probe2 import polish
-            T, moves = polish(model, canonical(tree), model.n)
-            T, removed = prune(model, T)
-            tree = lines_of(T, model.leaves)
-            record.update(polish=len(moves), pruned=[list(C) for C in removed])
-            snap["prune"] = [list(C) for C in tree]
+        t1 = time.perf_counter()
+        sel = (pinfo.get("re_solve") or {}).get("seconds", 0.)
+        times = dict(generation=t1-t0-sel, selection=sel)                     # where the pass's time goes
+        tree, record["swap"] = swaps(model, tree, [], st)
+        snap["swap"] = [list(C) for C in tree]
+        times["swap"] = time.perf_counter()-t1
+        t1 = time.perf_counter()
+        times["polish_prune"] = time.perf_counter()-t1
+        record["times"] = times
         pool = lines_of([*pool, *pinfo["added"], *tree], model.leaves)
         record.update(trees=snap, universe={}, solve=pinfo["re_solve"] or dict(gap_closed=False, status=None),
                       price=pinfo, search_seconds=time.perf_counter()-t0)
         say(f"  pass {rnd}: +{len(pinfo['added'])} lines, {len(record.get('swap', {}).get('swaps', []))} swaps, "
             f"{record['search_seconds']:.0f} s")
         rounds.append(record)
-        if st.until_stable and set(canonical(tree)) == round_start:
+        if set(canonical(tree)) == round_start:
             stop = "stable: a pass left the tree unchanged"
             break
     say(f"  stop: {stop}")

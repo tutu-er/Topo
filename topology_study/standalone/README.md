@@ -1,33 +1,41 @@
 # Topology identification with the node MIQP: standalone code
 
-Algorithm 1 (identification, variants **S** and **S2**), Algorithm 2 (one probing day), the case studies and every
-component, in one directory that runs on its own: no other part of the repository is imported
-(`check_equivalence.py` verifies it).
+The proposed method: Algorithm 1 (identification) and Algorithm 2 (one probing day), with the case studies and every
+component, in one directory that runs on its own. Nothing else in the repository is imported (`check_equivalence.py`
+verifies it).
 
 | file | what it is |
 | --- | --- |
 | `algorithms.tex` | Algorithms 1 and 2 in paper form, with the components they call |
+| `CORRESPONDENCE.md` | every line of both algorithms with the code statements that do it (built and checked by `correspondence.py`) |
 | `UNMETERED_LOAD.md` | the unmetered load: the balance, the gate, the load as a leaf in the model, the pool, the node MIQP and the moves; its place certified in Algorithm 1 and asked in Algorithm 2; where each piece is in the code |
-| `CORRESPONDENCE.md` | every line of both algorithms, with the code statements that do it (built and checked by `correspondence.py`) |
-| `alg1.py` | Algorithm 1 written out line by line (tags `Alg. 1, line k`); variants S, S2 (and SL: S with 1200 s for the first tree MIQP) |
-| `alg2.py` | Algorithm 2: sets the probing day's switches and Algorithm 1's variant inside it, then runs the day or the (8-k)+k ladder rung |
+| `alg1.py` | Algorithm 1 written out line by line (tags `Alg. 1, line k`), with its settings |
+| `alg2.py` | Algorithm 2: sets the probing day's inputs, then runs the day or the (8-k)+k ladder rung |
 | `cases.py` | the case studies: layouts A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrid PCCs), seeds and draws; the accuracy measures |
 | `run_case.py` | one case: Algorithm 1 on 8 passive days, and with `--probe` the 7+1 rung (7 passive days, Algorithm 1, one probing day, Algorithm 1 at its end) |
 | `run_all.py` | the case set in parallel, with the pooled table |
-| `check_equivalence.py` | every statement of `topo/` is the study's own; every name resolves; the settings of both algorithms are those stated; alg1.py gives the study's tree; nothing outside is imported |
+| `check_equivalence.py` | seven checks that this is the study's code and method (below) |
 | `alg2_smoke.py` | a short run of Algorithm 2 (2 passive days, Algorithm 1, one probing day) on a 12-meter feeder, about 3 min, deterministic |
 | `setup_data.py` | puts the two data sets into `data/` |
 | `make_topo.py` | makes `topo/` from the study's `ptid/` |
-| `topo/` | the components: the study's `ptid` package trimmed to what Algorithms 1 and 2 run. It has 22 modules, about 3,900 of the 7,600 lines, each kept definition verbatim. Imports are renamed `ptid` to `topo`, and data paths point to `data/` |
+| `FOLDS.md` | what `make_topo.py` fixed to the proposed method (generated) |
+| `topo/` | the components: the study's `ptid` package, fixed to the proposed method and trimmed to what it runs (22 modules, about 4,100 of the study's 8,300 lines) |
 
-`topo/` keeps every top-level definition that the drivers reach, directly or through another kept definition, and
-nothing else. A module nothing uses is left out. Each kept definition is the study's text: `check_equivalence.py`
-compares them statement by statement. Every name a kept definition mentions is kept, in any branch, so the code still
-holds the unmetered-load branch that the main cases do not take.
+## How `topo/` is made
 
-Arm D, the earlier Algorithm 1 with labels and anchors, is not included. The study's `identify` hands every setting
-without `select_loop` over to `ptid/method/anchored.py`, and that module is left out here. Here `identify` runs only
-the revised Algorithm 1 (S, S2), and asking it for arm D fails with a missing module.
+The study's code tests many options; this directory runs one method. `make_topo.py` takes the study's code in three
+steps:
+
+1. Copy: imports renamed `ptid` to `topo`, data paths pointed to `data/` and `results/`.
+2. Fold: the adopted values are written into the code. These are the probing day's options, the ladder's rules and
+   Algorithm 1's on/off settings. A branch they decide keeps only the side taken, a test they decide in part keeps
+   the rest, and a switch's name is replaced by its value. `FOLDS.md` lists every fold.
+3. Trim: keep the definitions that the drivers reach, directly or through other kept definitions, and nothing else.
+
+Each kept statement is the study's text after the fold, comments included. Every name a kept definition mentions is
+kept, in any branch that is left, so the code still holds the unmetered-load branch that the main cases do not take.
+Not included: the earlier Algorithm 1 (labels and anchors), the study's ablation arms, the options under test and
+its log-only diagnostics.
 
 ## Setup
 
@@ -37,7 +45,7 @@ works); every solve uses one thread.
 ```
 pip install -r requirements.txt
 python setup_data.py          # copies the data from the repository, or: python setup_data.py --from DIR
-python check_equivalence.py   # about 15 min (12- and 28-meter test feeders, S and S2); --quick skips the Algorithm 1 runs
+python check_equivalence.py   # about 20 min; --quick: checks 1-5, about a minute
 python alg2_smoke.py out.json # Algorithm 2 on a 12-meter feeder, about 3 min
 ```
 
@@ -53,10 +61,10 @@ Data in `data/` (not in Git):
 ## Run
 
 ```
-python run_case.py --layout M2p --draw 0 --seed 81 --variant S            # Algorithm 1, 8 + 0
-python run_case.py --layout M2p --draw 0 --seed 81 --variant S2 --probe   # and the 7 + 1 rung with Algorithm 2
+python run_case.py --layout M2p --draw 0 --seed 81            # Algorithm 1, 8 + 0
+python run_case.py --layout M2p --draw 0 --seed 81 --probe    # and the 7 + 1 rung with Algorithm 2
 python run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes    # with an unmetered load
-python run_all.py --seeds 81 --variants S,S2 --workers 16                 # the 16 seed-81 cases, both variants
+python run_all.py --seeds 81 --workers 16                     # the 16 seed-81 cases
 ```
 
 Rows go to `results/`. The measures are the paper's:
@@ -66,37 +74,46 @@ Rows go to `results/`. The measures are the paper's:
 - F1 of the lines;
 - extra lines.
 
-Limits are wall-clock: 900 s for the first tree MIQP, 60 s for each node MIQP and pass solve, 20 s for the hour's
-order. A loaded or slower machine searches less in the same time. Run at most one worker per physical core; the
-study's server had 16 cores and ran 16 workers. On a shared machine, use SL (1200 s).
+Limits are wall-clock: 900 s for the first tree MIQP, 240 s for each node MIQP, 60 s for each pass solve and for the
+certificate, 20 s for the hour's order. A loaded or slower machine searches less in the same time, so run at most one
+worker per physical core.
 
-## Verification (2026-12-02, laptop, other jobs running)
+## The method
 
-`check_equivalence.py` passed all four checks. Two cases were then run from this directory with S and compared with
-the study's rows. The study ran arm D: all builder lines in the pool, 2 rounds with the pool re-solve instead of the
-selection, and the whole-tree flip test. The rows are in `experiments/node_miqp/standalone_check.jsonl`.
+Algorithm 1:
 
-| case | run | right path | behind cabinets | cabinet lines found / certified | F1 | extra | the study's row |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| A1_1 s81 | 8 + 0 | 100% | 100% | 1/1, 0 | 1.000 | 0 | D: same tree accuracy, not certified |
-| M1_0 s81 | 8 + 0 | 94.2% | 91.9% | 1/1, 0 | 0.971 | 0 | D: same F1, found, not certified |
-| M1_0 s81 | 7 passive days | 23.1% | 0% | 0/1 | 0.914 | 1 | same start tree |
-| M1_0 s81 | 7 + 1, end of the probing day | 100% | 100% | 1/1, 0 | 1.000 | 0 | same tree; 574 CNY here, 552 CNY in the study (stakes, end climb) |
+| step | what it does |
+| --- | --- |
+| pool | the lines held by at least 3 of the 9 builders' trees |
+| first tree | local search over the pool, then the tree MIQP (900 s) |
+| passes | line generation (every union up to 9 children; the node MIQP, 240 s, at wider nodes), selection (the tree MIQP over the pass's lines and the added ones, 60 s), swaps; until a pass changes nothing (at most 8) |
+| end | root swap and polish, prune, the decided tree at m = 4.6 |
+| certificate | each cabinet line: the node flip test and the one-meter check, both at m |
 
-The orders use wall-clock limits (20 s), so the spend differs a little from run to run.
+Algorithm 2, one probing day:
+- The working tree changes only on decided evidence: a rival must beat it by m.
+- The questions are the trees one edit from it, a lateral added, and the node MIQP's best new line at every node with
+  5 or more children.
+- Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean).
+- The hour's order weighs each open question by w_R = 2 p_R (phi_R - pi_R) m / (n delta_R). Here p_R is the chance
+  the leader is wrong on R. pi_R and phi_R are the chances that R is decided by the day's end with no more orders and
+  with the best order for R every hour. delta_R is the evidence R still needs.
+- At the day's end the leader climbs on all data, and Algorithm 1 on all data replaces it only when better by m.
+- Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
+  an hour's orders move at most 25% of the customers' mean demand.
 
-## Settings
+`algorithms.tex` states both algorithms and their components in full.
 
-| | S | S2 |
-| --- | --- | --- |
-| pool | lines held by at least 3 of the 9 builders' trees | same |
-| first tree MIQP | 900 s | 900 s |
-| passes | line generation, selection, swaps; until a pass changes nothing (at most 8) | the same plus polish and prune in each pass |
-| end | root swap and polish, prune, the decided tree at m | same |
-| certificate | node flip test and one-meter check, both at m = 4.6 | same |
-| whole-tree flip test, labels, anchors | not used | not used |
+## Checks
 
-Algorithm 2's day is the version to freeze: combined (the working tree changes only on decided evidence), new lines
-from the node MIQP among the questions, stakes-weighted orders, and the end climb. The budget is 12 customers per
-order, 2000 CNY per hour, 30000 CNY per day, and a value of 20000 CNY per decided question. The order may move at most
-25% of the customers' mean demand.
+`check_equivalence.py` (the module docstring has the details):
+
+1. same code: every statement of `topo/` is the study's, as folded;
+2. every name resolves;
+3. Algorithm 1's settings are the study's (its arm X240), and so are the folded settings;
+4. Algorithm 2's inputs and the folded switches are the study's for the proposed day;
+5. nothing from the repository is imported;
+6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;
+7. `alg2_smoke.py`'s day is the study's own day, every hour's order included, with and without the load.
+
+Last run: see `results_check.log` (2026-12-03: all seven passed).

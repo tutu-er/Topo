@@ -1,41 +1,44 @@
-"""Algorithm 1 (revised 2026-12-02): topology identification with the node MIQP, variants S and S2.
+"""Algorithm 1: topology identification with the node MIQP, as proposed.
 
 Each block below is one line of Algorithm 1 in algorithms.tex (the tags "Alg. 1, line k"); the components are the
 study's code in topo/ (CORRESPONDENCE.md maps every line to its function and file). With an unmetered load (the
 gate) the same lines run with the load as leaf n of every tree (UNMETERED_LOAD.md has the mathematics).
 
-    S    the pool keeps lines held by at least 3 of the nine builders' trees; the first tree MIQP gets 900 s; passes of
-         line generation, selection (the tree MIQP over the pass's lines and the lines it added) and swaps, until a
-         pass leaves the tree unchanged (at most 8)
-    S2   S with the one-meter polish and prune inside each pass
+The pool keeps the lines held by at least 3 of the nine builders' trees; the first tree MIQP gets 900 s; then passes of
+line generation (the node MIQP, 240 s each), selection (the tree MIQP over the pass's lines and the lines it added,
+60 s) and swaps, until a pass leaves the tree unchanged (at most 8); then the end steps and the certificate.
 
-Run one case:  python run_case.py --layout M2p --draw 0 --seed 81 --variant S
+Run one case:  python run_case.py --layout M2p --draw 0 --seed 81
 """
 from __future__ import annotations
 
 import time
 from collections import Counter
+from dataclasses import replace
 
 from topo.method.builders import builder_trees
-from topo.method.identify import evidence, place_load, price, solve, swaps, with_load
+from topo.method.identify import Settings, evidence, place_load, price, solve, swaps, with_load
 from topo.method.model import Model, balance, load_share
 from topo.method.sets import canonical, lines_of
-from topo.runs.main_cases import arm_settings, limits, prune
-from topo.runs.node_probe2 import certify, decided, finish, load_place, meter_lines, polish
+from topo.runs.main_cases import prune
+from topo.runs.node_probe2 import certify, decided, finish, load_place, meter_lines
 from topo.runs.probe_cert import cabinet_lines
 from topo.runs.node_study import score
 
-VARIANTS = ("S", "S2", "SL")      # SL: S with 1200 s for the first tree MIQP (a shared or slower machine)
+# The proposed settings, where they differ from identify.Settings' defaults. In the study they are the arm "X240"
+# (main_cases.arm_settings(limits("mid"))["X240"]; check_equivalence.py compares them field by field); make_topo.py
+# folds their on/off settings into topo/
+PROPOSED = dict(first_votes=3, first_seconds=900., rounds=8, until_stable=True, select_loop=True, labels=False,
+            evidence=False, node_gamma=.5, node_swap=True, node_warm=True, node_seconds=240., short_seconds=60,
+            long_seconds=60, flip_seconds=30, start_seconds=5)
 
 
-def settings(variant):
-    """Algorithm 1's settings (topo.runs.main_cases.arm_settings, 'mid' limits: 60 s node MIQP and pass solves)."""
-    if variant not in VARIANTS:
-        raise ValueError(f"variant {variant}: one of {VARIANTS}")
-    return arm_settings(limits("mid"))[variant]
+def settings():
+    """Algorithm 1's settings: 240 s per node MIQP, 60 s per pass solve, 900 s for the first tree MIQP."""
+    return replace(Settings(), **PROPOSED)
 
 
-def algorithm1(data, variant="S", certificate_seconds=60., log=None):
+def algorithm1(data, certificate_seconds=60., log=None):
     """Algorithm 1 on the readings `data` (dict P, Q, Y = V0^2 - V^2: hours x meters; V0sq; Ppcc, Qpcc).
     With an unmetered load (the gate of line 1) the load is leaf n of every tree: the pool holds each line with and
     without it, the node MIQP's unions may hold it, polish moves it as it moves a meter, cabinet lines are certified on
@@ -44,7 +47,7 @@ def algorithm1(data, variant="S", certificate_seconds=60., log=None):
     line -> certificate), first (the first tree and its MIQP), passes, stop, load (None, or the load's share, path,
     place, place gap, evidence), score, seconds)."""
     say = log or (lambda *_: None)
-    st = settings(variant)
+    st = settings()
     t0 = time.perf_counter()
     P, Q, Y, V0sq = data["P"], data["Q"], data["Y"], data["V0sq"]
     n = P.shape[1]
@@ -86,31 +89,26 @@ def algorithm1(data, variant="S", certificate_seconds=60., log=None):
         record = dict(added=[list(C) for C in pinfo["added"]], selection=None if pinfo["re_solve"] is None else
                       dict(status=pinfo["re_solve"]["status"], gap_closed=pinfo["re_solve"]["gap_closed"]),
                       swaps=len(sinfo["swaps"]))
-        if st.loop_prune:                             # Alg. 1, line 13 (S2 only): polish (leaf moves), then prune
-            T2, moves = polish(model, canonical(T), n)
-            T2, removed = prune(model, T2)
-            T = lines_of(T2, model.leaves)
-            record.update(polish=len(moves), pruned=[list(C) for C in removed])
         passes.append(record)
         say(f"pass {k}: +{len(record['added'])} lines, {record['swaps']} swaps")
-        if set(canonical(T)) == Tk:                   # Alg. 1, line 14: a pass that changes nothing ends the loop
+        if set(canonical(T)) == Tk:                   # Alg. 1, line 13: a pass that changes nothing ends the loop
             stop = "stable: a pass left the tree unchanged"
             break
-    # Alg. 1, lines 15-17: the end steps: root swap and polish (finish: leaf moves, the load's place among them),
+    # Alg. 1, lines 14-16: the end steps: root swap and polish (finish: leaf moves, the load's place among them),
     # prune, the decided tree
     T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]
     T = [tuple(C) for C in prune(model, T)[0]]
     T = [tuple(C) for C in decided(model, T)[0]]
-    # Alg. 1, line 18: the certificate of every cabinet line, on its meters (the node flip test without the union that
+    # Alg. 1, line 17: the certificate of every cabinet line, on its meters (the node flip test without the union that
     # differs only by the load, and the one-meter check, both by m)
     certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}
-    # Alg. 1, line 19 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
+    # Alg. 1, line 18 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
     # load scores at least this much worse; decided at m) and its evidence (the no-load model against the load's,
     # identify.evidence)
     place = None if not load else dict(share=share, **load_place(model, T),
                                        evidence=evidence(model, T, lines_of([*pool, *T], model.leaves), seconds, st))
     return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],
-                certified=certified,                  # Alg. 1, line 20: the tree, its certified lines, the load
+                certified=certified,                  # Alg. 1, line 19: the tree, its certified lines, the load
                 first=dict(tree=[list(C) for C in first["tree"]], status=first["status"], bound=first["bound"],
                            pool=len(pool)),
                 passes=passes, stop=stop, load=place, score=score(model, canonical(T)),

@@ -58,7 +58,6 @@ from topo.runs.node_study import M, grouping_f1, model_of, node_label, node_scan
 
 ARM = "greedy12"
 CAPS = {ARM: (150., 2000.)}
-HOMES = 12
 SPLITS, SECONDS = (1, 2, 3), 60.
 ST = settings(SHORT)["D"]
 
@@ -149,7 +148,8 @@ def certify(model, tree, line, n, seconds=SECONDS):
     lab = node_label(model, tree, line, seconds)
     gap = min((g for g, _, _ in meter_moves(model, tree, n, cross=tuple(line), which=range(model.n)).values()),
               default=math.inf)
-    return dict(node=lab["decision"], meter_gap=float(gap), decided=lab["decision"] == "decided" and gap >= M)
+    return dict(node=lab["decision"], node_gap=float(lab["gap_low"]), meter_gap=float(gap),
+                decided=lab["decision"] == "decided" and gap >= M)
 
 
 def meter_lines(tree, n):
@@ -209,35 +209,6 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3):
     if score(model, swapped) >= score(model, tree):
         swapped = tree
     return polish(model, swapped, model.n, margin)
-
-
-AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load
-                       # (seed-81 iteration 2: orders moving 40-200% of a day's energy made the linear model misfit and
-                       # Algorithm 1 add false shared lines)
-ORDER_RULE = "ratio"   # "ratio": node_probe.choose_order ranked by value per CNY (N10); "shortlist": exact enumeration of
-                       # the hour's offers over the 6 customers whose best single offer carries the most evidence value
-                       # (probe_order_exact.shortlist_exact; optimal in 64 of 64 benchmark hours, ratio in 18)
-DEVICES = 0            # main_cases sets it: temporary flexible devices per probing day, at the meters whose place is most
-                       # open and that cannot take an order (place_devices). The user (2026-11-30): when the open question
-                       # sits at a meter nobody can adjust, probing cannot settle it, so put flexibility there. Seed 81:
-                       # the cabinets' one-meter questions all sat at single homes outside the 40% that take part; on
-                       # A2p_0 even the largest order elsewhere gave such a question 0.13 score units an hour.
-ORDER_TAN = 0.         # main_cases sets it: an order draws Q = ORDER_TAN * P (an inverter at a set power factor; 0: P
-                       # only). The case's loads all have power factor 0.95, so the passive data fixes each line's
-                       # r + x tan(phi) but not r and x apart (seed 81: the fit put the cabinet cables at r = 0); a
-                       # P-only order was then planned with an arbitrary split and the cabinets' questions got none
-MOVES_FIRST = False    # main_cases sets it: the hour's order serves the open meter-place questions (one-meter moves) and
-                       # the root family first, the lateral sub-groupings only when none of those is open. A probing day
-                       # on A1_1 (devices, orders at the power factor): 16 open sub-groupings such as "are homes 37 and
-                       # 38 a sub-lateral?" took the orders all day (none settled) and the device at the cabinet's
-                       # single home was ordered in 1 hour of 24; each question's value is capped at its distance to m,
-                       # so far-off questions outbid a nearly settled one
-BACKOFF = False        # main_cases sets it: feedback on the last hour's data. When the leading tree explains an order
-                       # hour badly (hour_fit z > Z_MISFIT) the next orders get half the cap (down to 1/8), and the cap
-                       # doubles back after an order hour it explains (seed-81 iteration 2: large orders made the linear
-                       # model misfit and Algorithm 1 add false lines). Every hour logs z, the open gaps and the
-                       # expected evidence of its order, so realized and expected evidence can be compared.
-PRUNE_DAYS = False   # main_cases sets True: the end-of-day tree is pruned (main_cases.prune) like the proposed arm's
 KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
                        # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
                        # inside a cabinet, 23 of 74 meters then on a wrong path)
@@ -247,9 +218,6 @@ PREV_POLISH = 1e-3     # the end of a probing day polishes its leader with moves
                        # right paths from 68 to 20, the only move below m at the end of 16 logged days
                        # (diagnostics/end_rule_check.py: keeping the start tree unless beaten by m would also undo
                        # M1_1's 15 -> 52 at a margin of 1.79, so that rule was not taken)
-KEEP_BETTER = False    # main_cases sets True: at the end of a probing day keep the day's starting tree when Algorithm 1's
-                       # new tree scores worse on all data (seed-81 iteration 2, A2p draw 1: the rerun dropped a line)
-DECIDED = False        # main_cases sets True: Algorithm 1's last step is the decided tree (`decided`)
 
 
 def decided(model, tree, margin=M):
@@ -287,17 +255,13 @@ def refit(data, seconds=SECONDS, prev=None):
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
     tree, moves = finish(model, [tuple(g) for g in start], seconds)
-    if PRUNE_DAYS:
-        from topo.runs.main_cases import prune
-        tree = prune(model, tree)[0]
-    if DECIDED:
-        tree = decided(model, tree)[0]
-    if KEEP_BETTER and prev is not None:
+    from topo.runs.main_cases import prune
+    tree = prune(model, tree)[0]
+    tree = decided(model, tree)[0]
+    if prev is not None:
         old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)
-        if PRUNE_DAYS:
-            old = prune(model, old)[0]
-        if DECIDED:
-            old = decided(model, old)[0]
+        old = prune(model, old)[0]
+        old = decided(model, old)[0]
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
             return old, model, old_moves, True
     return tree, model, moves, False
