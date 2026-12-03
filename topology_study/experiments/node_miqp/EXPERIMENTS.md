@@ -113,7 +113,18 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
 2. **The load's place margin** (E5). With every place and every copy as a rival, a wrong path led the true place by m in
    1 of 144 noise draws, and by 8 in none. Proposal: m + ln(number of places) = 8.5, the same rule as for a line found
    among many. Not adopted yet.
-3. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
+3. **The probing day's passive terms** (E4; `diagnostics/passive_rate_check.py`, 2026-12-03). On the 8 side-by-side
+   cases, 372 open questions at the start of a 9th day, then the 9th day with no order: (a) the predicted passive rate
+   is low: the gaps grew 2.5 times the predicted evidence in all (median 4.2 times per question; 1.6-6.8 times on the
+   M cases); per question, the last passive day's change does not predict the next (correlation -0.01); (b) a week is
+   the wrong horizon for pi_R: one passive day decided 33 of the 62 open questions on the M cases (gap at least m), and
+   the chance of being decided by the end of the probing time, P(g_R + N(E, 2E) >= m) with E the passive evidence of
+   the hours left (the user's proposal), scores better than the week's pi_R (Brier 0.043 and 0.039 for the day, against
+   0.058); (c) 133 open questions (all on the A cases, all "add a lateral" at a gap of exactly 2.82) can be answered
+   neither by passive data (rate 0) nor by any one-home order (an added line fitted at r = 0): they stay open all day.
+   Proposals, not adopted: pi_R over the probing time left with the bar m; the rate calibrated on the passive days,
+   pooled over questions; unanswerable questions dropped.
+4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.
 
