@@ -1,0 +1,24 @@
+M2p_0 s83, 8 passive days, the probing day's start (the trap): 21/74 right, 2 meters away from the truth
+the truth: H - H(trap) +1.14, so the chance the trap is wrong against the truth alone is 0.24
+
+| question | H - H(trap) | p_R | meters away from the truth: rival (trap) | kind |
+| --- | ---: | ---: | ---: | --- |
+| L2 meter 13 | +0.05 | 0.49 | 3 (2) | small |
+| L2 meter 12 | +0.55 | 0.37 | 1 (2) | small |
+| L26 meter 28 | +0.56 | 0.36 | 1 (2) | cabinet scale |
+| add 41 42 | +1.98 | 0.12 | 4 (2) | small |
+| L27 flip 1 | +2.93 | 0.05 | 2 (2) | cabinet scale |
+| add 41 42 43 | +3.74 | 0.02 | 5 (2) | small |
+| new at L27 | +3.77 | 0.02 | 32 (2) | small |
+| add 14 15 | +4.26 | 0.01 | 32 (2) | small |
+| new at L26 | +5.04 | 0.01 | 18 (2) | cabinet scale |
+| add 62 63 | +5.14 | 0.01 | 4 (2) | small |
+
+where the 3 cabinet-scale questions lead (S's passes and end steps from the rival):
+  L26 meter 28: the rival +0.56 -> leads to H - H(trap) +0.00 (p 0.50), 21/74 right, 2 meters away from the truth
+  L27 flip 1: the rival +2.93 -> leads to H - H(trap) +0.00 (p 0.50), 21/74 right, 2 meters away from the truth
+  new at L26: the rival +5.04 -> leads to H - H(trap) +0.00 (p 0.50), 21/74 right, 2 meters away from the truth
+
+per root line (line_suspicion): P(wrong) = 1 - prod(1 - p_R) over the open questions that change the line
+root line of 32 meters (the true 31-meter cabinet plus meter 12 or 13's group): P(wrong) 0.81 from L2 meter 13 (0.49), L2 meter 12 (0.37), L26 meter 28 (0.36), L27 flip 1 (0.05), new at L27 (0.02)
+root line of 21 meters (the true 22-meter cabinet less meter 28): P(wrong) 0.37 from L26 meter 28 (0.36), new at L26 (0.01)
