@@ -1139,7 +1139,7 @@ def run(args):
     done = {r["feeder"]["name"] for r in read_rows(out)}
     if args.hidden:                             # E8: the twins; the PCC-ignored arms only where there is a source
         cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,
-                                 args.hidden_places, args.hidden_shares, not args.no_controls)
+                                 args.hidden_places, args.hidden_shares, not args.no_controls, args.hidden_kind)
     else:
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
@@ -1562,6 +1562,8 @@ def main():
     p.add_argument("--hidden-shares", type=lambda s: tuple(float(x) for x in s.split(",")), default=HIDDEN_SHARES)
     p.add_argument("--hidden-arms", type=lambda s: tuple(s.split(",")), default=HIDDEN_ARMS,
                    help="arms on the twins with a source (the twins without one run B and D)")
+    p.add_argument("--hidden-kind", default=None, choices=(*HIDDEN_KINDS, "pv"),
+                   help="E5: one kind for every twin (pv: unmetered generation); default: by layout and draw")
     p.add_argument("--no-controls", action="store_true",
                    help="E8: skip the twins without a source (N11's rows of the same evaluations serve)")
     p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),
