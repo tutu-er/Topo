@@ -92,7 +92,17 @@ def job(name):
     out = dict(case=name.replace("main_edp_dev_", ""), questions=len(delta),
                table=[(k, s[k], mv[k], round(delta[k], 2), round(pi[k], 2), round(w_now[k], 3), round(w_new[k], 3), kind[k])
                       for k in sorted(delta, key=lambda k: -w_new[k])])
-    for label, w in (("today", w_now), ("proposed", w_new), ("cabinet first", w_first), ("cabinet only", w_only)):
+    rules = {}
+    for rule in ("stakes", "accuracy"):                   # probe_cert.WEIGHTS, as the day computes them
+        P.WEIGHTS = rule
+        rules[rule] = P.question_weights(trees, lead, H, delta, model.n, rate)
+    p_wrong = {k: 1./(1.+math.exp(min(50., H[k]-H[lead]))) for k in delta}
+    a_r = {k: P.moved(trees[lead], trees[k], model.n, P.ROOT) for k in delta}
+    pi_week = {k: P.passive_settles(rate[k], delta[k]) for k in delta}
+    out["accuracy_table"] = [(k, a_r[k], round(p_wrong[k], 2), round(pi_week[k], 2), round(delta[k], 2), round(rules["stakes"][k], 3),
+                              round(rules["accuracy"][k], 3), kind[k]) for k in sorted(delta, key=lambda k: -rules["accuracy"][k])]
+    for label, w in (("today", w_now), ("proposed", w_new), ("cabinet first", w_first), ("cabinet only", w_only),
+                     ("accuracy (the day's new rule)", rules["accuracy"])):
         u, info = P.order(model, pred, lead, delta, fc, up, down, cap, min(cap_hour, cap_day), w)
         e = P.evidence(seps, np.zeros(model.n) if u is None else u)
         by = {}
@@ -113,7 +123,10 @@ if __name__ == "__main__":
                 print("  " + " | ".join(map(str, row)))
             if len(o["table"]) > 12:
                 print(f"  ... {len(o['table'])-12} more")
-            for label in ("today", "proposed", "cabinet first", "cabinet only"):
+            print("  accuracy rule: question | meters corrected a_R (cabinet scale x ROOT) | p_R leader wrong | pi_R passive week | delta_R | stakes weight | accuracy weight | kind")
+            for row in o["accuracy_table"][:8]:
+                print("    " + " | ".join(map(str, row)))
+            for label in ("today", "proposed", "cabinet first", "cabinet only", "accuracy (the day's new rule)"):
                 x = o[label]
                 print(f"  order with {label}'s weights: {x['customers']} customers, {x['cost']:.0f} CNY; expected evidence "
                       f"by kind {x['evidence']}; most to {x['top']}")
