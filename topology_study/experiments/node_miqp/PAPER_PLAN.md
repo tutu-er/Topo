@@ -134,16 +134,16 @@ commit them before any run. It needs the user's go-ahead. Server, about 4 hours.
 
 ## 5. Order of work
 
-| phase | server | this PC | gate to the next phase |
+| phase | server (16 cores) | this PC | gate to the next phase |
 | --- | --- | --- | --- |
-| 0 (running) | SB on seed 81; S and SB on seeds 82-83 | M2p_1 diagnosis; SP on M2p_1; the shortlist check | SP fixes M2p_1 |
-| 1 | SP on the 16 seed-81 cases, then on 82-83 | ablation switches, `--days`, `--v-noise`, certificate gaps in rows; tests | SP adopted or the fallback chosen |
-| 2 | E2 ablations; E4 main rungs | E5 copy calibration; generation twins; E6 report | E1 and E2 tables complete on 81-83 |
-| 3 | E3 sweeps; E4 ablations; E5 on the server | standalone code regenerated and checked; notes | development frozen |
+| 0 (running 2026-12-02) | SB on seed 81; S and SB on seeds 82-83 (14 workers); the M2p repair test, SP and X240 (2) | M2p_1 diagnosis; E5 copy calibration; the shortlist check | the M2p test |
+| 1-2 (queued behind phase 0, `~/runs/queue_ablation.sh`) | E2 ablations on 81-83 (9 workers: XG, XW, X240 / X1, XF / XN, XE / X0, X4, X15); E4 8 + 0 against 7 + 1 on 81-83 from the stored S trees (3); E5 E8 on seed 82 and pv twins on seed 81 (2) | E6 report; margin check; notes | E1, E2, E4 tables complete on 81-83 |
+| 2b (if SP is adopted) | SP on all 16 seed-81 cases, then 82-83; E4 again on the side-by-side cases (A2p, M2p) | | the proposed arm fixed |
+| 3 | E3 sweeps; E4 ablations of the day | standalone code regenerated and checked | development frozen |
 | 4 | E7 confirmation (after the user's go-ahead) | paper tables and figures | done |
 
-About 30 server hours in all, at 14 workers. This PC has 13.6 GB of memory: at most about 4 workers on the 68-74
-meter cases.
+About 300 core-hours in all: roughly 20 hours of the 16-core server. This PC has 8 cores and 13.6 GB: at most
+about 4 workers on the 68-74 meter cases.
 
 ## 6. Code
 
