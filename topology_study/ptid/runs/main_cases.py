@@ -851,6 +851,10 @@ def limits(name):
                            start_seconds=5)}[name]
 
 
+REVISED = ("S", "SL", "S2", "SB")    # the revised Algorithm 1's arms: identify.passes, then the end steps in `one`
+BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days
+
+
 def arm_settings(st):
     """B: Algorithm 1 without the node MIQP (wide nodes skipped); L: a greedy union search at wide nodes in its place
     (search.greedy_union), same price; D: the method (node MIQP at wide nodes, warm-started from the greedy union,
@@ -872,7 +876,13 @@ def arm_settings(st):
             "SL": replace(D, labels=False, first_votes=3, first_seconds=1200., rounds=8, until_stable=True,
                           select_loop=True),
             "S2": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
-                          select_loop=True, loop_prune=True)}
+                          select_loop=True, loop_prune=True),
+            # SB (2026-12-02, the fair basic): S without the node MIQP. Nodes wider than K children are skipped in line
+            # generation and the swaps, the end steps are the polish (no root swap: it is a node MIQP), prune and the
+            # decided step, and there is no certificate (its node flip test is a node MIQP). B is the basic of the
+            # earlier Algorithm 1 (labels, 2 rounds, only the decided step at the end).
+            "SB": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
+                          select_loop=True, wide_node_miqp=False)}
             # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
 
 
@@ -929,11 +939,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        revised = name in ("S", "SL", "S2")    # the revised Algorithm 1's end steps (ALGORITHM1_REVISED.md 4.1), as
-        if revised:                            # probing's refit runs them: root swap, polish (leaf moves, so with the
+        revised = name in REVISED              # the revised Algorithm 1's end steps (ALGORITHM1_REVISED.md 4.1), as
+        if revised and st.wide_node_miqp:      # probing's refit runs them: root swap, polish (leaf moves, so with the
             from ptid.runs.node_probe2 import finish          # unmetered load too, since 2026-12-02)
             lines = [tuple(C) for C in finish(m, lines, 60.)[0]]
-        if name in ("D", "D0", "L", "P", "N", "S", "SL", "S2") and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        elif revised:                          # SB, the fair basic: the polish without the root swap (its node MIQP)
+            from ptid.runs.node_probe2 import polish
+            lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
+        if (name in ("D", "D0", "L", "P", "N") or revised) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
         if DECIDED and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
@@ -958,7 +971,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                    swaps=swaps, swapped_in=[any(grouping(tuple(s["new"]), f.n) == rl for s in swaps) for rl in roots],
                    stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned],
                    undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided])
-        if name.startswith("D") or name in ("S", "SL", "S2"):     # the proposed arms: Algorithm 1's certificate
+        if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
                     for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
@@ -1071,7 +1084,7 @@ def proposed_arm(arms):
     """The proposed arm among a run's arms: the one arm that is not a baseline (B, L). The probing ladder starts from
     its tree and runs its settings as Algorithm 1 inside the day. Before 2026-12-02 both were arm D whatever the run's
     arms were."""
-    p = [a for a in arms if a not in ("B", "L")]
+    p = [a for a in arms if a not in BASELINES]
     if len(p) != 1:
         raise ValueError(f"arms {tuple(arms)}: the probing ladder needs exactly one proposed arm besides B and L")
     return p[0]

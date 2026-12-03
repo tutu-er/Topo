@@ -63,6 +63,17 @@ def test_the_proposed_arm_is_the_runs_own():
     always arm D, whatever the run's arms were)."""
     assert mc.proposed_arm(("B", "D")) == "D" and mc.proposed_arm(("D",)) == "D"
     assert mc.proposed_arm(("B", "S")) == "S" and mc.proposed_arm(("B", "L", "S2")) == "S2"
+    assert mc.proposed_arm(("SB", "S")) == "S"                # the fair basic is a baseline
+
+
+def test_the_fair_basic_is_s_without_the_node_miqp():
+    """SB (2026-12-02) differs from S only in the node MIQP: wide nodes skipped (and, in `one`, no root swap and no
+    certificate, both node MIQPs)."""
+    from dataclasses import asdict
+    arms = mc.arm_settings(mc.limits("mid"))
+    S, SB = asdict(arms["S"]), asdict(arms["SB"])
+    assert {k for k in S if S[k] != SB[k]} == {"wide_node_miqp"} and SB["wide_node_miqp"] is False
+    assert "SB" in mc.REVISED and "SB" in mc.BASELINES
     for arms in (("B",), ("B", "D", "S")):
         try:
             mc.proposed_arm(arms)

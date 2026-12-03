@@ -6,7 +6,11 @@ current settings, no devices), per hour:
   - order_miqp over the whole menu: 20 s from the K = 6 order (the method), 120 s from the best shortlist order, and
     60 s cold (no start): J, bound, status.
 Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/order_k_check.py WORKERS > experiments/node_miqp/diagnostics/order_k_check_s81.jsonl
+    python -B experiments/node_miqp/diagnostics/order_k_check.py WORKERS [KS] [SKIP] >> experiments/node_miqp/diagnostics/order_k_check_s81.jsonl
+KS is the shortlist sizes (default 6,8,10), SKIP the cases already done (e.g. A1_1).
+K = 10 was dropped after the first case (2026-12-02): the enumeration has no time limit, it took 31-38 min per hour on
+A1_1 and more than 9 h per hour on the larger cases. The whole-menu MIQP (120 s from the best shortlist, with Gurobi's
+bound) answers the question instead. The remaining cases ran with KS = 6,8 and SKIP = A1_1.
 """
 from concurrent.futures import ProcessPoolExecutor
 import json
@@ -25,7 +29,7 @@ CASES = (("A1", 1), ("A2s2", 0), ("A2p", 1), ("M1", 0), ("M2s", 0), ("M2p", 1))
 
 
 def job(args):
-    layout, draw = args
+    layout, draw, ks = args
     mc.probe_settings((12, 2000, 30000, 20000), ())
     f = mc.make_main(layout, 81, draw, "dev")
     data = Simulator(f).hours(0, f.hours-24)
@@ -45,7 +49,7 @@ def job(args):
                                now={k: dict(high=M-d, kind="inside") for k, d in delta.items()})
         row = dict(case=f"{layout}_{draw}", hour=h, questions=len(delta), customers=len(menu(case, 2000.)))
         best_u, best_j = None, -1e300
-        for K in (6, 8, 10):
+        for K in ks:
             s0 = time.time()
             j, u, _ = shortlist_exact(case, 2000., K=K)
             row[f"short{K}"], row[f"short{K}_s"] = round(float(j), 3), round(time.time()-s0, 2)
@@ -64,7 +68,10 @@ def job(args):
 
 
 if __name__ == "__main__":
+    ks = tuple(int(k) for k in sys.argv[2].split(",")) if len(sys.argv) > 2 else (6, 8, 10)
+    skip = set(sys.argv[3].split(",")) if len(sys.argv) > 3 else set()
+    todo = [(layout, draw, ks) for layout, draw in CASES if f"{layout}_{draw}" not in skip]
     with ProcessPoolExecutor(int(sys.argv[1]) if len(sys.argv) > 1 else 2) as pool:
-        for rows in pool.map(job, CASES):
+        for rows in pool.map(job, todo):
             for r in rows:
                 print(json.dumps(r), flush=True)
