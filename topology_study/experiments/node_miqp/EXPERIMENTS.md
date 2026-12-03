@@ -134,8 +134,11 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
    kappa_R measuring how much evidence arrives whichever way (`KAPPA = "usefulness"`; before, a gap moving the rival's
    way cut its predicted evidence to the floor), then phi_R in the weight (`PHI`, the user, 2026-12-03; see Terms): a
    question that orders cannot move beyond the passive evidence (as in (c)) gets weight 0, and one whose predicted
-   evidence does not arrive loses its weight within the day. Proposal, not adopted: the rate calibrated on the passive
-   days, pooled over questions. Not yet run on a probing day.
+   evidence does not arrive loses its weight within the day. Under test (the user, 2026-12-03, after PHI's test):
+   kappa_R's starting rival chance p0 = 1/2 (`KAPPA_HALF`), so a gap moving the rival's way as predicted keeps kappa_R
+   near 1 until the leader changes (gap 2 -> 0 at 0.4 an hour: 0.92 instead of 0.73). Proposal, not adopted: the rate
+   calibrated on the passive days, pooled over questions. Seed-81 7 + 1 paired replays (`diagnostics/day_replay.py`,
+   from the 2026-12-01 start trees): PHI on and off, then KAPPA_HALF on with PHI.
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.

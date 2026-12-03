@@ -104,6 +104,11 @@ ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA = "usefulness"   # feedback (step 3b, `kappa_of`): how much of the predicted evidence arrives, either way
                        # ("usefulness", 2026-12-03), or toward the leader only ("leader", until 2026-12-03)
+KAPPA_HALF = False     # feedback (step 3b), under test (2026-12-03, the user: yes, after the PHI test): kappa_of's p0, the
+                       # rival's chance when a question's sums start, taken as 1/2 instead of p_R then. With p_R small, a
+                       # gap moving the rival's way as predicted was read half as "the leader is right and the orders
+                       # failed", so kappa fell just before the leader changed (gap 2 -> 0 at 0.4 an hour: 0.73; with
+                       # 1/2: 0.92). Cost: a useless question's kappa falls a little slower (noisy day: 0.60 -> 0.63)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
@@ -645,7 +650,7 @@ def kappa_of(realised, predicted, p0=0.):
     KAPPA = "usefulness" (2026-12-03, the user: "if probing is harmful the probability decreases till the leader
     changes; only if probing is useless may it be helped by kappa"): kappa measures how much evidence arrives, not
     which way. If the leader is right, r_h ~ N(kappa e_h, 2 e_h); if the rival is, r_h ~ N(-kappa e_h, 2 e_h), p0 the
-    chance of that when the sums started (p_R then). Evidence that goes the rival's way is evidence: p_R and pi_R
+    chance of that when the sums started (p_R then; 1/2 with KAPPA_HALF). Evidence that goes the rival's way is evidence: p_R and pi_R
     follow it through the gap, and kappa stays high. Only gaps that move less than predicted, either way, lower kappa.
     The posterior of kappa >= 0 with the prior N(1, 1) is proportional to
         exp(-(kappa - 1)^2 / 2 - kappa^2 E / 4) [(1 - p0) e^(kappa S / 2) + p0 e^(-kappa S / 2)];
@@ -746,7 +751,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             acc = {}
         else:                                           # last hour's realised gap change against its prediction
             for k, (g, e) in last.items():
-                a = acc.setdefault(k, [0., 0., 1./(1.+math.exp(min(50., g)))])
+                a = acc.setdefault(k, [0., 0., .5 if KAPPA_HALF else 1./(1.+math.exp(min(50., g)))])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
         if lead not in rates:
@@ -830,7 +835,7 @@ def run_switches():
     meant."""
     st = node_probe2.ST
     return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
-                pi=PI, kappa=KAPPA, phi=PHI, passive_hours=PASSIVE_HOURS,
+                pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
