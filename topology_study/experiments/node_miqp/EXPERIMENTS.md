@@ -58,6 +58,17 @@ finished one-off tests. They are not in the paper's tables.
   wrong meter in a cabinet line makes every meter behind it wrong there. Example: M2p_0 s83's trap has 21/74 right
   paths but D = 2 (meters 12 and 28, the only optimal set). Not used by the probing weights (`probe_cert.moved`).
 - **Settings.** `--limits mid --budget 12,2000,30000,20000`, m = 4.6.
+- **Data and pairing** (checked 2026-12-03, `diagnostics/data_check.py`). Loads: real EDP customers' hourly kW times 3,
+  capped at the 14.5 kW fuse, held over the quarter-hours with 4% noise; Q at power factor 0.95. PCC voltage: 1.02, a
+  daily sine of 0.002, hourly noise of 0.001. M cases: each microgrid's PCC power is its load minus PVGIS Oviedo 2019 PV
+  (a window drawn per case, 5% noise) plus its battery's control. Then an AC power flow per quarter-hour, hourly means,
+  and meter gains and noise drawn per hour from the hour's own stream. 8 + 0 and 7 + 1 read the same data (the 8th day
+  read hour by hour equals the history to 1e-12; the orders aside), and standalone's data files and generated data equal
+  the study's bit for bit. A case of another length is not the 8-day case with days added or removed
+  (`Case.demand` draws the voltage noise after the load noise from one stream, and `Case.mg_net`'s PV window depends on
+  the length): with 9 days the voltage noise is redrawn (A cases: Y changes by up to 5e-5, meter noise about 1e-3) and
+  in 11 of 24 M cases the PV window starts a day earlier (of the trap test's cases, M2p_1 s83). E6's `--days` rows and
+  the trap test compare among themselves, not with 8-day rows.
 
 ## 4. The experiments
 

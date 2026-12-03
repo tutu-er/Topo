@@ -1,0 +1,71 @@
+1. data files (sha256, first 16 hex):
+   edp_profiles.npz: study 11f196af90da47ef, standalone 11f196af90da47ef, same
+   east.csv: study 907fc076fab21f8c, standalone 907fc076fab21f8c, same
+   south.csv: study f4dc674198e76c84, standalone f4dc674198e76c84, same
+   west.csv: study b6db8b9b2e5f8537, standalone b6db8b9b2e5f8537, same
+
+A1 (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 9.6e-14, V0sq 0, Ppcc 1.1e-12, Qpcc 5.0e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 3.2e-05, V0sq 1.0e-02, Ppcc 1.9e-05, Qpcc 9.2e-06
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+A2s2 (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 2.2e-13, V0sq 0, Ppcc 2.2e-12, Qpcc 7.1e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 5.4e-05, V0sq 7.1e-03, Ppcc 2.4e-05, Qpcc 1.1e-05
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+A2p (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 2.2e-13, V0sq 0, Ppcc 2.1e-12, Qpcc 6.9e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 3.6e-05, V0sq 7.5e-03, Ppcc 4.4e-05, Qpcc 2.1e-05
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+N0 (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 8.9e-14, V0sq 0, Ppcc 8.1e-13, Qpcc 3.8e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 3.0e-05, V0sq 6.8e-03, Ppcc 1.9e-05, Qpcc 8.6e-06
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+M1 (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 8.2e-14, V0sq 0, Ppcc 8.8e-13, Qpcc 4.1e-13
+   3. first 8 days of the 9-day case:     P 1.8e-02, Q 0, Y 7.5e-03, V0sq 1.0e-02, Ppcc 1.1e-01, Qpcc 3.0e-04
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+M2s (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 7.8e-14, V0sq 0, Ppcc 6.6e-13, Qpcc 3.0e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 5.4e-05, V0sq 7.1e-03, Ppcc 1.2e-05, Qpcc 5.8e-06
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+M2p (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 8.5e-14, V0sq 0, Ppcc 8.9e-13, Qpcc 4.2e-13
+   3. first 8 days of the 9-day case:     P 0, Q 0, Y 3.6e-05, V0sq 7.5e-03, Ppcc 4.1e-05, Qpcc 1.9e-05
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+M0 (seed 81, draw 0, 192 h):
+   2. 8 + 0 against 7 + 1 with no order: P 0, Q 0, Y 7.5e-14, V0sq 0, Ppcc 6.3e-13, Qpcc 2.9e-13
+   3. first 8 days of the 9-day case:     P 2.4e-02, Q 0, Y 1.3e-02, V0sq 6.8e-03, Ppcc 1.6e-01, Qpcc 5.7e-04
+   4. standalone against the study:      P 0, Q 0, Y 0, V0sq 0, Ppcc 0, Qpcc 0
+
+5. the M cases' PV start day (day of 2019, from 0), 8-day case against 9-day case:
+   M1_0 s81: 252 against 251, a day earlier
+   M1_1 s81: 212 against 211, a day earlier
+   M1_0 s82: 81 against 81
+   M1_1 s82: 167 against 167
+   M1_0 s83: 127 against 127
+   M1_1 s83: 75 against 75
+   M2s_0 s81: 78 against 78
+   M2s_1 s81: 234 against 233, a day earlier
+   M2s_0 s82: 62 against 62
+   M2s_1 s82: 140 against 140
+   M2s_0 s83: 272 against 271, a day earlier
+   M2s_1 s83: 286 against 285, a day earlier
+   M2p_0 s81: 237 against 237
+   M2p_1 s81: 93 against 93
+   M2p_0 s82: 145 against 145
+   M2p_1 s82: 281 against 280, a day earlier
+   M2p_0 s83: 167 against 167
+   M2p_1 s83: 253 against 252, a day earlier
+   M0_0 s81: 124 against 123, a day earlier
+   M0_1 s81: 244 against 244
+   M0_0 s82: 254 against 253, a day earlier
+   M0_1 s82: 97 against 97
+   M0_0 s83: 221 against 220, a day earlier
+   M0_1 s83: 264 against 263, a day earlier
