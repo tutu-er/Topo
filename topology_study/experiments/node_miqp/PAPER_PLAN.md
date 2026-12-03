@@ -88,12 +88,13 @@ Machine: server, about 1 hour per arm (13 arms, about 13 hours).
 ### E3. Robustness: data, noise, cables
 
 On seeds 81-82 (32 evaluations per setting), proposed and SB, builders in every row:
-- days of data: 4, 6, 8, 12 (`Case.hours`);
-- voltage noise: 0.5, 1, 2 and 4 times the base (`Case.v_noise`, base 5e-4);
-- cabinet cable resistance: 0.5 and 2 times the base (`--r-levels`).
+- days of data: 2, 4, 6, 8 (`--days`). More than 8 is not possible: the EDP profiles hold 481 hours and the latest
+  case start is hour 264;
+- voltage noise: 0.5, 1, 2 and 4 times the base (`--v-noise`, base 5e-4);
+- cabinet cable resistance: 0.5 and 2 times the base of 0.0025 ohm (`--cable-scale`).
 
 The output is a figure of right paths and cabinet lines found against each factor, with the certificate share.
-Needs the options `--days` and `--v-noise` in `main_cases`. Machine: server, about 6 hours.
+Machine: server, about 6 hours.
 
 ### E4. Probing at equal data (Algorithm 2)
 
@@ -136,12 +137,11 @@ commit them before any run. It needs the user's go-ahead. Server, about 4 hours.
 About 30 server hours in all, at 14 workers. This PC has 13.6 GB of memory: at most about 4 workers on the 68-74
 meter cases.
 
-## 6. Code still needed
+## 6. Code
 
-- Ablation switches in `identify.Settings` and `main_cases.one`: `select`, `end_steps`, `decided_step`; the arms
-  of section 4.
-- `main_cases` options `--days` and `--v-noise` (they set `Case.hours` and `Case.v_noise`).
-- Certificate gaps in the rows (node flip test gap and one-meter gap), so m can be varied offline.
-- A generation kind of hidden load for E5.
-- E6 report and the m-sensitivity script.
-- The standalone code regenerated (`make_topo.py`, `check_equivalence.py`) once the proposed arm is fixed.
+Done on 2026-12-02: the ablation switches `select`, `end_steps`, `decided_step` and the arms X* (ablation base
+`main_cases.ABLATION_BASE`); `--days`, `--v-noise`, `--cable-scale`; certificate gaps and the passes' trace in the
+rows; the hidden kind `pv` and `--hidden-kind`; `run_stats.py` (E6); `load_copy_calibration.py` (E5).
+
+Still needed: the m-sensitivity script (decided step and certificate at 2.3 and 6.9, from the stored trees and gaps);
+the standalone code regenerated (`make_topo.py`, `check_equivalence.py`) once the proposed arm is fixed.

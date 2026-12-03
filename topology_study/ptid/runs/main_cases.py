@@ -1144,10 +1144,13 @@ def run(args):
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
-    if args.days or args.v_noise:              # E3 (PAPER_PLAN.md): the same evaluations with other days or noise; the
-        from dataclasses import replace        # names stay the same, so each setting writes its own --out
-        cases = [replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v})
-                 for f in cases]
+    if args.days > 8:                          # the EDP profiles hold 481 hours and the latest start is hour 264
+        raise SystemExit("--days: at most 8 (each case's start leaves 8 days and one more)")
+    if args.days or args.v_noise or args.cable_scale != 1.:    # E3 (PAPER_PLAN.md): the same evaluations with fewer
+        from dataclasses import replace        # days, noisier meters or other cabinet cables; the names stay the same,
+        cases = [replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},
+                         roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))
+                 for f in cases]               # so each setting writes its own --out
     todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     arms_of = (lambda f: args.hidden_arms if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
@@ -1594,6 +1597,8 @@ def main():
     p.add_argument("--days", type=int, default=0, help="run, E3: days of data per evaluation (0: the case's 8)")
     p.add_argument("--v-noise", type=float, default=0.,
                    help="run, E3: relative noise of a voltage reading (0: the case's 5e-4)")
+    p.add_argument("--cable-scale", type=float, default=1.,
+                   help="run, E3: the cabinet cables' resistance times this (main cases: r = 0.0025 ohm)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
