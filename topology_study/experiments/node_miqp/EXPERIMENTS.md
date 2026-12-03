@@ -102,13 +102,46 @@ finished one-off tests. They are not in the paper's tables.
 | E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | running on this PC since 2026-12-03 (seed 81, X240 as the base, 6 workers like `x240_81.jsonl`; XG, XW, XN, X1, XE, XD, X0 in that order) |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | after X240 is confirmed and the probing settings are fixed (earlier ladders ran before the crossing-tree fix) |
-| E4b | Is each part of the probing day needed? (added 2026-12-03, the user) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | after E4 |
+| E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | after E4 |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the rest after E3 |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 2, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | after E3 |
 | E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after freezing |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
+
+### E4b: each part's aim
+
+The user (2026-12-03): with E4b we mainly check whether each part of probing does what it is meant to do, not only
+the accuracy of the tree. For each part: what it is meant to do, the check in the replayed days' hourly logs
+(`hourly`: gaps, needs, kappa_R, weights, p_R, pi_R, delta_R, phi_R, order rates, each order's expected evidence, cost;
+`targets`: rebuilds, the leader and its tree, the climb), and what the proposed day must show against the arm with
+that part off. Terms used: an order's added evidence on R is its expected evidence on R above the passive evidence,
+each counted up to R's shortfall delta_R; R is decided when its gap reaches m (or the leader moves to R); R is toward
+the truth when R has more meters on the right path than the tree its question was built from; R is useless when it
+stays open to the end with phi_R - pi_R below 0.1 (orders cannot decide it in the day).
+
+| arm | part off | what the part is meant to do | the check | the aim holds if (proposed against the arm) |
+| --- | --- | --- | --- | --- |
+| A2-W | question weights w_R (`STAKES=0`: all equal) | put the orders on questions where the leader may be wrong and probing can decide them, so the day corrects meters, not only gathers evidence | share of the orders' added evidence on questions toward the truth and on questions decided by the end; CNY per decided question | a higher share toward the truth; more of those decided (the leader moves to the truer tree) per CNY |
+| A2-K | feedback kappa_R (`KAPPA_MIN=1`: kappa_R = 1) | when the predicted evidence for a question does not arrive, trust the prediction less: the stop rule waits and the orders move to other questions | per question and hour, the realised gap change against the predicted (kappa_R times e_h); Brier score of pi_R and phi_R against "decided at the end"; CNY spent on a question after its realised share fell below half | realised against predicted closer to 1, a lower Brier score, less CNY on questions whose evidence does not arrive; no question called answered that ends below m |
+| A2-PHI | phi_R (`PHI=0`: phi_R = 1) | take the weight off questions that probing cannot decide within the day and give it to those it can; a question where the leader is wrong keeps its weight until the leader changes | share of the weight and of the orders' added evidence on useless questions; the hour the leader moves on questions toward the truth; decided questions per CNY | less on useless questions; the leader moves no later; more decided per CNY |
+| A2-N | new-line questions (`NEW_LINES=0`) | let the day find a cabinet line the start tree misses (a union of many children, which one-edit moves cannot reach) | on cases whose start tree misses a cabinet line: does a new-line question lead, and is its line true; elsewhere: the share of the orders on new-line questions | missed cabinet lines found (true) only with new lines; little attention where nothing is missing |
+| A2-A | "add a lateral" questions (`ADDITIONS=0`) | find laterals of 2-4 homes that the start tree misses | true and false laterals added by the end; the share of open questions and of the orders on "add" questions (81-95% of the open questions on seed 81), and the cabinet questions' share beside them | true laterals added only with additions, no false ones; the cabinet questions not starved |
+| A2-S | steady working tree (`STEADY=0`) | change the working tree only on decided evidence, so near-ties do not re-place meters hour after hour | rebuilds and leader changes per day; meters moved and moved back; end trees across a cabinet at a gap below m | fewer rebuilds and back-and-forth moves; no end tree across a cabinet on a near-tie |
+| A2-E | end climb (`END_CLIMB=0`) | after the orders refute the leader but no question held the fix, reach the better tree at the end of the day | days where the climb changed the tree (`climbed`): right paths before and after; whether that tree survived Algorithm 1's rerun | when the climb acts, it moves toward the truth, never away |
+
+Each part's verdict is one of four: the aim holds and the accuracy follows; the aim holds but the accuracy does not
+change (the part works, these cases do not need it); the aim does not hold (the part does not do what it is meant to:
+revisit it, whatever the accuracy); the part never acted (no hour differs: no evidence either way). The accuracy table
+(`ladder_accuracy.py`) is reported too, but alone it is not the verdict: on 16 cases a part can raise the accuracy by
+chance, or work as meant on cases that do not need it.
+
+Needed before E4b runs: the replay rows must log, for each question when it is asked, whether it is toward the truth
+(log only; the day never reads it). The stage-0 tests (PHI on/off, KAPPA_HALF) ran without it, so they are read with the
+checks above that need no truth direction (weights, gaps, kappa_R, pi_R, phi_R, costs, the end tree); the rest waits
+for E4b. The table script: `diagnostics/attention_check.py` (it already reads the hourly logs by question kind),
+extended to these checks.
 
 ## 5. Open questions: the only reasons left to change the method before freezing
 
@@ -185,7 +218,7 @@ to back, about two with the pauses to read the results. Before (all experiments 
 | E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
 | E4 | to come | `main_cases.py summary` |
-| E4b | to come | `diagnostics/ladder_accuracy.py` |
+| E4b | to come | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
 | E6 | to come | `arm_compare.py` |
 
