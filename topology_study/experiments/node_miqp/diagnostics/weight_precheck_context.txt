@@ -1,0 +1,40 @@
+
+== A2p_1_n74_s83: leader 21/74 right paths, MAST distance 12 to the truth; 92 open questions, 15 of cabinet scale; toward the truth: ['L27 flip 3', 'L27 flip 5', 'L27 none']
+   suspect lines (P_L, meters, right in the truth): [(0.48, 13, False), (0.23, 20, False), (0.2, 33, False), (0.2, 2, False), (0.07, 3, True)]
+| rule | weight toward the truth | weight at cabinet scale | top questions (share) | order homes | CNY | evidence bought toward the truth / all |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| stakes | 7% | 69% | [('new at root', 0.1), ('L0 meter 61', 0.09), ('L0 meter 72', 0.09)] | [12, 28, 72, 73] | 37 | 0.08 / 5.71 |
+| accuracy | 0% | 69% | [('new at root', 0.38), ('new at L29', 0.21), ('L0 meter 61', 0.05)] | [28, 46, 72, 73] | 28 | 0.00 / 5.75 |
+| accuracy, exact count | 0% | 65% | [('new at root', 0.41), ('new at L29', 0.14), ('L27 flip 6', 0.05)] | [12, 54, 55, 57] | 13 | 0.05 / 2.18 |
+| exact count, no ROOT | 0% | 48% | [('new at root', 0.3), ('new at L29', 0.11), ('L27 flip 6', 0.04)] | [12, 54, 55, 57] | 13 | 0.05 / 2.18 |
+| context | 0% | 54% | [('new at root', 0.36), ('new at L29', 0.1), ('L27 flip 6', 0.04)] | [12, 54, 55, 57] | 13 | 0.05 / 2.18 |
+
+== M2p_0_n74_s83: leader 21/74 right paths, MAST distance 2 to the truth; 10 open questions, 3 of cabinet scale; toward the truth: ['L2 meter 12', 'L26 meter 28']
+   suspect lines (P_L, meters, right in the truth): [(0.67, 3, False), (0.4, 32, False), (0.36, 21, False)]
+| rule | weight toward the truth | weight at cabinet scale | top questions (share) | order homes | CNY | evidence bought toward the truth / all |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| stakes | 46% | 82% | [('L26 meter 28', 0.43), ('L27 flip 1', 0.26), ('new at L26', 0.13)] | [12, 14, 15] | 51 | 6.39 / 12.10 |
+| accuracy | 25% | 65% | [('new at L26', 0.44), ('L26 meter 28', 0.17), ('add 41 42', 0.08)] | [12, 14, 15] | 15 | 6.23 / 11.75 |
+| accuracy, exact count | 44% | 63% | [('L26 meter 28', 0.31), ('new at L26', 0.25), ('L2 meter 12', 0.13)] | [12, 14, 15] | 15 | 6.23 / 11.75 |
+| exact count, no ROOT | 42% | 46% | [('L26 meter 28', 0.22), ('L2 meter 12', 0.19), ('new at L26', 0.18)] | [12, 14, 15] | 15 | 6.23 / 11.75 |
+| context | 44% | 51% | [('L26 meter 28', 0.29), ('L2 meter 12', 0.15), ('new at L26', 0.15)] | [12, 14, 15] | 15 | 6.23 / 11.75 |
+
+== M2p_1_n74_s81: leader 70/74 right paths, MAST distance 3 to the truth; 18 open questions, 12 of cabinet scale; toward the truth: ['add 49 50 51 52']
+   suspect lines (P_L, meters, right in the truth): [(0.66, 31, True), (0.46, 3, True), (0.26, 22, True)]
+| rule | weight toward the truth | weight at cabinet scale | top questions (share) | order homes | CNY | evidence bought toward the truth / all |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| stakes | 1% | 95% | [('L25 meter 49', 0.11), ('L25 meter 50', 0.11), ('L25 meter 51', 0.11)] | [50, 51, 56] | 15 | 5.84 / 33.03 |
+| accuracy | 10% | 81% | [('new at L26', 0.32), ('L26 meter 61', 0.15), ('L26 meter 52', 0.11)] | [42, 50, 56] | 15 | 3.17 / 26.31 |
+| accuracy, exact count | 10% | 78% | [('L26 meter 61', 0.2), ('L26 meter 52', 0.14), ('new at L26', 0.12)] | [42, 50, 56] | 15 | 3.92 / 30.75 |
+| exact count, no ROOT | 17% | 64% | [('add 49 50 51 52', 0.17), ('L26 meter 61', 0.16), ('L26 meter 52', 0.12)] | [2, 50, 56] | 15 | 3.91 / 31.70 |
+| context | 8% | 82% | [('L26 meter 61', 0.24), ('L26 meter 52', 0.17), ('L25 meter 50', 0.14)] | [42, 50, 56] | 15 | 3.92 / 30.75 |
+
+== A2p_0_n74_s83: leader 74/74 right paths, MAST distance 0 to the truth; 78 open questions, 3 of cabinet scale; toward the truth: []
+   suspect lines (P_L, meters, right in the truth): [(0.35, 22, True), (0.29, 31, True)]
+| rule | weight toward the truth | weight at cabinet scale | top questions (share) | order homes | CNY | evidence bought toward the truth / all |
+| --- | ---: | ---: | --- | --- | ---: | ---: |
+| stakes | 0% | 34% | [('L26 meter 28', 0.2), ('L26 flip 0', 0.08), ('new at root', 0.06)] | [14, 19, 21, 28, 59] | 25 | 0.00 / 2.09 |
+| accuracy | 0% | 28% | [('new at root', 0.26), ('new at L27', 0.06), ('new at L26', 0.05)] | [14, 41, 54, 55, 57] | 50 | 0.00 / 2.39 |
+| accuracy, exact count | 0% | 40% | [('new at root', 0.38), ('new at L26', 0.04), ('add 41 42 43', 0.02)] | [14, 24, 41, 67, 68] | 25 | 0.00 / 2.01 |
+| exact count, no ROOT | 0% | 25% | [('new at root', 0.23), ('new at L26', 0.05), ('add 41 42 43', 0.03)] | [14, 24, 28, 41, 68] | 25 | 0.00 / 2.39 |
+| context | 0% | 31% | [('new at root', 0.29), ('add 41 42 43', 0.04), ('new at L26', 0.04)] | [14, 24, 28, 41, 68] | 25 | 0.00 / 2.39 |
