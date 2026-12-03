@@ -226,10 +226,17 @@ def test_cert_feedback():
     makes q_R(u) kappa times eq. 13's and leaves its voltages alone."""
     from ptid.method import probe
     from ptid.runs import probe_cert as P
-    assert P.kappa_of(0., 0.) == 1.                                    # nothing seen: the prior
-    assert P.kappa_of(5., 3.) == 1.                                    # more than predicted: never above 1
-    assert abs(P.kappa_of(1., 4.)-(1+.5)/(1+2.)) < 1e-12               # 0.5
-    assert P.kappa_of(-3., 4.) == P.KAPPA_MIN                          # (1 - 1.5) / 3 < 0: the floor
+    old = P.KAPPA
+    try:
+        P.KAPPA = "leader"                                             # the rule until 2026-12-03
+        assert P.kappa_of(0., 0.) == 1.                                # nothing seen: the prior
+        assert P.kappa_of(5., 3.) == 1.                                # more than predicted: never above 1
+        assert abs(P.kappa_of(1., 4.)-(1+.5)/(1+2.)) < 1e-12           # 0.5
+        assert P.kappa_of(-3., 4.) == P.KAPPA_MIN                      # (1 - 1.5) / 3 < 0: the floor
+    finally:
+        P.KAPPA = old
+    assert P.kappa_of(0., 0., .3) > .99 and P.kappa_of(5., 3., .3) == 1.     # "usefulness": the same two limits
+    assert P.kappa_of(-3., 4., .3) > .7 > .45 > P.kappa_of(-3., 4., 0.)     # the rival's way: useful unless ruled out
     rng = np.random.default_rng(3)
     n = 5
     tree = lambda: dict(s=rng.normal(size=n), ds=rng.normal(size=(n, n)), cov=np.diag(rng.uniform(.1, .2, n)),

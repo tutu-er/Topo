@@ -45,9 +45,11 @@ One probing day from T, on all data so far:
         kappa_R of step b), with shortfalls delta_R = margin_R - gap_R;
      b. calibration (2026-11-30, the user: "reflect the model error each time"): under one leader, each open
         question's gap change in an hour, r_h, against that hour's eq. 13 prediction e_h (the order placed, or none).
-        When the model holds r_h ~ N(e_h, 2 e_h). kappa_R = (1 + sum r / 2) / (1 + sum e / 2) (`kappa_of`: the
-        posterior mean of the realised share with the prior N(1, 1)), within [KAPPA_MIN, 1]; the order and the stop
-        rule then use kappa_R e_R (`shrink`). A new leader starts the sums again;
+        When the model holds r_h ~ N(e_h, 2 e_h) if the leader is right, N(-e_h, 2 e_h) if the rival is. kappa_R
+        (`kappa_of`, KAPPA = "usefulness"): the posterior mean of the share of the predicted evidence that arrives,
+        either way, with the prior N(1, 1), within [KAPPA_MIN, 1]; the order and the stop rule then use kappa_R e_R
+        (`shrink`). Which way the evidence goes is followed by p_R and pi_R through the gap, not by kappa. A new
+        leader starts the sums again;
      c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
         J = psi sum_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta, Z),
         Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13), within the
@@ -96,6 +98,8 @@ Z_DAY = 1.64           # a day's evidence must reach the shortfall with 95% conf
 ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
+KAPPA = "usefulness"   # feedback (step 3b, `kappa_of`): how much of the predicted evidence arrives, either way
+                       # ("usefulness", 2026-12-03), or toward the leader only ("leader", until 2026-12-03)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
@@ -133,9 +137,17 @@ A_R = "one"            # accuracy weights' a_R, the meters a question would corr
                        # of probing"), "mast" (`corrected`, exact: the root-preserving MAST distance between leader and
                        # rival, times ROOT when they differ in a line of cabinet scale) or "overlap" (`moved`, until
                        # 2026-12-03: each changed line paired with the line it overlaps most)
-PASSIVE_HOURS = 168    # accuracy weights: the importance of a question discounts the chance pi_R that this many passive
-                       # hours (a week) would settle it anyway (its evidence about N(E, 2E), E = its passive rate x hours,
-                       # Lemma 4): probing is worth most where passive data will not decide
+PI = "decided"         # pi_R in the accuracy weights (`settled_by_end`). "decided" (2026-12-03, the user: "the feedback
+                       # can be conducted by pi: if probing is useful the probability increases till a satisfying
+                       # result, then lay emphasis on other questions; if harmful it decreases till the leader changes
+                       # or the question drops from the pool"): the chance that R is decided for the leader (its gap at
+                       # least m) at the end of the probing day with no more orders, P(g_R + N(E, 2E) >= m), E the
+                       # passive evidence of the hours left (kappa_R x rate_R x hours). It follows the gap every hour:
+                       # orders that work raise it and the weight 1 - pi_R moves to other questions; orders that go the
+                       # rival's way lower it. "week" (until 2026-12-03): P(N(E, 2E) >= delta_R) with E over
+                       # PASSIVE_HOURS; on a real 9th day it was the worse forecast (passive_rate_check.py: Brier 0.058
+                       # against 0.043 for "decided")
+PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)
 CABINET_SCALE = 10     # a line of this many meters or more is of cabinet scale
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
                        # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
@@ -413,15 +425,35 @@ def passive_settles(rate, need):
     return 0. if E <= 0 else .5*(1+math.erf((E-need)/math.sqrt(4*E)))
 
 
-def odds(H, lead, delta, rate=None):
+def settled_by_end(gap, rate, hours):
+    """pi_R with PI = "decided": the chance that the gap, now `gap`, is at least m at the end of the probing day when
+    the `hours` left are passive, P(gap + N(E, 2E) >= m) with E = rate x hours (Lemma 4). With no passive evidence the
+    gap stays: 1 if it is already m, else 0."""
+    E = max(rate, 0.)*hours
+    if E <= 0:
+        return float(gap >= M)
+    return .5*(1+math.erf((gap+E-M)/math.sqrt(4*E)))
+
+
+def odds(H, lead, delta, rate=None, hours=24):
     """{open question: (p_R, pi_R)} at this hour: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R
-    (from the scores on all data so far), pi_R the chance a week of passive data settles R anyway (`passive_settles`,
-    from `rate`, R's passive evidence per hour as the day's feedback kappa corrects it, and delta_R; 0 without it)."""
-    return {k: (1./(1.+math.exp(min(50., H[k]-H[lead]))),
-                passive_settles(rate[k], d) if rate is not None and k in rate else 0.) for k, d in delta.items()}
+    (from the scores on all data so far); pi_R (PI) from `rate`, R's passive evidence per hour as the day's kappa_R
+    corrects it, and the `hours` left of the probing day: "decided" `settled_by_end`, "week" `passive_settles` (0
+    without a rate)."""
+    out = {}
+    for k, d in delta.items():
+        g = H[k]-H[lead]
+        if rate is None or k not in rate:
+            pi = 0.
+        elif PI == "week":
+            pi = passive_settles(rate[k], d)
+        else:
+            pi = settled_by_end(g, rate[k], hours)
+        out[k] = 1./(1.+math.exp(min(50., g))), pi
+    return out
 
 
-def question_weights(trees, lead, H, delta, n, rate=None):
+def question_weights(trees, lead, H, delta, n, rate=None, hours=24):
     """Eq. 15's weight of each open question (WEIGHTS), recomputed every hour of the day (probe_day). "accuracy":
     w_R = (V_R / n) (m / delta_R), the importance V_R = s_R (1 - pi_R) with s_R = a_R 2 p_R: a_R the meters R would
     correct (A_R: 1, `corrected` or `moved`, ROOT for cabinet scale), p_R and pi_R as `odds`, delta_R the evidence R
@@ -432,7 +464,7 @@ def question_weights(trees, lead, H, delta, n, rate=None):
     if WEIGHTS == "context":
         return context_weights(trees, lead, H, delta, n, rate)
     out = {}
-    for k, (p, pi) in odds(H, lead, delta, rate).items():
+    for k, (p, pi) in odds(H, lead, delta, rate, hours).items():
         a_r = 1. if A_R == "one" else (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
         out[k] = a_r*2*p*(1-pi)/n*M/max(delta[k], .1)
     return out
@@ -569,12 +601,29 @@ def cost_of(u):
 
 
 # ------------------------------------------------------------------ one day, one ladder
-def kappa_of(realised, predicted):
-    """The share of eq. 13's evidence an open question has realised under the current leader (step 3b). Its hourly
-    gap changes r_h ~ N(kappa e_h, 2 e_h) give kappa = sum r / sum e with precision sum e / 2; with the prior
-    kappa ~ N(1, 1) the posterior mean is (1 + sum r / 2) / (1 + sum e / 2), taken within [KAPPA_MIN, 1] (never
-    above the model's own prediction)."""
-    return min(1., max(KAPPA_MIN, (1+realised/2)/(1+predicted/2)))
+def kappa_of(realised, predicted, p0=0.):
+    """kappa_R (step 3b): the share of eq. 13's predicted evidence that an open question has realised, from the sums
+    of its hourly gap changes r_h (S) and predictions e_h (E) under the current leader, taken within [KAPPA_MIN, 1]
+    (never above the model's own prediction).
+    KAPPA = "usefulness" (2026-12-03, the user: "if probing is harmful the probability decreases till the leader
+    changes; only if probing is useless may it be helped by kappa"): kappa measures how much evidence arrives, not
+    which way. If the leader is right, r_h ~ N(kappa e_h, 2 e_h); if the rival is, r_h ~ N(-kappa e_h, 2 e_h), p0 the
+    chance of that when the sums started (p_R then). Evidence that goes the rival's way is evidence: p_R and pi_R
+    follow it through the gap, and kappa stays high. Only gaps that move less than predicted, either way, lower kappa.
+    The posterior of kappa >= 0 with the prior N(1, 1) is proportional to
+        exp(-(kappa - 1)^2 / 2 - kappa^2 E / 4) [(1 - p0) e^(kappa S / 2) + p0 e^(-kappa S / 2)];
+    its mean (on a grid over [0, 2], where the prior is symmetric, so no data gives 1).
+    KAPPA = "leader" (until 2026-12-03): the leader taken as right, (1 + S / 2) / (1 + E / 2), so a gap moving the
+    rival's way read as useless probing and cut the rival's predicted evidence to KAPPA_MIN."""
+    if KAPPA == "leader":
+        return min(1., max(KAPPA_MIN, (1+realised/2)/(1+predicted/2)))
+    K = np.linspace(0., 2., 401)
+    base = -(K-1)**2/2-K**2*max(predicted, 0.)/4
+    log_post = base+K*realised/2
+    if p0 > 0:
+        log_post = np.logaddexp(math.log1p(-p0)+log_post, math.log(p0)+base-K*realised/2)
+    w = np.exp(log_post-log_post.max())
+    return min(1., max(KAPPA_MIN, float((w*K).sum()/w.sum())))
 
 
 def shrink(lead, rival, kappa):
@@ -641,7 +690,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         up, down = up.copy(), down.copy()
         up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
     lead, log, spent, led, asks = "T", [], 0., [], 0
-    acc, last = {}, {}                                  # step 3b: {question: [sum r, sum e]}, {question: (gap, e)}
+    acc, last = {}, {}                  # step 3b: {question: [sum r, sum e, p_R when the sums began]}, {question: (gap, e)}
     questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
     for h in range(24):
         model, _ = model_of(data, load=load)
@@ -658,7 +707,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             acc = {}
         else:                                           # last hour's realised gap change against its prediction
             for k, (g, e) in last.items():
-                a = acc.setdefault(k, [0., 0.])
+                a = acc.setdefault(k, [0., 0., 1./(1.+math.exp(min(50., g)))])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
         if lead not in rates:
@@ -675,12 +724,12 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
-            weight = question_weights(trees, lead, H, delta, model.n, felt_rate) if STAKES else None
+            weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h) if STAKES else None
             u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
             if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R)
                 entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
                 entry["terms"] = {k: [round(p, 3), round(pi, 3), round(delta[k], 2)]
-                                  for k, (p, pi) in odds(H, lead, delta, felt_rate).items()}
+                                  for k, (p, pi) in odds(H, lead, delta, felt_rate, 24-h).items()}
             seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
             e = evidence(seps, np.zeros(model.n) if u is None else u)
             last = {k: (H[k]-H[lead], e[k]) for k in delta}
@@ -733,7 +782,7 @@ def run_switches():
     meant."""
     st = node_probe2.ST
     return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
-                passive_hours=PASSIVE_HOURS,
+                pi=PI, kappa=KAPPA, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,

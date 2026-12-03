@@ -99,17 +99,49 @@ def test_accuracy_weight_at_a_near_tie_and_far_from_it():
 
 
 def test_passive_discount():
-    """pi_R: a question that a week of passive data settles anyway is worth little to probing; one it never settles keeps
-    its full importance."""
+    """pi_R (PI = "decided"): a question that the passive hours left will decide anyway (gap at least m at the end of
+    the day) is worth little to probing; one they never decide keeps its full importance."""
     lead, rival = [(1, 2, 3), (1, 2, 3, 4, 5)], [(1, 2), (1, 2, 3, 4, 5)]
     trees, H = {"T": lead, "R": rival}, {"T": 0., "R": 0.}
-    assert P.passive_settles(0., 2.) == 0.
-    assert P.passive_settles(1., 2.) > .99                      # 168 units a week against a need of 2
+    assert P.PI == "decided"
+    assert P.settled_by_end(1., 0., 24) == 0. and P.settled_by_end(P.M, 0., 24) == 1.   # no passive evidence: the gap stays
+    assert P.settled_by_end(0., 1., 24) > .99                  # 24 units in the day against m
     old = P.WEIGHTS
     try:
         P.WEIGHTS = "accuracy"
         none = P.question_weights(trees, "T", H, {"R": P.M}, 10, {"R": 0.})["R"]
         fast = P.question_weights(trees, "T", H, {"R": P.M}, 10, {"R": 1.})["R"]
-        assert math.isclose(none, 1/10) and fast < 1e-3*none
+        assert math.isclose(none, 1/10) and fast < .01*none
+        late = P.question_weights(trees, "T", H, {"R": P.M}, 10, {"R": 1.}, hours=1)["R"]
+        assert late > .99*none                                 # an hour before the end, passive data no longer decide it
     finally:
         P.WEIGHTS = old
+
+
+def test_pi_follows_the_gap():
+    """The user (2026-12-03): pi is the feedback. Orders that work raise the gap, so pi rises toward 1 and the weight
+    1 - pi moves to other questions; orders that go the rival's way lower the gap and pi falls."""
+    rate, hours = .05, 12                                      # 0.6 units of passive evidence left
+    start = P.settled_by_end(2., rate, hours)
+    assert P.settled_by_end(4., rate, hours) > start > P.settled_by_end(0., rate, hours)
+    assert P.settled_by_end(6., rate, hours) > .9
+
+
+def test_kappa_measures_usefulness_not_direction():
+    """KAPPA = "usefulness": evidence that arrives as predicted keeps kappa at 1 whichever way it goes (when the rival
+    was not ruled out); evidence that does not arrive lowers it. The old rule ("leader") read the rival's way as
+    useless."""
+    assert P.KAPPA == "usefulness"
+    assert P.kappa_of(0., 0., .3) > .99                        # no data: the prior's mean, 1
+    useful = P.kappa_of(4., 4., .3)                           # the gap grew as predicted
+    harmful = P.kappa_of(-4., 4., .3)                         # it shrank as much: the rival's way
+    useless = P.kappa_of(0., 4., .3)                          # it did not move
+    assert useful > .9 and harmful > .7 and useless < .6
+    assert P.kappa_of(-4., 4., 0.) < .4                        # a rival ruled out at the start: a shrinking gap is noise
+    old = P.KAPPA
+    try:
+        P.KAPPA = "leader"
+        assert P.kappa_of(-4., 4., .3) == P.KAPPA_MIN and math.isclose(P.kappa_of(2., 4., 0.), 2/3)
+    finally:
+        P.KAPPA = old
+    assert 2/3 < P.kappa_of(2., 4., 0.) < .85                 # p0 = 0: the old rule's posterior kept at kappa >= 0
