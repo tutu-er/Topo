@@ -96,10 +96,10 @@ finished one-off tests. They are not in the paper's tables.
 
 ## 4. The experiments
 
-| | question | compared | cases | status (2026-12-03, 15:00 UTC) |
+| | question | compared | cases | status (2026-12-03, 23:50 UTC) |
 | --- | --- | --- | --- | --- |
 | E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: 98.1% right paths against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
-| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | running on this PC since 2026-12-03 (seed 81, X240 as the base, 6 workers like `x240_81.jsonl`; XG, XW, XN, X1, XE, XD, X0 in that order) |
+| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done (this PC, 2026-12-03; "E2 results" below): the decided step is needed (98.1% right paths with it, 87.3% without; 1 extra line against 18); the other six differ from X240 only on the M2p cases or not at all, so they run on seeds 82-83 in stage 2; m = 4.6 kept |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | after X240 is confirmed and the probing settings are fixed (earlier ladders ran before the crossing-tree fix) |
 | E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | after E4 |
@@ -144,6 +144,52 @@ on every question of two cases (A2p_0 seed 83: 78 of 78; M2p_1 seed 81: 18 of 18
 read with the checks that need neither (weights, gaps, kappa_R, pi_R, phi_R, costs, the end tree); the rest waits for
 E4b. The table: `python -B experiments/node_miqp/diagnostics/attention_check.py proposed=ROWS A2-W=ROWS ...` (the
 attention table per file, then one table of these checks with the files side by side).
+
+### E2 results, seed 81 (2026-12-03)
+
+Rows `e2_81_<arm>.jsonl` (this PC, 6 workers, 08:52-15:44 PST) against `x240_81.jsonl`; tables in `e2_81_tables.txt`
+(`diagnostics/arm_compare.py`). All 16 cases per arm (A and M sets pooled; per set in the file):
+
+| arm | part off | right path | behind cabinets | MAST accuracy | cabinet lines found / certified (of 20) | mean F1 | extra lines | minutes a case |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X240 | none (proposed) | 98.1% | 96.6% | 99.0% | 20 / 6 | 0.990 | 1 | 15 |
+| XD | the decided step | 87.3% | 83.3% | 95.3% | 19 / 6 | 0.968 | 18 | 15 |
+| XN | selection | 93.1% | 87.5% | 98.8% | 18 / 6 | 0.988 | 2 | 16 |
+| XG | the node MIQP (a greedy union search at wide nodes) | 93.5% | 88.2% | 98.7% | 18 / 6 | 0.988 | 2 | 8 |
+| X1 | the vote pool (1 vote instead of 3) | 95.7% | 92.2% | 98.8% | 19 / 6 | 0.988 | 2 | 30 |
+| XE | the end steps (root swap, polish, prune) | 95.7% | 92.2% | 98.8% | 19 / 6 | 0.988 | 2 | 14 |
+| XW | swaps | 96.2% | 93.1% | 98.8% | 19 / 6 | 0.991 | 1 | 9 |
+| X0 | the wide-node price | 98.1% | 96.6% | 99.0% | 20 / 6 | 0.990 | 1 | 14 |
+
+Where the trees differ from X240's (equal on every other case): XD on 11 of 16 (every A, N0 and M2s case, M2p_1; fewer
+right paths on 10: 10 wins for X240, 0 losses, 6 ties, p = 0.001); XG, X1 and XE on M2p_1 only (21, 43 and 43 of 74 right
+paths against 67); XN and XW on M2p_0 (21 and 52 of 74 against 74) and M2p_1 (70 and 70 against 67); X0 on none. No
+wrong certificate in any arm.
+
+Each part's aim, from the rows (the steps table of `arm_compare.py`: lines the passes added and lines the decided step
+dropped, true or false against the truth):
+
+| part | what it is meant to do | what the rows show | verdict |
+| --- | --- | --- | --- |
+| decided step | keep only lines every rival of which is worse by m | it drops 16 false lines and 1 true one; without it 18 extra lines stay (1 with it) | the aim holds and the accuracy follows: needed |
+| wide-node price | make a line found among the 2^c unions at a wide node pay for the search, so the passes add fewer false lines | without it the passes add 25 false lines against 16 (28 true either way) and take other steps on 9 cases, but selection, the end steps and the decided step remove them: the same tree on all 16 | the aim holds; the accuracy does not change (the decided step covers it on seed 81) |
+| vote pool of 3 | a small pool, so the first tree MIQP is quick | with 1 vote the first tree takes 20 min against 2.8, the case 30 against 15; the same tree on 15 cases | the aim holds; accuracy differs only on M2p_1 |
+| node MIQP, selection, swaps, end steps | reach and keep the cabinet lines at wide nodes | differ only on the two M2p cases (two cabinets side by side). XG keeps S's compromise on M2p_1 (21 of 74, both cabinet lines missed); XN and XW lose M2p_0. XG and XW take about half the time (8.5 and 8.9 min against 14.6) | unclear: M2p_1 varies between runs of X240 itself (43 and 67 of 74), so one case decides nothing |
+
+Seeds 82-83 (stage 2, section 6): XG, X1, XN, XW, XE and X0 (the six unclear arms; XD is clear).
+
+The margin offline (`diagnostics/margin_check.py X240 6 x240_81.jsonl`: the decided step and the certificate redone at
+each m on X240's rows, no new search):
+
+| m | right paths | cabinet lines found | certified | extra lines |
+| ---: | ---: | ---: | ---: | ---: |
+| 2.3 | 98.1% | 20 of 20 | 13 | 1 |
+| 4.6 | 98.1% | 20 of 20 | 6 | 1 |
+| 6.9 | 97.7% | 20 of 20 | 3 | 0 |
+
+A lower m certifies twice as many of the found cabinet lines with the same tree, but this check only measures the gaps
+of cabinet lines that are true, so it cannot show wrong certificates at 2.3. A higher m drops the one extra line and
+costs about 4 meters' paths and half the certificates. m stays 4.6, as registered.
 
 ## 5. Open questions: the only reasons left to change the method before freezing
 
@@ -212,8 +258,8 @@ Seed 81 first, in stages (the user, 2026-12-03: "reduce the scale, test less see
 | stage | server (32 cores since 2026-12-03) | this PC (8 cores) | done when |
 | --- | --- | --- | --- |
 | 0, done | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, 15:50-19:12 UTC on 2026-12-03): PHI stays, KAPPA_HALF not adopted (section 5, item 3) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
-| 1, seed 81 | E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day | E2 (7 arms; it needs no probing setting, so it started during stage 0), E2 margin offline; tables | every experiment has its seed-81 table |
-| 2, seeds 82-83 | E1 (X240) and E4 at 7 + 1; an ablation arm only where seed 81 is unclear | standalone regenerated and checked | the main tables on 48; the method frozen |
+| 1, seed 81 | E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day | E2 (7 arms; it needs no probing setting, so it started during stage 0) and its margin offline: done (6.9 h); tables | every experiment has its seed-81 table |
+| 2, seeds 82-83 | E1 (X240) and E4 at 7 + 1; E2's six arms that seed 81 left unclear (XG, X1, XN, XW, XE, X0) | standalone regenerated and checked | the main tables on 48; the method frozen |
 | 3 | E7 (your go-ahead) | paper tables and figures | done |
 
 **Time** (estimated 2026-12-03 from the run times recorded in the rows, on the server with 14 workers; mean per job:
@@ -224,12 +270,12 @@ workers), so the server hours below roughly halve:
 | stage | experiment | jobs | server hours |
 | --- | --- | --- | --- |
 | 0 | PHI on/off and KAPPA_HALF together on 30 workers (done: 3.4 h wall) | 32 + 16 days | 3.4 |
-| 1 | E2: 7 arms (on this PC: about 1 h per arm, 7-9 h in all) | 112 | (3) |
+| 1 | E2: 7 arms (done on this PC: 6.9 h) | 112 | (0) |
 | 1 | E4: x = 7, 5, 3 (passive rows from E1 and E6, `--no-fair`) | 48 ladders | 8 |
 | 1 | E4b: 7 arms | 112 days | 15 |
 | 1 | E6: 8 settings, SB and X240 | 128 | 4 |
 | 1 | E5: the probing day with a load | a few days | 2 (beside the others) |
-| 2 | E1 (X240) and E4 at 7 + 1 on seeds 82-83 | 32 + 32 ladders | 7 (+2 to 5 per unclear arm) |
+| 2 | E1 (X240) and E4 at 7 + 1 on seeds 82-83; E2's six unclear arms | 32 + 32 ladders; 192 | 7; about 3 at 30 workers (this PC's minutes per case: 8.5 to 30) |
 | 3 | E7: 8 + 0 and 7 + 1 on seeds 91-92 | 24 + 24 ladders | 6 |
 
 In all about 45 server hours after stage 0 at 14 workers (stage 1 about 32 of them), about 23 at 30 workers: one day back
@@ -240,7 +286,7 @@ to back, about two with the pauses to read the results. Before (all experiments 
 | | rows | table script |
 | --- | --- | --- |
 | E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl` | `diagnostics/arm_compare.py` |
-| E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
+| E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
 | E4 | to come | `main_cases.py summary` |
 | E4b | to come | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |

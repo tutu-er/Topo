@@ -1,6 +1,7 @@
 """Arms side by side on the same cases (2026-12-02: arm S, the revised Algorithm 1, against D, L and B on seed 81). Per
 case and pooled by set (A: homes, M: microgrid PCCs): meters with the right path, the same behind cabinet lines, MAST
-accuracy (1 - the root-preserving MAST distance to the truth / meters, ptid.method.mast), cabinet lines found / certified, F1, extra lines, minutes, and the stop reason. Run from topology_study:
+accuracy (1 - the root-preserving MAST distance to the truth / meters, ptid.method.mast), cabinet lines found / certified, F1, extra lines, minutes, and the stop reason;
+then the steps (lines the passes added and the decided step dropped, true or false) and paired sign tests. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...]   (rows of main_cases run; arms merged by
                                                                                   feeder, a later file's arm wins)
 """
@@ -72,6 +73,29 @@ for group in ("A", "M", "all"):
         cert = f"{t['cert']:.0f}" if t["has_cert"] else "-"
         print(f"| {a} | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {100*t['kept']/t['n']:.1f}% | {t['found']:.0f} / {cert} of "
               f"{t['cabs']:.0f} | {t['f1']/t['cases']:.3f} | {t['extra']:.0f} | {t['minutes']/t['cases']:.0f} |")
+
+# The steps (E2's aims, 2026-12-03): the lines the passes added and the lines the decided step dropped, true or false
+# against the truth; the first tree's minutes. Rows without passes (builders, SB) are skipped.
+from ptid.method.sets import canonical  # noqa: E402
+
+print("\nSteps: | arm | lines added by the passes (true / false) | dropped by the decided step (true / false) | "
+      "extra lines | mean minutes of the first tree |")
+print("| --- | ---: | ---: | ---: | ---: |")
+for a in order:
+    s = defaultdict(float)
+    for name in feeders:
+        x = arms_of[name].get(a)
+        if x is None or "passes" not in x:
+            continue
+        truth = set(canonical(mc.case_of(feeders[name]).truth()[0]))
+        added = {C for p in x["passes"] for C in canonical([tuple(C) for C in p.get("added", [])])}
+        dropped = set(canonical([tuple(u["line"]) for u in x.get("undecided", [])]))
+        s["at"] += len(added & truth); s["af"] += len(added-truth)
+        s["dt"] += len(dropped & truth); s["df"] += len(dropped-truth)
+        s["extra"] += len(x["extra"]); s["first"] += x.get("timing", {}).get("first_tree", 0)/60; s["cases"] += 1
+    if s["cases"]:
+        print(f"| {a} | {s['at']:.0f} / {s['af']:.0f} | {s['dt']:.0f} / {s['df']:.0f} | {s['extra']:.0f} | "
+              f"{s['first']/s['cases']:.1f} |")
 
 # Paired one-sided sign tests (prediction 1 of main_cases.PREDICTIONS): per evaluation that both arms ran, which arm
 # finds more cabinet lines, and which has more meters with the right path; ties are dropped; p = P(X >= wins | p = 1/2).
