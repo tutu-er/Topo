@@ -25,13 +25,17 @@ PAPER_PLAN.md.
   flip test with labels and anchors was dropped on 2026-12-02 and is not in any experiment.)
 - **Probing day's question weight** (`probe_cert.question_weights`, the user's choice of 2026-12-03). Each hour the
   day's order serves the open questions R (one-edit rivals of the leader not yet answered), each weighted by
-  w_R = 2 p_R (1 - pi_R) / n * m / delta_R: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R, pi_R the
-  chance that R is decided for the leader (gap at least m) at the end of the probing day with no more orders (from
-  today's gap and the passive evidence of the hours left), n the number of meters, delta_R the evidence R still needs.
-  All four are recomputed every hour from the data so far. pi_R is the day's feedback (the user, 2026-12-03): orders
-  that work raise the gap, so pi_R rises and the weight moves to other questions; orders that go the rival's way lower
-  it until the leader changes. kappa_R, the share of the predicted evidence that arrives (either way), only corrects
-  questions on which probing is useless: their predicted evidence is cut, so the order stops paying for them. Before: times a_R, the meters R would correct (dropped,
+  w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R, pi_R
+  the chance that R is decided for the leader (gap at least m) at the end of the probing day with no more orders (from
+  today's gap and the passive evidence of the hours left), phi_R the same chance if the best order for R alone is
+  placed every hour left (`probe_cert.PHI`, R's order rate from `order_rate`), n the number of meters, delta_R the
+  evidence R still needs. phi_R - pi_R is the chance that probing decides R when passive data would not. All terms are
+  recomputed every hour from the data so far, and both rates are times kappa_R. pi_R is the day's feedback (the user,
+  2026-12-03): orders that work raise the gap, so pi_R rises and the weight moves to other questions; orders that go
+  the rival's way lower it until the leader changes. kappa_R, the share of the predicted evidence that arrives (either
+  way), only corrects questions on which probing is useless: their phi_R falls to pi_R, so their weight falls to 0 (the
+  user, 2026-12-03: a useless question should not get a large w; until then the weight was 2 p_R (1 - pi_R) / n * m /
+  delta_R, phi_R = 1, and a question whose gap did not move kept two thirds of its pull all day). Before: times a_R, the meters R would correct (dropped,
   the user: "a_R is not that important under these cases"). Seen at hour 0 (`diagnostics/question_census.txt`): the
   same order on M2p_0 s83 (homes 12, 14, 15), one home changed on M2p_1 s81 (42 to 2); on A2p_1 s83 the 45 invisible
   laterals ("add" questions) then carry most of the weight, and the hourly refresh must move the day on from them once
@@ -128,8 +132,10 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
    neither by passive data (rate 0) nor by any one-home order (an added line fitted at r = 0): they stay open all day.
    Adopted (the user, 2026-12-03): pi_R over the probing time left with the bar m (`probe_cert.PI = "decided"`), and
    kappa_R measuring how much evidence arrives whichever way (`KAPPA = "usefulness"`; before, a gap moving the rival's
-   way cut its predicted evidence to the floor). Proposals, not adopted: the rate calibrated on the passive days,
-   pooled over questions; unanswerable questions dropped. Not yet run on a probing day.
+   way cut its predicted evidence to the floor), then phi_R in the weight (`PHI`, the user, 2026-12-03; see Terms): a
+   question that orders cannot move beyond the passive evidence (as in (c)) gets weight 0, and one whose predicted
+   evidence does not arrive loses its weight within the day. Proposal, not adopted: the rate calibrated on the passive
+   days, pooled over questions. Not yet run on a probing day.
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.

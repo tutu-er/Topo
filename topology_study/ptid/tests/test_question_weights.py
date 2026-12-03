@@ -127,6 +127,59 @@ def test_pi_follows_the_gap():
     assert P.settled_by_end(6., rate, hours) > .9
 
 
+def test_phi_is_the_chance_probing_decides():
+    """PHI (2026-12-03, the user: a useless question should not get a large w): w_R = 2 p_R (phi_R - pi_R) / n * m /
+    delta_R, phi_R the chance that R is decided for the leader at the end of the day if the best order for R alone is
+    placed every hour left (its order rate, times kappa_R), pi_R the same chance with no orders."""
+    assert P.PHI and P.PI == "decided"
+    trees, H, delta, rate = {"T": [(1, 2, 3)], "R": [(1, 2)]}, {"T": 0., "R": 2.}, {"R": 3.9}, {"R": .05}
+    p, pi = P.odds(H, "T", delta, rate, 24)["R"]
+    plain = P.question_weights(trees, "T", H, delta, 74, rate, 24)["R"]           # no order rate: phi = 1
+    assert math.isclose(plain, 2*p*(1-pi)/74*P.M/3.9)
+    w = P.question_weights(trees, "T", H, delta, 74, rate, 24, {"R": .4})["R"]
+    assert math.isclose(w, 2*p*(P.settled_by_end(2., .4, 24)-pi)/74*P.M/3.9) and w < plain
+    assert P.question_weights(trees, "T", H, delta, 74, rate, 24, {"R": .05})["R"] == 0.   # orders add nothing
+    assert math.isclose(P.question_weights(trees, "T", H, delta, 74, rate, 24, {"R": 50.})["R"], plain, rel_tol=1e-6)
+    old = P.PHI
+    try:
+        P.PHI = False                                          # off: the weight until 2026-12-03
+        assert P.question_weights(trees, "T", H, delta, 74, rate, 24, {"R": .4})["R"] == plain
+    finally:
+        P.PHI = old
+
+
+def test_phi_takes_attention_from_useless_questions():
+    """One question through a day (gap 2 at hour 0, passive rate 0.05/h, order rate 0.4/h, the order placed every
+    hour): its pull on the order, w_R kappa_R, falls once it is answered (useful), rises until the leader changes
+    (harmful), and falls to 0 by the evening when the gap does not move (useless). Without PHI the useless question
+    kept two thirds of its pull all day, its w_R rising as pi_R fell."""
+    trees = {"T": [(1, 2, 3)], "R": [(1, 2)]}
+
+    def pulls(step, phi=True):
+        old, P.PHI = P.PHI, phi
+        try:
+            g, acc, last, out = 2., None, None, {}
+            for h in range(24):
+                if last is not None:
+                    acc = acc or [0., 0., 1/(1+math.exp(last[0]))]
+                    acc[0], acc[1] = acc[0]+g-last[0], acc[1]+.4
+                kappa = P.kappa_of(*acc) if acc else 1.
+                need = P.margin(kappa*.05, 24-h)
+                if not 0 <= g < need:
+                    break
+                w = P.question_weights(trees, "T", {"T": 0., "R": g}, {"R": need-g}, 74, {"R": kappa*.05}, 24-h,
+                                       {"R": kappa*.4})["R"]
+                out[h], last, g = w*kappa, (g, .4), g+step
+            return out
+        finally:
+            P.PHI = old
+    useful, harmful, useless, before = pulls(.4), pulls(-.4), pulls(0.), pulls(0., phi=False)
+    assert max(useful) == 9 and useful[9] < .05*useful[0]     # closed at hour 10
+    assert max(harmful) == 5 and harmful[5] > 1.5*harmful[0]  # the rival leads at hour 6
+    assert useless[18] < .15*useless[0] and useless[23] < .01*useless[0]
+    assert before[23] > .6*before[0]
+
+
 def test_kappa_measures_usefulness_not_direction():
     """KAPPA = "usefulness": evidence that arrives as predicted keeps kappa at 1 whichever way it goes (when the rival
     was not ruled out); evidence that does not arrive lowers it. The old rule ("leader") read the rival's way as
