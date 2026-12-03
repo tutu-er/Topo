@@ -98,6 +98,18 @@ DERS = {"mg": dict(share=.8, kwp=(2., 4.), bat_kw=(5., 10.), hours=2., tou=.4, r
                                    import_kw=FUSE_KW, no_surplus=1.)}   # the first design check's setting (all without surplus)
 PV_DAYS = (59, 304)                   # the PV window starts between 1 March and 31 October (days of 2019, from 0)
 PV_DIR = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"pvgis_oviedo_2019"   # standalone/data (setup_data.py)
+# A case's data do not depend on its length (the user, 2026-12-03: "whenever we need a specific length of data, on the
+# same seed, we should have the same data"): hour h of a 4-day case is hour h of the 8-day case and of the 9-day case,
+# so x + 1 and (x + 1) + 0 compare on the same days for any x. Every random draw covers the 8-day case's DATA_HOURS
+# (8 days and the spare day, drawn as before, bit for bit) and is cut to the case's hours; a longer case draws each
+# later day from that day's own stream (later_days). Before this (data_check.py), a case of another length redrew the
+# PCC voltage's noise and, in the M cases, could start its PV window a day earlier.
+DATA_HOURS = 192+24
+
+
+def later_days(key, hours):
+    """The random streams of the days after DATA_HOURS that `hours` hours of a draw need: day d from [*key, 1, d]."""
+    return [np.random.default_rng([*key, 1, d]) for d in range(max(0, -(-(hours-DATA_HOURS)//24)))]
 
 
 @lru_cache(maxsize=1)
@@ -186,8 +198,9 @@ class Case:
 
     def mg_net(self, p):
         """The PCC's net power (kW, quarter-hours x meters) from the loads' p: minus the PV, plus the battery. PV: the
-        PVGIS series of Oviedo, 2019 (pv_profiles), for the node's roof orientation, over 9 days starting on a day of
-        PV_DAYS drawn per case, times its kWp, with 5% per-node noise (shading, soiling). Batteries start half full;
+        PVGIS series of Oviedo, 2019 (pv_profiles), for the node's roof orientation, from a day drawn per case between
+        PV_DAYS[0] and PV_DAYS[1] - 10 (whatever the case's length: DATA_HOURS), times its kWp, with 5% per-node
+        noise (shading, soiling; one draw, so its first hours are the same at any length). Batteries start half full;
         self-consumption charges from the surplus and discharges while importing; the time-of-use schedule (the
         2.0TD tariff's off-peak night and evening peak) charges at half power 02:00-06:00 and covers the node's own
         import 18:00-22:00 (no export). Unity power factor."""
@@ -197,7 +210,7 @@ class Case:
         rng = np.random.default_rng([SEED, 18, self.key])
         T = len(p)
         hod = (np.arange(T)//4) % 24+.5
-        day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-T//96))
+        day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-DATA_HOURS//24))
         sun = np.repeat(pv_profiles()[orient][:, 24*day0:24*day0+T//4].T, 4, axis=0)
         net = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)
         soc = kwh/2
@@ -229,15 +242,21 @@ class Case:
     def demand(self, extra_hours=24):
         """The meters' own consumption before any DER (pu, quarter-hours x meters) and the PCC voltage: each meter's EDP
         customer, hourly kW times `scale`, held over the four quarter-hours with 4% noise (loads() and, for sizing the
-        hour's orders, probe_cert.order_cap: a DR programme sizes its calls by the customers' demand)."""
+        hour's orders, probe_cert.order_cap: a DR programme sizes its calls by the customers' demand). The noises are
+        drawn for DATA_HOURS (the load's, then the voltage's) and for each later day from its own stream, then cut to
+        the case's hours: the same data at any length."""
         H = self.hours+extra_hours
         x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
                        FUSE_KW)
         x[:, self.singles()] *= self.single_scale
-        rng = np.random.default_rng([SEED, 14, self.key])
-        p = np.repeat(x, 4, axis=0)*np.clip(1+.04*rng.normal(size=(4*H, self.n)), .5, 1.5)/BASE_KW
+        key = [SEED, 14, self.key]
+        rng = np.random.default_rng(key)
+        e, z = rng.normal(size=(4*DATA_HOURS, self.n)), rng.normal(size=DATA_HOURS)
+        for day in later_days(key, H):
+            e, z = np.vstack([e, day.normal(size=(96, self.n))]), np.concatenate([z, day.normal(size=24)])
+        p = np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)/BASE_KW
         t = np.arange(4*H)
-        v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*rng.normal(size=H).repeat(4)
+        v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*z[:H].repeat(4)
         return p, v0
 
     def source_host(self):
@@ -260,18 +279,20 @@ class Case:
         'lights'  street lights, constant from 18:00 to 07:00;
         'charger' a charger of 7, 11 or 22 kW (the smallest that reaches the share in 10 h), one session a day
                   starting between 18:00 and 22:00, as long as the share needs.
-        Q at power factor 0.95. Returns (900, p, q)."""
+        Q at power factor 0.95. The share is of the metered mean over DATA_HOURS and every draw covers at least
+        DATA_HOURS, cut to the case's hours: the same source at any length. Returns (900, p, q)."""
         _, share, kind = self.hidden
         H = self.hours+extra_hours
-        target = share*float(self.loads(extra_hours)[0].sum(1).mean())
+        R = max(H, DATA_HOURS)
+        target = share*float(self.loads(DATA_HOURS-self.hours)[0].sum(1).mean())
         rng = np.random.default_rng([SEED, 16, self.key])
         if kind == "homes":
             pool = pool_profiles(self.pool)
             free = np.setdiff1d(np.arange(pool.shape[0]), self.profiles)
             who = rng.choice(free, max(1, round(share*self.n)), replace=False)
-            x = np.minimum(pool[who][:, self.start:self.start+H].T*self.scale, FUSE_KW).sum(1)
-            p = np.repeat(x, 4)*np.clip(1+.04*rng.normal(size=4*H), .5, 1.5)/BASE_KW
-            p *= target/p.mean()                # their real shape, at the share's mean
+            x = np.minimum(pool[who][:, self.start:self.start+R].T*self.scale, FUSE_KW).sum(1)
+            p = np.repeat(x, 4)*np.clip(1+.04*rng.normal(size=4*R), .5, 1.5)/BASE_KW
+            p = (p*(target/p[:4*DATA_HOURS].mean()))[:4*H]    # their real shape, at the share's mean
         elif kind == "lights":
             hour = (np.arange(4*H)//4) % 24
             p = ((hour >= 18) | (hour < 7))*target*24/13
