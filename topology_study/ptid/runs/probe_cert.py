@@ -113,6 +113,17 @@ STAKES = True          # eq. 15 weighs each open question by its stakes, the sha
                        # were 81-95% of the open questions and 61-92% of eq. 15's weight, cabinet questions 1-17%. On by
                        # default since 2026-12-02: tested with and without (the user, 2026-12-01), it was never worse on
                        # a case (A seed 82, M seeds 82-83; REVIEW_2026-12-02.md). Off: STAKES=0 in day_replay.
+WEIGHTS = "accuracy"   # the open questions' weights in eq. 15 (the user, 2026-12-03: "a s_R oriented to accuracy, not
+                       # information; emphasise root lines; change the intention even if the orders stay the same"):
+                       # "accuracy" (`accuracy_weights`): the meters a question would correct, a_R (`moved`, a meter of
+                       # cabinet scale counting ROOT), times twice the chance the leader is wrong on it, 2 p_R with
+                       # p_R = 1/(1 + e^(H_R - H_lead)), per unit of the evidence it still needs (m / delta_R): a settled
+                       # question is worth the share of meters it corrects. "stakes" (until 2026-12-03): the share of
+                       # meters whose set of lines differs (`stakes`), which counts every member of a line a one-meter
+                       # move touches. The weights rank questions; one order still informs all of them, so the
+                       # orders can stay the same (weight_precheck.py).
+ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1
+CABINET_SCALE = 10     # a line of this many meters or more is of cabinet scale
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
                        # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
                        # leader (70 of 74 right, a 4-home lateral missing) by 62 against the truth, but no question held
@@ -329,6 +340,45 @@ def stakes(a, b, n):
     return sum(path(a, i) != path(b, i) for i in range(n))
 
 
+def moved(a, b, n, root=1., scale=None):
+    """The meters whose assignment differs between trees a and b, each counted once: every line in one tree only is
+    paired with the line of the other tree it overlaps most, and the pair counts the meters in one but not the other
+    (a meter moved across a line: 1; a child flipped: its meters); a line without a partner counts all its meters
+    (a line added or removed). A meter of a pair or line of `scale` meters or more counts `root`, any other 1."""
+    scale = CABINET_SCALE if scale is None else scale
+    size = lambda C: len([i for i in C if i < n])
+    A = [set(i for i in C if i < n) for C in set(canonical(a))-set(canonical(b))]
+    B = [set(i for i in C if i < n) for C in set(canonical(b))-set(canonical(a))]
+    worth = {}
+    for L in A:
+        K = max(B, key=lambda X: len(L & X), default=None)
+        if K is not None and L & K:
+            B.remove(K)
+            for i in L ^ K:
+                worth[i] = max(worth.get(i, 1.), root if max(len(L), len(K)) >= scale else 1.)
+        else:
+            for i in L:
+                worth[i] = max(worth.get(i, 1.), root if len(L) >= scale else 1.)
+    for K in B:
+        for i in K:
+            worth[i] = max(worth.get(i, 1.), root if len(K) >= scale else 1.)
+    return sum(worth.values())
+
+
+def question_weights(trees, lead, H, delta, n):
+    """Eq. 15's weight of each open question (WEIGHTS). "accuracy": w_R = (a_R / n) 2 p_R (m / delta_R) with a_R the
+    meters R would correct (`moved`, ROOT for cabinet scale) and p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader
+    is wrong on R; with kappa counting evidence up to delta_R, a settled question is worth V a_R 2 p_R / n. "stakes":
+    the share of meters whose set of lines differs (`stakes`)."""
+    if WEIGHTS == "stakes":
+        return {k: stakes(trees[lead], trees[k], n)/n for k in delta}
+    out = {}
+    for k, d in delta.items():
+        p = 1./(1.+math.exp(min(50., H[k]-H[lead])))
+        out[k] = moved(trees[lead], trees[k], n, ROOT)/n*2*p*M/max(d, .1)
+    return out
+
+
 def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
     """The hour's order (eq. 15 over the offer menu): the certified per-rival MIQP (probe_order_exact.order_miqp, each
     rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
@@ -540,7 +590,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
-            weight = {k: stakes(trees[lead], trees[k], model.n)/model.n for k in delta} if STAKES else None
+            weight = question_weights(trees, lead, H, delta, model.n) if STAKES else None
             u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
             if weight:
                 entry["weight"] = {k: round(w, 3) for k, w in weight.items()}
@@ -595,7 +645,8 @@ def run_switches():
     Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
     meant."""
     st = node_probe2.ST
-    return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, devices=DEVICES,
+    return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, root=ROOT,
+                devices=DEVICES,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
