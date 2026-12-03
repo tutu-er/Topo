@@ -119,6 +119,14 @@ Machine: server, about 6 hours.
 From every row: node MIQP calls by number of children, the share proved, solve times, passes per case, minutes per
 case, and certificate gaps. Script on this PC.
 
+### Optional, not scheduled
+
+- **Scale.** Layouts with twice the children per cabinet (24-30) and about 150 meters, to show the node MIQP's time
+  and proof rate where enumeration is out of reach. Needs new layouts in `main_cases.MAIN`.
+- **Real network shapes.** The revised method on the EU LV test feeders (the earlier whole-network result, 81% of
+  near-root lines against 17-38% for the builders) as a check outside the synthetic layouts. Needs the old runner
+  checked against the revised Algorithm 1.
+
 ### E7. Registered confirmation (seeds 91-92)
 
 When development is frozen: update `CONFIRM` and `PREDICTIONS` for the proposed arm, SB and the frozen day, and

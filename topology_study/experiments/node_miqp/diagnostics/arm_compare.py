@@ -71,3 +71,28 @@ for group in ("A", "M", "all"):
         cert = f"{t['cert']:.0f}" if t["has_cert"] else "-"
         print(f"| {a} | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {t['found']:.0f} / {cert} of "
               f"{t['cabs']:.0f} | {t['f1']/t['cases']:.3f} | {t['extra']:.0f} | {t['minutes']/t['cases']:.0f} |")
+
+# Paired one-sided sign tests (prediction 1 of main_cases.PREDICTIONS): per evaluation that both arms ran, which arm
+# finds more cabinet lines, and which has more meters with the right path; ties are dropped; p = P(X >= wins | p = 1/2).
+from math import comb  # noqa: E402
+
+sign_p = lambda w, l: sum(comb(w+l, k) for k in range(w, w+l+1))/2**(w+l) if w+l else 1.
+print("\nPaired sign tests (wins / losses / ties over the evaluations both arms ran; one-sided p for the first arm):")
+print("| first arm | second arm | cabinet lines found | p | right paths | p |")
+print("| --- | --- | ---: | ---: | ---: | ---: |")
+for a in order:
+    for b in order:
+        if a == b:
+            continue
+        both = [n for n in feeders if a in arms_of[n] and b in arms_of[n]]
+        if not both:
+            continue
+        cmp = {"found": [0, 0, 0], "right": [0, 0, 0]}
+        for n in both:
+            f = mc.case_of(feeders[n])
+            ma, mb = measures(f, arms_of[n][a]), measures(f, arms_of[n][b])
+            for k in cmp:
+                cmp[k][0 if ma[k] > mb[k] else 1 if ma[k] < mb[k] else 2] += 1
+        if cmp["found"][0] > cmp["found"][1]:        # print each pair once, with the arm that wins more first
+            print(f"| {a} | {b} | {'/'.join(map(str, cmp['found']))} | {sign_p(*cmp['found'][:2]):.3g} | "
+                  f"{'/'.join(map(str, cmp['right']))} | {sign_p(*cmp['right'][:2]):.3g} |")
