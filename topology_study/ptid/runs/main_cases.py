@@ -1156,6 +1156,25 @@ def arm_summary(row):
                         + (f" certified {A[k]['certified']}" if "certified" in A[k] else "") for k in A))
 
 
+def with_settings(cases, args):
+    """The evaluations with other days of data, noisier meters or other cabinet cables (EXPERIMENTS.md: E6, and the trap
+    test of 8 + 1 against 9 + 0). The names stay the same, so each setting writes its own --out. A case fits when its
+    start, its days and one more day lie inside the EDP profiles (481 hours); otherwise the run stops and says which."""
+    cases = list(cases)
+    if not (args.days or args.v_noise or args.cable_scale != 1.):
+        return cases
+    from dataclasses import replace
+    out = []
+    for f in cases:
+        g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},
+                    roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))
+        if g.profiles and g.start+g.hours+24 > pool_profiles(g.pool).shape[1]:
+            raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "
+                             f"{pool_profiles(g.pool).shape[1]}")
+        out.append(g)
+    return out
+
+
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
@@ -1166,13 +1185,7 @@ def run(args):
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
-    if args.days > 8:                          # the EDP profiles hold 481 hours and the latest start is hour 264
-        raise SystemExit("--days: at most 8 (each case's start leaves 8 days and one more)")
-    if args.days or args.v_noise or args.cable_scale != 1.:    # E6 (EXPERIMENTS.md): the same evaluations with fewer
-        from dataclasses import replace        # days, noisier meters or other cabinet cables; the names stay the same,
-        cases = [replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},
-                         roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))
-                 for f in cases]               # so each setting writes its own --out
+    cases = with_settings(cases, args)
     todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     arms_of = (lambda f: args.hidden_arms if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
@@ -1522,9 +1535,10 @@ def full(args):
     out, pout = Path(args.out), Path(args.probe_out)
     done = {r["feeder"] for r in read_rows(pout)}
     base = {r["feeder"]["name"]: r for r in read_rows(out)}
-    todo = [f for f in instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else
-                                 R_LEVELS), loads=args.loads, pool=args.pool, cabinets=args.cabinets,
-                                 layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
+    todo = [f for f in with_settings(instances(args.seeds, args.widths or WIDTHS, args.r_levels or
+                                               (MAIN_R if args.layouts else R_LEVELS), loads=args.loads, pool=args.pool,
+                                               cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds,
+                                               per_seed=args.per_seed), args)
             if f.name not in done][:args.limit or None]
     print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
     sw = args.probe_switches
@@ -1616,7 +1630,7 @@ def main():
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
                    help="probing (full): devices (sensitivity) for the certificate-driven day; v1 for the earlier day, with its "
                         "candidates devices, keep_margin, pf_orders, backoff, moves_first")
-    p.add_argument("--days", type=int, default=0, help="run, E6: days of data per evaluation (0: the case's 8)")
+    p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
     p.add_argument("--v-noise", type=float, default=0.,
                    help="run, E6: relative noise of a voltage reading (0: the case's 5e-4)")
     p.add_argument("--cable-scale", type=float, default=1.,
