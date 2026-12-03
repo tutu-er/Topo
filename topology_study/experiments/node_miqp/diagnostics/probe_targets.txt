@@ -36,3 +36,49 @@ the days that started without a cabinet line: how the line came in
   M2p_1_n74_s83: leader during the day [(0, 'new at L26'), (1, 'T'), (2, 'L25 meter 73'), (5, 'T')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['L26 meter 28', 'new at L27']
   M2p_0_n74_s83: leader during the day [(0, 'T'), (7, 'L26 meter 28'), (17, 'T')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['L26 meter 28', 'L27 meter 28', 'add 41 42', 'new at L26']
   A2p_0_n74_s82: leader during the day [(0, 'new at L28'), (3, 'add 42 43 44'), (4, 'T'), (9, 'new at L27')]; the day kept its leader: True; cabinet lines at the end 1/2; open at the end: ['T', 'L5 meter 28', 'L16 meter 28', 'add 0 1', 'add 7 8', 'add 8 9']
+
+what the probing days changed (all days of these files, against the truth):
+  added: cabinet line: 10
+  added: false line: 1
+  added: true line: 15
+  crossing trees (the old bug): 5
+  meters broken: 32
+  meters fixed: 318
+  removed: false line: 16
+
+| case | right paths: 7 days / after the day / 8 days | cabinet lines certified: 7 days / after the day / 8 days |
+| --- | --- | --- |
+| M1_1_n52_s81 | 15 / 52 / 52 of 52 | 0 / 0 / 0 of 1 |
+| M1_0_n52_s81 | 12 / 52 / 49 of 52 | 0 / 0 / 0 of 1 |
+| M0_0_n55_s81 | 55 / 55 / 55 of 55 | 0 / 0 / 0 of 0 |
+| M0_1_n55_s81 | 55 / 55 / 55 of 55 | 0 / 0 / 0 of 0 |
+| M2s_0_n68_s81 | 65 / 68 / 65 of 68 | 0 / 1 / 0 of 2 |
+| M2s_1_n68_s81 | 58 / 68 / 65 of 68 | 1 / 1 / 1 of 2 |
+| M2p_0_n74_s81 | 52 / 52 / 74 of 74 | 0 / 1 / 0 of 2 |
+| M2p_1_n74_s81 | 70 / 74 / 43 of 74 | 0 / 1 / 0 of 2 |
+| M0_0_n55_s82 | 55 / 55 / 55 of 55 | 0 / 0 / 0 of 0 |
+| M0_1_n55_s82 | 52 / 55 / 52 of 55 | 0 / 0 / 0 of 0 |
+| M2s_0_n68_s82 | 63 / 68 / 63 of 68 | 0 / 1 / 0 of 2 |
+| M2s_0_n68_s83 | 20 / 68 / 20 of 68 | 0 / 1 / 0 of 2 |
+| M2s_1_n68_s82 | 65 / 68 / 56 of 68 | 1 / 2 / 1 of 2 |
+| M2s_1_n68_s83 | 20 / 68 / 20 of 68 | 0 / 2 / 0 of 2 |
+| M2p_0_n74_s82 | 74 / 74 / 74 of 74 | 0 / 1 / 1 of 2 |
+| M2p_1_n74_s82 | 71 / 74 / 71 of 74 | 0 / 2 / 0 of 2 |
+| M2p_1_n74_s83 | 21 / 74 / 71 of 74 | 0 / 1 / 0 of 2 |
+| M0_0_n55_s83 | 52 / 23 / 52 of 55 | 0 / 0 / 0 of 0 |
+| M2p_0_n74_s83 | 21 / 74 / 21 of 74 | 0 / 0 / 0 of 2 |
+| M0_1_n55_s83 | 50 / 55 / 50 of 55 | 0 / 0 / 0 of 0 |
+| M1_0_n52_s82 | 52 / 52 / 52 of 52 | 0 / 1 / 0 of 1 |
+| M1_1_n52_s82 | 52 / 52 / 52 of 52 | 0 / 1 / 0 of 1 |
+| M1_0_n52_s83 | 52 / 52 / 52 of 52 | 0 / 0 / 0 of 1 |
+| M1_1_n52_s83 | 52 / 52 / 52 of 52 | 0 / 0 / 0 of 1 |
+| N0_1_n55_s82 | 55 / 55 / 55 of 55 | 0 / 0 / 0 of 0 |
+| N0_0_n55_s82 | 55 / 55 / 55 of 55 | 0 / 0 / 0 of 0 |
+| A2s2_1_n68_s82 | 68 / 68 / 68 of 68 | 1 / 1 / 1 of 2 |
+| A2s2_0_n68_s82 | 68 / 68 / 68 of 68 | 0 / 1 / 1 of 2 |
+| A2p_0_n74_s82 | 52 / 52 / 74 of 74 | 1 / 1 / 2 of 2 |
+| A1_0_n52_s82 | 52 / 52 / 52 of 52 | 1 / 1 / 1 of 1 |
+| A2p_1_n74_s82 | 74 / 74 / 74 of 74 | 1 / 2 / 1 of 2 |
+| A1_1_n52_s82 | 52 / 52 / 52 of 52 | 1 / 1 / 1 of 1 |
+
+after the day against 8 passive days: right paths better/worse in (13, 3) of 32 days; cabinet lines certified more/fewer in (12, 1); totals right 1916 vs 1769 of 1992, certified 23 vs 10 of 40
