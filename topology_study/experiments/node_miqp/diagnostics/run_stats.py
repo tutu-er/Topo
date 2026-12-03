@@ -1,4 +1,4 @@
-"""E6 (PAPER_PLAN.md): solver and certificate statistics per arm over rows of main_cases run (no new solves).
+"""E3 (EXPERIMENTS.md): solver and certificate statistics per arm over rows of main_cases run (no new solves).
 Per arm: evaluations, minutes (mean, max), stop reasons, node MIQP solves per evaluation, passes and lines added per
 evaluation (rows from 2026-12-02 on), cabinet lines found and certified, wrong certificates (certified lines that are
 not true: the extra lines over half the meters that the certificate decided), and the certificate gaps where stored.

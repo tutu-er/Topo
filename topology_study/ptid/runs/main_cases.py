@@ -861,7 +861,7 @@ def limits(name):
 
 
 BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days
-ABLATION_BASE = "S"                  # E2's ablations take one part off this arm (PAPER_PLAN.md; "SP" once adopted)
+ABLATION_BASE = "S"                  # E2's ablations take one part off this arm (EXPERIMENTS.md; "SP" once adopted)
 
 
 def arm_settings(st):
@@ -897,7 +897,7 @@ def arm_settings(st):
             # once (Settings.node_pairs): M2p_1's two side-by-side cabinets pay more together than apart
             "SP": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
                           select_loop=True, node_pairs=True)}
-    # E2 (PAPER_PLAN.md): one part of the ablation base off at a time. XG is a labelled ablation (what the node MIQP's
+    # E2 (EXPERIMENTS.md): one part of the ablation base off at a time. XG is a labelled ablation (what the node MIQP's
     # exactness adds), never a baseline; SB (above) is the basic, the node MIQP off.
     X = arms[ABLATION_BASE]
     arms.update({"XG": replace(X, wide_node_greedy=True, node_pairs=False),   # a greedy union search at wide nodes
@@ -1156,7 +1156,7 @@ def run(args):
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
     if args.days > 8:                          # the EDP profiles hold 481 hours and the latest start is hour 264
         raise SystemExit("--days: at most 8 (each case's start leaves 8 days and one more)")
-    if args.days or args.v_noise or args.cable_scale != 1.:    # E3 (PAPER_PLAN.md): the same evaluations with fewer
+    if args.days or args.v_noise or args.cable_scale != 1.:    # E6 (EXPERIMENTS.md): the same evaluations with fewer
         from dataclasses import replace        # days, noisier meters or other cabinet cables; the names stay the same,
         cases = [replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},
                          roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))
@@ -1604,11 +1604,11 @@ def main():
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
                    help="probing (full): devices (sensitivity) for the certificate-driven day; v1 for the earlier day, with its "
                         "candidates devices, keep_margin, pf_orders, backoff, moves_first")
-    p.add_argument("--days", type=int, default=0, help="run, E3: days of data per evaluation (0: the case's 8)")
+    p.add_argument("--days", type=int, default=0, help="run, E6: days of data per evaluation (0: the case's 8)")
     p.add_argument("--v-noise", type=float, default=0.,
-                   help="run, E3: relative noise of a voltage reading (0: the case's 5e-4)")
+                   help="run, E6: relative noise of a voltage reading (0: the case's 5e-4)")
     p.add_argument("--cable-scale", type=float, default=1.,
-                   help="run, E3: the cabinet cables' resistance times this (main cases: r = 0.0025 ohm)")
+                   help="run, E6: the cabinet cables' resistance times this (main cases: r = 0.0025 ohm)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)

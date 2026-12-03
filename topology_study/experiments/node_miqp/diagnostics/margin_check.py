@@ -1,4 +1,4 @@
-"""E2's margin (PAPER_PLAN.md): the decided step and the certificate at m = 2.3, 4.6 and 6.9 from stored rows of the
+"""E2's margin (EXPERIMENTS.md): the decided step and the certificate at m = 2.3, 4.6 and 6.9 from stored rows of the
 revised Algorithm 1, without running the search again.
   - The decided step: the tree before it (the arm's final lines and the lines the step dropped, `undecided`) is decided
     again at each m on the same data (node_probe2.decided).

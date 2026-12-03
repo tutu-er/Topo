@@ -1,4 +1,4 @@
-"""E5 (PAPER_PLAN.md): how often does a wrong place of the unmetered load beat its true place by chance? E8's one wrong
+"""E5 (EXPERIMENTS.md): how often does a wrong place of the unmetered load beat its true place by chance? E8's one wrong
 decided place (A2p_1, 10% homes at the cabinet's bus) was a copy, the load between M + s and M, which won by 7.1 with
 one noise draw and lost with three others (load_copy_check.py). Here, on the 36 seed-81 E8 twins (A1, M1, A2p; two
 draws; the load at the cabinet's bus, a lateral's end or the board; 5% and 10%), each with the meters' noise drawn

@@ -1,0 +1,113 @@
+# Experiments for the paper (fixed list, 2026-12-03)
+
+This is the one list of experiments. Every run belongs to one of them. A new method variant or diagnostic is added only
+to answer an open question in section 5, and it is recorded there. The standalone code (`standalone/`) holds only the
+method as written. It is regenerated once, when the method is frozen (last changed 2026-12-02). This file replaces
+PAPER_PLAN.md.
+
+## 1. Terms
+
+- **Line.** A group of meters fed by one cable. The tree is the set of lines. A **cabinet line** is the line behind a
+  street cabinet's cable; the builders' trees almost never hold one.
+- **Node MIQP.** At one node of the tree, one exact solve over every union of the node's children: the best new line
+  there, with every coefficient of the tree refitted. Nodes of at most 9 children are enumerated instead.
+- **Margin m = 4.6** score units: a Bayes factor of about 100. A line or a place is decided when every alternative is
+  worse by at least m.
+- **Certificate ("cert", "certified").** Two checks on each cabinet line L that the method found. L is certified when
+  both hold:
+  1. *node flip test*: take L out; one node MIQP at L's node searches every other union of the node's children (L's own
+     union excluded). Its proved lower bound must show that every other union, and the node with no line, is worse than
+     the tree by at least m;
+  2. *one-meter check*: move each meter across L's boundary, one at a time, and refit; every move must be worse by m.
+
+  The certificate labels lines. It never changes the tree. A solve stopped by its time limit only gives a weaker bound,
+  so a time limit can cost certificates but cannot certify a wrong line. Wrong certificates so far: 0. (The whole-tree
+  flip test with labels and anchors was dropped on 2026-12-02 and is not in any experiment.)
+
+## 2. The method versions in the tables (names as in the rows)
+
+| name | what it is | role |
+| --- | --- | --- |
+| builders | the nine tree builders (NJ, RNJ, RG, volt, volt_m, resid, rrows, UPGMA, Ward), as they are | baselines |
+| SB | S without the node MIQP: nodes of more than 9 children skipped, no root swap, no certificate | the basic method |
+| S | the revised Algorithm 1 (`ALGORITHM1_REVISED.md`): first tree from lines with 3 or more builder votes; passes of line generation, selection and swaps until a pass changes nothing; end steps; the decided step; the certificate. 60 s per node MIQP | proposed, as it stands |
+| XC | S with up to 3600 s per node MIQP: line generation, swaps, the root swap and the certificate's flip test. Gurobi stops as soon as it proves the optimum, so the hour binds only on hard nodes | the candidate proposed version (E3 decides) |
+| X240 | S with 240 s per node MIQP | a point of E3 |
+| XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations |
+
+Other arms in `main_cases.arm_settings` (B, L, D, N, P, SL, S2, SP, X4, XF, X15, X2, XP, XC4) are earlier versions or
+finished one-off tests. They are not in the paper's tables.
+
+## 3. Fixed for every experiment
+
+- **Cases.** 16 evaluations per seed: homes A1, A2s2, A2p, N0 and microgrid PCCs M1, M2s, M2p, M0, two load draws each;
+  20 cabinet lines per seed. N0 and M0 have no cabinet: they are the controls for false cabinet lines. A2p and M2p have
+  two cabinets side by side, A2s2 and M2s two in series.
+- **Seeds.** Development 81, 82, 83. Confirmation 91, 92 (M set) and 91 (A set), registered before they run.
+- **Data.** 8 days of hourly P, Q, V at every meter, V0 and the PCC power (the load profiles allow at most 8).
+- **Measures, in this order.** Meters with the right path; the same for the meters behind cabinets; cabinet lines found;
+  F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on cabinet lines found.
+  Every row is reported.
+- **Settings.** `--limits mid --budget 12,2000,30000,20000`, m = 4.6.
+
+## 4. The experiments
+
+| | question | compared | cases | status (2026-12-03, 02:30 UTC) |
+| --- | --- | --- | --- | --- |
+| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed | 48 development, then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9%; cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. Rerun where XC changes a tree |
+| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | 48 development | stopped: reruns on the proposed version once E3 fixes it |
+| E3 | Does the node MIQP converge, and does waiting for it matter? | S (60 s), X240, XC; every solve's children, time, proof and gap | the 12 side-by-side cases first, then 48 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12; X240 fixes M2p_1 s83, partly M2p_1 s81; XC running (6 of 8 done: the two seed-83 failures A2p_1 and M2p_0 stay wrong) |
+| E4 | Does one probing day verify more than one passive day, with the same data? | 8 + 0 against 7 + 1 with the proposed version; then the day without stakes, without the end climb | 48 development | to run after E3 (earlier ladders ran before the crossing-tree fix) |
+| E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the rest after E3 |
+| E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seeds 81-82; 2, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | after E3 |
+| E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after freezing |
+
+The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
+10 times faster at 16) is the reference result for the core claim and needs no new run.
+
+## 5. Open questions: the only reasons left to change the method before freezing
+
+1. **Side-by-side cabinets** (E3). S is wrong on 4 of 12. When both cabinet lines are missing, the proved best single
+   line at the root can be a compromise across both cabinets (M2p_1 s81, M2p_0 s83), so a one-line-at-a-time search
+   adds it and is then blocked. Under test: XC end to end, and the two-line node MIQP given an hour
+   (`diagnostics/pair_converge_check.py`). If the pair search converges and finds the two cabinet lines, it is tested as
+   part of the proposed version; if not, the trap is reported as a limit that one probing day removes.
+2. **The load's place margin** (E5). With every place and every copy as a rival, a wrong path led the true place by m in
+   1 of 144 noise draws, and by 8 in none. Proposal: m + ln(number of places) = 8.5, the same rule as for a line found
+   among many. Not adopted yet.
+3. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
+   It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
+   controls") must be reworded before E7.
+
+## 6. Order and machines
+
+| step | server (16 cores) | this PC (8 cores) | done when |
+| --- | --- | --- | --- |
+| now | E3: XC on the 8 side-by-side cases; the two-line node MIQP check | tables and notes | open question 1 settled |
+| next | E3 on all 48 with the chosen limit; then E2, E4 and E5 on that version | E2 margin offline; E3 solve statistics | E1-E5 tables on 81-83 |
+| then | E6 | standalone regenerated and checked | the method frozen |
+| last | E7 (your go-ahead) | paper tables and figures | done |
+
+## 7. Where things are
+
+| | rows | table script |
+| --- | --- | --- |
+| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl` | `diagnostics/arm_compare.py` |
+| E2 | `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
+| E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
+| E4 | to come | `main_cases.py summary` |
+| E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
+| E6 | to come | `arm_compare.py` |
+
+The findings, with the one-off diagnostics behind them, are in `REVIEW_2026-12-02.md` sections 8-13.
+
+Commands, from `topology_study` on the server (each writes its own rows):
+
+    common="--loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000"
+    python ptid/runs/main_cases.py run $common --seeds 81,82,83 --arms SB,XC --out ~/runs/e1.jsonl          # E1, E3
+    python ptid/runs/main_cases.py run $common --seeds 81,82,83 --arms XG,X1,XN --out ~/runs/e2_a.jsonl     # E2
+    python ptid/runs/main_cases.py full $common --seeds 81,82,83 --arms XC --splits 1 --out ~/runs/e1.jsonl --probe-out ~/runs/e4.jsonl   # E4
+    python ptid/runs/main_cases.py run --hidden --hidden-arms XC --no-controls --seeds 82 --layouts A1,M1,A2p --per-seed 2 --limits mid --budget 12,2000,30000,20000 --out ~/runs/e5_82.jsonl   # E5
+    python ptid/runs/main_cases.py run $common --seeds 81,82 --arms SB,XC --days 4 --out ~/runs/e6_days4.jsonl   # E6 (likewise --v-noise, --cable-scale)
+
+E2's arms take one part off `main_cases.ABLATION_BASE`, which is set to the proposed version before E2 runs.

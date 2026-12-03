@@ -77,7 +77,7 @@ def test_the_fair_basic_is_s_without_the_node_miqp():
 
 
 def test_each_ablation_turns_off_one_part():
-    """E2 (PAPER_PLAN.md): every X arm differs from the ablation base in the settings of one part only."""
+    """E2 (EXPERIMENTS.md): every X arm differs from the ablation base in the settings of one part only."""
     from dataclasses import asdict
     arms = mc.arm_settings(mc.limits("mid"))
     base = asdict(arms[mc.ABLATION_BASE])
