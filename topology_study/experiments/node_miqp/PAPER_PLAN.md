@@ -43,14 +43,18 @@ more than the 31-meter cabinet line alone (11.5) or the 22-meter one alone (8.1)
 35.0 (`diagnostics/m2p1_sibling_check.txt`). They pay more together than apart (the draft's Remark 1), and a
 one-line-at-a-time search cannot see that.
 
-**Candidate repair: arm SP.** At a wide node, line generation also solves for the best two sibling lines in one node
-MIQP (`search.node_miqp_multi`, started from the best single line), each line paying its price. The pair is added when
-it gains more than every single line (`Settings.node_pairs`). It is exact over pairs, not greedy, and it is the node
-MIQP's own job. The cost is one more node MIQP per wide node per scan.
+**Repairs tested on the server (REVIEW section 9).**
+- SP (two sibling lines per node MIQP, `Settings.node_pairs`): changes nothing. Within 60 s the two-line node MIQP
+  never beat the single line. Not adopted.
+- A second start from the tree's bottom lines: worse (the root then has about 40 children). Not adopted.
+- X240 (S with 240 s per node MIQP instead of 60 s): M2p_1 goes from 21 to 43 of 74 right paths and from +0.32 to
+  -4.53 against the truth, within 0.37 of the best known tree, with one of the two cabinet lines exact. M2p_0 is
+  unchanged. It costs 3 minutes more on M2p_1.
 
-**Rule to adopt it.** On the 16 seed-81 cases SP must fix M2p_1 and be worse than S on no case (right paths, cabinet
-lines found, extra lines). Then it runs on 82-83, and if it holds there too it becomes the proposed arm. A second
-start from the tree's bottom lines (`diagnostics/m2p1_rebuild_check.py`) is the fallback if SP does not hold.
+**Rule to adopt X240.** E2 runs X240 on all 48 development evaluations. If it is worse than S on no evaluation (right
+paths, cabinet lines found, extra lines) and costs little time, the 240 s limit becomes the proposed setting, and E1,
+E4 and E5 rows are rerun with it where it changes a tree. On 8 days M2p_1 stays a near tie that one probing day
+settles.
 
 ## 4. Experiments
 
