@@ -56,6 +56,18 @@ def test_context_weights_wait_for_a_suspect_line_above():
         P.WEIGHTS = old
 
 
+def test_no_a_r_counts_every_question_once():
+    """A_R = "one": w_R = 2 p_R (1 - pi_R) / n * m / delta_R, whatever the rival changes."""
+    trees = {"T": [tuple(range(12))], "big": [], "one": [tuple(range(11))]}
+    old = P.WEIGHTS, P.A_R
+    try:
+        P.WEIGHTS, P.A_R = "accuracy", "one"
+        w = P.question_weights(trees, "T", {"T": 0., "big": 0., "one": 0.}, {"big": P.M, "one": P.M}, 20)
+        assert math.isclose(w["big"], 1/20) and math.isclose(w["one"], 1/20)
+    finally:
+        P.WEIGHTS, P.A_R = old
+
+
 def test_accuracy_weight_at_a_near_tie_and_far_from_it():
     lead, rival = [(1, 2, 3), (1, 2, 3, 4, 5)], [(1, 2), (1, 2, 3, 4, 5)]
     trees = {"T": lead, "R": rival}

@@ -129,8 +129,9 @@ WEIGHTS = "accuracy"   # the open questions' weights in eq. 15 (the user, 2026-1
 ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1
 A_R = "overlap"        # accuracy weights' a_R, the meters a question would correct: "mast" (`corrected`, exact: the
                        # root-preserving MAST distance between leader and rival, times ROOT when they differ in a line of
-                       # cabinet scale) or "overlap" (`moved`, until 2026-12-03: each changed line paired with the line it
-                       # overlaps most)
+                       # cabinet scale), "overlap" (`moved`, until 2026-12-03: each changed line paired with the line it
+                       # overlaps most) or "one" (every question counts 1: w_R = 2 p_R (1 - pi_R) / n * m / delta_R, the
+                       # user's proposal of 2026-12-03, under test)
 PASSIVE_HOURS = 168    # accuracy weights: the importance of a question discounts the chance pi_R that this many passive
                        # hours (a week) would settle it anyway (its evidence about N(E, 2E), E = its passive rate x hours,
                        # Lemma 4): probing is worth most where passive data will not decide
@@ -427,7 +428,7 @@ def question_weights(trees, lead, H, delta, n, rate=None):
     for k, d in delta.items():
         p = 1./(1.+math.exp(min(50., H[k]-H[lead])))
         pi = passive_settles(rate[k], d) if rate is not None and k in rate else 0.
-        a_r = (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
+        a_r = 1. if A_R == "one" else (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
         out[k] = a_r*2*p*(1-pi)/n*M/max(d, .1)
     return out
 
