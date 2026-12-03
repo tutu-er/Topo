@@ -72,9 +72,12 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
    line at the root can be a compromise across both cabinets (M2p_1 s81, M2p_0 s83), so a one-line-at-a-time search
    adds it and is then blocked: line generation cannot add either cabinet line (both cross the compromise), and the
    one-line swap puts the compromise back. Under test (2026-12-03): XCP, whose pair swap takes the compromise out and
-   puts up to two lines in with one node MIQP, on the 12 side-by-side cases against XC. Given an hour, the two-line
-   node MIQP proved its optimum on M2p_0 s83 in 27 minutes (`diagnostics/pair_converge_check.py`). If XCP fixes the
-   trap and is never worse, it becomes the proposed version; if not, the trap is reported as a limit.
+   puts up to two lines in with one node MIQP. Result on the 12 side-by-side cases: XCP equals XC on every case
+   (745 of 888 right paths, 19 of 24 cabinet lines; S 669 and 16) and takes 18% longer, so the pair swap is dropped
+   (the user, 2026-12-03: keep the original swap). The path out needs a step that raises H by 2.9 before it lowers it
+   by 29 (`diagnostics/m2p1_escape_check.py`); one probing day is expected to give 16.9 against 2.1 from a passive
+   day. Under test: the trap test, 8 + 1 against 9 + 0 on the 8 side-by-side cases of seeds 81 and 83, with S's
+   single swap at 240 s per node MIQP inside the days (`trap_ladder9.jsonl`, server).
 2. **The load's place margin** (E5). With every place and every copy as a rival, a wrong path led the true place by m in
    1 of 144 noise draws, and by 8 in none. Proposal: m + ln(number of places) = 8.5, the same rule as for a line found
    among many. Not adopted yet.
