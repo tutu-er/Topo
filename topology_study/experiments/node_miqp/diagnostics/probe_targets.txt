@@ -1,0 +1,38 @@
+| case | cabinet lines at start | at end | most evidence went to | evidence for 'new line at the top node' | all evidence |
+| --- | ---: | ---: | --- | ---: | ---: |
+| M1_1_n52_s81 | 0/1 | 1/1 | move a child | 3.5 | 17.9 |
+| M1_0_n52_s81 | 0/1 | 1/1 | move a child | 0.3 | 27.5 |
+| M2s_0_n68_s81 | 2/2 | 2/2 | add a small lateral | 23.9 | 1801.3 |
+| M2s_1_n68_s81 | 2/2 | 2/2 | move a child | 0.0 | 87.4 |
+| M2p_0_n74_s81 | 1/2 | 1/2 | move a meter | 1.9 | 47.7 |
+| M2p_1_n74_s81 | 2/2 | 2/2 | move a meter | 0.0 | 60.5 |
+| M2s_0_n68_s82 | 2/2 | 2/2 | move a meter | 0.0 | 30.4 |
+| M2s_0_n68_s83 | 0/2 | 2/2 | move a meter | 0.0 | 11.9 |
+| M2s_1_n68_s82 | 2/2 | 2/2 | add a small lateral | 0.0 | 68.8 |
+| M2s_1_n68_s83 | 0/2 | 2/2 | new line at a node | 0.5 | 22.0 |
+| M2p_0_n74_s82 | 2/2 | 2/2 | add a small lateral | 10.7 | 772.0 |
+| M2p_1_n74_s82 | 2/2 | 2/2 | move a child | 0.1 | 57.2 |
+| M2p_1_n74_s83 | 0/2 | 2/2 | move a child | 2.2 | 71.9 |
+| M2p_0_n74_s83 | 0/2 | 2/2 | move a child | 0.3 | 56.4 |
+| M1_0_n52_s82 | 1/1 | 1/1 | new line at a node | 0.2 | 25.1 |
+| M1_1_n52_s82 | 1/1 | 1/1 | move a child | 2.1 | 40.6 |
+| M1_0_n52_s83 | 1/1 | 1/1 | move a meter | 0.0 | 10.9 |
+| M1_1_n52_s83 | 1/1 | 1/1 | move a child | 0.0 | 10.3 |
+| A2s2_1_n68_s82 | 2/2 | 2/2 | add a small lateral | 0.9 | 76.8 |
+| A2s2_0_n68_s82 | 2/2 | 2/2 | add a small lateral | 5.9 | 355.8 |
+| A2p_0_n74_s82 | 1/2 | 1/2 | add a small lateral | 6.1 | 406.7 |
+| A1_0_n52_s82 | 1/1 | 1/1 | add a small lateral | 3.1 | 178.0 |
+| A2p_1_n74_s82 | 2/2 | 2/2 | add a small lateral | 1.3 | 94.8 |
+| A1_1_n52_s82 | 1/1 | 1/1 | add a small lateral | 3.7 | 96.1 |
+
+24 days; share of all expected evidence by question type: add a small lateral 78%, move a child 8%, move a meter 6%, new line at a node 4%, T 2%, new line at the top node 2%, remove a line 0%
+
+the days that started without a cabinet line: how the line came in
+  M1_1_n52_s81: leader during the day [(0, 'T'), (6, 'L17 meter 27'), (7, 'T'), (9, 'L17 meter 27')]; the day kept its leader: True; cabinet lines at the end 1/1; open at the end: ['T', 'new at root']
+  M1_0_n52_s81: leader during the day [(0, 'T'), (1, 'L16 flip 1'), (5, 'T'), (6, 'L17 flip 1'), (11, 'T')]; the day kept its leader: True; cabinet lines at the end 1/1; open at the end: ['L8 meter 40', 'L17 meter 27', 'L17 flip 10', 'new at root']
+  M2p_0_n74_s81: leader during the day [(0, 'T'), (17, 'L26 flip 11'), (19, 'T'), (22, 'L26 flip 11'), (23, 'T')]; the day kept its leader: True; cabinet lines at the end 1/2; open at the end: ['L26 flip 11', 'add 41 44', 'add 41 43 44']
+  M2s_0_n68_s83: leader during the day [(0, 'T'), (3, 'L23 meter 29')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['T']
+  M2s_1_n68_s83: leader during the day [(0, 'T'), (1, 'L23 meter 29'), (19, 'T')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['L23 meter 29', 'new at L23']
+  M2p_1_n74_s83: leader during the day [(0, 'new at L26'), (1, 'T'), (2, 'L25 meter 73'), (5, 'T')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['L26 meter 28', 'new at L27']
+  M2p_0_n74_s83: leader during the day [(0, 'T'), (7, 'L26 meter 28'), (17, 'T')]; the day kept its leader: True; cabinet lines at the end 2/2; open at the end: ['L26 meter 28', 'L27 meter 28', 'add 41 42', 'new at L26']
+  A2p_0_n74_s82: leader during the day [(0, 'new at L28'), (3, 'add 42 43 44'), (4, 'T'), (9, 'new at L27')]; the day kept its leader: True; cabinet lines at the end 1/2; open at the end: ['T', 'L5 meter 28', 'L16 meter 28', 'add 0 1', 'add 7 8', 'add 8 9']
