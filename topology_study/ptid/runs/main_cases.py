@@ -1492,6 +1492,7 @@ def probe_settings(budget, switches=(), arm="D"):
     if not v1:
         node_probe2.KEEP_MARGIN = node_probe2.M
         node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence
+    probe_cert.WEIGHTS = "stakes" if "stakes_weights" in switches else "accuracy"   # the questions' weights in eq. 15
     probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
     for s in switches if v1 else ():                                        # default, kept for rows of 2026-11-30)
         if s != "v1":
@@ -1628,8 +1629,9 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="probing (full): devices (sensitivity) for the certificate-driven day; v1 for the earlier day, with its "
-                        "candidates devices, keep_margin, pf_orders, backoff, moves_first")
+                   help="probing (full): devices (sensitivity) for the certificate-driven day; stakes_weights for the "
+                        "questions' weights of until 2026-12-03 (default: accuracy weights); v1 for the earlier day, with "
+                        "its candidates devices, keep_margin, pf_orders, backoff, moves_first")
     p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
     p.add_argument("--v-noise", type=float, default=0.,
                    help="run, E6: relative noise of a voltage reading (0: the case's 5e-4)")
