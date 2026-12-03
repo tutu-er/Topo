@@ -51,7 +51,8 @@ PAPER_PLAN.md.
 | XC | S with up to 3600 s per node MIQP: line generation, swaps, the root swap and the certificate's flip test. Gurobi stops as soon as it proves the optimum, so the hour binds only on hard nodes | the candidate proposed version (E3 decides) |
 | XCP | XC with the pair swap: when a pass changes nothing, each line of 4 or more meters (largest first) is taken out and one two-line node MIQP at its parent chooses one or two separate lines in its place, each at its price; the first change that lowers H is kept and the passes go on | the candidate fix for open question 1 (E3) |
 | X240 | S with 240 s per node MIQP | a point of E3 |
-| XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations |
+| XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
+| A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 
 Other arms in `main_cases.arm_settings` (B, L, D, N, P, SL, S2, SP, X4, XF, X15, X2, XP, XC4) are earlier versions or
 finished one-off tests. They are not in the paper's tables.
@@ -98,7 +99,8 @@ finished one-off tests. They are not in the paper's tables.
 | E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed | 48 development, then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. Rerun where XC changes a tree |
 | E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | 48 development | stopped: reruns on the proposed version once E3 fixes it |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases first, then 48 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12; X240 fixes M2p_1 s83, partly M2p_1 s81; XC running (6 of 8 done: the two seed-83 failures A2p_1 and M2p_0 stay wrong) |
-| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's); then the day without stakes, without the end climb | 48 development | to run after E3 (earlier ladders ran before the crossing-tree fix) |
+| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | 48 development | to run after E3 (earlier ladders ran before the crossing-tree fix) |
+| E4b | Is each part of the probing day needed? (added 2026-12-03, the user) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | 48 development (seeds 81-82 if time is short) | after E4 |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the rest after E3 |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seeds 81-82; 2, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | after E3 |
 | E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after freezing |
@@ -148,9 +150,27 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
 | step | server (16 cores) | this PC (8 cores) | done when |
 | --- | --- | --- | --- |
 | now | E3: XC on the 8 side-by-side cases; the two-line node MIQP check | tables and notes | open question 1 settled |
-| next | E3 on all 48 with the chosen limit; then E2, E4 and E5 on that version | E2 margin offline; E3 solve statistics | E1-E5 tables on 81-83 |
+| next | E3 on all 48 with the chosen limit; then E2, E4, E4b and E5 on that version | E2 margin offline; E3 solve statistics | E1-E5 tables on 81-83 |
 | then | E6 | standalone regenerated and checked | the method frozen |
 | last | E7 (your go-ahead) | paper tables and figures | done |
+
+**Time** (estimated 2026-12-03 from the run times recorded in the rows, on the server with 14 workers; mean per job:
+builders 1 min, SB 4.3, S 11.5, XC 23 (side-by-side cases, the hardest), a probing day replayed 98 (+5% for PHI's
+order rates), an x + 1 split 119 (max 234), a passive refit 49; wall time = jobs / 14 plus the longest job's tail):
+
+| experiment | jobs | server hours |
+| --- | --- | --- |
+| seed-81 checks now: PHI on/off, then KAPPA_HALF; the trap test rerun on the fixed data (open question 1) | 32 + 16 days; 8 ladders | 6 + 4; 4 (beside the others) |
+| E1/E3: XC on the 36 cases it has not run | 36 | 2 |
+| E2: 7 arms | 336 | 10 (5 if S is the proposed version) |
+| E4: x = 7, 5, 3 (passive rows from E1 and E6, `--no-fair`) | 144 ladders | 23 (7 + 1 alone: 8) |
+| E4b: 7 arms | 336 days | 42 (seeds 81-82: 28) |
+| E5 | about 80 | 3 |
+| E6: 8 settings, SB and XC, seeds 81-82 | 256 | 9 |
+| E7: 8 + 0 and 7 + 1 on seeds 91-92 | 24 + 24 ladders | 7 |
+
+In all about 100 server hours after the seed-81 checks (about 4 days back to back, a week with the pauses to read the
+results); E4b and E4 are 65 of them. A second server of the same size halves it; E5 and E6 can run on this PC.
 
 ## 7. Where things are
 
@@ -160,6 +180,7 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
 | E2 | `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
 | E4 | to come | `main_cases.py summary` |
+| E4b | to come | `diagnostics/ladder_accuracy.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
 | E6 | to come | `arm_compare.py` |
 
@@ -173,5 +194,6 @@ Commands, from `topology_study` on the server (each writes its own rows):
     python ptid/runs/main_cases.py full $common --seeds 81,82,83 --arms XC --splits 1 --out ~/runs/e1.jsonl --probe-out ~/runs/e4.jsonl   # E4
     python ptid/runs/main_cases.py run --hidden --hidden-arms XC --no-controls --seeds 82 --layouts A1,M1,A2p --per-seed 2 --limits mid --budget 12,2000,30000,20000 --out ~/runs/e5_82.jsonl   # E5
     python ptid/runs/main_cases.py run $common --seeds 81,82 --arms SB,XC --days 4 --out ~/runs/e6_days4.jsonl   # E6 (likewise --v-noise, --cable-scale)
+    python -B experiments/node_miqp/diagnostics/day_replay.py ~/runs/e4.jsonl ~/runs/e4b_W.jsonl 14 1 all STAKES=0   # E4b, A2-W (likewise KAPPA_MIN=1, PHI=0, NEW_LINES=0, ADDITIONS=0, STEADY=0, END_CLIMB=0)
 
 E2's arms take one part off `main_cases.ABLATION_BASE`, which is set to the proposed version before E2 runs.
