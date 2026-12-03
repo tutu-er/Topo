@@ -92,6 +92,14 @@ class Settings:
                                  # arm that shows what exactness adds. False: the method.
     node_warm: bool = False      # True: each node MIQP in pricing starts from the greedy union (search.greedy_union),
                                  # so it never returns a worse union than the greedy search. False: cold start.
+    select: bool = True          # False (ablation, 2026-12-02): line generation's lines stay without the selection (the
+                                 # tree MIQP over the pass's lines and the added ones)
+    end_steps: bool = True       # False (ablation): main_cases.one skips the end steps (root swap, polish, prune)
+    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step
+    node_pairs: bool = False     # True (2026-12-02, M2p_1): line generation at a wide node also solves for the best two
+                                 # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
+                                 # when it gains more than every single line. Two cabinets side by side pay more together,
+                                 # and their best single line can be a compromise across both that blocks both.
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -175,15 +183,17 @@ def price(model, tree, universe, require, seconds, st):
                           enumerated=0, by_miqp=0, evaluated=0, unproved=0, wide_nodes=[])
     added, re_solve = [], None
     scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
-                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm)
+                                   node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm,
+                                   node_pairs=st.node_pairs)
     best, info = scan(tree)
     scans = [info]
     while best is not None and len(added) < st.repairs:
-        tree = lines_of([*tree, best], model.leaves)
-        added.append(best)
+        new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
+        tree = lines_of([*tree, *new], model.leaves)
+        added += new
         best, info = scan(tree)
         scans.append(info)
-    if added:
+    if added and st.select:
         again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:

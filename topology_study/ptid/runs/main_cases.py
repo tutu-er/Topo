@@ -272,8 +272,11 @@ class Case:
                   fuse cap, 4% noise), their sum scaled to the share;
         'lights'  street lights, constant from 18:00 to 07:00;
         'charger' a charger of 7, 11 or 22 kW (the smallest that reaches the share in 10 h), one session a day
-                  starting between 18:00 and 22:00, as long as the share needs.
-        Q at power factor 0.95. Returns (900, p, q)."""
+                  starting between 18:00 and 22:00, as long as the share needs;
+        'pv'      unregistered rooftop PV (2026-12-02, E5): generation, so p < 0 with mean -share; a sine from 06:00
+                  to 19:00, each day's cloudiness drawn (0.5-1 of clear sky) and 10% quarter-hour noise; unity power
+                  factor (q = 0).
+        Q at power factor 0.95 (the loads). Returns (900, p, q)."""
         _, share, kind = self.hidden
         H = self.hours+extra_hours
         target = share*float(self.loads(extra_hours)[0].sum(1).mean())
@@ -288,6 +291,12 @@ class Case:
         elif kind == "lights":
             hour = (np.arange(4*H)//4) % 24
             p = ((hour >= 18) | (hour < 7))*target*24/13
+        elif kind == "pv":
+            t = (np.arange(4*H) % 96)/4.
+            sun = np.clip(np.sin(np.pi*(t-6.)/13.), 0., None)
+            sky = np.repeat(1.-.5*rng.random(H//24+1), 96)[:4*H]
+            x = sun*sky*np.clip(1+.1*rng.normal(size=4*H), 0., 2.)
+            return 900, -target*x/x.mean(), np.zeros(4*H)
         else:
             kw = next(k for k in (7., 11., 22., 1e9) if target*24/(k/BASE_KW) <= 10.)/BASE_KW
             length = int(round(4*min(target*24/kw, 10.)))
@@ -584,10 +593,10 @@ HIDDEN_ARMS = ("B", "D", "B0", "D0")   # with the PCC (the gate decides), then t
 
 
 def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev", places=HIDDEN_PLACES,
-                     shares=HIDDEN_SHARES, controls=True):
+                     shares=HIDDEN_SHARES, controls=True, kind=None):
     """E8's twins: the evaluation without the source (controls=True), then one twin per place and share. The source's
     kind follows the layout's place in HIDDEN_LAYOUTS and the evaluation index (A1: homes, lights; A2p: charger,
-    homes with two draws)."""
+    homes with two draws), or is `kind` for every twin (E5's generation twins: 'pv')."""
     from dataclasses import replace
     for seed in seeds:
         for layout in layouts:
@@ -596,10 +605,10 @@ def hidden_instances(seeds, layouts=HIDDEN_LAYOUTS, per_seed=2, pool="dev", plac
                 f = make_main(layout, seed, i, pool)
                 if controls:
                     yield f
-                kind = HIDDEN_KINDS[(2*li+i) % len(HIDDEN_KINDS)]
+                what = kind or HIDDEN_KINDS[(2*li+i) % len(HIDDEN_KINDS)]
                 for place in places:
                     for share in shares:
-                        yield replace(f, hidden=(place, share, kind))
+                        yield replace(f, hidden=(place, share, what))
 
 
 def source_report(m, lines, tree, out, revised):
@@ -851,8 +860,8 @@ def limits(name):
                            start_seconds=5)}[name]
 
 
-REVISED = ("S", "SL", "S2", "SB")    # the revised Algorithm 1's arms: identify.passes, then the end steps in `one`
 BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days
+ABLATION_BASE = "S"                  # E2's ablations take one part off this arm (PAPER_PLAN.md; "SP" once adopted)
 
 
 def arm_settings(st):
@@ -862,10 +871,11 @@ def arm_settings(st):
     from dataclasses import replace
     B = replace(st, wide_node_miqp=False, node_swap=True)
     D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)
-    return {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
+    arms = {"B": B, "L": replace(st, wide_node_greedy=True, node_gamma=.5, node_swap=True), "D": D,
             "B0": B, "D0": D,     # E8: B and D with the PCC ignored (one() passes no PCC power)
             "N": replace(D, labels=False),                          # D without labels and anchors (2026-12-02)
             "P": replace(D, first_extra=9.2, vote_credit=9.2/9),   # D with the first solve's price: +2m less 2m/9
+            # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
             # S (2026-12-02, the user): a start for the node MIQP, not a complete tree: the pool keeps lines with at
             # least 3 builder votes, line 3's tree MIQP gets 900 s (one worker per core on the server; SL: 1200 s on
             # this PC), no labels (they changed no tree in 4 of 4 traced pairs); passes of line generation, the tree
@@ -882,8 +892,26 @@ def arm_settings(st):
             # decided step, and there is no certificate (its node flip test is a node MIQP). B is the basic of the
             # earlier Algorithm 1 (labels, 2 rounds, only the decided step at the end).
             "SB": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
-                          select_loop=True, wide_node_miqp=False)}
-            # per builder vote, so a line all nine builders hold pays the usual price and a one-vote line 8.2 more
+                          select_loop=True, wide_node_miqp=False),
+            # SP (2026-12-02, candidate): S whose line generation at wide nodes also solves for two sibling lines at
+            # once (Settings.node_pairs): M2p_1's two side-by-side cabinets pay more together than apart
+            "SP": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
+                          select_loop=True, node_pairs=True)}
+    # E2 (PAPER_PLAN.md): one part of the ablation base off at a time. XG is a labelled ablation (what the node MIQP's
+    # exactness adds), never a baseline; SB (above) is the basic, the node MIQP off.
+    X = arms[ABLATION_BASE]
+    arms.update({"XG": replace(X, wide_node_greedy=True, node_pairs=False),   # a greedy union search at wide nodes
+                 "XP": replace(X, node_pairs=not X.node_pairs),              # the pair search flipped
+                 "X1": replace(X, first_votes=1), "X4": replace(X, first_votes=4),     # the vote pool: 1 or 4 votes
+                 "XF": replace(X, first_seconds=.01),          # the first tree from the local search only (no MIQP)
+                 "XN": replace(X, select=False),               # no selection after line generation
+                 "XW": replace(X, node_swap=False),            # no swaps
+                 "XE": replace(X, end_steps=False),            # no end steps (root swap, polish, prune)
+                 "XD": replace(X, decided_step=False),         # no decided step
+                 "X0": replace(X, node_gamma=0.),              # no wide-node price
+                 "X15": replace(X, node_seconds=15.), "X240": replace(X, node_seconds=240.),   # node MIQP limit
+                 "X2": replace(X, loop_prune=True)})           # the polish and prune inside every pass
+    return arms
 
 
 def own_first(st):
@@ -939,16 +967,17 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         with_source = m.leaves > f.n
         lines = [tuple(C) for C in out["lines"]] if with_source else [tuple(g) for g in out["tree"]]
         pruned, undecided = [], []
-        revised = name in REVISED              # the revised Algorithm 1's end steps (ALGORITHM1_REVISED.md 4.1), as
-        if revised and st.wide_node_miqp:      # probing's refit runs them: root swap, polish (leaf moves, so with the
-            from ptid.runs.node_probe2 import finish          # unmetered load too, since 2026-12-02)
+        revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps
+        ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,
+        if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
+            from ptid.runs.node_probe2 import finish
             lines = [tuple(C) for C in finish(m, lines, 60.)[0]]
-        elif revised:                          # SB, the fair basic: the polish without the root swap (its node MIQP)
+        elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
             from ptid.runs.node_probe2 import polish
             lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
-        if (name in ("D", "D0", "L", "P", "N") or revised) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
-        if DECIDED and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
+        if DECIDED and st.decided_step and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided
             lines, undecided = decided(m, lines)
@@ -971,11 +1000,16 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                    swaps=swaps, swapped_in=[any(grouping(tuple(s["new"]), f.n) == rl for s in swaps) for rl in roots],
                    stop=out["stop"], seconds=time.perf_counter()-s0, pruned=[list(C) for C in pruned],
                    undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided])
+        if revised:                            # the passes' trace (2026-12-02): lines added (pairs among them), swaps
+            arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],
+                                  swaps=len(x.get("swap", {}).get("swaps", [])),
+                                  seconds=round(x.get("search_seconds", 0.), 1)) for x in out["rounds"] if "trees" in x]
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
                     for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
             arm["certified"] = [bool(c and c["decided"]) for c in cert]
+            arm["cert_gaps"] = [c and dict(node=c["node_gap"], meter=c["meter_gap"]) for c in cert]   # m offline
             big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
             arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, label_seconds)["decided"] for C in big)
         if with_source:                        # E8: where the method put the source
@@ -1110,6 +1144,10 @@ def run(args):
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
+    if args.days or args.v_noise:              # E3 (PAPER_PLAN.md): the same evaluations with other days or noise; the
+        from dataclasses import replace        # names stay the same, so each setting writes its own --out
+        cases = [replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v})
+                 for f in cases]
     todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     arms_of = (lambda f: args.hidden_arms if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
@@ -1551,6 +1589,9 @@ def main():
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
                    help="probing (full): devices (sensitivity) for the certificate-driven day; v1 for the earlier day, with its "
                         "candidates devices, keep_margin, pf_orders, backoff, moves_first")
+    p.add_argument("--days", type=int, default=0, help="run, E3: days of data per evaluation (0: the case's 8)")
+    p.add_argument("--v-noise", type=float, default=0.,
+                   help="run, E3: relative noise of a voltage reading (0: the case's 5e-4)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)

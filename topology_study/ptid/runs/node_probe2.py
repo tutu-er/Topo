@@ -178,7 +178,8 @@ def certify(model, tree, line, n, seconds=SECONDS):
     lab = node_label(model, tree, line, seconds)
     gap = min((g for g, _, _ in meter_moves(model, tree, n, cross=tuple(line), which=range(model.n)).values()),
               default=math.inf)
-    return dict(node=lab["decision"], meter_gap=float(gap), decided=lab["decision"] == "decided" and gap >= M)
+    return dict(node=lab["decision"], node_gap=float(lab["gap_low"]), meter_gap=float(gap),
+                decided=lab["decision"] == "decided" and gap >= M)
 
 
 def meter_lines(tree, n):

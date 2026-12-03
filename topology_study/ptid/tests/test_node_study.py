@@ -129,6 +129,35 @@ class NodeStudyTest(unittest.TestCase):
         self.assertEqual(sorted(found), sorted(U(S) for S in best))
         self.assertAlmostEqual(value, crit([*flat, *found]), delta=1e-6*(1+abs(value)))
 
+    def test_line_generation_adds_two_sibling_lines_together(self):
+        """Settings.node_pairs (2026-12-02): at a wide node line generation also solves for two sibling lines at once.
+        When the best configuration of the node (by enumeration of every single line and every disjoint pair) is a
+        pair that gains more than the best single line, best_addition returns it (best and info["pair"]) with its
+        gain; it never returns less than the single-line scan."""
+        from itertools import combinations
+        from ptid.method.model import Fitter
+        from ptid.method.search import best_addition
+        from ptid.runs.node_study import root_feeder
+        f = root_feeder(2, 3, 1, 2, .006, hours=72, seed=4)            # 7 laterals, two root lines of 3
+        data = Simulator(f).history()
+        model, _ = model_of(data)
+        _, flat, _ = truth(f)
+        _, kids = widest(model, flat)
+        c = len(kids)
+        U = lambda S: tuple(sorted(i for a in S for i in kids[a]))
+        crit = lambda t: Fitter(model, t).crit(t)
+        singles = [frozenset(S) for k in range(2, c) for S in combinations(range(c), k)]
+        pairs = [[S, T] for S, T in combinations(singles, 2) if not S & T]
+        best_pair = min(pairs, key=lambda cfg: crit([*flat, *map(U, cfg)]))
+        one, info1 = best_addition(model, flat, 5, node_warm=True)        # the node of 7 children is wide at K = 5
+        two, info2 = best_addition(model, flat, 5, node_warm=True, node_pairs=True)
+        self.assertGreaterEqual(info2["gain"], info1["gain"]-1e-9)
+        if crit(flat)-crit([*flat, *map(U, best_pair)]) > info1["gain"]+1e-6:
+            self.assertEqual(sorted([two, info2["pair"]]), sorted(map(U, best_pair)))
+            self.assertAlmostEqual(info2["gain"], crit(flat)-crit([*flat, two, info2["pair"]]), delta=1e-6)
+        else:
+            self.assertIsNone(info2["pair"])
+
     def test_pair_test_matches_enumeration(self):
         from itertools import combinations
         from ptid.method.model import Fitter

@@ -1,0 +1,92 @@
+M2p_1: 74 meters, cabinet lines of [31, 22] meters, 28 true lines
+
+== 1. the trees on 8 days (and H on 7 days) ==
+
+truth: H - H(truth) +0.00; right paths 74/74; cabinet lines 2/2; 0 extra, 0 missing
+   on 7 days: H - H(truth) +0.00
+
+S: H - H(truth) +0.32; right paths 21/74; cabinet lines 0/2; 3 extra, 4 missing
+   extra 2-meter line (0, 1)
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   extra 32-meter line (2, 3, 4, 5, 6, 12, 13, 14, 15, 36, 37, 38, ...); crosses true lines of [3, 22, 31] meters
+   missing 3-meter line; crossed by 1 of its lines
+   missing 4-meter line
+   missing 22-meter line (cabinet); crossed by 1 of its lines
+   missing 31-meter line (cabinet); crossed by 1 of its lines
+   on 7 days: H - H(truth) +0.90
+
+S2: H - H(truth) +0.32; right paths 21/74; cabinet lines 0/2; 3 extra, 4 missing
+   extra 2-meter line (0, 1)
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   extra 32-meter line (2, 3, 4, 5, 6, 12, 13, 14, 15, 36, 37, 38, ...); crosses true lines of [3, 22, 31] meters
+   missing 3-meter line; crossed by 1 of its lines
+   missing 4-meter line
+   missing 22-meter line (cabinet); crossed by 1 of its lines
+   missing 31-meter line (cabinet); crossed by 1 of its lines
+   on 7 days: H - H(truth) +0.90
+
+D: H - H(truth) -2.34; right paths 21/74; cabinet lines 0/2; 3 extra, 4 missing
+   extra 2-meter line (0, 1)
+   extra 24-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...); crosses true lines of [4, 31] meters
+   extra 26-meter line (2, 3, 4, 5, 6, 12, 13, 14, 15, 36, 37, 38, ...); crosses true lines of [3, 4] meters
+   missing 3-meter line; crossed by 1 of its lines
+   missing 4-meter line; crossed by 2 of its lines
+   missing 22-meter line (cabinet)
+   missing 31-meter line (cabinet); crossed by 1 of its lines
+   on 7 days: H - H(truth) -1.71
+
+B: H - H(truth) +35.73; right paths 21/74; cabinet lines 0/2; 2 extra, 4 missing
+   extra 2-meter line (0, 1)
+   extra 28-meter line (0, 1, 2, 16, 17, 18, 19, 20, 21, 22, 23, 28, ...); crosses true lines of [4, 31] meters
+   missing 3-meter line
+   missing 4-meter line; crossed by 1 of its lines
+   missing 22-meter line (cabinet)
+   missing 31-meter line (cabinet); crossed by 1 of its lines
+   on 7 days: H - H(truth) +34.97
+
+S, 7 days: H - H(truth) -4.90; right paths 70/74; cabinet lines 2/2; 0 extra, 1 missing
+   missing 4-meter line
+   on 7 days: H - H(truth) -5.91
+
+== 2. two-edit moves from S's tree ==
+
+S - 1 crossing lines + the 31-meter cabinet line: H - H(truth) +4.76; right paths 45/74; cabinet lines 1/2; 2 extra, 3 missing
+   extra 2-meter line (0, 1)
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   missing 3-meter line
+   missing 4-meter line
+   missing 22-meter line (cabinet)
+
+   ... then polished (2 moves): H - H(truth) +4.23; right paths 21/74; cabinet lines 0/2; 2 extra, 3 missing
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   extra 30-meter line (0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 36, ...)
+   missing 4-meter line
+   missing 22-meter line (cabinet)
+   missing 31-meter line (cabinet)
+
+S - 1 crossing lines + the 22-meter cabinet line: H - H(truth) +39.59; right paths 25/74; cabinet lines 1/2; 2 extra, 3 missing
+   extra 2-meter line (0, 1)
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   missing 3-meter line
+   missing 4-meter line
+   missing 31-meter line (cabinet)
+
+   ... then polished (4 moves): H - H(truth) +34.44; right paths 21/74; cabinet lines 0/2; 2 extra, 3 missing
+   extra 17-meter line (16, 17, 18, 19, 20, 21, 22, 23, 29, 30, 31, 58, ...)
+   extra 24-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...); crosses true lines of [4, 31] meters
+   missing 4-meter line; crossed by 1 of its lines
+   missing 22-meter line (cabinet)
+   missing 31-meter line (cabinet); crossed by 1 of its lines
+
+S - every line crossing a cabinet line + both cabinet lines: H - H(truth) +3.02; right paths 49/74; cabinet lines 2/2; 2 extra, 2 missing
+   extra 2-meter line (0, 1)
+   extra 18-meter line (16, 17, 18, 19, 20, 21, 22, 23, 28, 29, 30, 31, ...)
+   missing 3-meter line
+   missing 4-meter line
+
+   ... then polished: H - H(truth) +2.40; right paths 53/74; cabinet lines 2/2; 1 extra, 1 missing
+   extra 17-meter line (16, 17, 18, 19, 20, 21, 22, 23, 29, 30, 31, 58, ...)
+   missing 4-meter line
+
+== 3. S's passes and end steps from the truth ==
+  pass 0: +0 lines, 1 swaps, 576 s
