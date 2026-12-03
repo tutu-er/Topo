@@ -979,18 +979,21 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         pruned, undecided = [], []
         revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps
         ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,
+        t_end = time.perf_counter()
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
             from ptid.runs.node_probe2 import finish
             lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit
         elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
             from ptid.runs.node_probe2 import polish
             lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
+        t_prune = time.perf_counter()
         if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
             lines, pruned = prune(m, lines)
         if DECIDED and st.decided_step and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided
             lines, undecided = decided(m, lines)
+        t_done = time.perf_counter()
         tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines
         support = {}                           # meter grouping -> its line (with the source when it is below)
         for C in sorted(lines, key=len):
@@ -1014,8 +1017,10 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],
                                   swaps=len(x.get("swap", {}).get("swaps", [])),
                                   seconds=round(x.get("search_seconds", 0.), 1),
-                                  pair_swap=(x.get("pair_swap") or {}).get("swap"))
+                                  pair_swap=(x.get("pair_swap") or {}).get("swap"),
+                                  times={k: round(v, 1) for k, v in x.get("times", {}).items()})
                             for x in out["rounds"] if "trees" in x]
+        t_cert = time.perf_counter()
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)
             cert = [certify(m, lines, support[rl], f.n, cs) if ok else None
@@ -1037,6 +1042,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         elif not blind and "gate" in out:
             arm["gate"] = out["gate"]
         arm["node_solves"] = [list(x) for x in search.SOLVES]   # (children, seconds, status, gap) of each node MIQP
+        arm["timing"] = {**{k: round(v, 1) for k, v in out.get("timing", {}).items()},   # seconds by stage (2026-12-03)
+                         "end_steps": round(t_prune-t_end, 1), "prune_decided": round(t_done-t_prune, 1),
+                         "certificate": round(time.perf_counter()-t_cert, 1)}
         row["arms"][name] = arm
     row["seconds"] = time.perf_counter()-t0
     return row

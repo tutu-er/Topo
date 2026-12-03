@@ -203,7 +203,9 @@ def price(model, tree, universe, require, seconds, st):
         best, info = scan(tree)
         scans.append(info)
     if added and st.select:
+        t1 = time.perf_counter()
         again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
+        re_solve["seconds"] = time.perf_counter()-t1
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
             tree, best = again, None
@@ -278,6 +280,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     seconds = st.short_seconds if n <= st.large_n else st.long_seconds
     timing = dict(model=time.perf_counter()-started)
 
+    t0 = time.perf_counter()
     trees = builder_trees(P, Q, Y, V0sq, u)                                  # line 3
     groupings = canonical(C for t in trees for C in t)
     if st.first_votes > 1:                  # line 4: the vote pool (on the meter groupings; with the load, before with_load)
@@ -289,6 +292,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
     else:
         pool, starts = groupings, [frozenset(t) for t in trees]
 
+    timing["builders"] = time.perf_counter()-t0
     t0 = time.perf_counter()
     tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
     timing["first_tree"] = time.perf_counter()-t0
@@ -323,9 +327,14 @@ def passes(model, tree, pool, st, say=lambda *_: None):
         record, snap = dict(round=rnd), {}
         tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection
         snap["price"] = [list(C) for C in tree]
+        t1 = time.perf_counter()
+        sel = (pinfo.get("re_solve") or {}).get("seconds", 0.)
+        times = dict(generation=t1-t0-sel, selection=sel)                     # where the pass's time goes
         if st.node_swap:
             tree, record["swap"] = swaps(model, tree, [], st)
             snap["swap"] = [list(C) for C in tree]
+        times["swap"] = time.perf_counter()-t1
+        t1 = time.perf_counter()
         if st.loop_prune:                                               # S2 (with the load too: leaf moves)
             from ptid.runs.main_cases import prune
             from ptid.runs.node_probe2 import polish
@@ -334,6 +343,8 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             tree = lines_of(T, model.leaves)
             record.update(polish=len(moves), pruned=[list(C) for C in removed])
             snap["prune"] = [list(C) for C in tree]
+        times["polish_prune"] = time.perf_counter()-t1
+        record["times"] = times
         pool = lines_of([*pool, *pinfo["added"], *tree], model.leaves)
         record.update(trees=snap, universe={}, solve=pinfo["re_solve"] or dict(gap_closed=False, status=None),
                       price=pinfo, search_seconds=time.perf_counter()-t0)
@@ -345,6 +356,7 @@ def passes(model, tree, pool, st, say=lambda *_: None):
                 t1 = time.perf_counter()
                 tree, record["pair_swap"] = pair_swap(model, tree, st.K, st.node_seconds, node_gamma=st.node_gamma)
                 record["pair_swap"]["seconds"] = round(time.perf_counter()-t1, 1)
+                record["times"]["pair_swap"] = time.perf_counter()-t1
                 if record["pair_swap"]["swap"]:
                     s = record["pair_swap"]["swap"]
                     say(f"  pair swap: a {len(s['old'])}-leaf line out, {[len(C) for C in s['new']]} in")
