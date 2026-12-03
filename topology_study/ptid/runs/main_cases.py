@@ -885,7 +885,8 @@ def limits(name):
 
 
 BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days
-ABLATION_BASE = "S"                  # E2's ablations take one part off this arm (EXPERIMENTS.md; "SP" once adopted)
+ABLATION_BASE = "X240"               # E2's ablations take one part off this arm (EXPERIMENTS.md). "S" until
+# 2026-12-03, when X240 was confirmed on all 16 seed-81 cases (x240_81.jsonl: equal to S on 15, better on M2p_1)
 
 
 def arm_settings(st):
@@ -921,6 +922,9 @@ def arm_settings(st):
             # once (Settings.node_pairs): M2p_1's two side-by-side cabinets pay more together than apart
             "SP": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,
                           select_loop=True, node_pairs=True)}
+    # X240 (2026-12-03, the proposed version): S with 240 s per node MIQP. Defined here so it can be the ablation base;
+    # the same settings as the X240 that took one part (the time limit) off S before.
+    arms["X240"] = replace(arms["S"], node_seconds=240.)
     # E2 (EXPERIMENTS.md): one part of the ablation base off at a time. XG is a labelled ablation (what the node MIQP's
     # exactness adds), never a baseline; SB (above) is the basic, the node MIQP off.
     X = arms[ABLATION_BASE]
@@ -933,7 +937,7 @@ def arm_settings(st):
                  "XE": replace(X, end_steps=False),            # no end steps (root swap, polish, prune)
                  "XD": replace(X, decided_step=False),         # no decided step
                  "X0": replace(X, node_gamma=0.),              # no wide-node price
-                 "X15": replace(X, node_seconds=15.), "X240": replace(X, node_seconds=240.),   # node MIQP limit
+                 "X15": replace(X, node_seconds=15.),          # node MIQP limit (60 s is S)
                  "X2": replace(X, loop_prune=True),            # the polish and prune inside every pass
                  # the user (2026-12-03): give every node MIQP time to converge. Gurobi stops when it proves the optimum,
                  # so the 1 h limit binds only at the hard nodes; the certificate's flip test gets the same limit. XC4:

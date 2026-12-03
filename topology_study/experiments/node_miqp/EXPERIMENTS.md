@@ -47,10 +47,10 @@ PAPER_PLAN.md.
 | --- | --- | --- |
 | builders | the nine tree builders (NJ, RNJ, RG, volt, volt_m, resid, rrows, UPGMA, Ward), as they are | baselines |
 | SB | S without the node MIQP: nodes of more than 9 children skipped, no root swap, no certificate | the basic method |
-| S | the revised Algorithm 1 (`ALGORITHM1_REVISED.md`): first tree from lines with 3 or more builder votes; passes of line generation, selection and swaps until a pass changes nothing; end steps; the decided step; the certificate. 60 s per node MIQP | proposed, as it stands |
+| S | the revised Algorithm 1 (`ALGORITHM1_REVISED.md`): first tree from lines with 3 or more builder votes; passes of line generation, selection and swaps until a pass changes nothing; end steps; the decided step; the certificate. 60 s per node MIQP | the proposed version until 2026-12-03 (X240 replaced it) |
 | XC | S with up to 3600 s per node MIQP: line generation, swaps, the root swap and the certificate's flip test. Gurobi stops as soon as it proves the optimum, so the hour binds only on hard nodes | a point of E3 (the reference: every root solve proved) |
 | XCP | XC with the pair swap: when a pass changes nothing, each line of 4 or more meters (largest first) is taken out and one two-line node MIQP at its parent chooses one or two separate lines in its place, each at its price; the first change that lowers H is kept and the passes go on | the candidate fix for open question 1 (E3) |
-| X240 | S with 240 s per node MIQP | the candidate proposed version (2026-12-03, the user: "if S or X240 is ideal, use it instead of the full XC"). On the 6 side-by-side cases where both ran, X240's tree equals XC's on every measure (right paths, MAST, cabinet lines, extra lines) in 15-24 min against XC's 15-80; both fix two of S's four failures (M2p_1 s81: 21 -> 43 of 74 right paths; M2p_1 s83: 17 -> 71). To confirm on all 16 seed-81 cases (`x240_81.jsonl`) |
+| X240 | S with 240 s per node MIQP | the proposed version (2026-12-03, the user: "if S or X240 is ideal, use it instead of the full XC"). On the 6 side-by-side cases where both ran, X240's tree equals XC's on every measure (right paths, MAST, cabinet lines, extra lines) in 15-24 min against XC's 15-80; both fix two of S's four failures (M2p_1 s81: 21 -> 43 of 74 right paths; M2p_1 s83: 17 -> 71). Confirmed on all 16 seed-81 cases (`x240_81.jsonl`, this PC, 2026-12-03): the same tree as S on 15; on M2p_1 better (67 against 21 of 74 right paths, both cabinet lines), but the earlier X240 run on the same data gave 43, so that case varies between runs (time-limited solves); 15 min per case against S's 11 |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 
@@ -98,9 +98,9 @@ finished one-off tests. They are not in the paper's tables.
 
 | | question | compared | cases | status (2026-12-03, 15:00 UTC) |
 | --- | --- | --- | --- | --- |
-| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 running (this PC), then 82-83 |
-| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | stopped: reruns on X240 once seed 81 confirms it |
-| E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the candidate (no XC run on all 48); XCP dropped |
+| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: 98.1% right paths against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
+| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | stopped; reruns in stage 1 on X240, the ablation base since 2026-12-03 |
+| E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | after X240 is confirmed and the probing settings are fixed (earlier ladders ran before the crossing-tree fix) |
 | E4b | Is each part of the probing day needed? (added 2026-12-03, the user) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | after E4 |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the rest after E3 |
@@ -151,20 +151,21 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
 
 Seed 81 first, in stages (the user, 2026-12-03: "reduce the scale, test less seeds first"):
 
-| stage | server (16 cores) | this PC (8 cores) | done when |
+| stage | server (32 cores since 2026-12-03) | this PC (8 cores) | done when |
 | --- | --- | --- | --- |
-| 0, now | the probing settings on seed 81: PHI on/off, then KAPPA_HALF (paired replays) | X240 on all 16 seed-81 cases (E1/E3) | X240 and the probing day fixed |
+| 0, now | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, from 15:50 UTC on 2026-12-03) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
 | 1, seed 81 | E2 (7 arms), E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day | E2 margin offline; tables | every experiment has its seed-81 table |
 | 2, seeds 82-83 | E1 (X240) and E4 at 7 + 1; an ablation arm only where seed 81 is unclear | standalone regenerated and checked | the main tables on 48; the method frozen |
 | 3 | E7 (your go-ahead) | paper tables and figures | done |
 
 **Time** (estimated 2026-12-03 from the run times recorded in the rows, on the server with 14 workers; mean per job:
 builders 1 min, SB 4.3, S 11.5, X240 18, XC 23, a probing day replayed 98 (+5% for PHI's order rates), an x + 1 split
-119 (max 234); wall time = jobs / 14 plus the longest job's tail):
+119 (max 234); wall time = jobs / 14 plus the longest job's tail). From 2026-12-03 the server has 32 cores (c8a.8xlarge, 30
+workers), so the server hours below roughly halve:
 
 | stage | experiment | jobs | server hours |
 | --- | --- | --- | --- |
-| 0 | PHI on/off, then KAPPA_HALF (running; X240 on seed 81 on this PC, about 1 h) | 32 + 16 days | 6 + 4 |
+| 0 | PHI on/off and KAPPA_HALF together on 30 workers (running; X240 on seed 81 done on this PC) | 32 + 16 days | about 4-5 in all |
 | 1 | E2: 7 arms | 112 | 3 |
 | 1 | E4: x = 7, 5, 3 (passive rows from E1 and E6, `--no-fair`) | 48 ladders | 8 |
 | 1 | E4b: 7 arms | 112 days | 15 |
@@ -173,16 +174,16 @@ builders 1 min, SB 4.3, S 11.5, X240 18, XC 23, a probing day replayed 98 (+5% f
 | 2 | E1 (X240) and E4 at 7 + 1 on seeds 82-83 | 32 + 32 ladders | 7 (+2 to 5 per unclear arm) |
 | 3 | E7: 8 + 0 and 7 + 1 on seeds 91-92 | 24 + 24 ladders | 6 |
 
-In all about 45 server hours after stage 0 (stage 1 about 32 of them): two days back to back, about four with the pauses
-to read the results. Before (all experiments on 48 cases with XC): about 100.
+In all about 45 server hours after stage 0 at 14 workers (stage 1 about 32 of them), about 23 at 30 workers: one day back
+to back, about two with the pauses to read the results. Before (all experiments on 48 cases with XC): about 100.
 
 ## 7. Where things are
 
 | | rows | table script |
 | --- | --- | --- |
-| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl` | `diagnostics/arm_compare.py` |
+| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl` | `diagnostics/arm_compare.py` |
 | E2 | `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
-| E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
+| E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
 | E4 | to come | `main_cases.py summary` |
 | E4b | to come | `diagnostics/ladder_accuracy.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
@@ -200,4 +201,4 @@ Commands, from `topology_study` on the server (each writes its own rows):
     python ptid/runs/main_cases.py run $common --seeds 81 --arms SB,X240 --days 4 --out ~/runs/e6_days4.jsonl   # E6 (likewise --v-noise, --cable-scale)
     python -B experiments/node_miqp/diagnostics/day_replay.py ~/runs/e4.jsonl ~/runs/e4b_W.jsonl 14 1 all STAKES=0   # E4b, A2-W (likewise KAPPA_MIN=1, PHI=0, NEW_LINES=0, ADDITIONS=0, STEADY=0, END_CLIMB=0)
 
-E2's arms take one part off `main_cases.ABLATION_BASE` (now "S"), which is set to X240 once seed 81 confirms it, before E2 runs.
+E2's arms take one part off `main_cases.ABLATION_BASE`: X240 since 2026-12-03, when seed 81 confirmed it ("S" before).
