@@ -37,3 +37,20 @@ def test_accuracy_weight_at_a_near_tie_and_far_from_it():
         assert math.isclose(P.question_weights(trees, "T", {"T": 0., "R": 0.}, {"R": P.M}, 10)["R"], 3/10)
     finally:
         P.WEIGHTS = old
+
+
+def test_passive_discount():
+    """pi_R: a question that a week of passive data settles anyway is worth little to probing; one it never settles keeps
+    its full importance."""
+    lead, rival = [(1, 2, 3), (1, 2, 3, 4, 5)], [(1, 2), (1, 2, 3, 4, 5)]
+    trees, H = {"T": lead, "R": rival}, {"T": 0., "R": 0.}
+    assert P.passive_settles(0., 2.) == 0.
+    assert P.passive_settles(1., 2.) > .99                      # 168 units a week against a need of 2
+    old = P.WEIGHTS
+    try:
+        P.WEIGHTS = "accuracy"
+        none = P.question_weights(trees, "T", H, {"R": P.M}, 10, {"R": 0.})["R"]
+        fast = P.question_weights(trees, "T", H, {"R": P.M}, 10, {"R": 1.})["R"]
+        assert math.isclose(none, 1/10) and fast < 1e-3*none
+    finally:
+        P.WEIGHTS = old

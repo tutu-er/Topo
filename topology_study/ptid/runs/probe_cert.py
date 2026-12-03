@@ -115,14 +115,18 @@ STAKES = True          # eq. 15 weighs each open question by its stakes, the sha
                        # a case (A seed 82, M seeds 82-83; REVIEW_2026-12-02.md). Off: STAKES=0 in day_replay.
 WEIGHTS = "accuracy"   # the open questions' weights in eq. 15 (the user, 2026-12-03: "a s_R oriented to accuracy, not
                        # information; emphasise root lines; change the intention even if the orders stay the same"):
-                       # "accuracy" (`accuracy_weights`): the meters a question would correct, a_R (`moved`, a meter of
-                       # cabinet scale counting ROOT), times twice the chance the leader is wrong on it, 2 p_R with
-                       # p_R = 1/(1 + e^(H_R - H_lead)), per unit of the evidence it still needs (m / delta_R): a settled
-                       # question is worth the share of meters it corrects. "stakes" (until 2026-12-03): the share of
+                       # "accuracy" (`question_weights`): the importance V_R = s_R (1 - pi_R) of a question, with
+                       # s_R = a_R 2 p_R the meters it would correct (a_R, `moved`, a meter of cabinet scale counting
+                       # ROOT) times twice the chance the leader is wrong on it (p_R = 1/(1 + e^(H_R - H_lead))) and
+                       # pi_R the chance that a week of passive data settles it anyway, per unit of the evidence it still
+                       # needs to reach the identification bound (m / delta_R): a settled question is worth V_R / n. "stakes" (until 2026-12-03): the share of
                        # meters whose set of lines differs (`stakes`), which counts every member of a line a one-meter
                        # move touches. The weights rank questions; one order still informs all of them, so the
                        # orders can stay the same (weight_precheck.py).
 ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1
+PASSIVE_HOURS = 168    # accuracy weights: the importance of a question discounts the chance pi_R that this many passive
+                       # hours (a week) would settle it anyway (its evidence about N(E, 2E), E = its passive rate x hours,
+                       # Lemma 4): probing is worth most where passive data will not decide
 CABINET_SCALE = 10     # a line of this many meters or more is of cabinet scale
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
                        # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
@@ -365,17 +369,27 @@ def moved(a, b, n, root=1., scale=None):
     return sum(worth.values())
 
 
-def question_weights(trees, lead, H, delta, n):
-    """Eq. 15's weight of each open question (WEIGHTS). "accuracy": w_R = (a_R / n) 2 p_R (m / delta_R) with a_R the
-    meters R would correct (`moved`, ROOT for cabinet scale) and p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader
-    is wrong on R; with kappa counting evidence up to delta_R, a settled question is worth V a_R 2 p_R / n. "stakes":
-    the share of meters whose set of lines differs (`stakes`)."""
+def passive_settles(rate, need):
+    """pi_R: the chance that PASSIVE_HOURS of passive data settle a question that needs `need` more evidence, its
+    evidence about N(E, 2E) with E = rate x PASSIVE_HOURS (Lemma 4)."""
+    E = max(rate, 0.)*PASSIVE_HOURS
+    return 0. if E <= 0 else .5*(1+math.erf((E-need)/math.sqrt(4*E)))
+
+
+def question_weights(trees, lead, H, delta, n, rate=None):
+    """Eq. 15's weight of each open question (WEIGHTS). "accuracy": w_R = (V_R / n) (m / delta_R), the importance
+    V_R = s_R (1 - pi_R) with s_R = a_R 2 p_R: a_R the meters R would correct (`moved`, ROOT for cabinet scale),
+    p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R, pi_R the chance a week of passive data settles R
+    anyway (`passive_settles`, from `rate`, its passive evidence per hour; 0 without it), delta_R the evidence R still
+    needs to reach the identification bound. With kappa counting evidence up to delta_R, a settled question is worth
+    V_R / n. "stakes": the share of meters whose set of lines differs (`stakes`)."""
     if WEIGHTS == "stakes":
         return {k: stakes(trees[lead], trees[k], n)/n for k in delta}
     out = {}
     for k, d in delta.items():
         p = 1./(1.+math.exp(min(50., H[k]-H[lead])))
-        out[k] = moved(trees[lead], trees[k], n, ROOT)/n*2*p*M/max(d, .1)
+        pi = passive_settles(rate[k], d) if rate is not None and k in rate else 0.
+        out[k] = moved(trees[lead], trees[k], n, ROOT)*2*p*(1-pi)/n*M/max(d, .1)
     return out
 
 
@@ -590,7 +604,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
-            weight = question_weights(trees, lead, H, delta, model.n) if STAKES else None
+            weight = question_weights(trees, lead, H, delta, model.n, {k: kappa[k]*rates[lead][k] for k in delta})                 if STAKES else None
             u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
             if weight:
                 entry["weight"] = {k: round(w, 3) for k, w in weight.items()}
@@ -646,6 +660,7 @@ def run_switches():
     meant."""
     st = node_probe2.ST
     return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, root=ROOT,
+                passive_hours=PASSIVE_HOURS,
                 devices=DEVICES,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
