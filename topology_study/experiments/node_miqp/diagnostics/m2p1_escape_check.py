@@ -87,3 +87,15 @@ for hour in range(24):
 for k in rivals:
     print(f"  trap against {k}: one passive day {tot0[k]:.1f}, one probing day {tot[k]:.1f}", flush=True)
 print(f"  the day's orders cost {cost:.0f} CNY; one hour's cap {cap*mc.BASE_KW if hasattr(mc, 'BASE_KW') else cap:.1f}", flush=True)
+
+# 3. The trap as "a line missing inside it" (the user, 2026-12-03): the node MIQP's best new line inside X (the probing
+#    day's question "new at X"), X's part in each cabinet added inside X, then the swap of X for the other cabinet.
+kx = children(canonical([*basis(n), *T0, X]), n)[X]
+inside, _, st = node_miqp(m8, [*T0, X], kx, 300.)
+print(f"\nnode X has {len(kx)} children (wide-node price {node_price(m8, len(kx), .5)*m8.N/2 if len(kx) > 9 else 0:.2f}); "
+      f"its best new line ({st}): {len(inside)} meters, {len(set(inside) & set(C31))} in the 31-meter cabinet; "
+      f"T0 + X + it {H([*T0, X, inside]):+.2f}", flush=True)
+for part_of, other in ((C31, C22), (C22, C31)):
+    a = line(set(X) & set(part_of))
+    print(f"  add X's {len(a)} meters in the {len(part_of)}-meter cabinet inside X: {H([*T0, X, a]):+.2f}; swap X for the "
+          f"{len(other)}-meter cabinet: {H([*T0, a, other]):+.2f}; then the whole cabinet: 0", flush=True)
