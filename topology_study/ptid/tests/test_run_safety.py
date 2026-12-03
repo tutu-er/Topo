@@ -85,7 +85,8 @@ def test_each_ablation_turns_off_one_part():
              "X4": {"first_votes"}, "XF": {"first_seconds"}, "XN": {"select"}, "XW": {"node_swap"},
              "XE": {"end_steps"}, "XD": {"decided_step"}, "X0": {"node_gamma"}, "X15": {"node_seconds"},
              "X240": {"node_seconds"}, "X2": {"loop_prune"}, "XC": {"node_seconds", "cert_seconds"},
-             "XC4": {"node_seconds", "cert_seconds", "node_threads"}}
+             "XC4": {"node_seconds", "cert_seconds", "node_threads"},
+             "XCP": {"node_seconds", "cert_seconds", "pair_swap"}}
     for name, keys in parts.items():
         x = asdict(arms[name])
         assert {k for k in base if base[k] != x[k]} <= keys and arms[name].select_loop, name

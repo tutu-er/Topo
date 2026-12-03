@@ -32,6 +32,7 @@ PAPER_PLAN.md.
 | SB | S without the node MIQP: nodes of more than 9 children skipped, no root swap, no certificate | the basic method |
 | S | the revised Algorithm 1 (`ALGORITHM1_REVISED.md`): first tree from lines with 3 or more builder votes; passes of line generation, selection and swaps until a pass changes nothing; end steps; the decided step; the certificate. 60 s per node MIQP | proposed, as it stands |
 | XC | S with up to 3600 s per node MIQP: line generation, swaps, the root swap and the certificate's flip test. Gurobi stops as soon as it proves the optimum, so the hour binds only on hard nodes | the candidate proposed version (E3 decides) |
+| XCP | XC with the pair swap: when a pass changes nothing, each line of 4 or more meters (largest first) is taken out and one two-line node MIQP at its parent chooses one or two separate lines in its place, each at its price; the first change that lowers H is kept and the passes go on | the candidate fix for open question 1 (E3) |
 | X240 | S with 240 s per node MIQP | a point of E3 |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations |
 
@@ -56,7 +57,7 @@ finished one-off tests. They are not in the paper's tables.
 | --- | --- | --- | --- | --- |
 | E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed | 48 development, then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9%; cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. Rerun where XC changes a tree |
 | E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | 48 development | stopped: reruns on the proposed version once E3 fixes it |
-| E3 | Does the node MIQP converge, and does waiting for it matter? | S (60 s), X240, XC; every solve's children, time, proof and gap | the 12 side-by-side cases first, then 48 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12; X240 fixes M2p_1 s83, partly M2p_1 s81; XC running (6 of 8 done: the two seed-83 failures A2p_1 and M2p_0 stay wrong) |
+| E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases first, then 48 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12; X240 fixes M2p_1 s83, partly M2p_1 s81; XC running (6 of 8 done: the two seed-83 failures A2p_1 and M2p_0 stay wrong) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | 8 + 0 against 7 + 1 with the proposed version; then the day without stakes, without the end climb | 48 development | to run after E3 (earlier ladders ran before the crossing-tree fix) |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the rest after E3 |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seeds 81-82; 2, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | after E3 |
@@ -69,9 +70,11 @@ The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 childre
 
 1. **Side-by-side cabinets** (E3). S is wrong on 4 of 12. When both cabinet lines are missing, the proved best single
    line at the root can be a compromise across both cabinets (M2p_1 s81, M2p_0 s83), so a one-line-at-a-time search
-   adds it and is then blocked. Under test: XC end to end, and the two-line node MIQP given an hour
-   (`diagnostics/pair_converge_check.py`). If the pair search converges and finds the two cabinet lines, it is tested as
-   part of the proposed version; if not, the trap is reported as a limit that one probing day removes.
+   adds it and is then blocked: line generation cannot add either cabinet line (both cross the compromise), and the
+   one-line swap puts the compromise back. Under test (2026-12-03): XCP, whose pair swap takes the compromise out and
+   puts up to two lines in with one node MIQP, on the 12 side-by-side cases against XC. Given an hour, the two-line
+   node MIQP proved its optimum on M2p_0 s83 in 27 minutes (`diagnostics/pair_converge_check.py`). If XCP fixes the
+   trap and is never worse, it becomes the proposed version; if not, the trap is reported as a limit.
 2. **The load's place margin** (E5). With every place and every copy as a rival, a wrong path led the true place by m in
    1 of 144 noise draws, and by 8 in none. Proposal: m + ln(number of places) = 8.5, the same rule as for a line found
    among many. Not adopted yet.

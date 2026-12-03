@@ -915,7 +915,9 @@ def arm_settings(st):
                  # so the 1 h limit binds only at the hard nodes; the certificate's flip test gets the same limit. XC4:
                  # the same with 4 threads per solve (for a few evaluations at a time)
                  "XC": replace(X, node_seconds=3600., cert_seconds=3600.),
-                 "XC4": replace(X, node_seconds=3600., cert_seconds=3600., node_threads=4)})
+                 "XC4": replace(X, node_seconds=3600., cert_seconds=3600., node_threads=4),
+                 # the user (2026-12-03): XC with the pair swap (one line out, up to two in, when a pass changes nothing)
+                 "XCP": replace(X, node_seconds=3600., cert_seconds=3600., pair_swap=True)})
     return arms
 
 
@@ -1011,7 +1013,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         if revised:                            # the passes' trace (2026-12-02): lines added (pairs among them), swaps
             arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],
                                   swaps=len(x.get("swap", {}).get("swaps", [])),
-                                  seconds=round(x.get("search_seconds", 0.), 1)) for x in out["rounds"] if "trees" in x]
+                                  seconds=round(x.get("search_seconds", 0.), 1),
+                                  pair_swap=(x.get("pair_swap") or {}).get("swap"))
+                            for x in out["rounds"] if "trees" in x]
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)
             cert = [certify(m, lines, support[rl], f.n, cs) if ok else None

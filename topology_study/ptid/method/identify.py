@@ -32,7 +32,7 @@ from .builders import builder_trees
 from .labels import grouping
 from .miqp import tree_miqp
 from .model import GATE, Fitter, Model, balance, load_share
-from .search import best_addition, local_search, node_swap
+from .search import best_addition, local_search, node_swap, pair_swap
 from .sets import canonical, crossing_map, lines_of
 
 
@@ -93,6 +93,10 @@ class Settings:
                                  # arm that shows what exactness adds. False: the method.
     node_warm: bool = False      # True: each node MIQP in pricing starts from the greedy union (search.greedy_union),
                                  # so it never returns a worse union than the greedy search. False: cold start.
+    pair_swap: bool = False      # True (2026-12-03, the user): when a pass leaves the tree unchanged, try the pair swap
+                                 # (search.pair_swap: one line out, up to two disjoint lines in at its parent, one node
+                                 # MIQP); if it lowers H, the passes go on. It escapes a compromise across two sibling
+                                 # lines that pay more together, which no one-line or one-meter move can
     node_threads: int = 1        # Gurobi threads per node MIQP (search.THREADS); 1 when evaluations run side by side
     cert_seconds: float = 0.     # the certificate's node flip test limit in main_cases.one (0: its label_seconds). The
                                  # user (2026-12-03): give the node MIQP time to converge, above all on the hard cases;
@@ -337,6 +341,15 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             f"{record['search_seconds']:.0f} s")
         rounds.append(record)
         if st.until_stable and set(canonical(tree)) == round_start:
+            if st.pair_swap:                    # stable under one-line moves: one line out, up to two in
+                t1 = time.perf_counter()
+                tree, record["pair_swap"] = pair_swap(model, tree, st.K, st.node_seconds, node_gamma=st.node_gamma)
+                record["pair_swap"]["seconds"] = round(time.perf_counter()-t1, 1)
+                if record["pair_swap"]["swap"]:
+                    s = record["pair_swap"]["swap"]
+                    say(f"  pair swap: a {len(s['old'])}-leaf line out, {[len(C) for C in s['new']]} in")
+                    pool = lines_of([*pool, *tree], model.leaves)
+                    continue
             stop = "stable: a pass left the tree unchanged"
             break
     say(f"  stop: {stop}")

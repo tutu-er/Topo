@@ -427,3 +427,43 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
             info["swaps"].append(dict(old=list(L), new=list(best), gain=current-value, children=len(kids), by=by))
             current = value
     return lines_of(tree, leaves), info
+
+
+def pair_swap(model, tree, max_children=9, node_seconds=60., *, node_gamma=0., min_meters=4):
+    """The pair swap (2026-12-03, the user): line L leaves the tree and one node MIQP at its parent chooses up to two
+    disjoint new lines among the parent's children (L's children among them), each at its price (node_miqp_multi,
+    started from L itself, so it never returns worse than L). The first L, largest first, whose replacement lowers crit
+    by more than PRICING_TOL is replaced. Two sibling lines that pay more together than apart can lose to a single line
+    across both (the draft's Remark 1); once that line is in the tree, line generation cannot add either sibling (both
+    cross it) and the one-line swap puts the compromise back. Lines of fewer than `min_meters` meters and parents of
+    fewer than 4 children are not tried. A line found at a node of more than max_children children pays node_price
+    more, so a pair pays one more such price than the line it replaces.
+    Returns (tree, info); info["swap"] is dict(old, new, gain, children, status) or None, info["tried"] the solves."""
+    leaves = model.leaves
+    tree = list(lines_of(tree, leaves))
+    current = Fitter(model, tree).crit(tree)
+    info = dict(swap=None, tried=0)
+    for L in sorted(tree, key=lambda C: (-len(C), C)):
+        if len([i for i in L if i < model.n]) < min_meters:
+            continue
+        rest = [C for C in tree if C != L]
+        family = canonical([*basis(leaves), *rest])
+        parent = min((v for v in family if set(L) < set(v)), key=len)
+        kids = children(family, leaves)[parent]
+        if len(kids) < 4:
+            continue
+        wide = len(kids) > max_children
+        own = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+        found, _, status, _ = node_miqp_multi(model, rest, kids, node_seconds, lines=2,
+                                              gamma=node_gamma if wide else 0., start=[own])
+        info["tried"] += 1
+        new = [tuple(C) for C in found]
+        if not new or sorted(new) == [tuple(L)]:
+            continue
+        extra = node_price(model, len(kids), node_gamma) if wide else 0.
+        value = Fitter(model, [*family, *new]).crit([*rest, *new])+(len(new)-1)*extra
+        if value < current-PRICING_TOL:
+            info["swap"] = dict(old=list(L), new=[list(C) for C in new], gain=current-value, children=len(kids),
+                                status=status)
+            return lines_of([*rest, *new], leaves), info
+    return lines_of(tree, leaves), info

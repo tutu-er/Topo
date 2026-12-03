@@ -158,6 +158,40 @@ class NodeStudyTest(unittest.TestCase):
         else:
             self.assertIsNone(info2["pair"])
 
+    def test_pair_swap_escapes_a_compromise_across_two_sibling_lines(self):
+        """search.pair_swap (2026-12-03): with a compromise X across the two root lines C and D in the tree (one lateral
+        of each), line generation cannot add C or D (both cross X). The pair swap takes X out and returns, at the root,
+        the best of every single line and every disjoint pair of lines (by enumeration), or keeps X when nothing beats
+        it."""
+        from itertools import combinations
+        from ptid.method.model import Fitter
+        from ptid.method.search import pair_swap
+        from ptid.runs.node_study import root_feeder, root_lines
+        f = root_feeder(2, 3, 1, 2, .006, hours=72, seed=4)            # 7 laterals, two root lines of 3
+        data = Simulator(f).history()
+        model, _ = model_of(data)
+        _, flat, _ = truth(f)
+        C, D = root_lines(f)
+        _, kids = widest(model, flat)
+        inC = [k for k in kids if set(k) <= set(C)]
+        inD = [k for k in kids if set(k) <= set(D)]
+        X = tuple(sorted([*inC[0], *inD[0]]))
+        self.assertTrue(set(X) & set(C) and not set(C) <= set(X) and set(X) & set(D))
+        c = len(kids)
+        U = lambda S: tuple(sorted(i for a in S for i in kids[a]))
+        crit = lambda t: Fitter(model, t).crit(t)
+        singles = [frozenset(S) for k in range(2, c) for S in combinations(range(c), k)]
+        configs = [[S] for S in singles]+[[S, T] for S, T in combinations(singles, 2) if not S & T]
+        best = min(configs, key=lambda cfg: crit([*flat, *map(U, cfg)]))
+        tree, info = pair_swap(model, [*flat, X], 9, 60., min_meters=2)
+        self.assertEqual(info["tried"], 1)
+        self.assertLessEqual(crit(list(tree)), crit([*flat, X])+1e-12)
+        if sorted(map(U, best)) == [X]:
+            self.assertIsNone(info["swap"])
+        else:
+            self.assertEqual(sorted(map(tuple, info["swap"]["new"])), sorted(map(U, best)))
+            self.assertEqual(set(map(tuple, tree)), {*map(tuple, flat), *map(U, best)})
+
     def test_pair_test_matches_enumeration(self):
         from itertools import combinations
         from ptid.method.model import Fitter
