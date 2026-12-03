@@ -28,9 +28,10 @@ PAPER_PLAN.md.
   w_R = 2 p_R (1 - pi_R) / n * m / delta_R: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R, pi_R the
   chance a week of passive data would settle R anyway, n the number of meters, delta_R the evidence R still needs.
   All four are recomputed every hour from the data so far. Before: times a_R, the meters R would correct (dropped,
-  the user: "a_R is not that important under these cases"). Seen at hour 0 (`diagnostics/question_census.txt`): on
-  the M cases the order is the same; on A2p_1 s83 the 45 invisible laterals ("add" questions) then carry most of the
-  weight, and the hourly refresh must move the day on from them once they are answered.
+  the user: "a_R is not that important under these cases"). Seen at hour 0 (`diagnostics/question_census.txt`): the
+  same order on M2p_0 s83 (homes 12, 14, 15), one home changed on M2p_1 s81 (42 to 2); on A2p_1 s83 the 45 invisible
+  laterals ("add" questions) then carry most of the weight, and the hourly refresh must move the day on from them once
+  they are answered.
 
 ## 2. The method versions in the tables (names as in the rows)
 
