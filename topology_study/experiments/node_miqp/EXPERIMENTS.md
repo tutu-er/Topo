@@ -46,16 +46,24 @@ finished one-off tests. They are not in the paper's tables.
   two cabinets side by side, A2s2 and M2s two in series.
 - **Seeds.** Development 81, 82, 83. Confirmation 91, 92 (M set) and 91 (A set), registered before they run.
 - **Data.** 8 days of hourly P, Q, V at every meter, V0 and the PCC power (the load profiles allow at most 8).
-- **Measures, in this order.** Meters with the right path; the same for the meters behind cabinets; cabinet lines found;
-  F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on cabinet lines found.
-  Every row is reported.
+- **Measures, in this order.** Meters with the right path; the same for the meters behind cabinets; MAST accuracy;
+  cabinet lines found; F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on
+  cabinet lines found. Every row is reported.
+- **MAST accuracy** (added 2026-12-03, `ptid/method/mast.py`). 1 - D/n, with D the fewest meters to delete so that the
+  found tree and the truth agree on the meters left: the maximum agreement subtree distance (Steel and Warnow, IPL 1993,
+  doi:10.1016/0020-0190(93)90181-8; Farach and Thorup, SIAM J. Comput. 1997, doi:10.1137/S0097539794262422), with one
+  extra leaf at the transformer so that a line is never mistaken for the root (a missing line of k meters costs k - 1).
+  Computed exactly by their dynamic programme; checked against enumeration (`ptid/tests/test_mast.py`). It answers
+  "how many meters are misplaced"; right paths answers "how many meters have a path that is exactly right", and one
+  wrong meter in a cabinet line makes every meter behind it wrong there. Example: M2p_0 s83's trap has 21/74 right
+  paths but D = 2 (meters 12 and 28, the only optimal set). Not used by the probing weights (`probe_cert.moved`).
 - **Settings.** `--limits mid --budget 12,2000,30000,20000`, m = 4.6.
 
 ## 4. The experiments
 
 | | question | compared | cases | status (2026-12-03, 02:30 UTC) |
 | --- | --- | --- | --- | --- |
-| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed | 48 development, then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9%; cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. Rerun where XC changes a tree |
+| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed | 48 development, then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. Rerun where XC changes a tree |
 | E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | 48 development | stopped: reruns on the proposed version once E3 fixes it |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases first, then 48 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12; X240 fixes M2p_1 s83, partly M2p_1 s81; XC running (6 of 8 done: the two seed-83 failures A2p_1 and M2p_0 stay wrong) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | 8 + 0 against 7 + 1 with the proposed version; then the day without stakes, without the end climb | 48 development | to run after E3 (earlier ladders ran before the crossing-tree fix) |

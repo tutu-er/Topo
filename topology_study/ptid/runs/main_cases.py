@@ -1216,12 +1216,20 @@ def right_paths(tree, f, meters=None):
     return sum(ok), len(ok)
 
 
+def mast_metrics(tree, f):
+    """The root-preserving MAST distance to the truth (ptid.method.mast): the fewest meters to delete so that the
+    found and true topologies agree on the rest. Complements right_paths, which marks every meter behind an inexact
+    line."""
+    from ptid.method import mast
+    return mast.metrics(tree, f.truth()[0], f.n)
+
+
 def path_table(rows, trees):
     """Meters with the right path, all and behind a root line, for each named tree getter (row -> tree or None)."""
-    print("\n| tree | meters with the right path | behind a root line |")
-    print("| --- | ---: | ---: |")
+    print("\n| tree | meters with the right path | behind a root line | MAST accuracy |")
+    print("| --- | ---: | ---: | ---: |")
     for title, get in trees.items():
-        a = b = c = d = 0
+        a = b = c = d = e = 0
         for r in rows:
             t = get(r)
             if t is None:
@@ -1230,8 +1238,9 @@ def path_table(rows, trees):
             behind = sorted({i for rl in f.root_lines() for i in rl})
             x, y = right_paths(t, f)
             u, v = right_paths(t, f, behind)
-            a, b, c, d = a+x, b+y, c+u, d+v
-        print(f"| {title} | {a}/{b} ({100*a/max(b, 1):.0f}%) | {c}/{d} ({100*c/max(d, 1):.0f}%) |")
+            a, b, c, d, e = a+x, b+y, c+u, d+v, e+mast_metrics(t, f)["mast_distance"]
+        print(f"| {title} | {a}/{b} ({100*a/max(b, 1):.0f}%) | {c}/{d} ({100*c/max(d, 1):.0f}%) | "
+              f"{b-e}/{b} ({100*(b-e)/max(b, 1):.1f}%) |")
 
 
 def summary(args):
