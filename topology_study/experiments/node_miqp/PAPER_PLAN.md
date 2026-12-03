@@ -51,10 +51,17 @@ one-line-at-a-time search cannot see that.
   -4.53 against the truth, within 0.37 of the best known tree, with one of the two cabinet lines exact. M2p_0 is
   unchanged. It costs 3 minutes more on M2p_1.
 
-**Rule to adopt X240.** E2 runs X240 on all 48 development evaluations. If it is worse than S on no evaluation (right
-paths, cabinet lines found, extra lines) and costs little time, the 240 s limit becomes the proposed setting, and E1,
-E4 and E5 rows are rerun with it where it changes a tree. On 8 days M2p_1 stays a near tie that one probing day
-settles.
+**Wait for the node MIQP to converge (the user, 2026-12-03).** 240 s may not be enough: give the node MIQP time to
+converge, above all on the hard cases. Arm XC is S with a limit of 3600 s on every node MIQP (line generation, swaps,
+the root swap, and the certificate's flip test). Gurobi stops as soon as it proves the optimum, so the limit binds only
+where the solve is hard. Every row now stores each node MIQP's children, seconds, status and gap (`node_solves`), so
+the paper can say which solves converged. On the server (2026-12-03, 01:50 UTC):
+- `node_converge_check.py`: the root node MIQP of the hard side-by-side cases, given an hour, with Gurobi's log;
+- XC on the 8 side-by-side evaluations of seeds 81 and 83 (4 failed with S), end to end.
+
+The 60 s runs of E2, E4 and E5 were stopped (their rows are kept and can resume): with a new node MIQP limit their base
+changes. Once XC's cost and effect are known, the proposed limit is fixed and E1 (where trees change), E2, E4 and E5
+run with it.
 
 ## 4. Experiments
 
