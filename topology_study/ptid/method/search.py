@@ -19,6 +19,30 @@ from .sets import basis, canonical, children, lines_of, unions
 
 
 PRICING_TOL = 1e-7     # absolute improvement in crit; H improves by N/2 times this amount
+THREADS = 1            # Gurobi threads per node MIQP (identify and main_cases.one set it from Settings.node_threads)
+SOLVES = []            # every node MIQP of this process: (children, seconds, status, relative gap), for the rows;
+                       # main_cases.one empties it before each arm (2026-12-03: does the node MIQP converge?)
+LOG = None             # a file for Gurobi's log of every node MIQP (diagnostics only)
+
+
+def _record(m, c):
+    """Note a finished node MIQP in SOLVES: its children, seconds, status (2 proved, 9 time limit) and gap."""
+    gap = None
+    if m.SolCount:
+        try:
+            gap = float(m.MIPGap)
+        except (gp.GurobiError, AttributeError):
+            pass
+    SOLVES.append((c, round(float(m.Runtime), 1), int(m.Status), None if gap is None else round(gap, 6)))
+
+
+def _params(m, seconds, seed):
+    """The node MIQP's Gurobi settings: THREADS threads, the time limit, gap 1e-4, the seed; LOG when set."""
+    for key, value in dict(Threads=THREADS, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():
+        m.setParam(key, value)
+    if LOG:
+        m.setParam("OutputFlag", 1)
+        m.setParam("LogFile", LOG)
 
 
 def local_search(fitter, crosses, start, deadline, require=()):
@@ -88,8 +112,7 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
     P = len(pairs)
     du, dv = d[2*K:2*K+P], d[2*K+P:]
     with gp.Model(env=env()) as m:
-        for key, value in dict(Threads=1, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():  # defaults
-            m.setParam(key, value)
+        _params(m, seconds, seed)
         theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])    # the tree's r and x, scaled
         rx = m.addMVar(2, lb=0., ub=BOUND)                 # the new line's r and x
         z = m.addMVar(c, vtype=gp.GRB.BINARY)
@@ -115,6 +138,7 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
         lines = sum(1 for C in family if 1 < len(C) < leaves)
         m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))
         m.optimize()
+        _record(m, c)
         status = int(m.Status)
         line, value = None, None
         if m.SolCount:
@@ -166,8 +190,7 @@ def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., ex
     du, dv = d[2*K:2*K+P], d[2*K+P:]
     extra = node_price(model, c, gamma)
     with gp.Model(env=env()) as m:
-        for key, value in dict(Threads=1, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():
-            m.setParam(key, value)
+        _params(m, seconds, seed)
         theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])
         z = m.addMVar((L, c), vtype=gp.GRB.BINARY)
         used = m.addMVar(L, vtype=gp.GRB.BINARY)
@@ -208,6 +231,7 @@ def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., ex
         old = sum(1 for C in family if 1 < len(C) < leaves)
         m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())
         m.optimize()
+        _record(m, c)
         status = int(m.Status)
         found, value = [], None
         if m.SolCount:

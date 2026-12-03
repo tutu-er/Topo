@@ -910,7 +910,12 @@ def arm_settings(st):
                  "XD": replace(X, decided_step=False),         # no decided step
                  "X0": replace(X, node_gamma=0.),              # no wide-node price
                  "X15": replace(X, node_seconds=15.), "X240": replace(X, node_seconds=240.),   # node MIQP limit
-                 "X2": replace(X, loop_prune=True)})           # the polish and prune inside every pass
+                 "X2": replace(X, loop_prune=True),            # the polish and prune inside every pass
+                 # the user (2026-12-03): give every node MIQP time to converge. Gurobi stops when it proves the optimum,
+                 # so the 1 h limit binds only at the hard nodes; the certificate's flip test gets the same limit. XC4:
+                 # the same with 4 threads per solve (for a few evaluations at a time)
+                 "XC": replace(X, node_seconds=3600., cert_seconds=3600.),
+                 "XC4": replace(X, node_seconds=3600., cert_seconds=3600., node_threads=4)})
     return arms
 
 
@@ -952,11 +957,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             src = f.source_lines()
             row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")
     firsts = {}
+    from ptid.method import search
     for name, st in arm_settings(limits(limit)).items():
         if name not in arms:
             continue
         s0 = time.perf_counter()
-        blind = name.endswith("0")             # E8: the PCC ignored
+        search.SOLVES.clear()                  # this arm's node MIQPs (children, seconds, status, gap) for its row
+        search.THREADS = st.node_threads
+        blind = name.endswith("0") and name in ("B0", "D0")    # E8: the PCC ignored (X0 is an ablation, not blind)
         m = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96) if blind else model
         out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else
                        (data["Ppcc"], data["Qpcc"])), st, paired_first=None if own_first(st) else firsts.get(blind))
@@ -971,7 +979,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
             from ptid.runs.node_probe2 import finish
-            lines = [tuple(C) for C in finish(m, lines, 60.)[0]]
+            lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit
         elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
             from ptid.runs.node_probe2 import polish
             lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
@@ -1005,13 +1013,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                   swaps=len(x.get("swap", {}).get("swaps", [])),
                                   seconds=round(x.get("search_seconds", 0.), 1)) for x in out["rounds"] if "trees" in x]
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
-            cert = [certify(m, lines, support[rl], f.n, label_seconds) if ok else None
+            cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)
+            cert = [certify(m, lines, support[rl], f.n, cs) if ok else None
                     for rl, ok in zip(roots, found)]
             arm["node_labels"] = [c and c["node"] for c in cert]
             arm["certified"] = [bool(c and c["decided"]) for c in cert]
             arm["cert_gaps"] = [c and dict(node=c["node_gap"], meter=c["meter_gap"]) for c in cert]   # m offline
             big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
-            arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, label_seconds)["decided"] for C in big)
+            arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, cs)["decided"] for C in big)
         if with_source:                        # E8: where the method put the source
             arm["gate"] = out["gate"]
             src = source_report(m, lines, tree, out, revised)
@@ -1023,6 +1032,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                      place_gap=gaps.get(row["source"]["true_place"]))
         elif not blind and "gate" in out:
             arm["gate"] = out["gate"]
+        arm["node_solves"] = [list(x) for x in search.SOLVES]   # (children, seconds, status, gap) of each node MIQP
         row["arms"][name] = arm
     row["seconds"] = time.perf_counter()-t0
     return row

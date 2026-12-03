@@ -27,6 +27,7 @@ import time
 import gurobipy as gp
 import numpy as np
 
+from . import search as _search
 from .builders import builder_trees
 from .labels import grouping
 from .miqp import tree_miqp
@@ -92,6 +93,10 @@ class Settings:
                                  # arm that shows what exactness adds. False: the method.
     node_warm: bool = False      # True: each node MIQP in pricing starts from the greedy union (search.greedy_union),
                                  # so it never returns a worse union than the greedy search. False: cold start.
+    node_threads: int = 1        # Gurobi threads per node MIQP (search.THREADS); 1 when evaluations run side by side
+    cert_seconds: float = 0.     # the certificate's node flip test limit in main_cases.one (0: its label_seconds). The
+                                 # user (2026-12-03): give the node MIQP time to converge, above all on the hard cases;
+                                 # Gurobi stops as soon as it proves the optimum, so a long limit only binds there
     select: bool = True          # False (ablation, 2026-12-02): line generation's lines stay without the selection (the
                                  # tree MIQP over the pass's lines and the added ones)
     end_steps: bool = True       # False (ablation): main_cases.one skips the end steps (root swap, polish, prune)
@@ -254,6 +259,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         raise ValueError("the revised Algorithm 1 (select_loop) has no labels, first-solve price or shared first solve")
     say = log or (lambda *_: None)
     started = time.perf_counter()
+    _search.THREADS = st.node_threads
     P, Q, Y, V0sq = (np.asarray(a, float) for a in (P, Q, Y, V0sq))
     n = P.shape[1]
     u, gate = None, dict(share=None, threshold=st.gate, load=False)

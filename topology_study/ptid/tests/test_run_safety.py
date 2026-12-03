@@ -84,7 +84,8 @@ def test_each_ablation_turns_off_one_part():
     parts = {"XG": {"wide_node_greedy", "node_pairs"}, "XP": {"node_pairs"}, "X1": {"first_votes"},
              "X4": {"first_votes"}, "XF": {"first_seconds"}, "XN": {"select"}, "XW": {"node_swap"},
              "XE": {"end_steps"}, "XD": {"decided_step"}, "X0": {"node_gamma"}, "X15": {"node_seconds"},
-             "X240": {"node_seconds"}, "X2": {"loop_prune"}}
+             "X240": {"node_seconds"}, "X2": {"loop_prune"}, "XC": {"node_seconds", "cert_seconds"},
+             "XC4": {"node_seconds", "cert_seconds", "node_threads"}}
     for name, keys in parts.items():
         x = asdict(arms[name])
         assert {k for k in base if base[k] != x[k]} <= keys and arms[name].select_loop, name
@@ -94,3 +95,31 @@ def test_each_ablation_turns_off_one_part():
         except ValueError:
             continue
         raise AssertionError(arms)
+
+
+def test_only_b0_and_d0_ignore_the_pcc():
+    """E8's blind arms are B0 and D0. Ablation arms whose names end in 0 (X0, X240) see the PCC like every other arm
+    (2026-12-03: the rule was any name ending in 0)."""
+    import inspect
+    src = inspect.getsource(mc.one)
+    assert 'name in ("B0", "D0")' in src
+
+
+def test_node_miqp_solves_are_recorded():
+    """search.SOLVES gets (children, seconds, status, gap) for every node MIQP, and THREADS sets its threads."""
+    from ptid.method import search
+    from ptid.method.sets import basis, canonical, children
+    from ptid.runs.node_study import model_of, Simulator, root_feeder, truth
+    f = root_feeder(2, 3, 1, 2, .006, hours=72, seed=4)
+    model, _ = model_of(Simulator(f).history())
+    _, flat, _ = truth(f)
+    kids = children(canonical([*basis(model.leaves), *flat]), model.leaves)[tuple(range(model.leaves))]
+    search.SOLVES.clear()
+    search.THREADS = 2
+    try:
+        search.node_miqp(model, flat, kids, 30.)
+    finally:
+        search.THREADS = 1
+    assert len(search.SOLVES) == 1
+    c, seconds, status, gap = search.SOLVES[0]
+    assert c == len(kids) and seconds >= 0 and status in (2, 9)
