@@ -255,3 +255,73 @@ T (STEADY), so the same questions stay all day.
 - **kappa** (per line instead of per question, no restart at leader changes, a lower floor) would only slow the
   waste; the filter and P1 remove its cause.
 - E4b's queued arms on the server show part of this: A2-A (no "add" questions) and A2-K (kappa = 1).
+
+## 8. Is p_s right, and how true added lines differ from false ones (the user, 2026-12-04)
+
+### p_s is measured, not a hyperparameter
+
+Each line has r and x, and the drop is V0^2 - V^2 = 2 sum (r P + x Q). If a home's Q moves with its P (a fixed power
+factor), the r and x columns are copies of each other, and the data can identify only r + x tan(phi): one parameter
+per line. BIC charges (1/2) ln N per identifiable parameter. `parameters_per_line` counts the meters whose Q moves
+apart from P beyond the meter class, and sets p_s = 2 when most do. On the 16 seed-81 feeders (7 passive days):
+
+| feeders | meters with Q apart from P | p_s |
+| --- | --- | ---: |
+| A1, A2s2, A2p, N0 (10 feeders) | 0 of n | 1 |
+| M0, M1, M2p, M2s_1 (7 feeders) | 29-46 of 52-74 (over half) | 2 |
+| M2s_0 | 33 of 68 (one short of half) | 1 |
+
+So p_s = 1 is the right BIC price where Q follows P. The one borderline case is M2s_0: half its meters have their own
+Q, but its lines are priced as one parameter.
+
+### True against false added lines, 7 passive days
+
+Each true line L is scored as the question "add L" to the truth without L. Every `additions` and `new_lines` candidate
+is scored added to the truth, where it is false. "Fit" is the line's fit gain RSS/2 (= gain in H + the price).
+
+| lines | n | fit, 10% / 50% / 90% | fit above 6 |
+| --- | ---: | --- | ---: |
+| true, p_s = 1 | 205 | 28.7 / 103 / 428 | 203 |
+| true, p_s = 2 | 155 | 22.1 / 80 / 410 | 153 |
+| false "add", p_s = 1 | 518 | 0.00 / 0.00 / 0.76 | 0 |
+| false "add", p_s = 2 | 469 | 0.00 / 0.02 / 0.97 | 0 |
+| false "new", p_s = 1 | 21 | 1.0 / 3.1 / 4.4 | 0 |
+| false "new", p_s = 2 | 15 | 1.4 / 2.5 / 5.0 | 0 |
+
+- Every false line fits at most 5.55. 356 of the 360 true lines fit 6 or more.
+- 72-75% of the false additions are fitted at r = x = 0: the line explains nothing.
+- The strongest false lines are "new" lines of 10-62 meters at wide nodes, where the node MIQP picks the best of
+  thousands of unions. They are fitted with near-zero impedance.
+- The four weak true lines are three sub-laterals of 3 homes (M2s_0 3.4, A1_0 4.2, M1_0 5.8; all three led during
+  the probing day in the logs, M1_0's was confirmed) and a 4-home lateral of M2p_1 (1.6).
+- Not a usable discriminator: the impedance shape (on p_s = 1 feeders r = 0 or x = 0 for 40-45% of the true lines
+  too, since r and x cannot be told apart), and the split between the two halves of the hours (uneven in both
+  classes).
+
+### Why we can hardly reject an added line
+
+1. The score cannot say "no" more strongly than the price. Against a nested line, the evidence for "no line" is at
+   most the price (BIC's limit for a nested model), 2.6-2.8 on p_s = 1 feeders, below m. So "no at m" is impossible
+   there. On p_s = 2 feeders, "no at m" means fit at most price - m, about 2.6, and it is reachable.
+2. The false lines that lead are the best of many unions (the node MIQP at wide nodes): fits 3-5.5. On p_s = 2
+   feeders the price 7.1-7.5 is above all of them, so none leads. On p_s = 1 feeders the price 2.6 is below half of
+   them.
+
+### Adjustment the data support (proposal, not adopted; p_s unchanged)
+
+Decide an added-line question on the line's own fit, with one rule for both kinds of feeder:
+- "yes": the line gains m over the tree without it (fit at least price + m; at a wide node, Algorithm 1's wide-node
+  price too). This is the decided step, as in P1.
+- "no": the line's fit is 2.6 or less, the level at which p_s = 2 feeders already answer "no". On p_s = 1 feeders this
+  is a gap H_R - H_T of at least price - 2.6, about 0, which data can reach.
+
+On the 7 passive days, at the start of the probing day:
+
+| fit > 2.6 (asked) | true | false "add" | false "new" |
+| --- | ---: | ---: | ---: |
+| p_s = 1 | 205 / 205 | 8 / 518 | 11 / 21 |
+| p_s = 2 | 154 / 155 | 6 / 469 | 7 / 15 |
+
+So about 98% of the false candidates are answered "no" before any order. The orders then work in the overlap: the
+weak true sub-laterals (3.4-5.8), whose fit grows under orders (M1_0's 37-39 was decided), and about 30 false lines
+(2.6-5.6), whose fit falls (A2s2_1's false 13-meter line went from 4.7 to 3.3 over 20 hours of orders).
