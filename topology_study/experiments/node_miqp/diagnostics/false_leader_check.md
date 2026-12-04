@@ -307,7 +307,7 @@ is scored added to the truth, where it is false. "Fit" is the line's fit gain RS
    feeders the price 7.1-7.5 is above all of them, so none leads. On p_s = 1 feeders the price 2.6 is below half of
    them.
 
-### Adjustment the data support (proposal, not adopted; p_s unchanged)
+### Adjustment the data support (proposal, not adopted; p_s unchanged; its 2.6 withdrawn in section 9)
 
 Decide an added-line question on the line's own fit, with one rule for both kinds of feeder:
 - "yes": the line gains m over the tree without it (fit at least price + m; for a line found at a wide node, price +
@@ -326,3 +326,83 @@ On the 7 passive days, at the start of the probing day:
 So 991 of the 1,023 false candidates (97%) are answered "no" before any order. The orders then work in the overlap: the
 weak true sub-laterals (3.4-5.8), whose fit grows under orders (M1_0's 37-39 was decided), and about 30 false lines
 (2.6-5.6), whose fit falls (A2s2_1's false 13-meter line went from 4.7 to 3.3 over 20 hours of orders).
+
+## 9. The numbers on a line's fit: which are needed (the user, 2026-12-04)
+
+The user: lambda = 1.96, p_s, the line price (1/2) p_s ln N - lambda, the wide-node price gamma ln(2^d - d - 2), 1.64
+and the proposed 2.6 appear in similar places; reduce them, and clarify whether each is needed.
+
+They all act on one quantity, a line's fit gain (RSS/2): each sets how much fit a line needs before something
+happens. On the seed-81 feeders (1/2) ln N = 4.6-4.8:
+
+| a line needs a fit of | p_s = 1 | p_s = 2 | for | made of |
+| --- | ---: | ---: | --- | --- |
+| at most 2.6 | 2.6 | 2.6 | "no" (section 8's proposal) | borrowed: the p_s = 2 price - m |
+| more than the price | 2.7 | 7.3 | lowering H: its tree leads the hour | (1/2) p_s ln N - lambda |
+| more than the price + wide-node price | 6.2-8.3 (c = 10-16) | 10.8-12.9 | Algorithm 1's search keeps it at a node of c > K = 9 children | + gamma ln(2^c - c - 2), gamma = 0.5 |
+| at least the price + m | 7.3 | 12.0 | decided: Algorithm 1's decided step keeps it | + m = 4.6 |
+| at least the price + m + up to Z^2/2 | up to 8.6 | up to 13.3 | probing counts the question answered for the rest of the day | + Z_DAY = 1.64 |
+| at most the price - m | never | 2.7 | "no" by m, today | - m |
+
+### Each number
+
+- **p_s**: measured from the data (section 8), not tuned. Needed.
+- **(1/2) ln N**: BIC, the score's unit of evidence. Needed.
+- **lambda = 1.96**: the registered method's structural prior, ln(1/rho) with rho = 0.141 measured on 84 real LV
+  feeders (paper, Proposition "Structural prior"). It belongs to the score, not to probing, and stays. Its side effect
+  in probing: without it the p_s = 1 price would be (1/2) ln N = 4.6-4.8, about m. Lambda is what puts the p_s = 1
+  price below m, so the cap of section 3 bites.
+- **The line price**: not a number of its own, (1/2) p_s ln N - lambda.
+- **The wide-node price**: Algorithm 1's (X240: the extended BIC, gamma = 0.5, at nodes of more than K = 9 children,
+  during the search). Algorithm 1 needs it. Probing does not: with the decided rule (m), it would matter only where it
+  exceeds m, at nodes of 14 or more children (c = 13: 4.50; c = 14: 4.85), on seed 81 only N0_1's root, whose false
+  line the day's end removes anyway (end tree 55/55).
+- **1.64 (Z_DAY)**: probing only. "Answered" is gap >= m + max(0, 1.64 sqrt(2E) - E), which is exactly "gap >= m and
+  pi_R >= 95%" (the same N(E, 2E) that gives pi_R in the weights). In the logged days (`e4_x7P.jsonl`) the questions
+  it alone holds open (m <= gap < need) are 12% of the p_s = 1 question-hours and 34% of the p_s = 2 ones, but carry
+  0.9% and 0.1% of the orders' value. Not needed: answered = gap >= m, checked every hour; pi_R stays in the weight.
+- **2.6**: withdrawn. It borrowed the p_s = 2 "no" level for p_s = 1 feeders, a new number.
+
+### Reduced rule (proposal, not adopted): probing's line decisions use only the score and m
+
+1. **Lead (P1)**: a tree with an extra line leads only if the line gains m (fit >= price + m), Algorithm 1's decided
+   step.
+2. **Answered**: gap >= m now, checked every hour (no 1.64).
+3. **The cap**: when a question R is the leader plus one line and the price is below m, H_R - H_lead can never reach m
+   (section 3). Then pi_R = phi_R = 0 exactly, and its weight 2 p_R (phi_R - pi_R) is 0. No number: a property of the
+   score. On p_s = 2 feeders (price above m) nothing changes.
+
+Every level is then the price, the price + m or the price - m.
+
+Expected effect, from the logged orders (a first-order check; the real day's orders would change). With P1, T leads
+in 218 of the 228 false-leader hours (section 6), so the "add" / "new" questions are T plus one line, and on p_s = 1
+feeders rule 3 sets their weight to 0:
+
+| p_s = 1 day | order hours | CNY | hours with no weighted question left | CNY in them | value left |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| A1_0 | 17 | 163 | 17 | 163 | 0% |
+| A1_1 | 23 | 300 | 23 | 300 | 0% |
+| A2p_0 | 17 | 265 | 1 | 7 | 2.5% |
+| A2p_1 | 12 | 210 | 3 | 22 | 4.0% |
+| A2s2_0 | 16 | 193 | 5 | 65 | 0.2% |
+| A2s2_1 | 24 | 438 | 11 | 204 | 0.3% |
+| M2s_0 | 23 | 300 | 7 | 85 | 2.0% |
+| N0_0 | 19 | 382 | 19 | 382 | 0% |
+| N0_1 | 14 | 157 | 2 | 14 | 13.8% |
+| all nine | 165 | 2,408 | 88 | 1,241 | 1.6% |
+
+- On p_s = 1 feeders the day becomes almost passive: 98% of the orders' value was on questions the score cannot
+  decide. 7 + 1 there should come close to 8 + 0 (the comparison to make).
+- Cost: a true line missing from the start tree of a p_s = 1 feeder gets no order aimed at it (the weight counts only
+  decisions for the leader, and that side is capped). Today the day's end also keeps it only if it gains m, so it then
+  rests on passive data and orders aimed elsewhere. The two weak true sub-laterals of p_s = 1 feeders (M2s_0 3.4,
+  A1_0 4.2) are of this kind. The confirmed missing lateral (M1_0's 37-39) is on a p_s = 2 feeder, untouched.
+
+Probing's other numbers (not on a line's fit; for a later pass): kappa's prior N(1, 1) on [0, 2], KAPPA_MIN 0.25 and
+p0 = 1/2; NEW_LINE_KIDS 5; additions of 2-4 single-meter children with a flexible meter; SAMPLE_HOURS (3, 9, 13, 19,
+21); AGG_SHARE 0.25; RB_MAX 0.05 pu; the floor 0.1 on delta_R in the weight; the value 20,000 CNY (psi = value / m);
+CLIMB 10. With rule 3, kappa no longer has to stop the orders on capped questions; on real-error questions eq. 13 is
+calibrated (0.94-1.01, section 4), so kappa's three numbers are the next to test for removal.
+
+Test: seed 81's 16 days at 7 + 1, rules 1-3 against the default, case by case: MAST accuracy first, 7 + 1 against
+8 + 0, and the aims (false-leader hours, CNY on questions the score cannot decide).
