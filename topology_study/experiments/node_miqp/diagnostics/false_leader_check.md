@@ -167,6 +167,26 @@ Proposal (to test on seed 81 first; labelled, not adopted):
 
     The 7 "truth - line" hours are all N0_1's.
 - Not proposed: p_s = 2 on these feeders. It would change the registered score.
+- **The same price as Algorithm 1 (the user's question, 2026-12-04).** The hourly score already uses Algorithm 1's
+  base price, (p_s ln N - 2 lambda)/2 per line. Algorithm 1 adds two rules on top, and the hourly leader uses
+  neither:
+  - the wide-node price, 0.5 ln(2^c - c - 2), for a line found at a node with more than K = 9 children (charged
+    while the line is searched);
+  - the decided step, which reports a line only if removing it raises H by at least m.
+
+  So a line that Algorithm 1 reports gains at least m, and at least max(m, wide-node price) when it was found at a
+  wide node. Probing's `new_lines` pays no wide-node price. At the false leaders' nodes (start trees):
+
+  | day | node | children | wide-node price |
+  | --- | --- | ---: | ---: |
+  | A1_1, A1_0 | L17 / L16 | 12 | 4.16 |
+  | N0_1 | root | 16 | 5.55 |
+  | A2s2_1 | L23 | 10 | 3.46 |
+  | A1_1, A1_0, M2s_0 | root, L23 | 5-6 | 0 (c <= 9) |
+
+  Aligned version of P1: a question that adds a line to another question leads over it only if the line gains
+  max(m, wide-node price). This likely also covers N0_1, whose line gained just over m (5.55 needed); the rest are
+  covered by m alone.
 
 Test: the 16 days of seed 81 at 7 + 1 (PHI + KAPPA_HALF), P1 on against off. Compare case by case, MAST accuracy
 first, 7 + 1 against 8 + 0, and the aims (false-leader hours, the CNY under false leaders, the calibration split).
