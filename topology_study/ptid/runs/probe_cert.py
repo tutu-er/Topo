@@ -81,6 +81,7 @@ import gurobipy as gp
 import numpy as np
 
 from ptid.method import probe
+from ptid.method import model as model_module
 from ptid.method.model import balance, env
 from ptid.method.sets import basis, canonical, children, laminar
 from ptid.method.search import node_miqp
@@ -902,7 +903,7 @@ def run_switches():
     st = node_probe2.ST
     return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
                 pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, passive_hours=PASSIVE_HOURS,
-                devices=DEVICES,
+                devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,

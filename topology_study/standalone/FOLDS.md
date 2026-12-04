@@ -14,12 +14,14 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | method/identify.py | price | `test 'added and st.select' -> 'added'` |
 | method/identify.py | price | `if 'not st.node_refinement': dropped` |
 | method/identify.py | solve | `'st.tighten' ? -> 'value'` |
+| method/model.py | Model | `if 'P_S is not None and p_s is None': dropped` |
 | runs/node_probe2.py | refit | `if 'DECIDED': kept` |
 | runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
 | runs/node_probe2.py | refit | `test 'KEEP_BETTER and prev is not None and laminar(prev)' -> 'prev is not None and laminar(prev)'` |
 | runs/node_probe2.py | refit | `if 'DECIDED': kept` |
 | runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
 | runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
+| runs/probe_cert.py | run_switches | `model_module.P_S -> None` |
 | runs/probe_cert.py | run_switches | `DEVICES -> 0` |
 | runs/probe_cert.py | run_switches | `PHI -> True` |
 | runs/probe_cert.py | run_switches | `KAPPA_HALF -> True` |

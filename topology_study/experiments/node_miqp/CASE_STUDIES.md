@@ -234,8 +234,8 @@ What blocked the certificate (true trees, 8 passive days, `meter_moves` across e
   cap, also with the largest possible order;
 - aiming the orders at the certificate's questions alone gave them the same evidence (removed again);
 - the planner was blind to the cabinets: every home's Q is P tan(phi) (corr(sum P, sum Q) = 0.99998), so the passive
-  fit fixes each line's r + x tan(phi) but puts r and x at a corner (A2p cabinet cables r = 0, x = 16 mOhm; A1's r =
-  5.6, x = 0). A P-only order through an r = 0 cable was predicted to show nothing, so it was never placed.
+  fit fixes each line's r + x tan(phi) but puts r and x at a corner (A2p cabinet cables r = 0, x = 8 mOhm; A1's r =
+  2.8, x = 0; true units, halved on 2026-12-04: the code's r and x were then twice the impedances). A P-only order through an r = 0 cable was predicted to show nothing, so it was never placed.
 
 Changes (switches of `main_cases full --probe-switches`, development):
 - `pf_orders`: an order draws Q at the loads' power factor (an inverter battery or charger set to cos phi 0.95); its
@@ -608,7 +608,7 @@ The 8+0 row skips the pruning the ladder's Algorithm 1 run does at each day's en
 row (`diagnostics/passive_refit_check.py`, running). The M set's error is nearly all one evaluation: M2s_0 (seed 81)
 keeps a line of 52 meters above the outer cabinet (its 48 meters and the direct lateral 39-42), so those 52 meters
 have a wrong path at every rung. On the true tree that line pays 0.64 more than a line's price (2.78) on M2s_0, a
-reactance-only line (x = 0.0046 pu, r = 0), -0.63 on its A twin, and no other direct child pays
+reactance-only line (x = 0.0023 pu, r = 0; true units, the code then gave 0.0046), -0.63 on its A twin, and no other direct child pays
 (`diagnostics/extra_line_check.py`): a noise-level spurious line, which the certificate leaves open (its "none" gap
 0.6-2.5) and which orders barely excite.
 

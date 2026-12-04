@@ -64,6 +64,7 @@ SWITCHES = {
     "runs/node_probe2.py": dict(DECIDED=True, KEEP_BETTER=True, PRUNE_DAYS=True, DEVICES=0, BACKOFF=False,
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),
+    "method/model.py": dict(P_S=None),           # E9's test switch off: p_s by the measured rule
 }
 # Algorithm 1's on/off settings in the proposed settings (alg1.settings(); in the study the arm "X240"), folded where
 # a branch tests st.<name> (every kept `st` is identify.Settings; the drivers run the proposed settings only)

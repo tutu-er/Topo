@@ -526,7 +526,7 @@ def run_switches():
     st = node_probe2.ST
     return dict(steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, passive_hours=PASSIVE_HOURS,
-                devices=0,
+                devices=0, rb_max=probe.RB_MAX, p_s=None,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,

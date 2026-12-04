@@ -2195,7 +2195,8 @@ today's probe_cert and switches (the same data and start: only the day differs).
 - `for job_ in as_completed([pool.submit(job, r, k, settings) for r in rows]):` -- one worker per day.
 
 ### job
-- `setattr(P, name, type(getattr(P, name))(float(value)))` -- this replay's switches.
+- `setattr(mod, name, type(getattr(mod, name))(float(value)))` -- this replay's switches (probe_cert's, or probe's as
+  probe.NAME).
 - `mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),` -- the row's
   own budget ...
 - `row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until` -- ... and its

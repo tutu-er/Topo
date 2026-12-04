@@ -64,7 +64,6 @@ from pathlib import Path
 import zlib
 
 import numpy as np
-
 from topo.method.sets import canonical
 from topo.runs.node_study import BASE_KV, BASE_KW, BASE_MVA, SEED, TRUNK
 

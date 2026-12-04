@@ -1134,195 +1134,195 @@ accuracy table compares with `Case.truth()`. The module docstring is the study's
 
 - `PV_DIR = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"pvgis_oviedo_2019"`
 
-- [main_cases.py:71](../standalone/topo/runs/main_cases.py#L71) `LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW`: EDP home profiles are scaled by 3 (houses, mean about 0.7 kW).
-- [main_cases.py:73](../standalone/topo/runs/main_cases.py#L73) `FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it`: no home draws more than its main fuse in an hour.
-- [main_cases.py:93](../standalone/topo/runs/main_cases.py#L93) `"mg_balanced": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,`: the M layouts' setting: 60% microgrids, 2-4 kWp PV, 3-6 kW batteries of 4 hours, self-balancing; the battery's full power is the room a probing order can use. -- the PV data (the server's E5 runs point STANDALONE_DATA at ~/Topo's data).
-- [main_cases.py:107](../standalone/topo/runs/main_cases.py#L107) `DATA_HOURS = 192+24`: every random draw covers 8 days plus the spare (probing) day and is cut to the case's length, so hour h is the same at any case length (x + 1 and (x + 1) + 0 compare on the same days).
-- [main_cases.py:131](../standalone/topo/runs/main_cases.py#L131) `MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split`: child kinds: a single home 15%, a lateral of 3-4 homes 55%, a split lateral (3 homes on a sub-lateral plus 1-2 homes) 30%.
+- [main_cases.py:70](../standalone/topo/runs/main_cases.py#L70) `LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW`: EDP home profiles are scaled by 3 (houses, mean about 0.7 kW).
+- [main_cases.py:72](../standalone/topo/runs/main_cases.py#L72) `FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it`: no home draws more than its main fuse in an hour.
+- [main_cases.py:92](../standalone/topo/runs/main_cases.py#L92) `"mg_balanced": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,`: the M layouts' setting: 60% microgrids, 2-4 kWp PV, 3-6 kW batteries of 4 hours, self-balancing; the battery's full power is the room a probing order can use. -- the PV data (the server's E5 runs point STANDALONE_DATA at ~/Topo's data).
+- [main_cases.py:106](../standalone/topo/runs/main_cases.py#L106) `DATA_HOURS = 192+24`: every random draw covers 8 days plus the spare (probing) day and is cut to the case's length, so hour h is the same at any case length (x + 1 and (x + 1) + 0 compare on the same days).
+- [main_cases.py:130](../standalone/topo/runs/main_cases.py#L130) `MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split`: child kinds: a single home 15%, a lateral of 3-4 homes 55%, a split lateral (3 homes on a sub-lateral plus 1-2 homes) 30%.
 
-### later_days ([main_cases.py:110](../standalone/topo/runs/main_cases.py#L110))
-
-
-- [main_cases.py:112](../standalone/topo/runs/main_cases.py#L112) `return [np.random.default_rng([*key, 1, d]) for d in range(max(0, -(-(hours-DATA_HOURS)//24)))]`: days beyond DATA_HOURS each from their own stream (a longer case adds days without changing the first ones).
-
-### pv_profiles ([main_cases.py:115](../standalone/topo/runs/main_cases.py#L115))
+### later_days ([main_cases.py:109](../standalone/topo/runs/main_cases.py#L109))
 
 
-- [main_cases.py:127](../standalone/topo/runs/main_cases.py#L127) `local = k+1+(dst[0] <= k < dst[1])`: PVGIS hours are UTC; shifted to Spanish local time (CET/CEST).
+- [main_cases.py:111](../standalone/topo/runs/main_cases.py#L111) `return [np.random.default_rng([*key, 1, d]) for d in range(max(0, -(-(hours-DATA_HOURS)//24)))]`: days beyond DATA_HOURS each from their own stream (a longer case adds days without changing the first ones).
 
-### Case ([main_cases.py:136](../standalone/topo/runs/main_cases.py#L136))
+### pv_profiles ([main_cases.py:114](../standalone/topo/runs/main_cases.py#L114))
+
+
+- [main_cases.py:126](../standalone/topo/runs/main_cases.py#L126) `local = k+1+(dst[0] <= k < dst[1])`: PVGIS hours are UTC; shifted to Spanish local time (CET/CEST).
+
+### Case ([main_cases.py:135](../standalone/topo/runs/main_cases.py#L135))
 
 One evaluation's feeder: children, cabinets (root lines), customers, days, DERs and an optional hidden load (E5).
 
 
-### Case.n ([main_cases.py:161](../standalone/topo/runs/main_cases.py#L161))
+### Case.n ([main_cases.py:160](../standalone/topo/runs/main_cases.py#L160))
 
 
-- [main_cases.py:163](../standalone/topo/runs/main_cases.py#L163) `return sum(sum(k) for k in self.kids)`: meters: the homes of all children.
+- [main_cases.py:162](../standalone/topo/runs/main_cases.py#L162) `return sum(sum(k) for k in self.kids)`: meters: the homes of all children.
 
-### Case.blocks ([main_cases.py:165](../standalone/topo/runs/main_cases.py#L165))
-
-
-- [main_cases.py:167](../standalone/topo/runs/main_cases.py#L167) `return len(self.kids)`: for node_study.Meters' seed.
-
-### Case.per ([main_cases.py:169](../standalone/topo/runs/main_cases.py#L169))
+### Case.blocks ([main_cases.py:164](../standalone/topo/runs/main_cases.py#L164))
 
 
-- [main_cases.py:171](../standalone/topo/runs/main_cases.py#L171) `return 0`: node_study's interface (no equal blocks here).
+- [main_cases.py:166](../standalone/topo/runs/main_cases.py#L166) `return len(self.kids)`: for node_study.Meters' seed.
 
-### Case.name ([main_cases.py:173](../standalone/topo/runs/main_cases.py#L173))
-
-
-- [main_cases.py:176](../standalone/topo/runs/main_cases.py#L176) `return f"main_{self.label}{tag}_n{self.n}_s{self.seed}"`: e.g. main_edp_dev_A1_0_n52_s81; a hidden load adds its tag (_hcabinet10homes).
-
-### Case.key ([main_cases.py:178](../standalone/topo/runs/main_cases.py#L178))
+### Case.per ([main_cases.py:168](../standalone/topo/runs/main_cases.py#L168))
 
 
-- [main_cases.py:181](../standalone/topo/runs/main_cases.py#L181) `return zlib.crc32(f"{self.twin or self.label}|{self.seed}".encode())`: the random key: an M case uses its A twin's key, so both have the same customers, days and noise.
+- [main_cases.py:170](../standalone/topo/runs/main_cases.py#L170) `return 0`: node_study's interface (no equal blocks here).
 
-### Case.mg ([main_cases.py:183](../standalone/topo/runs/main_cases.py#L183))
-
-
-- [main_cases.py:188](../standalone/topo/runs/main_cases.py#L188) `is_mg = rng.random(n) < d["share"]`: which meters are microgrids, and their PV, roof, battery, from the case's stream.
-
-### Case.mg_room ([main_cases.py:195](../standalone/topo/runs/main_cases.py#L195))
+### Case.name ([main_cases.py:172](../standalone/topo/runs/main_cases.py#L172))
 
 
-- [main_cases.py:197](../standalone/topo/runs/main_cases.py#L197) `return self.mg()[3]*DERS[self.der]["room"] if self.der else np.zeros(self.n)`: the kW each meter can move for an order: its battery's power (0 at plain homes in M; A homes get their room in probe_cert).
+- [main_cases.py:175](../standalone/topo/runs/main_cases.py#L175) `return f"main_{self.label}{tag}_n{self.n}_s{self.seed}"`: e.g. main_edp_dev_A1_0_n52_s81; a hidden load adds its tag (_hcabinet10homes).
 
-### Case.mg_net ([main_cases.py:199](../standalone/topo/runs/main_cases.py#L199))
+### Case.key ([main_cases.py:177](../standalone/topo/runs/main_cases.py#L177))
+
+
+- [main_cases.py:180](../standalone/topo/runs/main_cases.py#L180) `return zlib.crc32(f"{self.twin or self.label}|{self.seed}".encode())`: the random key: an M case uses its A twin's key, so both have the same customers, days and noise.
+
+### Case.mg ([main_cases.py:182](../standalone/topo/runs/main_cases.py#L182))
+
+
+- [main_cases.py:187](../standalone/topo/runs/main_cases.py#L187) `is_mg = rng.random(n) < d["share"]`: which meters are microgrids, and their PV, roof, battery, from the case's stream.
+
+### Case.mg_room ([main_cases.py:194](../standalone/topo/runs/main_cases.py#L194))
+
+
+- [main_cases.py:196](../standalone/topo/runs/main_cases.py#L196) `return self.mg()[3]*DERS[self.der]["room"] if self.der else np.zeros(self.n)`: the kW each meter can move for an order: its battery's power (0 at plain homes in M; A homes get their room in probe_cert).
+
+### Case.mg_net ([main_cases.py:198](../standalone/topo/runs/main_cases.py#L198))
 
 The microgrid PCC's net power: load minus PV plus the battery's own schedule (self-consumption).
 - `want = np.where(net[t] < 0, np.minimum(-net[t], bat), -np.minimum(np.clip(net[t], 0., None), bat))` --
 
-- [main_cases.py:213](../standalone/topo/runs/main_cases.py#L213) `day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-DATA_HOURS//24))`: the PV window's first day, drawn per case.
-- [main_cases.py:215](../standalone/topo/runs/main_cases.py#L215) `net = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)`: load minus PV (5% noise). self-consumption: charge from surplus, discharge while importing.
-- [main_cases.py:225](../standalone/topo/runs/main_cases.py#L225) `b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))`: never import beyond the fuse.
+- [main_cases.py:212](../standalone/topo/runs/main_cases.py#L212) `day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-DATA_HOURS//24))`: the PV window's first day, drawn per case.
+- [main_cases.py:214](../standalone/topo/runs/main_cases.py#L214) `net = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)`: load minus PV (5% noise). self-consumption: charge from surplus, discharge while importing.
+- [main_cases.py:224](../standalone/topo/runs/main_cases.py#L224) `b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))`: never import beyond the fuse.
 
-### Case.loads ([main_cases.py:232](../standalone/topo/runs/main_cases.py#L232))
+### Case.loads ([main_cases.py:231](../standalone/topo/runs/main_cases.py#L231))
 
 
-- [main_cases.py:239](../standalone/topo/runs/main_cases.py#L239) `return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0`: M cases: the PCC's net P; Q from the loads at pf 0.95.
+- [main_cases.py:238](../standalone/topo/runs/main_cases.py#L238) `return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0`: M cases: the PCC's net P; Q from the loads at pf 0.95.
 
-### Case.demand ([main_cases.py:242](../standalone/topo/runs/main_cases.py#L242))
+### Case.demand ([main_cases.py:241](../standalone/topo/runs/main_cases.py#L241))
 
 - `x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,` --
   each meter's EDP customer, from the case's start day, scaled, capped at the fuse.
 
-- [main_cases.py:254](../standalone/topo/runs/main_cases.py#L254) `e, z = rng.normal(size=(4*DATA_HOURS, self.n)), rng.normal(size=DATA_HOURS)`: noises drawn for DATA_HOURS first (the same data at any length).
-- [main_cases.py:257](../standalone/topo/runs/main_cases.py#L257) `p = np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)/BASE_KW`: hourly values held over 4 quarter-hours with 4% noise, in pu.
+- [main_cases.py:253](../standalone/topo/runs/main_cases.py#L253) `e, z = rng.normal(size=(4*DATA_HOURS, self.n)), rng.normal(size=DATA_HOURS)`: noises drawn for DATA_HOURS first (the same data at any length).
+- [main_cases.py:256](../standalone/topo/runs/main_cases.py#L256) `p = np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)/BASE_KW`: hourly values held over 4 quarter-hours with 4% noise, in pu.
 
-### Case.source_host ([main_cases.py:262](../standalone/topo/runs/main_cases.py#L262))
+### Case.source_host ([main_cases.py:261](../standalone/topo/runs/main_cases.py#L261))
 
 
-- [main_cases.py:273](../standalone/topo/runs/main_cases.py#L273) `return 300+split[0] if split else 100+[j for j in inside if self.kids[j] != (1,)][0]`: E5's "end" place: the sub-lateral bus of the first split lateral behind the first cabinet ("board" is bus 1, "cabinet" bus 200).
+- [main_cases.py:272](../standalone/topo/runs/main_cases.py#L272) `return 300+split[0] if split else 100+[j for j in inside if self.kids[j] != (1,)][0]`: E5's "end" place: the sub-lateral bus of the first split lateral behind the first cabinet ("board" is bus 1, "cabinet" bus 200).
 
-### Case.hidden_load ([main_cases.py:275](../standalone/topo/runs/main_cases.py#L275))
+### Case.hidden_load ([main_cases.py:274](../standalone/topo/runs/main_cases.py#L274))
 
 E5's unmetered load at bus 900 (on its own 0.02 ohm cable from its host bus): homes, lights, a charger or
 unregistered PV, scaled to `share` of the metered mean power.
 
-- [main_cases.py:296](../standalone/topo/runs/main_cases.py#L296) `who = rng.choice(free, max(1, round(share*self.n)), replace=False)`: "homes": unmetered EDP customers of the same pool.
-- [main_cases.py:299](../standalone/topo/runs/main_cases.py#L299) `p = (p*(target/p[:4*DATA_HOURS].mean()))[:4*H]    # their real shape, at the share's mean`: scaled to the share.
-- [main_cases.py:310](../standalone/topo/runs/main_cases.py#L310) `return 900, (-target*x/x[:4*DATA_HOURS].mean())[:4*H], np.zeros(4*H)`: "pv": negative power (generation).
+- [main_cases.py:295](../standalone/topo/runs/main_cases.py#L295) `who = rng.choice(free, max(1, round(share*self.n)), replace=False)`: "homes": unmetered EDP customers of the same pool.
+- [main_cases.py:298](../standalone/topo/runs/main_cases.py#L298) `p = (p*(target/p[:4*DATA_HOURS].mean()))[:4*H]    # their real shape, at the share's mean`: scaled to the share.
+- [main_cases.py:309](../standalone/topo/runs/main_cases.py#L309) `return 900, (-target*x/x[:4*DATA_HOURS].mean())[:4*H], np.zeros(4*H)`: "pv": negative power (generation).
 
-### Case.source_lines ([main_cases.py:321](../standalone/topo/runs/main_cases.py#L321))
-
-
-- [main_cases.py:331](../standalone/topo/runs/main_cases.py#L331) `true, out, b = set(self.truth()[0]), [], self.source_host()`: walk up from the load's host bus ...
-- [main_cases.py:334](../standalone/topo/runs/main_cases.py#L334) `if g in true and g not in out:`: ... collecting the true lines above it: the load's true path.
-
-### Case.truth_leaves ([main_cases.py:339](../standalone/topo/runs/main_cases.py#L339))
+### Case.source_lines ([main_cases.py:320](../standalone/topo/runs/main_cases.py#L320))
 
 
-- [main_cases.py:342](../standalone/topo/runs/main_cases.py#L342) `return [(*C, self.n) if C in src else C for C in self.truth()[0]]`: the true tree with the load as leaf n.
+- [main_cases.py:330](../standalone/topo/runs/main_cases.py#L330) `true, out, b = set(self.truth()[0]), [], self.source_host()`: walk up from the load's host bus ...
+- [main_cases.py:333](../standalone/topo/runs/main_cases.py#L333) `if g in true and g not in out:`: ... collecting the true lines above it: the load's true path.
 
-### Case.kid_meters ([main_cases.py:344](../standalone/topo/runs/main_cases.py#L344))
-
-
-- [main_cases.py:347](../standalone/topo/runs/main_cases.py#L347) `out.append(tuple(range(i, i+sum(k))))`: meters numbered child by child.
-
-### Case.singles ([main_cases.py:351](../standalone/topo/runs/main_cases.py#L351))
+### Case.truth_leaves ([main_cases.py:338](../standalone/topo/runs/main_cases.py#L338))
 
 
-- [main_cases.py:353](../standalone/topo/runs/main_cases.py#L353) `return [m[0] for k, m in zip(self.kids, self.kid_meters()) if k == (1,)]`: the single homes.
+- [main_cases.py:341](../standalone/topo/runs/main_cases.py#L341) `return [(*C, self.n) if C in src else C for C in self.truth()[0]]`: the true tree with the load as leaf n.
 
-### Case.root_lines ([main_cases.py:355](../standalone/topo/runs/main_cases.py#L355))
+### Case.kid_meters ([main_cases.py:343](../standalone/topo/runs/main_cases.py#L343))
 
 
-- [main_cases.py:357](../standalone/topo/runs/main_cases.py#L357) `return [tuple(sorted(i for j in kids for i in km[j])) for kids, _, _ in self.roots]`: each cabinet's meters: the cabinet lines that the certificate and "cabinet lines found / certified" are about.
+- [main_cases.py:346](../standalone/topo/runs/main_cases.py#L346) `out.append(tuple(range(i, i+sum(k))))`: meters numbered child by child.
 
-### Case.truth ([main_cases.py:359](../standalone/topo/runs/main_cases.py#L359))
+### Case.singles ([main_cases.py:350](../standalone/topo/runs/main_cases.py#L350))
+
+
+- [main_cases.py:352](../standalone/topo/runs/main_cases.py#L352) `return [m[0] for k, m in zip(self.kids, self.kid_meters()) if k == (1,)]`: the single homes.
+
+### Case.root_lines ([main_cases.py:354](../standalone/topo/runs/main_cases.py#L354))
+
+
+- [main_cases.py:356](../standalone/topo/runs/main_cases.py#L356) `return [tuple(sorted(i for j in kids for i in km[j])) for kids, _, _ in self.roots]`: each cabinet's meters: the cabinet lines that the certificate and "cabinet lines found / certified" are about.
+
+### Case.truth ([main_cases.py:358](../standalone/topo/runs/main_cases.py#L358))
 
 The true tree: every group of two or more meters behind one cable.
 
-- [main_cases.py:363](../standalone/topo/runs/main_cases.py#L363) `laterals = [m for m in km if len(m) >= 2]`: laterals (a single home is a leaf).
-- [main_cases.py:364](../standalone/topo/runs/main_cases.py#L364) `subs = [m[:k[0]] for k, m in zip(self.kids, km) if len(k) == 2 and k[0] >= 2]`: sub-laterals (the 3 homes at a split lateral's end).
-- [main_cases.py:368](../standalone/topo/runs/main_cases.py#L368) `return canonical([*flat, *self.root_lines()]), flat, None`: plus the cabinet lines.
+- [main_cases.py:362](../standalone/topo/runs/main_cases.py#L362) `laterals = [m for m in km if len(m) >= 2]`: laterals (a single home is a leaf).
+- [main_cases.py:363](../standalone/topo/runs/main_cases.py#L363) `subs = [m[:k[0]] for k, m in zip(self.kids, km) if len(k) == 2 and k[0] >= 2]`: sub-laterals (the 3 homes at a split lateral's end).
+- [main_cases.py:367](../standalone/topo/runs/main_cases.py#L367) `return canonical([*flat, *self.root_lines()]), flat, None`: plus the cabinet lines.
 
-### Case.cabinets ([main_cases.py:370](../standalone/topo/runs/main_cases.py#L370))
-
-
-- [main_cases.py:372](../standalone/topo/runs/main_cases.py#L372) `return max(self.cabinet)+1 if self.cabinet else 1`: the number of cabinets fed from the transformer (1 here).
-
-### Case.cabinet_bus ([main_cases.py:374](../standalone/topo/runs/main_cases.py#L374))
+### Case.cabinets ([main_cases.py:369](../standalone/topo/runs/main_cases.py#L369))
 
 
-- [main_cases.py:376](../standalone/topo/runs/main_cases.py#L376) `return 1 if self.cabinets == 1 else 10+self.cabinet[j]`: the LV board, bus 1.
+- [main_cases.py:371](../standalone/topo/runs/main_cases.py#L371) `return max(self.cabinet)+1 if self.cabinet else 1`: the number of cabinets fed from the transformer (1 here).
 
-### Case.parent ([main_cases.py:378](../standalone/topo/runs/main_cases.py#L378))
-
-
-- [main_cases.py:381](../standalone/topo/runs/main_cases.py#L381) `return 200+min(inside, key=lambda k: len(self.roots[k][0])) if inside else self.cabinet_bus(j)`: a child hangs from the deepest cabinet holding it, else the LV board.
-
-### Case.network ([main_cases.py:383](../standalone/topo/runs/main_cases.py#L383))
+### Case.cabinet_bus ([main_cases.py:373](../standalone/topo/runs/main_cases.py#L373))
 
 
-- [main_cases.py:386](../standalone/topo/runs/main_cases.py#L386) `rng = np.random.default_rng([SEED, 12, self.topo] if self.topo else [SEED, 12, self.key] if self.profiles`: the cable draws come from the layout's fixed topology: every evaluation of a layout has the same cables.
-- [main_cases.py:399](../standalone/topo/runs/main_cases.py#L399) `edge(self.cabinet_bus(kids[0]) if parent < 0 else 200+parent, 200+k, r)`: each cabinet's short cable (0.0025 ohm): weak evidence, the hard part of the problem.
-- [main_cases.py:406](../standalone/topo/runs/main_cases.py#L406) `edge(self.parent(j), 100+j, lat)`: a lateral cable (0.03-0.05 ohm) ...
-- [main_cases.py:409](../standalone/topo/runs/main_cases.py#L409) `edge(100+j, 300+j, sub)`: ... and a sub-lateral (0.035-0.05 ohm).
-- [main_cases.py:413](../standalone/topo/runs/main_cases.py#L413) `edge(self.source_host(), 900, .02)`: E5: the hidden load's cable, drawn last so the twins share the others.
+- [main_cases.py:375](../standalone/topo/runs/main_cases.py#L375) `return 1 if self.cabinets == 1 else 10+self.cabinet[j]`: the LV board, bus 1.
 
-### pool_profiles ([main_cases.py:419](../standalone/topo/runs/main_cases.py#L419))
+### Case.parent ([main_cases.py:377](../standalone/topo/runs/main_cases.py#L377))
 
 
-- [main_cases.py:422](../standalone/topo/runs/main_cases.py#L422) `return load_pool(name)[0]`: the EDP profiles of the development or test pool (cached).
+- [main_cases.py:380](../standalone/topo/runs/main_cases.py#L380) `return 200+min(inside, key=lambda k: len(self.roots[k][0])) if inside else self.cabinet_bus(j)`: a child hangs from the deepest cabinet holding it, else the LV board.
 
-### draw_kids ([main_cases.py:425](../standalone/topo/runs/main_cases.py#L425))
+### Case.network ([main_cases.py:382](../standalone/topo/runs/main_cases.py#L382))
 
 
-- [main_cases.py:436](../standalone/topo/runs/main_cases.py#L436) `kids.append((3, int(rng.integers(1, 3))))`: a split lateral: 3 homes on the sub-lateral, 1-2 at the lateral's bus.
+- [main_cases.py:385](../standalone/topo/runs/main_cases.py#L385) `rng = np.random.default_rng([SEED, 12, self.topo] if self.topo else [SEED, 12, self.key] if self.profiles`: the cable draws come from the layout's fixed topology: every evaluation of a layout has the same cables.
+- [main_cases.py:398](../standalone/topo/runs/main_cases.py#L398) `edge(self.cabinet_bus(kids[0]) if parent < 0 else 200+parent, 200+k, r)`: each cabinet's short cable (0.0025 ohm): weak evidence, the hard part of the problem.
+- [main_cases.py:405](../standalone/topo/runs/main_cases.py#L405) `edge(self.parent(j), 100+j, lat)`: a lateral cable (0.03-0.05 ohm) ...
+- [main_cases.py:408](../standalone/topo/runs/main_cases.py#L408) `edge(100+j, 300+j, sub)`: ... and a sub-lateral (0.035-0.05 ohm).
+- [main_cases.py:412](../standalone/topo/runs/main_cases.py#L412) `edge(self.source_host(), 900, .02)`: E5: the hidden load's cable, drawn last so the twins share the others.
 
-### make_main ([main_cases.py:483](../standalone/topo/runs/main_cases.py#L483))
+### pool_profiles ([main_cases.py:418](../standalone/topo/runs/main_cases.py#L418))
+
+
+- [main_cases.py:421](../standalone/topo/runs/main_cases.py#L421) `return load_pool(name)[0]`: the EDP profiles of the development or test pool (cached).
+
+### draw_kids ([main_cases.py:424](../standalone/topo/runs/main_cases.py#L424))
+
+
+- [main_cases.py:435](../standalone/topo/runs/main_cases.py#L435) `kids.append((3, int(rng.integers(1, 3))))`: a split lateral: 3 homes on the sub-lateral, 1-2 at the lateral's bus.
+
+### make_main ([main_cases.py:482](../standalone/topo/runs/main_cases.py#L482))
 
 One evaluation of a layout: the layout's fixed network, with customers and days drawn for (seed, draw).
 
-- [main_cases.py:486](../standalone/topo/runs/main_cases.py#L486) `topo = zlib.crc32(f"main|{spec.get('topo', layout)}".encode())`: the topology key from the layout's name (M1 uses A1's).
-- [main_cases.py:497](../standalone/topo/runs/main_cases.py#L497) `roots.append((tuple(sorted(free[:size])), float(spec["r"]), parent))`: each cabinet takes its share of the children (A1: 12 of 16; A2s2: 15 then 10 nested; A2p: 8 and 7 side by side; N0: none).
-- [main_cases.py:503](../standalone/topo/runs/main_cases.py#L503) `profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))`: one EDP customer per meter, drawn per evaluation.
-- [main_cases.py:505](../standalone/topo/runs/main_cases.py#L505) `return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,`: the start day is drawn too.
+- [main_cases.py:485](../standalone/topo/runs/main_cases.py#L485) `topo = zlib.crc32(f"main|{spec.get('topo', layout)}".encode())`: the topology key from the layout's name (M1 uses A1's).
+- [main_cases.py:496](../standalone/topo/runs/main_cases.py#L496) `roots.append((tuple(sorted(free[:size])), float(spec["r"]), parent))`: each cabinet takes its share of the children (A1: 12 of 16; A2s2: 15 then 10 nested; A2p: 8 and 7 side by side; N0: none).
+- [main_cases.py:502](../standalone/topo/runs/main_cases.py#L502) `profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))`: one EDP customer per meter, drawn per evaluation.
+- [main_cases.py:504](../standalone/topo/runs/main_cases.py#L504) `return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,`: the start day is drawn too.
 
-### prune ([main_cases.py:509](../standalone/topo/runs/main_cases.py#L509))
+### prune ([main_cases.py:508](../standalone/topo/runs/main_cases.py#L508))
 
 Algorithm 1, line 15: drop lines that no longer pay: while removing some line raises H by less than its node's
 extra price (gamma ln(2^c - c - 2) at wide nodes), remove the one with the smallest margin. Pricing only adds, so a
 line added early can stop paying once a later line explains the same data. (E2's XE turns it off with the other end
 steps.)
 
-- [main_cases.py:526](../standalone/topo/runs/main_cases.py#L526) `price = gamma*math.log(2**c-c-2) if c > K else 0.`: the wide-node price of the line's parent node.
-- [main_cases.py:527](../standalone/topo/runs/main_cases.py#L527) `margin = score(model, rest)-h-price`: what the line is worth beyond its price.
-- [main_cases.py:528](../standalone/topo/runs/main_cases.py#L528) `if margin < 0 and (worst is None or margin < worst[0]):`: remove the worst non-paying line first, then repeat.
+- [main_cases.py:525](../standalone/topo/runs/main_cases.py#L525) `price = gamma*math.log(2**c-c-2) if c > K else 0.`: the wide-node price of the line's parent node.
+- [main_cases.py:526](../standalone/topo/runs/main_cases.py#L526) `margin = score(model, rest)-h-price`: what the line is worth beyond its price.
+- [main_cases.py:527](../standalone/topo/runs/main_cases.py#L527) `if margin < 0 and (worst is None or margin < worst[0]):`: remove the worst non-paying line first, then repeat.
 
-### right_paths ([main_cases.py:536](../standalone/topo/runs/main_cases.py#L536))
-
-
-- [main_cases.py:541](../standalone/topo/runs/main_cases.py#L541) `ok = [{C for C in tree if i in C} == {C for C in true if i in C} for i in meters]`: a meter's path is right when the set of lines above it is exactly the true set. Reported second, after MAST accuracy.
-
-### mast_metrics ([main_cases.py:545](../standalone/topo/runs/main_cases.py#L545))
+### right_paths ([main_cases.py:535](../standalone/topo/runs/main_cases.py#L535))
 
 
-- [main_cases.py:550](../standalone/topo/runs/main_cases.py#L550) `return mast.metrics(tree, f.truth()[0], f.n)`: the MAST accuracy: the accuracy measure of every table.
+- [main_cases.py:540](../standalone/topo/runs/main_cases.py#L540) `ok = [{C for C in tree if i in C} == {C for C in true if i in C} for i in meters]`: a meter's path is right when the set of lines above it is exactly the true set. Reported second, after MAST accuracy.
+
+### mast_metrics ([main_cases.py:544](../standalone/topo/runs/main_cases.py#L544))
+
+
+- [main_cases.py:549](../standalone/topo/runs/main_cases.py#L549) `return mast.metrics(tree, f.truth()[0], f.n)`: the MAST accuracy: the accuracy measure of every table.
 
 ## standalone/topo/runs/node_probe2.py
 
@@ -1899,60 +1899,60 @@ describes the draft's earlier day (v16); probe_cert uses only the functions belo
   -- caps an order's predicted response through a poorly identified line (predictions only).
 
 
-### kappa ([probe.py:63](../standalone/topo/method/probe.py#L63))
+### kappa ([probe.py:65](../standalone/topo/method/probe.py#L65))
 
 
-- [probe.py:68](../standalone/topo/method/probe.py#L68) `a = (q/2-delta)/s`: Z ~ N(q/2, q) standardised at delta.
-- [probe.py:70](../standalone/topo/method/probe.py#L70) `return q/2-(q/2-delta)*cdf-s*pdf`: E min(delta, Z): the expected evidence of the hour, counted up to the shortfall delta.
+- [probe.py:70](../standalone/topo/method/probe.py#L70) `a = (q/2-delta)/s`: Z ~ N(q/2, q) standardised at delta.
+- [probe.py:72](../standalone/topo/method/probe.py#L72) `return q/2-(q/2-delta)*cdf-s*pdf`: E min(delta, Z): the expected evidence of the hour, counted up to the shortfall delta.
 
-### forecast ([probe.py:73](../standalone/topo/method/probe.py#L73))
+### forecast ([probe.py:75](../standalone/topo/method/probe.py#L75))
 
 
-- [probe.py:75](../standalone/topo/method/probe.py#L75) `rows = slice(hour % 24, None, 24)`: the same clock hour on every day so far.
-- [probe.py:76](../standalone/topo/method/probe.py#L76) `return dict(p=fp[rows].mean(0)-fp.mean(0), q=fq[rows].mean(0)-fq.mean(0), v0sq=data["V0sq"][rows].mean(),`: the hour's centred flows (as the model centres them), V0^2 and PCC power: their means at that clock hour.
+- [probe.py:77](../standalone/topo/method/probe.py#L77) `rows = slice(hour % 24, None, 24)`: the same clock hour on every day so far.
+- [probe.py:78](../standalone/topo/method/probe.py#L78) `return dict(p=fp[rows].mean(0)-fp.mean(0), q=fq[rows].mean(0)-fq.mean(0), v0sq=data["V0sq"][rows].mean(),`: the hour's centred flows (as the model centres them), V0^2 and PCC power: their means at that clock hour.
 
-### prediction ([probe.py:80](../standalone/topo/method/probe.py#L80))
+### prediction ([probe.py:82](../standalone/topo/method/probe.py#L82))
 
 A fitted tree's prediction of the forecast hour: the score's weighted prediction s and its change per pu of order
 ds; the voltages y and their change dy (for the band); and s's covariance from the fitted parameters.
 - `rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P`
 - `rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)` --
 
-- [probe.py:87](../standalone/topo/method/probe.py#L87) `theta = fit.rss(fam)[1]`: the tree's fitted r and x (bounded least squares).
-- [probe.py:93](../standalone/topo/method/probe.py#L93) `W = Zm-model.gamma*Zm.mean(1, keepdims=True)                  # the meters' weights after S, as in Model.gram`: the model's centring S.
-- [probe.py:95](../standalone/topo/method/probe.py#L95) `Phi = 2*np.hstack([W.T*flow_p, W.T*flow_q])                    # n x 2k: 2 P r + 2 Q x, as in Model.gram`: the regressors of the hour.
-- [probe.py:97](../standalone/topo/method/probe.py#L97) `free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))`: parameters at a bound are held fixed ...
-- [probe.py:99](../standalone/topo/method/probe.py#L99) `cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2`: ... the others' covariance. -- an order's effect through each line ... ... capped.
-- [probe.py:102](../standalone/topo/method/probe.py#L102) `return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,`: s, ds, y, dy.
+- [probe.py:89](../standalone/topo/method/probe.py#L89) `theta = fit.rss(fam)[1]`: the tree's fitted r and x (bounded least squares).
+- [probe.py:95](../standalone/topo/method/probe.py#L95) `W = Zm-model.gamma*Zm.mean(1, keepdims=True)                  # the meters' weights after S, as in Model.gram`: the model's centring S.
+- [probe.py:97](../standalone/topo/method/probe.py#L97) `Phi = 2*np.hstack([W.T*flow_p, W.T*flow_q])                    # n x 2k: 2 P r + 2 Q x, as in Model.gram`: the regressors of the hour.
+- [probe.py:99](../standalone/topo/method/probe.py#L99) `free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))`: parameters at a bound are held fixed ...
+- [probe.py:101](../standalone/topo/method/probe.py#L101) `cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2`: ... the others' covariance. -- an order's effect through each line ... ... capped.
+- [probe.py:104](../standalone/topo/method/probe.py#L104) `return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,`: s, ds, y, dy.
 
-### separation ([probe.py:106](../standalone/topo/method/probe.py#L106))
-
-
-- [probe.py:108](../standalone/topo/method/probe.py#L108) `Sigma = sigma2*np.eye(len(lead["s"]))+.5*lead["cov"]+.5*rival["cov"]`: the noise of the difference: the meters' sigma^2 plus half of each tree's parameter covariance.
-- [probe.py:109](../standalone/topo/method/probe.py#L109) `return lead["s"]-rival["s"], lead["ds"]-rival["ds"], np.linalg.inv(Sigma)`: eq. 13: q(u) = (d + G u)' W (d + G u).
-
-### term ([probe.py:112](../standalone/topo/method/probe.py#L112))
+### separation ([probe.py:108](../standalone/topo/method/probe.py#L108))
 
 
-- [probe.py:117](../standalone/topo/method/probe.py#L117) `return kappa(m-e, q)`: one question's expected evidence towards m (T0), e = its "high" (m - delta).
+- [probe.py:110](../standalone/topo/method/probe.py#L110) `Sigma = sigma2*np.eye(len(lead["s"]))+.5*lead["cov"]+.5*rival["cov"]`: the noise of the difference: the meters' sigma^2 plus half of each tree's parameter covariance.
+- [probe.py:111](../standalone/topo/method/probe.py#L111) `return lead["s"]-rival["s"], lead["ds"]-rival["ds"], np.linalg.inv(Sigma)`: eq. 13: q(u) = (d + G u)' W (d + G u).
 
-### band_interval ([probe.py:120](../standalone/topo/method/probe.py#L120))
-
-
-- [probe.py:124](../standalone/topo/method/probe.py#L124) `y_low, y_high = fc["v0sq"]-(ps.band[1]-ps.z*sv)**2, fc["v0sq"]-(ps.band[0]+ps.z*sv)**2`: the band in y.
-- [probe.py:132](../standalone/topo/method/probe.py#L132) `if np.any((fixed < y_low) | (fixed > y_high)):`: a meter the order cannot move is already out of band: no offer.
-- [probe.py:135](../standalone/topo/method/probe.py#L135) `low, high = max(low, np.minimum(a, b).max(initial=0.)), min(high, np.maximum(a, b).min(initial=math.inf))`: the sizes that keep every tree's every meter in band.
-
-### feasible_ranges ([probe.py:139](../standalone/topo/method/probe.py#L139))
+### term ([probe.py:114](../standalone/topo/method/probe.py#L114))
 
 
-- [probe.py:144](../standalone/topo/method/probe.py#L144) `high = min(high, room, budget/(base_kw*price), ps.transformer-fc["pcc"] if sign > 0 else math.inf)`: also within the meter's room, the budget and the transformer.
+- [probe.py:119](../standalone/topo/method/probe.py#L119) `return kappa(m-e, q)`: one question's expected evidence towards m (T0), e = its "high" (m - delta).
 
-### feasible_blocks ([probe.py:149](../standalone/topo/method/probe.py#L149))
+### band_interval ([probe.py:122](../standalone/topo/method/probe.py#L122))
 
 
-- [probe.py:153](../standalone/topo/method/probe.py#L153) `a = low+(high-low)*k/ps.sizes`: the four offer sizes ...
-- [probe.py:155](../standalone/topo/method/probe.py#L155) `yield i, sign*a, base_kw*price*a`: ... with their CNY cost.
+- [probe.py:126](../standalone/topo/method/probe.py#L126) `y_low, y_high = fc["v0sq"]-(ps.band[1]-ps.z*sv)**2, fc["v0sq"]-(ps.band[0]+ps.z*sv)**2`: the band in y.
+- [probe.py:134](../standalone/topo/method/probe.py#L134) `if np.any((fixed < y_low) | (fixed > y_high)):`: a meter the order cannot move is already out of band: no offer.
+- [probe.py:137](../standalone/topo/method/probe.py#L137) `low, high = max(low, np.minimum(a, b).max(initial=0.)), min(high, np.maximum(a, b).min(initial=math.inf))`: the sizes that keep every tree's every meter in band.
+
+### feasible_ranges ([probe.py:141](../standalone/topo/method/probe.py#L141))
+
+
+- [probe.py:146](../standalone/topo/method/probe.py#L146) `high = min(high, room, budget/(base_kw*price), ps.transformer-fc["pcc"] if sign > 0 else math.inf)`: also within the meter's room, the budget and the transformer.
+
+### feasible_blocks ([probe.py:151](../standalone/topo/method/probe.py#L151))
+
+
+- [probe.py:155](../standalone/topo/method/probe.py#L155) `a = low+(high-low)*k/ps.sizes`: the four offer sizes ...
+- [probe.py:157](../standalone/topo/method/probe.py#L157) `yield i, sign*a, base_kw*price*a`: ... with their CNY cost.
 
 ## standalone/topo/runs/node_probe.py
 
@@ -2312,168 +2312,168 @@ experiments pass through are annotated.
   arms that are never the proposed arm.
 - `PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings`
 
-- [main_cases.py:888](../ptid/runs/main_cases.py#L888) `ABLATION_BASE = "X240"               # E2's ablations take one part off this arm (EXPERIMENTS.md). "S" until`: E2's arms take one part off X240.
-- [main_cases.py:1081](../ptid/runs/main_cases.py#L1081) `PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed`: the proposed arms end with prune.
-- [main_cases.py:1082](../ptid/runs/main_cases.py#L1082) `DECIDED = True      # Algorithm 1's last step for basic and proposed and inside probing (2026-11-30, night; decided by me`: and with the decided step.
-- [main_cases.py:612](../ptid/runs/main_cases.py#L612) `HIDDEN_LAYOUTS = ("A1", "A2p")`: E5/E8's hidden-load twins: these layouts ...
-- [main_cases.py:613](../ptid/runs/main_cases.py#L613) `HIDDEN_PLACES = ("cabinet", "end", "board")`: ... the load at the cabinet, a feeder end, or the LV board ...
-- [main_cases.py:614](../ptid/runs/main_cases.py#L614) `HIDDEN_SHARES = (.05, .10)`: ... at 5% or 10% of the metered mean power. -- the ladder's Algorithm 1 uses the proposed arm with the "mid" limits (X240 sets its own node_seconds = 240).
+- [main_cases.py:890](../ptid/runs/main_cases.py#L890) `ABLATION_BASE = "X240"               # E2's ablations take one part off this arm (EXPERIMENTS.md). "S" until`: E2's arms take one part off X240.
+- [main_cases.py:1083](../ptid/runs/main_cases.py#L1083) `PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed`: the proposed arms end with prune.
+- [main_cases.py:1084](../ptid/runs/main_cases.py#L1084) `DECIDED = True      # Algorithm 1's last step for basic and proposed and inside probing (2026-11-30, night; decided by me`: and with the decided step.
+- [main_cases.py:614](../ptid/runs/main_cases.py#L614) `HIDDEN_LAYOUTS = ("A1", "A2p")`: E5/E8's hidden-load twins: these layouts ...
+- [main_cases.py:615](../ptid/runs/main_cases.py#L615) `HIDDEN_PLACES = ("cabinet", "end", "board")`: ... the load at the cabinet, a feeder end, or the LV board ...
+- [main_cases.py:616](../ptid/runs/main_cases.py#L616) `HIDDEN_SHARES = (.05, .10)`: ... at 5% or 10% of the metered mean power. -- the ladder's Algorithm 1 uses the proposed arm with the "mid" limits (X240 sets its own node_seconds = 240).
 
-### limits ([main_cases.py:877](../ptid/runs/main_cases.py#L877))
+### limits ([main_cases.py:879](../ptid/runs/main_cases.py#L879))
 
 
-- [main_cases.py:883](../ptid/runs/main_cases.py#L883) `"mid": replace(SHORT, short_seconds=60, long_seconds=60, flip_seconds=30, node_seconds=60,`: "mid": 60 s tree and node solves, 30 s flip tests (every study run passes --limits mid).
+- [main_cases.py:885](../ptid/runs/main_cases.py#L885) `"mid": replace(SHORT, short_seconds=60, long_seconds=60, flip_seconds=30, node_seconds=60,`: "mid": 60 s tree and node solves, 30 s flip tests (every study run passes --limits mid).
 
-### arm_settings ([main_cases.py:892](../ptid/runs/main_cases.py#L892))
+### arm_settings ([main_cases.py:894](../ptid/runs/main_cases.py#L894))
 
 Every arm as an identify.Settings. The arms the experiments name:
 - `arms.update({"XG": replace(X, wide_node_greedy=True, node_pairs=False),   # a greedy union search at wide nodes` --
 
-- [main_cases.py:897](../ptid/runs/main_cases.py#L897) `B = replace(st, wide_node_miqp=False, node_swap=True)`: B: the earlier basic (no node MIQP).
-- [main_cases.py:898](../ptid/runs/main_cases.py#L898) `D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)`: D: the earlier proposed (node MIQP, gamma 0.5).
-- [main_cases.py:909](../ptid/runs/main_cases.py#L909) `"S": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,`: S: the revised Algorithm 1 (pool of 3 votes, 900 s first MIQP, passes until stable, selection inside each pass).
-- [main_cases.py:919](../ptid/runs/main_cases.py#L919) `"SB": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,`: SB: S without the node MIQP (the fair basic of E1).
-- [main_cases.py:927](../ptid/runs/main_cases.py#L927) `arms["X240"] = replace(arms["S"], node_seconds=240.)`: X240: S with 240 s per node MIQP: the proposed Algorithm 1 (= alg1.PROPOSED). E2: XG, a greedy union search in place of the node MIQP (labelled ablation).
-- [main_cases.py:933](../ptid/runs/main_cases.py#L933) `"X1": replace(X, first_votes=1), "X4": replace(X, first_votes=4),     # the vote pool: 1 or 4 votes`: E2: X1, every builder line in the pool.
-- [main_cases.py:935](../ptid/runs/main_cases.py#L935) `"XN": replace(X, select=False),               # no selection after line generation`: E2: XN.
-- [main_cases.py:936](../ptid/runs/main_cases.py#L936) `"XW": replace(X, node_swap=False),            # no swaps`: E2: XW.
-- [main_cases.py:937](../ptid/runs/main_cases.py#L937) `"XE": replace(X, end_steps=False),            # no end steps (root swap, polish, prune)`: E2: XE.
-- [main_cases.py:938](../ptid/runs/main_cases.py#L938) `"XD": replace(X, decided_step=False),         # no decided step`: E2: XD.
-- [main_cases.py:939](../ptid/runs/main_cases.py#L939) `"X0": replace(X, node_gamma=0.),              # no wide-node price`: E2: X0.
-- [main_cases.py:945](../ptid/runs/main_cases.py#L945) `"XC": replace(X, node_seconds=3600., cert_seconds=3600.),`: XC: 1 h node and certificate limits (E3).
+- [main_cases.py:899](../ptid/runs/main_cases.py#L899) `B = replace(st, wide_node_miqp=False, node_swap=True)`: B: the earlier basic (no node MIQP).
+- [main_cases.py:900](../ptid/runs/main_cases.py#L900) `D = replace(st, node_gamma=.5, node_swap=True, node_warm=True)`: D: the earlier proposed (node MIQP, gamma 0.5).
+- [main_cases.py:911](../ptid/runs/main_cases.py#L911) `"S": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,`: S: the revised Algorithm 1 (pool of 3 votes, 900 s first MIQP, passes until stable, selection inside each pass).
+- [main_cases.py:921](../ptid/runs/main_cases.py#L921) `"SB": replace(D, labels=False, first_votes=3, first_seconds=900., rounds=8, until_stable=True,`: SB: S without the node MIQP (the fair basic of E1).
+- [main_cases.py:929](../ptid/runs/main_cases.py#L929) `arms["X240"] = replace(arms["S"], node_seconds=240.)`: X240: S with 240 s per node MIQP: the proposed Algorithm 1 (= alg1.PROPOSED). E2: XG, a greedy union search in place of the node MIQP (labelled ablation).
+- [main_cases.py:935](../ptid/runs/main_cases.py#L935) `"X1": replace(X, first_votes=1), "X4": replace(X, first_votes=4),     # the vote pool: 1 or 4 votes`: E2: X1, every builder line in the pool.
+- [main_cases.py:937](../ptid/runs/main_cases.py#L937) `"XN": replace(X, select=False),               # no selection after line generation`: E2: XN.
+- [main_cases.py:938](../ptid/runs/main_cases.py#L938) `"XW": replace(X, node_swap=False),            # no swaps`: E2: XW.
+- [main_cases.py:939](../ptid/runs/main_cases.py#L939) `"XE": replace(X, end_steps=False),            # no end steps (root swap, polish, prune)`: E2: XE.
+- [main_cases.py:940](../ptid/runs/main_cases.py#L940) `"XD": replace(X, decided_step=False),         # no decided step`: E2: XD.
+- [main_cases.py:941](../ptid/runs/main_cases.py#L941) `"X0": replace(X, node_gamma=0.),              # no wide-node price`: E2: X0.
+- [main_cases.py:947](../ptid/runs/main_cases.py#L947) `"XC": replace(X, node_seconds=3600., cert_seconds=3600.),`: XC: 1 h node and certificate limits (E3).
 
-### own_first ([main_cases.py:952](../ptid/runs/main_cases.py#L952))
+### own_first ([main_cases.py:954](../ptid/runs/main_cases.py#L954))
 
 
-- [main_cases.py:954](../ptid/runs/main_cases.py#L954) `return bool(st.first_extra or st.first_votes > 1 or st.first_seconds)`: X240 and its ablations solve their own first tree (not shared with D's).
+- [main_cases.py:956](../ptid/runs/main_cases.py#L956) `return bool(st.first_extra or st.first_votes > 1 or st.first_seconds)`: X240 and its ablations solve their own first tree (not shared with D's).
 
-### one ([main_cases.py:957](../ptid/runs/main_cases.py#L957))
+### one ([main_cases.py:959](../ptid/runs/main_cases.py#L959))
 
 One evaluation, every arm in `arms` (E1, E2, E3, E5's identification, E6): the study's Algorithm 1 per arm. In: a Case.
 Out: a row with the builders, each root line's evidence, and per arm the tree, measures, certificates and timing.
 - `ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,` --
 
-- [main_cases.py:968](../ptid/runs/main_cases.py#L968) `data = Simulator(f).history()`: the 8 passive days (with --days, E6: other lengths).
-- [main_cases.py:971](../ptid/runs/main_cases.py#L971) `model, load = model_of(data)`: the model (the gate decides the load).
-- [main_cases.py:972](../ptid/runs/main_cases.py#L972) `trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)`: the nine builders (reported as baselines).
-- [main_cases.py:976](../ptid/runs/main_cases.py#L976) `roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,`: each true cabinet line's evidence (how much H rises without it).
-- [main_cases.py:988](../ptid/runs/main_cases.py#L988) `row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")`: E5: the hidden load's true path.
-- [main_cases.py:991](../ptid/runs/main_cases.py#L991) `for name, st in arm_settings(limits(limit)).items():`: each arm ...
-- [main_cases.py:992](../ptid/runs/main_cases.py#L992) `if name not in arms:`: ... that the run names.
-- [main_cases.py:996](../ptid/runs/main_cases.py#L996) `search.THREADS = st.node_threads`: threads per node MIQP (1 except XC4).
-- [main_cases.py:999](../ptid/runs/main_cases.py#L999) `out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else`: Algorithm 1's lines 1-13 (identify: gate, builders, pool, first tree, passes).
-- [main_cases.py:1008](../ptid/runs/main_cases.py#L1008) `revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps`: S, X240 and the X arms are "revised" ... ... and run the end steps unless XE.
-- [main_cases.py:1013](../ptid/runs/main_cases.py#L1013) `lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit`: line 14: root swap (240 s for X240) and polish.
-- [main_cases.py:1016](../ptid/runs/main_cases.py#L1016) `lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]`: SB: the polish only (no node MIQP).
-- [main_cases.py:1019](../ptid/runs/main_cases.py#L1019) `lines, pruned = prune(m, lines)`: line 15: prune.
-- [main_cases.py:1023](../ptid/runs/main_cases.py#L1023) `lines, undecided = decided(m, lines)`: line 16: the decided tree (not with XD).
-- [main_cases.py:1025](../ptid/runs/main_cases.py#L1025) `tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines`: the tree on meters.
-- [main_cases.py:1034](../ptid/runs/main_cases.py#L1034) `found = [rl in set(tree) for rl in roots]`: the true cabinet lines found.
-- [main_cases.py:1045](../ptid/runs/main_cases.py#L1045) `arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],`: the passes' trace (E2 reads the lines added).
-- [main_cases.py:1053](../ptid/runs/main_cases.py#L1053) `cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)`: line 17's limit: 60 s (3600 s for XC).
-- [main_cases.py:1054](../ptid/runs/main_cases.py#L1054) `cert = [certify(m, lines, support[rl], f.n, cs) if ok else None`: the certificate of each found true cabinet line.
-- [main_cases.py:1060](../ptid/runs/main_cases.py#L1060) `arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, cs)["decided"] for C in big)`: certified wrong large lines (must be 0).
-- [main_cases.py:1063](../ptid/runs/main_cases.py#L1063) `src = source_report(m, lines, tree, out, revised)`: E5: where the method put the load ...
-- [main_cases.py:1067](../ptid/runs/main_cases.py#L1067) `arm["source"].update(path_right=sorted(map(tuple, src["path"])) ==`: ... and whether its path is right.
-- [main_cases.py:1072](../ptid/runs/main_cases.py#L1072) `arm["node_solves"] = [list(x) for x in search.SOLVES]   # (children, seconds, status, gap) of each node MIQP`: E3 reads these (how many node MIQPs reach optimality within the limit).
+- [main_cases.py:970](../ptid/runs/main_cases.py#L970) `data = Simulator(f).history()`: the 8 passive days (with --days, E6: other lengths).
+- [main_cases.py:973](../ptid/runs/main_cases.py#L973) `model, load = model_of(data)`: the model (the gate decides the load).
+- [main_cases.py:974](../ptid/runs/main_cases.py#L974) `trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)`: the nine builders (reported as baselines).
+- [main_cases.py:978](../ptid/runs/main_cases.py#L978) `roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,`: each true cabinet line's evidence (how much H rises without it).
+- [main_cases.py:990](../ptid/runs/main_cases.py#L990) `row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")`: E5: the hidden load's true path.
+- [main_cases.py:993](../ptid/runs/main_cases.py#L993) `for name, st in arm_settings(limits(limit)).items():`: each arm ...
+- [main_cases.py:994](../ptid/runs/main_cases.py#L994) `if name not in arms:`: ... that the run names.
+- [main_cases.py:998](../ptid/runs/main_cases.py#L998) `search.THREADS = st.node_threads`: threads per node MIQP (1 except XC4).
+- [main_cases.py:1001](../ptid/runs/main_cases.py#L1001) `out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else`: Algorithm 1's lines 1-13 (identify: gate, builders, pool, first tree, passes).
+- [main_cases.py:1010](../ptid/runs/main_cases.py#L1010) `revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps`: S, X240 and the X arms are "revised" ... ... and run the end steps unless XE.
+- [main_cases.py:1015](../ptid/runs/main_cases.py#L1015) `lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit`: line 14: root swap (240 s for X240) and polish.
+- [main_cases.py:1018](../ptid/runs/main_cases.py#L1018) `lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]`: SB: the polish only (no node MIQP).
+- [main_cases.py:1021](../ptid/runs/main_cases.py#L1021) `lines, pruned = prune(m, lines)`: line 15: prune.
+- [main_cases.py:1025](../ptid/runs/main_cases.py#L1025) `lines, undecided = decided(m, lines)`: line 16: the decided tree (not with XD).
+- [main_cases.py:1027](../ptid/runs/main_cases.py#L1027) `tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines`: the tree on meters.
+- [main_cases.py:1036](../ptid/runs/main_cases.py#L1036) `found = [rl in set(tree) for rl in roots]`: the true cabinet lines found.
+- [main_cases.py:1047](../ptid/runs/main_cases.py#L1047) `arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],`: the passes' trace (E2 reads the lines added).
+- [main_cases.py:1055](../ptid/runs/main_cases.py#L1055) `cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)`: line 17's limit: 60 s (3600 s for XC).
+- [main_cases.py:1056](../ptid/runs/main_cases.py#L1056) `cert = [certify(m, lines, support[rl], f.n, cs) if ok else None`: the certificate of each found true cabinet line.
+- [main_cases.py:1062](../ptid/runs/main_cases.py#L1062) `arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, cs)["decided"] for C in big)`: certified wrong large lines (must be 0).
+- [main_cases.py:1065](../ptid/runs/main_cases.py#L1065) `src = source_report(m, lines, tree, out, revised)`: E5: where the method put the load ...
+- [main_cases.py:1069](../ptid/runs/main_cases.py#L1069) `arm["source"].update(path_right=sorted(map(tuple, src["path"])) ==`: ... and whether its path is right.
+- [main_cases.py:1074](../ptid/runs/main_cases.py#L1074) `arm["node_solves"] = [list(x) for x in search.SOLVES]   # (children, seconds, status, gap) of each node MIQP`: E3 reads these (how many node MIQPs reach optimality within the limit).
 
-### main_instances ([main_cases.py:601](../ptid/runs/main_cases.py#L601))
-
-
-- [main_cases.py:605](../ptid/runs/main_cases.py#L605) `yield make_main(layout, seed, i, pool)`: every layout x seed x draw.
-
-### hidden_instances ([main_cases.py:619](../ptid/runs/main_cases.py#L619))
+### main_instances ([main_cases.py:603](../ptid/runs/main_cases.py#L603))
 
 
-- [main_cases.py:631](../ptid/runs/main_cases.py#L631) `yield f`: the control (no hidden load) ...
-- [main_cases.py:635](../ptid/runs/main_cases.py#L635) `yield replace(f, hidden=(place, share, what))`: ... and one twin per place and share (E5: --hidden-kind pv for generation).
+- [main_cases.py:607](../ptid/runs/main_cases.py#L607) `yield make_main(layout, seed, i, pool)`: every layout x seed x draw.
 
-### proposed_arm ([main_cases.py:1167](../ptid/runs/main_cases.py#L1167))
+### hidden_instances ([main_cases.py:621](../ptid/runs/main_cases.py#L621))
 
 
-- [main_cases.py:1171](../ptid/runs/main_cases.py#L1171) `p = [a for a in arms if a not in BASELINES]`: the one non-baseline arm: the ladder starts from its tree and runs it inside the days.
+- [main_cases.py:633](../ptid/runs/main_cases.py#L633) `yield f`: the control (no hidden load) ...
+- [main_cases.py:637](../ptid/runs/main_cases.py#L637) `yield replace(f, hidden=(place, share, what))`: ... and one twin per place and share (E5: --hidden-kind pv for generation).
 
-### with_settings ([main_cases.py:1187](../ptid/runs/main_cases.py#L1187))
+### proposed_arm ([main_cases.py:1169](../ptid/runs/main_cases.py#L1169))
+
+
+- [main_cases.py:1173](../ptid/runs/main_cases.py#L1173) `p = [a for a in arms if a not in BASELINES]`: the one non-baseline arm: the ladder starts from its tree and runs it inside the days.
+
+### with_settings ([main_cases.py:1189](../ptid/runs/main_cases.py#L1189))
 
 E6: other days of data, noisier voltage meters, other cabinet cables.
 
-- [main_cases.py:1197](../ptid/runs/main_cases.py#L1197) `g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},`: --days and --v-noise ...
-- [main_cases.py:1198](../ptid/runs/main_cases.py#L1198) `roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))`: ... and --cable-scale (the cabinet cables' resistance).
-- [main_cases.py:1200](../ptid/runs/main_cases.py#L1200) `raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "`: a case must fit inside the 481 hours of EDP data.
+- [main_cases.py:1199](../ptid/runs/main_cases.py#L1199) `g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},`: --days and --v-noise ...
+- [main_cases.py:1200](../ptid/runs/main_cases.py#L1200) `roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))`: ... and --cable-scale (the cabinet cables' resistance).
+- [main_cases.py:1202](../ptid/runs/main_cases.py#L1202) `raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "`: a case must fit inside the 481 hours of EDP data.
 
-### run ([main_cases.py:1206](../ptid/runs/main_cases.py#L1206))
+### run ([main_cases.py:1208](../ptid/runs/main_cases.py#L1208))
 
 `main_cases.py run`: E1, E2, E3, E5 (identification) and E6.
 - `cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),` --
 
-- [main_cases.py:1208](../ptid/runs/main_cases.py#L1208) `done = {r["feeder"]["name"] for r in read_rows(out)}`: resumable.
-- [main_cases.py:1210](../ptid/runs/main_cases.py#L1210) `cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,`: --hidden: E5's twins. else the main cases (--loads edp --layouts ...).
-- [main_cases.py:1216](../ptid/runs/main_cases.py#L1216) `cases = with_settings(cases, args)`: E6's settings.
-- [main_cases.py:1221](../ptid/runs/main_cases.py#L1221) `jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}`: one worker per evaluation.
-- [main_cases.py:1226](../ptid/runs/main_cases.py#L1226) `write_row(out, row)`: one jsonl row per evaluation.
+- [main_cases.py:1210](../ptid/runs/main_cases.py#L1210) `done = {r["feeder"]["name"] for r in read_rows(out)}`: resumable.
+- [main_cases.py:1212](../ptid/runs/main_cases.py#L1212) `cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,`: --hidden: E5's twins. else the main cases (--loads edp --layouts ...).
+- [main_cases.py:1218](../ptid/runs/main_cases.py#L1218) `cases = with_settings(cases, args)`: E6's settings.
+- [main_cases.py:1223](../ptid/runs/main_cases.py#L1223) `jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}`: one worker per evaluation.
+- [main_cases.py:1228](../ptid/runs/main_cases.py#L1228) `write_row(out, row)`: one jsonl row per evaluation.
 
-### probe_one ([main_cases.py:1477](../ptid/runs/main_cases.py#L1477))
+### probe_one ([main_cases.py:1479](../ptid/runs/main_cases.py#L1479))
 
 - `return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches, arm)`
 
-- [main_cases.py:1483](../ptid/runs/main_cases.py#L1483) `probe_settings(budget, switches, arm)`: the day's settings in this worker ... -- ... then the ladder.
+- [main_cases.py:1485](../ptid/runs/main_cases.py#L1485) `probe_settings(budget, switches, arm)`: the day's settings in this worker ... -- ... then the ladder.
 
-### stamp ([main_cases.py:1487](../ptid/runs/main_cases.py#L1487))
+### stamp ([main_cases.py:1489](../ptid/runs/main_cases.py#L1489))
 
 
-- [main_cases.py:1491](../ptid/runs/main_cases.py#L1491) `row["refit_arm"] = arm`: the ladder row records Algorithm 1's arm inside probing (X240 in E4).
+- [main_cases.py:1493](../ptid/runs/main_cases.py#L1493) `row["refit_arm"] = arm`: the ladder row records Algorithm 1's arm inside probing (X240 in E4).
 
-### probe_settings ([main_cases.py:1503](../ptid/runs/main_cases.py#L1503))
+### probe_settings ([main_cases.py:1505](../ptid/runs/main_cases.py#L1505))
 
 The probing day's inputs in this worker (alg2.configure is the standalone's copy; check 4 compares).
 - `probe_cert.WEIGHTS = ("stakes" if "stakes_weights" in switches else "context" if "context_weights" in switches` --
 
-- [main_cases.py:1514](../ptid/runs/main_cases.py#L1514) `probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the`: homes per order.
-- [main_cases.py:1516](../ptid/runs/main_cases.py#L1516) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: CNY caps.
-- [main_cases.py:1517](../ptid/runs/main_cases.py#L1517) `node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)`: psi.
-- [main_cases.py:1526](../ptid/runs/main_cases.py#L1526) `node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]`: Algorithm 1 inside the ladder: the proposed arm.
-- [main_cases.py:1530](../ptid/runs/main_cases.py#L1530) `node_probe2.KEEP_MARGIN = node_probe2.M`: the day's tree is replaced only by m ...
-- [main_cases.py:1531](../ptid/runs/main_cases.py#L1531) `node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence`: ... and polished only by m. the weights (accuracy by default).
+- [main_cases.py:1516](../ptid/runs/main_cases.py#L1516) `probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the`: homes per order.
+- [main_cases.py:1518](../ptid/runs/main_cases.py#L1518) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: CNY caps.
+- [main_cases.py:1519](../ptid/runs/main_cases.py#L1519) `node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)`: psi.
+- [main_cases.py:1528](../ptid/runs/main_cases.py#L1528) `node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]`: Algorithm 1 inside the ladder: the proposed arm.
+- [main_cases.py:1532](../ptid/runs/main_cases.py#L1532) `node_probe2.KEEP_MARGIN = node_probe2.M`: the day's tree is replaced only by m ...
+- [main_cases.py:1533](../ptid/runs/main_cases.py#L1533) `node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence`: ... and polished only by m. the weights (accuracy by default).
 
-### full_one ([main_cases.py:1542](../ptid/runs/main_cases.py#L1542))
+### full_one ([main_cases.py:1544](../ptid/runs/main_cases.py#L1544))
 
 
-- [main_cases.py:1545](../ptid/runs/main_cases.py#L1545) `row = one(f, limit, arms=arms)`: identification ...
-- [main_cases.py:1547](../ptid/runs/main_cases.py#L1547) `return row, probe_one(f, row["arms"][a]["tree"], splits, budget, switches, a)`: ... then the ladder (switch v1 only).
+- [main_cases.py:1547](../ptid/runs/main_cases.py#L1547) `row = one(f, limit, arms=arms)`: identification ...
+- [main_cases.py:1549](../ptid/runs/main_cases.py#L1549) `return row, probe_one(f, row["arms"][a]["tree"], splits, budget, switches, a)`: ... then the ladder (switch v1 only).
 
-### part ([main_cases.py:1550](../ptid/runs/main_cases.py#L1550))
+### part ([main_cases.py:1552](../ptid/runs/main_cases.py#L1552))
 
 One independent part of an E4 evaluation (they run side by side).
 
-- [main_cases.py:1557](../ptid/runs/main_cases.py#L1557) `row = one(f, limit, arms=arms) if what == "base" else None`: "base": identification with every arm.
-- [main_cases.py:1560](../ptid/runs/main_cases.py#L1560) `return row, probe_cert.head(f, row["arms"][a]["tree"] if row else D_tree)`: the ladder's 8 + 0 rows from the proposed tree ("head": from a logged tree).
-- [main_cases.py:1561](../ptid/runs/main_cases.py#L1561) `return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)`: the fair 8 + 0, or the rung (8 - k) + k.
+- [main_cases.py:1559](../ptid/runs/main_cases.py#L1559) `row = one(f, limit, arms=arms) if what == "base" else None`: "base": identification with every arm.
+- [main_cases.py:1562](../ptid/runs/main_cases.py#L1562) `return row, probe_cert.head(f, row["arms"][a]["tree"] if row else D_tree)`: the ladder's 8 + 0 rows from the proposed tree ("head": from a logged tree).
+- [main_cases.py:1563](../ptid/runs/main_cases.py#L1563) `return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)`: the fair 8 + 0, or the rung (8 - k) + k.
 
-### part_cost ([main_cases.py:1564](../ptid/runs/main_cases.py#L1564))
+### part_cost ([main_cases.py:1566](../ptid/runs/main_cases.py#L1566))
 
 
-- [main_cases.py:1566](../ptid/runs/main_cases.py#L1566) `return f.n*{"split": 1+1.25*(k or 0), "base": .3+len(arms), "head": .3, "passive": 1.}[what]`: longest parts first.
+- [main_cases.py:1568](../ptid/runs/main_cases.py#L1568) `return f.n*{"split": 1+1.25*(k or 0), "base": .3+len(arms), "head": .3, "passive": 1.}[what]`: longest parts first.
 
-### full ([main_cases.py:1569](../ptid/runs/main_cases.py#L1569))
+### full ([main_cases.py:1571](../ptid/runs/main_cases.py#L1571))
 
 `main_cases.py full`: E4 (and E5's probing day through day_replay rows).
 
-- [main_cases.py:1576](../ptid/runs/main_cases.py#L1576) `base = {r["feeder"]["name"]: r for r in read_rows(out)}`: identification rows already written are reused ...
-- [main_cases.py:1605](../ptid/runs/main_cases.py#L1605) `parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),`: ... ("head" instead of "base").
-- [main_cases.py:1607](../ptid/runs/main_cases.py#L1607) `*(("split", k) for k in args.splits)]]`: one part per rung (--splits 1 = 7 + 1; E4's x+1 runs pass several).
-- [main_cases.py:1609](../ptid/runs/main_cases.py#L1609) `jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"][a]["tree"] if w == "head" else None,`: the parts.
-- [main_cases.py:1626](../ptid/runs/main_cases.py#L1626) `pr = stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),`: an evaluation's ladder row once all its parts are in.
+- [main_cases.py:1578](../ptid/runs/main_cases.py#L1578) `base = {r["feeder"]["name"]: r for r in read_rows(out)}`: identification rows already written are reused ...
+- [main_cases.py:1607](../ptid/runs/main_cases.py#L1607) `parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),`: ... ("head" instead of "base").
+- [main_cases.py:1609](../ptid/runs/main_cases.py#L1609) `*(("split", k) for k in args.splits)]]`: one part per rung (--splits 1 = 7 + 1; E4's x+1 runs pass several).
+- [main_cases.py:1611](../ptid/runs/main_cases.py#L1611) `jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"][a]["tree"] if w == "head" else None,`: the parts.
+- [main_cases.py:1628](../ptid/runs/main_cases.py#L1628) `pr = stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),`: an evaluation's ladder row once all its parts are in.
 
-### main ([main_cases.py:1634](../ptid/runs/main_cases.py#L1634))
+### main ([main_cases.py:1636](../ptid/runs/main_cases.py#L1636))
 
 - `p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),` --
   every study run passes 12,2000,30000,20000.
 - `p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")`
 
-- [main_cases.py:1664](../ptid/runs/main_cases.py#L1664) `p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),`: E1: SB,X240; E2: X240 and its X arms; E3: XC.
-- [main_cases.py:1668](../ptid/runs/main_cases.py#L1668) `p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))`: the ladder's rungs. -- E6.
-- [main_cases.py:1675](../ptid/runs/main_cases.py#L1675) `p.add_argument("--v-noise", type=float, default=0.,`: E6.
-- [main_cases.py:1677](../ptid/runs/main_cases.py#L1677) `p.add_argument("--cable-scale", type=float, default=1.,`: E6.
+- [main_cases.py:1666](../ptid/runs/main_cases.py#L1666) `p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),`: E1: SB,X240; E2: X240 and its X arms; E3: XC.
+- [main_cases.py:1670](../ptid/runs/main_cases.py#L1670) `p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))`: the ladder's rungs. -- E6.
+- [main_cases.py:1677](../ptid/runs/main_cases.py#L1677) `p.add_argument("--v-noise", type=float, default=0.,`: E6.
+- [main_cases.py:1679](../ptid/runs/main_cases.py#L1679) `p.add_argument("--cable-scale", type=float, default=1.,`: E6.
 
 ## ptid/runs/probe_cert.py (selected functions)
 
@@ -2482,28 +2482,28 @@ The study's copy of the probing day (the standalone's topo/runs/probe_cert.py wi
 ladder's parts, which the standalone does not have, are annotated here.
 
 
-### head ([probe_cert.py:873](../ptid/runs/probe_cert.py#L873))
+### head ([probe_cert.py:874](../ptid/runs/probe_cert.py#L874))
 
 The ladder's 8 + 0 row: the proposed tree from `one`, decided, root swap and polish, decided again. E4's
 ladder_accuracy reads `proposed_finished` as 8 + 0.
 
-- [probe_cert.py:880](../ptid/runs/probe_cert.py#L880) `D_tree = node_probe2.decided(model, D_tree)[0]`: the decided step ...
-- [probe_cert.py:881](../ptid/runs/probe_cert.py#L881) `ref, moves = node_probe2.finish(model, D_tree, seconds)`: ... root swap and polish (60 s) ...
-- [probe_cert.py:883](../ptid/runs/probe_cert.py#L883) `ref = node_probe2.decided(model, ref)[0]`: ... decided again.
-- [probe_cert.py:885](../ptid/runs/probe_cert.py#L885) `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},`: 8 + 0 as E4 compares it.
+- [probe_cert.py:881](../ptid/runs/probe_cert.py#L881) `D_tree = node_probe2.decided(model, D_tree)[0]`: the decided step ...
+- [probe_cert.py:882](../ptid/runs/probe_cert.py#L882) `ref, moves = node_probe2.finish(model, D_tree, seconds)`: ... root swap and polish (60 s) ...
+- [probe_cert.py:884](../ptid/runs/probe_cert.py#L884) `ref = node_probe2.decided(model, ref)[0]`: ... decided again.
+- [probe_cert.py:886](../ptid/runs/probe_cert.py#L886) `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},`: 8 + 0 as E4 compares it.
 
-### passive_rung ([probe_cert.py:889](../ptid/runs/probe_cert.py#L889))
+### passive_rung ([probe_cert.py:890](../ptid/runs/probe_cert.py#L890))
 
 - `passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)`
   -- the fair 8 + 0: the ladder's own Algorithm 1 on the 8 passive days.
 
 
-### assemble ([probe_cert.py:959](../ptid/runs/probe_cert.py#L959))
+### assemble ([probe_cert.py:960](../ptid/runs/probe_cert.py#L960))
 
 
-- [probe_cert.py:961](../ptid/runs/probe_cert.py#L961) `row = dict(top, splits={str(k): s for k, s in splits.items()})`: head + passive + rungs: one ladder row.
+- [probe_cert.py:962](../ptid/runs/probe_cert.py#L962) `row = dict(top, splits={str(k): s for k, s in splits.items()})`: head + passive + rungs: one ladder row.
 
-### one ([probe_cert.py:968](../ptid/runs/probe_cert.py#L968))
+### one ([probe_cert.py:969](../ptid/runs/probe_cert.py#L969))
 
 - `return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})`
   -- the whole ladder in a row (one worker).
@@ -2519,18 +2519,18 @@ today's probe_cert and switches (the same data and start: only the day differs).
 ### (module) ([day_replay.py:1](../experiments/node_miqp/diagnostics/day_replay.py#L1))
 
 
-- [day_replay.py:45](../experiments/node_miqp/diagnostics/day_replay.py#L45) `settings = [x.split("=") for x in sys.argv[6].split(",")] if len(sys.argv) > 6 else []`: NAME=VALUE switches (E4b's one-part-off arms, e.g. PHI=0).
-- [day_replay.py:49](../experiments/node_miqp/diagnostics/day_replay.py#L49) `crossing = [r["feeder"] for r in rows if not laminar(r["splits"][str(k)]["start"]["tree"])]`: crossing start trees are abandoned.
-- [day_replay.py:56](../experiments/node_miqp/diagnostics/day_replay.py#L56) `for job_ in as_completed([pool.submit(job, r, k, settings) for r in rows]):`: one worker per day.
+- [day_replay.py:48](../experiments/node_miqp/diagnostics/day_replay.py#L48) `settings = [x.split("=") for x in sys.argv[6].split(",")] if len(sys.argv) > 6 else []`: NAME=VALUE switches (E4b's one-part-off arms, e.g. PHI=0).
+- [day_replay.py:52](../experiments/node_miqp/diagnostics/day_replay.py#L52) `crossing = [r["feeder"] for r in rows if not laminar(r["splits"][str(k)]["start"]["tree"])]`: crossing start trees are abandoned.
+- [day_replay.py:59](../experiments/node_miqp/diagnostics/day_replay.py#L59) `for job_ in as_completed([pool.submit(job, r, k, settings) for r in rows]):`: one worker per day.
 
-### job ([day_replay.py:19](../experiments/node_miqp/diagnostics/day_replay.py#L19))
+### job ([day_replay.py:21](../experiments/node_miqp/diagnostics/day_replay.py#L21))
 
 
-- [day_replay.py:21](../experiments/node_miqp/diagnostics/day_replay.py#L21) `setattr(P, name, type(getattr(P, name))(float(value)))`: this replay's switches.
-- [day_replay.py:23](../experiments/node_miqp/diagnostics/day_replay.py#L23) `mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),`: the row's own budget ...
-- [day_replay.py:24](../experiments/node_miqp/diagnostics/day_replay.py#L24) `row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until`: ... and its Algorithm 1 arm (X240).
-- [day_replay.py:32](../experiments/node_miqp/diagnostics/day_replay.py#L32) `_, _, day = P.probing_day(f, sim, sim.hours(0, start), row["splits"][str(k)]["start"]["tree"], start, 1)`: the day from the logged start.
-- [day_replay.py:33](../experiments/node_miqp/diagnostics/day_replay.py#L33) `split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),`: the replay's own switches recorded.
+- [day_replay.py:24](../experiments/node_miqp/diagnostics/day_replay.py#L24) `setattr(mod, name, type(getattr(mod, name))(float(value)))`: this replay's switches (probe_cert's, or probe's as probe.NAME).
+- [day_replay.py:26](../experiments/node_miqp/diagnostics/day_replay.py#L26) `mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),`: the row's own budget ...
+- [day_replay.py:27](../experiments/node_miqp/diagnostics/day_replay.py#L27) `row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until`: ... and its Algorithm 1 arm (X240).
+- [day_replay.py:35](../experiments/node_miqp/diagnostics/day_replay.py#L35) `_, _, day = P.probing_day(f, sim, sim.hours(0, start), row["splits"][str(k)]["start"]["tree"], start, 1)`: the day from the logged start.
+- [day_replay.py:36](../experiments/node_miqp/diagnostics/day_replay.py#L36) `split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),`: the replay's own switches recorded.
 
 ## experiments/node_miqp/diagnostics/ladder_accuracy.py
 

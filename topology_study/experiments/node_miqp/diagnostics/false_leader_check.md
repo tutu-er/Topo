@@ -268,7 +268,7 @@ apart from P beyond the meter class, and sets p_s = 2 when most do. On the 16 se
 
 | feeders | meters with Q apart from P | p_s |
 | --- | --- | ---: |
-| A1, A2s2, A2p, N0 (10 feeders) | 0 of n | 1 |
+| A1, A2s2, A2p, N0 (8 feeders) | 0 of n | 1 |
 | M0, M1, M2p, M2s_1 (7 feeders) | 29-46 of 52-74 (over half) | 2 |
 | M2s_0 | 33 of 68 (one short of half) | 1 |
 
@@ -486,6 +486,8 @@ last row):
 
 ### Proposal (not adopted; to test)
 
+(2026-12-04, later: the user decided not to apply r_min in probing; the test sets p_s = 2 on every feeder instead, section 12.)
+
 Probing's line decisions with the score, m and one physical number:
 1. **P1**: a tree with an extra line leads only if the line gains m (Algorithm 1's decided step).
 2. **r_min**: in probing's fits every line has r >= r_min, the smallest cable impedance a real line can have (2.5 mOhm
@@ -577,4 +579,55 @@ factor.
 **Proposal (not adopted; to test):** RB_MAX = 0.1 pu (0.08 ohm). It sits above every cable of the cases (the largest
 r + x tan(phi), a 0.05-ohm lateral, is 0.071 pu) and is still a tenth of the bound that the microgrids' unfixed service
 cables reach. Test: seed 81's 16 days at 7 + 1 against the default, case by case (MAST accuracy first, 7 + 1 against
-8 + 0, the aims), before the P1 + r_min test of section 10, whose orders depend on these predictions.
+8 + 0, the aims), before the P1 + r_min test of section 10, whose orders depend on these predictions. Queued as E9's A2-RB (section 12).
+
+## 12. Audit for problems like RB_MAX, and the tests (the user, 2026-12-04)
+
+The user: first check RB_MAX and any other similar problems, especially in the standalone code; then do not apply
+r_min in probing, but run the tests with p_s = 2 on every feeder.
+
+### The audit (standalone `topo/`, and the same code in `ptid/`)
+
+Every number that carries a unit, and every guard on a fitted value, was checked:
+
+- **Consistent:**
+  - The power flow: ohm over the 0.8 ohm base.
+  - Loads, the participants' 3 kW and the microgrids' room: kW over the 200 kVA base.
+  - An order's cost: pu x 200 kW x CNY/kWh.
+  - The meter classes: V 0.05% and P, Q 0.5% per hourly reading, against `sigma_v` 5e-4 and `parameters_per_line`'s 0.005.
+  - The voltage band: in V0^2 - V^2 with z sigma_V margin, sigma_V = sigma / 2 (sigma of Y 0.00103, about
+    2 x 0.0005 x 1.02^2). The order MIQP's band equals `band_interval`'s.
+  - The response bounds and McCormick bounds: in theta's units.
+  - The builders: R-hat in Y's units, with relative thresholds only.
+  - `prediction`'s `free` test: 1e-9 against theta of about 0.03.
+- **RB_MAX:** the only guard that binds on real values (section 11). Its comment now states the cases' cable classes.
+- **Minor, not changed:** the transformer check compares the PCC's active power with the 200 kVA rating. With the
+  loads' Q, S = P / 0.95, so the check is 5% optimistic. It matters only within 5% of the rating.
+- **Doubled values in the notes (fixed):**
+  - CASE_STUDIES.md: the A2p cabinet cable's x is 8 mOhm (not 16), A1's r is 2.8 (not 5.6), and M2s_0's spurious line
+    has x = 0.0023 pu (not 0.0046).
+  - Sections 5 and 10 above.
+  - In rows written before 7c989bf, every logged r, x or theta is doubled.
+
+### The tests (E9 in EXPERIMENTS.md)
+
+r_min is not applied (the user). Two arms on seed 81's 16 days, each one change from the proposed version:
+
+- **A2-RB:** the proposed day with RB_MAX = 0.1 pu, replayed from E4's 7-day start trees against `e4_x7P` (only the
+  day differs).
+- **PS2:** p_s = 2 on every feeder (`main_cases --p-s 2`), in Algorithm 1 and in probing.
+  - Algorithm 1 at 8 days, 8 + 0 and 7 + 1 all run with it.
+  - On the 9 feeders where the measured rule gives 1, the line price rises from 2.6-2.8 to 7.1-7.5. "No" at m is
+    then reachable for every added line (section 8: a fit of 2.6 or less).
+  - The risk is Algorithm 1's weak true lines. On those 9 feeders, the true lines below the decided step stay the
+    same two: M2s_0's and A1_0's 3-home sub-laterals, with fits 3.4 and 4.2. Both are already below the decided step
+    today (fit < price + m), and with p_s = 2 they also fall below the price. The other 203 true lines there fit above
+    p_s = 2's price + m (11.7-12.1).
+
+Read case by case:
+1. MAST accuracy first.
+2. 7 + 1 against 8 + 0 within each arm.
+3. The aims: hours with a false leader, false added lines answered "no", true lines lost, and CNY on questions that
+   stay open.
+
+P1, Z_DAY = 0 and kappa off (sections 9-10) are not in these arms. They can follow on whichever arm holds.

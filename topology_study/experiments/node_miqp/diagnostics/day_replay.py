@@ -4,13 +4,15 @@ type help?). For each ladder row of ROWS, rerun the first probing day of split K
 differs), then the end of the day as the ladder does it, and write the row with splits[K]["days"] replaced (and
 "replay" set), so ladder_accuracy.py reads old and new files alike. Longest first. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
-(NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1)
+(NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
+probe.RB_MAX=0.1)
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 import sys
 import time
 
+from ptid.method import probe
 from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc, probe_cert as P
 from ptid.runs.node_study import Simulator, read_rows, write_row
@@ -18,7 +20,8 @@ from ptid.runs.node_study import Simulator, read_rows, write_row
 
 def job(row, k, settings=()):
     for name, value in settings:                # probe_cert switches for this replay, e.g. STAKES=1
-        setattr(P, name, type(getattr(P, name))(float(value)))
+        mod, name = (probe, name[6:]) if name.startswith("probe.") else (P, name)     # or probe.RB_MAX=0.1
+        setattr(mod, name, type(getattr(mod, name))(float(value)))
     b = row["budget"]
     mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),
                       row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until

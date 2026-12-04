@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 
 import gurobipy as gp
 import numpy as np
@@ -26,6 +27,9 @@ from .sets import basis, canonical, is_line
 BOUND = 1.                    # upper bound of every r_C and x_C (pu: 0.8 ohm at 0.4 kV, 200 kVA); the registered code's 2,
                               # whose r_C, x_C stand for 2 r_C, 2 x_C (the same bound)
 GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power
+P_S = int(os.environ["PTID_P_S"]) if os.environ.get("PTID_P_S") else None   # a test switch (E9, the user 2026-12-04:
+                              # p_s = 2 on every feeder): 1 or 2 fixes p_s in every Model given none (main_cases --p-s
+                              # sets PTID_P_S, so worker processes see it too); None keeps the measured rule
 _ENV = None
 
 
@@ -112,6 +116,8 @@ class Model:
     """Transformed data of one feeder. `leaves` = n, or n + 1 with the load as leaf n."""
 
     def __init__(self, P, Q, Y, V0sq, u=None, lam=1.96, pq_sigma=.005, *, p_s=None):
+        if P_S is not None and p_s is None:          # the test switch P_S (E9)
+            p_s = P_S
         if p_s is not None and (isinstance(p_s, (bool, np.bool_)) or p_s not in (1, 2)):
             raise ValueError("p_s must be 1, 2 or None (automatic)")
         P, Q, Y, V0sq = (np.asarray(a, float) for a in (P, Q, Y, V0sq))

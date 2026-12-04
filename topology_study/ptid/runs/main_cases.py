@@ -63,11 +63,13 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from functools import lru_cache
+import os
 from pathlib import Path
 import zlib
 
 import numpy as np
 
+from ptid.method import model as model_module
 from ptid.method.sets import canonical
 from ptid.runs.node_study import BASE_KV, BASE_KW, BASE_MVA, SEED, TRUNK, read_rows, write_row
 
@@ -1677,9 +1679,14 @@ def main():
     p.add_argument("--cable-scale", type=float, default=1.,
                    help="run, E6: the cabinet cables' resistance times this (main cases: r = 0.0025 ohm)")
     p.add_argument("--seeds", type=lambda s: tuple(int(x) for x in s.split(",")), default=(81,))
+    p.add_argument("--p-s", type=int, choices=(1, 2), default=None,
+                   help="E9: p_s fixed on every feeder, in Algorithm 1 and probing (model.P_S; default: the measured rule)")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
+    if args.p_s:                                # E9: set before any worker starts, so every process sees it
+        os.environ["PTID_P_S"] = str(args.p_s)
+        model_module.P_S = args.p_s
     {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
      "scan": scan, "plot": plot, "full": full, "hidden-check": hidden_check,
      "hidden-summary": hidden_summary}[args.command](args)

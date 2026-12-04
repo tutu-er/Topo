@@ -55,9 +55,11 @@ class ProbeSettings:
 RB_MAX = .025  # pu (0.02 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A
                # line the data cannot fix sits at the fit's bound, 1 pu (0.8 ohm, more than any LV cable); a microgrid
                # on self-consumption holds its PCC's net power near zero for hours, so its own service cable sits there
-               # and an order at it was predicted to move its voltage a hundred times too much (M2p_1, 2026-11-30). The
-               # cases' cables are at most 0.025 ohm (services) and 0.0025 ohm (cabinets). Predictions only; the fit
-               # and the score are unchanged. (Until 2026-12-04 written .05 in the code's double units: the same clamp.)
+               # and an order at it was predicted to move its voltage a hundred times too much (M2p_1, 2026-11-30).
+               # Predictions only; the fit and the score are unchanged. (Until 2026-12-04 written .05 in the code's
+               # double units: the same clamp.) It was meant to lie above every cable of the cases, but the cases'
+               # cables are services 0.015-0.025 ohm, laterals 0.03-0.05 ohm and cabinet cables 0.0025-0.0035 ohm,
+               # so it also cuts the real laterals (r + x tan(phi) up to 0.071 pu) about 2.3 times. E9 tests 0.1 pu.
 
 
 def kappa(delta, q):
