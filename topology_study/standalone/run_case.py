@@ -20,9 +20,10 @@ def run(layout, seed, draw, probe=False, k=1, eight=True, hidden=()):
     import alg1
     import alg2
     import cases
+    from topo.runs.node_study import code_version
     f = cases.case(layout, seed, draw, hidden=hidden)
     t0 = time.perf_counter()
-    row = dict(case=f.name, layout=layout, seed=seed, draw=draw)
+    row = dict(case=f.name, layout=layout, seed=seed, draw=draw, code=code_version())   # the commit (2026-12-04)
     if eight:                                                       # 8 + 0: Algorithm 1 on the 8 passive days
         out = alg1.algorithm1(cases.readings(f, 8))
         cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]

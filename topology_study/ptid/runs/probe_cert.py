@@ -872,14 +872,17 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
 
 
 def head(f, D_tree, seconds=SECONDS):
-    """The ladder's 8 + 0 rows from the proposed tree: as identified, and after root swap and polish. The ladder's
-    parts (head, passive_rung, split_rung) share nothing (the Simulator is stateless), so main_cases runs them side by
-    side; one() runs them in a row."""
+    """The ladder's 8 + 0 rows from the proposed tree: as identified (`proposed`: Algorithm 1's own tree, E1's, which
+    every comparison of x + 1 with (x + 1) + 0 uses since 2026-12-04, F2 of EXPERIMENTS.md section 6), and after the
+    root swap and polish once more (`proposed_finished`, a log only: X240 already ends with them). The root swap gets
+    Algorithm 1's node MIQP limit (node_probe2.ST.node_seconds; `seconds` until 2026-12-04, F1). The ladder's parts
+    (head, passive_rung, split_rung) share nothing (the Simulator is stateless), so main_cases runs them side by side;
+    one() runs them in a row."""
     t0 = time.perf_counter()
     model, _ = model_of(Simulator(f).history())
     if node_probe2.DECIDED:                     # rows made before Algorithm 1 ended with the decided tree
         D_tree = node_probe2.decided(model, D_tree)[0]
-    ref, moves = node_probe2.finish(model, D_tree, seconds)
+    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds)
     if node_probe2.DECIDED:
         ref = node_probe2.decided(model, ref)[0]
     return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
@@ -899,9 +902,10 @@ def passive_rung(f, seconds=SECONDS):
 def run_switches():
     """What this worker runs, recorded in every rung: the day's switches and Algorithm 1's settings inside probing.
     Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
-    meant."""
+    meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
+    from ptid.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
+    return dict(code=code_version(), steady=STEADY, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
                 pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,

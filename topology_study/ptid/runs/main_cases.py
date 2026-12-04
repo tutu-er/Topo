@@ -965,7 +965,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     from ptid.method.labels import grouping
     from ptid.method.model import Model
     from ptid.runs.node_probe2 import certify
-    from ptid.runs.node_study import Simulator, feeder_dict, grouping_f1, model_of, score
+    from ptid.runs.node_study import Simulator, code_version, feeder_dict, grouping_f1, model_of, score
     t0 = time.perf_counter()
     data = Simulator(f).history()
     true, flat, _ = f.truth()
@@ -974,7 +974,9 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     trees = builder_trees(data["P"], data["Q"], data["Y"], data["V0sq"], None)
     pool = {C for t in trees for C in t}
     h_true = score(model, true)
-    row = dict(feeder=feeder_dict(f), load_modelled=load, limits=limit,
+    row = dict(feeder=feeder_dict(f), code=code_version(),     # the commit and p_s (F3, 2026-12-04): the setting
+               p_s=dict(setting=model_module.P_S, used=model.p_s),  # (None: the measured rule) and the value used
+               load_modelled=load, limits=limit,
                roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,
                            in_pool=rl in pool, builders=[n for n, t in zip(NAMES, trees) if rl in t]) for rl in roots],
                builder_f1={n: grouping_f1(t, true) for n, t in zip(NAMES, trees)},
@@ -1090,24 +1092,33 @@ ORDER_RULE = "shortlist"  # the hour's order: exact over the 6 most informative 
 DEVICES = 0         # candidate (2026-11-30): temporary flexible devices per probing day at the most open meters (node_probe2)
 KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day changes the tree only by a decided margin
 
-# E1 confirmation, registered 2026-11-30 before it runs (the user's reduced plan; seeds 93-94 later if it holds).
-# Every row is reported; paired one-sided sign tests at 5% over the cabinet cables. Layouts (the user, 2026-11-30,
-# before any confirmation run): the M set is the main case set; its A twins (the same networks, customers and days
-# with plain homes) run on seed 91 only, to show what the microgrids change. Consolidated 2026-11-30 (night): Algorithm
-# 1 ends with the decided tree (DECIDED); Algorithm 2 = probe_cert with the answered rule and kappa, the fresh search off.
-# Still open until development freezes (written here before the run): the ladder's rungs (`splits`) and prediction 2's
-# rung.
+# E7 confirmation (EXPERIMENTS.md section 6, phase C). First registered 2026-11-30 before it runs (the user's reduced
+# plan; seeds 93-94 later if it holds). Every row is reported; paired one-sided sign tests at 5%. Layouts (the user,
+# 2026-11-30, before any confirmation run): the M set is the main case set; its A twins (the same networks, customers and
+# days with plain homes) run on seed 91 only, to show what the microgrids change. Revised 2026-12-04 (the user: "fix F1
+# to F4"), before any confirmation run: MAST accuracy is the accuracy (the user, 2026-12-04); x + 1 is judged against
+# (x + 1) + 0 on the same days with the same Algorithm 1; basic = SB and proposed = X240 with the default day; and the
+# old prediction 3 had already failed in development (N0_0 s83 keeps an uncertified false 32-meter line that the linear
+# model prefers to the truth by 7.1). The predictions of 2026-11-30, for the record: 1. proposed finds more cabinet cables
+# than basic (p < 0.05) and than every builder's tree; 2. at equal data, 7 + 1 certifies more cabinet cables than 8 + 0
+# (p < 0.05); 3. no wrong decided line in any arm, no false cabinet line in M0 (or N0); 4. proposed has the best mean F1
+# and the most meters with the right path, 7 + 1 at least as many right paths as 8 + 0; 5. proposed finds at least as
+# many cabinet cables as basic in each of M1, M2s and M2p.
+# Still open until the freeze (written here before the run): prediction 2's rung, 7 + 1 unless the freeze picks 5 + 1
+# or 3 + 1 (`splits`, D6).
 CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("M1", "M2s", "M2p", "M0"), per_seed=2, limits="mid",
                splits=(1,), budget=(12, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
                twins=dict(seeds=(91,), layouts=("A1", "A2s2", "A2p", "N0")))   # 8 more, 10 cabinet cables
 PREDICTIONS = (
-    "1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every "
-    "builder's tree.",
-    "2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05).",
-    "3. No wrong decided line in any arm; no false cabinet line in M0 (or N0).",
-    "4. Proposed has the best mean F1 and the most meters with the right path; 7 + 1 at least as many right paths "
-    "as 8 + 0.",
-    "5. Proposed finds at least as many cabinet cables as basic in each of M1, M2s and M2p.")
+    "1. Proposed has higher MAST accuracy than basic (paired one-sided sign test over the evaluations, p < 0.05), and "
+    "finds more cabinet lines than basic (p < 0.05) and than every builder's tree.",
+    "2. At the registered rung, x + 1 has higher MAST accuracy than (x + 1) + 0 on the M set (paired one-sided sign "
+    "test, p < 0.05), and on the A set it is worse on no more evaluations than it is better on.",
+    "3. No wrong certificate in any arm (a certified line that is not true), and no certified false cabinet line in "
+    "the controls (M0, N0); an uncertified false line there is reported as the linear model's limit.",
+    "4. Proposed has the highest MAST accuracy and mean F1 of all methods (the builders, basic), and pooled over the "
+    "evaluations x + 1 is at least as accurate (MAST) as (x + 1) + 0.",
+    "5. Proposed finds at least as many cabinet lines as basic in each of M1, M2s and M2p.")
 
 
 def prune(model, tree, gamma=.5, K=9):
@@ -1488,7 +1499,9 @@ def probe_one(f, D_tree, splits, budget, switches=(), arm="D"):
 
 def stamp(row, budget, switches, arm="D"):
     """The ladder row's settings: the budget, Algorithm 1's arm and limits inside probing, and the switches."""
+    from ptid.runs.node_study import code_version
     homes, hour, day, value = budget
+    row["code"] = code_version()               # the commit (F3, 2026-12-04; each rung's switches hold it too)
     row["budget"] = dict(homes=homes, cap_hour=hour, cap_day=day, value=value)
     row["refit_arm"] = arm
     row["refit_settings"] = PROBE_LIMITS

@@ -946,6 +946,13 @@ battery or EV behind the meter, so the meter measures it); the power flow then g
 - `return {k: np.concatenate([a[k], b[k]]) for k in a}` -- appends one hour's readings to the data (the probing day
   adds an hour at a time).
 
+### code_version
+The code a run executes, written into every row (F3, 2026-12-04): the git commit and whether tracked files under
+the top folder differ from it.
+- `commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=here, capture_output=True, text=True,` -- the
+  commit (None without git, as in a copied standalone) ...
+- `_CODE = dict(commit=commit, dirty=dirty)` -- ... read once per process.
+
 ### model_of
 - `u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])` -- the unmetered power.
 - `load = abs(load_share(data["P"], u)) >= GATE` -- the gate, unless the caller fixes it (a probing day keeps its
@@ -1267,10 +1274,11 @@ rerun beats it by more than m.
   with the proposed settings (set by alg2.configure).
 - `start = out["lines"] if out["gate"]["load"] else out["tree"]` -- with the load, the lines over n + 1 leaves (the
   load keeps its place).
-- `tree, moves = finish(model, [tuple(g) for g in start], seconds)` -- root swap (SECONDS = 60 s here) and polish.
+- `tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds)` -- root swap and polish; the root swap's
+  node MIQP gets Algorithm 1's limit (240 s), as in alg1 (60 s until 2026-12-04, F1 of EXPERIMENTS.md section 6).
 - `raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug` -- a guard.
-- `old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)` -- the leader, polished only by
-  moves worth m.
+- `old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)` -- the leader, with the same
+  root swap, polished only by moves worth m.
 - `if score(model, old) <= score(model, tree)+KEEP_MARGIN:` -- keep the leader unless the rerun is better by m.
 
 ## file: standalone/topo/runs/node_ladder.py
@@ -1516,8 +1524,9 @@ the day, the hourly log, the targets, the end leader.
 - `return data, log, targets, trees[lead]` -- passed to `day_end`.
 
 ### run_switches
-- `return dict(steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,` --
-  the folded switches, recorded in every rung row ...
+- `return dict(code=code_version(), steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,` --
+  the commit (`code_version`: git commit and whether the checkout differs; F3, 2026-12-04) and the folded switches,
+  recorded in every rung row ...
 - `refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,` -- ... with Algorithm 1's
   settings inside the ladder (X240 after alg2.configure).
 
@@ -2164,12 +2173,14 @@ The study's copy of the probing day (the standalone's topo/runs/probe_cert.py wi
 ladder's parts, which the standalone does not have, are annotated here.
 
 ### head
-The ladder's 8 + 0 row: the proposed tree from `one`, decided, root swap and polish, decided again. E4's
-ladder_accuracy reads `proposed_finished` as 8 + 0.
+The ladder's 8 + 0 row: the proposed tree from `one`, decided (`proposed`, which every comparison of x + 1 with
+(x + 1) + 0 reads since 2026-12-04, F2), then root swap and polish, decided again (`proposed_finished`, a log only).
 - `D_tree = node_probe2.decided(model, D_tree)[0]` -- the decided step ...
-- `ref, moves = node_probe2.finish(model, D_tree, seconds)` -- ... root swap and polish (60 s) ...
+- `ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds)` -- ... root swap (Algorithm 1's
+  limit, F1) and polish ...
 - `ref = node_probe2.decided(model, ref)[0]` -- ... decided again.
-- `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},` -- 8 + 0 as E4 compares it.
+- `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},` -- logged; E4 compared it as
+  8 + 0 until 2026-12-04.
 
 ### passive_rung
 - `passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)`
@@ -2228,7 +2239,8 @@ E4's table: every rung's tree against the truth, MAST accuracy first, and x + 1 
   right path.
 
 ### main
-- `rungs["8+0"] = r["proposed_finished"]` -- 8 + 0 is probe_cert.head's tree.
+- `rungs["8+0"] = r["proposed"]` -- (x + 1) + 0 is Algorithm 1's own tree, E1's (F2; probe_cert.head's polished
+  tree until 2026-12-04).
 - `rungs[k] = S["days"][-1]` -- x + k: the last probing day of split k.
 - `bad = [name for name, d in rungs.items() if not laminar(d["tree"])]` -- crossing trees: the evaluation is abandoned.
 - `pairs.setdefault(key, []).append((label, sc["8+0"]["mast"], sc["1"]["mast"]))` -- 7 + 1 against 8 + 0, case by case.

@@ -522,9 +522,10 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
 def run_switches():
     """What this worker runs, recorded in every rung: the day's switches and Algorithm 1's settings inside probing.
     Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
-    meant."""
+    meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
+    from topo.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
+    return dict(code=code_version(), steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, passive_hours=PASSIVE_HOURS,
                 devices=0, rb_max=probe.RB_MAX, p_s=None,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,

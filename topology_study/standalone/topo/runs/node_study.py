@@ -14,6 +14,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import math
 import os
+from pathlib import Path
 import time
 
 for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -228,6 +229,29 @@ class Simulator:
 
 def join(a, b):
     return {k: np.concatenate([a[k], b[k]]) for k in a}
+
+
+_CODE = None
+
+
+def code_version():
+    """The code a run executes, for its rows (F3 of EXPERIMENTS.md section 6, 2026-12-04): the git commit of this
+    checkout and whether tracked files under its top folder (topology_study, or the standalone) differ from it
+    (`dirty`). Read once per process (workers inherit it); None where there is no git, as in a copied standalone."""
+    global _CODE
+    if _CODE is None:
+        import subprocess
+        here = Path(__file__).resolve().parent
+        try:
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=here, capture_output=True, text=True,
+                                    timeout=20).stdout.strip() or None
+            dirty = None if commit is None else bool(subprocess.run(
+                ["git", "status", "--porcelain", "--untracked-files=no", "--", "../.."], cwd=here, capture_output=True,
+                text=True, timeout=60).stdout.strip())
+        except (OSError, subprocess.SubprocessError):
+            commit, dirty = None, None
+        _CODE = dict(commit=commit, dirty=dirty)
+    return dict(_CODE)
 
 
 def model_of(data, lam=1.96, load=None):

@@ -428,12 +428,15 @@ def refit(data, seconds=SECONDS, prev=None):
     gate), the tree is identify's lines over n + 1 leaves, so the load keeps its place (until 2026-12-02 the meter
     groupings, which put it back at the root). prev: the tree the day started from; with KEEP_BETTER it is finished on
     all data too and kept when it scores at least as well (by KEEP_MARGIN). A crossing prev is never kept (`laminar`;
-    until 2026-12-04 a crossing start tree that scored below the truth was kept, M2p_0 s81 in stage 0). Returns (tree,
-    model, moves, whether the starting tree was kept)."""
+    until 2026-12-04 a crossing start tree that scored below the truth was kept, M2p_0 s81 in stage 0). The root swap's
+    node MIQP gets ST.node_seconds, as in main_cases.one and the standalone's alg1 (F1 of EXPERIMENTS.md section 6: until
+    2026-12-04 it got `seconds`, 60 s, so the ladder's start and day-end trees had a weaker root swap than the 8 + 0
+    tree); `seconds` is kept for the callers and no longer used here. Returns (tree, model, moves, whether the starting
+    tree was kept)."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
-    tree, moves = finish(model, [tuple(g) for g in start], seconds)
+    tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds)
     if PRUNE_DAYS:
         from ptid.runs.main_cases import prune
         tree = prune(model, tree)[0]
@@ -442,7 +445,7 @@ def refit(data, seconds=SECONDS, prev=None):
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     if KEEP_BETTER and prev is not None and laminar(prev):
-        old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)
+        old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
         if DECIDED:

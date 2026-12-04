@@ -5,7 +5,9 @@ is right, the same for the meters behind cabinets, extra and missing lines, cabi
 row, over the feeders it covers. Prints one markdown table per case set (A, M), MAST accuracy first (the user,
 2026-12-04: MAST accuracy is the accuracy; 1 - D / n, D the meters to delete before the found and true trees agree),
 then x + 1 against (x + 1) + 0 case by case on MAST accuracy (the user, 2026-12-04: a probing day is judged against the
-passive day it replaces). An evaluation with a crossing tree in any rung (not laminar: no network; until 79ba0b8 the
+passive day it replaces). The (x + 1) + 0 tree is Algorithm 1's own (`proposed`, E1's tree, made by the same steps as
+the ladder's start and day end); until 2026-12-04 it was `proposed_finished`, that tree given the root swap and polish
+once more at 60 s (F2 of EXPERIMENTS.md section 6). An evaluation with a crossing tree in any rung (not laminar: no network; until 79ba0b8 the
 polish could make one) is abandoned: listed, not scored (the user, 2026-12-04).
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/ladder_accuracy.py ROWS [ROWS ...] [--refit REFIT_ROWS ...]
@@ -19,7 +21,7 @@ from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import root_lines, truth
 
-RUNGS = (("8+0", "8+0 (identification tree, polished)"), ("8+0 refit", "8+0 (the ladder's Algorithm 1, fair)"),
+RUNGS = (("8+0", "8+0 (Algorithm 1's tree, as E1)"), ("8+0 refit", "8+0 (the ladder's Algorithm 1, fair)"),
          ("1 start", "7 passive days, before probing"), ("1", "7+1"),
          ("2 start", "6 passive days, before probing"), ("2 day 1", "6+1 (7 days, against 7 passive)"), ("2", "6+2"))
 
@@ -59,8 +61,8 @@ def main():
         for line in open(fn):
             r = json.loads(line)
             rungs = by_feeder.setdefault(r["feeder"], {})
-            if "proposed_finished" in r:
-                rungs["8+0"] = r["proposed_finished"]
+            if "proposed" in r:                # Algorithm 1's own tree (F2; proposed_finished until 2026-12-04)
+                rungs["8+0"] = r["proposed"]
             if "passive" in r:                  # ladders run from 2026-12-01 carry the fair 8 + 0
                 rungs["8+0 refit"] = r["passive"]
             if r["feeder"] in refit:

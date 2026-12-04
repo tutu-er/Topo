@@ -172,7 +172,9 @@ share a DSO can act on. Tables per rung: `diagnostics/ladder_accuracy.py`.
 | E8 | hidden source | the PCC meter reads more than the meters: one unmetered load (unmetered homes, street lights or a charger) behind a cabinet, at the end of a sub-lateral or on the LV board, 5% or 10% of the metered power. The method models it as one more leaf (gate at 1%) and places it with the tree. Arms: builders; basic and proposed with the source modelled and with the PCC ignored. Section G | A1 and A2p twins, seed 81 first | built; design check on one evaluation done; runs wait for the CPUs |
 
 E1 predictions (registered in `main_cases.py`, `CONFIRM` and `PREDICTIONS`, on 2026-11-30 before the run; layouts
-changed to the M set the same night, before any confirmation run):
+changed to the M set the same night, before any confirmation run). **Replaced on 2026-12-04, before any confirmation
+run**, by the predictions now in `main_cases.PREDICTIONS` (MAST accuracy first, x + 1 against (x + 1) + 0; the
+confirmation is E7 in `EXPERIMENTS.md` section 6, which also replaces this file's experiment list and section E):
 1. Proposed finds more cabinet cables than basic (paired one-sided sign test, p < 0.05) and than every builder's tree.
 2. At equal data, 7 + 1 certifies more cabinet cables than 8 + 0 (paired one-sided sign test, p < 0.05). Open: with
    about 20 cabinet cables this needs at least 5 gained and none lost; seed 81 gained 2 at 7 + 1 and 4 at 6 + 2 (A

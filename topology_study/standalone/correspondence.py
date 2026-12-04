@@ -111,7 +111,7 @@ ALG2 = [
         (PC, r"tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)"),
         (NP2, 'out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)'),
         (NP2, r'start = out["lines"] if out["gate"]["load"] else out["tree"]'),
-        (NP2, r"old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)")]),
+        (NP2, r"old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)")]),
     (17, "Keep the climbed leader unless Algorithm 1 is better by m", [
         (NP2, r"if score(model, old) <= score(model, tree)+KEEP_MARGIN:")]),
 ]
