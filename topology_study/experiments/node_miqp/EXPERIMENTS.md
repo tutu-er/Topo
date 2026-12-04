@@ -69,6 +69,10 @@ finished one-off tests. They are not in the paper's tables.
 - **Measures, in this order.** Meters with the right path; the same for the meters behind cabinets; MAST accuracy;
   cabinet lines found; F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on
   cabinet lines found. Every row is reported.
+- **A probing day against the passive day it replaces** (the user, 2026-12-04). x + 1 is always compared with
+  (x + 1) + 0 on the same days and with the same Algorithm 1 (7 + 1 with 8 + 0), case by case (better / worse /
+  equal, sign test), not only with the x-day start: the day is worth running only where it beats one more passive
+  day. `ladder_accuracy.py` prints both.
 - **MAST accuracy** (added 2026-12-03, `ptid/method/mast.py`). 1 - D/n, with D the fewest meters to delete so that the
   found tree and the truth agree on the meters left: the maximum agreement subtree distance (Steel and Warnow, IPL 1993,
   doi:10.1016/0020-0190(93)90181-8; Farach and Thorup, SIAM J. Comput. 1997, doi:10.1137/S0097539794262422), with one
@@ -135,7 +139,8 @@ Each part's verdict is one of four: the aim holds and the accuracy follows; the 
 change (the part works, these cases do not need it); the aim does not hold (the part does not do what it is meant to:
 revisit it, whatever the accuracy); the part never acted (no hour differs: no evidence either way). The accuracy table
 (`ladder_accuracy.py`) is reported too, but alone it is not the verdict: on 16 cases a part can raise the accuracy by
-chance, or work as meant on cases that do not need it.
+chance, or work as meant on cases that do not need it. It shows every arm's 7 + 1 beside 8 + 0 (E4's X240 tree on the
+8 passive days, carried in the replayed rows) and the 7-day start, with the cases better / worse / equal against 8 + 0.
 
 Logged for these checks since 2026-12-03 (log only; the day never reads them): each build's questions against the
 truth (`toward`: MAST distance and right paths against the tree the build began from, `probe_cert.truth_direction`) and
@@ -234,8 +239,20 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    | decided questions per 100 CNY | 7.6 \| 7.8 | 4.3 \| 7.0 | 4.3 \| 8.3 |
    | Brier score of pi_R | 0.021 \| 0.185 | 0.068 \| 0.119 | 0.037 \| 0.133 |
    | questions answered that end below m | 0 \| 3 | 2 \| 3 | 2 \| 2 |
-   | right path, 7 passive days -> 7 + 1 | 99.4% -> 99.4% \| 76.7% -> 95.0% | 99.4% -> 99.4% \| 76.7% -> 89.4% | 99.4% -> 99.4% \| 76.7% -> 95.6% |
-   | behind cabinets at 7 + 1; cabinet lines found / certified | 98.9%, 10 / 4 \| 90.9%, 9 / 3 | 98.9%, 10 / 5 \| 80.8%, 8 / 2 | 98.9%, 10 / 5 \| 92.0%, 9 / 2 |
+   | right path at 7 + 1 (the same in all three: 7 passive days 99.4% \| 76.7%; **8 + 0, one more passive day instead, 99.4% \| 92.0%**) | 99.4% \| 95.0% | 99.4% \| 89.4% | 99.4% \| 95.6% |
+   | 7 + 1 against 8 + 0, cases better / worse / equal (right paths) | 0 / 0 / 8 \| 3 / 1 / 4 | 0 / 0 / 8 \| 3 / 1 / 4 | 0 / 0 / 8 \| 4 / 1 / 3 |
+   | behind cabinets at 7 + 1 (8 + 0: 98.9% \| 85.5%); cabinet lines found / certified (8 + 0: 10 / 3 \| 9 / 1) | 98.9%, 10 / 4 \| 90.9%, 9 / 3 | 98.9%, 10 / 5 \| 80.8%, 8 / 2 | 98.9%, 10 / 5 \| 92.0%, 9 / 2 |
+
+   Against 8 + 0 (added 2026-12-04, the user: a probing day must be judged against the passive day it replaces, not
+   only against the 7-day start). On M, PHI on ends 3.0 points above 8 + 0 (95.0% against 92.0%; 15 meters), PHI off
+   2.6 below (89.4%: one more passive day would have done better), KAPPA_HALF 3.6 above. Case by case, all three win
+   M2s_0 and M2s_1 (65 -> 68 of 68) and lose M2p_0 (74 -> 52 of 74: the 7-day tree misses what the eighth passive day
+   finds, and the day spends 29 CNY and keeps it). PHI on and KAPPA_HALF also win M2p_1 (43 -> 74, where 8 + 0 is
+   wrong); PHI off stays at 43 there and wins M1_0 instead (49 -> 52). On A, 7 + 1 equals 8 + 0 (99.4%) and the day
+   adds certificates (3 -> 4 with PHI on; 47% -> 61% of the meters behind cabinets verified by one). Limits: these
+   rows ran Algorithm 1 as arm D (the version of 2026-12-01) on both sides; with X240, 8 + 0 on M is 96.8%
+   (`x240_81.jsonl`), above every 7 + 1 here, so E4 (X240 on both sides) is the real test. M2p_0 is a case for E4's
+   aim check: does the day's end reach the tree that eight passive days give?
 
    PHI: its aim holds and the accuracy follows. With phi_R the day spends a third less on A (235 against 351 CNY)
    and decides more per CNY on both sets (7.6 against 4.3; 7.8 against 7.0); on M it ends with 95.0% of the meters

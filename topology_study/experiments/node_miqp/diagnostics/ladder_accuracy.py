@@ -2,10 +2,13 @@
 or only certify?). For the ladder rows of main_cases (probe_out files): F1, meters whose whole path to the transformer
 is right, the same for the meters behind cabinets, extra and missing lines, cabinet lines found and certified; with
 --refit, the fair 8 + 0 (passive_refit_check.py: the ladder's own Algorithm 1 run on the 8 passive days) as one more
-row, over the feeders it covers. Prints one markdown table per case set (A, M). Run from topology_study:
+row, over the feeders it covers. Prints one markdown table per case set (A, M), then x + 1 against (x + 1) + 0 case by
+case (meters with the right path; the user, 2026-12-04: a probing day is judged against the passive day it replaces).
+Run from topology_study:
     python -B experiments/node_miqp/diagnostics/ladder_accuracy.py ROWS [ROWS ...] [--refit REFIT_ROWS ...]
 """
 import argparse
+from math import comb
 import json
 
 from ptid.runs import main_cases as mc
@@ -61,15 +64,19 @@ def main():
                     rungs[k] = S["days"][-1]
                 if int(k) > 1 and S["days"]:
                     rungs[f"{k} day 1"] = S["days"][0]
-    sets, names = {}, {}
+    sets, names, pairs = {}, {}, {}
     for name_, rungs in by_feeder.items():
         if "8+0" not in rungs:                  # an extra split without its ladder row
             continue
         f = feeder_of(name_)
         key = "M" if f.der else "A"
-        names.setdefault(key, []).append(f.label.replace("edp_dev_", "")+f"_s{f.seed}")
-        for name, d in rungs.items():
-            sets.setdefault(key, {}).setdefault(name, []).append(score(f, d))
+        label = f.label.replace("edp_dev_", "")+f"_s{f.seed}"
+        names.setdefault(key, []).append(label)
+        sc = {name: score(f, d) for name, d in rungs.items()}
+        for name, s in sc.items():
+            sets.setdefault(key, {}).setdefault(name, []).append(s)
+        if "1" in sc:                           # x + 1 against (x + 1) + 0 on the same days, case by case
+            pairs.setdefault(key, []).append((label, sc["8+0"]["right"], sc["1"]["right"]))
     for key, by in sets.items():
         n = len(by["8+0"])
         print(f"\n{key} set ({n} evaluations, {sum(x['n'] for x in by['8+0'])} meters: {', '.join(names[key])})\n")
@@ -85,6 +92,14 @@ def main():
             print(f"| {label}{tag} | {s('f1')/len(xs):.3f} | {100*s('right')/s('n'):.1f}% | "
                   f"{100*s('right_b')/max(s('nb'), 1):.1f}% | {s('extra')} | {s('found')} / {s('cert')} of {s('lines')} | "
                   f"{100*s('verified')/max(s('nb'), 1):.1f}% |")
+        P = pairs.get(key, [])
+        if P:                                   # the probing day against the passive day it replaces (the user,
+            w = sum(b > a for _, a, b in P)     # 2026-12-04: compare x + 1 with (x + 1) + 0, not only with x days)
+            l = sum(b < a for _, a, b in P)
+            p = sum(comb(w+l, k) for k in range(w, w+l+1))/2**(w+l) if w+l else 1.
+            print(f"\n(x + 1) against (x + 1) + 0, meters with the right path per case: {w} better, {l} worse, "
+                  f"{len(P)-w-l} equal (one-sided sign test p = {p:.3g})"
+                  + "".join(f"; {c} {a} -> {b}" for c, a, b in P if a != b))
 
 
 if __name__ == "__main__":
