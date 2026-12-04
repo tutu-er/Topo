@@ -22,7 +22,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
 | runs/probe_cert.py | run_switches | `DEVICES -> 0` |
 | runs/probe_cert.py | run_switches | `PHI -> True` |
-| runs/probe_cert.py | run_switches | `KAPPA_HALF -> False` |
+| runs/probe_cert.py | run_switches | `KAPPA_HALF -> True` |
 | runs/probe_cert.py | run_switches | `KAPPA -> 'usefulness'` |
 | runs/probe_cert.py | run_switches | `PI -> 'decided'` |
 | runs/probe_cert.py | run_switches | `A_R -> 'one'` |
@@ -35,7 +35,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
 | runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided"': kept` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
-| runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '1./(1.+math.exp(min(50., g)))'` |
+| runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '.5'` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | probe_day | `'STEADY' ? -> 'M'` |
 | runs/probe_cert.py | probe_day | `if 'DEVICES': dropped` |

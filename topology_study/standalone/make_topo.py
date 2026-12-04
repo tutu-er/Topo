@@ -54,11 +54,12 @@ FIXES = {                                          # data and result paths: this
 }
 
 
-# The adopted method (EXPERIMENTS.md, 2026-12-03). Module switches, by the module that defines them: the probing day's
-# options and node_probe2's ladder rules as main_cases.probe_settings sets them for the proposed day (no switches).
+# The adopted method (EXPERIMENTS.md, 2026-12-03; KAPPA_HALF on since 2026-12-04, the user). Module switches, by the
+# module that defines them: the probing day's options and node_probe2's ladder rules as main_cases.probe_settings sets
+# them for the proposed day (no switches).
 SWITCHES = {
     "runs/probe_cert.py": dict(WEIGHTS="accuracy", PI="decided", KAPPA="usefulness", A_R="one", PHI=True, STAKES=True,
-                               STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=False,
+                               STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=True,
                                DEVICES=0, AIM_LOG=False),
     "runs/node_probe2.py": dict(DECIDED=True, KEEP_BETTER=True, PRUNE_DAYS=True, DEVICES=0, BACKOFF=False,
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),

@@ -181,10 +181,10 @@ def test_phi_takes_attention_from_useless_questions():
 
 
 def test_kappa_half_keeps_harmful_evidence_useful():
-    """KAPPA_HALF (under test, off by default): p0 = 1/2. The gap fell from 2 to 0 as predicted (5 hours of 0.4): with
-    p0 = p_R at the start (0.12) kappa fell to 0.73, half believing the orders failed; with p0 = 1/2 it stays above 0.9.
-    A gap that does not move still lowers kappa either way."""
-    assert P.KAPPA_HALF is False
+    """KAPPA_HALF (the default since 2026-12-04, the user): p0 = 1/2. The gap fell from 2 to 0 as predicted (5 hours of
+    0.4): with p0 = p_R at the start (0.12) kappa fell to 0.73, half believing the orders failed; with p0 = 1/2 it stays
+    above 0.9. A gap that does not move still lowers kappa either way."""
+    assert P.KAPPA_HALF is True
     gap_p0 = 1/(1+math.exp(2.))
     assert P.kappa_of(-2., 2., gap_p0) < .75 < .9 < P.kappa_of(-2., 2., .5)
     assert math.isclose(P.kappa_of(2., 2., .5), P.kappa_of(-2., 2., .5))       # direction-free at p0 = 1/2

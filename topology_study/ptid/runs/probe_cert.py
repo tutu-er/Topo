@@ -104,11 +104,15 @@ ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA = "usefulness"   # feedback (step 3b, `kappa_of`): how much of the predicted evidence arrives, either way
                        # ("usefulness", 2026-12-03), or toward the leader only ("leader", until 2026-12-03)
-KAPPA_HALF = False     # feedback (step 3b), under test (2026-12-03, the user: yes, after the PHI test): kappa_of's p0, the
-                       # rival's chance when a question's sums start, taken as 1/2 instead of p_R then. With p_R small, a
-                       # gap moving the rival's way as predicted was read half as "the leader is right and the orders
-                       # failed", so kappa fell just before the leader changed (gap 2 -> 0 at 0.4 an hour: 0.73; with
-                       # 1/2: 0.92). Cost: a useless question's kappa falls a little slower (noisy day: 0.60 -> 0.63)
+KAPPA_HALF = True      # feedback (step 3b), the default since 2026-12-04 (the user: "set 7 + 1, PHI on + KAPPA_HALF as
+                       # default", after stage 0): kappa_of's p0, the rival's chance when a question's sums start, taken
+                       # as 1/2 instead of p_R then. With p_R small, a gap moving the rival's way as predicted was read
+                       # half as "the leader is right and the orders failed", so kappa fell just before the leader
+                       # changed (gap 2 -> 0 at 0.4 an hour: 0.73; with 1/2: 0.92). Cost: a useless question's kappa
+                       # falls a little slower (noisy day: 0.60 -> 0.63). Stage 0 (seed 81, 7 + 1, arm D inside, with
+                       # PHI; M2p_0 abandoned): M 100% MAST accuracy against 99.8% with p0 = p_R, Brier of pi_R 0.112
+                       # against 0.184, 8.1 against 7.6 decided questions per 100 CNY; A the same trees, but 14% of the
+                       # questions decided against 26% and 2 answered that end below m against 0. False: p0 = p_R
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",

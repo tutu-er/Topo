@@ -468,7 +468,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
             acc = {}
         else:                                           # last hour's realised gap change against its prediction
             for k, (g, e) in last.items():
-                a = acc.setdefault(k, [0., 0., 1./(1.+math.exp(min(50., g)))])
+                a = acc.setdefault(k, [0., 0., .5])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
         if lead not in rates:
@@ -525,7 +525,7 @@ def run_switches():
     meant."""
     st = node_probe2.ST
     return dict(steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
-                pi='decided', kappa='usefulness', kappa_half=False, phi=True, passive_hours=PASSIVE_HOURS,
+                pi='decided', kappa='usefulness', kappa_half=True, phi=True, passive_hours=PASSIVE_HOURS,
                 devices=0,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
