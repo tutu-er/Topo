@@ -322,6 +322,6 @@ On the 7 passive days, at the start of the probing day:
 | p_s = 1 | 205 / 205 | 8 / 518 | 11 / 21 |
 | p_s = 2 | 154 / 155 | 6 / 469 | 7 / 15 |
 
-So about 98% of the false candidates are answered "no" before any order. The orders then work in the overlap: the
+So 991 of the 1,023 false candidates (97%) are answered "no" before any order. The orders then work in the overlap: the
 weak true sub-laterals (3.4-5.8), whose fit grows under orders (M1_0's 37-39 was decided), and about 30 false lines
 (2.6-5.6), whose fit falls (A2s2_1's false 13-meter line went from 4.7 to 3.3 over 20 hours of orders).
