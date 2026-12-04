@@ -328,6 +328,14 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    share on useless questions (phi_R - pi_R < 0.1) needs phi_R, which the PHI-off day does not compute (E4b's A2-PHI
    arm logs it), and the realised/predicted gap change, biased before the `closed` log (answered questions drop out).
    The end climb never acted in the 45 days (A2-E has nothing to show on seed 81).
+   Checked (2026-12-04, `diagnostics/false_leader_check.md`): the false hourly leaders and the near-0 realised/predicted
+   ratio have one cause, and probing cannot remove it. Every false leader is the truth plus one line ("new at",
+   "add"), all on the nine p_s = 1 feeders, where a line costs 2.64-2.82 in H, below m. A tree with an extra line
+   can copy the tree without it (r = x = 0), so the evidence against the line is capped at its price: no order can
+   decide it at m (0 of 6,867 hours reached m). 80% of eq. 13's predicted evidence went to such pairs (realised
+   -0.02), and so did 58% of the CNY. Eq. 13 is calibrated where evidence can exist (the truth against a real error:
+   0.94-1.01). Proposal (not adopted, to test on seed 81): the hourly leader by the decided step's rule, H + m per
+   line.
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.
