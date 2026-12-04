@@ -172,10 +172,10 @@ containing $\Bset=\{\{j\}:j\in\Nset^+\}\cup\{\Nset^+\}$ determines the branching
 segments with the same downstream leaves have identical flow regressors and enter the fit through their combined impedance. A topology is a laminar family $F\supseteq\Bset$ over $\Nset^+$ with lines $\Lin(F)=F\setminus\Bset$. With the
 linearised DistFlow equations,
 \begin{equation}\label{eq:model}
-y_t=\sum_{C\in F} z_C\big[r_C\,(z_C\tp p_t+h_C u^P_t)+x_C\,(z_C\tp q_t+h_C u^Q_t)\big]+\varepsilon_{0,t}\one+o+e_t ,
+y_t=2\sum_{C\in F} z_C\big[r_C\,(z_C\tp p_t+h_C u^P_t)+x_C\,(z_C\tp q_t+h_C u^Q_t)\big]+\varepsilon_{0,t}\one+o+e_t ,
 \end{equation}
-with $z_C\in\{0,1\}^n$ the meters of $C$, $h_C=1$ if $s\in C$, $0\le r_C,x_C\le\bar\theta$ twice the line's resistance and
-reactance in pu ($\bar\theta=2$ in the implementation), $\varepsilon_{0,t}$ the PCC voltage error, $o$ fixed meter offsets and $e_t$
+with $z_C\in\{0,1\}^n$ the meters of $C$, $h_C=1$ if $s\in C$, $0\le r_C,x_C\le\bar\theta$ the line's resistance and
+reactance in pu ($\bar\theta=1$, 0.8\,$\Omega$ at 0.4\,kV and 200\,kVA, in the implementation), $\varepsilon_{0,t}$ the PCC voltage error, $o$ fixed meter offsets and $e_t$
 meter noise. One unmetered load is allowed; its power is the PCC balance minus the losses estimated from the meters' own
 voltages,
 \begin{equation}\label{eq:balance}
@@ -833,7 +833,7 @@ and of probing}\label{tab:settings}
 Setting & Value\\
 \midrule
 Gate $\varsigma_0$ & 1\% of the metered mean power (prior setting; Table~\ref{tab:gate})\\
-$\lambda$; $m$; $\bar\theta$ & 1.96; 4.6 (half-BIC units); 2 pu\\
+$\lambda$; $m$; $\bar\theta$ & 1.96; 4.6 (half-BIC units); 1 pu\\
 $K$; anchored searches $R$ & 9 units (children in pricing); at most 2, then the stopping rule of Lemma~\ref{lem:stop} or the limit\\
 Tree MIQP & 120 s up to 35 meters, 240 s beyond, always started from the converged local-search tree; coefficients
 scaled to their columns; Gurobi's default tolerances; per-meter bounds on, at a quarter of the limit at most (off in the ablation)\\

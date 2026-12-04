@@ -62,7 +62,8 @@ def d1(u):
 # ------------------------------------------------------------------ R-hat (eq. B1)
 def r_hat(Pm, Ym, gamma):
     """Symmetric nonnegative R with R_ii - R_ij >= margin, least squares of Ym on Pm R under S (Gurobi barrier).
-    The problem is scaled as in the predecessor so that the same QP is solved."""
+    The problem is scaled as in the predecessor so that the same QP is solved. R is in the units of Ym: twice the
+    shared path resistance (LinDistFlow on V^2), as in the registered builder; left so, so that its trees stay the same."""
     T, n = Pm.shape
     ii, jj = np.triu_indices(n)
     k = len(ii)

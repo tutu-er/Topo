@@ -22,7 +22,7 @@ Kinds:
 | N | hours x meters | BIC's sample size | data | yes |
 | lambda | 1.96 | structural prior, lowers each line's price | score: ln(1/rho), rho = 0.141 on 84 real feeders | registered |
 | line price | (1/2) p_s ln N - lambda: 2.64-2.82 (p_s = 1), 7.25-7.60 (p_s = 2) | H = RSS/2 + price x lines | derived | - |
-| BOUND | 2 pu | upper bound of every r and x in the fit | score | registered |
+| BOUND | 1 pu (0.8 ohm) | upper bound of every r and x in the fit (r, x the lines' impedances; the drop is 2 P r + 2 Q x) | score | registered (written 2 in the code's doubled units until 2026-12-04) |
 | GATE | 1% | the unmetered load is modelled when its mean is at least 1% of the metered | score | registered |
 | sigma^2 | per day | noise variance (saturated model) | derived | - |
 | m | 4.6 = ln 100 | every decision: one tree is preferred when it scores better by m (odds 100 : 1) | score (Algorithm 1's margin) | yes: the one decision level |
@@ -58,7 +58,7 @@ Kinds:
 | Sigma | sigma^2 I + (1/2) cov_lead + (1/2) cov_rival | adds the fitted parameters' uncertainty to q | eq. 13's form | |
 | forecast | the mean of the same hour over all data so far | the hour's flows for the prediction | chosen (no number) | |
 | ORDER_TAN | tan(acos 0.95) | orders draw Q at the loads' power factor | case | |
-| RB_MAX | 0.05 pu (0.04 ohm) | a line's r + x tan(phi) in predictions, at most | chosen guard: a line the data cannot fix sits at the bound 2 pu; real cables are at most 0.025 ohm | yes, while such lines exist |
+| RB_MAX | 0.025 pu (0.02 ohm) | a line's r + x tan(phi) in predictions, at most | chosen guard: a line the data cannot fix sits at the bound 1 pu | yes, while such lines exist; **but it also cuts the real laterals (0.03-0.05 ohm), about 2.3 times: proposed 0.1 pu (section 11 of false_leader_check.md)** |
 | SAMPLE_HOURS | 3, 9, 13, 19, 21 | the hours that estimate each question's passive rate and order rate | chosen (to save time) | all 24 hours would remove it, at about 5 times the order-rate solves |
 | day | 24 hours | | case | |
 
@@ -124,7 +124,7 @@ Kept for E4b's arms and replays; they can be removed once E4b ends:
   - the additions' 2-4 homes with a flexible meter;
   - NEW_LINE_KIDS 5;
   - SAMPLE_HOURS;
-  - RB_MAX 0.05;
+  - RB_MAX 0.025 (to raise to 0.1, section 11);
   - kappa's prior N(1, 1), KAPPA_MIN 0.25 and p0 1/2;
   - the m / delta form and its 0.1 floor;
   - AGG_SHARE 0.25;
@@ -148,6 +148,6 @@ Kept for E4b's arms and replays; they can be removed once E4b ends:
   - m;
   - Algorithm 1's settings;
   - the case's settings;
-  - AGG_SHARE, RB_MAX and the band's z (the model's range and safety);
+  - AGG_SHARE and the band's z (the model's range and safety); RB_MAX too, at a value above every real cable.
   - the offer sizes;
   - the solver limits.

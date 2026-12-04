@@ -362,159 +362,159 @@ price per line. The code works in crit = 2H / N (N = hours x meters); a margin o
 ### (module) ([model.py:1](../standalone/topo/method/model.py#L1))
 
 
-- [model.py:22](../standalone/topo/method/model.py#L22) `BOUND = 2.                    # upper bound of every r_C and x_C (pu), as in the registered code`: the upper bound of every fitted r_C and x_C (pu); the fit is a box-constrained least squares.
-- [model.py:23](../standalone/topo/method/model.py#L23) `GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power`: the unmetered load is modelled when its mean is at least 1% of the metered mean power (in size).
-- [model.py:24](../standalone/topo/method/model.py#L24) `_ENV = None`: one Gurobi environment per process, made on first use.
+- [model.py:26](../standalone/topo/method/model.py#L26) `BOUND = 1.                    # upper bound of every r_C and x_C (pu: 0.8 ohm at 0.4 kV, 200 kVA); the registered code's 2,`: the upper bound of every fitted r_C and x_C (pu, 0.8 ohm); the fit is a box-constrained least squares.
+- [model.py:28](../standalone/topo/method/model.py#L28) `GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power`: the unmetered load is modelled when its mean is at least 1% of the metered mean power (in size).
+- [model.py:29](../standalone/topo/method/model.py#L29) `_ENV = None`: one Gurobi environment per process, made on first use.
 
-### env ([model.py:27](../standalone/topo/method/model.py#L27))
+### env ([model.py:32](../standalone/topo/method/model.py#L32))
 
 
-- [model.py:31](../standalone/topo/method/model.py#L31) `_ENV = gp.Env(empty=True)`: a quiet Gurobi environment (no log output), started once; every model in the process uses it.
+- [model.py:36](../standalone/topo/method/model.py#L36) `_ENV = gp.Env(empty=True)`: a quiet Gurobi environment (no log output), started once; every model in the process uses it.
 
-### balance ([model.py:38](../standalone/topo/method/model.py#L38))
+### balance ([model.py:43](../standalone/topo/method/model.py#L43))
 
 Eq. (2): the power that no meter sees. The PCC (transformer) meter measures the total; subtract each meter's power,
 corrected for the losses on the way. What is left (u) is the unmetered load, or noise when there is none.
 
-- [model.py:40](../standalone/topo/method/model.py#L40) `v0 = np.sqrt(V0sq)[:, None]`: the transformer's voltage magnitude per hour.
-- [model.py:41](../standalone/topo/method/model.py#L41) `v = np.sqrt(V0sq[:, None]-Y)`: each meter's voltage, from Y = V0^2 - V^2.
-- [model.py:42](../standalone/topo/method/model.py#L42) `rise = (v0-v)/v`: the relative drop, used as the loss factor: power drawn at a meter costs (1 + rise) at the transformer.
-- [model.py:43](../standalone/topo/method/model.py#L43) `return Ppcc-(P*(1+rise)).sum(1), Qpcc-(Q*(1+rise)).sum(1)`: u = (uP, uQ), one value per hour each.
+- [model.py:45](../standalone/topo/method/model.py#L45) `v0 = np.sqrt(V0sq)[:, None]`: the transformer's voltage magnitude per hour.
+- [model.py:46](../standalone/topo/method/model.py#L46) `v = np.sqrt(V0sq[:, None]-Y)`: each meter's voltage, from Y = V0^2 - V^2.
+- [model.py:47](../standalone/topo/method/model.py#L47) `rise = (v0-v)/v`: the relative drop, used as the loss factor: power drawn at a meter costs (1 + rise) at the transformer.
+- [model.py:48](../standalone/topo/method/model.py#L48) `return Ppcc-(P*(1+rise)).sum(1), Qpcc-(Q*(1+rise)).sum(1)`: u = (uP, uQ), one value per hour each.
 
-### load_share ([model.py:46](../standalone/topo/method/model.py#L46))
+### load_share ([model.py:51](../standalone/topo/method/model.py#L51))
 
 The gate's statistic: the unmetered mean power as a share of the metered mean power. alg1 models the load when its
 size is at least GATE (1%). Negative values (unmetered generation, e.g. PV) are modelled the same way.
 
-- [model.py:51](../standalone/topo/method/model.py#L51) `return float(np.mean(u[0])/np.mean(P.sum(1)))`: mean uP over mean total metered P.
+- [model.py:56](../standalone/topo/method/model.py#L56) `return float(np.mean(u[0])/np.mean(P.sum(1)))`: mean uP over mean total metered P.
 
-### gls_gamma ([model.py:54](../standalone/topo/method/model.py#L54))
+### gls_gamma ([model.py:59](../standalone/topo/method/model.py#L59))
 
 The PCC voltage is measured with an error shared by all meters (every Y_i uses the same V0). The weight gamma of the
 whitening S = I - gamma 11'/n removes that shared part from the residuals.
 
-- [model.py:57](../standalone/topo/method/model.py#L57) `rho = float(np.mean(V0sq**2)/np.mean((V0sq[:, None]-Y)**2))`: the ratio of the shared error's size to a meter's own, from V0^4 / V^4 on average.
-- [model.py:58](../standalone/topo/method/model.py#L58) `return 1.-1./math.sqrt(1.+n*rho)`: the gamma that whitens the covariance I + rho 11'.
+- [model.py:62](../standalone/topo/method/model.py#L62) `rho = float(np.mean(V0sq**2)/np.mean((V0sq[:, None]-Y)**2))`: the ratio of the shared error's size to a meter's own, from V0^4 / V^4 on average.
+- [model.py:63](../standalone/topo/method/model.py#L63) `return 1.-1./math.sqrt(1.+n*rho)`: the gamma that whitens the covariance I + rho 11'.
 
-### parameters_per_line ([model.py:61](../standalone/topo/method/model.py#L61))
+### parameters_per_line ([model.py:66](../standalone/topo/method/model.py#L66))
 
 p_s, the number of parameters per line in the BIC price: 2 (r and x) when reactive power moves apart from active
 power at most meters (so x can be told apart from r), else 1.
 
-- [model.py:67](../standalone/topo/method/model.py#L67) `coef = float(pd[:, i]@qd[:, i])/max(float(pd[:, i]@pd[:, i]), 1e-300)`: regress meter i's Q on its P.
-- [model.py:68](../standalone/topo/method/model.py#L68) `resid = float(np.linalg.norm(qd[:, i]-coef*pd[:, i]))`: what of Q is not a multiple of P.
-- [model.py:69](../standalone/topo/method/model.py#L69) `votes += level > 0 and resid > k*math.sqrt(2)*pq_sigma*level`: a vote when that part is beyond twice the meter class error.
-- [model.py:70](../standalone/topo/method/model.py#L70) `return 2 if votes > P.shape[1]/2 else 1`: majority vote.
+- [model.py:72](../standalone/topo/method/model.py#L72) `coef = float(pd[:, i]@qd[:, i])/max(float(pd[:, i]@pd[:, i]), 1e-300)`: regress meter i's Q on its P.
+- [model.py:73](../standalone/topo/method/model.py#L73) `resid = float(np.linalg.norm(qd[:, i]-coef*pd[:, i]))`: what of Q is not a multiple of P.
+- [model.py:74](../standalone/topo/method/model.py#L74) `votes += level > 0 and resid > k*math.sqrt(2)*pq_sigma*level`: a vote when that part is beyond twice the meter class error.
+- [model.py:75](../standalone/topo/method/model.py#L75) `return 2 if votes > P.shape[1]/2 else 1`: majority vote.
 
-### time_basis ([model.py:73](../standalone/topo/method/model.py#L73))
+### time_basis ([model.py:78](../standalone/topo/method/model.py#L78))
 
 
-- [model.py:76](../standalone/topo/method/model.py#L76) `X = np.ones((T, 1)) if u is None else np.column_stack([np.ones(T), *u])`: the time directions to project out: the constant (meter offsets), and with the load also its P and Q profiles.
-- [model.py:77](../standalone/topo/method/model.py#L77) `U, s, _ = np.linalg.svd(X/np.linalg.norm(X, axis=0), full_matrices=False)`: an orthonormal basis of them.
+- [model.py:81](../standalone/topo/method/model.py#L81) `X = np.ones((T, 1)) if u is None else np.column_stack([np.ones(T), *u])`: the time directions to project out: the constant (meter offsets), and with the load also its P and Q profiles.
+- [model.py:82](../standalone/topo/method/model.py#L82) `U, s, _ = np.linalg.svd(X/np.linalg.norm(X, axis=0), full_matrices=False)`: an orthonormal basis of them.
 
-### saturated_sigma2 ([model.py:81](../standalone/topo/method/model.py#L81))
+### saturated_sigma2 ([model.py:86](../standalone/topo/method/model.py#L86))
 
 The noise variance sigma^2 that divides the RSS. It is estimated from the saturated model: every pair of meters gets
 its own free r and x (no tree assumed), so the estimate does not depend on which tree is tried. With the load, its
 terms are free as well. This is what makes H comparable across trees.
 
-- [model.py:88](../standalone/topo/method/model.py#L88) `Pp, Qp, Yp = drop(P), drop(Q), drop(Y-gamma*Y.mean(1, keepdims=True))`: remove the time directions; whiten Y.
-- [model.py:89](../standalone/topo/method/model.py#L89) `ii, jj = np.triu_indices(n)`: one free coefficient per unordered pair (i, j), i <= j (symmetric: meter i sees flow j through the shared path as meter j sees flow i).
-- [model.py:98](../standalone/topo/method/model.py#L98) `theta, _, rank, _ = np.linalg.lstsq(F, Yp.ravel(), rcond=1e-10)`: the saturated least-squares fit.
-- [model.py:100](../standalone/topo/method/model.py#L100) `dof = (T-E.shape[1])*(n-int(gamma == 1.))-int(rank)`: degrees of freedom: data points left after projections minus fitted parameters.
-- [model.py:101](../standalone/topo/method/model.py#L101) `return sse/dof`: the variance estimate. It needs about n + 4 hours of data to be defined (the reason 3-day runs fail on the 74-meter cases in E6).
+- [model.py:94](../standalone/topo/method/model.py#L94) `Pp, Qp, Yp = drop(P), drop(Q), drop(Y-gamma*Y.mean(1, keepdims=True))`: remove the time directions; whiten Y.
+- [model.py:95](../standalone/topo/method/model.py#L95) `ii, jj = np.triu_indices(n)`: one free coefficient per unordered pair (i, j), i <= j (symmetric: meter i sees flow j through the shared path as meter j sees flow i).
+- [model.py:104](../standalone/topo/method/model.py#L104) `theta, _, rank, _ = np.linalg.lstsq(F, Yp.ravel(), rcond=1e-10)`: the saturated least-squares fit.
+- [model.py:106](../standalone/topo/method/model.py#L106) `dof = (T-E.shape[1])*(n-int(gamma == 1.))-int(rank)`: degrees of freedom: data points left after projections minus fitted parameters.
+- [model.py:107](../standalone/topo/method/model.py#L107) `return sse/dof`: the variance estimate. It needs about n + 4 hours of data to be defined (the reason 3-day runs fail on the 74-meter cases in E6).
 
-### Model ([model.py:105](../standalone/topo/method/model.py#L105))
+### Model ([model.py:111](../standalone/topo/method/model.py#L111))
 
 The transformed data of one feeder, made once per data set and then shared by every fit.
 
 
-### Model.__init__ ([model.py:108](../standalone/topo/method/model.py#L108))
+### Model.__init__ ([model.py:114](../standalone/topo/method/model.py#L114))
 
 
-- [model.py:114](../standalone/topo/method/model.py#L114) `self.leaves = n if u is None else n+1`: with the load, one more leaf (n), with flow u and no voltage row.
-- [model.py:115](../standalone/topo/method/model.py#L115) `self.gamma = gls_gamma(V0sq, Y)`: the whitening weight.
-- [model.py:116](../standalone/topo/method/model.py#L116) `self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)`: the noise variance.
-- [model.py:117](../standalone/topo/method/model.py#L117) `flows_p = P if u is None else np.column_stack([P, u[0]])`: the load's flow joins the meters' flows as column n.
-- [model.py:119](../standalone/topo/method/model.py#L119) `self.Pt, self.Qt = flows_p-flows_p.mean(0), flows_q-flows_q.mean(0)      # offsets removed from the flows`: offsets (time means) removed.
-- [model.py:120](../standalone/topo/method/model.py#L120) `Yt = Y-self.gamma*Y.mean(1, keepdims=True)                              # S on the meters, then offsets`: whitening across meters (S).
-- [model.py:121](../standalone/topo/method/model.py#L121) `self.Yt = Yt-Yt.mean(0)`: then each meter's offset removed.
-- [model.py:122](../standalone/topo/method/model.py#L122) `self.yy = float(np.sum(self.Yt**2))/self.sigma2`: the RSS of the empty model, in sigma^2 units.
-- [model.py:125](../standalone/topo/method/model.py#L125) `self.alpha = (self.p_s*math.log(self.N)-2*lam)/self.N`: the price of one line in crit units: BIC's p_s ln N less a structural prior 2 lambda (lambda = 1.96), over N.
+- [model.py:120](../standalone/topo/method/model.py#L120) `self.leaves = n if u is None else n+1`: with the load, one more leaf (n), with flow u and no voltage row.
+- [model.py:121](../standalone/topo/method/model.py#L121) `self.gamma = gls_gamma(V0sq, Y)`: the whitening weight.
+- [model.py:122](../standalone/topo/method/model.py#L122) `self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)`: the noise variance.
+- [model.py:123](../standalone/topo/method/model.py#L123) `flows_p = P if u is None else np.column_stack([P, u[0]])`: the load's flow joins the meters' flows as column n.
+- [model.py:125](../standalone/topo/method/model.py#L125) `self.Pt, self.Qt = flows_p-flows_p.mean(0), flows_q-flows_q.mean(0)      # offsets removed from the flows`: offsets (time means) removed.
+- [model.py:126](../standalone/topo/method/model.py#L126) `Yt = Y-self.gamma*Y.mean(1, keepdims=True)                              # S on the meters, then offsets`: whitening across meters (S).
+- [model.py:127](../standalone/topo/method/model.py#L127) `self.Yt = Yt-Yt.mean(0)`: then each meter's offset removed.
+- [model.py:128](../standalone/topo/method/model.py#L128) `self.yy = float(np.sum(self.Yt**2))/self.sigma2`: the RSS of the empty model, in sigma^2 units.
+- [model.py:131](../standalone/topo/method/model.py#L131) `self.alpha = (self.p_s*math.log(self.N)-2*lam)/self.N`: the price of one line in crit units: BIC's p_s ln N less a structural prior 2 lambda (lambda = 1.96), over N.
 
-### Model.without_load ([model.py:129](../standalone/topo/method/model.py#L129))
-
-
-- [model.py:134](../standalone/topo/method/model.py#L134) `other.Pt[:, self.n] = 0.`: the same model with the load's flow set to zero: the score of a tree if the load were not there (used for the load's evidence).
-
-### Model.flow ([model.py:138](../standalone/topo/method/model.py#L138))
+### Model.without_load ([model.py:135](../standalone/topo/method/model.py#L135))
 
 
-- [model.py:141](../standalone/topo/method/model.py#L141) `return F[:, list(support)].sum(1)`: the summed (offset-free) flow through a line: the flows of its leaves.
+- [model.py:140](../standalone/topo/method/model.py#L140) `other.Pt[:, self.n] = 0.`: the same model with the load's flow set to zero: the score of a tree if the load were not there (used for the load's evidence).
 
-### Model.gram ([model.py:143](../standalone/topo/method/model.py#L143))
+### Model.flow ([model.py:144](../standalone/topo/method/model.py#L144))
+
+
+- [model.py:147](../standalone/topo/method/model.py#L147) `return F[:, list(support)].sum(1)`: the summed (offset-free) flow through a line: the flows of its leaves.
+
+### Model.gram ([model.py:149](../standalone/topo/method/model.py#L149))
 
 The normal equations for any family of supports at once. Each support C has two columns, r_C and x_C. Row (t, i)
 of column r_C is the flow of C at hour t times meter i's weight W_Ci (1 if i is below C, after whitening).
 
-- [model.py:151](../standalone/topo/method/model.py#L151) `Z[k, list(C)] = 1.`: the membership matrix: support k holds leaf i.
-- [model.py:152](../standalone/topo/method/model.py#L152) `W = Z[:, :self.n]-self.gamma*Z[:, :self.n].mean(1, keepdims=True)`: membership over meters only (the load has no voltage row), whitened by S.
-- [model.py:153](../standalone/topo/method/model.py#L153) `A, B = self.Pt@Z.T, self.Qt@Z.T`: each support's summed P and Q flow per hour.
-- [model.py:155](../standalone/topo/method/model.py#L155) `G = np.block([[(A.T@A)*Wg, (A.T@B)*Wg], [(B.T@A)*Wg, (B.T@B)*Wg]])/self.sigma2`: F'F factorises into a time part and a meter part, so the Gram matrix is cheap even for many supports.
-- [model.py:157](../standalone/topo/method/model.py#L157) `b = np.r_[(A*V).sum(0), (B*V).sum(0)]/self.sigma2`: F'Y.
+- [model.py:158](../standalone/topo/method/model.py#L158) `Z[k, list(C)] = 1.`: the membership matrix: support k holds leaf i.
+- [model.py:159](../standalone/topo/method/model.py#L159) `W = Z[:, :self.n]-self.gamma*Z[:, :self.n].mean(1, keepdims=True)`: membership over meters only (the load has no voltage row), whitened by S.
+- [model.py:160](../standalone/topo/method/model.py#L160) `A, B = 2*(self.Pt@Z.T), 2*(self.Qt@Z.T)`: twice each support's summed P and Q flow per hour (2 P r + 2 Q x).
+- [model.py:162](../standalone/topo/method/model.py#L162) `G = np.block([[(A.T@A)*Wg, (A.T@B)*Wg], [(B.T@A)*Wg, (B.T@B)*Wg]])/self.sigma2`: F'F factorises into a time part and a meter part, so the Gram matrix is cheap even for many supports.
+- [model.py:164](../standalone/topo/method/model.py#L164) `b = np.r_[(A*V).sum(0), (B*V).sum(0)]/self.sigma2`: F'Y.
 
-### factor ([model.py:161](../standalone/topo/method/model.py#L161))
+### factor ([model.py:168](../standalone/topo/method/model.py#L168))
 
 Turns the least squares ||F theta - y||^2 into ||A theta - c||^2 + const with a small A (one row per parameter), via
 the eigen-decomposition of G. Then the bounded fit works on A, not on the T x n data.
 
-- [model.py:164](../standalone/topo/method/model.py#L164) `keep = w > max(float(w.max()), 0.)*1e-13`: drop numerically null directions.
-- [model.py:167](../standalone/topo/method/model.py#L167) `return A, c, yy-float(c@c)`: the constant is the part of y no theta can explain.
+- [model.py:171](../standalone/topo/method/model.py#L171) `keep = w > max(float(w.max()), 0.)*1e-13`: drop numerically null directions.
+- [model.py:174](../standalone/topo/method/model.py#L174) `return A, c, yy-float(c@c)`: the constant is the part of y no theta can explain.
 
-### factor_scaled ([model.py:170](../standalone/topo/method/model.py#L170))
+### factor_scaled ([model.py:177](../standalone/topo/method/model.py#L177))
 
 factor() after scaling every column to unit norm, so the tree MIQP's coefficients stay within a few orders of
 magnitude (Gurobi misjudged feasibility on 47-60 meter feeders without it).
 
-- [model.py:175](../standalone/topo/method/model.py#L175) `d = np.sqrt(np.maximum(np.diag(G), 0.))`: the column norms.
-- [model.py:177](../standalone/topo/method/model.py#L177) `inv = np.where(live, 1./np.where(live, d, 1.), 0.)`: zero columns (the load's own branch) stay zero.
+- [model.py:182](../standalone/topo/method/model.py#L182) `d = np.sqrt(np.maximum(np.diag(G), 0.))`: the column norms.
+- [model.py:184](../standalone/topo/method/model.py#L184) `inv = np.where(live, 1./np.where(live, d, 1.), 0.)`: zero columns (the load's own branch) stay zero.
 
-### box_ls ([model.py:182](../standalone/topo/method/model.py#L182))
+### box_ls ([model.py:189](../standalone/topo/method/model.py#L189))
 
 The bounded fit: least squares with 0 <= theta <= BOUND. Most fits are inside the box, so plain least squares is
 tried first; otherwise Gurobi solves the QP.
 
-- [model.py:187](../standalone/topo/method/model.py#L187) `theta = np.linalg.lstsq(A, c, rcond=None)[0]`: the unconstrained solution.
-- [model.py:190](../standalone/topo/method/model.py#L190) `if theta is not None and theta.min() >= 0. and theta.max() <= ub:`: inside the box: that is the answer.
-- [model.py:195](../standalone/topo/method/model.py#L195) `x = m.addMVar(A.shape[1], lb=0., ub=ub)`: otherwise the QP: theta in the box,
-- [model.py:198](../standalone/topo/method/model.py#L198) `m.setObjective(res@res)`: minimise the squared residual.
+- [model.py:194](../standalone/topo/method/model.py#L194) `theta = np.linalg.lstsq(A, c, rcond=None)[0]`: the unconstrained solution.
+- [model.py:197](../standalone/topo/method/model.py#L197) `if theta is not None and theta.min() >= 0. and theta.max() <= ub:`: inside the box: that is the answer.
+- [model.py:202](../standalone/topo/method/model.py#L202) `x = m.addMVar(A.shape[1], lb=0., ub=ub)`: otherwise the QP: theta in the box,
+- [model.py:205](../standalone/topo/method/model.py#L205) `m.setObjective(res@res)`: minimise the squared residual.
 
-### Fitter ([model.py:203](../standalone/topo/method/model.py#L203))
+### Fitter ([model.py:210](../standalone/topo/method/model.py#L210))
 
 Bounded fits of any sub-family of a fixed universe of supports, from one Gram matrix. Search code makes one Fitter
 per universe and asks it for many trees; each tree's fit is cached.
 
 
-### Fitter.__init__ ([model.py:206](../standalone/topo/method/model.py#L206))
+### Fitter.__init__ ([model.py:213](../standalone/topo/method/model.py#L213))
 
 
-- [model.py:208](../standalone/topo/method/model.py#L208) `self.extra = extra or {}          # line -> price on top of alpha (crit units), >= 0: the first solve's`: an extra price per line on top of alpha (used by the first solve; empty otherwise).
-- [model.py:210](../standalone/topo/method/model.py#L210) `self.supports = canonical([*universe, *self.base])`: the universe plus the basis.
-- [model.py:213](../standalone/topo/method/model.py#L213) `self.G, self.b = model.gram(self.supports)`: one Gram matrix for all of them.
+- [model.py:215](../standalone/topo/method/model.py#L215) `self.extra = extra or {}          # line -> price on top of alpha (crit units), >= 0: the first solve's`: an extra price per line on top of alpha (used by the first solve; empty otherwise).
+- [model.py:217](../standalone/topo/method/model.py#L217) `self.supports = canonical([*universe, *self.base])`: the universe plus the basis.
+- [model.py:220](../standalone/topo/method/model.py#L220) `self.G, self.b = model.gram(self.supports)`: one Gram matrix for all of them.
 
-### Fitter.rss ([model.py:216](../standalone/topo/method/model.py#L216))
+### Fitter.rss ([model.py:223](../standalone/topo/method/model.py#L223))
 
 
-- [model.py:218](../standalone/topo/method/model.py#L218) `family = canonical([*family, *self.base])`: every fit includes the basis (each meter's own branch, the trunk).
-- [model.py:221](../standalone/topo/method/model.py#L221) `cols = idx+[k+self.K for k in idx]`: the family's r columns, then its x columns.
-- [model.py:222](../standalone/topo/method/model.py#L222) `A, c, const = factor(self.G[np.ix_(cols, cols)], self.b[cols], self.model.yy)`: the sub-problem from the cached Gram matrix.
-- [model.py:224](../standalone/topo/method/model.py#L224) `self.cache[family] = (const+float(np.sum((A@theta-c)**2)), theta)`: RSS / sigma^2 and the fitted parameters.
+- [model.py:225](../standalone/topo/method/model.py#L225) `family = canonical([*family, *self.base])`: every fit includes the basis (each meter's own branch, the trunk).
+- [model.py:228](../standalone/topo/method/model.py#L228) `cols = idx+[k+self.K for k in idx]`: the family's r columns, then its x columns.
+- [model.py:229](../standalone/topo/method/model.py#L229) `A, c, const = factor(self.G[np.ix_(cols, cols)], self.b[cols], self.model.yy)`: the sub-problem from the cached Gram matrix.
+- [model.py:231](../standalone/topo/method/model.py#L231) `self.cache[family] = (const+float(np.sum((A@theta-c)**2)), theta)`: RSS / sigma^2 and the fitted parameters.
 
-### Fitter.crit ([model.py:227](../standalone/topo/method/model.py#L227))
+### Fitter.crit ([model.py:234](../standalone/topo/method/model.py#L234))
 
 The score in crit units: RSS / (sigma^2 N) + alpha x (number of lines) + extra prices. H = crit N / 2.
 
-- [model.py:229](../standalone/topo/method/model.py#L229) `lines = sum(1 for C in family if is_line(C, self.model.leaves))`: count only lines (not the basis).
+- [model.py:236](../standalone/topo/method/model.py#L236) `lines = sum(1 for C in family if is_line(C, self.model.leaves))`: count only lines (not the basis).
 
 ## standalone/topo/method/builders.py
 
@@ -552,82 +552,82 @@ Eq. (B1). Fit Ym = (Pm R) under S, with R symmetric, nonnegative and diagonally 
 meter's own path is longer than any path it shares. A convex QP solved by Gurobi's barrier method.
 - `margin = 1e-6*(float(np.median(diagonal[diagonal > 0])) if (diagonal > 0).any() else max(float(R0.max()), 1e-12))`
 
-- [builders.py:70](../standalone/topo/method/builders.py#L70) `F[:, jj, np.arange(k)] = Pm[:, ii]                              # entry (i, j): meter i sees p_j, meter j sees p_i`: the feature for the pair (i, j): meter j's drop sees meter i's flow ...
-- [builders.py:71](../standalone/topo/method/builders.py#L71) `F[:, ii, np.arange(k)] = Pm[:, jj]`: ... and meter i's drop sees meter j's flow (symmetry).
-- [builders.py:76](../standalone/topo/method/builders.py#L76) `R0[ii, jj] = R0[jj, ii] = np.linalg.lstsq(feature, target, rcond=None)[0]`: the unconstrained fit, used only to set the margin's scale. -- a tiny margin relative to a typical self-resistance.
-- [builders.py:83](../standalone/topo/method/builders.py#L83) `pairs = [(i, j) for i in range(n) for j in range(n) if i != j]           # R_ii - R_ij >= margin`: one constraint R_ii - R_ij >= margin per ordered pair.
-- [builders.py:92](../standalone/topo/method/builders.py#L92) `m.setMObjective(.25*(H+H.T), -A.T@b, .5*float(b@b), sense=gp.GRB.MINIMIZE)   # 0.5 ||A v - b||^2`: 0.5 ||A v - b||^2.
-- [builders.py:95](../standalone/topo/method/builders.py#L95) `raise RuntimeError(f"R-hat QP ended with status {m.Status}")`: a failed QP stops the run (never silently continues).
-- [builders.py:103](../standalone/topo/method/builders.py#L103) `np.fill_diagonal(R, np.maximum(np.diag(R), off.max(1)+margin))`: enforce the diagonal dominance exactly after rounding.
+- [builders.py:71](../standalone/topo/method/builders.py#L71) `F[:, jj, np.arange(k)] = Pm[:, ii]                              # entry (i, j): meter i sees p_j, meter j sees p_i`: the feature for the pair (i, j): meter j's drop sees meter i's flow ...
+- [builders.py:72](../standalone/topo/method/builders.py#L72) `F[:, ii, np.arange(k)] = Pm[:, jj]`: ... and meter i's drop sees meter j's flow (symmetry).
+- [builders.py:77](../standalone/topo/method/builders.py#L77) `R0[ii, jj] = R0[jj, ii] = np.linalg.lstsq(feature, target, rcond=None)[0]`: the unconstrained fit, used only to set the margin's scale. -- a tiny margin relative to a typical self-resistance.
+- [builders.py:84](../standalone/topo/method/builders.py#L84) `pairs = [(i, j) for i in range(n) for j in range(n) if i != j]           # R_ii - R_ij >= margin`: one constraint R_ii - R_ij >= margin per ordered pair.
+- [builders.py:93](../standalone/topo/method/builders.py#L93) `m.setMObjective(.25*(H+H.T), -A.T@b, .5*float(b@b), sense=gp.GRB.MINIMIZE)   # 0.5 ||A v - b||^2`: 0.5 ||A v - b||^2.
+- [builders.py:96](../standalone/topo/method/builders.py#L96) `raise RuntimeError(f"R-hat QP ended with status {m.Status}")`: a failed QP stops the run (never silently continues).
+- [builders.py:104](../standalone/topo/method/builders.py#L104) `np.fill_diagonal(R, np.maximum(np.diag(R), off.max(1)+margin))`: enforce the diagonal dominance exactly after rounding.
 
-### geometry ([builders.py:107](../standalone/topo/method/builders.py#L107))
+### geometry ([builders.py:108](../standalone/topo/method/builders.py#L108))
 
 
-- [builders.py:110](../standalone/topo/method/builders.py#L110) `shared = R/max(float(d[d > 0].mean()) if (d > 0).any() else 1., 1e-12)`: normalise R by its mean path distance.
-- [builders.py:112](../standalone/topo/method/builders.py#L112) `depth = np.maximum(0., np.diag(shared))`: a meter's depth is its shared path with itself.
-- [builders.py:113](../standalone/topo/method/builders.py#L113) `return np.minimum(shared, np.minimum(depth[:, None], depth[None, :])), depth`: a shared path cannot be longer than either meter's depth.
+- [builders.py:111](../standalone/topo/method/builders.py#L111) `shared = R/max(float(d[d > 0].mean()) if (d > 0).any() else 1., 1e-12)`: normalise R by its mean path distance.
+- [builders.py:113](../standalone/topo/method/builders.py#L113) `depth = np.maximum(0., np.diag(shared))`: a meter's depth is its shared path with itself.
+- [builders.py:114](../standalone/topo/method/builders.py#L114) `return np.minimum(shared, np.minimum(depth[:, None], depth[None, :])), depth`: a shared path cannot be longer than either meter's depth.
 
-### tree_family ([builders.py:117](../standalone/topo/method/builders.py#L117))
+### tree_family ([builders.py:118](../standalone/topo/method/builders.py#L118))
 
 Turns a tree given by weighted edges (root -1, meters 0..n-1, hidden nodes below -1) into supports.
 
-- [builders.py:127](../standalone/topo/method/builders.py#L127) `support = {node} if 0 <= node < n else set()`: the meters below each node, gathered bottom-up.
-- [builders.py:131](../standalone/topo/method/builders.py#L131) `if node != -1 and support and (0 <= node < n or 0 <= parent < n or length > threshold):`: keep a subtree when its edge to the parent is longer than the threshold (a zero-length edge is no cable).
-- [builders.py:135](../standalone/topo/method/builders.py#L135) `raise RuntimeError("the tree does not reach every meter")`: a broken builder tree stops the run.
+- [builders.py:128](../standalone/topo/method/builders.py#L128) `support = {node} if 0 <= node < n else set()`: the meters below each node, gathered bottom-up.
+- [builders.py:132](../standalone/topo/method/builders.py#L132) `if node != -1 and support and (0 <= node < n or 0 <= parent < n or length > threshold):`: keep a subtree when its edge to the parent is longer than the threshold (a zero-length edge is no cable).
+- [builders.py:136](../standalone/topo/method/builders.py#L136) `raise RuntimeError("the tree does not reach every meter")`: a broken builder tree stops the run.
 
-### rnj ([builders.py:139](../standalone/topo/method/builders.py#L139))
+### rnj ([builders.py:140](../standalone/topo/method/builders.py#L140))
 
 Recursive neighbour joining: repeatedly join the pair of active nodes with the longest shared path; nodes whose shared
 path with the pair is as long join the same group; the new hidden node's shared path to each other node is the median
 over its members.
 
-- [builders.py:149](../standalone/topo/method/builders.py#L149) `a, b = max(combinations(active, 2), key=lambda pair: (get(*pair), tuple(-v for v in sorted(pair))))`: the pair with the longest shared path (ties broken by index, deterministic).
-- [builders.py:150](../standalone/topo/method/builders.py#L150) `if get(a, b) <= 0.:`: no shared path left: everything remaining hangs from the root.
-- [builders.py:155](../standalone/topo/method/builders.py#L155) `group = [a, b]+[x for x in active if x not in (a, b) and top-min(get(a, x), get(b, x)) <= 0.]`: the others that share the whole path.
-- [builders.py:160](../standalone/topo/method/builders.py#L160) `values[key(hidden, x)] = float(np.clip(np.median([get(g, x) for g in group]), 0., min(top, depths[x])))`: the new node's shared path to x.
+- [builders.py:150](../standalone/topo/method/builders.py#L150) `a, b = max(combinations(active, 2), key=lambda pair: (get(*pair), tuple(-v for v in sorted(pair))))`: the pair with the longest shared path (ties broken by index, deterministic).
+- [builders.py:151](../standalone/topo/method/builders.py#L151) `if get(a, b) <= 0.:`: no shared path left: everything remaining hangs from the root.
+- [builders.py:156](../standalone/topo/method/builders.py#L156) `group = [a, b]+[x for x in active if x not in (a, b) and top-min(get(a, x), get(b, x)) <= 0.]`: the others that share the whole path.
+- [builders.py:161](../standalone/topo/method/builders.py#L161) `values[key(hidden, x)] = float(np.clip(np.median([get(g, x) for g in group]), 0., min(top, depths[x])))`: the new node's shared path to x.
 
-### nj ([builders.py:167](../standalone/topo/method/builders.py#L167))
+### nj ([builders.py:168](../standalone/topo/method/builders.py#L168))
 
 Classical neighbour joining (Saitou-Nei Q criterion) on the path distances, with the PCC as an observed leaf (-1),
 so the tree is rooted at the transformer.
 
-- [builders.py:174](../standalone/topo/method/builders.py#L174) `D[0, 1:] = D[1:, 0] = depth`: the PCC's distance to each meter is its depth.
-- [builders.py:181](../standalone/topo/method/builders.py#L181) `a, b = min(combinations(active, 2), key=lambda p: ((count-2)*dist(*p)-total[p[0]]-total[p[1]], key(*p)))`: the Q criterion picks the pair to join.
-- [builders.py:183](../standalone/topo/method/builders.py#L183) `limb = .5*gap+(total[a]-total[b])/(2*(count-2))`: the branch lengths from the new node to a and b.
-- [builders.py:187](../standalone/topo/method/builders.py#L187) `values[key(hidden, x)] = .5*(dist(a, x)+dist(b, x)-gap)`: distance from the new node to the others.
+- [builders.py:175](../standalone/topo/method/builders.py#L175) `D[0, 1:] = D[1:, 0] = depth`: the PCC's distance to each meter is its depth.
+- [builders.py:182](../standalone/topo/method/builders.py#L182) `a, b = min(combinations(active, 2), key=lambda p: ((count-2)*dist(*p)-total[p[0]]-total[p[1]], key(*p)))`: the Q criterion picks the pair to join.
+- [builders.py:184](../standalone/topo/method/builders.py#L184) `limb = .5*gap+(total[a]-total[b])/(2*(count-2))`: the branch lengths from the new node to a and b.
+- [builders.py:188](../standalone/topo/method/builders.py#L188) `values[key(hidden, x)] = .5*(dist(a, x)+dist(b, x)-gap)`: distance from the new node to the others.
 
-### rg ([builders.py:193](../standalone/topo/method/builders.py#L193))
+### rg ([builders.py:194](../standalone/topo/method/builders.py#L194))
 
 Recursive grouping (Choi et al., 2011) on the path metric with the PCC observed: finds parent and sibling relations
 from distance differences, groups related nodes, adds hidden parents where no observed parent fits, and repeats.
 
-- [builders.py:216](../standalone/topo/method/builders.py#L216) `phi = D[:, None, :]-D[None, :, :]                           # phi[a, b, k] = d(a, k) - d(b, k)`: phi[a, b, k] = d(a, k) - d(b, k).
-- [builders.py:221](../standalone/topo/method/builders.py#L221) `spread = np.nanmax(phi, axis=2)-np.nanmin(phi, axis=2)`: a and b are siblings when phi is constant over k.
-- [builders.py:222](../standalone/topo/method/builders.py#L222) `is_parent = np.nanmax(np.abs(phi-D[:, :, None]), axis=2) <= eps   # [a, b]: b is the parent of leaf a`: b is a's parent when phi_abk = d_ab for all k.
-- [builders.py:225](../standalone/topo/method/builders.py#L225) `if not related.any():`: nothing related: group the most sibling-like pair so the loop always progresses.
-- [builders.py:236](../standalone/topo/method/builders.py#L236) `root[find(a)] = find(b)`: union-find: related nodes form families.
-- [builders.py:245](../standalone/topo/method/builders.py#L245) `parent = next((p for p in members if all(is_parent[i, p] for i in members if i != p)), None)`: an observed parent of the whole family, if any.
-- [builders.py:257](../standalone/topo/method/builders.py#L257) `limbs.append(.5*(D[i, j]+(float(np.mean(D[i, ks]-D[j, ks])) if ks else 0.)))`: else a new hidden parent: each member's limb length estimated from the distances.
-- [builders.py:271](../standalone/topo/method/builders.py#L271) `setd(h, x, max(0., float(value)))`: distances from the new hidden node to the other active nodes.
+- [builders.py:217](../standalone/topo/method/builders.py#L217) `phi = D[:, None, :]-D[None, :, :]                           # phi[a, b, k] = d(a, k) - d(b, k)`: phi[a, b, k] = d(a, k) - d(b, k).
+- [builders.py:222](../standalone/topo/method/builders.py#L222) `spread = np.nanmax(phi, axis=2)-np.nanmin(phi, axis=2)`: a and b are siblings when phi is constant over k.
+- [builders.py:223](../standalone/topo/method/builders.py#L223) `is_parent = np.nanmax(np.abs(phi-D[:, :, None]), axis=2) <= eps   # [a, b]: b is the parent of leaf a`: b is a's parent when phi_abk = d_ab for all k.
+- [builders.py:226](../standalone/topo/method/builders.py#L226) `if not related.any():`: nothing related: group the most sibling-like pair so the loop always progresses.
+- [builders.py:237](../standalone/topo/method/builders.py#L237) `root[find(a)] = find(b)`: union-find: related nodes form families.
+- [builders.py:246](../standalone/topo/method/builders.py#L246) `parent = next((p for p in members if all(is_parent[i, p] for i in members if i != p)), None)`: an observed parent of the whole family, if any.
+- [builders.py:258](../standalone/topo/method/builders.py#L258) `limbs.append(.5*(D[i, j]+(float(np.mean(D[i, ks]-D[j, ks])) if ks else 0.)))`: else a new hidden parent: each member's limb length estimated from the distances.
+- [builders.py:272](../standalone/topo/method/builders.py#L272) `setd(h, x, max(0., float(value)))`: distances from the new hidden node to the other active nodes.
 
-### corr_distance ([builders.py:279](../standalone/topo/method/builders.py#L279))
-
-
-- [builders.py:285](../standalone/topo/method/builders.py#L285) `C[np.ix_(ok, ok)] = np.corrcoef(M[:, ok], rowvar=False)`: correlation between meters' columns (constant columns get 0).
-- [builders.py:287](../standalone/topo/method/builders.py#L287) `return np.clip(1.-C, 0., 2.)[np.triu_indices(M.shape[1], 1)]`: distance 1 - correlation, condensed.
-
-### hierarchy ([builders.py:290](../standalone/topo/method/builders.py#L290))
+### corr_distance ([builders.py:280](../standalone/topo/method/builders.py#L280))
 
 
-- [builders.py:292](../standalone/topo/method/builders.py#L292) `Z = linkage(np.clip(np.nan_to_num(dist, nan=1.), 0., None), method=method)`: SciPy's agglomerative clustering.
-- [builders.py:297](../standalone/topo/method/builders.py#L297) `if 1 < len(merged) < n:`: every cluster formed along the way is a candidate line.
+- [builders.py:286](../standalone/topo/method/builders.py#L286) `C[np.ix_(ok, ok)] = np.corrcoef(M[:, ok], rowvar=False)`: correlation between meters' columns (constant columns get 0).
+- [builders.py:288](../standalone/topo/method/builders.py#L288) `return np.clip(1.-C, 0., 2.)[np.triu_indices(M.shape[1], 1)]`: distance 1 - correlation, condensed.
 
-### star_residual ([builders.py:302](../standalone/topo/method/builders.py#L302))
+### hierarchy ([builders.py:291](../standalone/topo/method/builders.py#L291))
+
+
+- [builders.py:293](../standalone/topo/method/builders.py#L293) `Z = linkage(np.clip(np.nan_to_num(dist, nan=1.), 0., None), method=method)`: SciPy's agglomerative clustering.
+- [builders.py:298](../standalone/topo/method/builders.py#L298) `if 1 < len(merged) < n:`: every cluster formed along the way is a candidate line.
+
+### star_residual ([builders.py:303](../standalone/topo/method/builders.py#L303))
 
 The residual of the simplest model (each meter's own branch and the trunk), whose correlations hint at shared
 cables: two meters behind one cable share the part the star model misses.
 
-- [builders.py:312](../standalone/topo/method/builders.py#L312) `return (Ym.ravel()-F@box_ls(F, Ym.ravel())).reshape(T, n)`: the bounded fit and its residual per meter.
+- [builders.py:313](../standalone/topo/method/builders.py#L313) `return (Ym.ravel()-F@box_ls(F, Ym.ravel())).reshape(T, n)`: the bounded fit and its residual per meter.
 
 ## standalone/topo/method/miqp.py
 
@@ -719,44 +719,44 @@ or adds one and removes the lines it crosses (so the tree stays laminar).
 ### columns ([search.py:72](../standalone/topo/method/search.py#L72))
 
 
-- [search.py:80](../standalone/topo/method/search.py#L80) `return np.column_stack(cols["p"]+cols["q"])/np.sqrt(model.sigma2)`: explicit data columns of supports (whitened, divided by sigma), for the node MIQP's own least squares.
+- [search.py:81](../standalone/topo/method/search.py#L81) `return np.column_stack(cols["p"]+cols["q"])/np.sqrt(model.sigma2)`: explicit data columns of supports (whitened, divided by sigma), for the node MIQP's own least squares.
 
-### node_miqp ([search.py:83](../standalone/topo/method/search.py#L83))
+### node_miqp ([search.py:84](../standalone/topo/method/search.py#L84))
 
 Eq. (10) at one node: the best union of 2 to c-1 children as a new line, with every coefficient of the tree
 refitted. Binary z_a says child a is in the new line. The new line's r enters the drops through products r z_a z_b
 (meter rows of child a see the flow of child b), linearised by McCormick inequalities, so it is an exact MIQP.
 
-- [search.py:98](../standalone/topo/method/search.py#L98) `pairs = [(a, b) for a in range(c) for b in range(a, c)]`: one product column per pair of children (a <= b).
-- [search.py:104](../standalone/topo/method/search.py#L104) `X[:, meters[a]] += model.flow(kids[b], which)[:, None]`: the column of u_ab: child a's meters see child b's flow (and child b's meters see child a's, below).
-- [search.py:109](../standalone/topo/method/search.py#L109) `F = np.column_stack([columns(model, family), *new["p"], *new["q"]])`: the tree's columns plus the product columns.
-- [search.py:120](../standalone/topo/method/search.py#L120) `m.addConstr(z.sum() >= 2)`: the new line joins at least 2 children ...
-- [search.py:121](../standalone/topo/method/search.py#L121) `m.addConstr(z.sum() <= c-1)`: ... and not all of them (that would be the node itself).
-- [search.py:124](../standalone/topo/method/search.py#L124) `m.addConstr(gp.quicksum(1-z[a] for a in E)+gp.quicksum(z[a] for a in range(c) if a not in E) >= 1)`: a no-good cut per excluded union (the certificate's flip test excludes the line under test).
-- [search.py:126](../standalone/topo/method/search.py#L126) `z.Start = np.array([1. if a in set(start) else 0. for a in range(c)])`: a warm start (speed only).
-- [search.py:129](../standalone/topo/method/search.py#L129) `m.addConstr(w[k] <= s*coef)`: McCormick: w = r z_a z_b is at most r,
-- [search.py:135](../standalone/topo/method/search.py#L135) `m.addConstr(w[k] >= s*coef-s*BOUND*(2-z[a]-z[b]))`: and at least r when both children are in (exact at binary z).
-- [search.py:139](../standalone/topo/method/search.py#L139) `m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))`: crit with one more line.
-- [search.py:145](../standalone/topo/method/search.py#L145) `line = tuple(sorted(i for a in range(c) if z.X[a] > .5 for i in kids[a]))`: the union found (its leaves).
-- [search.py:152](../standalone/topo/method/search.py#L152) `raw_bound = float(m.ObjBound)`: with return_bound, the proved lower bound (used to rule a node out).
+- [search.py:99](../standalone/topo/method/search.py#L99) `pairs = [(a, b) for a in range(c) for b in range(a, c)]`: one product column per pair of children (a <= b).
+- [search.py:105](../standalone/topo/method/search.py#L105) `X[:, meters[a]] += 2*model.flow(kids[b], which)[:, None]          # 2 P r, 2 Q x (as Model.gram)`: the column of u_ab: child a's meters see child b's flow (and child b's meters see child a's, below).
+- [search.py:110](../standalone/topo/method/search.py#L110) `F = np.column_stack([columns(model, family), *new["p"], *new["q"]])`: the tree's columns plus the product columns.
+- [search.py:121](../standalone/topo/method/search.py#L121) `m.addConstr(z.sum() >= 2)`: the new line joins at least 2 children ...
+- [search.py:122](../standalone/topo/method/search.py#L122) `m.addConstr(z.sum() <= c-1)`: ... and not all of them (that would be the node itself).
+- [search.py:125](../standalone/topo/method/search.py#L125) `m.addConstr(gp.quicksum(1-z[a] for a in E)+gp.quicksum(z[a] for a in range(c) if a not in E) >= 1)`: a no-good cut per excluded union (the certificate's flip test excludes the line under test).
+- [search.py:127](../standalone/topo/method/search.py#L127) `z.Start = np.array([1. if a in set(start) else 0. for a in range(c)])`: a warm start (speed only).
+- [search.py:130](../standalone/topo/method/search.py#L130) `m.addConstr(w[k] <= s*coef)`: McCormick: w = r z_a z_b is at most r,
+- [search.py:136](../standalone/topo/method/search.py#L136) `m.addConstr(w[k] >= s*coef-s*BOUND*(2-z[a]-z[b]))`: and at least r when both children are in (exact at binary z).
+- [search.py:140](../standalone/topo/method/search.py#L140) `m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))`: crit with one more line.
+- [search.py:146](../standalone/topo/method/search.py#L146) `line = tuple(sorted(i for a in range(c) if z.X[a] > .5 for i in kids[a]))`: the union found (its leaves).
+- [search.py:153](../standalone/topo/method/search.py#L153) `raw_bound = float(m.ObjBound)`: with return_bound, the proved lower bound (used to rule a node out).
 
-### node_miqp_multi ([search.py:160](../standalone/topo/method/search.py#L160))
+### node_miqp_multi ([search.py:161](../standalone/topo/method/search.py#L161))
 
 Up to two new sibling lines at one node in one solve (lines that pay only together). Kept by the trim because
 `best_addition` can call it, but the proposed settings never do (`node_pairs` is off); it was the candidate SP.
 
-- [search.py:201](../standalone/topo/method/search.py#L201) `m.addConstr(z[:, a].sum() <= 1)                                  # disjoint lines`: the new lines are disjoint.
-- [search.py:208](../standalone/topo/method/search.py#L208) `m.addConstr(used[l] <= used[l-1])`: symmetry breaking: line 2 only if line 1.
-- [search.py:232](../standalone/topo/method/search.py#L232) `m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())`: each used line pays its price.
+- [search.py:202](../standalone/topo/method/search.py#L202) `m.addConstr(z[:, a].sum() <= 1)                                  # disjoint lines`: the new lines are disjoint.
+- [search.py:209](../standalone/topo/method/search.py#L209) `m.addConstr(used[l] <= used[l-1])`: symmetry breaking: line 2 only if line 1.
+- [search.py:233](../standalone/topo/method/search.py#L233) `m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())`: each used line pays its price.
 
-### node_price ([search.py:252](../standalone/topo/method/search.py#L252))
+### node_price ([search.py:253](../standalone/topo/method/search.py#L253))
 
 The extra price of a line found at a wide node (c > K children): gamma ln(2^c - c - 2) in H units (extended BIC),
 because the node MIQP chose it among that many unions. gamma = 0.5 in the proposed settings; arm X0 sets 0.
 
-- [search.py:258](../standalone/topo/method/search.py#L258) `return gamma*math.log(2**c-c-2)/(model.N/2)`: converted to crit units.
+- [search.py:259](../standalone/topo/method/search.py#L259) `return gamma*math.log(2**c-c-2)/(model.N/2)`: converted to crit units.
 
-### greedy_union ([search.py:261](../standalone/topo/method/search.py#L261))
+### greedy_union ([search.py:262](../standalone/topo/method/search.py#L262))
 
 A greedy union search at a wide node: the best pair, then one-child additions or removals while they help. In the
 proposed method it is only the node MIQP's warm start (`node_warm`); arm XG uses it in place of the node MIQP (a
@@ -764,39 +764,39 @@ labelled ablation). It gives no bound.
 - `S, value = best_of([frozenset(start)]) if start else best_of([frozenset(p) for p in combinations(range(d), 2)])` --
   start from the best pair (or the given union).
 
-- [search.py:282](../standalone/topo/method/search.py#L282) `T, v = best_of([S ^ {a} for a in range(d)])`: every one-child change.
-- [search.py:283](../standalone/topo/method/search.py#L283) `if T is None or v >= value-PRICING_TOL:`: stop when none improves.
+- [search.py:283](../standalone/topo/method/search.py#L283) `T, v = best_of([S ^ {a} for a in range(d)])`: every one-child change.
+- [search.py:284](../standalone/topo/method/search.py#L284) `if T is None or v >= value-PRICING_TOL:`: stop when none improves.
 
-### best_addition ([search.py:289](../standalone/topo/method/search.py#L289))
+### best_addition ([search.py:290](../standalone/topo/method/search.py#L290))
 
 One scan of line generation: at every node with 3 or more children, the best new line; returns the best over all
 nodes and whether every node was settled (no single line improves by more than PRICING_TOL).
 
-- [search.py:304](../standalone/topo/method/search.py#L304) `current = Fitter(model, family).crit(tree)`: the tree's score.
-- [search.py:308](../standalone/topo/method/search.py#L308) `for node, kids in children(family, leaves).items():`: every node of the tree.
-- [search.py:313](../standalone/topo/method/search.py#L313) `extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0.`: the wide-node price only at nodes wider than K.
-- [search.py:314](../standalone/topo/method/search.py#L314) `if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved`: arm XG: the greedy union, never proved.
-- [search.py:328](../standalone/topo/method/search.py#L328) `if not wide_node_miqp:`: arm SB: a wide node is skipped (left unproved).
-- [search.py:334](../standalone/topo/method/search.py#L334) `if node_warm:`: the proposed method: the greedy union is the node MIQP's start ...
-- [search.py:337](../standalone/topo/method/search.py#L337) `line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)`: ... and the node MIQP gives the line and a bound (240 s in X240).
-- [search.py:344](../standalone/topo/method/search.py#L344) `upper = min(upper, value)`: the line found gives an upper bound; it improves when it pays its price plus the wide-node price (`current-value-extra > PRICING_TOL`).
-- [search.py:357](../standalone/topo/method/search.py#L357) `if bound is not None and bound > upper+PRICING_TOL:`: a bound above a feasible value is a numerical failure.
-- [search.py:361](../standalone/topo/method/search.py#L361) `ruled_out = bound is not None and bound >= current-extra-PRICING_TOL and not improves`: the node is proved to have no paying line.
-- [search.py:367](../standalone/topo/method/search.py#L367) `new = [U for U in unions(kids) if U not in set(family)]`: a narrow node: every union is fitted (in chunks of 200, one Fitter each).
-- [search.py:376](../standalone/topo/method/search.py#L376) `info.update(gain=gain, pair=pair, certified=best is None and info["unproved"] == 0)`: certified when nothing pays and every node was settled.
+- [search.py:305](../standalone/topo/method/search.py#L305) `current = Fitter(model, family).crit(tree)`: the tree's score.
+- [search.py:309](../standalone/topo/method/search.py#L309) `for node, kids in children(family, leaves).items():`: every node of the tree.
+- [search.py:314](../standalone/topo/method/search.py#L314) `extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0.`: the wide-node price only at nodes wider than K.
+- [search.py:315](../standalone/topo/method/search.py#L315) `if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved`: arm XG: the greedy union, never proved.
+- [search.py:329](../standalone/topo/method/search.py#L329) `if not wide_node_miqp:`: arm SB: a wide node is skipped (left unproved).
+- [search.py:335](../standalone/topo/method/search.py#L335) `if node_warm:`: the proposed method: the greedy union is the node MIQP's start ...
+- [search.py:338](../standalone/topo/method/search.py#L338) `line, _, status, bound = node_miqp(model, tree, kids, node_seconds, return_bound=True, start=start)`: ... and the node MIQP gives the line and a bound (240 s in X240).
+- [search.py:345](../standalone/topo/method/search.py#L345) `upper = min(upper, value)`: the line found gives an upper bound; it improves when it pays its price plus the wide-node price (`current-value-extra > PRICING_TOL`).
+- [search.py:358](../standalone/topo/method/search.py#L358) `if bound is not None and bound > upper+PRICING_TOL:`: a bound above a feasible value is a numerical failure.
+- [search.py:362](../standalone/topo/method/search.py#L362) `ruled_out = bound is not None and bound >= current-extra-PRICING_TOL and not improves`: the node is proved to have no paying line.
+- [search.py:368](../standalone/topo/method/search.py#L368) `new = [U for U in unions(kids) if U not in set(family)]`: a narrow node: every union is fitted (in chunks of 200, one Fitter each).
+- [search.py:377](../standalone/topo/method/search.py#L377) `info.update(gain=gain, pair=pair, certified=best is None and info["unproved"] == 0)`: certified when nothing pays and every node was settled.
 
-### node_swap ([search.py:380](../standalone/topo/method/search.py#L380))
+### node_swap ([search.py:381](../standalone/topo/method/search.py#L381))
 
 One sweep of swaps (Algorithm 1, line 12): each line, largest first, leaves the tree and the best union of its
 parent's children takes its place if that lowers crit. The number of lines stays, so no price changes. Pricing only
 adds lines; without swaps a line one lateral too wide or narrow would stay. **E2:** arm XW turns swaps off.
 
-- [search.py:399](../standalone/topo/method/search.py#L399) `parent = min((v for v in family if set(L) < set(v)), key=len)`: L's parent node in the tree without L.
-- [search.py:400](../standalone/topo/method/search.py#L400) `kids = children(family, leaves)[parent]`: the parent's children (L's children among them).
-- [search.py:411](../standalone/topo/method/search.py#L411) `line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)`: a wide parent: the node MIQP, started at L.
-- [search.py:416](../standalone/topo/method/search.py#L416) `candidates, by = unions(kids), "enumeration"`: a narrow parent: every union.
-- [search.py:423](../standalone/topo/method/search.py#L423) `if v < value-PRICING_TOL:`: the best replacement that lowers crit.
-- [search.py:427](../standalone/topo/method/search.py#L427) `info["swaps"].append(dict(old=list(L), new=list(best), gain=current-value, children=len(kids), by=by))`: logged.
+- [search.py:400](../standalone/topo/method/search.py#L400) `parent = min((v for v in family if set(L) < set(v)), key=len)`: L's parent node in the tree without L.
+- [search.py:401](../standalone/topo/method/search.py#L401) `kids = children(family, leaves)[parent]`: the parent's children (L's children among them).
+- [search.py:412](../standalone/topo/method/search.py#L412) `line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)`: a wide parent: the node MIQP, started at L.
+- [search.py:417](../standalone/topo/method/search.py#L417) `candidates, by = unions(kids), "enumeration"`: a narrow parent: every union.
+- [search.py:424](../standalone/topo/method/search.py#L424) `if v < value-PRICING_TOL:`: the best replacement that lowers crit.
+- [search.py:428](../standalone/topo/method/search.py#L428) `info["swaps"].append(dict(old=list(L), new=list(best), gain=current-value, children=len(kids), by=by))`: logged.
 
 ## standalone/topo/method/identify.py
 
@@ -1895,7 +1895,7 @@ describes the draft's earlier day (v16); probe_cert uses only the functions belo
 
 ### (module) ([probe.py:1](../standalone/topo/method/probe.py#L1))
 
-- `RB_MAX = .05  # pu (0.04 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A line`
+- `RB_MAX = .025  # pu (0.02 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A`
   -- caps an order's predicted response through a poorly identified line (predictions only).
 
 
@@ -1920,10 +1920,10 @@ ds; the voltages y and their change dy (for the band); and s's covariance from t
 
 - [probe.py:87](../standalone/topo/method/probe.py#L87) `theta = fit.rss(fam)[1]`: the tree's fitted r and x (bounded least squares).
 - [probe.py:93](../standalone/topo/method/probe.py#L93) `W = Zm-model.gamma*Zm.mean(1, keepdims=True)                  # the meters' weights after S, as in Model.gram`: the model's centring S.
-- [probe.py:95](../standalone/topo/method/probe.py#L95) `Phi = np.hstack([W.T*flow_p, W.T*flow_q])                      # n x 2k`: the regressors of the hour.
+- [probe.py:95](../standalone/topo/method/probe.py#L95) `Phi = 2*np.hstack([W.T*flow_p, W.T*flow_q])                    # n x 2k: 2 P r + 2 Q x, as in Model.gram`: the regressors of the hour.
 - [probe.py:97](../standalone/topo/method/probe.py#L97) `free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))`: parameters at a bound are held fixed ...
 - [probe.py:99](../standalone/topo/method/probe.py#L99) `cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2`: ... the others' covariance. -- an order's effect through each line ... ... capped.
-- [probe.py:102](../standalone/topo/method/probe.py#L102) `return dict(s=Phi@theta, ds=(W.T*rb)@Zm, y=fc["ybar"]+Zm.T@(r*flow_p+x*flow_q), dy=(Zm.T*rb)@Zm,`: s, ds, y, dy.
+- [probe.py:102](../standalone/topo/method/probe.py#L102) `return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,`: s, ds, y, dy.
 
 ### separation ([probe.py:106](../standalone/topo/method/probe.py#L106))
 

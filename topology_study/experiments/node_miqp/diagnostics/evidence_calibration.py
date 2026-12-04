@@ -43,7 +43,7 @@ def design(model, family, fc, u, tan):
     W = Zm-model.gamma*Zm.mean(1, keepdims=True)
     du = np.zeros(len(fc["p"]))
     du[:n] = u
-    Phi = np.hstack([W.T*(Z@(fc["p"]+du)), W.T*(Z@(fc["q"]+tan*du))])
+    Phi = 2*np.hstack([W.T*(Z@(fc["p"]+du)), W.T*(Z@(fc["q"]+tan*du))])   # 2 P r + 2 Q x, as Model.gram
     return Phi@theta, Phi, np.linalg.pinv(fit.G, rcond=1e-12, hermitian=True)
 
 

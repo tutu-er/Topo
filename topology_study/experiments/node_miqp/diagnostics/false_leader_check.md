@@ -123,7 +123,8 @@ refitting both trees on all data then changes.
 
 - The replay reproduces the log: the gap and eq. 13's prediction agree in every hour the false line led.
 - The orders: every hour, 12.75 kW at five homes, all on C's meters. The orders did target the false line.
-- C's fit: x = 0, and r falls from 0.0060 to 0.0035 pu over the day, its sd from 0.0020 to 0.0013. The line stays
+- C's fit: x = 0, and r falls from 0.0030 to 0.0018 pu (2.4 to 1.4 mOhm) over the day, its sd from 0.0010 to 0.0007
+  (true units; first given in the code's doubled units, section 11). The line stays
   about 3 sd from 0, so the passive data do see it, and the orders only partly move it.
 - The refit changes H_T and H_R by the same amount each hour (0.2-2.7, equal and opposite in the two columns). So the
   refit absorbs nothing. The whole realised change is the new hour at fixed fits.
@@ -400,7 +401,7 @@ feeders rule 3 sets their weight to 0:
 
 Probing's other numbers (not on a line's fit; for a later pass): kappa's prior N(1, 1) on [0, 2], KAPPA_MIN 0.25 and
 p0 = 1/2; NEW_LINE_KIDS 5; additions of 2-4 single-meter children with a flexible meter; SAMPLE_HOURS (3, 9, 13, 19,
-21); AGG_SHARE 0.25; RB_MAX 0.05 pu; the floor 0.1 on delta_R in the weight; the value 20,000 CNY (psi = value / m);
+21); AGG_SHARE 0.25; RB_MAX 0.025 pu (0.05 in the code's earlier doubled units; section 11); the floor 0.1 on delta_R in the weight; the value 20,000 CNY (psi = value / m);
 CLIMB 10. With rule 3, kappa no longer has to stop the orders on capped questions; on real-error questions eq. 13 is
 calibrated (0.94-1.01, section 4), so kappa's three numbers are the next to test for removal.
 
@@ -447,22 +448,25 @@ at least r_min here?"
 
 Checked on the 7 passive days of the 16 feeders (`rmin_study.py`, session scratchpad): every true line as the
 question "add L" to T - L, every false `additions` / `new_lines` candidate added to the truth, refitted with the added
-line's r >= r_min, x >= x_min (mOhm; the cases' smallest real line is a root cable of 2.5 + j1.0):
+line's r >= r_min, x >= x_min (mOhm, true units; corrected in section 11: the first version labelled each level
+with the code's doubled value, twice the impedance; the cases' smallest real line is a root cable of 2.5 + j1.0, the
+last row):
 
 | r_min, x_min | true lines answered "no" | false "add" answered "no", p_s = 1 / 2 | false "new" answered "no", p_s = 1 / 2 |
 | --- | ---: | ---: | ---: |
 | none (today) | 1 of 360 (M2p_1's, p_s = 2) | 0 of 518 / 465 of 469 | 0 of 21 / 8 of 15 |
-| 1.0, 0.4 | 1 | 0 / 465 | 0 / 9 |
-| 2.0, 0.8 | 1 | 0 / 465 | 2 / 9 |
-| 2.5, 1.0 | 1 | 0 / 465 | 3 / 9 |
-| 2.5, 0 | 1 | 0 / 465 | 2 / 9 |
-| 5.0, 2.0 | 1 | 4 / 465 | 7 / 12 |
+| 0.5, 0.2 | 1 | 0 / 465 | 0 / 9 |
+| 1.0, 0.4 | 1 | 0 / 465 | 2 / 9 |
+| 1.25, 0.5 | 1 | 0 / 465 | 3 / 9 |
+| 1.25, 0 | 1 | 0 / 465 | 2 / 9 |
+| 2.5, 1.0 (root cable) | 1 | 4 / 465 | 7 / 12 |
 
-- **Safe**: no true line is lost at any of these levels. True lines are fitted at 67-113 mOhm (r + x tan(phi),
-  10-90%; smallest 5.2), the weak ones too (M2s_0's 3-home sub-lateral 47 mOhm, fit 3.4).
-- **Little effect on passive data**: on p_s = 1 feeders it answers 3 of 21 false "new" lines (the 40-57-meter ones)
-  and none of the 518 false "add" laterals. A cable of 2.5 mOhm under 2-4 homes moves their voltages far below the
-  meter noise. A2s2_1's leading 13-meter false line is fitted at 4.6 mOhm, above r_min, so the floor does not touch it.
+- **Safe**: no true line is lost at any of these levels. True lines are fitted at 34-57 mOhm (r + x tan(phi),
+  10-90%; smallest 2.6), the weak ones too (M2s_0's 3-home sub-lateral 23 mOhm, fit 3.4).
+- **Little effect on passive data**: at the root cable (2.5 + j1.0) it answers, on p_s = 1 feeders, 7 of 21 false
+  "new" lines (the largest ones) and 4 of the 518 false "add" laterals; on p_s = 2 feeders 12 of 15 "new". A cable
+  of 2.5 mOhm under 2-4 homes moves their voltages far below the meter noise. A2s2_1's leading 13-meter false line is
+  fitted at 2.3 mOhm with x = 0; the floor lowers its fit only from 4.2 to 4.0, so it stays open.
 - **Under orders** (rough: an hour's order spread over C's meters within the participants' room and the hour's cap,
   sigma of Y 0.00103 pu; the whitening and the parameters' covariance left out), evidence per hour against a line
   held at 2.5 + j1.0 mOhm:
@@ -477,7 +481,7 @@ line's r >= r_min, x >= x_min (mOhm; the cases' smallest real line is a root cab
   fit reaches the floor; a false lateral of 2-4 homes cannot be answered within a day. The weights see this without a
   rule: with the floor, eq. 13 predicts that little evidence for such a lateral, its phi_R stays near pi_R, and the
   orders go elsewhere. The day's end leaves it out unless it was decided, as now.
-- x_min adds little (2.5 / 1.0 against 2.5 / 0: 3 against 2 lines), and on p_s = 1 feeders r and x cannot be told
+- x_min adds little (1.25 / 0.5 against 1.25 / 0: 3 against 2 lines), and on p_s = 1 feeders r and x cannot be told
   apart anyway: one number, r_min, is enough.
 
 ### Proposal (not adopted; to test)
@@ -496,3 +500,81 @@ Risk: r_min must stay below every real line; a real feeder can have shorter sect
 
 Test: seed 81's 16 days at 7 + 1, rules 1-3 against the default (and with 4), case by case: MAST accuracy first, 7 + 1
 against 8 + 0, and the aims (false-leader hours, CNY on questions that stay open, "no" answers on false lines).
+
+## 11. LinDistFlow on V or on V^2, and the units of r and x (the user, 2026-12-04)
+
+The user: we use LinDistFlow on V^2; should we use it on V instead? It has more systematic error but halves the random
+noise. And the code's r_C, x_C are twice the per-unit impedances: give them their own meaning, and write the factor as
+2 P R + 2 Q X.
+
+### V or V^2: keep V^2
+
+The same readings fed to the model both ways on the 16 seed-81 feeders, 7 passive days (`vform_check.py`, session
+scratchpad). The V form uses Y' = 2 V0 (V0 - V), so V0 - V = sum (r P + x Q) / V0 is in the same units as
+Y = V0^2 - V^2 = 2 sum (r P + x Q), and Y' = Y + (V0 - V)^2.
+
+| feeder | p_s | largest drop | (V0 - V)^2 / noise sd, largest | noise sd, V^2 / V | truth's misfit, V^2 / V | true lines' evidence, V^2 / V | weakest true line, V^2 / V |
+| --- | ---: | ---: | ---: | --- | --- | --- | --- |
+| A1_0 | 1 | 1.4% | 0.20 | 0.00103 / 0.00104 | 1.017 / 1.018 | 2190 / 2197 | 4.2 / 4.2 |
+| A1_1 | 1 | 1.2% | 0.14 | 0.00103 / 0.00103 | 1.033 / 1.034 | 2857 / 2867 | 23.5 / 23.5 |
+| A2p_0 | 1 | 2.4% | 0.55 | 0.00103 / 0.00103 | 1.009 / 1.010 | 5316 / 5338 | 22.7 / 22.4 |
+| A2p_1 | 1 | 2.0% | 0.40 | 0.00101 / 0.00102 | 1.038 / 1.039 | 4733 / 4752 | 15.4 / 15.4 |
+| A2s2_0 | 1 | 2.1% | 0.43 | 0.00104 / 0.00105 | 1.009 / 1.010 | 4304 / 4331 | 13.8 / 13.8 |
+| A2s2_1 | 1 | 2.0% | 0.40 | 0.00103 / 0.00104 | 1.024 / 1.025 | 6452 / 6475 | 16.3 / 16.3 |
+| M0_0 | 2 | 1.8% | 0.30 | 0.00103 / 0.00103 | 1.022 / 1.022 | 4047 / 4065 | 12.2 / 12.3 |
+| M0_1 | 2 | 1.1% | 0.12 | 0.00104 / 0.00104 | 1.010 / 1.011 | 2010 / 2015 | 14.8 / 14.8 |
+| M1_0 | 2 | 1.3% | 0.15 | 0.00103 / 0.00104 | 1.019 / 1.019 | 1864 / 1869 | 5.8 / 5.8 |
+| M1_1 | 2 | 1.0% | 0.10 | 0.00104 / 0.00104 | 1.009 / 1.009 | 2283 / 2288 | 16.0 / 16.1 |
+| M2p_0 | 2 | 2.3% | 0.52 | 0.00103 / 0.00103 | 1.006 / 1.006 | 4925 / 4946 | 14.8 / 14.6 |
+| M2p_1 | 2 | 1.6% | 0.24 | 0.00103 / 0.00103 | 1.012 / 1.012 | 3856 / 3867 | 1.6 / 1.5 |
+| M2s_0 | 1 | 1.7% | 0.29 | 0.00104 / 0.00105 | 1.018 / 1.019 | 3445 / 3461 | 3.4 / 3.4 |
+| M2s_1 | 2 | 1.7% | 0.27 | 0.00103 / 0.00104 | 1.039 / 1.040 | 5592 / 5608 | 9.1 / 9.1 |
+| N0_0 | 1 | 2.1% | 0.41 | 0.00103 / 0.00103 | 1.022 / 1.023 | 4941 / 4966 | 16.1 / 16.3 |
+| N0_1 | 1 | 1.3% | 0.17 | 0.00103 / 0.00103 | 1.027 / 1.028 | 2771 / 2783 | 17.3 / 17.2 |
+
+- **The noise does halve, but so does the signal.** A reading of V0 - V carries half the noise of V0^2 - V^2, and
+  also half the drop: sum (r P + x Q) instead of 2 sum (r P + x Q). In the same units the noise is the same (sd
+  0.00101-0.00105 in both forms), and the signal-to-noise ratio does not change. The score re-estimates sigma^2 and is
+  scale-free, so the evidence is the same: all true lines together V / V^2 = 1.004; the weakest line, the weakest
+  meter's placement and the count of meters below m are the same on every feeder.
+- **The V form adds an error.** Its curvature (V0 - V)^2 reaches 0.10-0.55 noise sd at these feeders' largest drops
+  (1.0-2.4%), and grows with the drop squared (about 2.4 sd at a 5% drop). The truth's misfit is slightly worse
+  (mean 1.0203 against 1.0197). V^2 is exact up to the losses.
+- **Keep V^2.** It loses nothing on noise and has no curvature error.
+
+### r and x now mean the impedances (done)
+
+- `Model.gram`'s columns are now 2 P_C and 2 Q_C (the drop 2 P r + 2 Q x); the same for `search.columns` and the node
+  MIQP's pair columns. `BOUND` is 1 pu (0.8 ohm), the same box as the old 2. `probe.prediction` carries the 2 in s, ds,
+  y and dy; RB_MAX is written 0.025, the same clamp as the old 0.05. The same factor is in `checks.fitted`, the
+  designs of `pool_audit`, `node_mechanism`, `node_pairs` and `four_offline`, and `evidence_calibration.design`.
+  `builders.r_hat` stays in Y's units (twice the path resistance), as the registered builder, so its trees stay the
+  same. The paper's eq. (model), PROPOSED_METHOD.md and PROTOCOL.md now say 2 sum (r P + x Q) with a bound of 1 pu.
+- **Checked:** on two seed-81 feeders, every score (the truth and 7 rivals), the node MIQP's line and value, and
+  probing's predictions (s, ds, y, dy, cov) equal the old code's to 1e-11, and theta is exactly half. All 435 ptid
+  tests pass; the standalone was regenerated, and `check_equivalence.py --quick` and `correspondence.py` pass.
+- **What the doubled units got wrong in these notes** (corrected above): section 5's r of the false line (0.0030 pu,
+  not 0.0060); section 10's r_min levels (each half its first label, so the root cable 2.5 + j1.0 is the last row: it
+  answers 7 of 21 false "new" lines on p_s = 1 feeders, not 3) and its fitted impedances (true lines 34-57 mOhm;
+  A2s2_1's false line 2.3 mOhm, below the root cable).
+
+### RB_MAX cuts the real cables (found in the conversion)
+
+RB_MAX was meant as 0.04 ohm, "above every cable of the cases"; in the code's doubled units it was 0.02 ohm. The cases'
+cables are: services 0.015-0.025 ohm, laterals and sub-laterals 0.03-0.05 ohm, root cables 0.0025-0.0035 ohm. On the
+16 feeders' true trees at 7 passive days:
+
+- Lines of 2 or more meters: 17-26 of 19-29 per feeder are clamped; their median r + x tan(phi) is 2.2-2.4 times
+  RB_MAX.
+- Services: 33-51 of 52-74 are clamped.
+- At the bound (the case RB_MAX was made for): 0-5 services per feeder, all on M feeders.
+
+So every probing day so far predicted an order's effect through a lateral at about 1/2.3 of its fitted size. This
+holds both in eq. 13's evidence (ds) and in the voltage band check (dy). The fit and the score are untouched. Kappa
+scales q and may have absorbed part of it in the evidence. The band check's predicted voltage moves are low by the same
+factor.
+
+**Proposal (not adopted; to test):** RB_MAX = 0.1 pu (0.08 ohm). It sits above every cable of the cases (the largest
+r + x tan(phi), a 0.05-ohm lateral, is 0.071 pu) and is still a tenth of the bound that the microgrids' unfixed service
+cables reach. Test: seed 81's 16 days at 7 + 1 against the default, case by case (MAST accuracy first, 7 + 1 against
+8 + 0, the aims), before the P1 + r_min test of section 10, whose orders depend on these predictions.

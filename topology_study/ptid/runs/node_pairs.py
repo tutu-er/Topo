@@ -37,11 +37,11 @@ def readings(scale):
     p = .022 + .005*daily + scale*.004*rng.normal(size=(HOURS, METERS))
     q = .3*p + scale*.0015*rng.normal(size=p.shape)
     truth = ((2, 8),)
-    # Twice the line impedances in per unit, as in the linearised voltage model.
+    # Line impedances in per unit; LinDistFlow on V^2 drops 2 r (P + Q x/r) with x = r/2.
     y = np.zeros_like(p)
     for line in (*basis(METERS), *truth):
-        resistance = .045 if line in truth else .06 if len(line) == METERS else .025
-        drop = resistance*(p[:, line]+.5*q[:, line]).sum(axis=1)
+        resistance = .0225 if line in truth else .03 if len(line) == METERS else .0125
+        drop = 2*resistance*(p[:, line]+.5*q[:, line]).sum(axis=1)
         y[:, line] += drop[:, None]
     y += .00022*(rng.normal(size=(HOURS, 1))+rng.normal(size=y.shape))
     return dict(P=p, Q=q, Y=y, V0sq=np.full(HOURS, 1.02**2)), truth
@@ -55,7 +55,7 @@ def score_check(data, model, tree):
         weight = z-model["gamma"]*z.mean()
         for key in ("P", "Q"):
             flow = data[key][:, line].sum(1)
-            cols.append(((flow-flow.mean())[:, None]*weight).ravel())
+            cols.append((2*(flow-flow.mean())[:, None]*weight).ravel())   # 2 P r + 2 Q x
     y = data["Y"]-model["gamma"]*data["Y"].mean(axis=1, keepdims=True)
     fit = lsq_linear(np.column_stack(cols), (y-y.mean(0)).ravel(), bounds=(0, BOUND), method="bvls")
     if not fit.success:

@@ -3,6 +3,10 @@
 Data, all slots (hourly, pu): P, Q and Y = V0^2 - V^2 (T x n), V0sq (T); with the PCC power, the unmetered power
 u = (uP, uQ) from the balance (eq. 2). Leaf n is then the load: its flow is u and it has no voltage row.
 
+LinDistFlow on V^2: Y_i = V0^2 - V_i^2 = 2 sum over the lines C holding meter i of (r_C P_C + x_C Q_C), with r_C, x_C
+the line's resistance and reactance (pu) and P_C, Q_C the summed flows of its leaves; the fit's columns are 2 P_C and
+2 Q_C. (Until 2026-12-04 the columns were P_C and Q_C, so the code's r_C, x_C were twice the impedances, and BOUND was
+2; the user: give r_C, x_C their own meaning and write the factor as 2 P R + 2 Q X. Every score is unchanged.)
 M (eq. 3) removes each meter's offset (the time mean) and whitens the shared PCC error with S = I - gamma 11'/n over
 the meters. For a family F, RSS(F) is the residual of the bounded fit (0 <= r_C, x_C <= BOUND) under M, divided by the
 noise variance sigma2, and
@@ -19,7 +23,8 @@ import numpy as np
 
 from .sets import basis, canonical, is_line
 
-BOUND = 2.                    # upper bound of every r_C and x_C (pu), as in the registered code
+BOUND = 1.                    # upper bound of every r_C and x_C (pu: 0.8 ohm at 0.4 kV, 200 kVA); the registered code's 2,
+                              # whose r_C, x_C stand for 2 r_C, 2 x_C (the same bound)
 GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power
 _ENV = None
 
@@ -81,7 +86,8 @@ def time_basis(T, u=None):
 def saturated_sigma2(P, Q, Y, gamma, u=None):
     """Noise variance: residual of the saturated model (every R_ij, X_ij free, symmetric) under M; with u the load's
     terms R_is, X_is are free as well (the saturated model, draft v16 eq. 5), so the estimate does not depend on where
-    the load is. Projecting out the load's profiles (D1) is the same as fitting those free terms first."""
+    the load is. Projecting out the load's profiles (D1) is the same as fitting those free terms first. Only the
+    residual is used, so the columns are the flows themselves (the free coefficients stand for 2 R_ij, 2 X_ij)."""
     T, n = P.shape
     E = time_basis(T, u)
     drop = lambda A: A-E@(E.T@A)
@@ -143,14 +149,15 @@ class Model:
     def gram(self, family):
         """G = F'F / sigma2 and b = F'Y / sigma2 for the columns of the supports (all r columns, then all x columns).
 
-        Column r_C, row (t, i): the summed flow of C's leaves at t, times meter i's weight W_Ci = [i in C] - gamma |C|/n
-        (the meters of C after S); so F'F factorises over time and meters."""
+        Column r_C, row (t, i): twice the summed flow of C's leaves at t (LinDistFlow on V^2: 2 P_C r_C + 2 Q_C x_C),
+        times meter i's weight W_Ci = [i in C] - gamma |C|/n (the meters of C after S); so F'F factorises over time and
+        meters."""
         family = list(family)
         Z = np.zeros((len(family), self.leaves))
         for k, C in enumerate(family):
             Z[k, list(C)] = 1.
         W = Z[:, :self.n]-self.gamma*Z[:, :self.n].mean(1, keepdims=True)
-        A, B = self.Pt@Z.T, self.Qt@Z.T
+        A, B = 2*(self.Pt@Z.T), 2*(self.Qt@Z.T)
         Wg = W@W.T
         G = np.block([[(A.T@A)*Wg, (A.T@B)*Wg], [(B.T@A)*Wg, (B.T@B)*Wg]])/self.sigma2
         V = self.Yt@W.T

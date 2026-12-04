@@ -184,7 +184,7 @@ def independent_H(data, row):
         w = z-m["gamma"]*z.mean()
         for series in (p, q):
             x = series[:, line].sum(axis=1)
-            cols.append(((x-x.mean())[:, None]*w).ravel())
+            cols.append((2*(x-x.mean())[:, None]*w).ravel())   # 2 P r + 2 Q x (LinDistFlow on V^2)
     y = data["Y"]-m["gamma"]*data["Y"].mean(axis=1, keepdims=True)
     fit = lsq_linear(np.column_stack(cols), (y-y.mean(0)).ravel(), bounds=(0, BOUND), method="bvls")
     if not fit.success:

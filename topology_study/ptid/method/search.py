@@ -70,13 +70,14 @@ def local_search(fitter, crosses, start, deadline, require=()):
 
 
 def columns(model, family):
-    """Explicit columns (N x 2K) of the supports, under M and divided by sigma: r columns, then x columns."""
+    """Explicit columns (N x 2K) of the supports, under M and divided by sigma: r columns, then x columns, each twice
+    the line's flow (LinDistFlow on V^2: 2 P_C r_C + 2 Q_C x_C, as Model.gram)."""
     cols = {"p": [], "q": []}
     for C in family:
         w = np.array([float(i in C) for i in range(model.n)])
         w -= model.gamma*w.mean()
         for which in ("p", "q"):
-            cols[which].append(np.outer(model.flow(C, which), w).ravel())
+            cols[which].append(np.outer(2*model.flow(C, which), w).ravel())
     return np.column_stack(cols["p"]+cols["q"])/np.sqrt(model.sigma2)
 
 
@@ -101,9 +102,9 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
     for a, b in pairs:                                     # column of u_ab (and of v_ab), under M, divided by sigma
         for which in ("p", "q"):
             X = np.zeros((model.T, model.n))
-            X[:, meters[a]] += model.flow(kids[b], which)[:, None]
+            X[:, meters[a]] += 2*model.flow(kids[b], which)[:, None]          # 2 P r, 2 Q x (as Model.gram)
             if a != b:
-                X[:, meters[b]] += model.flow(kids[a], which)[:, None]
+                X[:, meters[b]] += 2*model.flow(kids[a], which)[:, None]
             X -= model.gamma*X.mean(1, keepdims=True)
             new[which].append(X.ravel()/np.sqrt(model.sigma2))
     F = np.column_stack([columns(model, family), *new["p"], *new["q"]])
@@ -178,9 +179,9 @@ def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., ex
     for a, b in pairs:
         for which in ("p", "q"):
             X = np.zeros((model.T, model.n))
-            X[:, meters[a]] += model.flow(kids[b], which)[:, None]
+            X[:, meters[a]] += 2*model.flow(kids[b], which)[:, None]          # 2 P r, 2 Q x (as Model.gram)
             if a != b:
-                X[:, meters[b]] += model.flow(kids[a], which)[:, None]
+                X[:, meters[b]] += 2*model.flow(kids[a], which)[:, None]
             X -= model.gamma*X.mean(1, keepdims=True)
             new[which].append(X.ravel()/np.sqrt(model.sigma2))
     F = np.column_stack([columns(model, family), *new["p"], *new["q"]])

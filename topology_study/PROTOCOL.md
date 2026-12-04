@@ -70,7 +70,7 @@ all windows and load variants of a feeder in the same split.
 | Setting | Value |
 | --- | --- |
 | Gate ς₀ | 1% of the metered mean power |
-| λ; m; bound on r, x | 1.96; 4.6 (ln 100, half-BIC units); 2 pu |
+| λ; m; bound on r, x | 1.96; 4.6 (ln 100, half-BIC units); 1 pu (r, x the lines' own impedances; until 2026-12-04 the code held 2 r, 2 x with the bound 2 pu, the same fit) |
 | K; anchored searches R | 9 units or children; at most 2 |
 | Tree MIQP | 120 s up to 35 meters, 240 s beyond; started from the converged local-search tree; coefficients scaled to their columns; Gurobi's default tolerances; per-meter bounds on (a quarter of the limit at most) |
 | Flip test | cutoff H(T) + m; local flips first; same limit as the tree MIQP |

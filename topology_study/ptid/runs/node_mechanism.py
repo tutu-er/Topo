@@ -90,7 +90,7 @@ class Reference:
         cols = []
         for key in ("P", "Q"):
             flow = self.data[key][:, group].sum(axis=1)
-            cols.append(((flow-flow.mean())[:, None]*w).ravel())
+            cols.append((2*(flow-flow.mean())[:, None]*w).ravel())   # 2 P r + 2 Q x (LinDistFlow on V^2)
         return np.column_stack(cols)
 
     def score(self, groups):

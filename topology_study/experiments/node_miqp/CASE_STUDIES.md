@@ -509,7 +509,9 @@ M2p_1 node 61 and a lateral's meter 49. The real weather makes the PCCs' net pow
 A microgrid on self-consumption holds its PCC near zero for hours, so the fit cannot fix its own service cable (it
 sits at the 2 pu bound) and an order at it was predicted to move its voltage a hundred times too much (a day's
 estimate of 6,800). Predictions of an order's effect now use at most 0.05 pu per line (`probe.RB_MAX`, 0.04 ohm, above
-every cable of the cases); the fit and the score are unchanged. In operation this is the useful case: such a node is
+every cable of the cases); the fit and the score are unchanged. (Correction, 2026-12-04: the code's r and x were then
+twice the impedances, so the bound was 0.8 ohm and RB_MAX 0.025 pu, 0.02 ohm: below the laterals' 0.03-0.05 ohm and
+the longer services. See section 11 of `diagnostics/false_leader_check.md`.) In operation this is the useful case: such a node is
 nearly invisible in passive data and an order at its battery shows where it is.
 
 Is it still a realistic LV grid? (the user, 2026-11-30; one phase represents the grid, as in every case here.) The

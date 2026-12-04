@@ -80,7 +80,7 @@ def enumerate_scores(data, info, full, hidden):
         blocks = []
         for flows in (p, q):
             flow = flows[:, line].sum(axis=1)
-            blocks.append(((flow-flow.mean())[:, None]*weight).ravel())
+            blocks.append((2*(flow-flow.mean())[:, None]*weight).ravel())   # 2 P r + 2 Q x (LinDistFlow on V^2)
         columns[line] = np.column_stack(blocks)
 
     scores = {}

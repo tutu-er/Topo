@@ -48,8 +48,9 @@ voltage error is whitened by S = I − γ 11ᵀ/n.
 H(F) = RSS(F) / (2 σ̂²) + β k(F),    β = ½ p_s ln N − λ,    N = T n
 ```
 
-- RSS(F): the residual of the bounded fit 0 ≤ r, x ≤ 2 pu. It is a box-constrained least squares, solved by Gurobi
-  when a bound binds.
+- RSS(F): the residual of the bounded fit 0 ≤ r, x ≤ 1 pu (0.8 ohm). r and x are each line's resistance and reactance;
+  LinDistFlow on V² puts 2 P r + 2 Q x into the drop. (Until 2026-12-04 the code's r, x were 2 r, 2 x with the bound
+  2 pu: the same fit.) It is a box-constrained least squares, solved by Gurobi when a bound binds.
 - σ̂²: from the saturated model, so it does not depend on any tree.
 - k(F): the number of internal lines. p_s ∈ {1, 2} is chosen from whether Q moves apart from P; λ = 1.96.
 
@@ -193,7 +194,7 @@ The new line's r enters meter rows of child a through the flow of child b only w
 McCormick inequalities make this exact at binary z, so the fit stays linear in the continuous variables:
 
 ```
-u_ab <= r,   u_ab <= R z_a,   u_ab <= R z_b,   u_ab >= r - R (2 - z_a - z_b)        (R = 2 pu, same for x with v_ab)
+u_ab <= r,   u_ab <= R z_a,   u_ab <= R z_b,   u_ab >= r - R (2 - z_a - z_b)        (R = 1 pu, same for x with v_ab)
 minimise   ||A [theta; u; v] - c||^2 / N + alpha (lines + 1)
 ```
 

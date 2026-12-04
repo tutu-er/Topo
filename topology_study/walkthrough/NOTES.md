@@ -332,7 +332,7 @@ The score is H = RSS / (2 sigma^2) + beta k: the fit's residual sum of squares o
 price per line. The code works in crit = 2H / N (N = hours x meters); a margin of m in H is m / (N/2) in crit.
 
 ### (module)
-- `BOUND = 2.` -- the upper bound of every fitted r_C and x_C (pu); the fit is a box-constrained least squares.
+- `BOUND = 1.` -- the upper bound of every fitted r_C and x_C (pu, 0.8 ohm); the fit is a box-constrained least squares.
 - `GATE = .01` -- the unmetered load is modelled when its mean is at least 1% of the metered mean power (in size).
 - `_ENV = None` -- one Gurobi environment per process, made on first use.
 
@@ -416,7 +416,7 @@ of column r_C is the flow of C at hour t times meter i's weight W_Ci (1 if i is 
 - `Z[k, list(C)] = 1.` -- the membership matrix: support k holds leaf i.
 - `W = Z[:, :self.n]-self.gamma*Z[:, :self.n].mean(1, keepdims=True)` -- membership over meters only (the load has
   no voltage row), whitened by S.
-- `A, B = self.Pt@Z.T, self.Qt@Z.T` -- each support's summed P and Q flow per hour.
+- `A, B = 2*(self.Pt@Z.T), 2*(self.Qt@Z.T)` -- twice each support's summed P and Q flow per hour (2 P r + 2 Q x).
 - `G = np.block([[(A.T@A)*Wg, (A.T@B)*Wg], [(B.T@A)*Wg, (B.T@B)*Wg]])/self.sigma2` -- F'F factorises into a time
   part and a meter part, so the Gram matrix is cheap even for many supports.
 - `b = np.r_[(A*V).sum(0), (B*V).sum(0)]/self.sigma2` -- F'Y.
@@ -653,7 +653,7 @@ Eq. (10) at one node: the best union of 2 to c-1 children as a new line, with ev
 refitted. Binary z_a says child a is in the new line. The new line's r enters the drops through products r z_a z_b
 (meter rows of child a see the flow of child b), linearised by McCormick inequalities, so it is an exact MIQP.
 - `pairs = [(a, b) for a in range(c) for b in range(a, c)]` -- one product column per pair of children (a <= b).
-- `X[:, meters[a]] += model.flow(kids[b], which)[:, None]` -- the column of u_ab: child a's meters see child b's flow
+- `X[:, meters[a]] += 2*model.flow(kids[b], which)[:, None]` -- the column of u_ab: child a's meters see child b's flow
   (and child b's meters see child a's, below).
 - `F = np.column_stack([columns(model, family), *new["p"], *new["q"]])` -- the tree's columns plus the product columns.
 - `m.addConstr(z.sum() >= 2)` -- the new line joins at least 2 children ...
@@ -1657,7 +1657,7 @@ describes the draft's earlier day (v16); probe_cert uses only the functions belo
 - `sizes: int = 4` -- each offer is 1/4 ... 4/4 of the feasible size.
 
 ### (module)
-- `RB_MAX = .05  # pu (0.04 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A line`
+- `RB_MAX = .025  # pu (0.02 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A`
   -- caps an order's predicted response through a poorly identified line (predictions only).
 
 ### kappa
@@ -1676,7 +1676,8 @@ ds; the voltages y and their change dy (for the band); and s's covariance from t
 - `theta = fit.rss(fam)[1]` -- the tree's fitted r and x (bounded least squares).
 - `W = Zm-model.gamma*Zm.mean(1, keepdims=True)                  # the meters' weights after S, as in Model.gram` -- the
   model's centring S.
-- `Phi = np.hstack([W.T*flow_p, W.T*flow_q])                      # n x 2k` -- the regressors of the hour.
+- `Phi = 2*np.hstack([W.T*flow_p, W.T*flow_q])                    # n x 2k: 2 P r + 2 Q x, as in Model.gram` -- the
+  regressors of the hour.
 - `free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))` -- parameters at a bound are held fixed ...
 - `cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2` -- ... the others'
   covariance.
@@ -1684,7 +1685,8 @@ ds; the voltages y and their change dy (for the band); and s's covariance from t
   -- an order's effect through each line ...
 - `rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)` --
   ... capped.
-- `return dict(s=Phi@theta, ds=(W.T*rb)@Zm, y=fc["ybar"]+Zm.T@(r*flow_p+x*flow_q), dy=(Zm.T*rb)@Zm,` -- s, ds, y, dy.
+- `return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,` -- s, ds,
+  y, dy.
 
 ### separation
 - `Sigma = sigma2*np.eye(len(lead["s"]))+.5*lead["cov"]+.5*rival["cov"]` -- the noise of the difference: the meters'

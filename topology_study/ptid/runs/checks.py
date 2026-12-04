@@ -48,7 +48,7 @@ def fitted(model, fitter, family):
     k = len(fam)
     Yhat, own = np.zeros((model.T, model.n)), {}
     for j, C in enumerate(fam):
-        drop = theta[j]*model.Pt[:, list(C)].sum(1)+theta[k+j]*model.Qt[:, list(C)].sum(1)
+        drop = 2*(theta[j]*model.Pt[:, list(C)].sum(1)+theta[k+j]*model.Qt[:, list(C)].sum(1))   # 2 P r + 2 Q x
         Yhat[:, [i for i in C if i < model.n]] += drop[:, None]
         own[C] = float(np.abs(drop).max())/2
     return Yhat, own
