@@ -190,3 +190,68 @@ Proposal (to test on seed 81 first; labelled, not adopted):
 
 Test: the 16 days of seed 81 at 7 + 1 (PHI + KAPPA_HALF), P1 on against off. Compare case by case, MAST accuracy
 first, 7 + 1 against 8 + 0, and the aims (false-leader hours, the CNY under false leaders, the calibration split).
+
+## 7. Why the questions stay open, and why kappa does not cut the orders (the user, 2026-12-04)
+
+The user: p_s stays (changing it would need many retests). The day's end (Algorithm 1) rejects these lines anyway.
+The real questions are: why the day keeps these questions all day, why probing makes no difference to them, and
+why a falling kappa does not reduce the effort put into them. Same 32 days.
+
+### Why the questions stay open
+
+A question enters a build if it scores within m of T (`questions`, `within=M`). Adding a line raises H by at most
+the price, so on p_s = 1 feeders (price 2.64-2.82 < m) every candidate addition enters, even one whose line fits
+nothing. On p_s = 2 feeders (price 7.3-7.6 > m) an addition enters only if its line explains a fit gain of at
+least price - m (about 2.7).
+
+| feeders | days | questions per build at hour 0 | of them "add" / "new" | days without a rebuild: open at hour 0 | still open at hour 23 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| p_s = 1 | 18 | 65.5 | 61.4 | 813 | 678 (83%) |
+| p_s = 2 | 14 | 10.0 | 4.6 | 60 | 19 (32%) |
+
+When T is the truth, these added-line questions all hold the truth, and section 3's cap applies: none of them can
+reach its need. Under a false leader T + C the questions are not rebuilt either, because the leader is within m of
+T (STEADY), so the same questions stay all day.
+
+### Why probing makes no difference
+
+- 94% of the orders' value (eq. 15, sum of w_R kappa_R e_R) on p_s = 1 days went to "add" / "new" questions
+  (p_s = 2: 47%).
+- These questions differ from the leader only by lines that do not exist. An order can only show that such a line
+  has no effect, and a tree with the line can always match that with r = x = 0. The evidence is capped by the price,
+  and in practice arrived at 0.18 (A2s2_1) to -0.02 (pooled) of eq. 13's prediction.
+- So the money goes to questions that no order can answer. The order rule is not the failure; the question set is.
+
+### Why a falling kappa does not cut the effort
+
+1. kappa learns too slowly for one question in one day. With no evidence arriving at all (S = 0), `kappa_of` gives:
+
+   | E (predicted evidence so far) | 0.5 | 1 | 2 | 4 | 8 | 16 | 32 |
+   | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+   | kappa | 0.93 | 0.87 | 0.75 | 0.60 | 0.44 | 0.31 | 0.22 |
+
+   An hour's gap change has noise sd about sqrt(2 e), larger than e itself, so the day cannot tell "arrives" from
+   "does not" until E is about 8 or more, and the prior N(1, 1) holds kappa near 1 until then. A question's e is
+   0.01-0.9 an hour, so most kappas end the day between 0.6 and 1. A2s2_1's T: E = 4.1, S = -0.5, kappa 0.60.
+2. The sums restart at every leader change. A1_1's leader changed at hours 10, 15, 19 and 22, and its mean kappa
+   stayed 0.92-1.00 all day.
+3. The floor KAPPA_MIN = 0.25 still pays. At 20,000 CNY per resolved question (psi = 4,348 CNY per H), A2s2_1's
+   hourly order is worth 54-408 CNY at its cost of 15.3 CNY. With every kappa at the floor 0.25 it is still worth
+   26-133 CNY in hours 2-22, and at the measured 0.18 still 18-100. It would stop only near kappa 0.05-0.1.
+4. The value is a sum over about 60 questions that share one untested line. Every question built from T lacks the
+   leader's false line C, so an order on C's meters is predicted to inform all of them at once. Each weight is small
+   (about 0.005-0.009), but the sum is large. kappa is learned separately in each question, so the shared failure is
+   never seen as one fact. Also, as a question's gap shrinks, its p_R and so its weight rise, which offsets kappa's
+   fall.
+
+### What would change it (proposals, not adopted; p_s unchanged)
+
+- **Q1, the question filter.** An added line becomes a question only if it explains a fit gain (RSS/2) of at least
+  2.7, the threshold that p_s = 2 feeders apply now through "within m". Under noise a one-parameter line passes with
+  about 2% chance (chi-square, 1 degree of freedom). A real weak lateral passes: M1_0's 37-39 scored 1.89 worse than
+  T in H but had a fit gain of about 5.4, and the orders confirmed it.
+- **P1, the leader by the decided rule (section 6).** It removes the false leaders, so the questions are built and
+  weighed around T.
+- **kappa** (per line instead of per question, no restart at leader changes, a lower floor) would only slow the
+  waste; the filter and P1 remove its cause.
+- E4b's queued arms on the server show part of this: A2-A (no "add" questions) and A2-K (kappa = 1).
