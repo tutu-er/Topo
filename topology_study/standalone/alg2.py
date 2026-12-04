@@ -13,6 +13,7 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
                     chance the leader is wrong on R, times the chance that probing (not passive data) decides R by the
                     end of the day, per unit of evidence R still needs
     feedback        kappa_R, the share of the predicted evidence that arrives, either way (posterior mean, prior N(1, 1),
+                    the rival and the leader taken as even when its sums begin, p0 = 1/2,
                     within [0.25, 1])
     end climb       at the end of the day the leader climbs on all data before Algorithm 1's rerun is weighed against it
                     (kept unless the rerun scores better by m)

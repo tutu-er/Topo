@@ -94,7 +94,8 @@ Algorithm 2, one probing day:
 - The working tree changes only on decided evidence: a rival must beat it by m.
 - The questions are the trees one edit from it, a lateral added, and the node MIQP's best new line at every node with
   5 or more children.
-- Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean).
+- Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
+  question's sums begin, it and the leader are taken as even, p0 = 1/2).
 - The hour's order weighs each open question by w_R = 2 p_R (phi_R - pi_R) m / (n delta_R). Here p_R is the chance
   the leader is wrong on R. pi_R and phi_R are the chances that R is decided by the day's end with no more orders and
   with the best order for R every hour. delta_R is the evidence R still needs.

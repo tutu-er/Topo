@@ -165,8 +165,13 @@ PHI = True             # phi_R in the accuracy weights (2026-12-03, the user: a 
                        # and take attention; "add phi_R to the weight"): w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R.
                        # phi_R: the chance that R is decided for the leader (gap at least m) at the end of the probing day
                        # if the best order for R alone is placed every hour left (`settled_by_end` with kappa_R times
-                       # R's order rate, `order_rate`); pi_R the same chance with no orders. The events nest, so phi_R -
-                       # pi_R is the chance that probing decides R when passive data would not. Orders that work raise
+                       # R's order rate, `order_rate`); pi_R the same chance with no orders. While the gap is below m
+                       # the events nest, so phi_R - pi_R is the chance that probing decides R when passive data would
+                       # not; the weight takes max(0, phi_R - pi_R), 0 where phi_R < pi_R. That happens (checked
+                       # 2026-12-04, procedure_check.py, 31 seed-81 days: 308 question-hours, weight 0 either way) when
+                       # the gap is m or more, since more evidence then also spreads the end gap (N(E, 2E)), and rarely
+                       # below m (4 question-hours), as the order rate is found when R first opens under the leader
+                       # and the passive rate when the leader starts, each on the data of its hour. Orders that work raise
                        # the gap, pi_R -> 1 and the weight goes to other questions; orders that go the rival's way lower
                        # pi_R and raise it until the leader changes; orders whose evidence does not arrive lower kappa_R,
                        # phi_R falls to pi_R and the weight to 0. The order rate is what orders could do for R (not what

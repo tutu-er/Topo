@@ -104,13 +104,13 @@ finished one-off tests. They are not in the paper's tables.
 
 ## 4. The experiments
 
-| | question | compared | cases | status (2026-12-04, 02:00 UTC) |
+| | question | compared | cases | status (2026-12-04, 04:00 UTC) |
 | --- | --- | --- | --- | --- |
 | E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: MAST accuracy 96.4% against SB's 57.6% (right paths 90.7% against 41.9%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: MAST accuracy 99.0%; right paths 98.1% against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
 | E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done (this PC, 2026-12-03; "E2 results" below): the decided step is needed (MAST accuracy 99.0% with it, 95.3% without; right paths 98.1% and 87.3%; 1 extra line against 18); the other six differ from X240 only on the M2p cases or not at all, so they run on seeds 82-83 (this PC, since 2026-12-04 01:43 UTC, after X240 there); m = 4.6 kept |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
-| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | running on the server since 2026-12-04 01:35 UTC (stage 1). 3 + 1 fits 12 of 16 cases: A2p and M2p (74 meters) cannot be identified from 72 hours, because the noise estimate (`model.saturated_sigma2`) needs about n + 4 hours for n meters (their split fails at once and is recorded in `e4_x3.jsonl.failed.jsonl`) |
-| E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | queued on the server: starts when E4's 7 + 1 ends. With PHI off the day now logs phi_R (`phi_off`, log only), so A2-PHI's share on useless questions is readable |
+| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | 7 + 1 done (03:36 UTC; its days with p0 = p_R, before KAPPA_HALF became the default): M MAST accuracy 100% against 8 + 0's 97.8% (right paths 100% against 92.0%), 4 cases better (M1_0, M2s_0, M2s_1, M2p_1), 0 worse, 4 equal; A 99.8% as at 8 + 0, certified cabinet lines 3 -> 4; 164 CNY a day, 25% of the questions decided, 3 answered that end below m; no crossing tree. The same 16 days with the default day are being replayed (`e4_x7P`, from 03:36); 5 + 1 and 3 + 1 running, then replayed likewise. 3 + 1 fits 12 of 16 cases: A2p and M2p (74 meters) cannot be identified from 72 hours, because the noise estimate (`model.saturated_sigma2`) needs about n + 4 hours for n meters (their split fails at once and is recorded in `e4_x3.jsonl.failed.jsonl`) |
+| E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | queued on the server behind `e4_x7P` (from `~/Topo2` at a57ec46: the default day, PHI with KAPPA_HALF, with one part off; base `e4_x7P`). With PHI off the day now logs phi_R (`phi_off`, log only), so A2-PHI's share on useless questions is readable |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done (path right 35 of 36); calibration done (section 5); the probing day queued on the server (stage 1: the 7 + 1 rung with the load at 10%, homes, at the cabinet, a lateral's end and the board; A1 and A2p, both draws; 12 days, standalone `run_case.py --probe --only-ladder`) |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | running on the server since 2026-12-04 (4 and 6 days with E4; the rest queued). 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p) |
 | E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after freezing |
@@ -153,6 +153,24 @@ on every question of two cases (A2p_0 seed 83: 78 of 78; M2p_1 seed 81: 18 of 18
 read with the checks that need neither (weights, gaps, kappa_R, pi_R, phi_R, costs, the end tree); the rest waits for
 E4b. The table: `python -B experiments/node_miqp/diagnostics/attention_check.py proposed=ROWS A2-W=ROWS ...` (the
 attention table per file, then one table of these checks with the files side by side).
+
+### Procedure check (2026-12-04)
+
+The user: "set 7 + 1, PHI on + KAPPA_HALF as default; check all the procedure". `diagnostics/procedure_check.py`
+runs the study's 7 + 1 rung as main_cases runs it (Algorithm 1 X240 on the passive days, the default day, Algorithm 1
+at its end), or reads logged rows, and checks every rule on the logs: the recorded switches; laminar start, leader,
+climbed and end trees; each hour's order (at most 12 homes, the hour's and the day's CNY caps, each home's room, the
+power cap, the cost at the offer prices); each open question (gap below its need, need at least m, kappa_R in
+[0.25, 1]); the weights recomputed from their logged terms (2 p_R max(0, phi_R - pi_R) / n * m / delta_R); kappa_R
+direction-free at p0 = 1/2. Every rule holds on the 12-meter check feeder (the default day: 23 order hours, 188 CNY)
+and on 31 logged seed-81 days (E4's 7 + 1 and stage 0's KAPPA_HALF days; M2p_0 abandoned), except that E4's rows
+record p0 = p_R, as they ran. The standalone gives the study's results (`check_equivalence.py`, all seven checks).
+Found and fixed: `day_replay.py` rows kept the start's switches, not the replay's (now `switches` is the replay's and
+`start_switches` the start's); `CORRESPONDENCE.md` was stale since the laminar guard (rebuilt; its line 8 now points at
+p0 = 1/2); `algorithms.tex`, `alg2.py` and the standalone README state p0 = 1/2. Noted, no change in behaviour:
+phi_R falls below pi_R on 312 question-hours (weight 0 by max(0, phi_R - pi_R)): on 308 the gap is m or more, where
+more evidence also spreads the end gap; on 4 it is below m, as the order rate is found when a question first opens
+under the leader and the passive rate when the leader starts (`probe_cert.PHI`).
 
 ### E2 results, seed 81 (2026-12-03)
 
@@ -229,9 +247,10 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    kappa_R measuring how much evidence arrives whichever way (`KAPPA = "usefulness"`; before, a gap moving the rival's
    way cut its predicted evidence to the floor), then phi_R in the weight (`PHI`, the user, 2026-12-03; see Terms): a
    question that orders cannot move beyond the passive evidence (as in (c)) gets weight 0, and one whose predicted
-   evidence does not arrive loses its weight within the day. Under test (the user, 2026-12-03, after PHI's test):
-   kappa_R's starting rival chance p0 = 1/2 (`KAPPA_HALF`), so a gap moving the rival's way as predicted keeps kappa_R
-   near 1 until the leader changes (gap 2 -> 0 at 0.4 an hour: 0.92 instead of 0.73). Proposal, not adopted: the rate
+   evidence does not arrive loses its weight within the day. Adopted after stage 0 (the user, 2026-12-04: "set 7 + 1,
+   PHI on + KAPPA_HALF as default"): kappa_R's starting rival chance p0 = 1/2 (`KAPPA_HALF`), so a gap moving the
+   rival's way as predicted keeps kappa_R near 1 until the leader changes (gap 2 -> 0 at 0.4 an hour: 0.92 instead of
+   0.73). Proposal, not adopted: the rate
    calibrated on the passive days, pooled over questions. Seed-81 7 + 1 paired replays (`diagnostics/day_replay.py`,
    from the 2026-12-01 start trees): PHI on and off, then KAPPA_HALF on with PHI.
    **Stage 0 results (2026-12-03, 16 days each; rows `phi_{a81,m81}_{on,off}.jsonl`, `p0half_{a81,m81}.jsonl`;
@@ -278,10 +297,11 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    A, 109 against 129 on M) and decides more per CNY (7.6 against 4.3; 7.6 against 6.7); on M both end at 99.8% MAST
    accuracy, PHI on with more right paths (99.3% against 92.7%) and one cabinet line more found. pi_R forecasts better
    with it on A (Brier 0.021 against 0.068) and worse on M (0.184 against 0.113), where 23% of the questions are
-   decided. PHI stays. KAPPA_HALF: not adopted. On A it halves the decided share (26% to 14%) and the decided questions
-   per CNY (7.6 to 4.3) and answers 2 questions that end below m (0 with p0 = p_R), with the same trees; on M it is a
+   decided. PHI stays. KAPPA_HALF: adopted by the user (2026-12-04), PHI with it is the default day. On M it is a
    little better (8.1 against 7.6 decided per 100 CNY, Brier 0.112 against 0.184, one question fewer answered below m,
-   100% against 99.8% MAST accuracy: one meter), with one cabinet line fewer certified. Not readable in these rows: the
+   100% against 99.8% MAST accuracy: one meter), with one cabinet line fewer certified; on A, with the same trees, it
+   halves the decided share (26% to 14%) and the decided questions per CNY (7.6 to 4.3) and answers 2 questions that
+   end below m (0 with p0 = p_R): E4b and E4 with the default day (`e4_x7P`) watch these two. Not readable in these rows: the
    share on useless questions (phi_R - pi_R < 0.1) needs phi_R, which the PHI-off day does not compute (E4b's A2-PHI
    arm logs it), and the realised/predicted gap change, biased before the `closed` log (answered questions drop out).
    The end climb never acted in the 45 days (A2-E has nothing to show on seed 81).
@@ -295,7 +315,7 @@ Seed 81 first, in stages (the user, 2026-12-03: "reduce the scale, test less see
 
 | stage | server (32 cores since 2026-12-03) | this PC (8 cores) | done when |
 | --- | --- | --- | --- |
-| 0, done | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, 15:50-19:12 UTC on 2026-12-03): PHI stays, KAPPA_HALF not adopted (section 5, item 3) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
+| 0, done | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, 15:50-19:12 UTC on 2026-12-03): PHI stays; KAPPA_HALF adopted by the user on 2026-12-04 (section 5, item 3) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
 | 1, seed 81 | E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day: running since 2026-12-04 01:35 UTC, one queue on 30 workers (E4 first, E4b when E4's 7 + 1 ends, E5 and E6 in the free workers) | E2 (7 arms; it needs no probing setting, so it started during stage 0) and its margin offline: done (6.9 h); tables | every experiment has its seed-81 table |
 | 2, seeds 82-83 | E4 at 7 + 1 (from the trees of this PC's X240 run) | E1 (X240) and E2's six arms that seed 81 left unclear (XN, XW, XG, XE, X1, X0): running since 2026-12-04 01:43 UTC, during stage 1 (they need no probing setting); then the standalone regenerated and checked | the main tables on 48; the method frozen |
 | 3 | E7 (your go-ahead) | paper tables and figures | done |
@@ -326,8 +346,8 @@ to back, about two with the pauses to read the results. Before (all experiments 
 | E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC, running) | `diagnostics/arm_compare.py` |
 | E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; seeds 82-83: `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl` (this PC, running); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
-| E4 | to come | `main_cases.py summary` |
-| E4b | to come | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
+| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl`, `e4_x5P.jsonl`, `e4_x3P.jsonl` (server, running) | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows` |
+| E4b | to come (`e4b_<arm>.jsonl`, server; base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
 | E6 | to come | `arm_compare.py` |
 
@@ -349,6 +369,13 @@ commands: E4 at 7 + 1 from `x240_81.jsonl`'s trees (`--out e1_x240_81.jsonl --pr
 5 + 1 and 3 + 1 with `--arms SB,X240 --days 6` and `--days 4` (`--out e6_days6.jsonl`, `e6_days4.jsonl`;
 `--probe-out e4_x5.jsonl`, `e4_x3.jsonl`; 7 workers each); then E4b's seven replays of `e4_x7.jsonl` (8 workers
 each), E5's 12 days (6 at a time) and E6's other six settings (`e6_days3`, `e6_noise05` = `--v-noise 0.00025`,
-`e6_noise2` = 0.001, `e6_noise4` = 0.002, `e6_cable05`, `e6_cable2`; 8 workers each).
+`e6_noise2` = 0.001, `e6_noise4` = 0.002, `e6_cable05`, `e6_cable2`; 8 workers each). At 03:29 UTC the queue was
+taken over by `~/runs/stage1d.sh` (the default day became PHI with KAPPA_HALF; E4's ladders, already running, kept
+p0 = p_R in their days): the default day is replayed from each ladder's own start (`day_replay.py`, from `~/Topo2` at
+a57ec46: `e4_x7P` on 16 workers from 03:36, then `e4_x5P`, `e4_x3P`), E4b's seven arms replay from `~/Topo2` too
+(the default day with one part off), and E5's days run `~/Topo2`'s standalone with `~/Topo`'s data
+(`STANDALONE_DATA`). These replays were started before day_replay recorded the replay's own switches (2026-12-04):
+their rows hold E4's start switches (p0 = p_R), so the switches are set from the commit and the arm when the rows
+are read back.
 
 E2's arms take one part off `main_cases.ABLATION_BASE`: X240 since 2026-12-03, when seed 81 confirmed it ("S" before).

@@ -87,7 +87,7 @@ ALG2 = [
     (7, "Calibration sums", [(PC, r"a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e")]),
     (8, "kappa, the realised share (posterior mean, either way)", [
         (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
-        (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., 1./(1.+math.exp(min(50., g)))])")]),
+        (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., .5])")]),
     (9, "The gap each rival needs (answered rule)", [(PC, r"need = {k: margin(kappa[k]*rates[lead][k], 24-h) for k in trees if k != lead}"),
                                                      (PC, r"def margin(rate, hours_left):")]),
     (10, "Open rivals and their shortfalls", [(PC, r"delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),

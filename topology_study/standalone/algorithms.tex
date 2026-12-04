@@ -122,7 +122,8 @@
 %    E = rho_R h.
 %  Feedback (line 8): under one leader, each open rival's hourly gap changes r_h against their predictions e_h (eq. 13
 %    at the order placed); S = sum r_h, E = sum e_h. If the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right
-%    N(-kappa e_h, 2 e_h); p0 = p_R when the sums began. kappa_R = the posterior mean of kappa on [0, 2] with the prior
+%    N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader taken as even when the sums begin (KAPPA_HALF,
+%    the default since 2026-12-04; p_R then until that day). kappa_R = the posterior mean of kappa on [0, 2] with the prior
 %    N(1, 1): density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}];
 %    within [0.25, 1]. Evidence that goes R's way lowers the gap (p_R and pi_R follow it), not kappa.
 %  Weights (line 12), recomputed every hour: w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1), with

@@ -30,7 +30,9 @@ def job(row, k, settings=()):
     sim = Simulator(f)
     start = f.hours-24*k
     _, _, day = P.probing_day(f, sim, sim.hours(0, start), row["splits"][str(k)]["start"]["tree"], start, 1)
-    split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0)
+    split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
+                 start_switches=row["splits"][str(k)].get("switches"))  # the replay's own switches (until 2026-12-04
+                                                                         # the row kept the start's: procedure_check)
     return dict(row, splits={str(k): split}, replay=f"probing day of split {k} with probe_cert as of this run (one-edit "
                                                     f"rivals, new lines {P.NEW_LINES}, steady {P.STEADY}, stakes "
                                                     f"{P.STAKES}) from the logged start")
