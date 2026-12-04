@@ -66,9 +66,13 @@ finished one-off tests. They are not in the paper's tables.
   experiment runs on seed 81 first (the user, 2026-12-03: "reduce the scale, test less seeds first"); seeds 82-83 are
   added only for the main tables (E1, E4 at 7 + 1) and for an ablation arm whose seed-81 result is unclear (section 6).
 - **Data.** 8 days of hourly P, Q, V at every meter, V0 and the PCC power (the load profiles allow at most 8).
-- **Measures, in this order.** Meters with the right path; the same for the meters behind cabinets; MAST accuracy;
-  cabinet lines found; F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on
+- **Measures, in this order.** MAST accuracy, which is the accuracy (the user, 2026-12-04: "use MAST accuracy to
+  represent the accuracy"); meters with the right path; the same for the meters behind cabinets; cabinet lines found;
+  F1; extra lines; then certified, wrong certificates and minutes. Paired one-sided sign tests on MAST accuracy and on
   cabinet lines found. Every row is reported.
+- **Only trees** (the user, 2026-12-04). A found tree must be laminar (any two lines nested or apart): a crossing
+  family is no network. It is never a start, a question, a leader or a kept tree, and a row that holds one (made before
+  79ba0b8) is abandoned with its questions, not scored (stage 0's M2p_0, section 5).
 - **A probing day against the passive day it replaces** (the user, 2026-12-04). x + 1 is always compared with
   (x + 1) + 0 on the same days and with the same Algorithm 1 (7 + 1 with 8 + 0), case by case (better / worse /
   equal, sign test), not only with the x-day start: the day is worth running only where it beats one more passive
@@ -102,8 +106,8 @@ finished one-off tests. They are not in the paper's tables.
 
 | | question | compared | cases | status (2026-12-04, 02:00 UTC) |
 | --- | --- | --- | --- | --- |
-| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: 90.7% right paths against SB's 41.9% (MAST accuracy 96.4% against 57.6%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: 98.1% right paths against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
-| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done (this PC, 2026-12-03; "E2 results" below): the decided step is needed (98.1% right paths with it, 87.3% without; 1 extra line against 18); the other six differ from X240 only on the M2p cases or not at all, so they run on seeds 82-83 (this PC, since 2026-12-04 01:43 UTC, after X240 there); m = 4.6 kept |
+| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: MAST accuracy 96.4% against SB's 57.6% (right paths 90.7% against 41.9%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: MAST accuracy 99.0%; right paths 98.1% against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
+| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done (this PC, 2026-12-03; "E2 results" below): the decided step is needed (MAST accuracy 99.0% with it, 95.3% without; right paths 98.1% and 87.3%; 1 extra line against 18); the other six differ from X240 only on the M2p cases or not at all, so they run on seeds 82-83 (this PC, since 2026-12-04 01:43 UTC, after X240 there); m = 4.6 kept |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
 | E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | running on the server since 2026-12-04 01:35 UTC (stage 1). 3 + 1 fits 12 of 16 cases: A2p and M2p (74 meters) cannot be identified from 72 hours, because the noise estimate (`model.saturated_sigma2`) needs about n + 4 hours for n meters (their split fails at once and is recorded in `e4_x3.jsonl.failed.jsonl`) |
 | E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | queued on the server: starts when E4's 7 + 1 ends. With PHI off the day now logs phi_R (`phi_off`, log only), so A2-PHI's share on useless questions is readable |
@@ -122,7 +126,7 @@ the accuracy of the tree. For each part: what it is meant to do, the check in th
 `targets`: rebuilds, the leader and its tree, the climb), and what the proposed day must show against the arm with
 that part off. Terms used: an order's added evidence on R is its expected evidence on R above the passive evidence,
 each counted up to R's shortfall delta_R; R is decided when its gap reaches m (or the leader moves to R); R is toward
-the truth when R has more meters on the right path than the tree its question was built from; R is useless when it
+the truth when R's MAST distance to the truth is smaller than that of the tree its question was built from; R is useless when it
 stays open to the end with phi_R - pi_R below 0.1 (orders cannot decide it in the day).
 
 | arm | part off | what the part is meant to do | the check | the aim holds if (proposed against the arm) |
@@ -155,21 +159,22 @@ attention table per file, then one table of these checks with the files side by 
 Rows `e2_81_<arm>.jsonl` (this PC, 6 workers, 08:52-15:44 PST) against `x240_81.jsonl`; tables in `e2_81_tables.txt`
 (`diagnostics/arm_compare.py`). All 16 cases per arm (A and M sets pooled; per set in the file):
 
-| arm | part off | right path | behind cabinets | MAST accuracy | cabinet lines found / certified (of 20) | mean F1 | extra lines | minutes a case |
+| arm | part off | MAST accuracy | right path | behind cabinets | cabinet lines found / certified (of 20) | mean F1 | extra lines | minutes a case |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| X240 | none (proposed) | 98.1% | 96.6% | 99.0% | 20 / 6 | 0.990 | 1 | 15 |
-| XD | the decided step | 87.3% | 83.3% | 95.3% | 19 / 6 | 0.968 | 18 | 15 |
-| XN | selection | 93.1% | 87.5% | 98.8% | 18 / 6 | 0.988 | 2 | 16 |
-| XG | the node MIQP (a greedy union search at wide nodes) | 93.5% | 88.2% | 98.7% | 18 / 6 | 0.988 | 2 | 8 |
-| X1 | the vote pool (1 vote instead of 3) | 95.7% | 92.2% | 98.8% | 19 / 6 | 0.988 | 2 | 30 |
-| XE | the end steps (root swap, polish, prune) | 95.7% | 92.2% | 98.8% | 19 / 6 | 0.988 | 2 | 14 |
-| XW | swaps | 96.2% | 93.1% | 98.8% | 19 / 6 | 0.991 | 1 | 9 |
-| X0 | the wide-node price | 98.1% | 96.6% | 99.0% | 20 / 6 | 0.990 | 1 | 14 |
+| X240 | none (proposed) | 99.0% | 98.1% | 96.6% | 20 / 6 | 0.990 | 1 | 15 |
+| XD | the decided step | 95.3% | 87.3% | 83.3% | 19 / 6 | 0.968 | 18 | 15 |
+| XN | selection | 98.8% | 93.1% | 87.5% | 18 / 6 | 0.988 | 2 | 16 |
+| XG | the node MIQP (a greedy union search at wide nodes) | 98.7% | 93.5% | 88.2% | 18 / 6 | 0.988 | 2 | 8 |
+| X1 | the vote pool (1 vote instead of 3) | 98.8% | 95.7% | 92.2% | 19 / 6 | 0.988 | 2 | 30 |
+| XE | the end steps (root swap, polish, prune) | 98.8% | 95.7% | 92.2% | 19 / 6 | 0.988 | 2 | 14 |
+| XW | swaps | 98.8% | 96.2% | 93.1% | 19 / 6 | 0.991 | 1 | 9 |
+| X0 | the wide-node price | 99.0% | 98.1% | 96.6% | 20 / 6 | 0.990 | 1 | 14 |
 
-Where the trees differ from X240's (equal on every other case): XD on 11 of 16 (every A, N0 and M2s case, M2p_1; fewer
-right paths on 10: 10 wins for X240, 0 losses, 6 ties, p = 0.001); XG, X1 and XE on M2p_1 only (21, 43 and 43 of 74 right
-paths against 67); XN and XW on M2p_0 (21 and 52 of 74 against 74) and M2p_1 (70 and 70 against 67); X0 on none. No
-wrong certificate in any arm.
+Where the trees differ from X240's (equal on every other case; meters kept in the MAST, then right paths): XD on 11 of
+16 (every A, N0 and M2s case, M2p_1; lower MAST accuracy on 10: 10 wins for X240, 1 loss, 5 ties, p = 0.006); XG, X1
+and XE on M2p_1 only (67, 68 and 68 of 74 kept against 70; 21, 43 and 43 right paths against 67); XN and XW on M2p_0
+(71 of 74 kept against 74; 21 and 52 right paths) and M2p_1 (71 kept against 70; 70 right paths against 67); X0 on
+none. Every tree is laminar (none abandoned). No wrong certificate in any arm.
 
 Each part's aim, from the rows (the steps table of `arm_compare.py`: lines the passes added and lines the decided step
 dropped, true or false against the truth):
@@ -230,58 +235,56 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    calibrated on the passive days, pooled over questions. Seed-81 7 + 1 paired replays (`diagnostics/day_replay.py`,
    from the 2026-12-01 start trees): PHI on and off, then KAPPA_HALF on with PHI.
    **Stage 0 results (2026-12-03, 16 days each; rows `phi_{a81,m81}_{on,off}.jsonl`, `p0half_{a81,m81}.jsonl`;
-   `diagnostics/attention_check.py`, `ladder_accuracy.py`).** Aims first (A cases | M cases):
+   `diagnostics/attention_check.py`, `ladder_accuracy.py`). M2p_0 is abandoned (below), so the M set has 7 days.**
+   Aims first (A cases | M cases):
 
    | measure | PHI on (proposed) | PHI off | PHI on + KAPPA_HALF |
    | --- | --- | --- | --- |
-   | CNY a day | 235 \| 99 | 351 \| 117 | 264 \| 100 |
-   | questions decided (of those open at some hour) | 26% \| 24% | 22% \| 25% | 14% \| 25% |
-   | decided questions per 100 CNY | 7.6 \| 7.8 | 4.3 \| 7.0 | 4.3 \| 8.3 |
-   | Brier score of pi_R | 0.021 \| 0.185 | 0.068 \| 0.119 | 0.037 \| 0.133 |
-   | questions answered that end below m | 0 \| 3 | 2 \| 3 | 2 \| 2 |
-   | right path at 7 + 1 (the same in all three: 7 passive days 99.4% \| 76.7%; **8 + 0, one more passive day instead, 99.4% \| 92.0%**) | 99.4% \| 95.0% | 99.4% \| 89.4% | 99.4% \| 95.6% |
-   | 7 + 1 against 8 + 0, cases better / worse / equal (right paths) | 0 / 0 / 8 \| 3 / 1 / 4 | 0 / 0 / 8 \| 3 / 1 / 4 | 0 / 0 / 8 \| 4 / 1 / 3 |
-   | behind cabinets at 7 + 1 (8 + 0: 98.9% \| 85.5%); cabinet lines found / certified (8 + 0: 10 / 3 \| 9 / 1) | 98.9%, 10 / 4 \| 90.9%, 9 / 3 | 98.9%, 10 / 5 \| 80.8%, 8 / 2 | 98.9%, 10 / 5 \| 92.0%, 9 / 2 |
+   | CNY a day | 235 \| 109 | 351 \| 129 | 264 \| 110 |
+   | questions decided (of those open at some hour) | 26% \| 23% | 22% \| 24% | 14% \| 25% |
+   | decided questions per 100 CNY | 7.6 \| 7.6 | 4.3 \| 6.7 | 4.3 \| 8.1 |
+   | Brier score of pi_R | 0.021 \| 0.184 | 0.068 \| 0.113 | 0.037 \| 0.112 |
+   | questions answered that end below m | 0 \| 2 | 2 \| 2 | 2 \| 1 |
+   | MAST accuracy at 7 + 1 (the same start in all three: 7 passive days 99.8% \| 96.9%; **8 + 0, one more passive day instead, 99.8% \| 97.4%**) | 99.8% \| 99.8% | 99.8% \| 99.8% | 99.8% \| 100% |
+   | 7 + 1 against 8 + 0, cases better / worse / equal (MAST accuracy) | 0 / 0 / 8 \| 3 / 0 / 4 | 0 / 0 / 8 \| 4 / 0 / 3 | 0 / 0 / 8 \| 4 / 0 / 3 |
+   | right path at 7 + 1 (7 passive days 99.4% \| 77.8%; 8 + 0 99.4% \| 90.6%) | 99.4% \| 99.3% | 99.4% \| 92.7% | 99.4% \| 100% |
+   | behind cabinets at 7 + 1 (8 + 0: 98.9% \| 82.1%); cabinet lines found / certified (8 + 0: 10 / 3 of 10 \| 7 / 1 of 8) | 98.9%, 10 / 4 \| 98.7%, 8 / 3 | 98.9%, 10 / 5 \| 86.1%, 7 / 2 | 98.9%, 10 / 5 \| 100%, 8 / 2 |
 
-   Against 8 + 0 (added 2026-12-04, the user: a probing day must be judged against the passive day it replaces, not
-   only against the 7-day start). On M, PHI on ends 3.0 points above 8 + 0 (95.0% against 92.0%; 15 meters), PHI off
-   2.6 below (89.4%: one more passive day would have done better), KAPPA_HALF 3.6 above. Case by case, all three win
-   M2s_0 and M2s_1 (65 -> 68 of 68) and lose M2p_0 (74 -> 52 of 74). PHI on and KAPPA_HALF also win M2p_1 (43 -> 74,
-   where 8 + 0 is wrong); PHI off stays at 43 there and wins M1_0 instead (49 -> 52). On A, 7 + 1 equals 8 + 0
-   (99.4%) and the day adds certificates (3 -> 4 with PHI on; 47% -> 61% of the meters behind cabinets verified by
+   Against 8 + 0 (the user, 2026-12-04: a probing day is judged against the passive day it replaces, not only against
+   the 7-day start; MAST accuracy is the accuracy). On M all three days end above 8 + 0 (99.8%, 99.8% and 100% against
+   97.4%) and none is worse on any case: M2s_0 and M2s_1 66 -> 68 of 68 meters kept, M2p_1 68 -> 74 (73 with PHI off),
+   and with PHI off and KAPPA_HALF also M1_0 51 -> 52 (sign test p = 0.125 for PHI on, 0.0625 for the others; 7 cases).
+   By right paths PHI off ends lower (92.7% against 99.3%), with one cabinet line fewer found. On A, 7 + 1 equals 8 + 0
+   (99.8%) and the day adds certificates (3 -> 4 with PHI on; 47% -> 61% of the meters behind cabinets verified by
    one).
 
-   *Why M2p_0 keeps the wrong tree* (checked 2026-12-04, the user asked). Its 7-day start tree crosses: the cabinet
-   line holds meters 16-21 and 18 others but not 22 and 23, while the lateral [19-23] holds 19-21 with them, so two
-   lines share meters without one holding the other. That is the crossing-tree bug fixed in 79ba0b8 (2026-12-02);
-   the stage-0 replays started from the start trees of 2026-12-01, made before the fix. How it arose: Algorithm 1 on
-   the 7 days gave the true tree, and the ladder's finish (single-meter polish) then made two recorded moves, meter 22
-   under line [19, 20, 21] (H down 1.38) and meter 23 under [19, 20, 21, 22] (down 0.52). The old `move` put a meter
-   back only into lines that hold the destination and did not hold the meter, so the lines above both (the lateral
-   and the cabinet line) lost it. Applied to the true tree with the old `move`, the two moves give the logged start
-   tree exactly; with today's `move` they give valid trees. On the same data the crossing
-   tree scores below the truth (H minus the truth's: -1.89 on the 7 passive days, -2.61 on the 7 days and the probing
-   day, -2.34 on 8 passive days), so no data of this length can unseat it, and the day's end keeps its leader unless
-   Algorithm 1 beats it by m: the leader stays whatever the day orders (it spent 29 CNY; none of its 8 questions
-   touches meters 22-23). On 8 passive days Algorithm 1 searches valid trees only and finds the truth. So this loss
-   is the old start tree's, not the probing day's. It is the only crossing tree in stage 0's 48 start and end trees;
-   `ladder_accuracy.py` now flags any crossing tree. Without M2p_0, M's right paths are 90.6% at 8 + 0 and 99.3%
-   (PHI on), 92.7% (PHI off) and 100% (KAPPA_HALF) at 7 + 1. E4 builds its 7-day trees with today's code, so it has
-   no such start.
+   *M2p_0 s81 is abandoned* (the user, 2026-12-04: "abandon this wrong topo together with the questions and any
+   proposal for the wrong topo"). Its 7-day start tree crossed: two lines shared meters without one holding the other,
+   so it was no network. It came from the polish before 79ba0b8 (the old meter move), and the replays started from the
+   start trees of 2026-12-01. Its day, its questions and everything read from them are left out of every table and
+   verdict here. A crossing tree could be considered at all because no step checked that a tree is laminar: Algorithm
+   1's MIQP cannot choose crossing lines, but the old move could make them, and the score H is defined on any set of
+   lines, so the polish accepted the crossing tree when its H was lower and the day's end kept it. Since 2026-12-04 a
+   crossing tree is never a start, a question, a leader or a kept tree (`ptid.method.sets.laminar`: `probe_day` and
+   `finish` refuse one; `questions`, `ask` and `meter_options` drop one; `refit` never keeps one;
+   `ptid/tests/test_no_crossing_trees.py`), and `day_replay.py`, `ladder_accuracy.py`, `attention_check.py` and
+   `arm_compare.py` abandon any row that holds one. E4 builds its 7-day trees with today's code.
 
    Limits: these rows ran Algorithm 1 as arm D (the version of 2026-12-01) on both sides; with X240, 8 + 0 on M is
-   96.8% (`x240_81.jsonl`), so E4 (X240 on both sides) is the real test.
+   98.2% by MAST accuracy (96.8% right paths; `x240_81.jsonl`, all 8 M cases), so E4 (X240 on both sides) is the real
+   test.
 
-   PHI: its aim holds and the accuracy follows. With phi_R the day spends a third less on A (235 against 351 CNY)
-   and decides more per CNY on both sets (7.6 against 4.3; 7.8 against 7.0); on M it ends with 95.0% of the meters
-   right against 89.4% and one cabinet line more found. pi_R forecasts better with it on A (Brier 0.021 against
-   0.068) and worse on M (0.185 against 0.119), where 24% of the questions are decided. PHI stays. KAPPA_HALF: not adopted. On A it halves the decided
-   share (26% to 14%) and the decided questions per CNY (7.6 to 4.3) and answers 2 questions that end below m (0
-   with p0 = p_R), with the same trees; on M it is about equal (95.6% against 95.0%, 8.3 against 7.8 per 100 CNY, one
-   cabinet line fewer certified). Not readable in these rows: the share on useless questions (phi_R - pi_R < 0.1)
-   needs phi_R, which the PHI-off day does not compute (E4b's A2-PHI arm must compute it for the log), and the
-   realised/predicted gap change, biased before the `closed` log (answered questions drop out). The end climb never
-   acted in the 48 days (A2-E has nothing to show on seed 81).
+   PHI: its aim holds; the accuracy is equal by MAST accuracy. With phi_R the day spends less (235 against 351 CNY on
+   A, 109 against 129 on M) and decides more per CNY (7.6 against 4.3; 7.6 against 6.7); on M both end at 99.8% MAST
+   accuracy, PHI on with more right paths (99.3% against 92.7%) and one cabinet line more found. pi_R forecasts better
+   with it on A (Brier 0.021 against 0.068) and worse on M (0.184 against 0.113), where 23% of the questions are
+   decided. PHI stays. KAPPA_HALF: not adopted. On A it halves the decided share (26% to 14%) and the decided questions
+   per CNY (7.6 to 4.3) and answers 2 questions that end below m (0 with p0 = p_R), with the same trees; on M it is a
+   little better (8.1 against 7.6 decided per 100 CNY, Brier 0.112 against 0.184, one question fewer answered below m,
+   100% against 99.8% MAST accuracy: one meter), with one cabinet line fewer certified. Not readable in these rows: the
+   share on useless questions (phi_R - pi_R < 0.1) needs phi_R, which the PHI-off day does not compute (E4b's A2-PHI
+   arm logs it), and the realised/predicted gap change, biased before the `closed` log (answered questions drop out).
+   The end climb never acted in the 45 days (A2-E has nothing to show on seed 81).
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.

@@ -2,8 +2,11 @@
 or only certify?). For the ladder rows of main_cases (probe_out files): F1, meters whose whole path to the transformer
 is right, the same for the meters behind cabinets, extra and missing lines, cabinet lines found and certified; with
 --refit, the fair 8 + 0 (passive_refit_check.py: the ladder's own Algorithm 1 run on the 8 passive days) as one more
-row, over the feeders it covers. Prints one markdown table per case set (A, M), then x + 1 against (x + 1) + 0 case by
-case (meters with the right path; the user, 2026-12-04: a probing day is judged against the passive day it replaces).
+row, over the feeders it covers. Prints one markdown table per case set (A, M), MAST accuracy first (the user,
+2026-12-04: MAST accuracy is the accuracy; 1 - D / n, D the meters to delete before the found and true trees agree),
+then x + 1 against (x + 1) + 0 case by case on MAST accuracy (the user, 2026-12-04: a probing day is judged against the
+passive day it replaces). An evaluation with a crossing tree in any rung (not laminar: no network; until 79ba0b8 the
+polish could make one) is abandoned: listed, not scored (the user, 2026-12-04).
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/ladder_accuracy.py ROWS [ROWS ...] [--refit REFIT_ROWS ...]
 """
@@ -11,6 +14,8 @@ import argparse
 from math import comb
 import json
 
+from ptid.method import mast
+from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import root_lines, truth
 
@@ -33,7 +38,9 @@ def score(f, d):
     tree = [tuple(sorted(C)) for C in d["tree"]]
     behind = sorted({i for L in root_lines(f) for i in L})
     certified = {i for L, c in zip(root_lines(f), d["certified"]) if c for i in L}
-    return dict(f1=d["f1"], right=sum(path(tree, i) == path(T, i) for i in range(f.n)), n=f.n,
+    on_meters = {tuple(i for i in C if i < f.n) for C in tree}         # (an unmetered load, leaf n, left out)
+    return dict(mast=f.n-mast.agreement([C for C in on_meters if 2 <= len(C) < f.n], T, f.n)[0],
+                f1=d["f1"], right=sum(path(tree, i) == path(T, i) for i in range(f.n)), n=f.n,
                 right_b=sum(path(tree, i) == path(T, i) for i in behind), nb=len(behind),
                 verified=sum(path(tree, i) == path(T, i) for i in certified),
                 extra=len(set(tree)-set(T)), missing=len(set(T)-set(tree)),
@@ -71,46 +78,41 @@ def main():
         f = feeder_of(name_)
         key = "M" if f.der else "A"
         label = f.label.replace("edp_dev_", "")+f"_s{f.seed}"
+        bad = [name for name, d in rungs.items() if not laminar(d["tree"])]
+        if bad:                                 # a crossing tree is no network: the evaluation is abandoned with its
+            crossed.append(f"{label} ({', '.join(bad)})")   # days and questions (rows from before 79ba0b8 can hold
+            continue                                        # one: M2p_0 s81's 7-day start in stage 0)
         names.setdefault(key, []).append(label)
         sc = {name: score(f, d) for name, d in rungs.items()}
         for name, s in sc.items():
             sets.setdefault(key, {}).setdefault(name, []).append(s)
-        for name, d in rungs.items():           # a tree must be laminar (lines nested or apart); rows from before
-            if crossing(d["tree"]):             # 79ba0b8 (2026-12-02) can hold crossing trees (M2p_0 s81's 7-day
-                crossed.append(f"{label} {name}")   # start in stage 0, which no day can replace: it scores below
-                                                    # the truth)
         if "1" in sc:                           # x + 1 against (x + 1) + 0 on the same days, case by case
-            pairs.setdefault(key, []).append((label, sc["8+0"]["right"], sc["1"]["right"]))
+            pairs.setdefault(key, []).append((label, sc["8+0"]["mast"], sc["1"]["mast"]))
     for key, by in sets.items():
         n = len(by["8+0"])
         print(f"\n{key} set ({n} evaluations, {sum(x['n'] for x in by['8+0'])} meters: {', '.join(names[key])})\n")
-        print("| rung | F1 | meters with the right path | behind cabinets | extra lines | cabinet lines found / certified "
-              "| meters behind cabinets verified by a certificate |")
-        print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+        print("| rung | MAST accuracy | meters with the right path | behind cabinets | F1 | extra lines "
+              "| cabinet lines found / certified | meters behind cabinets verified by a certificate |")
+        print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
         for name, label in RUNGS:
             xs = by.get(name)
             if not xs:
                 continue
             tag = "" if len(xs) == n else f" ({len(xs)} of {n})"
             s = lambda k: sum(x[k] for x in xs)
-            print(f"| {label}{tag} | {s('f1')/len(xs):.3f} | {100*s('right')/s('n'):.1f}% | "
-                  f"{100*s('right_b')/max(s('nb'), 1):.1f}% | {s('extra')} | {s('found')} / {s('cert')} of {s('lines')} | "
-                  f"{100*s('verified')/max(s('nb'), 1):.1f}% |")
+            print(f"| {label}{tag} | {100*s('mast')/s('n'):.1f}% | {100*s('right')/s('n'):.1f}% | "
+                  f"{100*s('right_b')/max(s('nb'), 1):.1f}% | {s('f1')/len(xs):.3f} | {s('extra')} | "
+                  f"{s('found')} / {s('cert')} of {s('lines')} | {100*s('verified')/max(s('nb'), 1):.1f}% |")
         P = pairs.get(key, [])
         if P:                                   # the probing day against the passive day it replaces (the user,
             w = sum(b > a for _, a, b in P)     # 2026-12-04: compare x + 1 with (x + 1) + 0, not only with x days)
             l = sum(b < a for _, a, b in P)
             p = sum(comb(w+l, k) for k in range(w, w+l+1))/2**(w+l) if w+l else 1.
-            print(f"\n(x + 1) against (x + 1) + 0, meters with the right path per case: {w} better, {l} worse, "
+            print(f"\n(x + 1) against (x + 1) + 0, MAST accuracy (meters kept) per case: {w} better, {l} worse, "
                   f"{len(P)-w-l} equal (one-sided sign test p = {p:.3g})"
                   + "".join(f"; {c} {a} -> {b}" for c, a, b in P if a != b))
-    print("\nCrossing trees (not a radial network; read these cases apart): " + (", ".join(crossed) or "none"))
-
-
-def crossing(tree):
-    """Two lines that share meters without one holding the other."""
-    T = [frozenset(C) for C in tree]
-    return any(a & b and not (a <= b or b <= a) for i, a in enumerate(T) for b in T[i+1:])
+    print("\nAbandoned (a crossing tree in the rungs named; not a network, so the evaluation is left out): "
+          + (", ".join(crossed) or "none"))
 
 
 if __name__ == "__main__":

@@ -11,6 +11,7 @@ from pathlib import Path
 import sys
 import time
 
+from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc, probe_cert as P
 from ptid.runs.node_study import Simulator, read_rows, write_row
 
@@ -43,6 +44,10 @@ if __name__ == "__main__":
     done = {r["feeder"] for r in read_rows(out)}
     rows = [r for r in read_rows(rows_file) if r["feeder"] not in done and str(k) in r["splits"]
             and (only is None or any(x in r["feeder"] for x in only))]
+    crossing = [r["feeder"] for r in rows if not laminar(r["splits"][str(k)]["start"]["tree"])]
+    if crossing:                                # a start tree made before 79ba0b8 can cross: no network, so its day and
+        print("abandoned (crossing start tree):", ", ".join(crossing), flush=True)     # questions are not replayed
+        rows = [r for r in rows if r["feeder"] not in crossing]
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))
     print(f"{len(rows)} days to replay (split {k}) -> {out}", flush=True)
     with ProcessPoolExecutor(workers) as pool:

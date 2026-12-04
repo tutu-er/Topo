@@ -82,7 +82,7 @@ import numpy as np
 
 from ptid.method import probe
 from ptid.method.model import balance, env
-from ptid.method.sets import basis, canonical, children
+from ptid.method.sets import basis, canonical, children, laminar
 from ptid.method.search import node_miqp
 from ptid.runs import node_probe, node_probe2
 from ptid.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
@@ -283,9 +283,15 @@ def questions(model, tree, seconds=SECONDS, within=M, up=None):
     new line at each wide node (`new_lines`: a missing cabinet line); and with the unmetered load modelled, its place
     (`load_places`: the load moved to the root or under any line, the earlier day's "place" target)."""
     tree = canonical(tree)
+    if not laminar(tree):                       # a crossing tree is no network: no questions are built on it
+        raise ValueError("questions from a crossing tree")
     h0, trees, meters, seen = score(model, tree), {"T": tree}, {}, {tree}
+
+    def take(T):                                # a rival within reach, new, and a tree (every edit here keeps a tree
+        return T not in seen and laminar(T) and score(model, T)-h0 < within     # laminar; a crossing one is dropped)
+
     for name, T in load_places(model, tree).items():
-        if T not in seen and score(model, T)-h0 < within:
+        if take(T):
             seen.add(T)
             trees[name] = T
     cabinets = set(cabinet_lines(tree))
@@ -294,19 +300,19 @@ def questions(model, tree, seconds=SECONDS, within=M, up=None):
             continue
         for name, T in alternatives(model, tree, L, seconds, other=L in cabinets).items():
             T = canonical(T)
-            if T not in seen and score(model, T)-h0 < within:
+            if take(T):
                 seen.add(T)
                 trees[f"L{c} {name}"] = T
                 if name.startswith("meter"):
                     meters[f"L{c} {name}"] = int(name.split()[1])
     if ADDITIONS and up is not None:
         for name, T in additions(model, tree, up).items():
-            if T not in seen and score(model, T)-h0 < within:
+            if take(T):
                 seen.add(T)
                 trees[name] = T
     if NEW_LINES:
         for name, T in new_lines(model, tree, seconds).items():
-            if T not in seen and score(model, T)-h0 < within:
+            if take(T):
                 seen.add(T)
                 trees[name] = T
     return trees, meters
@@ -702,7 +708,7 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
     trees, meters, H = climb(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
-        if T not in trees.values():
+        if T not in trees.values() and laminar(T):
             trees[f"led {j}"] = T
             H[f"led {j}"] = score(model, T)
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
@@ -740,7 +746,11 @@ def truth_direction(f, trees):
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
     leader's tree at the end of the day). With the unmetered load, the day keeps one decision on modelling it (the
-    gate at its start, or a start tree that holds it), so every tree of the day has the same leaves."""
+    gate at its start, or a start tree that holds it), so every tree of the day has the same leaves. A crossing start
+    tree is refused (ValueError): it is no network, so neither it nor any question built on it is probed (the user,
+    2026-12-04; a replay from a start tree made before 79ba0b8 can cross, as M2p_0 s81's did in stage 0)."""
+    if not laminar(tree):
+        raise ValueError("crossing start tree: not a network, the day is abandoned")
     model, load = model_of(data)
     if not load and any(max(C) >= model.n for C in tree):      # the start tree holds the load: keep it modelled
         model, load = model_of(data, load=True)

@@ -35,7 +35,8 @@ from collections import Counter, defaultdict
 import json
 import sys
 
-from ptid.method.sets import canonical
+from ptid.method import mast
+from ptid.method.sets import canonical, laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import M
 from ptid.runs.probe_cert import cabinet_lines
@@ -239,14 +240,16 @@ def day_aims(r):
         dr = mc.right_paths(on_meters(climbed, n), f)[0]-mc.right_paths(on_meters(tg["lead_tree"], n), f)[0]
         x["climb_toward" if dr > 0 else "climb_away" if dr < 0 else "climb_level"] += 1
         x["climb_kept"] += canonical(climbed) == canonical(d["tree"])
-    # the accuracy, for context (ladder_accuracy.py has the full table)
+    # the accuracy, for context (ladder_accuracy.py has the full table): MAST accuracy first (the user, 2026-12-04)
+    x["mast_start"] = n-mast.agreement(on_meters(start, n), true, n)[0]
+    x["mast_end"] = n-mast.agreement(on_meters(end_tree, n), true, n)[0]
     x["right_start"] = mc.right_paths(on_meters(start, n), f)[0]
     x["right_end"] = mc.right_paths(list(end_tree), f)[0]
     return x
 
 
-def pct(a, b):
-    return "-" if not b else f"{100*a/b:.0f}%"
+def pct(a, b, digits=0):
+    return "-" if not b else f"{100*a/b:.{digits}f}%"
 
 
 def ratio(a, b, digits=2):
@@ -286,6 +289,8 @@ ROWS = [  # (part, measure, how to read it from the pooled sums)
                f"{ratio(s['returns'], s['days'], 1)}"),
     ("A2-E", "climb acted: toward / away / level; kept after Algorithm 1's rerun",
      lambda s: f"{s['climb_acted']}: {s['climb_toward']} / {s['climb_away']} / {s['climb_level']}; {s['climb_kept']}"),
+    ("accuracy", "MAST accuracy: start -> end of the day",
+     lambda s: f"{pct(s['mast_start'], s['n'], 1)} -> {pct(s['mast_end'], s['n'], 1)}"),
     ("accuracy", "meters with the right path: start -> end of the day",
      lambda s: f"{pct(s['right_start'], s['n'])} -> {pct(s['right_end'], s['n'])}"),
 ]
@@ -309,8 +314,20 @@ def aims(files):
         print(f"| {part} | {measure} | " + " | ".join(get(s) for s in sums) + " |")
 
 
+def crossing(r):
+    """The day started from, or ended with, a crossing tree (not laminar: no network). Such a day is abandoned with its
+    questions in every file (the user, 2026-12-04), not read; until 79ba0b8 the polish could make one (M2p_0 s81's
+    7-day start in stage 0)."""
+    S, d = day_of(r)
+    return not laminar(S["start"]["tree"]) or not laminar(d["tree"])
+
+
 if __name__ == "__main__":
     files = [read(a) for a in sys.argv[1:]]
+    gone = sorted({r["feeder"] for _, rows in files for r in rows if crossing(r)})
+    files = [(label, [r for r in rows if r["feeder"] not in gone]) for label, rows in files]
+    print("Abandoned (a crossing start or end tree; the day and its questions left out of every file): "
+          + (", ".join(x.replace("main_edp_dev_", "") for x in gone) or "none"))
     for label, rows in files:
         attention(label, rows)
     aims(files)

@@ -24,6 +24,16 @@ def compatible(C, D):
     return not a & b or a <= b or b <= a
 
 
+def laminar(family):
+    """Every two supports nested or disjoint: the family is a tree, a radial network. A crossing family (two lines that
+    share leaves without one holding the other) is no network: it is never a candidate, a leader, a question or a kept
+    tree (the user, 2026-12-04: abandon a crossing tree with its questions and any proposal for it). Its score is only
+    a number (H is defined on any set of lines, and on seed 81's M2p_0 a crossing family scored 1.9-2.6 below the
+    truth)."""
+    S = [frozenset(C) for C in family]
+    return all(compatible(a, b) for a, b in combinations(S, 2))
+
+
 def is_line(C, leaves):
     return 1 < len(C) < leaves
 

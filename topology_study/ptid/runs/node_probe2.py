@@ -56,7 +56,7 @@ import numpy as np
 from ptid.method import probe
 from ptid.method.identify import identify
 from ptid.method.model import Fitter
-from ptid.method.sets import basis, canonical, children, compatible
+from ptid.method.sets import basis, canonical, children, compatible, laminar
 from ptid.runs import node_confirm
 from ptid.runs.node_ladder import final_tree, question, root_of
 from ptid.runs.node_pipeline import SHORT
@@ -103,7 +103,7 @@ def meter_options(tree, i, leaves, cross=None):
         if cross is not None and (i in cross) == (dest is not None and set(dest)-{i} <= set(cross)):
             continue
         moved = move(tree, i, dest, leaves)
-        if moved != tree and all(moved != T for _, T in out):
+        if moved != tree and laminar(moved) and all(moved != T for _, T in out):    # (move keeps a tree laminar)
             out.append((dest, moved))
     return out
 
@@ -336,8 +336,11 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3):
     """The root swap, then the single-meter polish (moves gaining more than `margin`). Root swap: the largest line
     leaves the tree when it holds another line, and the node MIQP's best union at the root takes its place when it pays
     (final_tree). The tree is kept when the swap does not lower H: a time-limited node MIQP can return a union worse
-    than the line taken out (until 2026-12-02 the swap could raise H). The scan needs no runner (flip=False)."""
+    than the line taken out (until 2026-12-02 the swap could raise H). The scan needs no runner (flip=False). A
+    crossing tree is refused (ValueError): it is no network, and its polish could only keep it."""
     tree = canonical(tree)
+    if not laminar(tree):
+        raise ValueError("finish of a crossing tree")
     flat, L = question(tree)
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node, flip=False)
@@ -424,8 +427,9 @@ def refit(data, seconds=SECONDS, prev=None):
     """Algorithm 1 on all data (ST: the proposed arm's settings), then finish(). With the unmetered load modelled (the
     gate), the tree is identify's lines over n + 1 leaves, so the load keeps its place (until 2026-12-02 the meter
     groupings, which put it back at the root). prev: the tree the day started from; with KEEP_BETTER it is finished on
-    all data too and kept when it scores at least as well (by KEEP_MARGIN). Returns (tree, model, moves, whether the
-    starting tree was kept)."""
+    all data too and kept when it scores at least as well (by KEEP_MARGIN). A crossing prev is never kept (`laminar`;
+    until 2026-12-04 a crossing start tree that scored below the truth was kept, M2p_0 s81 in stage 0). Returns (tree,
+    model, moves, whether the starting tree was kept)."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
@@ -435,7 +439,9 @@ def refit(data, seconds=SECONDS, prev=None):
         tree = prune(model, tree)[0]
     if DECIDED:
         tree = decided(model, tree)[0]
-    if KEEP_BETTER and prev is not None:
+    if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
+        raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
+    if KEEP_BETTER and prev is not None and laminar(prev):
         old, old_moves = finish(model, on_leaves(prev, model), seconds, PREV_POLISH)
         if PRUNE_DAYS:
             old = prune(model, old)[0]

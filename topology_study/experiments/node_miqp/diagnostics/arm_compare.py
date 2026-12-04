@@ -1,13 +1,16 @@
 """Arms side by side on the same cases (2026-12-02: arm S, the revised Algorithm 1, against D, L and B on seed 81). Per
-case and pooled by set (A: homes, M: microgrid PCCs): meters with the right path, the same behind cabinet lines, MAST
-accuracy (1 - the root-preserving MAST distance to the truth / meters, ptid.method.mast), cabinet lines found / certified, F1, extra lines, minutes, and the stop reason;
-then the steps (lines the passes added and the decided step dropped, true or false) and paired sign tests. Run from topology_study:
+case and pooled by set (A: homes, M: microgrid PCCs): MAST accuracy first (the user, 2026-12-04: MAST accuracy is the
+accuracy; 1 - the root-preserving MAST distance to the truth / meters, ptid.method.mast), meters with the right path, the
+same behind cabinet lines, cabinet lines found / certified, F1, extra lines, minutes, and the stop reason; then the
+steps (lines the passes added and the decided step dropped, true or false) and paired sign tests. An arm's tree that
+crosses (not laminar: no network) is abandoned, listed and left out (the user, 2026-12-04). Run from topology_study:
     python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...]   (rows of main_cases run; arms merged by
                                                                                   feeder, a later file's arm wins)
 """
 import sys
 from collections import defaultdict
 
+from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import read_rows
 
@@ -20,6 +23,11 @@ for arg in sys.argv[1:]:                    # ROWS or ROWS:SUFFIX (the file's ar
         name = r["feeder"]["name"]
         feeders[name] = r["feeder"]
         arms_of[name].update({a+suffix: x for a, x in r["arms"].items()})
+abandoned = sorted(f"{name.replace('main_edp_dev_', '')} {a}" for name, A in arms_of.items() for a, x in A.items()
+                   if not laminar(x["tree"]))
+for name, A in arms_of.items():             # a crossing tree is no network: abandoned, not scored
+    for a in [a for a, x in A.items() if not laminar(x["tree"])]:
+        del A[a]
 names = {a for A in arms_of.values() for a in A}
 order = [a for a in ("B", "L", "D", "S", "S2") if a in names]+sorted(names-{"B", "L", "D", "S", "S2"})
 
@@ -58,12 +66,12 @@ for name in sorted(feeders, key=lambda s: (s.split("_")[2][0], s)):
             tot["all", a]["cert"] += m["cert"]
             tot[group, a]["has_cert"] = tot["all", a]["has_cert"] = 1
         stop = "" if not m["stop"] else (" stable" if m["stop"].startswith("stable") else " limit")
-        cells.append(f"{m['right']}/{m['n']}, MAST {m['mast']}, cab {m['found']}/{m['cabs']}"
+        cells.append(f"MAST {m['kept']}/{m['n']}, path {m['right']}, cab {m['found']}/{m['cabs']}"
                      + ("" if m["cert"] is None else f" c{m['cert']}") + f", x{m['extra']}, {m['minutes']:.0f}m{stop}")
     print(f"| {name.replace('main_edp_dev_', '')} | " + " | ".join(cells) + " |")
 
 for group in ("A", "M", "all"):
-    print(f"\n{group}: | arm | right path | behind cabinets | MAST accuracy | cabinet lines found / certified | mean F1 | "
+    print(f"\n{group}: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | "
           "extra lines | mean minutes |")
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for a in order:
@@ -71,7 +79,7 @@ for group in ("A", "M", "all"):
         if not t["cases"]:
             continue
         cert = f"{t['cert']:.0f}" if t["has_cert"] else "-"
-        print(f"| {a} | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {100*t['kept']/t['n']:.1f}% | {t['found']:.0f} / {cert} of "
+        print(f"| {a} | {100*t['kept']/t['n']:.1f}% | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {t['found']:.0f} / {cert} of "
               f"{t['cabs']:.0f} | {t['f1']/t['cases']:.3f} | {t['extra']:.0f} | {t['minutes']/t['cases']:.0f} |")
 
 # The steps (E2's aims, 2026-12-03): the lines the passes added and the lines the decided step dropped, true or false
@@ -98,13 +106,14 @@ for a in order:
               f"{s['first']/s['cases']:.1f} |")
 
 # Paired one-sided sign tests (prediction 1 of main_cases.PREDICTIONS): per evaluation that both arms ran, which arm
-# finds more cabinet lines, and which has more meters with the right path; ties are dropped; p = P(X >= wins | p = 1/2).
+# keeps more meters in the MAST (MAST accuracy), finds more cabinet lines, and has more meters with the right path; ties
+# are dropped; p = P(X >= wins | p = 1/2).
 from math import comb  # noqa: E402
 
 sign_p = lambda w, l: sum(comb(w+l, k) for k in range(w, w+l+1))/2**(w+l) if w+l else 1.
 print("\nPaired sign tests (wins / losses / ties over the evaluations both arms ran; one-sided p for the first arm):")
-print("| first arm | second arm | cabinet lines found | p | right paths | p |")
-print("| --- | --- | ---: | ---: | ---: | ---: |")
+print("| first arm | second arm | MAST accuracy | p | cabinet lines found | p | right paths | p |")
+print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
 for a in order:
     for b in order:
         if a == b:
@@ -112,12 +121,13 @@ for a in order:
         both = [n for n in feeders if a in arms_of[n] and b in arms_of[n]]
         if not both:
             continue
-        cmp = {"found": [0, 0, 0], "right": [0, 0, 0]}
+        cmp = {"kept": [0, 0, 0], "found": [0, 0, 0], "right": [0, 0, 0]}
         for n in both:
             f = mc.case_of(feeders[n])
             ma, mb = measures(f, arms_of[n][a]), measures(f, arms_of[n][b])
             for k in cmp:
                 cmp[k][0 if ma[k] > mb[k] else 1 if ma[k] < mb[k] else 2] += 1
-        if cmp["found"][0] > cmp["found"][1]:        # print each pair once, with the arm that wins more first
-            print(f"| {a} | {b} | {'/'.join(map(str, cmp['found']))} | {sign_p(*cmp['found'][:2]):.3g} | "
-                  f"{'/'.join(map(str, cmp['right']))} | {sign_p(*cmp['right'][:2]):.3g} |")
+        if (cmp["kept"][0], cmp["found"][0]) > (cmp["kept"][1], cmp["found"][1]):   # each pair once, the arm that
+            print(f"| {a} | {b} | " + " | ".join(                                     # wins more first
+                f"{'/'.join(map(str, cmp[k]))} | {sign_p(*cmp[k][:2]):.3g}" for k in ("kept", "found", "right")) + " |")
+print("\nAbandoned (a crossing tree; not a network): " + (", ".join(abandoned) or "none"))
