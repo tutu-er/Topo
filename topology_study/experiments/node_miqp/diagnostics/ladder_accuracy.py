@@ -64,7 +64,7 @@ def main():
                     rungs[k] = S["days"][-1]
                 if int(k) > 1 and S["days"]:
                     rungs[f"{k} day 1"] = S["days"][0]
-    sets, names, pairs = {}, {}, {}
+    sets, names, pairs, crossed = {}, {}, {}, []
     for name_, rungs in by_feeder.items():
         if "8+0" not in rungs:                  # an extra split without its ladder row
             continue
@@ -75,6 +75,10 @@ def main():
         sc = {name: score(f, d) for name, d in rungs.items()}
         for name, s in sc.items():
             sets.setdefault(key, {}).setdefault(name, []).append(s)
+        for name, d in rungs.items():           # a tree must be laminar (lines nested or apart); rows from before
+            if crossing(d["tree"]):             # 79ba0b8 (2026-12-02) can hold crossing trees (M2p_0 s81's 7-day
+                crossed.append(f"{label} {name}")   # start in stage 0, which no day can replace: it scores below
+                                                    # the truth)
         if "1" in sc:                           # x + 1 against (x + 1) + 0 on the same days, case by case
             pairs.setdefault(key, []).append((label, sc["8+0"]["right"], sc["1"]["right"]))
     for key, by in sets.items():
@@ -100,6 +104,13 @@ def main():
             print(f"\n(x + 1) against (x + 1) + 0, meters with the right path per case: {w} better, {l} worse, "
                   f"{len(P)-w-l} equal (one-sided sign test p = {p:.3g})"
                   + "".join(f"; {c} {a} -> {b}" for c, a, b in P if a != b))
+    print("\nCrossing trees (not a radial network; read these cases apart): " + (", ".join(crossed) or "none"))
+
+
+def crossing(tree):
+    """Two lines that share meters without one holding the other."""
+    T = [frozenset(C) for C in tree]
+    return any(a & b and not (a <= b or b <= a) for i, a in enumerate(T) for b in T[i+1:])
 
 
 if __name__ == "__main__":

@@ -246,13 +246,26 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    Against 8 + 0 (added 2026-12-04, the user: a probing day must be judged against the passive day it replaces, not
    only against the 7-day start). On M, PHI on ends 3.0 points above 8 + 0 (95.0% against 92.0%; 15 meters), PHI off
    2.6 below (89.4%: one more passive day would have done better), KAPPA_HALF 3.6 above. Case by case, all three win
-   M2s_0 and M2s_1 (65 -> 68 of 68) and lose M2p_0 (74 -> 52 of 74: the 7-day tree misses what the eighth passive day
-   finds, and the day spends 29 CNY and keeps it). PHI on and KAPPA_HALF also win M2p_1 (43 -> 74, where 8 + 0 is
-   wrong); PHI off stays at 43 there and wins M1_0 instead (49 -> 52). On A, 7 + 1 equals 8 + 0 (99.4%) and the day
-   adds certificates (3 -> 4 with PHI on; 47% -> 61% of the meters behind cabinets verified by one). Limits: these
-   rows ran Algorithm 1 as arm D (the version of 2026-12-01) on both sides; with X240, 8 + 0 on M is 96.8%
-   (`x240_81.jsonl`), above every 7 + 1 here, so E4 (X240 on both sides) is the real test. M2p_0 is a case for E4's
-   aim check: does the day's end reach the tree that eight passive days give?
+   M2s_0 and M2s_1 (65 -> 68 of 68) and lose M2p_0 (74 -> 52 of 74). PHI on and KAPPA_HALF also win M2p_1 (43 -> 74,
+   where 8 + 0 is wrong); PHI off stays at 43 there and wins M1_0 instead (49 -> 52). On A, 7 + 1 equals 8 + 0
+   (99.4%) and the day adds certificates (3 -> 4 with PHI on; 47% -> 61% of the meters behind cabinets verified by
+   one).
+
+   *Why M2p_0 keeps the wrong tree* (checked 2026-12-04, the user asked). Its 7-day start tree crosses: the cabinet
+   line holds meters 16-21 and 18 others but not 22 and 23, while the lateral [19-23] holds 19-21 with them, so two
+   lines share meters without one holding the other. That is the crossing-tree bug fixed in 79ba0b8 (2026-12-02);
+   the stage-0 replays started from the start trees of 2026-12-01, made before the fix. On the same data the crossing
+   tree scores below the truth (H minus the truth's: -1.89 on the 7 passive days, -2.61 on the 7 days and the probing
+   day, -2.34 on 8 passive days), so no data of this length can unseat it, and the day's end keeps its leader unless
+   Algorithm 1 beats it by m: the leader stays whatever the day orders (it spent 29 CNY; none of its 8 questions
+   touches meters 22-23). On 8 passive days Algorithm 1 searches valid trees only and finds the truth. So this loss
+   is the old start tree's, not the probing day's. It is the only crossing tree in stage 0's 48 start and end trees;
+   `ladder_accuracy.py` now flags any crossing tree. Without M2p_0, M's right paths are 90.6% at 8 + 0 and 99.3%
+   (PHI on), 92.7% (PHI off) and 100% (KAPPA_HALF) at 7 + 1. E4 builds its 7-day trees with today's code, so it has
+   no such start.
+
+   Limits: these rows ran Algorithm 1 as arm D (the version of 2026-12-01) on both sides; with X240, 8 + 0 on M is
+   96.8% (`x240_81.jsonl`), so E4 (X240 on both sides) is the real test.
 
    PHI: its aim holds and the accuracy follows. With phi_R the day spends a third less on A (235 against 351 CNY)
    and decides more per CNY on both sets (7.6 against 4.3; 7.8 against 7.0); on M it ends with 95.0% of the meters
