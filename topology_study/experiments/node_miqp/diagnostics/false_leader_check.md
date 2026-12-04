@@ -11,11 +11,13 @@ truth side of every pair is known. The analysis scripts are in the session scrat
 ## 1. Short answer
 
 - The two faults have one cause. The day compares trees that differ only by a false extra line: the true tree T
-  against T + C. No data can separate such a pair, because T + C can set the line's r = x = 0 and copy T exactly.
+  against T + C. T + C can set the line's r = x = 0 and copy T exactly, so no data can decide such a pair at m.
 - So probing cannot solve them. The evidence against a false line is capped at the line's price in H. On the nine
   p_s = 1 feeders the price is 2.64-2.82, below m = 4.6. No number of orders and no better order changes the cap.
-- Eq. 13 is right wherever evidence can exist. With the true tree as the leader and a question with a real error,
-  the realised/predicted ratio is 0.94-0.97. With the true tree as the question, it is -0.84 (the right sign).
+  Below the cap, the evidence against a false line also arrives at only a small part of eq. 13's rate (-0.8 against
+  35 predicted; section 5: the new hours carry it, not the refit).
+- Eq. 13 is right wherever a real error is in the pair. With the true tree as the leader and a question with a real
+  error, the realised/predicted ratio is 0.94-1.01. With the true tree as the question, it is -0.84 (the right sign).
 - The faults are in the day's decision rule, not in the orders. The day's end already applies the fix: the decided
   step keeps a line only if it gains m. Every end tree of the 32 days holds no false line. The hourly leader does not
   use that rule. A proposal to test (not adopted) is in section 6.
@@ -99,10 +101,14 @@ Over all builds, with one tree of the pair exactly the truth (MAST distance 0):
 | nested (one tree = the other + a line) | the leader | 6,052 | 0.47 |
 | nested | the question | 186 | -0.02 |
 
-- 80% of all predicted evidence (2,152 of 2,701) went to pairs where both trees hold the truth. Data cannot
-  separate these pairs. Their realised change was -0.02 of the prediction.
-- Eq. 13 predicts a large separation for them because it takes the false line's fitted r and x as real. When an
-  order tests the line, the line refits toward 0 and the gap does not move.
+- 80% of all predicted evidence (2,152 of 2,701) went to pairs where both trees hold the truth. Their realised
+  change was -0.02 of the prediction. Two kinds of pair are in that row:
+  - two different false lines (T + C against T + C'): eq. 13 takes both fitted lines as real and predicts their
+    responses apart, but under the truth both are wrong, and the expected change is the difference of their own
+    errors, of either sign. Eq. 13 does not apply to such a pair;
+  - the false line against the truth (T + C leading, T the question): 186 hours, eq. 13 predicted 35 against the
+    line, realised -0.8. At the noise of about sqrt(2e) an hour this is about 4 sd short, so it is not chance:
+    the evidence against a false line arrives at a small part of eq. 13's rate (section 5).
 - With the truth as the leader against a real error, eq. 13 is calibrated (0.94-1.01). This matches the earlier
   replay (CASE_STUDIES.md: 1.36 with the leader nearer the truth).
 - Money: on the p_s = 1 feeders, 3,183 of the 5,502 CNY of the 32 days (58%) was spent in hours whose leader was
@@ -110,10 +116,28 @@ Over all builds, with one tree of the pair exactly the truth (MAST distance 0):
 
 ## 5. One day recomputed: A2s2_1
 
-Running (2026-12-04). A2s2_1 is replayed hour by hour from the logged orders: T (the truth) against the leader
-T + C (C = the false 13-meter line). Each hour's gap change is split into two parts: the new hour under the fits held
-fixed (what eq. 13 predicts), and what refitting both trees then changes. The split will show how much of the
-predicted evidence the false line's refit absorbs. The result will be added here.
+A2s2_1 (`e4_x7P`) replayed hour by hour from the logged orders: T (the truth) against the leader T + C, where C is
+the false 13-meter line "new at L23" (meters 7-9, 30-33, 53, 63-67). Each hour's gap change H_T - H_R is split into
+two parts. "Fixed" is the new hour with both fits held at the hour's values (what eq. 13 predicts). "Refit" is what
+refitting both trees on all data then changes.
+
+- The replay reproduces the log: the gap and eq. 13's prediction agree in every hour the false line led.
+- The orders: every hour, 12.75 kW at five homes, all on C's meters. The orders did target the false line.
+- C's fit: x = 0, and r falls from 0.0060 to 0.0035 pu over the day, its sd from 0.0020 to 0.0013. The line stays
+  about 3 sd from 0, so the passive data do see it, and the orders only partly move it.
+- The refit changes H_T and H_R by the same amount each hour (0.2-2.7, equal and opposite in the two columns). So the
+  refit absorbs nothing. The whole realised change is the new hour at fixed fits.
+- Hours 2-22 under the false leader (hour 9 had another leader): eq. 13 predicted 7.8 against the line if T is right.
+  The realised change was -1.4 (0.18 of it). Hourly changes swing by 0.3-0.8, as the noise of about sqrt(2e)
+  says.
+
+So the shortfall is in the new data itself: the hours with orders on C's meters look less unlike C than eq. 13
+expects. This day alone is 1.6 sd short; pooled over all such pairs it is about 4 sd short (section 4). The likely
+cause (not proven) is that the false line absorbs a real, load-dependent misfit of the linear model, which the
+orders' extra load on the same meters also shows. Two observations support this. In N0_1 a false line beat the
+truth by m on passive hours alone. And `extra_line_check.py` found the same kind of shared misfit for M2s_0's line
+above the outer cabinet (CASE_STUDIES.md). Even at eq. 13's full rate the cap holds: T could lead T + C by at most
+the price, 2.78, below m. So the day could not decide the line by evidence either way.
 
 ## 6. What probing can and cannot fix
 

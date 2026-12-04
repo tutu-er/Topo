@@ -334,7 +334,9 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    can copy the tree without it (r = x = 0), so the evidence against the line is capped at its price: no order can
    decide it at m (0 of 6,867 hours reached m). 80% of eq. 13's predicted evidence went to such pairs (realised
    -0.02), and so did 58% of the CNY. Eq. 13 is calibrated where evidence can exist (the truth against a real error:
-   0.94-1.01). Proposal (not adopted, to test on seed 81): the hourly leader by the decided step's rule, H + m per
+   0.94-1.01). Below the cap the evidence against a false line also arrives at a small part of eq. 13's rate (-0.8
+   against 35); the A2s2_1 replay puts the shortfall in the new hours, not the refit (likely a load-dependent misfit
+   the line absorbs; not proven). Proposal (not adopted, to test on seed 81): the hourly leader by the decided step's rule, H + m per
    line.
 4. **A false line in a control** (E1). N0_0 s83 keeps a 32-meter line that the linear model prefers to the truth by 7.1.
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
