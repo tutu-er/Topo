@@ -310,8 +310,9 @@ is scored added to the truth, where it is false. "Fit" is the line's fit gain RS
 ### Adjustment the data support (proposal, not adopted; p_s unchanged)
 
 Decide an added-line question on the line's own fit, with one rule for both kinds of feeder:
-- "yes": the line gains m over the tree without it (fit at least price + m; at a wide node, Algorithm 1's wide-node
-  price too). This is the decided step, as in P1.
+- "yes": the line gains m over the tree without it (fit at least price + m; for a line found at a wide node, price +
+  max(m, wide-node price), as Algorithm 1 needs both the search and the decided step to keep it). This is the decided
+  step, as in P1.
 - "no": the line's fit is 2.6 or less, the level at which p_s = 2 feeders already answer "no". On p_s = 1 feeders this
   is a gap H_R - H_T of at least price - 2.6, about 0, which data can reach.
 
