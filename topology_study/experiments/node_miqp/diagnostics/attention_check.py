@@ -23,7 +23,10 @@ read beside it (E4b's one-part-off arms, or the PHI / KAPPA_HALF tests), each po
                      hold phi_R = 1, so their useless share is not readable);
      toward          R's tree is closer to the truth (MAST distance) than the tree its build began from: the hour's
                      "toward" log (probe_cert.truth_direction, rows from 2026-12-03 on; earlier rows show "-");
-     settled right   toward and led, or away from the truth and decided without leading; settled wrong: the reverse.
+     settled right   toward and led, or away from the truth and decided without leading; settled wrong: the reverse;
+     false leader    an hour whose leader is a rival further from the truth than its build's tree (toward < 0); a false
+                     added line: an "add" or "new" question away from the truth, answered "no" when decided without
+                     leading (E9, 2026-12-04: PS2's aim).
    Calibration (A2-K): for each open question and hour under one leader, the realised gap change to the next hour
    against the hour's predicted evidence (the order's, or the passive one), raw and as the day believed it (times
    kappa_R). Rows from 2026-12-03 on log the answered questions' gaps ("closed"); in earlier rows the hours in which a
@@ -135,7 +138,7 @@ def day_aims(r):
     final = build[-1] if build else 0
     toward = {b: hourly[i].get("toward") for i, b in enumerate(build) if i == 0 or hourly[i].get("asked")}
     x["logged_toward"] = all(v is not None for v in toward.values()) and bool(toward)
-    q = defaultdict(lambda: dict(open=0, added=0., led=False, last=None, gap_phi=None))
+    q = defaultdict(lambda: dict(open=0, added=0., led=False, last=None, gap_phi=None, cny=0.))
     acc = {}                                    # (build, leader, R): [sum r, sum e], as step 3b sums them
     led_before = defaultdict(list)              # build -> the leaders in order (for returns)
     called = set()
@@ -149,6 +152,10 @@ def day_aims(r):
             led_before[b].append(lead)
         if lead != "T":                          # "T", the tree the build began from, leads by default
             q[b, lead]["led"] = True
+            tw = (toward.get(b) or {}).get(lead)
+            if tw is not None and tw[0] < 0:     # a false leader (E9)
+                x["false_leader_hours"] += 1
+                x["cny_false_leader"] += e["cost"]
         expect, passive = e.get("expect"), e.get("passive") or {}
         added = {}
         for k, g in e["open"].items():
@@ -171,6 +178,7 @@ def day_aims(r):
             if s and s[1] >= 1. and s[0] < .5*s[1]:
                 x["cny_not_arriving"] += share   # orders on R after its realised share fell below half
             x["cny_attributed"] += share
+            q[b, k]["cny"] += share
         # calibration: this hour's prediction against the next hour's realised change (same build and leader)
         nxt = hourly[i+1] if i+1 < len(hourly) else None
         if nxt is not None and not nxt.get("asked") and nxt["lead"] == lead:
@@ -205,6 +213,7 @@ def day_aims(r):
         x["decided"] += decided
         x["added"] += Q["added"]
         x["added_decided" if decided else "added_open"] += Q["added"]
+        x["cny_decided" if decided else "cny_open"] += Q["cny"]
         x["added_kind " + Q["kind"]] += Q["added"]
         if not decided and Q["gap_phi"] is not None and Q["gap_phi"] < .1:
             x["added_useless"] += Q["added"]
@@ -219,6 +228,9 @@ def day_aims(r):
                 x["toward_led"] += Q["led"]
             x["settled_right"] += (tw[0] > 0 and Q["led"]) or (tw[0] < 0 and decided and not Q["led"])
             x["settled_wrong"] += (tw[0] > 0 and decided and not Q["led"]) or (tw[0] < 0 and Q["led"])
+            if tw[0] < 0 and Q["kind"] in ("added lateral", "new line"):   # a false added line (E9)
+                x["false_add"] += 1
+                x["false_add_led" if Q["led"] else "false_add_no" if decided else "false_add_open"] += 1
     # new lines (A2-N): true cabinet lines the start tree misses, found by the end of the day
     end_tree = set(on_meters(d["tree"], n))
     true_set, true_cab = set(true), set(cabinet_lines(true))
@@ -268,6 +280,12 @@ ROWS = [  # (part, measure, how to read it from the pooled sums)
     ("A2-W", "settled right; settled wrong",
      lambda s: "-" if not s["toward_known"] else f"{s['settled_right']}; {s['settled_wrong']}"),
     ("A2-W, A2-PHI", "decided questions per 100 CNY", lambda s: ratio(100*s["decided"], s["cny"], 1)),
+    ("orders", "CNY on questions left open", lambda s: pct(s["cny_open"], s["cny_attributed"])),
+    ("leader", "hours with a false leader; CNY spent under one",
+     lambda s: "-" if not s["toward_known"] else f"{s['false_leader_hours']}; {pct(s['cny_false_leader'], s['cny'])}"),
+    ("leader", "false added lines (add / new questions): answered no / led / left open",
+     lambda s: "-" if not s["toward_known"] else
+     f"{s['false_add']}: {s['false_add_no']} / {s['false_add_led']} / {s['false_add_open']}"),
     ("A2-PHI", "added evidence on questions left open", lambda s: pct(s["added_open"], s["added"])),
     ("A2-PHI", "added evidence on useless questions (phi_R - pi_R < 0.1, left open)",
      lambda s: "-" if not s["has_phi"] else f"{pct(s['added_useless'], s['added'])} ({s['useless']} questions)"),

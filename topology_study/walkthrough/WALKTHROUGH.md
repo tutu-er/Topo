@@ -2645,41 +2645,43 @@ E4b: where a probing day's attention goes, and whether each part does what it is
 by side: the proposed day first, then each one-part-off arm).
 
 
-### kind_of ([attention_check.py:47](../experiments/node_miqp/diagnostics/attention_check.py#L47))
+### kind_of ([attention_check.py:50](../experiments/node_miqp/diagnostics/attention_check.py#L50))
 
 
-- [attention_check.py:59](../experiments/node_miqp/diagnostics/attention_check.py#L59) `return "cabinet line" if c < len(lines) and lines[c] in cabinets else "lateral line"`: a question's kind by the line it edits.
+- [attention_check.py:62](../experiments/node_miqp/diagnostics/attention_check.py#L62) `return "cabinet line" if c < len(lines) and lines[c] in cabinets else "lateral line"`: a question's kind by the line it edits.
 
-### attention ([attention_check.py:86](../experiments/node_miqp/diagnostics/attention_check.py#L86))
+### attention ([attention_check.py:89](../experiments/node_miqp/diagnostics/attention_check.py#L89))
 
 
-- [attention_check.py:99](../experiments/node_miqp/diagnostics/attention_check.py#L99) `short[kind(k)] += max(e["need"][k]-g, 0.)    # delta_R: its weight in eq. 15`: open question-hours and shortfalls by kind ...
-- [attention_check.py:103](../experiments/node_miqp/diagnostics/attention_check.py#L103) `evid[kind(k)] += x`: ... and the orders' expected evidence by kind.
+- [attention_check.py:102](../experiments/node_miqp/diagnostics/attention_check.py#L102) `short[kind(k)] += max(e["need"][k]-g, 0.)    # delta_R: its weight in eq. 15`: open question-hours and shortfalls by kind ...
+- [attention_check.py:106](../experiments/node_miqp/diagnostics/attention_check.py#L106) `evid[kind(k)] += x`: ... and the orders' expected evidence by kind.
 
-### day_aims ([attention_check.py:118](../experiments/node_miqp/diagnostics/attention_check.py#L118))
+### day_aims ([attention_check.py:121](../experiments/node_miqp/diagnostics/attention_check.py#L121))
 
 One day's aim measures, as sums.
 
-- [attention_check.py:133](../experiments/node_miqp/diagnostics/attention_check.py#L133) `build.append(0 if i == 0 else build[-1]+bool(e.get("asked")))`: builds: hour 0 and each rebuild.
-- [attention_check.py:165](../experiments/node_miqp/diagnostics/attention_check.py#L165) `added[k] = max(0., min(expect[k], need)-min(passive[k], need))`: added evidence: the order's expected evidence on R above the passive one, both up to its shortfall.
-- [attention_check.py:169](../experiments/node_miqp/diagnostics/attention_check.py#L169) `share = e["cost"]*a/total if total > 0 else 0.`: the hour's CNY shared by added evidence.
-- [attention_check.py:172](../experiments/node_miqp/diagnostics/attention_check.py#L172) `x["cny_not_arriving"] += share   # orders on R after its realised share fell below half`: A2-K.
-- [attention_check.py:186](../experiments/node_miqp/diagnostics/attention_check.py#L186) `x["cal_ke"] += e["kappa"][k]*pred`: calibration: realised against predicted gap change (raw and times kappa_R).
-- [attention_check.py:194](../experiments/node_miqp/diagnostics/attention_check.py#L194) `x["brier_pi"] += (pi-y)**2`: the Brier score of pi_R.
-- [attention_check.py:201](../experiments/node_miqp/diagnostics/attention_check.py#L201) `decided = Q["led"] or k == end_lead or end.get(k, 2*M) >= M`: a question is decided ...
-- [attention_check.py:211](../experiments/node_miqp/diagnostics/attention_check.py#L211) `x["useless"] += 1`: ... or left open while useless (phi_R - pi_R < 0.1): A2-PHI.
-- [attention_check.py:220](../experiments/node_miqp/diagnostics/attention_check.py#L220) `x["settled_right"] += (tw[0] > 0 and Q["led"]) or (tw[0] < 0 and decided and not Q["led"])`: A2-W: settled toward the truth.
-- [attention_check.py:227](../experiments/node_miqp/diagnostics/attention_check.py#L227) `x["cab_found"] = len(missing & end_tree)`: A2-N: missed cabinet lines found.
-- [attention_check.py:235](../experiments/node_miqp/diagnostics/attention_check.py#L235) `x["laterals_true" if C in true_set else "laterals_false"] += 1`: A2-A: laterals added.
-- [attention_check.py:239](../experiments/node_miqp/diagnostics/attention_check.py#L239) `x["climb_acted"] += 1`: A2-E: the end climb changed the leader.
-- [attention_check.py:245](../experiments/node_miqp/diagnostics/attention_check.py#L245) `x["mast_end"] = n-mast.agreement(on_meters(end_tree, n), true, n)[0]`: MAST at the end, for context.
+- [attention_check.py:136](../experiments/node_miqp/diagnostics/attention_check.py#L136) `build.append(0 if i == 0 else build[-1]+bool(e.get("asked")))`: builds: hour 0 and each rebuild.
+- [attention_check.py:172](../experiments/node_miqp/diagnostics/attention_check.py#L172) `added[k] = max(0., min(expect[k], need)-min(passive[k], need))`: added evidence: the order's expected evidence on R above the passive one, both up to its shortfall.
+- [attention_check.py:176](../experiments/node_miqp/diagnostics/attention_check.py#L176) `share = e["cost"]*a/total if total > 0 else 0.`: the hour's CNY shared by added evidence.
+- [attention_check.py:179](../experiments/node_miqp/diagnostics/attention_check.py#L179) `x["cny_not_arriving"] += share   # orders on R after its realised share fell below half`: A2-K.
+- [attention_check.py:194](../experiments/node_miqp/diagnostics/attention_check.py#L194) `x["cal_ke"] += e["kappa"][k]*pred`: calibration: realised against predicted gap change (raw and times kappa_R).
+- [attention_check.py:202](../experiments/node_miqp/diagnostics/attention_check.py#L202) `x["brier_pi"] += (pi-y)**2`: the Brier score of pi_R.
+- [attention_check.py:209](../experiments/node_miqp/diagnostics/attention_check.py#L209) `decided = Q["led"] or k == end_lead or end.get(k, 2*M) >= M`: a question is decided ...
+- [attention_check.py:220](../experiments/node_miqp/diagnostics/attention_check.py#L220) `x["useless"] += 1`: ... or left open while useless (phi_R - pi_R < 0.1): A2-PHI.
+- [attention_check.py:229](../experiments/node_miqp/diagnostics/attention_check.py#L229) `x["settled_right"] += (tw[0] > 0 and Q["led"]) or (tw[0] < 0 and decided and not Q["led"])`: A2-W: settled toward the truth.
+- [attention_check.py:157](../experiments/node_miqp/diagnostics/attention_check.py#L157) `x["false_leader_hours"] += 1`: E9: an hour whose leader is further from the truth than its build's tree (a false leader), and the CNY spent in it.
+- [attention_check.py:233](../experiments/node_miqp/diagnostics/attention_check.py#L233) `x["false_add_led" if Q["led"] else "false_add_no" if decided else "false_add_open"] += 1`: E9: a false added line (an "add" or "new" question away from the truth) answered "no", led, or left open.
+- [attention_check.py:239](../experiments/node_miqp/diagnostics/attention_check.py#L239) `x["cab_found"] = len(missing & end_tree)`: A2-N: missed cabinet lines found.
+- [attention_check.py:247](../experiments/node_miqp/diagnostics/attention_check.py#L247) `x["laterals_true" if C in true_set else "laterals_false"] += 1`: A2-A: laterals added.
+- [attention_check.py:251](../experiments/node_miqp/diagnostics/attention_check.py#L251) `x["climb_acted"] += 1`: A2-E: the end climb changed the leader.
+- [attention_check.py:257](../experiments/node_miqp/diagnostics/attention_check.py#L257) `x["mast_end"] = n-mast.agreement(on_meters(end_tree, n), true, n)[0]`: MAST at the end, for context.
 
-### aims ([attention_check.py:299](../experiments/node_miqp/diagnostics/attention_check.py#L299))
+### aims ([attention_check.py:317](../experiments/node_miqp/diagnostics/attention_check.py#L317))
 
 
-- [attention_check.py:314](../experiments/node_miqp/diagnostics/attention_check.py#L314) `print(f"| {part} | {measure} | " + " | ".join(get(s) for s in sums) + " |")`: one row per aim, the files side by side.
+- [attention_check.py:332](../experiments/node_miqp/diagnostics/attention_check.py#L332) `print(f"| {part} | {measure} | " + " | ".join(get(s) for s in sums) + " |")`: one row per aim, the files side by side.
 
-### crossing ([attention_check.py:317](../experiments/node_miqp/diagnostics/attention_check.py#L317))
+### crossing ([attention_check.py:335](../experiments/node_miqp/diagnostics/attention_check.py#L335))
 
-- [attention_check.py:322](../experiments/node_miqp/diagnostics/attention_check.py#L322) `return not laminar(S["start"]["tree"]) or not laminar(d["tree"])`: crossing days are left out of every file.
+- [attention_check.py:340](../experiments/node_miqp/diagnostics/attention_check.py#L340) `return not laminar(S["start"]["tree"]) or not laminar(d["tree"])`: crossing days are left out of every file.
 

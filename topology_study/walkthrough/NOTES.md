@@ -2324,6 +2324,10 @@ One day's aim measures, as sums.
 - `x["useless"] += 1` -- ... or left open while useless (phi_R - pi_R < 0.1): A2-PHI.
 - `x["settled_right"] += (tw[0] > 0 and Q["led"]) or (tw[0] < 0 and decided and not Q["led"])` -- A2-W: settled toward
   the truth.
+- `x["false_leader_hours"] += 1` -- E9: an hour whose leader is further from the truth than its build's tree (a false
+  leader), and the CNY spent in it.
+- `x["false_add_led" if Q["led"] else "false_add_no" if decided else "false_add_open"] += 1` -- E9: a false added line
+  (an "add" or "new" question away from the truth) answered "no", led, or left open.
 - `x["cab_found"] = len(missing & end_tree)` -- A2-N: missed cabinet lines found.
 - `x["laterals_true" if C in true_set else "laterals_false"] += 1` -- A2-A: laterals added.
 - `x["climb_acted"] += 1` -- A2-E: the end climb changed the leader.

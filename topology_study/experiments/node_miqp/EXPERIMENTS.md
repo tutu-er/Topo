@@ -118,7 +118,7 @@ finished one-off tests. They are not in the paper's tables.
 | E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | done on seed 81 (server, 2026-12-04, `e4b_<arm>.jsonl`; first reading in `diagnostics/false_leader_check.md` section 10): A2-K and A2-E change no end tree (without kappa_R the same 16 trees for 12% more CNY; the end climb never acted); A2-A and A2-N cut the cost; A2-W is worse on A (MAST accuracy 96.8%); A2-S is worse on M2s_0. The aim table (`attention_check.py`) is written from the final run (section 6) |
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done with arm S, before X240 was proposed (path right 35 of 36; `hidden_S81.jsonl`); calibration done (section 5). The probing day done (server, 12 cases at 10%, `e5_day/`, read 2026-12-04): MAST accuracy, 7 + 1 against 8 + 0: 1 better (A1_0 with the load at the cabinet, 51 -> 52 of 52), 11 equal; the load's path is right in 11 of 12 at 8 + 0, at the 7-day start and after the day. Wrong in A2p_1 with the load at the cabinet: placed one level deeper (in the lateral of meters 3-6) and decided there at m (gap 7.1 at 8 + 0, 4.9 at the start, 6.8 after the day), below the proposed place margin m + ln(places) = 8.5, which would leave it open (D5). 137-332 CNY a day |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | days 3, 4, 6, noise 0.5 and 4 times, cables 0.5 and 2 times done on the server; noise 2 times running (14 of 16 cases at 16:13 UTC on 2026-12-04). 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p). Read with E9's rows |
-| E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | queued on the server since 15:17 UTC on 2026-12-04 (`~/runs/stage1f.sh`, from `~/Topo2` at ac97bb7): PS2 on 14 workers and A2-RB on 8, each as E6's last settings free them (not started at 15:23 UTC). It decides D1 and D2 of the freeze (section 6) |
+| E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | done (server, 15:37-17:50 UTC on 2026-12-04, `~/Topo2` at ac97bb7; "E9 results" below). PS2 keeps every tree (7 + 1 equal to the proposed day on all 16 cases; Algorithm 1 equal on 15, and M2p_1, whose p_s is 2 already, is run-to-run spread), cuts the hours with a false leader from 167 to 8 and the day's cost from 180 to 53 CNY. A2-RB aims better, but against the proposed day it is worse on 2 cases (M1_0; N0_1, a false line in a control, not certified) and better on 1. It decides D1 and D2 of the freeze (section 6) |
 | E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after the freeze; its predictions to be registered again first (section 6, phase C) |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
@@ -249,6 +249,66 @@ A lower m certifies twice as many of the found cabinet lines with the same tree,
 of cabinet lines that are true, so it cannot show wrong certificates at 2.3. A higher m drops the one extra line and
 costs about 4 meters' paths and half the certificates. m stays 4.6, as registered.
 
+### E9 results, seed 81 (2026-12-04)
+
+Rows `e9_rb.jsonl`, `e9_ps2.jsonl` and `e9_ps2_base.jsonl` (server, `~/Topo2` at ac97bb7, 15:37-17:50 UTC; the root
+swap inside probing at 60 s, as `e4_x7P`, so only the arm differs). Tables: `ladder_accuracy.py`, `arm_compare.py
+e1_x240_81.jsonl e9_ps2_base.jsonl:_PS2` and `attention_check.py proposed=e4_x7P.jsonl A2-RB=e9_rb.jsonl
+PS2=e9_ps2.jsonl` (its "leader" rows added for E9). Every tree is laminar (none abandoned); no wrong certificate in
+any arm.
+
+MAST accuracy, x + 1 against (x + 1) + 0 within each arm (meters kept in the MAST):
+
+| arm | set | 8 + 0 | 7 days | 7 + 1 | better / worse / equal (p) | the cases that change |
+| --- | --- | ---: | ---: | ---: | --- | --- |
+| proposed (`e4_x7P`) | M | 98.2% | 97.4% | 100% | 4 / 0 / 4 (0.0625) | M1_0 51 -> 52, M2s_0 and M2s_1 66 -> 68, M2p_1 70 -> 74 |
+| | A | 99.8% | 99.8% | 99.8% | 0 / 0 / 8 | |
+| A2-RB | M | 98.2% | 97.4% | 99.8% | 3 / 0 / 5 (0.125) | as proposed, but M1_0 stays at 51 (the added lateral 37-39 is not found) |
+| | A | 99.8% | 99.8% | 98.8% | 1 / 1 / 6 (0.75) | A1_0 51 -> 52; N0_1 55 -> 49 (a false 11-meter line in a control, not certified) |
+| PS2 | M | 97.8% | 97.4% | 100% | 4 / 0 / 4 (0.0625) | M1_0 51 -> 52, M2s_0 and M2s_1 66 -> 68, M2p_1 68 -> 74 |
+| | A | 99.8% | 99.8% | 99.8% | 0 / 0 / 8 | |
+
+Against the proposed day at 7 + 1, case by case: A2-RB 1 better (A1_0), 2 worse (M1_0, N0_1), 13 equal; PS2 equal on
+all 16.
+
+Algorithm 1 at 8 days with p_s = 2 (`e9_ps2_base` against `e1_x240_81`): the same tree on 15 of 16 cases. On M2p_1,
+68 of 74 meters kept against 70 (43 right paths against 67; 1 of 2 cabinet lines). M2p_1's measured p_s is already 2,
+so PS2 does not change its score: this is the spread of its time-limited solves seen before (43 and 67 right paths in
+two X240 runs). On the 9 feeders where p_s changes (the A set and M2s_0) every tree is the same. The passes add 13
+false lines against 16 (26 and 28 true), and the decided step drops 1 false line and no true one, against 16 false
+and 1 true: the price does the decided step's work. 11 min a case against 15.
+
+The aims (16 days each; `attention_check.py`):
+
+| measure | proposed | A2-RB | PS2 |
+| --- | ---: | ---: | ---: |
+| CNY a day; order hours a day | 180; 12.7 | 169; 10.3 | 53; 5.3 |
+| hours with a false leader (a rival further from the truth leads); CNY spent under one | 167; 75% | 136; 75% | 8; 3% |
+| false added lines (add / new questions): answered "no" / led / left open | 728: 71 / 23 / 634 | 730: 144 / 23 / 563 | 63: 32 / 1 / 30 |
+| true lines lost by the day | 0 | 0 | 0 |
+| CNY on questions left open | 79% | 79% | 64% |
+| questions open at some hour; decided | 888; 18% | 842; 27% | 180; 52% |
+| decided questions per 100 CNY | 5.4 | 8.4 | 11.1 |
+| orders' expected evidence on cabinet lines; on lateral lines | 3%; 4% | 11%; 10% | 19%; 28% |
+| realised / predicted gap change, as believed (kappa_R) | -0.07 | 0.10 | 0.61 |
+| Brier score of pi_R | 0.045 | 0.033 | 0.200 |
+| settled right; settled wrong | 113; 25 | 182; 28 | 71; 3 |
+
+Reading:
+- **PS2 does what it is meant to do.** False added lines no longer lead (8 hours against 167), so the questions are
+  built and answered: half of the false added lines are answered "no", and only 63 are asked at all (728 with the
+  measured rule). The day costs 70% less for the same end trees, and no true line is lost to the price: Algorithm
+  1's decided step drops none, the day none. The one measure that gets worse: pi_R's Brier score (0.200 against 0.045, on far fewer
+  questions). pi_R only shapes the weights; the trees do not move.
+- **A2-RB aims better but keeps the cause.** Cabinet and lateral lines get 21% of the orders' expected evidence (7%
+  with 0.025 pu), twice as many false additions are answered "no", and the predicted gap changes begin to arrive
+  (0.10 against -0.07). But 136 hours still have a false leader, with 75% of the money spent under one, and against
+  the proposed day it is worse on 2 cases and better on 1. N0_1 is a p_s = 1 feeder, where a line costs 2.7 < m: the
+  day's orders left the false line 5.55 better than its removal, so the end's decided step kept it. With PS2's price
+  (about 4.6 higher) the same evidence leaves about 1, below m, and the decided step drops it. RB_MAX = 0.1 with
+  p_s = 2 is not tested.
+- **D3's P1** answers the same cause as PS2 (section 6): with PS2 adopted, P1 is not needed.
+
 ## 5. Open questions: the only reasons left to change the method before freezing
 
 1. **Side-by-side cabinets** (E3). S is wrong on 4 of 12. When both cabinet lines are missing, the proved best single
@@ -365,8 +425,8 @@ day = Algorithm 2, the probing day):
 
 | decision | options | evidence | if adopted, it changes |
 | --- | --- | --- | --- |
-| D1. p_s | the measured rule (1 on 9 of the 16 seed-81 feeders) or 2 on every feeder (PS2) | E9, PS2 | the score H: Algorithm 1 and the day, so every experiment |
-| D2. RB_MAX | 0.025 pu or 0.1 pu (A2-RB) | E9, A2-RB | the day's predicted effects: E4, E4b, E5's day, E7's x + 1 |
+| D1. p_s | the measured rule (1 on 9 of the 16 seed-81 feeders) or 2 on every feeder (PS2) | E9, PS2 (done, "E9 results"): the same trees; false-leader hours 167 -> 8; 53 CNY a day against 180; pi_R's Brier score 0.200 against 0.045 | the score H: Algorithm 1 and the day, so every experiment |
+| D2. RB_MAX | 0.025 pu or 0.1 pu (A2-RB) | E9, A2-RB (done): better aims (more evidence on cabinet and lateral lines, twice the "no" answers), against the proposed day 1 better / 2 worse; not run with PS2 | the day's predicted effects: E4, E4b, E5's day, E7's x + 1 |
 | D3. the reduced day | P1 (an extra line leads only if it gains m), Z_DAY out, kappa_R out (`false_leader_check.md` sections 9-10, `diagnostics/probing_coefficients.md`) | none run. P1 and PS2 answer the same cause (on p_s = 1 feeders a line costs less than m, so "no" cannot be decided): if PS2 is adopted, P1 is not needed. Z_DAY and kappa_R go only after a test like E9 | the day |
 | D4. kappa_R's p0 | 1/2 (the default since 2026-12-04) or p_R | stage 0 and `diagnostics/kappa_half_comparison.md`: the same trees; left open by the user | the day |
 | D5. the load's place margin | m, or m + ln(places) = 8.5 | E5's calibration (a wrong place led by m in 1 of 144 draws, by 8 in none) | E5 only |
@@ -525,7 +585,7 @@ half; the paper's results a day after that.
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
 | E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows` |
 | E4b | `e4b_<arm>.jsonl` (base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
-| E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), server | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
+| E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), this PC | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl`; the probing day: `e5_day/` (one json and one log per case) | `diagnostics/hidden_compare.py` |
 | E6 | `e6_<setting>.jsonl` (noise 2 times still on the server; days 6 and 4 are E4's 5 + 1 and 3 + 1 runs; `e6_days3.jsonl.failed.jsonl`: A2p and M2p at 72 hours) | `arm_compare.py` |
 
