@@ -823,6 +823,13 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
                 phi = probing_settles(H, lead, delta, reach, 24-h)
                 entry["terms"] = {k: [round(p, 3), round(pi, 3), round(delta[k], 2), round(phi[k], 3)]
                                   for k, (p, pi) in odds(H, lead, delta, felt_rate, 24-h).items()}
+            if AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided":    # log only (E4b's
+                have = orates.setdefault(lead, {})      # A2-PHI arm): phi_R as PHI would weigh it, so the share on
+                for k in delta:                         # useless questions (phi_R - pi_R < 0.1) is readable with PHI
+                    if k not in have:                   # off; the day's weights stay phi_R = 1
+                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour)
+                entry["order_rate"] = {k: round(have[k], 3) for k in delta}
+                entry["phi_off"] = {k: round(settled_by_end(H[k]-H[lead], kappa[k]*have[k], 24-h), 3) for k in delta}
             seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
             e = evidence(seps, np.zeros(model.n) if u is None else u)
             last = {k: (H[k]-H[lead], e[k]) for k in delta}

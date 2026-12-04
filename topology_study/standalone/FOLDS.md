@@ -31,6 +31,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | run_switches | `END_CLIMB -> True` |
 | runs/probe_cert.py | run_switches | `NEW_LINES -> True` |
 | runs/probe_cert.py | run_switches | `STEADY -> True` |
+| runs/probe_cert.py | probe_day | `if 'AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided"': dropped` |
 | runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
 | runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided"': kept` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |

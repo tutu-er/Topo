@@ -19,7 +19,8 @@ read beside it (E4b's one-part-off arms, or the PHI / KAPPA_HALF tests), each po
      decided         R led at some hour of its build, or was no longer open at the build's last hour; in the day's last
                      build: R is the end leader or its end gap is at least m;
      left open       not decided; useless: left open with phi_R - pi_R < 0.1 at its last open hour (only where the log
-                     holds phi_R, PHI on);
+                     holds phi_R: PHI on, or PHI off with the "phi_off" log of 2026-12-04 on; earlier PHI-off rows
+                     hold phi_R = 1, so their useless share is not readable);
      toward          R's tree is closer to the truth (MAST distance) than the tree its build began from: the hour's
                      "toward" log (probe_cert.truth_direction, rows from 2026-12-03 on; earlier rows show "-");
      settled right   toward and led, or away from the truth and decided without leading; settled wrong: the reverse.
@@ -156,6 +157,7 @@ def day_aims(r):
             Q["kind"] = kind(k)
             if e.get("terms") and k in e["terms"]:
                 p, pi, delta, phi = e["terms"][k]
+                phi = (e.get("phi_off") or {}).get(k, phi)     # PHI off: the logged phi_R (the day's weight used 1)
                 Q["gap_phi"] = phi-pi
             if expect and k in expect and k in passive:
                 need = e["need"][k]-g
