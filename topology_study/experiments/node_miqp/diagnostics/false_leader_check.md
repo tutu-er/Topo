@@ -406,3 +406,93 @@ calibrated (0.94-1.01, section 4), so kappa's three numbers are the next to test
 
 Test: seed 81's 16 days at 7 + 1, rules 1-3 against the default, case by case: MAST accuracy first, 7 + 1 against
 8 + 0, and the aims (false-leader hours, CNY on questions the score cannot decide).
+
+## 10. What can be dropped, and a minimum impedance for "no" (the user, 2026-12-04)
+
+The user: can we drop some of the coefficients (`probing_coefficients.md`), and how do we deal with "an added line
+cannot be rejected as a probing question"? A simple idea: set r_min and x_min.
+
+### What E4b says (all seven arms done, 16 seed-81 days each; `e4b_<arm>.jsonl`)
+
+MAST accuracy at 7 + 1, against 8 + 0 case by case (better / worse / equal), and the day's spend:
+
+| day | M set | A set | CNY a day, A / M feeders |
+| --- | --- | --- | --- |
+| default (`e4_x7P`) | 100.0% (4 / 0 / 4) | 99.8% (0 / 0 / 8) | 264 / 97 |
+| A2-K, kappa_R = 1 | 100.0% (4 / 0 / 4) | 99.8% (0 / 0 / 8) | 296 / 109 |
+| A2-A, no "add" questions | 99.6% (3 / 0 / 5) | 99.8% (0 / 0 / 8) | 53 / 62 |
+| A2-N, no "new" questions | 99.8% (4 / 0 / 4) | 99.8% (0 / 0 / 8) | 174 / 70 |
+| A2-PHI, phi_R = 1 | 99.8% (4 / 0 / 4) | 99.8% (0 / 0 / 8) | 368 / 111 |
+| A2-W, equal weights | 100.0% (4 / 0 / 4) | 96.8% (1 / 2 / 5) | 663 / 617 |
+| A2-S, not steady | 97.4% (3 / 1 / 4) | 100.0% (1 / 0 / 7) | 199 / 126 |
+| A2-E, no end climb | 100.0% (4 / 0 / 4) | 99.8% (0 / 0 / 8) | 264 / 98 |
+
+- **kappa (prior N(1, 1), KAPPA_MIN 0.25, p0 1/2)**: the same end tree in all 16 days without it, for 12% more CNY.
+  Its forecast aim holds (Brier score of pi_R 0.045 against 0.157 without kappa); its spending aim does not (CNY on
+  questions whose evidence does not arrive: 32% against 33%). Droppable at about 12% of the spend; to retest with
+  the fix below, which removes most of those questions.
+- **"add" questions**: on the A feeders the same trees for a fifth of the money; on the M feeders they find M1_0's
+  lateral (37-39) and one meter of M2p_1 (true laterals added by the end: 5 with, 4 without; false: 0 either way).
+  Needed, but almost all their cost on p_s = 1 feeders buys nothing.
+- **Z_DAY 1.64**: 0.9% / 0.1% of the orders' value (section 9). Droppable.
+- The end climb never acted (A2-E identical); it has no number. Weights and STEADY matter (A2-W: two A cases worse;
+  A2-S: M2s_0 66 -> 55).
+
+### Why an added line cannot be rejected, and what r_min changes
+
+T + C can set C's r = x = 0 and copy T, so the evidence for "no line" is capped at the price (section 3). With
+r_C >= r_min, x_C >= x_min, T + C can no longer copy T: the pair is not nested, the cap is gone, and "no" can reach m
+when the data show that a cable of at least r_min is not there. The question becomes physical: "is there a cable of
+at least r_min here?"
+
+Checked on the 7 passive days of the 16 feeders (`rmin_study.py`, session scratchpad): every true line as the
+question "add L" to T - L, every false `additions` / `new_lines` candidate added to the truth, refitted with the added
+line's r >= r_min, x >= x_min (mOhm; the cases' smallest real line is a root cable of 2.5 + j1.0):
+
+| r_min, x_min | true lines answered "no" | false "add" answered "no", p_s = 1 / 2 | false "new" answered "no", p_s = 1 / 2 |
+| --- | ---: | ---: | ---: |
+| none (today) | 1 of 360 (M2p_1's, p_s = 2) | 0 of 518 / 465 of 469 | 0 of 21 / 8 of 15 |
+| 1.0, 0.4 | 1 | 0 / 465 | 0 / 9 |
+| 2.0, 0.8 | 1 | 0 / 465 | 2 / 9 |
+| 2.5, 1.0 | 1 | 0 / 465 | 3 / 9 |
+| 2.5, 0 | 1 | 0 / 465 | 2 / 9 |
+| 5.0, 2.0 | 1 | 4 / 465 | 7 / 12 |
+
+- **Safe**: no true line is lost at any of these levels. True lines are fitted at 67-113 mOhm (r + x tan(phi),
+  10-90%; smallest 5.2), the weak ones too (M2s_0's 3-home sub-lateral 47 mOhm, fit 3.4).
+- **Little effect on passive data**: on p_s = 1 feeders it answers 3 of 21 false "new" lines (the 40-57-meter ones)
+  and none of the 518 false "add" laterals. A cable of 2.5 mOhm under 2-4 homes moves their voltages far below the
+  meter noise. A2s2_1's leading 13-meter false line is fitted at 4.6 mOhm, above r_min, so the floor does not touch it.
+- **Under orders** (rough: an hour's order spread over C's meters within the participants' room and the hour's cap,
+  sigma of Y 0.00103 pu; the whitening and the parameters' covariance left out), evidence per hour against a line
+  held at 2.5 + j1.0 mOhm:
+
+  | line size (meters) | 2 | 3 | 4 | 13 | 40 |
+  | --- | ---: | ---: | ---: | ---: | ---: |
+  | A2s2_1 | 0.01 | 0.04 | 0.09 | 1.3 | 4.1 |
+  | A1_1 | 0.007 | 0.02 | 0.06 | 0.5 | 1.7 |
+  | M1_0 | 0.03 | 0.10 | 0.19 | 0.6 | 1.9 |
+
+  So a large false line (13 or more meters, the kind that leads) can be answered "no" within hours of orders once its
+  fit reaches the floor; a false lateral of 2-4 homes cannot be answered within a day. The weights see this without a
+  rule: with the floor, eq. 13 predicts that little evidence for such a lateral, its phi_R stays near pi_R, and the
+  orders go elsewhere. The day's end leaves it out unless it was decided, as now.
+- x_min adds little (2.5 / 1.0 against 2.5 / 0: 3 against 2 lines), and on p_s = 1 feeders r and x cannot be told
+  apart anyway: one number, r_min, is enough.
+
+### Proposal (not adopted; to test)
+
+Probing's line decisions with the score, m and one physical number:
+1. **P1**: a tree with an extra line leads only if the line gains m (Algorithm 1's decided step).
+2. **r_min**: in probing's fits every line has r >= r_min, the smallest cable impedance a real line can have (2.5 mOhm
+   in these cases, the root cables). An added-line question can then be answered "no"; no cap rule is needed.
+3. **Answered**: gap >= m, checked every hour (no Z_DAY).
+4. Then test kappa off with it (A2-K: no tree changed, 12% more spend).
+
+Gone: Z_DAY, section 8's 2.6, section 9's cap rule, and (if 4 holds) kappa's prior, floor and p0. Added: r_min.
+Algorithm 1's score is unchanged (r_min in probing only), so the day's end still runs the registered score.
+Risk: r_min must stay below every real line; a real feeder can have shorter sections (10 m of 150 mm2 copper is about
+1.2 mOhm), and at 1 mOhm the evidence is a sixth of that at 2.5.
+
+Test: seed 81's 16 days at 7 + 1, rules 1-3 against the default (and with 4), case by case: MAST accuracy first, 7 + 1
+against 8 + 0, and the aims (false-leader hours, CNY on questions that stay open, "no" answers on false lines).

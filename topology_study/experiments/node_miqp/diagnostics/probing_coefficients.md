@@ -135,6 +135,9 @@ Kept for E4b's arms and replays; they can be removed once E4b ends:
   CLIMB 10 is a cap. Everything else is the score, Algorithm 1, the case, derived, or a solver limit.
 - **Three confidence levels:** m = ln 100 (odds 100 : 1, about 1%), z = 2.33 (1%) and Z_DAY = 1.64 (5%). The first two
   agree. Z_DAY is the odd one, and section 9 removes it.
+- **Update (section 10 of `false_leader_check.md`):**
+  - E4b's A2-K: without kappa, the same 16 end trees for 12% more spend.
+  - The user's r_min idea replaces the cap rule: one physical number instead of a special rule.
 - **Reductions to test, one at a time** (proposals, not adopted):
   1. Z_DAY out (section 9, with P1 and the cap rule).
   2. kappa out, which removes its prior, its floor and p0, once the cap rule takes the capped questions away.
