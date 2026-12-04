@@ -1,9 +1,10 @@
-# Experiments for the paper (fixed list, 2026-12-03)
+# Experiments for the paper (fixed list, 2026-12-03; re-planned 2026-12-04)
 
 This is the one list of experiments. Every run belongs to one of them. A new method variant or diagnostic is added only
 to answer an open question in section 5, and it is recorded there. The standalone code (`standalone/`) holds only the
 method as written. It is regenerated once, when the method is frozen (last changed 2026-12-02). This file replaces
-PAPER_PLAN.md.
+PAPER_PLAN.md. Section 6 is the plan to the paper (re-planned 2026-12-04, while E9 runs): the freeze and the
+decisions it needs, one final run of every table from the frozen commit, the confirmation, and the paper's tables.
 
 ## 1. Terms
 
@@ -66,7 +67,9 @@ finished one-off tests. They are not in the paper's tables.
   two cabinets side by side, A2s2 and M2s two in series.
 - **Seeds.** Development 81, 82, 83. Confirmation 91, 92 (M set) and 91 (A set), registered before they run. Every
   experiment runs on seed 81 first (the user, 2026-12-03: "reduce the scale, test less seeds first"); seeds 82-83 are
-  added only for the main tables (E1, E4 at 7 + 1) and for an ablation arm whose seed-81 result is unclear (section 6).
+  added only for the main tables (E1, E4 at 7 + 1) and for an ablation arm whose seed-81 result is unclear. The final
+  run (section 6, phase B) runs the paper's tables on 81-83: E1, E2, E3 and E4 at all three rungs; E4b, E5 and E6
+  stay on seed 81 (E5 on 81-82).
 - **Data.** 8 days of hourly P, Q, V at every meter, V0 and the PCC power (the load profiles allow at most 8).
 - **Measures, in this order.** MAST accuracy, which is the accuracy (the user, 2026-12-04: "use MAST accuracy to
   represent the accuracy"); meters with the right path; the same for the meters behind cabinets; cabinet lines found;
@@ -106,17 +109,17 @@ finished one-off tests. They are not in the paper's tables.
 
 ## 4. The experiments
 
-| | question | compared | cases | status (2026-12-04, 04:00 UTC) |
+| | question | compared | cases | status (2026-12-04, 15:30 UTC) |
 | --- | --- | --- | --- | --- |
-| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: MAST accuracy 96.4% against SB's 57.6% (right paths 90.7% against 41.9%); cabinet lines 52 against 0 of 60 (p = 2e-10); 24 certified, 0 wrong. X240 on seed 81 done: MAST accuracy 99.0%; right paths 98.1% against S's 93.5% (behind cabinets 96.6% against 88.2%), cabinet lines 20 against 18 of 20, 6 certified, 0 wrong; seeds 82-83 in stage 2 |
-| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done (this PC, 2026-12-03; "E2 results" below): the decided step is needed (MAST accuracy 99.0% with it, 95.3% without; right paths 98.1% and 87.3%; 1 extra line against 18); the other six differ from X240 only on the M2p cases or not at all, so they run on seeds 82-83 (this PC, since 2026-12-04 01:43 UTC, after X240 there); m = 4.6 kept |
+| E1 | Does the method find the cabinet lines that the builders and the basic method miss? | builders, SB, proposed (X240) | seed 81, then 82-83; then 24 confirmation | S done on 81-83: MAST accuracy 96.4% against SB's 57.6%; cabinet lines 52 against 0 of 60 (p = 2e-10). X240 done on 81-83: seed 81 99.0% (right paths 98.1% against S's 93.5%; cabinet lines 20 of 20, 6 certified); seeds 82-83 97.4% against SB's 56.9% (A 96.1%, M 98.8%), 24 better, 1 worse, 7 equal (p = 8e-7), cabinet lines 36 against 0 of 40 (21 certified), 0 wrong certificates. Wrong there: N0_0 s83 (a false 32-meter line in a control, not certified; section 5, item 4) and A2p_1 s83 (62 of 74 meters kept). Development rows: the paper's table is run again from the frozen commit (section 6) |
+| E2 | Is each part needed? | proposed against each one-part-off version: greedy union in place of the node MIQP (XG), vote pool of 1 (X1), no selection (XN), no swaps (XW), no end steps (XE), no decided step (XD), no wide-node price (X0); m at 2.3 and 6.9 offline | seed 81 (82-83 for an unclear arm) | seed 81 done ("E2 results" below): the decided step is needed (MAST accuracy 99.0% with it, 95.3% without); m = 4.6 kept. Seeds 82-83 done (this PC, 2026-12-04, `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl`), MAST accuracy A \| M: X240 96.1% \| 98.8%; X1 99.9 \| 98.8; XG 98.8 \| 96.9; XE 96.0 \| 98.8; XN 96.1 \| 98.8; XW 95.7 \| 97.3; X0 96.1 \| 98.8. X1 and XG fix N0_0 s83's false line; XG loses M2p_1 s83 (53 of 74 kept). The six arms stay mixed on three seeds: no part beside the decided step is shown needed or harmful; the paper reports them as they are |
 | E3 | Does the node MIQP converge, and does waiting for it matter? Can the method leave a compromise across two side-by-side cabinets? | S (60 s), X240, XC, XCP; every solve's children, time, proof and gap | the 12 side-by-side cases, then seed 81 | root solves of 20-24 children prove in 3.5-14 min; side-by-side cases wrong with S: 4 of 12, with XC 2 (A2p_1 and M2p_0 s83 stay wrong); X240 equals XC on all 6 cases both ran, so X240 is the proposed version (no XC run on all 48); XCP dropped. On all 16 seed-81 cases X240 equals S on 15 and does better on M2p_1, whose result varies between runs (43 and 67 of 74 in two X240 runs) |
-| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | 7 + 1 done (03:36 UTC; its days with p0 = p_R, before KAPPA_HALF became the default): M MAST accuracy 100% against 8 + 0's 97.8% (right paths 100% against 92.0%), 4 cases better (M1_0, M2s_0, M2s_1, M2p_1), 0 worse, 4 equal; A 99.8% as at 8 + 0, certified cabinet lines 3 -> 4; 164 CNY a day, 25% of the questions decided, 3 answered that end below m; no crossing tree. The same 16 days with the default day (`e4_x7P`, replayed from each ladder's 7-day start, done 05:07 UTC): the same trees (M 100%, 4 better, 0 worse, 4 equal against 8 + 0; A 99.8% as at 8 + 0), certified cabinet lines A 5, M 2 (p0 = p_R: 4 and 3); 180 CNY a day; 18% of the questions decided (p0 = p_R: 25%); every hour passes `procedure_check.py --rows`. These are stage 0's days (same start trees and data; identical logs in most), not a second sample. On A the decided share is 14% against 26%, but counted for a right end leader it is equal (19 against 18 questions): the gap is A2s2_1, where p0 = p_R decided 61 questions for a leader holding a false 13-meter line (1/2: 4, its orders moved the evidence against that line). Full comparison: `diagnostics/kappa_half_comparison.md`. 5 + 1 and 3 + 1 running, then replayed likewise. 3 + 1 fits 12 of 16 cases: A2p and M2p (74 meters) cannot be identified from 72 hours, because the noise estimate (`model.saturated_sigma2`) needs about n + 4 hours for n meters (their split fails at once and is recorded in `e4_x3.jsonl.failed.jsonl`) |
-| E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | queued on the server behind `e4_x7P` (from `~/Topo2` at a57ec46: the default day, PHI with KAPPA_HALF, with one part off; base `e4_x7P`). With PHI off the day now logs phi_R (`phi_off`, log only), so A2-PHI's share on useless questions is readable |
-| E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done with arm S, before X240 was proposed (path right 35 of 36; `hidden_S81.jsonl`); calibration done (section 5); the probing day queued on the server (stage 1: the 7 + 1 rung with the load at 10%, homes, at the cabinet, a lateral's end and the board; A1 and A2p, both draws; 12 cases, standalone `run_case.py --probe`: 8 + 0 with X240, then 7 + 1, compared case by case, and the load's path before and after the day) |
-| E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | running on the server since 2026-12-04 (4 and 6 days with E4; the rest queued). 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p) |
-| E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | queued on the server since 15:17 UTC on 2026-12-04 (`~/runs/stage1f.sh`, from `~/Topo2` at ac97bb7): PS2 on 14 workers and A2-RB on 8, each as E6 frees them |
-| E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after freezing |
+| E4 | Does one probing day verify more than one passive day, with the same data? | x + 1 (x passive days, then one probing day) against (x + 1) + 0 (x + 1 passive days) on the same days, with the proposed version: 7 + 1 against 8 + 0 first; then fewer days (the user, 2026-12-03: fewer passive days leave the probing day room to do better), proposed 5 + 1 and 3 + 1 against 6 and 4 days (`--days 6` and `--days 4` with `--splits 1`; the passive rows are E6's) | seed 81 at x = 7, 5, 3; seeds 82-83 at 7 + 1 only | done on seed 81 with the default day (`e4_x7P`, `e4_x5P`, `e4_x3P`, replayed from each ladder's own start; table in section 6): the gain grows as the passive data shrink. M, x + 1 against (x + 1) + 0: 4 better / 0 worse / 4 equal at x = 7 (p = 0.0625), 6 / 0 / 2 at x = 5 (p = 0.0156), 8 / 0 / 0 at x = 3 (p = 0.0039); A: 0 / 0 / 8, 0 / 0 / 8, 3 / 0 / 3 (A is at 99.8% from 6 passive days on; the day adds certificates: 3 -> 5 of 10 at x = 7). 7 + 1 with p0 = p_R (`e4_x7`, the day before KAPPA_HALF): the same trees; section 5, item 3 and `diagnostics/kappa_half_comparison.md`. 3 + 1 fits 12 of 16 cases: A2p and M2p (74 meters) cannot be identified from 72 hours, because the noise estimate (`model.saturated_sigma2`) needs about n + 4 hours for n meters (their split fails at once, `e4_x3.jsonl.failed.jsonl`). Seeds 82-83 not run (stage 2's 7 + 1 there moved into section 6's final run, at all three rungs) |
+| E4b | Does each part of the probing day do what it is meant to do, and is it needed? (added 2026-12-03, the user; the main point is each part's aim against what the day did, not only the accuracy at the end: see "E4b: each part's aim" below) | the proposed day against each one-part-off day (A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E), each replayed from E4's own 7-day start trees on the same days (`diagnostics/day_replay.py`), so only the day differs; optional: orders from the shortlist alone (no MIQP; its switch to be checked) | seed 81 (82-83 for an unclear arm) | done on seed 81 (server, 2026-12-04, `e4b_<arm>.jsonl`; first reading in `diagnostics/false_leader_check.md` section 10): A2-K and A2-E change no end tree (without kappa_R the same 16 trees for 12% more CNY; the end climb never acted); A2-A and A2-N cut the cost; A2-W is worse on A (MAST accuracy 96.8%); A2-S is worse on M2s_0. The aim table (`attention_check.py`) is written from the final run (section 6) |
+| E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done with arm S, before X240 was proposed (path right 35 of 36; `hidden_S81.jsonl`); calibration done (section 5); the probing day done on the server (12:22 UTC on 2026-12-04, `~/runs/e5_day/`, 24 files: 8 + 0 with X240 and 7 + 1 for the 12 cases), not yet read: it is copied and read with E9's rows |
+| E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | days 3, 4, 6, noise 0.5 and cable 0.5 done on the server; noise 2, noise 4 and cable 2 running (14, 11 and 13 of 16 cases at 15:23 UTC on 2026-12-04). 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p). Read with E9's rows |
+| E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | queued on the server since 15:17 UTC on 2026-12-04 (`~/runs/stage1f.sh`, from `~/Topo2` at ac97bb7): PS2 on 14 workers and A2-RB on 8, each as E6's last settings free them (not started at 15:23 UTC). It decides D1 and D2 of the freeze (section 6) |
+| E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0 and 7 + 1 | seeds 91-92, registered first | needs your go-ahead, after the freeze; its predictions to be registered again first (section 6, phase C) |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
@@ -345,48 +348,139 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    It is not certified. It is the linear model's limit, and registered prediction 3 ("no false cabinet line in the
    controls") must be reworded before E7.
 
-## 6. Order and machines
+## 6. Plan to the paper (re-planned 2026-12-04, while E9 runs)
 
-Seed 81 first, in stages (the user, 2026-12-03: "reduce the scale, test less seeds first"):
+The user (2026-12-04): "re-plan the experiments for the paper" while E9 runs, and "there may be some changes for the
+methods, aligning them". Stages 0-2 (planned 2026-12-03: seed 81 first, then 82-83) were development, and the method
+changed while they ran: S became X240, p0 = p_R became 1/2, the laminar guard came in (79ba0b8), the data-length fix,
+r and x in true pu (7c989bf; the scores did not change). Stage 0 and 1 are done; of stage 2, E1 and E2 on seeds
+82-83 are done and E4's 7 + 1 there was not run. Their rows are development rows. The paper's tables come from one
+frozen commit, run once. Four phases follow.
 
-| stage | server (32 cores since 2026-12-03) | this PC (8 cores) | done when |
+### Phase A: the freeze (after E9; the user's decisions)
+
+What can still change, and what each change makes run again (Algorithm 1 = everything up to the passive tree; the
+day = Algorithm 2, the probing day):
+
+| decision | options | evidence | if adopted, it changes |
 | --- | --- | --- | --- |
-| 0, done | the probing settings on seed 81: PHI on/off and KAPPA_HALF together (paired replays, 15:50-19:12 UTC on 2026-12-03): PHI stays; KAPPA_HALF adopted by the user on 2026-12-04 (section 5, item 3) | X240 on all 16 seed-81 cases (E1/E3): done, X240 adopted | the probing day fixed |
-| 1, seed 81 | E4 (x = 7, 5, 3), E4b (7 arms), E6, E5's probing day: running since 2026-12-04 01:35 UTC, one queue on 30 workers (E4 first, E4b when E4's 7 + 1 ends, E5 and E6 in the free workers) | E2 (7 arms; it needs no probing setting, so it started during stage 0) and its margin offline: done (6.9 h); tables | every experiment has its seed-81 table |
-| 2, seeds 82-83 | E4 at 7 + 1 (from the trees of this PC's X240 run) | E1 (X240) and E2's six arms that seed 81 left unclear (XN, XW, XG, XE, X1, X0): running since 2026-12-04 01:43 UTC, during stage 1 (they need no probing setting); then the standalone regenerated and checked | the main tables on 48; the method frozen |
-| 3 | E7 (your go-ahead) | paper tables and figures | done |
+| D1. p_s | the measured rule (1 on 9 of the 16 seed-81 feeders) or 2 on every feeder (PS2) | E9, PS2 | the score H: Algorithm 1 and the day, so every experiment |
+| D2. RB_MAX | 0.025 pu or 0.1 pu (A2-RB) | E9, A2-RB | the day's predicted effects: E4, E4b, E5's day, E7's x + 1 |
+| D3. the reduced day | P1 (an extra line leads only if it gains m), Z_DAY out, kappa_R out (`false_leader_check.md` sections 9-10, `diagnostics/probing_coefficients.md`) | none run. P1 and PS2 answer the same cause (on p_s = 1 feeders a line costs less than m, so "no" cannot be decided): if PS2 is adopted, P1 is not needed. Z_DAY and kappa_R go only after a test like E9 | the day |
+| D4. kappa_R's p0 | 1/2 (the default since 2026-12-04) or p_R | stage 0 and `diagnostics/kappa_half_comparison.md`: the same trees; left open by the user | the day |
+| D5. the load's place margin | m, or m + ln(places) = 8.5 | E5's calibration (a wrong place led by m in 1 of 144 draws, by 8 in none) | E5 only |
+| D6. the probing rung | 7 + 1 (the default), 5 + 1, 3 + 1 | E4 on seed 81 (the table below) | which rung E7's prediction 2 names |
+| D7. E7's predictions | registered again (phase C) | | E7 |
 
-**Time** (estimated 2026-12-03 from the run times recorded in the rows, on the server with 14 workers; mean per job:
-builders 1 min, SB 4.3, S 11.5, X240 18, XC 23, a probing day replayed 98 (+5% for PHI's order rates), an x + 1 split
-119 (max 234); wall time = jobs / 14 plus the longest job's tail). From 2026-12-03 the server has 32 cores (c8a.8xlarge, 30
-workers), so the server hours below roughly halve:
+Rules:
+- **One decision round, one freeze.** Anything to test goes into E9 or one more stage like it on seed 81 (about 4
+  server hours) before the freeze; a change after the freeze means a second freeze and a second final run.
+- A proposal not adopted at the freeze stays a labelled proposal; the paper names it in the discussion at most.
+- With D1 unchanged and nothing from D3 adopted, Algorithm 1 is the same as today's X240, so E1, E2, E3 and E6's rows
+  could stand. They are run again all the same: they span commits from before the laminar guard to now, and one commit
+  behind every table costs about 6 server hours more (E2, E6, E3).
 
-| stage | experiment | jobs | server hours |
+The alignment, in the freeze's one commit:
+1. the code: the adopted switches as defaults (`model.P_S`, `probe.RB_MAX` and the rest); the test arms keep their
+   names (PS2, A2-RB) and are not run again;
+2. the standalone regenerated (`standalone/make_topo.py`) and checked (`check_equivalence.py`, all seven checks;
+   `CORRESPONDENCE.md`, `FOLDS.md`);
+3. every text that states the method, read against the switches the rows record (`probe_cert.run_switches`):
+   `PROPOSED_METHOD.md`, `ALGORITHM1_REVISED.md`, `standalone/algorithms.tex` and README, `paper/procedure.tex` (its
+   method sections and settings table), `walkthrough/` rebuilt; `CASE_STUDIES.md`'s section E (the order of an older
+   paper plan) and `TABLES.md` marked as replaced by this section;
+4. the tests pass; `procedure_check.py` on the 12-meter check feeder;
+5. the commit tagged `freeze-<date>` and written here; every final row records it in `switches`.
+
+### Phase B: the final development run (seeds 81-83, the frozen commit, on the server)
+
+Every table of the paper comes from these rows only. MAST accuracy first; x + 1 against (x + 1) + 0 case by case.
+
+| order | run | gives | jobs | server hours (30 workers) |
+| --- | --- | --- | ---: | ---: |
+| 1 | `full --arms SB,X240 --splits 1` on seeds 81-83 (8 days) | E1 (builders, SB, proposed; the builders' trees are in every row), E3's solve logs, E4 at 7 + 1 against 8 + 0 | 48 | 5 |
+| 2 | the same with `--days 6` and `--days 4` | E4 at 5 + 1 and 3 + 1 against 6 + 0 and 4 + 0; E6 at 6 and 4 days | 84 (3 + 1 fits 36 of 48) | 8 |
+| 3 | E2: XD, XG, X1, XN, XW, XE, X0 on seeds 81-83 | E2 | 7 x 48 | 3 |
+| 4 | E4b: the 7 arms replayed from step 1's seed-81 7-day trees | E4b | 112 days | 6 |
+| 5 | E6: 3 days, noise 0.5, 2 and 4 times, cables 0.5 and 2 times (SB, X240, seed 81) | E6 | 96 | 2 |
+| 6 | E5: the unmetered load (X240, seeds 81-82) and its probing days | E5 | about 50 | 2 |
+| 7 | E3's reference: XC on the 12 side-by-side cases | E3 | 12 | 1 |
+
+About 670 job-hours (from the run times in the rows: X240 18 min a case, an x + 1 split 119, a replayed day 98):
+about 24 server hours back to back, a day and a half with the reading. Steps 1 and 2 first (the main tables), then 4,
+3, 5, 6, 7 in the free workers. N1 (the node MIQP's exactness against enumeration) needs no new run.
+
+E4 runs at all three rungs on seeds 82-83 too (planned before: 7 + 1 only), because on seed 81 the probing day's gain
+shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.0039. Seed 81, default day, MAST accuracy:
+
+| x | A: (x + 1) + 0 | A: x days | A: x + 1 | A: better / worse / equal | M: (x + 1) + 0 | M: x days | M: x + 1 | M: better / worse / equal (p) |
+| ---: | ---: | ---: | ---: | --- | ---: | ---: | ---: | --- |
+| 7 | 99.8% | 99.8% | 99.8% | 0 / 0 / 8 | 97.8% | 97.4% | 100% | 4 / 0 / 4 (0.0625) |
+| 5 | 99.8% | 98.4% | 99.8% | 0 / 0 / 8 | 96.0% | 94.4% | 99.6% | 6 / 0 / 2 (0.0156) |
+| 3 | 97.1% | 90.6% | 99.7% | 3 / 0 / 3 (0.125) | 89.0% | 78.7% | 99.8% | 8 / 0 / 0 (0.0039) |
+
+(At x = 3 the A set has 6 evaluations: A2p cannot be identified from 72 hours. The 8 + 0 rung is E4's polished tree,
+`proposed_finished`.)
+
+### Phase C: the confirmation (E7; needs your go-ahead)
+
+Seeds 91-92 with the M set and seed 91 with the A set (24 evaluations, 30 cabinet lines; `main_cases.CONFIRM`):
+builders, SB and proposed at 8 + 0; x + 1 at D6's rung(s) against (x + 1) + 0. About 6 server hours at 7 + 1 only, 12
+with all three rungs. Real feeders (stage M) are not in this plan; they run only with your word.
+
+The registration of 2026-11-30 (`main_cases.PREDICTIONS`) predates MAST accuracy and the comparison with (x + 1) + 0,
+and its prediction 3 already fails on seed 83 (N0_0's false line). **Proposal for D7** (not registered; you decide at
+the freeze), with the development evidence in brackets:
+1. Proposed has higher MAST accuracy than SB (paired one-sided sign test, p < 0.05), and finds more cabinet lines than
+   SB (p < 0.05) and than every builder's tree. [seeds 82-83: 24 / 1 / 7, p = 8e-7; cabinet lines 22 / 0 / 10]
+2. At the registered rung, x + 1 has higher MAST accuracy than (x + 1) + 0 on the M set (p < 0.05), and on the A set
+   it is worse on no more cases than it is better. [seed 81, M: 4 / 0 / 4, 6 / 0 / 2, 8 / 0 / 0 at x = 7, 5, 3]
+3. No wrong certificate in any arm, and in the controls (M0, N0) no certified false cabinet line; an uncertified false
+   line is reported as the linear model's limit (section 5, item 4). [0 wrong certificates so far]
+4. Proposed has the highest MAST accuracy and mean F1 of all methods, and pooled x + 1 is at least as accurate as
+   (x + 1) + 0. [seeds 81-83]
+5. Proposed finds at least as many cabinet lines as SB in each of M1, M2s and M2p.
+
+### Phase D: the paper (this PC, during B and C)
+
+| in the paper | experiment | what it shows (MAST accuracy first) |
+| --- | --- | --- |
+| Table: identification | E1, 48 development and 24 confirmation evaluations | builders (the best and the median), SB, proposed; per set A and M: MAST accuracy, right paths, behind cabinets, cabinet lines found / certified, F1, extra lines, wrong certificates, minutes; sign tests |
+| Table: ablations | E2 | proposed against each part off; each part's aim and verdict |
+| Figure and table: the node MIQP | E3 and N1 | time to proof and gap against the node's children, every solve; exactness against enumeration |
+| Figure and table: probing | E4 | MAST accuracy against the passive days (4, 6, 8) and x + 1 (x = 3, 5, 7) per set; better / worse / equal against (x + 1) + 0; certified lines; CNY a day |
+| Table: what each part of the day does | E4b (seed 81) | each part's aim, its check in the hourly logs and its verdict (section 4), the accuracy beside it |
+| Table: the unmetered load | E5 | the load's path and the tree, 8 + 0 and 7 + 1 |
+| Figure: robustness | E6 | MAST accuracy against days, noise and cable scale; SB and proposed |
+| Table: confirmation | E7 | each registered prediction, met or not |
+
+`paper/procedure.tex` (draft v19 of 2026-11-28) still describes the older method and experiments: its method sections
+are rewritten at the freeze (Algorithm 1 with X240's settings, Algorithm 2 the frozen day), its results from these
+tables only. The tables are printed by the scripts in section 7 (`arm_compare.py`, `ladder_accuracy.py`,
+`attention_check.py`, `hidden_compare.py`); no new script is added for them.
+
+### Time line (from 2026-12-04, 15:30 UTC)
+
+| when | server | this PC | you |
 | --- | --- | --- | --- |
-| 0 | PHI on/off and KAPPA_HALF together on 30 workers (done: 3.4 h wall) | 32 + 16 days | 3.4 |
-| 1 | E2: 7 arms (done on this PC: 6.9 h) | 112 | (0) |
-| 1 | E4: x = 7, 5, 3 (passive rows from E1 and E6, `--no-fair`) | 48 ladders | 8 |
-| 1 | E4b: 7 arms | 112 days | 15 |
-| 1 | E6: 8 settings, SB and X240 | 128 | 4 |
-| 1 | E5: the probing day with a load | a few days | 2 (beside the others) |
-| 2 | E4 at 7 + 1 on seeds 82-83 (E1 with X240 and E2's six unclear arms on this PC: 224 jobs, about 10 h at 6 workers) | 32 ladders | 5 |
-| 3 | E7: 8 + 0 and 7 + 1 on seeds 91-92 | 24 + 24 ladders | 6 |
-
-In all about 45 server hours after stage 0 at 14 workers (stage 1 about 32 of them), about 23 at 30 workers: one day back
-to back, about two with the pauses to read the results. Before (all experiments on 48 cases with XC): about 100.
+| until about 21:00 UTC | E6's last three settings, then E9 | E9's reading prepared; the paper's skeleton (sections, tables, figures) | |
+| after E9 | stopped while you decide | E9, E5's day and E6 read and reported | D1-D7 |
+| the freeze | | the alignment (phase A) | |
+| the next day and a half | phase B | the tables as the rows arrive | |
+| then | E7 | the paper | E7's go-ahead |
 
 ## 7. Where things are
 
 | | rows | table script |
 | --- | --- | --- |
-| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC, running) | `diagnostics/arm_compare.py` |
-| E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; seeds 82-83: `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl` (this PC, running); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
+| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC) | `diagnostics/arm_compare.py` |
+| E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; seeds 82-83: `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl` (this PC, not in the repo); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
-| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` (server, running) | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows` |
-| E4b | to come (`e4b_<arm>.jsonl`, server; base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
+| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows` |
+| E4b | `e4b_<arm>.jsonl` (base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
 | E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), server | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
-| E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl` | `diagnostics/hidden_compare.py` |
-| E6 | to come | `arm_compare.py` |
+| E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl`; the probing day: `~/runs/e5_day/` (server, to copy) | `diagnostics/hidden_compare.py` |
+| E6 | `e6_<setting>.jsonl` (server, to copy; days 6 and 4 are E4's 5 + 1 and 3 + 1 runs) | `arm_compare.py` |
 
 The findings, with the one-off diagnostics behind them, are in `REVIEW_2026-12-02.md` sections 8-13.
 
