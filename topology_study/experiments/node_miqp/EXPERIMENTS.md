@@ -371,6 +371,7 @@ day = Algorithm 2, the probing day):
 | D5. the load's place margin | m, or m + ln(places) = 8.5 | E5's calibration (a wrong place led by m in 1 of 144 draws, by 8 in none) | E5 only |
 | D6. the probing rung | 7 + 1 (the default), 5 + 1, 3 + 1 | E4 on seed 81 (the table below) | which rung E7's prediction 2 names |
 | D7. E7's predictions | registered again (phase C) | | E7 |
+| D8. the alignment fixes F1-F3 | apply (proposed) or not | the code check below | F1: the probing day's Algorithm 1 (E4, E4b, E5's day, E7); F2: E4's 8 + 0 column; F3: what the rows record |
 
 Rules:
 - **One decision round, one freeze.** Anything to test goes into E9 or one more stage like it on seed 81 (about 4
@@ -381,8 +382,8 @@ Rules:
   behind every table costs about 6 server hours more (E2, E6, E3).
 
 The alignment, in the freeze's one commit:
-1. the code: the adopted switches as defaults (`model.P_S`, `probe.RB_MAX` and the rest); the test arms keep their
-   names (PS2, A2-RB) and are not run again;
+1. the code: the adopted switches as defaults (`model.P_S`, `probe.RB_MAX` and the rest) and the fixes F1-F3 below;
+   the test arms keep their names (PS2, A2-RB) and are not run again;
 2. the standalone regenerated (`standalone/make_topo.py`) and checked (`check_equivalence.py`, all seven checks;
    `CORRESPONDENCE.md`, `FOLDS.md`);
 3. every text that states the method, read against the switches the rows record (`probe_cert.run_switches`):
@@ -390,25 +391,58 @@ The alignment, in the freeze's one commit:
    method sections and settings table), `walkthrough/` rebuilt; `CASE_STUDIES.md`'s section E (the order of an older
    paper plan) and `TABLES.md` marked as replaced by this section;
 4. the tests pass; `procedure_check.py` on the 12-meter check feeder;
-5. the commit tagged `freeze-<date>` and written here; every final row records it in `switches`.
+5. the commit tagged `freeze-<date>` and written here; every final row records it (F3).
+
+**The code check (2026-12-04, 16:00 UTC; the user: "check the code and give me plan and time").** What the final
+run executes, read against E1's Algorithm 1 and the standalone:
+- **F1. Probing's Algorithm 1 gives the root swap 60 s, not 240.** The ladder's start tree and each day's end run
+  `node_probe2.refit`, whose end steps call `finish(model, tree, seconds)` with `probe_cert.SECONDS` = 60 s;
+  `probe_cert.head` does the same. E1's X240 (`main_cases.one`) and the standalone's `alg1.py` give the root swap's
+  node MIQP X240's 240 s (`st.node_seconds`; `alg1.py` was fixed to this in the standalone check above, but the
+  day's refit was not). Everything else in refit is X240's (the passes' node MIQPs get 240 s through `ST`). The swap
+  is kept only when it lowers H, so 60 s can miss a better root but never makes the tree worse; it matters at the
+  20-24-child roots of A2p and M2p (proofs take 3.5-14 min). Fix: `finish(..., ST.node_seconds)` in refit and head
+  (the standalone follows through `make_topo.py`). E9 runs with 60 s, as `e4_x7P` did, so E9's comparison is fair.
+- **F2. Two 8 + 0 trees.** E4's comparison (`ladder_accuracy.py`) reads `proposed_finished`: Algorithm 1's tree
+  given the root swap and polish once more (at 60 s). E1, `run_case.py` and `run_all.py` read Algorithm 1's own
+  tree (M2p_1 s81: 68 against 70 of 74 meters kept). With F1 fixed, Algorithm 1's tree is made by the same steps as
+  the ladder's start and day end (identify, finish, prune, the decided step), so (x + 1) + 0 is that tree
+  (`proposed`) in every script, and E1 and E4 share one 8 + 0. `--no-fair` stays (the fair rung would run the same
+  steps again).
+- **F3. The rows do not record the code.** Algorithm 1's rows hold no commit and no p_s; the ladder rows hold p_s
+  and RB_MAX (`run_switches`) but no commit. Fix: the commit and p_s in every row.
+- **F4. The registration is stale**: `main_cases.CONFIRM` and `PREDICTIONS` (D7).
+- Checked and as planned: every command of phase B exists and takes the options written (`full` with `--days`,
+  `--no-fair` and `--p-s`; `day_replay.py` with `probe.` switches; E2's arms built on `ABLATION_BASE` = X240;
+  `run --hidden --hidden-arms X240`); the certificate's flip test has 60 s in E1 and in probing alike (X240's
+  `cert_seconds` 0, so `label_seconds`); X240's rows log every node MIQP (children, seconds, status, gap) for E3;
+  3 + 1 and E6's 3 days fail at once on A2p and M2p (about n + 4 hours needed), as before; the tests pass (435).
 
 ### Phase B: the final development run (seeds 81-83, the frozen commit, on the server)
 
 Every table of the paper comes from these rows only. MAST accuracy first; x + 1 against (x + 1) + 0 case by case.
 
-| order | run | gives | jobs | server hours (30 workers) |
+| order | run | gives | jobs | job-hours |
 | --- | --- | --- | ---: | ---: |
-| 1 | `full --arms SB,X240 --splits 1` on seeds 81-83 (8 days) | E1 (builders, SB, proposed; the builders' trees are in every row), E3's solve logs, E4 at 7 + 1 against 8 + 0 | 48 | 5 |
-| 2 | the same with `--days 6` and `--days 4` | E4 at 5 + 1 and 3 + 1 against 6 + 0 and 4 + 0; E6 at 6 and 4 days | 84 (3 + 1 fits 36 of 48) | 8 |
-| 3 | E2: XD, XG, X1, XN, XW, XE, X0 on seeds 81-83 | E2 | 7 x 48 | 3 |
-| 4 | E4b: the 7 arms replayed from step 1's seed-81 7-day trees | E4b | 112 days | 6 |
-| 5 | E6: 3 days, noise 0.5, 2 and 4 times, cables 0.5 and 2 times (SB, X240, seed 81) | E6 | 96 | 2 |
-| 6 | E5: the unmetered load (X240, seeds 81-82) and its probing days | E5 | about 50 | 2 |
-| 7 | E3's reference: XC on the 12 side-by-side cases | E3 | 12 | 1 |
+| 1 | `full --arms SB,X240 --splits 1 --no-fair` on seeds 81-83 (8 days) | E1 (builders, SB, proposed; the builders' trees are in every row), E3's solve logs, E4 at 7 + 1 against 8 + 0 | 96 (48 Algorithm 1 runs, 48 splits) | 71 |
+| 2 | the same with `--days 6` and `--days 4` | E4 at 5 + 1 and 3 + 1 against 6 + 0 and 4 + 0; E6 at 6 and 4 days | 192 (3 + 1 fits 36 of 48) | 173 |
+| 3 | E2: XD, XG, X1, XN, XW, XE, X0 on seeds 81-83 | E2 | 336 | 98 |
+| 4 | E4b: the 7 arms replayed from step 1's seed-81 7-day trees | E4b | 112 days | 108 |
+| 5 | E6: 3 days, noise 0.5, 2 and 4 times, cables 0.5 and 2 times (SB, X240, seed 81) | E6 | 96 | 65 |
+| 6 | E5: the unmetered load's 72 twins (X240, seeds 81-82) and its 12 probing days | E5 | 84 | 44 |
+| 7 | E3's reference: XC on the 12 side-by-side cases | E3 | 12 | 7 |
+| | all | | 928 | 565 |
 
-About 670 job-hours (from the run times in the rows: X240 18 min a case, an x + 1 split 119, a replayed day 98):
-about 24 server hours back to back, a day and a half with the reading. Steps 1 and 2 first (the main tables), then 4,
-3, 5, 6, 7 in the free workers. N1 (the node MIQP's exactness against enumeration) needs no new run.
+The times are measured per case in the rows (2026-12-04): on the server under full load for the splits, the
+replayed days, E6, SB and E5's days; on this PC for X240 at 8 days and E2 (the server never ran X240 alone at 8
+days). Means per job: Algorithm 1 with SB and X240 at 8 days 22 min, at 6 days 23, at 4 days 43; a split 66 min at
+7 + 1, 72 at 5 + 1, 116 at 3 + 1; a replayed day 43-90 (A2-S the longest); E2's arms 11-34; E6's noisy settings
+are the slow Algorithm 1 runs (X240 49 and 81 min a case at noise 2 and 4 times, against 15 at 8 days). F1's longer
+root swap is added (4 min a split on 74 meters, 1 elsewhere). The longest jobs take about 3.3 h (a 3 + 1 split and
+an A2-S day on 74 meters). List-scheduled on the server's 30 workers, the main tables first: E1 and E4 at all three
+rungs are done after 12 h, E4b after 11 h, everything after 19 h (about 20 with the gaps between queue groups). On
+a 64-vCPU instance (60 workers) about 10 h for the same cost, if the Gurobi licence moves with it (to check
+first). N1 (the node MIQP's exactness against enumeration) needs no new run.
 
 E4 runs at all three rungs on seeds 82-83 too (planned before: 7 + 1 only), because on seed 81 the probing day's gain
 shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.0039. Seed 81, default day, MAST accuracy:
@@ -425,8 +459,8 @@ shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.00
 ### Phase C: the confirmation (E7; needs your go-ahead)
 
 Seeds 91-92 with the M set and seed 91 with the A set (24 evaluations, 30 cabinet lines; `main_cases.CONFIRM`):
-builders, SB and proposed at 8 + 0; x + 1 at D6's rung(s) against (x + 1) + 0. About 6 server hours at 7 + 1 only, 12
-with all three rungs. Real feeders (stage M) are not in this plan; they run only with your word.
+builders, SB and proposed at 8 + 0; x + 1 at D6's rung(s) against (x + 1) + 0. About 3 server hours at 7 + 1 only (48 jobs,
+37 job-hours; the longest split about 2 h), about 5 with all three rungs (about 130 job-hours). Real feeders (stage M) are not in this plan; they run only with your word.
 
 The registration of 2026-11-30 (`main_cases.PREDICTIONS`) predates MAST accuracy and the comparison with (x + 1) + 0,
 and its prediction 3 already fails on seed 83 (N0_0's false line). **Proposal for D7** (not registered; you decide at
@@ -459,15 +493,19 @@ are rewritten at the freeze (Algorithm 1 with X240's settings, Algorithm 2 the f
 tables only. The tables are printed by the scripts in section 7 (`arm_compare.py`, `ladder_accuracy.py`,
 `attention_check.py`, `hidden_compare.py`); no new script is added for them.
 
-### Time line (from 2026-12-04, 15:30 UTC)
+### Time line (from 2026-12-04, 16:00 UTC)
 
 | when | server | this PC | you |
 | --- | --- | --- | --- |
-| until about 21:00 UTC | E6's last three settings, then E9 | E9's reading prepared; the paper's skeleton (sections, tables, figures) | |
-| after E9 | stopped while you decide | E9, E5's day and E6 read and reported | D1-D7 |
-| the freeze | | the alignment (phase A) | |
-| the next day and a half | phase B | the tables as the rows arrive | |
-| then | E7 | the paper | E7's go-ahead |
+| now to about 19:30 UTC | E6's last two settings; E9 (PS2 since 15:37 UTC, A2-RB when E6 frees 8 workers) | F1-F3 prepared; the paper's skeleton (sections, tables, figures) | |
+| about 19:30-20:30 UTC | stopped | E9, E5's day and E6 read and reported | D1-D8 |
+| the freeze, about 3-4 h after your decisions | | the alignment (phase A): switches, F1-F3, standalone and its checks, tests, texts | |
+| the next 20 h (10 on 60 workers) | phase B | the tables as the rows arrive (E1 and E4 after 12 h) | |
+| then about 3-5 h | E7 | | the registration and E7's go-ahead |
+| then about a day | stopped | the paper's results | |
+
+From your decisions to the last development table: about a day; to the confirmation's result: about a day and a
+half; the paper's results a day after that.
 
 ## 7. Where things are
 
