@@ -10,9 +10,9 @@ verifies it).
 | `CORRESPONDENCE.md` | every line of both algorithms with the code statements that do it (built and checked by `correspondence.py`) |
 | `UNMETERED_LOAD.md` | the unmetered load: the balance, the gate, the load as a leaf in the model, the pool, the node MIQP and the moves; its place certified in Algorithm 1 and asked in Algorithm 2; where each piece is in the code |
 | `alg1.py` | Algorithm 1 written out line by line (tags `Alg. 1, line k`), with its settings |
-| `alg2.py` | Algorithm 2: sets the probing day's inputs, then runs the day or the (8-k)+k ladder rung |
+| `alg2.py` | Algorithm 2: sets the probing day's inputs, then runs the day or the ladder rung x + k (5 + 1 by default) |
 | `cases.py` | the case studies: layouts A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrid PCCs), seeds and draws; the accuracy measures |
-| `run_case.py` | one case: Algorithm 1 on 8 passive days, and with `--probe` the 7+1 rung (7 passive days, Algorithm 1, one probing day, Algorithm 1 at its end) |
+| `run_case.py` | one case: Algorithm 1 on 8 passive days; with `--probe` the 5 + 1 rung (5 passive days, Algorithm 1, one probing day, Algorithm 1 at its end) against Algorithm 1 on the same 6 days (6 + 0); `--passive 7` gives 7 + 1 against 8 + 0 |
 | `run_all.py` | the case set in parallel, with the pooled table |
 | `check_equivalence.py` | seven checks that this is the study's code and method (below) |
 | `alg2_smoke.py` | a short run of Algorithm 2 (2 passive days, Algorithm 1, one probing day) on a 12-meter feeder, about 3 min, deterministic |
@@ -61,10 +61,12 @@ Data in `data/` (not in Git):
 ## Run
 
 ```
-python run_case.py --layout M2p --draw 0 --seed 81            # Algorithm 1, 8 + 0
-python run_case.py --layout M2p --draw 0 --seed 81 --probe    # and the 7 + 1 rung with Algorithm 2
+python run_case.py --layout M2p --draw 0 --seed 81                      # Algorithm 1, 8 + 0
+python run_case.py --layout M2p --draw 0 --seed 81 --probe              # 5 + 1 with Algorithm 2, against 6 + 0
+python run_case.py --layout M2p --draw 0 --seed 81 --probe --passive 7  # 7 + 1 against 8 + 0
 python run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes    # with an unmetered load
-python run_all.py --seeds 81 --workers 16                     # the 16 seed-81 cases
+python run_all.py --seeds 81 --workers 16                               # the 16 seed-81 cases, 8 + 0
+python run_all.py --seeds 81 --workers 16 --probe                       # the same cases, 5 + 1 against 6 + 0
 ```
 
 Rows go to `results/`. The measures are the study's, the accuracy first:
@@ -76,9 +78,10 @@ Rows go to `results/`. The measures are the study's, the accuracy first:
 - F1 of the lines;
 - extra lines.
 
-With `--probe`, the 7 + 1 rung is compared with 8 + 0 case by case on MAST accuracy (the same Algorithm 1 on both
-sides); `--only-ladder` skips 8 + 0 and so the comparison. With `--hidden`, both report the load's path (right or
-wrong, decided or open) at the start and the end of the rung.
+With `--probe`, the rung x + 1 (5 + 1 by default; `--passive x` picks x) is compared case by case on MAST accuracy
+with Algorithm 1 on the same x + 1 days, (x + 1) + 0: both sides read the same days and run the same Algorithm 1. A
+case of 6 days is the first 6 days of the 8-day case. `--only-ladder` skips (x + 1) + 0 and so the comparison. With
+`--hidden`, both report the load's path (right or wrong, decided or open) at the start and the end of the rung.
 
 Limits are wall-clock: 900 s for the first tree MIQP, 240 s for each node MIQP, 60 s for each pass solve and for the
 certificate, 20 s for the hour's order. A loaded or slower machine searches less in the same time, so run at most one
@@ -90,16 +93,20 @@ Algorithm 1:
 
 | step | what it does |
 | --- | --- |
+| score | H(T) = RSS / (2 sigma^2) + beta k(T), beta = p_s/2 ln N - lambda: each line priced as two parameters (p_s = 2, its r and x, on every feeder), r and x within [0, 1] pu |
 | pool | the lines held by at least 3 of the 9 builders' trees |
 | first tree | local search over the pool, then the tree MIQP (900 s) |
 | passes | line generation (every union up to 9 children; the node MIQP, 240 s, at wider nodes), selection (the tree MIQP over the pass's lines and the added ones, 60 s), swaps; until a pass changes nothing (at most 8) |
 | end | root swap and polish, prune, the decided tree at m = 4.6 |
 | certificate | each cabinet line: the node flip test and the one-meter check, both at m |
+| unmetered load | when the PCC sees 1% or more beyond the meters: one more leaf; its place is decided at m + ln 50 = 8.5, as it is chosen among about 50 rivals (`UNMETERED_LOAD.md`) |
 
 Algorithm 2, one probing day:
 - The working tree changes only on decided evidence: a rival must beat it by m.
-- The questions are the trees one edit from it, a lateral added, and the node MIQP's best new line at every node with
-  5 or more children.
+- The questions are the trees one edit from it, a lateral added, the node MIQP's best new line at every node with
+  5 or more children, and with an unmetered load its place.
+- A question is answered when its gap reaches m (the load's place: m + ln 50, as in Algorithm 1), checked every hour;
+  the questions kept are the rivals within that gap.
 - Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
   question's sums begin, it and the leader are taken as even, p0 = 1/2).
 - The hour's order weighs each open question by w_R = 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)). Here
@@ -108,6 +115,8 @@ Algorithm 2, one probing day:
 - At the day's end the leader climbs on all data, and Algorithm 1 on all data replaces it only when better by m.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
   an hour's orders move at most 25% of the customers' mean demand.
+- An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line, above every cable of the cases (a line
+  the data cannot fix sits at the bound, 1 pu, and would predict far too much).
 
 `algorithms.tex` states both algorithms and their components in full.
 
@@ -123,4 +132,14 @@ Algorithm 2, one probing day:
 6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;
 7. `alg2_smoke.py`'s day is the study's own day, every hour's order included, with and without the load.
 
-Last run: see `results_check.log` (2026-12-04, with the default day PHI + KAPPA_HALF: all seven passed).
+Last run: 2026-12-04, after the defaults of that day (p_s = 2, z dropped, the load's place at m + ln 50, RB_MAX
+0.1 pu): all seven passed. The output is kept in `results_check.log`, which Git does not track.
+
+## Defaults that may change
+
+- The rung: 5 + 1 by default (`run_case.PASSIVE`); `--passive 7` or `--passive 3` runs 7 + 1 or 3 + 1 against
+  (x + 1) + 0, with nothing else changed.
+- p_s = 2 and the probing day's switches are folded into `topo/` (`FOLDS.md`); the margins m and m + ln 50 and
+  RB_MAX are its constants (`node_study.M`, `node_probe2.PLACE_MARGIN`, `probe.RB_MAX`). To change one, change it in
+  the study's `ptid/` and remake `topo/` (`python make_topo.py`, then the two checks), so that `topo/` stays the
+  study's code.

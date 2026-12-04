@@ -9,6 +9,9 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
                     the tree they came from by m, the climb takes only a rival better by m, the rebuild's polish moves
                     a meter only for m
     new lines       the one-edit questions include the node MIQP's best new line at every node with >= 5 children
+    answered        a question is answered when its gap reaches m (4.6), checked every hour; a question about the
+                    unmetered load's place when it reaches m + ln 50 (8.5), as Algorithm 1 decides the place
+                    (probe_cert.target); the questions are the rivals within that reach
     weights         the hour's order weighs each open question by w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R: the
                     chance the leader is wrong on R, times the chance that probing (not passive data) decides R by the
                     end of the day, per unit of evidence R still needs
@@ -18,7 +21,9 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
     end climb       at the end of the day the leader climbs on all data before Algorithm 1's rerun is weighed against it
                     (kept unless the rerun scores better by m)
 
-This driver sets the day's inputs and runs it. Run one 7 + 1 ladder rung:  python run_case.py --layout M2p --probe
+An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line (probe.RB_MAX: above every cable of the
+cases; a line the data cannot fix sits at the fit's bound, 1 pu). This driver sets the day's inputs and runs it. Run
+one 5 + 1 ladder rung (5 passive days, one probing day):  python run_case.py --layout M2p --probe
 """
 from __future__ import annotations
 

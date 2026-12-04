@@ -6,8 +6,10 @@
 % line C is a set of 2 or more leaves, not all of them; a tree T is a laminar set of lines.
 % A node v of T is a line of T or the root N; its children c(v) are the largest lines of T inside v and the meters of
 % v outside them (s among them when it hangs at v); U(v) are the unions of 2 to |c(v)|-1 children. H(T) = min over bounded coefficients
-% (0 <= r, x <= 2) of ||W(y - Phi_T theta)||^2 / (2 sigma^2) + beta k(T), beta = (1/2) p_s ln N - lambda.
-% Margin m = 4.6 (a likelihood ratio of about 100); K = 9; gamma = 0.5; epsilon = 10^{-3};
+% (0 <= r, x <= 1 pu) of ||W(y - Phi_T theta)||^2 / (2 sigma^2) + beta k(T), beta = (1/2) p_s ln N - lambda, p_s = 2
+% on every feeder (each line's r and x), lambda = 1.96.
+% Margin m = 4.6 (a likelihood ratio of about 100); the load's place m_s = m + ln 50 = 8.5 (it is chosen among about
+% 50 rivals); K = 9; gamma = 0.5; epsilon = 10^{-3};
 % pi(v) = gamma ln(2^{|c(v)|} - |c(v)| - 2) when |c(v)| > K, else 0 (line generation, the root swap and Prune alike).
 % A leaf move (i -> D), i a meter or s: leaf i leaves every line, then joins D and every line that holds D, both
 % taken without i (D = the root: i leaves every line). The result is a tree; a line that holds i and D keeps i, and D
@@ -43,7 +45,7 @@
 \State $T \gets \textsc{Prune}(T)$
 \State $T \gets \textsc{Decided}(T, m)$
 \State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
-\State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m$; its
+\State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m_s$; its
   evidence $D_s=\min H_0-\min H$
 \State \Return $T,\ \mathcal C$, the load's place
 \end{algorithmic}
@@ -71,7 +73,7 @@
 %  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
 %    its children) of H - H(T), from NodeMIQP with L's union excluded and its proved bound.
 %  OneMeter(T, L): min of H - H(T) over the moves that take one meter into or out of L (all of them). A cabinet
-%    line is certified on its meters; the load's place is certified apart (line 19), and NodeFlip does not count
+%    line is certified on its meters; the load's place is certified apart (line 18), and NodeFlip does not count
 %    the union that differs from L only by s as a rival.
 %  T_{s->D}: T with s moved under D (a line of T, or the root); H_0: the score without the load (u = 0, same sigma^2).
 
@@ -80,7 +82,7 @@
 \begin{algorithmic}[1]
 \Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
   (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
-  $V=20000$ CNY; $z=1.64$
+  $V=20000$ CNY
 \Ensure the day's tree
 \State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
 \For{$h=0,\dots,23$}
@@ -92,8 +94,7 @@
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
   \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{evidence that arrives, either way}
-  \State $\text{need}_R\gets m+\max\{0,\ z\sqrt{2E_R}-E_R\}$,\ \ $E_R=\kappa_R\,\rho_R\,(24-h)$
-    \Comment{answered: gap $\ge m$ at day's end, 95\%}
+  \State $\text{need}_R\gets m_R$ \Comment{answered: gap $\ge m_R$; $m_R=m_s$ for the load's place, else $m$}
   \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
   \If{some rival is open and budget is left}
     \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
@@ -115,11 +116,15 @@
 %    child bigger or smaller at its node, and at a cabinet line NodeMIQP's best other union there; a lateral added
 %    (2-4 single-meter children of a node, one of them flexible); at every node with 5 or more children NodeMIQP's
 %    best new line.
-%  Climb(T, D): repeat at most 10 times: T <- Polish(T, m); Q <- the rivals of T within m + z^2/2; if the best rival
-%    scores better by m, T <- it, else stop. Returns T and Q.
+%  Climb(T, D): repeat at most 10 times: T <- Polish(T, m); Q <- the rivals of T within m_R (m; m_s for the load's
+%    place); if the best rival scores better by m, T <- it, else stop. Returns T and Q.
 %  Ask(T, D, h, L): (T, Q) <- Climb(T, D); the trees of L stay rivals; rho_R <- the passive evidence per hour
-%    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m + max(0, z sqrt(2E) - E),
-%    E = rho_R h.
+%    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m_R.
+%  The working tree moves at m for every rival, the load's place included (line 4): a place question stays open, from
+%    the new working tree, until its gap reaches m_s.
+%  (Until 2026-12-04 the answered rule also asked the gap to stay at m to the day's end with 95% confidence if the rest
+%    of the day were passive: need_R = m + max(0, z sqrt(2E) - E), z = 1.64, E = kappa_R rho_R (24 - h); the questions
+%    were the rivals within m + z^2/2. The user dropped z.)
 %  Feedback (line 8): under one leader, each open rival's hourly gap changes r_h against their predictions e_h (eq. 13
 %    at the order placed); S = sum r_h, E = sum e_h. If the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right
 %    N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader taken as even when the sums begin (KAPPA_HALF, the default
@@ -128,7 +133,7 @@
 %    within [0.25, 1]. Evidence that goes R's way lowers the gap (p_R and pi_R follow it), not kappa.
 %  Weights (line 12), recomputed every hour: w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1), with
 %    p_R = 1/(1 + e^{H(R) - H(l)}), the chance the leader is wrong on R;
-%    pi_R = P(g_R + N(E, 2E) >= m), E = kappa_R rho_R (24 - h), g_R = H(R) - H(l): R decided for the leader at the
+%    pi_R = P(g_R + N(E, 2E) >= m_R), E = kappa_R rho_R (24 - h), g_R = H(R) - H(l): R decided for the leader at the
 %      day's end with no more orders;
 %    phi_R = the same with E = kappa_R rho^o_R (24 - h), rho^o_R the evidence per hour against R when each hour's
 %      order is the best for R alone (the exact optimum over the 6 customers at the 5 sample hours, R's evidence
@@ -137,7 +142,9 @@
 %      below pi_R (with the gap at m or more, more evidence also spreads the end gap; below m, rho^o_R and rho_R are
 %      found at different hours); the weight is then 0.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
-%    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R); offers are
+%    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R), each line's
+%    r + x tan(phi) taken at most 0.1 pu in the predictions (above every cable of the cases; a line the data cannot
+%    fix sits at the bound, 1 pu); offers are
 %    1/4 to 4/4 of the largest size each participant can take within its room, the hour's CNY budget, the
 %    transformer and every tree's voltage band (counted from the band's smallest size, usually 0), up or down, at
 %    most one per customer, within the homes limit and the power cap. Solved by the order MIQP over all offers (each rival's

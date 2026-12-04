@@ -154,6 +154,26 @@ def main():
     for k in ("first_votes", "first_seconds", "rounds", "until_stable", "K", "m", "node_gamma", "node_seconds",
               "short_seconds", "long_seconds", "repairs", "swap_passes", "node_warm", "start_seconds", "lam"):
         out.append(f"| {k} | {getattr(st, k)} |")
+    from topo.method import model as model_module, probe
+    from topo.runs import node_probe2, node_study, probe_cert
+    import run_case
+    out += ["", "## Constants of both algorithms (read from topo/ and the drivers)", "",
+            "| constant | value | what it is |", "| --- | --- | --- |"]
+    for name, value, what in (
+            ("node_study.M", node_study.M, "m, the margin of every decision (a likelihood ratio of about 100)"),
+            ("node_probe2.PLACE_MARGIN", round(node_probe2.PLACE_MARGIN, 2),
+             "m + ln 50: the unmetered load's place, in Algorithm 1 and in the probing day's questions"),
+            ("p_s", "2 (folded, FOLDS.md)", "parameters priced per line, r and x, on every feeder"),
+            ("model.BOUND", model_module.BOUND, "upper bound of every line's r and x (pu)"),
+            ("model.GATE", model_module.GATE, "the unmetered load is modelled from this share of the metered power"),
+            ("probe.RB_MAX", probe.RB_MAX, "the largest r + x tan(phi) an order's predicted effect uses (pu)"),
+            ("probe_cert.Z_DAY", probe_cert.Z_DAY, "dropped: a question is answered at its margin"),
+            ("probe_cert.KAPPA_MIN", probe_cert.KAPPA_MIN, "kappa_R's floor (its ceiling is 1)"),
+            ("probe_cert.AGG_SHARE", probe_cert.AGG_SHARE, "an hour's orders move at most this share of the demand"),
+            ("probe_cert.ORDER_SECONDS", probe_cert.ORDER_SECONDS, "the hour's order MIQP's limit (s)"),
+            ("probe_cert.CLIMB", probe_cert.CLIMB, "the climb's moves to a better rival, at most"),
+            ("run_case.PASSIVE", run_case.PASSIVE, "the rung's passive days by default (5 + 1; --passive)")):
+        out.append(f"| {name} | {value} | {what} |")
     (HERE/"CORRESPONDENCE.md").write_text("\n".join(out)+"\n", encoding="utf-8")
     if errors:
         print("\n".join(errors))

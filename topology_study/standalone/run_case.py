@@ -36,14 +36,14 @@ def run(layout, seed, draw, probe=False, k=1, plain=True, hidden=(), passive=PAS
         cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]
         row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert),
                            load_accuracy=cases.load_accuracy(f, out["load"]))
-    if probe:                                                       # (8 - k) + k with Algorithm 2
+    if probe:                                                       # x + k with Algorithm 2
         row["ladder"] = ladder_record(f, alg2.ladder(f, k), k)
     row["seconds"] = round(time.perf_counter()-t0)
     return row
 
 
 def ladder_record(f, rung, k):
-    """The rung's start (Algorithm 1 on 8 - k passive days) and end (after the probing days), each with its tree, the
+    """The rung's start (Algorithm 1 on the x passive days) and end (after the k probing days), each with its tree, the
     true cabinet lines it certified (in the order of f.root_lines()), wrong (large wrong lines it certified), the
     unmetered load's place when it is modelled (path, gap, decided, path_right) and the measures."""
     import cases

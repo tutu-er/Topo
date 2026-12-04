@@ -57,8 +57,9 @@ def algorithm1(data, certificate_seconds=60., log=None):
     share = load_share(P, u)
     load = abs(share) >= st.gate
     u = u if load else None
-    # Alg. 1, line 2: the model and its score H(T) = RSS / (2 sigma^2) + beta k(T); with the load, its flow u enters
-    # every line that holds leaf n, and sigma^2 comes from the saturated fit with the load's terms free
+    # Alg. 1, line 2: the model and its score H(T) = RSS / (2 sigma^2) + beta k(T), beta = p_s/2 ln N - lambda with
+    # p_s = 2 on every feeder (r and x: each line priced as two parameters; model.Model); with the load, its flow u
+    # enters every line that holds leaf n, and sigma^2 comes from the saturated fit with the load's terms free
     model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)
     seconds = st.short_seconds if n <= st.large_n else st.long_seconds
     # Alg. 1, line 3: the nine builders' trees (over the meters; with the load, its profiles removed first) and each
@@ -104,8 +105,8 @@ def algorithm1(data, certificate_seconds=60., log=None):
     # differs only by the load, and the one-meter check, both by m)
     certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}
     # Alg. 1, line 18 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
-    # load scores at least this much worse; decided at m) and its evidence (the no-load model against the load's,
-    # identify.evidence)
+    # load scores at least this much worse; decided at m + ln 50 = 8.5, node_probe2.PLACE_MARGIN: the place is chosen
+    # among about 50 rivals) and its evidence (the no-load model against the load's, identify.evidence)
     place = None if not load else dict(share=share, **load_place(model, T),
                                        evidence=evidence(model, T, lines_of([*pool, *T], model.leaves), seconds, st))
     return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],

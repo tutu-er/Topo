@@ -1850,7 +1850,8 @@ certificate → the load's place.
 - `u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])` -- line 1, the gate: u = PCC power - the meters' power -
   losses ...
 - `load = abs(share) >= st.gate` -- ... the load is modelled (leaf n) when its mean is at least 1% of the metered mean.
-- `model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)` -- line 2: the model and its score H(T).
+- `model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)` -- line 2: the model and its score H(T), p_s = 2 on every
+  feeder (folded).
 - `trees = builder_trees(P, Q, Y, V0sq, u)` -- line 3: the nine builders' trees.
 - `votes = Counter(C for t in trees for C in set(canonical(t)))` -- each line's votes.
 - `pool = canonical(C for C in canonical(C for t in trees for C in t) if votes[C] >= st.first_votes)` -- line 4: the
@@ -1871,8 +1872,8 @@ certificate → the load's place.
 - `T = [tuple(C) for C in decided(model, T)[0]]` -- line 16: the decided tree.
 - `certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}` -- line 17: the
   certificate of every cabinet line (60 s flip tests).
-- `place = None if not load else dict(share=share, **load_place(model, T),` -- line 18: the load's place, gap and
-  evidence.
+- `place = None if not load else dict(share=share, **load_place(model, T),` -- line 18: the load's place, its gap
+  (decided at m + ln 50 = 8.5) and its evidence.
 - `return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],` -- line 19: the
   tree on meters, the lines with the load, the certificates.
 
@@ -1896,7 +1897,8 @@ Algorithm 2's driver: sets the day's inputs as the study's main_cases.probe_sett
 - `return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)` -- one probing day and its end.
 
 ### ladder
-- `return dict(probe_cert.split_rung(f, k), settings=info)` -- the rung (8 - k) + k.
+- `return dict(probe_cert.split_rung(f, k), settings=info)` -- the rung (D - k) + k on the case's D days (5 + 1 by
+  default).
 
 ## file: standalone/cases.py
 
@@ -1945,7 +1947,8 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 
 ## file: standalone/run_case.py
 
-One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the measures; writes results/CASE.json.
+One case: 8 + 0 (Algorithm 1) and, with --probe, the rung x + k (5 + 1 by default, --passive) against (x + k) + 0;
+prints the measures; writes results/CASE.json.
 
 ### run
 - `days = passive+k if probe else 8` -- the case's days: 8, or x + k for the rung (6 for 5 + 1, the default).
@@ -1970,7 +1973,8 @@ One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the meas
 
 ## file: standalone/run_all.py
 
-All cases, one worker per case; the pooled table per family (A, M) and the case-by-case 7 + 1 against 8 + 0.
+All cases, one worker per case; the pooled table per family (A, M) and, with --probe, x + 1 against (x + 1) + 0 case
+by case (5 + 1 against 6 + 0 by default).
 
 ### job
 - `return run_case.run(layout, seed, draw, probe, passive=passive)` -- one case.

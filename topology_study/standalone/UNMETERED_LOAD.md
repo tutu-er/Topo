@@ -86,15 +86,15 @@ its bound covers those unions too.
 
 **Line 12, swaps.** A line swaps for the best union of its parent's children, the load among them.
 
-**Lines 13 and 15, polish.** Polish makes leaf moves. A move `(i -> D)` takes leaf `i` out of every line and hangs it
+**Line 14, polish.** Polish makes leaf moves. A move `(i -> D)` takes leaf `i` out of every line and hangs it
 directly from `D` (or from the root). `i` then joins `D` and every line that holds `D`, both taken without `i`, so the
 result is a tree. With the load, `i` ranges over the meters and `s`: a move of `s` is a move of the load's place. A
 line holds 2 to `n` leaves, so the trunk (all `n` meters) survives.
 
-**Lines 16-17, prune and the decided tree.** These are unchanged. They work on lines over `n + 1` leaves.
+**Lines 15-16, prune and the decided tree.** These are unchanged. They work on lines over `n + 1` leaves.
 
-**Line 18, the certificate of a cabinet line `L`.** A cabinet line is certified on its meters, which are what the
-paper measures. Whether the load is behind that cable is a separate question, the load's place (line 19). Both tests
+**Line 17, the certificate of a cabinet line `L`.** A cabinet line is certified on its meters, which are what the
+paper measures. Whether the load is behind that cable is a separate question, the load's place (line 18). Both tests
 must clear `m = 4.6`:
 - the node flip test: every other union of `L`'s node's children scores at least `m` worse, by the node MIQP's proved
   bound. The load is among the children when it hangs there. The one union that differs from `L` only by the load has
@@ -109,21 +109,27 @@ certified when the load counted against it: the node was open, and the one-leaf 
 place gap. On its meters it is certified (node decided, one-meter gap 8.89), and the load's place is reported as
 undecided (gap 2.94) by its own certificate (`experiments/node_miqp/diagnostics/load_cert_compare.py`).
 
-**Line 19, the load's place.** It reports:
+**Line 18, the load's place.** It reports:
 - `path`: the meter groupings of the lines that hold `s`, smallest first;
 - `place`: the first of them, or `root` when no line holds `s`.
 
 The place is certified, as a line is, by its moves:
 
     place gap = min over every move of s (to the root, or under any line of T) of  H(T with s moved) - H(T)
-    the place is decided  <=>  place gap >= m
+    the place is decided  <=>  place gap >= m_s = m + ln 50 = 8.5      (node_probe2.PLACE_MARGIN)
+
+The place is chosen among about 50 rivals (E5's calibration: the plain places and the copies of the lines below), so
+its margin carries ln 50, as the node MIQP's price carries gamma ln of the number of unions it chooses among
+(`search.node_price`, gamma = 1/2 there, 1 here). Until 2026-12-04 the place was decided at `m`; the counts of E8
+below were taken at `m`.
 
 **What the place certificate can get wrong: a copy.** With the load, a tree can hold both `M` and `M + {s}`: the load
 taps `M`'s cable partway, between two cables with the same meters. That is a real topology, and it is the only way
 the model can add `u` to the rows of `M`'s meters alone. So a copy pays when those rows happen to follow `u`'s profile.
 `m` bounds each comparison, but the load brings about one copy per line, so now and then one clears `m` by chance.
-E8 has one such case in 21 decided places. On A2p_1 with 10% homes at the cabinet's bus, a copy of lateral (3,4,5,6)
-scored 7.1 better than the true tree. The gain stays with the load's true power as `u` and with no meter gain errors,
+E8 has one such case in 21 places decided at `m`. On A2p_1 with 10% homes at the cabinet's bus, a copy of lateral
+(3,4,5,6) scored 7.1 better than the true tree: at `m_s` that place is open. In E5's calibration no wrong place led the
+true one by 8 or more (0 of 144 noise draws; by `m`, 1). The gain stays with the load's true power as `u` and with no meter gain errors,
 and it goes with the noise: with the meters' noise redrawn three times the copy loses (-2.8, -2.7, -2.8), and so does
 every other copy (`experiments/node_miqp/diagnostics/load_copy_check.py`). The decided place was still behind the
 right cabinet; only the lateral was wrong.
@@ -147,10 +153,12 @@ built on the forecast hour's mean flows. The load's mean profile is in `Phi`, th
 **The questions.** The load is a special line here, as the earlier day's "place" target was (`method/probe.py`):
 - every line `L`'s one-edit rivals include the moves of `s` across `L`;
 - the load's place is a question of its own: the trees with `s` at the root or under any line of `T`
-  (`probe_cert.load_places`). They are kept when within `m + z^2/2` of the leader, and then while not answered.
+  (`probe_cert.load_places`). They are kept when within `m_s` of the leader, and then while not answered, that is
+  while their gap is below `m_s` (`probe_cert.target`), as Algorithm 1 decides the place.
 
-The hourly refit, the leader rule, the calibration, the answered rule and the climb (whose polish moves `s` too) treat
-these questions as they treat any rival.
+The hourly refit, the leader rule, the calibration and the climb (whose polish moves `s` too) treat these questions
+as they treat any rival: the working tree takes another place for the load when it scores better by `m`, and the
+question about the earlier place then stays open from the new working tree until its gap reaches `m_s`.
 
 **What answers a place question.** Two trees that differ only in the load's place differ only in which lines carry `u`.
 In eq. 13:
@@ -181,12 +189,12 @@ the truth is known.
 | node MIQP with the load among a node's children | `topo/method/search.py`: `node_miqp` (`meters = [[i for i in kid if i < n] ...]`; the pair columns carry every child's flow) |
 | leaf moves (meters and the load) | `topo/runs/node_probe2.py`: `move`, `meter_options`, `meter_moves`, `polish` |
 | certificate with the load | `topo/runs/node_probe2.py`: `certify` (the one-meter check, meters only); `topo/runs/node_study.py`: `node_label` (the union that differs only by the load is excluded) |
-| the load's place and its gap | `topo/runs/node_probe2.py`: `load_place`; `meter_lines` (the tree's meter groupings) |
+| the load's place and its gap | `topo/runs/node_probe2.py`: `load_place`, `PLACE_MARGIN`; `meter_lines` (the tree's meter groupings) |
 | the load's evidence | `topo/method/identify.py`: `evidence`, `place_costs` |
-| Algorithm 1 with the load | `alg1.py` (lines 1-19, the load in lines 1-4, 9-11, 15, 18, 19) |
+| Algorithm 1 with the load | `alg1.py` (lines 1-19, the load in lines 1-6, 9-12, 14, 17, 18) |
 | the day's leaves | `topo/runs/node_study.py`: `model_of(data, load=...)`; `topo/runs/node_probe2.py`: `on_leaves`, `refit` (identify's lines with the load) |
 | the forecast's flows | `topo/runs/probe_cert.py`: `leaf_flows` |
-| the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`; `alternatives` (the load's moves across a line) |
+| the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`, `target`; `alternatives` (the load's moves across a line) |
 | the questions' weights | `topo/runs/probe_cert.py`: `question_weights`, `odds`, `settled_by_end`, `probing_settles`, `order_rate` |
 | a check feeder with a hidden load | `topo/runs/node_study.py`: `LoadFeeder` (12 meters, the load at a lateral's bus) |
 | the study's cases with a hidden load | `cases.case(..., hidden=(place, share, kind))`, `run_case.py --hidden cabinet,0.10,homes` (main_cases' E8 twins) |

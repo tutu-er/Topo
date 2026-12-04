@@ -2129,22 +2129,22 @@ certificate → the load's place.
 
 - [alg1.py:56](../standalone/alg1.py#L56) `u = balance(P, Q, Y, V0sq, data["Ppcc"], data["Qpcc"])`: line 1, the gate: u = PCC power - the meters' power - losses ...
 - [alg1.py:58](../standalone/alg1.py#L58) `load = abs(share) >= st.gate`: ... the load is modelled (leaf n) when its mean is at least 1% of the metered mean.
-- [alg1.py:62](../standalone/alg1.py#L62) `model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)`: line 2: the model and its score H(T).
-- [alg1.py:66](../standalone/alg1.py#L66) `trees = builder_trees(P, Q, Y, V0sq, u)`: line 3: the nine builders' trees.
-- [alg1.py:67](../standalone/alg1.py#L67) `votes = Counter(C for t in trees for C in set(canonical(t)))`: each line's votes.
-- [alg1.py:71](../standalone/alg1.py#L71) `pool = canonical(C for C in canonical(C for t in trees for C in t) if votes[C] >= st.first_votes)`: line 4: the pool (3 or more votes).
-- [alg1.py:74](../standalone/alg1.py#L74) `pool, starts = with_load(pool, n), [frozenset(place_load(model, t)[0]) for t in trees]`: with the load: each line with and without it; the builder trees with the load at its best place as starts.
-- [alg1.py:77](../standalone/alg1.py#L77) `T, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)`: lines 5-6: local search, then the tree MIQP over the pool (900 s).
-- [alg1.py:80](../standalone/alg1.py#L80) `for k in range(st.rounds):                        # Alg. 1, line 7: at most R = 8 passes`: the passes.
-- [alg1.py:86](../standalone/alg1.py#L86) `T, pinfo = price(model, T, start_lines, [], seconds, st)`: lines 9-11: line generation (node MIQPs, 240 s) and the selection (tree MIQP over the pass's lines, 60 s).
-- [alg1.py:88](../standalone/alg1.py#L88) `T, sinfo = swaps(model, T, [], st)`: line 12: swaps at nodes.
-- [alg1.py:94](../standalone/alg1.py#L94) `if set(canonical(T)) == Tk:                   # Alg. 1, line 13: a pass that changes nothing ends the loop`: stop when stable.
-- [alg1.py:100](../standalone/alg1.py#L100) `T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]`: line 14: root swap (node MIQP, 240 s since the 2026-12-04 fix) and polish.
-- [alg1.py:101](../standalone/alg1.py#L101) `T = [tuple(C) for C in prune(model, T)[0]]`: line 15: prune.
-- [alg1.py:102](../standalone/alg1.py#L102) `T = [tuple(C) for C in decided(model, T)[0]]`: line 16: the decided tree.
-- [alg1.py:105](../standalone/alg1.py#L105) `certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}`: line 17: the certificate of every cabinet line (60 s flip tests).
-- [alg1.py:109](../standalone/alg1.py#L109) `place = None if not load else dict(share=share, **load_place(model, T),`: line 18: the load's place, gap and evidence.
-- [alg1.py:111](../standalone/alg1.py#L111) `return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],`: line 19: the tree on meters, the lines with the load, the certificates.
+- [alg1.py:63](../standalone/alg1.py#L63) `model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)`: line 2: the model and its score H(T), p_s = 2 on every feeder (folded).
+- [alg1.py:67](../standalone/alg1.py#L67) `trees = builder_trees(P, Q, Y, V0sq, u)`: line 3: the nine builders' trees.
+- [alg1.py:68](../standalone/alg1.py#L68) `votes = Counter(C for t in trees for C in set(canonical(t)))`: each line's votes.
+- [alg1.py:72](../standalone/alg1.py#L72) `pool = canonical(C for C in canonical(C for t in trees for C in t) if votes[C] >= st.first_votes)`: line 4: the pool (3 or more votes).
+- [alg1.py:75](../standalone/alg1.py#L75) `pool, starts = with_load(pool, n), [frozenset(place_load(model, t)[0]) for t in trees]`: with the load: each line with and without it; the builder trees with the load at its best place as starts.
+- [alg1.py:78](../standalone/alg1.py#L78) `T, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)`: lines 5-6: local search, then the tree MIQP over the pool (900 s).
+- [alg1.py:81](../standalone/alg1.py#L81) `for k in range(st.rounds):                        # Alg. 1, line 7: at most R = 8 passes`: the passes.
+- [alg1.py:87](../standalone/alg1.py#L87) `T, pinfo = price(model, T, start_lines, [], seconds, st)`: lines 9-11: line generation (node MIQPs, 240 s) and the selection (tree MIQP over the pass's lines, 60 s).
+- [alg1.py:89](../standalone/alg1.py#L89) `T, sinfo = swaps(model, T, [], st)`: line 12: swaps at nodes.
+- [alg1.py:95](../standalone/alg1.py#L95) `if set(canonical(T)) == Tk:                   # Alg. 1, line 13: a pass that changes nothing ends the loop`: stop when stable.
+- [alg1.py:101](../standalone/alg1.py#L101) `T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]`: line 14: root swap (node MIQP, 240 s since the 2026-12-04 fix) and polish.
+- [alg1.py:102](../standalone/alg1.py#L102) `T = [tuple(C) for C in prune(model, T)[0]]`: line 15: prune.
+- [alg1.py:103](../standalone/alg1.py#L103) `T = [tuple(C) for C in decided(model, T)[0]]`: line 16: the decided tree.
+- [alg1.py:106](../standalone/alg1.py#L106) `certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}`: line 17: the certificate of every cabinet line (60 s flip tests).
+- [alg1.py:110](../standalone/alg1.py#L110) `place = None if not load else dict(share=share, **load_place(model, T),`: line 18: the load's place, its gap (decided at m + ln 50 = 8.5) and its evidence.
+- [alg1.py:112](../standalone/alg1.py#L112) `return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],`: line 19: the tree on meters, the lines with the load, the certificates.
 
 ## standalone/alg2.py
 
@@ -2158,24 +2158,24 @@ Algorithm 2's driver: sets the day's inputs as the study's main_cases.probe_sett
   -- the study's --budget 12,2000,30000,20000.
 
 
-### configure ([alg2.py:31](../standalone/alg2.py#L31))
+### configure ([alg2.py:36](../standalone/alg2.py#L36))
 
 
-- [alg2.py:39](../standalone/alg2.py#L39) `probe_order_exact.HOMES = int(homes)`: 12 homes per order.
-- [alg2.py:40](../standalone/alg2.py#L40) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: 2000 CNY per hour, 30000 per day.
-- [alg2.py:41](../standalone/alg2.py#L41) `node_probe.PS = probe.ProbeSettings(psi=float(value)/node_probe.M)`: psi = 20000 / m.
-- [alg2.py:42](../standalone/alg2.py#L42) `node_probe2.KEEP_MARGIN = node_probe2.PREV_POLISH = node_probe2.M`: the day's tree changes only by m.
-- [alg2.py:43](../standalone/alg2.py#L43) `node_probe2.ST = settings()                 # Algorithm 1 at the ladder's start and each day's end (refit)`: X240 inside the ladder.
+- [alg2.py:44](../standalone/alg2.py#L44) `probe_order_exact.HOMES = int(homes)`: 12 homes per order.
+- [alg2.py:45](../standalone/alg2.py#L45) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: 2000 CNY per hour, 30000 per day.
+- [alg2.py:46](../standalone/alg2.py#L46) `node_probe.PS = probe.ProbeSettings(psi=float(value)/node_probe.M)`: psi = 20000 / m.
+- [alg2.py:47](../standalone/alg2.py#L47) `node_probe2.KEEP_MARGIN = node_probe2.PREV_POLISH = node_probe2.M`: the day's tree changes only by m.
+- [alg2.py:48](../standalone/alg2.py#L48) `node_probe2.ST = settings()                 # Algorithm 1 at the ladder's start and each day's end (refit)`: X240 inside the ladder.
 
-### day ([alg2.py:49](../standalone/alg2.py#L49))
-
-
-- [alg2.py:53](../standalone/alg2.py#L53) `return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)`: one probing day and its end.
-
-### ladder ([alg2.py:56](../standalone/alg2.py#L56))
+### day ([alg2.py:54](../standalone/alg2.py#L54))
 
 
-- [alg2.py:63](../standalone/alg2.py#L63) `return dict(probe_cert.split_rung(f, k), settings=info)`: the rung (8 - k) + k.
+- [alg2.py:58](../standalone/alg2.py#L58) `return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)`: one probing day and its end.
+
+### ladder ([alg2.py:61](../standalone/alg2.py#L61))
+
+
+- [alg2.py:68](../standalone/alg2.py#L68) `return dict(probe_cert.split_rung(f, k), settings=info)`: the rung (D - k) + k on the case's D days (5 + 1 by default).
 
 ## standalone/cases.py
 
@@ -2240,7 +2240,8 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 ## standalone/run_case.py
 
 
-One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the measures; writes results/CASE.json.
+One case: 8 + 0 (Algorithm 1) and, with --probe, the rung x + k (5 + 1 by default, --passive) against (x + k) + 0;
+prints the measures; writes results/CASE.json.
 
 
 ### run ([run_case.py:22](../standalone/run_case.py#L22))
@@ -2275,7 +2276,8 @@ One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the meas
 ## standalone/run_all.py
 
 
-All cases, one worker per case; the pooled table per family (A, M) and the case-by-case 7 + 1 against 8 + 0.
+All cases, one worker per case; the pooled table per family (A, M) and, with --probe, x + 1 against (x + 1) + 0 case
+by case (5 + 1 against 6 + 0 by default).
 
 
 ### job ([run_all.py:24](../standalone/run_all.py#L24))
