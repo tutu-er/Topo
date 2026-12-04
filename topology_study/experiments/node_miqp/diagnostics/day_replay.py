@@ -19,7 +19,9 @@ def job(row, k, settings=()):
     for name, value in settings:                # probe_cert switches for this replay, e.g. STAKES=1
         setattr(P, name, type(getattr(P, name))(float(value)))
     b = row["budget"]
-    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or ())
+    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),
+                      row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until
+                                                     # 2026-12-04 the replays always ran arm D, as the stage-0 rows did)
     pool, layout, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
     f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
     assert f.name == row["feeder"], (f.name, row["feeder"])
