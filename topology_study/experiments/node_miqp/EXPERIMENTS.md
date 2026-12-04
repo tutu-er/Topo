@@ -401,8 +401,8 @@ a57ec46: `e4_x7P` on 16 workers from 03:36, then `e4_x5P`, `e4_x3P`), E4b's seve
 their rows hold E4's start switches (p0 = p_R), so the switches are set from the commit and the arm when the rows
 are read back. At 04:55 UTC `~/Topo2` moved to f6887bb, which has the day_replay fix (the ptid code differs from
 a57ec46 in comments only). E4b's arms start after that, so their rows hold their own switches; only `e4_x7P` needs the
-fix when read back (done 2026-12-04: `start_switches` holds what the row had, `switches` a57ec46's day, `switches_note` says so). After the standalone check (its note above), `~/runs/stage1e.sh` took over the queue from stage1d.sh (its
-controller stopped; the running groups kept), with `~/Topo2` at the standalone check's commit. E5's days run
+fix when read back (done 2026-12-04: `start_switches` holds what the row had, `switches` a57ec46's day, `switches_note` says so). At 05:24 UTC, after the standalone check (its note above), `~/runs/stage1e.sh` took over the queue from stage1d.sh (its
+controller stopped; the running groups kept), with `~/Topo2` at the standalone check's commit, 6b33948 (its ptid/ is f6887bb's: the running E4b replays are unchanged). E5's days run
 `run_case.py --probe` without `--only-ladder`: 8 + 0 with X240 too, for the case-by-case comparison, and the load's
 place recorded at the rung's start.
 
