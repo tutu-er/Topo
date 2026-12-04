@@ -254,7 +254,12 @@ costs about 4 meters' paths and half the certificates. m stays 4.6, as registere
    *Why M2p_0 keeps the wrong tree* (checked 2026-12-04, the user asked). Its 7-day start tree crosses: the cabinet
    line holds meters 16-21 and 18 others but not 22 and 23, while the lateral [19-23] holds 19-21 with them, so two
    lines share meters without one holding the other. That is the crossing-tree bug fixed in 79ba0b8 (2026-12-02);
-   the stage-0 replays started from the start trees of 2026-12-01, made before the fix. On the same data the crossing
+   the stage-0 replays started from the start trees of 2026-12-01, made before the fix. How it arose: Algorithm 1 on
+   the 7 days gave the true tree, and the ladder's finish (single-meter polish) then made two recorded moves, meter 22
+   under line [19, 20, 21] (H down 1.38) and meter 23 under [19, 20, 21, 22] (down 0.52). The old `move` put a meter
+   back only into lines that hold the destination and did not hold the meter, so the lines above both (the lateral
+   and the cabinet line) lost it. Applied to the true tree with the old `move`, the two moves give the logged start
+   tree exactly; with today's `move` they give valid trees. On the same data the crossing
    tree scores below the truth (H minus the truth's: -1.89 on the 7 passive days, -2.61 on the 7 days and the probing
    day, -2.34 on 8 passive days), so no data of this length can unseat it, and the day's end keeps its leader unless
    Algorithm 1 beats it by m: the leader stays whatever the day orders (it spent 29 CNY; none of its 8 questions
