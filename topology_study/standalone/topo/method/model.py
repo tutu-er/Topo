@@ -112,6 +112,8 @@ class Model:
     """Transformed data of one feeder. `leaves` = n, or n + 1 with the load as leaf n."""
 
     def __init__(self, P, Q, Y, V0sq, u=None, lam=1.96, pq_sigma=.005, *, p_s=None):
+        if p_s is None:                              # P_S: 2 on every feeder (since 2026-12-04)
+            p_s = 2
         if p_s is not None and (isinstance(p_s, (bool, np.bool_)) or p_s not in (1, 2)):
             raise ValueError("p_s must be 1, 2 or None (automatic)")
         P, Q, Y, V0sq = (np.asarray(a, float) for a in (P, Q, Y, V0sq))

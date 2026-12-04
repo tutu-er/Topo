@@ -54,9 +54,10 @@ def day(f, sim, data, tree, first_hour):
 
 
 def ladder(f, k=1):
-    """The equal-data rung (8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days (Algorithm 2), each
-    ended by Algorithm 1 (topo.runs.probe_cert.split_rung). Returns the rung: start and days, each with its tree and
-    the outcome against the truth."""
+    """The equal-data rung (D - k) + k on the case's D days (f.hours; cases.case(..., days=D)): Algorithm 1 on the
+    first D - k days, then k probing days (Algorithm 2), each ended by Algorithm 1 (topo.runs.probe_cert.split_rung).
+    The default rung is 5 + 1 (D = 6; run_case.PASSIVE). Returns the rung: start and days, each with its tree and the
+    outcome against the truth."""
     from topo.runs import probe_cert
     info = configure()
     return dict(probe_cert.split_rung(f, k), settings=info)

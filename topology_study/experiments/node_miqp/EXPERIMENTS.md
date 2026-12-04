@@ -441,13 +441,27 @@ day = Algorithm 2, the probing day):
 - D1: p_s = 2 on every feeder is the strategy to test further; PS2 is the base of E9's second round.
 - D2: the right RB_MAX: 0.1 pu, above every cable of the cases (the largest r + x tan(phi), a 0.05-ohm lateral, is
   0.071 pu; `false_leader_check.md` section 11).
-- D3: to be tested: Z_DAY out (PS2-RB-Z) and kappa_R out (PS2-RB-K), each on PS2-RB. P1 is not tested: it answers the
-  false leaders, which PS2 removed (8 hours left of 167).
-- D4: p0 = 1/2, if kappa_R stays.
-- D5: open (the reason for 8.5: the place is chosen among about 50 rivals, so its margin is m + ln 50, the rule the
-  method uses for a line found among many; `REVIEW_2026-12-02.md` section 11).
-- D6: open.
-- D7: waits for these tests (prediction 2's rung, and the method the predictions name).
+- D3: tested in the second round, Z_DAY out (PS2-RB-Z) and kappa_R out (PS2-RB-K), each on PS2-RB. Then decided (the
+  user, later the same day): "just drop Z and keep kappa_R" (PS2-RB-K's rows stay as the record). P1 is not tested: it
+  answers the false leaders, which PS2 removed (8 hours left of 167).
+- D4: p0 = 1/2, as kappa_R stays.
+- D5: 8.5 (the user: "use 8.5 in the source term, it should be similar to the node MIQP"): the unmetered load's place
+  is decided at m + ln 50 (`node_probe2.PLACE_MARGIN`), in Algorithm 1's place label and in the probing day's load
+  questions (`probe_cert.target`). The place is chosen among about 50 rivals (E5's calibration: the plain places and
+  the copies of the lines). The node MIQP's price has the same form, gamma ln of the number of candidates
+  (`search.node_price`), with gamma = 1/2; 8.5 is gamma = 1. With gamma = 1/2 the margin would be 6.6, which would
+  still decide E5's wrong A2p_1 place (gap 7.1 at 8 + 0); 8.5 leaves it open, and in E5's calibration no wrong place
+  led by 8 (0 of 144).
+- D6: 5 + 1 is the default rung (the user: "use 5+1 as default, but leave space for change"): the standalone's
+  `run_case.py` and `run_all.py --probe` run 5 + 1 against 6 + 0 (`--passive 7` gives 7 + 1); `main_cases.CONFIRM`
+  has `days=6, splits=(1,)`; the study's `full` keeps `--days` and `--splits`, so phase B still runs all three rungs.
+- D7: waits for these tests (prediction 2 at 5 + 1, and the method the predictions name).
+
+Applied as the code's defaults on 2026-12-04 (not yet the freeze): `model.P_S` = 2 (`--p-s 0` gives the measured
+rule), `probe.RB_MAX` = 0.1 pu, `probe_cert.Z_DAY` = 0, `node_probe2.PLACE_MARGIN` = m + ln 50, and the 5 + 1 default
+in the standalone's drivers; the standalone regenerated and checked, the tests and the walkthrough updated. The texts
+(PROPOSED_METHOD.md, ALGORITHM1_REVISED.md, `standalone/algorithms.tex` and README, `paper/procedure.tex`) follow at
+the freeze, after E9's second round.
 
 Rules:
 - **One decision round, one freeze.** Anything to test goes into E9 or one more stage like it on seed 81 (about 4

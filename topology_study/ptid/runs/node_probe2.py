@@ -124,18 +124,27 @@ def meter_moves(model, tree, n, cross=None, which=None):
     return best
 
 
+PLACE_MARGIN = M+math.log(50)  # 8.5: the unmetered load's place is decided at this gap (the user, 2026-12-04: "use 8.5
+                               # in the source term, similar to the node MIQP"). The place is chosen among about 50
+                               # rivals (E5's calibration: the plain places and the copies of the lines), so its margin
+                               # is m + ln 50, the form of the node MIQP's price for a line found among many (gamma ln of
+                               # the count, search.node_price; there gamma = 1/2, here 1). E5: a wrong place led the true
+                               # one by m in 1 of 144 noise draws, by 8 in none (REVIEW_2026-12-02.md section 11).
+                               # Until 2026-12-04 the place was decided at m.
+
+
 def load_place(model, tree):
     """The unmetered load's place in a tree over n + 1 leaves (None without the load): its path (the meter groupings
     of the lines that hold it, smallest first), and the place gap, the least H(moved) - H(tree) over every move of the
     load (to the root or under any line of the tree; inf when it has none): the place is decided when that is at least
-    m, as a line's one-meter check is."""
+    PLACE_MARGIN (m + ln 50; m until 2026-12-04)."""
     if model.leaves == model.n:
         return None
     s, tree = model.n, canonical(tree)
     path = [list(i for i in C if i != s) for C in sorted(tree, key=len) if s in C]
     move_ = meter_moves(model, tree, model.n, which=[s]).get(s)
     gap = math.inf if move_ is None else float(move_[0])
-    return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= M,
+    return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= PLACE_MARGIN,
                 best_other=None if move_ is None else [list(C) for C in move_[2]])
 
 

@@ -4,7 +4,8 @@ Layouts (topo.runs.main_cases.MAIN), each a fixed feeder topology with customers
     A1, A2s2, A2p, N0     plain homes (52-74 meters; one cabinet line, two nested, two parallel, none)
     M1, M2s, M2p, M0      the same networks, every meter a microgrid's PCC (PV and batteries behind it)
 Seeds: 81-83 development, 91-92 confirmation (registered before it runs); draws 0 and 1; customers from the
-development pool. 8 days of hourly readings (AC power flow at quarter hours, meter errors of topo.cases.physics).
+development pool. 8 days of hourly readings (AC power flow at quarter hours, meter errors of topo.cases.physics); a
+case of fewer days holds the first days of the same data (topo.runs.main_cases.DATA_HOURS).
 
 Measures (as in the study's tables, the accuracy first): MAST accuracy, the share of meters kept by the largest
 topology that the found and true trees share (1 - D / n, D the fewest meters to delete from both so that the rest
@@ -23,13 +24,16 @@ LAYOUTS_M = ("M1", "M2s", "M2p", "M0")
 DEV_SEEDS, CONFIRM_SEEDS = (81, 82, 83), (91, 92)
 
 
-def case(layout, seed, draw, pool="dev", hidden=()):
+def case(layout, seed, draw, pool="dev", hidden=(), days=8):
     """One evaluation of a main-case layout (topo.runs.main_cases.make_main). hidden: () or (place, share, kind), one
     unmetered load (the study's E8 twins): place "board", "cabinet" or "end", share of the metered mean power (0.05 or
-    0.10), kind "homes", "lights" or "charger" (topo.runs.main_cases.Case.hidden_load); the PCC meter sees it."""
+    0.10), kind "homes", "lights" or "charger" (topo.runs.main_cases.Case.hidden_load); the PCC meter sees it. days:
+    the case's days of data (8; 6 for the 5 + 1 rung), the first days of the same data (the study's --days)."""
     from dataclasses import replace
     f = mc.make_main(layout, seed, draw, pool)
-    return replace(f, hidden=tuple(hidden)) if hidden else f
+    if hidden:
+        f = replace(f, hidden=tuple(hidden))
+    return f if 24*days == f.hours else replace(f, hours=24*days)
 
 
 def case_set(layouts=LAYOUTS_A+LAYOUTS_M, seeds=(81,), draws=(0, 1)):

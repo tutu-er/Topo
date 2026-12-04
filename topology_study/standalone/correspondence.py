@@ -88,14 +88,14 @@ ALG2 = [
     (8, "kappa, the realised share (posterior mean, either way)", [
         (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
         (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., .5])")]),
-    (9, "The gap each rival needs (answered rule)", [(PC, r"need = {k: margin(kappa[k]*rates[lead][k], 24-h) for k in trees if k != lead}"),
-                                                     (PC, r"def margin(rate, hours_left):")]),
+    (9, "The gap each rival needs (answered rule)", [(PC, r"need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}"),
+                                                     (PC, r"def margin(rate, hours_left, aim=M):")]),
     (10, "Open rivals and their shortfalls", [(PC, r"delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),
     (11, "Order only with open rivals and budget left", [(PC, r"if delta and budget > 1e-6:")]),
     (12, "The hour's order (eq. 15) with the weights w_R = 2 p_R (phi_R - pi_R) m / (n delta_R)", [
         (PC, r"weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)"),
         (PC, r"def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):"),
-        (PC, r"def odds(H, lead, delta, rate=None, hours=24):"), (PC, r"def settled_by_end(gap, rate, hours):"),
+        (PC, r"def odds(H, lead, delta, rate=None, hours=24):"), (PC, r"def settled_by_end(gap, rate, hours, aim=M):"),
         (PC, r"def probing_settles(H, lead, delta, reach=None, hours=24):"),
         (PC, r"reach = {k: kappa[k]*have[k] for k in delta}"),
         (PC, r"def order_rate(model, trees, lead, k, delta, data, first_hour, up, down, cap, budget):"),

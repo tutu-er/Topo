@@ -120,14 +120,24 @@ def test_cert_lines_and_devices():
     old, P.DEVICES = P.DEVICES, 2
     assert P.place_devices(gaps, meters, room, {"a", "b", "c", "d"}) == [2, 7]      # e is answerable without one
     assert P.place_devices(gaps, meters, room, {"c"}) == [7]
+    old_z, P.Z_DAY = P.Z_DAY, 1.64                  # the rule as it was until 2026-12-04 (Z_DAY dropped since)
     assert not P.day_enough(1.4, .37) and P.day_enough(11., 3.) and not P.day_enough(10., 3.)  # E - 1.64 sqrt(2E)
-    P.DEVICES = old
+    P.Z_DAY = 0.
+    assert P.day_enough(1.4, 1.4) and not P.day_enough(1.4, 1.41)                  # Z_DAY = 0: E itself
+    P.DEVICES, P.Z_DAY = old, old_z
 
 
 def test_cert_margin():
-    """A question is answered when the passive rest of the day keeps its gap above m with 95% confidence: the margin is
-    m + max(0, 1.64 sqrt(2E) - E), E = rate x hours left; m at the end of the day; at most m + 1.64^2 / 2."""
+    """Since 2026-12-04 (Z_DAY = 0, the user) a question is answered at its target now: m, and m + ln 50 for the
+    unmetered load's place. With Z_DAY = 1.64 (until then) the passive rest of the day had to keep its gap above m with
+    95% confidence: the margin m + max(0, 1.64 sqrt(2E) - E), E = rate x hours left; m at the end of the day; at most
+    m + 1.64^2 / 2."""
     from ptid.runs import probe_cert as P
+    assert P.Z_DAY == 0. and all(P.margin(r, h) == P.M for r in (0., .05, 1.) for h in (0, 12, 24))
+    assert P.target("load to L3") == P.PLACE_MARGIN and abs(P.PLACE_MARGIN-(P.M+np.log(50))) < 1e-12
+    assert P.target("L3 meter 4") == P.M and P.margin(.05, 20, P.target("load to root")) == P.PLACE_MARGIN
+    assert P.settled_by_end(P.PLACE_MARGIN-.1, 0., 24, P.PLACE_MARGIN) == 0. and P.settled_by_end(P.M, 0., 24) == 1.
+    old_z, P.Z_DAY = P.Z_DAY, 1.64
     assert P.margin(.05, 0) == P.M and P.margin(0., 24) == P.M
     E = .05*20
     assert abs(P.margin(.05, 20)-(P.M+1.64*np.sqrt(2*E)-E)) < 1e-12               # 1.32 above m
@@ -138,6 +148,7 @@ def test_cert_margin():
     # the gap passes the margin before it is answered: day_enough's rule for the passive hours left
     g = P.margin(.05, 20)
     assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
+    P.Z_DAY = old_z
 
 
 def test_lateral_additions():

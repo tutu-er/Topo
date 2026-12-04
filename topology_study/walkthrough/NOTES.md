@@ -1208,7 +1208,8 @@ from it (added by `outcome`).
 - `path = [list(i for i in C if i != s) for C in sorted(tree, key=len) if s in C]` -- the lines holding leaf n,
   smallest first.
 - `move_ = meter_moves(model, tree, model.n, which=[s]).get(s)` -- the load's best move.
-- `return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= M,` -- decided at m.
+- `return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= PLACE_MARGIN,` -- decided at
+  PLACE_MARGIN = m + ln 50 = 8.5 (the user, 2026-12-04; m until then): the place is chosen among about 50 rivals.
 
 ### polish
 - `best = min(meter_moves(model, tree, n).items(), key=lambda kv: kv[1][0], default=None)` -- the best single-leaf
@@ -1327,7 +1328,8 @@ on, ADDITIONS on (up passed), WEIGHTS = accuracy with a_R = 1, PI = decided, KAP
 - `AGG_SHARE = .25` -- the hour's power cap: a quarter of the customers' mean demand (`order_cap`).
 - `SAMPLE_HOURS = (3, 9, 13, 19, 21)` -- the clock hours at which the passive rate e_R(0) and the order rate (PHI) are
   estimated.
-- `Z_DAY = 1.64` -- one-sided 95%: the stop rule's margin (`margin`) and the question set's reach m + Z_DAY^2 / 2.
+- `Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and keep kappa_R"): a question is answered`
+  -- dropped (1.64 until 2026-12-04): a question is answered at m now, and the questions are the rivals within m.
 - `ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)` -- an
   order of u kW draws 0.33 u kvar.
 - `ORDER_GAP = .01` -- the order MIQP stops within 1% of its bound ...
@@ -1396,11 +1398,16 @@ The one-edit rivals of the tree that score within `within` of it: the probing da
 - `return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())` -- plain homes (A): a quarter of the summed mean
   metered power.
 
+### target
+- `return PLACE_MARGIN if k.startswith("load") else M` -- the gap at which a question is decided: m, and m + ln 50
+  = 8.5 for the unmetered load's place, as Algorithm 1 decides the place (the user, 2026-12-04).
+
 ### margin
-The stop rule (step 0): the gap a question needs now so that it still has m at the end of the day with 95% confidence
-if the hours left are passive.
+The stop rule (step 0): the gap a question needs now, its target (m, or the place margin); until 2026-12-04 also enough
+that it still had the target at the end of the day with 95% confidence if the hours left were passive (Z_DAY, dropped).
 - `E = max(rate, 0.)*hours_left` -- the passive evidence expected over the hours left.
-- `return M+max(0., Z_DAY*math.sqrt(2*E)-E)` -- m plus the 95% downside of N(E, 2E), at most Z_DAY^2 / 2 = 1.34.
+- `return aim+max(0., Z_DAY*math.sqrt(2*E)-E)` -- the aim (m; the place margin for the load's place) plus Z_DAY's
+  downside of N(E, 2E): the aim itself with Z_DAY = 0.
 
 ### passive_rate
 - `fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)` -- the hour's forecast.
@@ -1425,16 +1432,18 @@ if the hours left are passive.
 
 ### settled_by_end
 pi_R and phi_R (Lemma 4): the chance the gap is at least m at the end of the day.
-- `return float(gap >= M)` -- no evidence to come: the gap stays.
-- `return .5*(1+math.erf((gap+E-M)/math.sqrt(4*E)))` -- P(gap + N(E, 2E) >= m).
+- `return float(gap >= aim)` -- no evidence to come: the gap stays.
+- `return .5*(1+math.erf((gap+E-aim)/math.sqrt(4*E)))` -- P(gap + N(E, 2E) >= aim), aim = m (the place margin for
+  the load's place).
 
 ### odds
 - `g = H[k]-H[lead]` -- the gap of question k.
-- `pi = settled_by_end(g, rate[k], hours)` -- pi_R from the passive rate (times kappa_R, as the caller passes it).
+- `pi = settled_by_end(g, rate[k], hours, target(k))` -- pi_R from the passive rate (times kappa_R, as the caller
+  passes it), decided at the question's target.
 - `out[k] = 1./(1.+math.exp(min(50., g))), pi` -- p_R = 1 / (1 + e^gap): the chance the leader is wrong on R.
 
 ### probing_settles
-- `return {k: settled_by_end(H[k]-H[lead], reach[k], hours) if k in reach else 1. for k in delta}` -- phi_R: the same
+- `return {k: settled_by_end(H[k]-H[lead], reach[k], hours, target(k)) if k in reach else 1. for k in delta}` -- phi_R: the same
   chance with the best order for R every hour left (the order rate times kappa_R).
 
 ### question_weights
@@ -1483,7 +1492,7 @@ Step 1 of the day.
 - `trees, meters, H = climb(model, tree, seconds, up)` -- climb and build the questions.
 - `trees[f"led {j}"] = T` -- trees that led earlier stay rivals.
 - `rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)` -- e_R(0) for each.
-- `trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left)}` -- keep only
+- `trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}` -- keep only
   questions not yet answered.
 
 ### probe_day
@@ -1506,7 +1515,8 @@ the day, the hourly log, the targets, the end leader.
 - `a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e` -- step 3b: add last hour's realised gap change and its prediction; the
   third entry, p0 = 0.5 (KAPPA_HALF).
 - `kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}` -- kappa_R of each question.
-- `need = {k: margin(kappa[k]*rates[lead][k], 24-h) for k in trees if k != lead}` -- step 0's margin with kappa_R.
+- `need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}` -- step 0's margin with
+  kappa_R: m, and the place margin for the load's place.
 - `delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}` -- the open questions and their
   shortfalls delta_R.
 - `u, budget = None, min(cap_hour, cap_day-spent)` -- the hour's budget.
@@ -1897,7 +1907,9 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 
 ### case
 - `f = mc.make_main(layout, seed, draw, pool)` -- the study's main case (layout, seed, draw).
-- `return replace(f, hidden=tuple(hidden)) if hidden else f` -- E5: an unmetered load (place, share, kind).
+- `f = replace(f, hidden=tuple(hidden))` -- E5: an unmetered load (place, share, kind).
+- `return f if 24*days == f.hours else replace(f, hours=24*days)` -- a case of fewer days: the first days of the same
+  data (6 for the 5 + 1 rung).
 
 ### case_set
 - `return [(layout, seed, draw) for seed in seeds for layout in layouts for draw in draws]` -- every case.
@@ -1936,7 +1948,8 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the measures; writes results/CASE.json.
 
 ### run
-- `out = alg1.algorithm1(cases.readings(f, 8))` -- 8 + 0.
+- `days = passive+k if probe else 8` -- the case's days: 8, or x + k for the rung (6 for 5 + 1, the default).
+- `out = alg1.algorithm1(cases.readings(f, days))              # the case's days` -- (x + k) + 0, or 8 + 0.
 - `cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]` -- the certified cabinet lines.
 - `row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert),` -- the measures.
 - `row["ladder"] = ladder_record(f, alg2.ladder(f, k), k)` -- the rung's start and end.
@@ -1947,25 +1960,26 @@ One case: 8 + 0 (Algorithm 1) and, with --probe, the 7 + 1 rung; prints the meas
 - `end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),` -- with its cost, order hours, kept.
 
 ### show
-- `print(f"{row['case']} 8+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "` -- 8 + 0.
-- `d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]` -- 7 + 1 against 8 + 0, by meters kept.
+- `print(f"{row['case']} {row.get('days', 8)}+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "`
+  -- Algorithm 1 on all the case's days.
+- `d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]` -- x + k against (x + k) + 0, by meters kept.
 
 ### main
-- `row = run(a.layout, a.seed, a.draw, a.probe, a.k, not (a.probe and a.only_ladder), hidden)` -- --only-ladder skips
-  8 + 0.
+- `row = run(a.layout, a.seed, a.draw, a.probe, a.k, not (a.probe and a.only_ladder), hidden, a.passive)` --
+  --passive picks the rung (5 by default); --only-ladder skips (x + k) + 0.
 
 ## file: standalone/run_all.py
 
 All cases, one worker per case; the pooled table per family (A, M) and the case-by-case 7 + 1 against 8 + 0.
 
 ### job
-- `return run_case.run(layout, seed, draw, probe)` -- one case.
+- `return run_case.run(layout, seed, draw, probe, passive=passive)` -- one case.
 - `return dict(case=f"{layout}_{draw}_s{seed}", error=repr(e), traceback=traceback.format_exc())` -- a failure is a
   row.
 
 ### table
-- `for rung, acc in (("8+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),` -- the three rungs: 8 + 0, 7
-  passive days, 7 + 1.
+- `for rung, acc in ((f"{x+k}+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),` -- the three rungs: (x + k)
+  + 0, x passive days, x + k (5 + 1 by default).
 - `d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]` -- case by case.
 
 ### main

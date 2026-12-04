@@ -152,7 +152,9 @@ def test_phi_takes_attention_from_useless_questions():
     """One question through a day (gap 2 at hour 0, passive rate 0.05/h, order rate 0.4/h, the order placed every
     hour): its pull on the order, w_R kappa_R, falls once it is answered (useful), rises until the leader changes
     (harmful), and falls to 0 by the evening when the gap does not move (useless). Without PHI the useless question
-    kept two thirds of its pull all day, its w_R rising as pi_R fell."""
+    kept half its pull all day, its w_R rising as pi_R fell. With Z_DAY = 0 (since 2026-12-04) the useful question is
+    answered at hour 7 (gap 4.8 >= m); in its last open hour (gap 4.4, 0.2 short) it gets back part of its pull, the
+    m / delta_R term. With Z_DAY = 1.64 (until then) it was answered at hour 10 and its pull fell all the way."""
     trees = {"T": [(1, 2, 3)], "R": [(1, 2)]}
 
     def pulls(step, phi=True):
@@ -173,11 +175,22 @@ def test_phi_takes_attention_from_useless_questions():
             return out
         finally:
             P.PHI = old
+    assert P.Z_DAY == 0.
     useful, harmful, useless, before = pulls(.4), pulls(-.4), pulls(0.), pulls(0., phi=False)
-    assert max(useful) == 9 and useful[9] < .05*useful[0]     # closed at hour 10
-    assert max(harmful) == 5 and harmful[5] > 1.5*harmful[0]  # the rival leads at hour 6
+    assert max(useful) == 6 and useful[5] < .35*useful[0] and useful[6] < .5*useful[0]   # answered at hour 7
+    assert max(harmful) == 5 and harmful[5] > 1.3*harmful[0]  # the rival leads at hour 6
     assert useless[18] < .15*useless[0] and useless[23] < .01*useless[0]
-    assert before[23] > .6*before[0]
+    assert before[23] > .45*before[0]
+    old = P.Z_DAY
+    try:
+        P.Z_DAY = 1.64                                         # until 2026-12-04
+        useful, harmful, useless, before = pulls(.4), pulls(-.4), pulls(0.), pulls(0., phi=False)
+        assert max(useful) == 9 and useful[9] < .05*useful[0]     # closed at hour 10
+        assert max(harmful) == 5 and harmful[5] > 1.5*harmful[0]
+        assert useless[18] < .15*useless[0] and useless[23] < .01*useless[0]
+        assert before[23] > .6*before[0]
+    finally:
+        P.Z_DAY = old
 
 
 def test_kappa_half_keeps_harmful_evidence_useful():

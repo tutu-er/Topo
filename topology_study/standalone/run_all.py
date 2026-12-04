@@ -1,9 +1,10 @@
 """Run the case study: Algorithm 1 (and with --probe, the ladder rung with Algorithm 2) on a set of cases, one
 worker per case, and print the pooled table per layout family (A, M), MAST accuracy first; with --probe also
-the 7 + 1 rung against 8 + 0 case by case (the same Algorithm 1 on both sides).
+the rung x + 1 against (x + 1) + 0 case by case (the same Algorithm 1 on both sides): 5 + 1 against 6 + 0 by default.
 
-    python run_all.py --seeds 81 --workers 16                # the 16 cases of seed 81
-    python run_all.py --seeds 81 --workers 16 --probe        # with the 7 + 1 rung
+    python run_all.py --seeds 81 --workers 16                       # the 16 cases of seed 81, 8 days
+    python run_all.py --seeds 81 --workers 16 --probe               # 5 + 1 against 6 + 0
+    python run_all.py --seeds 81 --workers 16 --probe --passive 7   # 7 + 1 against 8 + 0
 
 Rows go to results/run_all_<seeds>.jsonl (a case already there is skipped); limits are wall-clock, so
 run at most one worker per physical core.
@@ -22,9 +23,9 @@ HERE = Path(__file__).resolve().parent
 
 def job(args):
     import run_case
-    layout, seed, draw, probe = args
+    layout, seed, draw, probe, passive = args
     try:
-        return run_case.run(layout, seed, draw, probe)
+        return run_case.run(layout, seed, draw, probe, passive=passive)
     except Exception as e:                       # a failed case is recorded and reported, the others go on
         import traceback
         return dict(case=f"{layout}_{draw}_s{seed}", error=repr(e), traceback=traceback.format_exc())
@@ -35,9 +36,11 @@ def table(rows):
     out, pairs = [], []
     for fam, layouts in (("A", cases.LAYOUTS_A), ("M", cases.LAYOUTS_M)):
         sel = [r for r in rows if r.get("layout") in layouts]
-        for rung, acc in (("8+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),
-                          ("7 passive", [r["ladder"]["start"]["accuracy"] for r in sel if "ladder" in r]),
-                          ("7+1", [r["ladder"]["end"]["accuracy"] for r in sel if "ladder" in r])):
+        L = next((r["ladder"] for r in sel if "ladder" in r), None)
+        x, k = (L.get("passive", 8-L["k"]), L["k"]) if L else (8, 0)
+        for rung, acc in ((f"{x+k}+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),
+                          (f"{x} passive", [r["ladder"]["start"]["accuracy"] for r in sel if "ladder" in r]),
+                          (f"{x}+{k}", [r["ladder"]["end"]["accuracy"] for r in sel if "ladder" in r])):
             if acc:
                 p = cases.pooled(acc)
                 out.append(f"| {fam} | {rung} | {p['cases']} | {100*p['mast']:.1f}% | {100*p['right']:.1f}% | "
@@ -46,7 +49,7 @@ def table(rows):
         d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]
              for r in sel if "alg1" in r and "ladder" in r]
         if d:                                    # case by case, the same Algorithm 1 on both sides
-            pairs.append(f"{fam}: 7+1 against 8+0 by MAST accuracy, case by case: {sum(x > 0 for x in d)} better, "
+            pairs.append(f"{fam}: {x}+{k} against {x+k}+0 by MAST accuracy, case by case: {sum(x > 0 for x in d)} better, "
                          f"{sum(x < 0 for x in d)} worse, {sum(x == 0 for x in d)} equal")
     head = ["| set | rung | cases | MAST accuracy | right path | behind cabinets | cabinet lines found | certified | F1 "
             "| extra lines |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
@@ -61,12 +64,17 @@ def main():
     p.add_argument("--draws", default="0,1")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--probe", action="store_true")
+    p.add_argument("--passive", type=int, default=None, help="with --probe: the passive days x of x + 1 (default "
+                   "run_case.PASSIVE, 5)")
     p.add_argument("--out", default=None)
     a = p.parse_args()
+    import run_case
     seeds = tuple(map(int, a.seeds.split(",")))
-    todo = [(l, s, d, a.probe)
+    passive = run_case.PASSIVE if a.passive is None else a.passive
+    todo = [(l, s, d, a.probe, passive)
             for (l, s, d) in cases.case_set(a.layouts.split(","), seeds, tuple(map(int, a.draws.split(","))))]
-    out = Path(a.out) if a.out else HERE/"results"/f"run_all_{a.seeds.replace(',', '')}{'_probe' if a.probe else ''}.jsonl"
+    rung = f"_probe{passive}p1" if a.probe else ""
+    out = Path(a.out) if a.out else HERE/"results"/f"run_all_{a.seeds.replace(',', '')}{rung}.jsonl"
     out.parent.mkdir(parents=True, exist_ok=True)
     done = set()
     if out.exists():
