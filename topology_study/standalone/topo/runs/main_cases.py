@@ -540,3 +540,11 @@ def right_paths(tree, f, meters=None):
     meters = range(f.n) if meters is None else meters
     ok = [{C for C in tree if i in C} == {C for C in true if i in C} for i in meters]
     return sum(ok), len(ok)
+
+
+def mast_metrics(tree, f):
+    """The root-preserving MAST distance to the truth (topo.method.mast): the fewest meters to delete so that the
+    found and true topologies agree on the rest. Complements right_paths, which marks every meter behind an inexact
+    line."""
+    from topo.method import mast
+    return mast.metrics(tree, f.truth()[0], f.n)

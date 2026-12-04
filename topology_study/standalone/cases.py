@@ -6,9 +6,11 @@ Layouts (topo.runs.main_cases.MAIN), each a fixed feeder topology with customers
 Seeds: 81-83 development, 91-92 confirmation (registered before it runs); draws 0 and 1; customers from the
 development pool. 8 days of hourly readings (AC power flow at quarter hours, meter errors of topo.cases.physics).
 
-Measures (as in the paper's tables): F1 of the lines; right path, the share of meters whose whole set of lines to
-the transformer is right; behind cabinets, the same for the meters behind true cabinet lines; cabinet lines found
-and certified; extra lines; lines crossing a true line.
+Measures (as in the study's tables, the accuracy first): MAST accuracy, the share of meters kept by the largest
+topology that the found and true trees share (1 - D / n, D the fewest meters to delete from both so that the rest
+agree; topo.method.mast); right path, the share of meters whose whole set of lines to the transformer is right;
+behind cabinets, the same for the meters behind true cabinet lines; cabinet lines found and certified; F1 of the
+lines; extra lines; lines crossing a true line.
 """
 from __future__ import annotations
 
@@ -46,7 +48,8 @@ def meters_only(lines, n):
 
 def accuracy(f, tree, certified=()):
     """The paper's measures for `tree` on case f; certified: the cabinet lines that passed the certificate. Lines that
-    hold the unmetered load (leaf n) count by their meters."""
+    hold the unmetered load (leaf n) count by their meters. mast: the MAST accuracy, mast_kept of n meters kept (the
+    study's main_cases.mast_metrics, as diagnostics/arm_compare.py and ladder_accuracy.py count it)."""
     T = meters_only(tree, f.n)
     certified = meters_only(certified, f.n)
     true = set(map(tuple, f.truth()[0]))
@@ -54,7 +57,9 @@ def accuracy(f, tree, certified=()):
     behind = sorted({i for L in cabs for i in L})
     cross = lambda C, R: set(C) & set(R) and not set(C) <= set(R) and not set(R) <= set(C)
     cert = {tuple(L) for L in certified}
-    return dict(n=f.n, n_behind=len(behind), f1=round(grouping_f1(T, list(true)), 4),
+    m = mc.mast_metrics([C for C in T if len(C) < f.n], f)
+    return dict(n=f.n, mast=round(m["mast_accuracy"], 4), mast_kept=m["mast_size"], n_behind=len(behind),
+                f1=round(grouping_f1(T, list(true)), 4),
                 right=round(mc.right_paths(T, f)[0]/f.n, 4),
                 behind=None if not behind else round(mc.right_paths(T, f, behind)[0]/len(behind), 4),
                 cabinets=len(cabs), found=sum(L in set(T) for L in cabs), certified=sum(L in cert for L in cabs),
@@ -74,10 +79,12 @@ def load_accuracy(f, place):
 
 
 def pooled(rows):
-    """Pooled measures over cases: right path and behind cabinets over all meters, sums of lines, mean F1."""
+    """Pooled measures over cases: MAST accuracy, right path and behind cabinets over all meters, sums of lines, mean
+    F1."""
     n = sum(r["n"] for r in rows)
     nb = [(r["behind"], r["n_behind"]) for r in rows if r.get("behind") is not None]
-    return dict(cases=len(rows), right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),
+    return dict(cases=len(rows), mast=round(sum(r["mast_kept"] for r in rows)/max(n, 1), 4),
+                right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),
                 behind=round(sum(b*k for b, k in nb)/max(sum(k for _, k in nb), 1), 4),
                 found=sum(r["found"] for r in rows), certified=sum(r["certified"] for r in rows),
                 cabinets=sum(r["cabinets"] for r in rows), extra=sum(r["extra"] for r in rows),

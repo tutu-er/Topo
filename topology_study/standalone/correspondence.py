@@ -54,7 +54,7 @@ ALG1 = [
     (13, "A pass that changes nothing ends the loop", [
         (A1, r"if set(canonical(T)) == Tk:"), (ID, r"if set(canonical(tree)) == round_start:"),
         (ID, 'stop = "stable: a pass left the tree unchanged"')]),
-    (14, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]"),
+    (14, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]"),
                                     (NP2, r"def finish(model, tree, seconds=SECONDS, margin=1e-3):"),
                                     (NL, r"def question(tree):"), (NL, r"def final_tree(model, flat, scan, replaces, K=9):"),
                                     (NP2, r"if score(model, swapped) >= score(model, tree):"),

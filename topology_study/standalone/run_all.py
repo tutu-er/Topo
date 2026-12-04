@@ -1,5 +1,6 @@
 """Run the case study: Algorithm 1 (and with --probe, the ladder rung with Algorithm 2) on a set of cases, one
-worker per case, and print the pooled table per layout family (A, M).
+worker per case, and print the pooled table per layout family (A, M), MAST accuracy first; with --probe also
+the 7 + 1 rung against 8 + 0 case by case (the same Algorithm 1 on both sides).
 
     python run_all.py --seeds 81 --workers 16                # the 16 cases of seed 81
     python run_all.py --seeds 81 --workers 16 --probe        # with the 7 + 1 rung
@@ -31,18 +32,25 @@ def job(args):
 
 def table(rows):
     import cases
-    out = []
+    out, pairs = [], []
     for fam, layouts in (("A", cases.LAYOUTS_A), ("M", cases.LAYOUTS_M)):
         sel = [r for r in rows if r.get("layout") in layouts]
         for rung, acc in (("8+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),
+                          ("7 passive", [r["ladder"]["start"]["accuracy"] for r in sel if "ladder" in r]),
                           ("7+1", [r["ladder"]["end"]["accuracy"] for r in sel if "ladder" in r])):
             if acc:
                 p = cases.pooled(acc)
-                out.append(f"| {fam} | {rung} | {p['cases']} | {100*p['right']:.1f}% | {100*p['behind']:.1f}% | "
-                           f"{p['found']}/{p['cabinets']} | {p['certified']} | {p['f1']:.3f} | {p['extra']} |")
-    head = ["| set | rung | cases | right path | behind cabinets | cabinet lines found | certified | F1 | extra lines |",
-            "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
-    return "\n".join(head+out)
+                out.append(f"| {fam} | {rung} | {p['cases']} | {100*p['mast']:.1f}% | {100*p['right']:.1f}% | "
+                           f"{100*p['behind']:.1f}% | {p['found']}/{p['cabinets']} | {p['certified']} | {p['f1']:.3f} | "
+                           f"{p['extra']} |")
+        d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]
+             for r in sel if "alg1" in r and "ladder" in r]
+        if d:                                    # case by case, the same Algorithm 1 on both sides
+            pairs.append(f"{fam}: 7+1 against 8+0 by MAST accuracy, case by case: {sum(x > 0 for x in d)} better, "
+                         f"{sum(x < 0 for x in d)} worse, {sum(x == 0 for x in d)} equal")
+    head = ["| set | rung | cases | MAST accuracy | right path | behind cabinets | cabinet lines found | certified | F1 "
+            "| extra lines |", "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    return "\n".join(head+out+([""]+pairs if pairs else []))
 
 
 def main():

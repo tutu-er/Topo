@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 SRC, DST = HERE.parent/"ptid", HERE/"topo"
 FILES = """cases/__init__.py cases/edp.py cases/paths.py cases/physics.py
 method/__init__.py method/anchors.py method/builders.py method/identify.py method/labels.py method/miqp.py
-method/model.py method/probe.py method/search.py method/sets.py
+method/mast.py method/model.py method/probe.py method/search.py method/sets.py
 runs/__init__.py runs/main_cases.py runs/node_confirm.py runs/node_ladder.py runs/node_pipeline.py runs/node_probe.py
 runs/node_probe2.py runs/node_probe_roots.py runs/node_roots.py runs/node_roots_e2e.py runs/node_study.py
 runs/probe_cert.py runs/probe_order_exact.py""".split()

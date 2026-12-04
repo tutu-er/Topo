@@ -228,7 +228,7 @@ def check_alg1_as_written():
         if r["gate"]["load"] != load or (a["load"] is not None) != load:
             raise AssertionError(f"the gate differs (alg1 {a['load'] is not None}, identify {r['gate']['load']})")
         start = r["lines"] if load else r["tree"]          # with the load, its lines over n + 1 leaves
-        T = [tuple(C) for C in finish(model, [tuple(g) for g in start], 60.)[0]]
+        T = [tuple(C) for C in finish(model, [tuple(g) for g in start], st.node_seconds)[0]]   # main_cases.one's limit
         T = decided(model, prune(model, T)[0])[0]
         same = set(canonical(map(tuple, a["lines"]))) == set(canonical(T))
         passes = len([x for x in r["rounds"] if "trees" in x])

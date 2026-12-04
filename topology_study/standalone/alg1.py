@@ -94,9 +94,10 @@ def algorithm1(data, certificate_seconds=60., log=None):
         if set(canonical(T)) == Tk:                   # Alg. 1, line 13: a pass that changes nothing ends the loop
             stop = "stable: a pass left the tree unchanged"
             break
-    # Alg. 1, lines 14-16: the end steps: root swap and polish (finish: leaf moves, the load's place among them),
-    # prune, the decided tree
-    T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], seconds)[0]]
+    # Alg. 1, lines 14-16: the end steps: root swap and polish (finish: leaf moves, the load's place among them; the
+    # root swap's node MIQP has the node MIQP's limit, 240 s, as main_cases.one gives it; until 2026-12-04 this line
+    # gave it the pass solve's 60 s), prune, the decided tree
+    T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]
     T = [tuple(C) for C in prune(model, T)[0]]
     T = [tuple(C) for C in decided(model, T)[0]]
     # Alg. 1, line 17: the certificate of every cabinet line, on its meters (the node flip test without the union that

@@ -29,31 +29,49 @@ def run(layout, seed, draw, probe=False, k=1, eight=True, hidden=()):
         row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert),
                            load_accuracy=cases.load_accuracy(f, out["load"]))
     if probe:                                                       # (8 - k) + k with Algorithm 2
-        rung = alg2.ladder(f, k)
-        day = rung["days"][-1]
-        row["ladder"] = dict(k=k, start=dict(tree=rung["start"]["tree"], accuracy=cases.accuracy(f, rung["start"]["tree"])),
-                             end=dict(tree=day["tree"], certified=day["certified"], cost=day["cost"],
-                                      accuracy=cases.accuracy(f, day["tree"],
-                                                              [L for L, c in zip(f.root_lines(), day["certified"])
-                                                               if c]),
-                                      load=day.get("load")),
-                             settings=rung["settings"], seconds=rung["seconds"])
+        row["ladder"] = ladder_record(f, alg2.ladder(f, k), k)
     row["seconds"] = round(time.perf_counter()-t0)
     return row
 
 
+def ladder_record(f, rung, k):
+    """The rung's start (Algorithm 1 on 8 - k passive days) and end (after the probing days), each with its tree, the
+    true cabinet lines it certified (in the order of f.root_lines()), wrong (large wrong lines it certified), the
+    unmetered load's place when it is modelled (path, gap, decided, path_right) and the measures."""
+    import cases
+
+    def side(x, **more):
+        cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]
+        return dict(tree=x["tree"], certified=x["certified"], wrong=x["wrong"], load=x.get("load"),
+                    accuracy=cases.accuracy(f, x["tree"], cert), **more)
+    day = rung["days"][-1]
+    return dict(k=k, start=side(rung["start"]),
+                end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),
+                settings=rung["settings"], seconds=rung["seconds"])
+
+
 def show(row):
+    pct = lambda x: "-" if x is None else f"{100*x:.1f}%"
     if "alg1" in row:
         a = row["alg1"]["accuracy"]
-        behind = "-" if a["behind"] is None else f"{100*a['behind']:.1f}%"
-        print(f"{row['case']} 8+0: right {100*a['right']:.1f}%, behind cabinets {behind}, "
-              f"cabinet lines {a['found']}/{a['cabinets']} found, {a['certified']} certified, F1 {a['f1']:.3f}, "
-              f"extra {a['extra']}; passes {len(row['alg1']['passes'])} ({row['alg1']['stop']})")
+        print(f"{row['case']} 8+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "
+              f"{pct(a['behind'])}, cabinet lines {a['found']}/{a['cabinets']} found, {a['certified']} certified, "
+              f"F1 {a['f1']:.3f}, extra {a['extra']}; passes {len(row['alg1']['passes'])} ({row['alg1']['stop']})")
     if "ladder" in row:
-        s, e = row["ladder"]["start"]["accuracy"], row["ladder"]["end"]["accuracy"]
-        print(f"{row['case']} {8-row['ladder']['k']} passive days: right {100*s['right']:.1f}%; after the probing day: right "
-              f"{100*e['right']:.1f}%, cabinet lines {e['found']}/{e['cabinets']} found, {e['certified']} certified, "
-              f"{row['ladder']['end']['cost']:.0f} CNY")
+        L = row["ladder"]
+        s, e = L["start"]["accuracy"], L["end"]["accuracy"]
+        print(f"{row['case']} {8-L['k']} passive days: MAST accuracy {pct(s['mast'])}; after the probing day "
+              f"({8-L['k']}+{L['k']}): MAST accuracy {pct(e['mast'])}, right path {pct(e['right'])}, cabinet lines "
+              f"{e['found']}/{e['cabinets']} found, {e['certified']} certified, {L['end']['wrong']} wrong, "
+              f"{L['end']['cost']:.0f} CNY")
+        if "alg1" in row and L["k"] == 1:                           # 7 + 1 against 8 + 0, the same Algorithm 1
+            d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]
+            print(f"{row['case']} 7+1 against 8+0: {'better' if d > 0 else 'worse' if d < 0 else 'equal'} "
+                  f"({e['mast_kept']} against {row['alg1']['accuracy']['mast_kept']} of {e['n']} meters kept)")
+        for name in ("start", "end"):
+            if L[name]["load"] is not None and "path_right" in L[name]["load"]:
+                print(f"{row['case']} the load's path at the {name}: {'right' if L[name]['load']['path_right'] else 'wrong'}"
+                      f", {'decided' if L[name]['load'].get('decided') else 'open'}")
 
 
 def main():

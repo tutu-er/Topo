@@ -19,7 +19,7 @@ verifies it).
 | `setup_data.py` | puts the two data sets into `data/` |
 | `make_topo.py` | makes `topo/` from the study's `ptid/` |
 | `FOLDS.md` | what `make_topo.py` fixed to the proposed method (generated) |
-| `topo/` | the components: the study's `ptid` package, fixed to the proposed method and trimmed to what it runs (22 modules, about 4,100 of the study's 8,300 lines) |
+| `topo/` | the components: the study's `ptid` package, fixed to the proposed method and trimmed to what it runs (23 modules, about 4,300 of the study's 8,500 lines) |
 
 ## How `topo/` is made
 
@@ -67,12 +67,18 @@ python run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes   
 python run_all.py --seeds 81 --workers 16                     # the 16 seed-81 cases
 ```
 
-Rows go to `results/`. The measures are the paper's:
+Rows go to `results/`. The measures are the study's, the accuracy first:
+- MAST accuracy: the share of meters kept by the largest topology that the found and true trees share (1 - D / n,
+  D the fewest meters to delete from both so that the rest agree);
 - right path: the share of meters whose whole set of lines to the transformer is right;
 - the same for the meters behind cabinet lines;
 - cabinet lines found and certified;
 - F1 of the lines;
 - extra lines.
+
+With `--probe`, the 7 + 1 rung is compared with 8 + 0 case by case on MAST accuracy (the same Algorithm 1 on both
+sides); `--only-ladder` skips 8 + 0 and so the comparison. With `--hidden`, both report the load's path (right or
+wrong, decided or open) at the start and the end of the rung.
 
 Limits are wall-clock: 900 s for the first tree MIQP, 240 s for each node MIQP, 60 s for each pass solve and for the
 certificate, 20 s for the hour's order. A loaded or slower machine searches less in the same time, so run at most one
@@ -96,9 +102,9 @@ Algorithm 2, one probing day:
   5 or more children.
 - Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
   question's sums begin, it and the leader are taken as even, p0 = 1/2).
-- The hour's order weighs each open question by w_R = 2 p_R (phi_R - pi_R) m / (n delta_R). Here p_R is the chance
-  the leader is wrong on R. pi_R and phi_R are the chances that R is decided by the day's end with no more orders and
-  with the best order for R every hour. delta_R is the evidence R still needs.
+- The hour's order weighs each open question by w_R = 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)). Here
+  p_R is the chance the leader is wrong on R. pi_R and phi_R are the chances that R is decided by the day's end with
+  no more orders and with the best order for R every hour. delta_R is the evidence R still needs.
 - At the day's end the leader climbs on all data, and Algorithm 1 on all data replaces it only when better by m.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
   an hour's orders move at most 25% of the customers' mean demand.
@@ -117,4 +123,4 @@ Algorithm 2, one probing day:
 6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;
 7. `alg2_smoke.py`'s day is the study's own day, every hour's order included, with and without the load.
 
-Last run: see `results_check.log` (2026-12-03: all seven passed).
+Last run: see `results_check.log` (2026-12-04, with the default day PHI + KAPPA_HALF: all seven passed).

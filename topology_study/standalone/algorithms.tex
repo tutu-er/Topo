@@ -122,9 +122,9 @@
 %    E = rho_R h.
 %  Feedback (line 8): under one leader, each open rival's hourly gap changes r_h against their predictions e_h (eq. 13
 %    at the order placed); S = sum r_h, E = sum e_h. If the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right
-%    N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader taken as even when the sums begin (KAPPA_HALF,
-%    the default since 2026-12-04; p_R then until that day). kappa_R = the posterior mean of kappa on [0, 2] with the prior
-%    N(1, 1): density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}];
+%    N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader taken as even when the sums begin (KAPPA_HALF, the default
+%    since 2026-12-04; before it p0 = p_R). kappa_R = the posterior mean of kappa on [0, 2] with the prior N(1, 1):
+%    density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}];
 %    within [0.25, 1]. Evidence that goes R's way lowers the gap (p_R and pi_R follow it), not kappa.
 %  Weights (line 12), recomputed every hour: w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1), with
 %    p_R = 1/(1 + e^{H(R) - H(l)}), the chance the leader is wrong on R;
@@ -132,8 +132,10 @@
 %      day's end with no more orders;
 %    phi_R = the same with E = kappa_R rho^o_R (24 - h), rho^o_R the evidence per hour against R when each hour's
 %      order is the best for R alone (the exact optimum over the 6 customers at the 5 sample hours, R's evidence
-%      counted up to delta_R), at least rho_R. phi_R - pi_R is the chance that probing decides R when passive data
-%      would not: a question the orders cannot answer gets no weight.
+%      counted up to delta_R), found once per leader when R first opens. phi_R - pi_R is the chance that probing
+%      decides R when passive data would not: a question the orders cannot answer gets no weight. phi_R can fall
+%      below pi_R (with the gap at m or more, more evidence also spreads the end gap; below m, rho^o_R and rho_R are
+%      found at different hours); the weight is then 0.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
 %    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R); offers are
 %    1/4 to 4/4 of the largest size each participant can take within its room, the hour's CNY budget, the
