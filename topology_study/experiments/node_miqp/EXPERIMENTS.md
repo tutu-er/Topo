@@ -577,8 +577,11 @@ The alignment:
    added), and its results section is marked as earlier development evidence that phases B and C replace;
    CASE_STUDIES.md's section E was marked before, TABLES.md now; `walkthrough/` rebuilt;
 4. the tests: 435 passed; `procedure_check.py` on the 12-meter check feeder: all six rules ok with D9 (MAST accuracy 33.3% -> 91.7%,
-   24 order hours, 220 CNY, 4058 question-hours; before D9 83.3%, 23 hours, 197 CNY, 664: questions better than the
-   leader by less than m now stay open). Its weights rule first failed on one question-hour (logged 0.0171, 0.0159
+   24 order hours, 220 CNY, 4058 question-hours; before D9 83.3%, 23 hours, 197 CNY, 664. Why, from the two days rerun: the leader stays the
+   working tree all 24 hours and the questions are built within m of it, so at each build all are open; 3557 of
+   the 4058 would close measured from the best-scored tree, as before D9, 3523 of them 'add a line' questions, whose
+   gap to the tree they extend is at most one line's price, ln N - 1.96 = 4.40 to 4.60 < m until hour 11 on this
+   12-meter, 2-day feeder; 434 are open either way, 67 score better than the leader). Its weights rule first failed on one question-hour (logged 0.0171, 0.0159
    from the logged terms): the row rounds p_R, pi_R, phi_R to 3 decimals and delta_R to 2, and with z dropped delta_R
    can sit just above its 0.1 floor, beyond the old 3% tolerance. The check now accepts the range the rounded terms
    allow and prints them; the same day, run again before D9, passed.
@@ -587,7 +590,27 @@ The alignment:
 PS2-RB-Z (`e9_ps2rb_z0.jsonl`: the frozen day before D9, at 7 + 1) replayed from their own start trees twice with
 `day_replay.py`, `LEAD_MARGIN=0` (the old rule) and the default m, so only the leader rule differs (the replays
 also carry F1's 240 s root swap, on both sides). Read case by case on MAST accuracy, then right paths, cabinet
-lines and CNY. %%D9%%
+lines and CNY. Done 2026-12-05 04:21 UTC (rows `d9_lead_m.jsonl`, `d9_lead_0.jsonl`, 16 each).
+
+| | m (D9) | 0 (old rule) |
+| --- | --- | --- |
+| MAST accuracy of the end tree | 100.0% in all 16 | 100.0% in 15, 98.1% in M1_0 |
+| against 0, case by case | better in 1 (M1_0), worse in none, same in 15 | |
+| against 8 + 0 (Algorithm 1's own tree), case by case | better in 5 (A1_0, M1_0, M2p_1, M2s_0, M2s_1), worse in none | better in 4, worse in none |
+| right paths | equal, except M1_0 52 against 49 | |
+| cabinet lines certified | 7 | 7 |
+| CNY (order hours) | 778 (63) | 696 (61) |
+| rebuilds | 5 | 4 |
+| the day's leader, before the day's end | 94.2% in M1_0, 98.1% in M1_1, 95.9% in M2p_1, 100% elsewhere | 95.9% in M2p_1, 100% elsewhere |
+
+   The extra CNY is mostly M1_0 (221 against 147) and M2s_1 (51 against 17); M0_1 cost less (69 against 102). In
+   M1_0 the old rule's leader was the true tree from hour 7, and the day's end Algorithm 1 dropped the small line
+   (37, 38, 39); D9's leader kept the start's wrong flip all day (the true flip was 1.05 better at the end, below
+   m), and the day's end found the whole true tree. On the 12-meter check feeder, each hour's leader recorded
+   (scratchpad, a log only): the old rule's leader was closer to the truth in 16 of 24 hours and never further
+   (mean MAST accuracy 62.5% against 53.8%), yet the end tree was 91.7% against 83.3%. So with D9 the hourly
+   leader lags (it waits for m), while the day's end tree is as good or better in every case: D9 holds, at about
+   12% more CNY.
 
 From here a change to the method means a second freeze and a second final run. Phase B waits for the user's
 go-ahead.
