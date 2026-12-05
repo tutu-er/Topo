@@ -1,5 +1,5 @@
-"""Builds the code walkthrough from NOTES.md: walkthrough.html (every line of the code, the notes beside the lines they
-explain, the experiments' information flows on top) and WALKTHROUGH.md (the same notes with line links).
+"""Build both editions from NOTES.md and NOTES.zh-CN.md. Each produces HTML with notes next to the source lines,
+and Markdown with links to the sources. The outputs are replaced only after both editions pass validation.
 
     python walkthrough/build.py            # from topology_study/; exit code 1 if a note does not match the code
 
@@ -16,7 +16,7 @@ a function's card (path relative to topology_study/, name as below). "# Code" ha
                                                          the function's lines) and its note
 
 A note whose anchor is not found exactly once, or a section that names no function, is an error: the walkthrough
-cannot drift from the code without the build failing. Functions without a section are listed (coverage).
+fails if a line, section or cross-reference cannot be resolved.
 """
 from __future__ import annotations
 
@@ -28,13 +28,35 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent                                   # topology_study/
-NOTE = re.compile(r"^- `(.+?)` -- (.*)$")
+NOTE = re.compile(r"^- `(.+?)` -- (\S.*)$")
+REF = re.compile(r"\[\[([^\]]+?)::([^\]]+?)\]\]")
+FENCE = re.compile(r"^\s*```[\w+-]*\s*$")
+EDITIONS = {
+    "en": dict(suffix="", title="Code walkthrough", flows="Experiment flows", code="The code, file by file",
+               selected=" (selected functions)", module="Module-level lines", missing="Functions without notes",
+               empty="No notes yet.", other="简体中文", other_suffix=".zh-CN",
+               introduction="Follow the experiment flows or open a function below. Highlighted lines have notes.",
+               source="Edit the notes in", html="View source and notes side by side"),
+    "zh-CN": dict(suffix=".zh-CN", title="拓扑识别代码解读", flows="实验流程", code="按文件阅读源码",
+                  selected="（节选函数）", module="模块级代码", missing="缺少解读的函数",
+                  empty="暂无注释。", other="English", other_suffix="",
+                  introduction="可按实验流程阅读，也可直接查找函数。高亮的代码行右侧显示对应解释。",
+                  source="编辑本页请修改", html="查看逐行源码与中文注释"),
+}
 
 
 def parse_notes(text):
     """(flows markdown, [file dict(path, selected, intro, sections={name: dict(text, notes=[(anchor, note)])})])."""
     flows, files, cur, sec, part = [], [], None, None, None
-    for line in text.splitlines():
+    fenced = False
+    for lineno, line in enumerate(text.splitlines(), 1):
+        if part == "flows" and FENCE.fullmatch(line):
+            fenced = not fenced
+            flows.append(line)
+            continue
+        if fenced:
+            flows.append(line)
+            continue
         if line.startswith("# "):
             part = line[2:].strip().lower()
             continue
@@ -43,6 +65,8 @@ def parse_notes(text):
             continue
         m = re.match(r"^## file: (\S+)( \(selected\))?\s*$", line)
         if m:
+            if any(f["path"] == m.group(1) for f in files):
+                raise ValueError(f"line {lineno}: repeated file {m.group(1)}")
             cur = dict(path=m.group(1), selected=bool(m.group(2)), intro=[], sections={}, order=[])
             files.append(cur)
             sec = None
@@ -53,7 +77,7 @@ def parse_notes(text):
         if m:
             sec = dict(text=[], notes=[])
             if m.group(1) in cur["sections"]:
-                raise SystemExit(f"{cur['path']}: two sections named {m.group(1)}")
+                raise ValueError(f"{cur['path']}: two sections named {m.group(1)}")
             cur["sections"][m.group(1)] = sec
             cur["order"].append(m.group(1))
             continue
@@ -61,12 +85,18 @@ def parse_notes(text):
         n = NOTE.match(line)
         if sec is not None and n:
             sec["notes"].append([n.group(1), n.group(2)])
+        elif line.lstrip().startswith("- `"):
+            raise ValueError(f"{cur['path']}, line {lineno}: expected - `source fragment` -- explanation on one line in a section")
         elif sec is not None and line.startswith("  ") and sec["notes"]:
             sec["notes"][-1][1] += " "+line.strip()          # a note continued on the next lines
         elif sec is None:
             target.append(line)
         else:
             sec["text"].append(line)
+    if fenced:
+        raise ValueError("unclosed fenced code block in # Flows")
+    if not files or not flows:
+        raise ValueError("expected # Flows and # Code with file sections")
     return "\n".join(flows), files
 
 
@@ -128,23 +158,24 @@ def resolve(files):
 
 
 def card_id(path, name):
-    return re.sub(r"[^A-Za-z0-9]+", "-", f"{path}-{name}").strip("-")
+    return re.sub(r"[\W_]+", "-", f"{path}-{name}").strip("-")
 
 
 def md_inline(text):
     """A little Markdown for the HTML: `code`, **bold**, [[path::name]] links, [text](url)."""
     t = html.escape(text)
-    t = re.sub(r"\[\[([^\]]+?)::([^\]]+?)\]\]", lambda m: f'<a href="#{card_id(m.group(1), m.group(2))}"><code>'
-               f'{m.group(2)}</code></a>', t)
+    t = REF.sub(lambda m: f'<a href="#{card_id(m.group(1), m.group(2))}"><code>{m.group(2)}</code></a>', t)
     t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
     t = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", t)
     t = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", r'<a href="\2">\1</a>', t)
     return t
 
 
-def md_block(lines):
-    """Paragraphs, bullet lists, numbered lists, headings and tables from Markdown lines, for the HTML."""
+def md_block(lines, navigation=None):
+    """Render the supported Markdown and record the flow headings as they are rendered."""
     out, para, items, kind, table = [], [], [], None, []
+    fenced = None
+    heading_ids = set()
 
     def flush():
         nonlocal para, items, kind, table
@@ -162,7 +193,16 @@ def md_block(lines):
         para, items, kind, table = [], [], None, []
     for line in lines:
         s = line.rstrip()
-        if not s:
+        if FENCE.fullmatch(s):
+            if fenced is None:
+                flush()
+                fenced = []
+            else:
+                out.append("<pre><code>"+html.escape("\n".join(fenced))+"</code></pre>")
+                fenced = None
+        elif fenced is not None:
+            fenced.append(line)
+        elif not s:
             flush()
         elif s.startswith("|"):
             if para or items:
@@ -172,7 +212,18 @@ def md_block(lines):
             flush()
             level = len(s.split(" ")[0])
             text = s[level+1:]
-            out.append(f"<h{level} id='{card_id('flow', text)}'>{md_inline(text)}</h{level}>")
+            anchor = ""
+            if navigation is not None:
+                base = ident = card_id("flow", text)
+                occurrence = 1
+                while ident in heading_ids:
+                    occurrence += 1
+                    ident = f"{base}-{occurrence}"
+                heading_ids.add(ident)
+                anchor = f" id='{ident}'"
+                if level == 2:
+                    navigation.append(f"<a class='fn' href='#{ident}'>{html.escape(text)}</a>")
+            out.append(f"<h{level}{anchor}>{md_inline(text)}</h{level}>")
         elif re.match(r"^\s*- ", s):
             if para or table:
                 flush()
@@ -189,6 +240,8 @@ def md_block(lines):
             if items or table:
                 flush()
             para.append(s)
+    if fenced is not None:
+        raise ValueError("unclosed fenced code block")
     flush()
     return "\n".join(out)
 
@@ -221,25 +274,25 @@ table.md td,table.md th{border:1px solid #ccc;padding:3px 6px;vertical-align:top
 code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#f0f0f0;padding:0 3px;border-radius:3px}
 .todo-card{border-color:#e0a0a0}
 details summary{cursor:pointer;color:#555;font-size:13px}
+pre{overflow:auto;padding:10px;background:#f0f0f0}
+pre code{padding:0}
+@media(max-width:800px){body{display:block}nav{position:static;width:auto;height:auto;max-height:25vh}
+ main{padding:12px}}
 """
 
 
-def render_html(flows, files, missing):
+def render_html(flows, files, missing, language="en"):
+    ui = EDITIONS[language]
     nav, body = [], []
-    nav.append("<a href='#flows'><b>Experiment flows</b></a>")
-    for line in flows.splitlines():
-        if line.startswith("## "):
-            nav.append(f"<a class='fn' href='#{card_id('flow', line[3:])}'>{html.escape(line[3:])}</a>")
-    body.append("<h1>Code walkthrough: the information flow of every experiment, function by function</h1>")
-    body.append("<p>Built by <code>walkthrough/build.py</code> from <code>walkthrough/NOTES.md</code>. Every line of "
-                "the code is shown; the notes sit beside the lines they explain (yellow lines). The build fails if a "
-                "note's line is no longer in the code.</p>")
-    body.append("<section id='flows'>"+md_block(flows.splitlines())+"</section>")
-    body.append("<h2 id='code'>The code, file by file</h2>")
+    nav.append(f"<a href='walkthrough{ui['other_suffix']}.html'>{ui['other']}</a>")
+    nav.append(f"<a href='#flows'><b>{ui['flows']}</b></a>")
+    body.append(f"<h1>{ui['title']}</h1><p>{ui['introduction']}</p>")
+    body.append("<section id='flows'>"+md_block(flows.splitlines(), nav)+"</section>")
+    body.append(f"<h2 id='code'>{ui['code']}</h2>")
     for f in files:
         fid = card_id(f["path"], "")
         nav.append(f"<a class='file' href='#{fid}'>{html.escape(f['path'])}</a>")
-        body.append(f"<h2 id='{fid}'>{html.escape(f['path'])}{' (selected functions)' if f['selected'] else ''}</h2>")
+        body.append(f"<h2 id='{fid}'>{html.escape(f['path'])}{ui['selected'] if f['selected'] else ''}</h2>")
         body.append(md_block(f["intro"]))
         names = list(f["defs"]) if not f["selected"] else [x for x in f["defs"] if x in f["sections"]]
         cards = (["(module)"] if not f["selected"] or "(module)" in f["sections"] else [])+names
@@ -255,8 +308,9 @@ def render_html(flows, files, missing):
                 span = [i for i in range(a, b+1) if i not in own]
             cid = card_id(f["path"], name)
             todo = sec is None
-            nav.append(f"<a class='fn{' todo' if todo else ''}' href='#{cid}'>{html.escape(name)}</a>")
-            notes = {} if sec is None else {}
+            display_name = ui["module"] if name == "(module)" else html.escape(name)
+            nav.append(f"<a class='fn{' todo' if todo else ''}' href='#{cid}'>{display_name}</a>")
+            notes = {}
             if sec:
                 for anchor, text, line in sec["notes"]:
                     if line is not None:
@@ -268,59 +322,91 @@ def render_html(flows, files, missing):
                 rows.append(f"<tr class='{'has' if note else ''}'><td class='ln'>{i}</td><td class='src'>"
                             f"{html.escape(f['src'][i-1])}</td><td class='note'>"
                             f"{'<br>'.join(md_inline(x) for x in note) if note else ''}</td></tr>")
-            purpose = md_block(sec["text"]) if sec else "<p><i>No notes yet.</i></p>"
+            purpose = md_block(sec["text"]) if sec else f"<p><i>{ui['empty']}</i></p>"
             code = f"<table class='code'>{''.join(rows)}</table>"
             if name == "(module)":
-                code = f"<details{' open' if sec else ''}><summary>module-level lines</summary>{code}</details>"
-            body.append(f"<div class='card{' todo-card' if todo else ''}' id='{cid}'><h4>{html.escape(name)} "
+                code = f"<details{' open' if sec else ''}><summary>{ui['module']}</summary>{code}</details>"
+            body.append(f"<div class='card{' todo-card' if todo else ''}' id='{cid}'><h4>{display_name} "
                         f"<span class='where'>{html.escape(where)}</span></h4><div class='purpose'>{purpose}</div>"
                         f"{code}</div>")
     if missing:
-        body.append("<h2>Functions without notes</h2><ul>"+"".join(f"<li>{html.escape(x)}</li>" for x in missing)
+        body.append(f"<h2>{ui['missing']}</h2><ul>"+"".join(f"<li>{html.escape(x)}</li>" for x in missing)
                     + "</ul>")
-    return (f"<!DOCTYPE html><html><head><meta charset='utf-8'><title>Code walkthrough</title><style>{CSS}</style>"
+    return (f"<!DOCTYPE html><html lang='{language}'><head><meta charset='utf-8'><meta name='viewport' "
+            f"content='width=device-width, initial-scale=1'><title>{ui['title']}</title><style>{CSS}</style>"
             f"</head><body><nav>{''.join(nav)}</nav><main>{''.join(body)}</main></body></html>")
 
 
-def render_md(flows, files, missing):
-    out = ["# Code walkthrough", "",
-           "Built by `walkthrough/build.py` from `walkthrough/NOTES.md` (do not edit this file). Each note links to its "
-           "line; `walkthrough.html` shows every line of the code with the notes beside it.", ""]
+def render_md(flows, files, missing, language="en"):
+    ui = EDITIONS[language]
+    targets = {(f["path"], name): (sec["span"] or [1])[0] for f in files
+               for name, sec in f["sections"].items() if "span" in sec}
+
+    def reference(match):
+        path, name = match.groups()
+        if (path, name) not in targets:
+            raise ValueError(f"unknown walkthrough reference [[{path}::{name}]]")
+        return f"[`{name}`](../{path}#L{targets[path, name]})"
+
+    def links(lines):
+        fenced = False
+        for line in lines:
+            if FENCE.fullmatch(line):
+                fenced = not fenced
+            yield line if fenced else REF.sub(reference, line)
+
+    suffix = ui["suffix"]
+    out = [f"# {ui['title']}", "",
+           f"[{ui['other']}](WALKTHROUGH{ui['other_suffix']}.md) · [{ui['html']}](walkthrough{suffix}.html)",
+           "", f"{ui['source']} [NOTES{suffix}.md](NOTES{suffix}.md).", ""]
     link = lambda path, line: f"[{Path(path).name}:{line}](../{path}#L{line})"
-    flows_md = re.sub(r"\[\[([^\]]+?)::([^\]]+?)\]\]", lambda m: f"`{m.group(2)}` ({Path(m.group(1)).name})", flows)
-    out += [flows_md, "", "# The code, file by file", ""]
+    out += [*links(flows.splitlines()), "", f"# {ui['code']}", ""]
     for f in files:
-        out += [f"## {f['path']}{' (selected functions)' if f['selected'] else ''}", ""]
-        out += [re.sub(r"\[\[([^\]]+?)::([^\]]+?)\]\]", lambda m: f"`{m.group(2)}`", x) for x in f["intro"]]
+        out += [f"## {f['path']}{ui['selected'] if f['selected'] else ''}", ""]
+        out.extend(links(f["intro"]))
         for name in f["order"]:
             sec = f["sections"][name]
             if "span" not in sec:
                 continue
             first = sec["span"][0] if sec["span"] else 1
-            out += ["", f"### {name} ({link(f['path'], first)})", ""]
-            out += [re.sub(r"\[\[([^\]]+?)::([^\]]+?)\]\]", lambda m: f"`{m.group(2)}`", x) for x in sec["text"]]
+            display_name = ui["module"] if name == "(module)" else name
+            out += ["", f"### {display_name} ({link(f['path'], first)})", ""]
+            out.extend(links(sec["text"]))
             for anchor, text, line in sec["notes"]:
                 if line is not None:
-                    out.append(f"- {link(f['path'], line)} `{f['src'][line-1].strip()}`: "
-                               + re.sub(r"\[\[([^\]]+?)::([^\]]+?)\]\]", lambda m: f"`{m.group(2)}`", text))
+                    excerpt = f["src"][line-1].strip()
+                    longest_tick = max((len(run) for run in re.findall(r"`+", excerpt)), default=0)
+                    fence = "`" * (longest_tick + 1)
+                    out.append(f"- {link(f['path'], line)} {fence}{excerpt}{fence}: "+REF.sub(reference, text))
         out.append("")
     if missing:
-        out += ["## Functions without notes", ""]+[f"- {x}" for x in missing]
-    return "\n".join(out)+"\n"
+        out += [f"## {ui['missing']}", ""]+[f"- {x}" for x in missing]
+    return "\n".join(out).rstrip("\n")+"\n"
 
 
 def main():
-    flows, files = parse_notes((HERE/"NOTES.md").read_text(encoding="utf-8"))
-    errors, missing = resolve(files)
-    (HERE/"walkthrough.html").write_text(render_html(flows, files, missing), encoding="utf-8", newline="\n")
-    (HERE/"WALKTHROUGH.md").write_text(render_md(flows, files, missing), encoding="utf-8", newline="\n")
-    notes = sum(len(s["notes"]) for f in files for s in f["sections"].values())
-    funcs = sum(len(f["sections"]) for f in files)
-    print(f"{len(files)} files, {funcs} sections, {notes} line notes; {len(missing)} functions without notes")
-    for e in errors:
-        print("ERROR", e)
-    sys.exit(1 if errors else 0)
+    outputs, summary = {}, []
+    for language, ui in EDITIONS.items():
+        suffix = ui["suffix"]
+        source = HERE/f"NOTES{suffix}.md"
+        try:
+            flows, files = parse_notes(source.read_text(encoding="utf-8"))
+            errors, missing = resolve(files)
+            if errors or missing:
+                raise ValueError("\n".join(errors+[f"missing section: {name}" for name in missing]))
+            outputs[HERE/f"WALKTHROUGH{suffix}.md"] = render_md(flows, files, missing, language)
+            outputs[HERE/f"walkthrough{suffix}.html"] = render_html(flows, files, missing, language)
+            sections = sum(len(f["sections"]) for f in files)
+            notes = sum(len(sec["notes"]) for f in files for sec in f["sections"].values())
+            summary.append(f"{language}: {len(files)} files, {sections} sections, {notes} line notes")
+        except (OSError, SyntaxError, ValueError) as exc:
+            print(f"{source.name}: {exc}", file=sys.stderr)
+            return 1
+    for path, data in outputs.items():
+        path.write_text(data, encoding="utf-8", newline="\n")
+    print("\n".join(summary))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

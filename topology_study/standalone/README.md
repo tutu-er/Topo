@@ -4,6 +4,8 @@ The proposed method: Algorithm 1 (identification) and Algorithm 2 (one probing d
 component, in one directory that runs on its own. Nothing else in the repository is imported (`check_equivalence.py`
 verifies it).
 
+中文代码解读按“量测 → 被动识别 → 主动探测 → 结果字段”组织，附关键源码行注释。[中文版 Markdown](../walkthrough/WALKTHROUGH.zh-CN.md) · [源码与中文注释并排阅读（HTML）](../walkthrough/walkthrough.zh-CN.html)
+
 | file | what it is |
 | --- | --- |
 | `algorithms.tex` | Algorithms 1 and 2 in paper form, with the components they call |

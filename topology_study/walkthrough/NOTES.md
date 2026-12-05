@@ -1,16 +1,16 @@
 # Flows
 
-How to read this page. Each experiment below is an ordered call chain: what is called, with what data, and what comes
-back. Each name links to its function in the code part, where every line is shown and the notes sit beside the lines
-they explain. The study's runs import `ptid/`. The standalone imports `standalone/topo/`, which make_topo.py folds from
-`ptid/` (check 1 of check_equivalence.py: the same code). So the method functions are annotated once, in their
-`standalone/topo/` copy, and the links below point there. The harness that only the study has
-(`ptid/runs/main_cases.py`, the ladder parts of `ptid/runs/probe_cert.py`, and the diagnostics) is annotated as
-"(selected)" files.
+The flows below follow the study and standalone entry points from inputs to outputs. In the HTML, a function link
+opens its source and line notes. Study runs import `ptid/`; the standalone imports `standalone/topo/`, a trimmed
+copy with the proposed options fixed by make_topo.py. Check 1 of check_equivalence.py compares its top-level
+statements with the folded study modules. Shared method code is shown in its standalone form; study drivers and
+diagnostics marked "(selected)" show only the functions used in these flows.
 
-Settings every study run uses: `--loads edp --limits mid --budget 12,2000,30000,20000`, m = 4.6. The measures, in
-order: MAST accuracy, right path, behind cabinets, cabinet lines found, F1, extra lines, then certified, wrong
-certificates and minutes.
+From `topology_study/`, run the study driver with `python -m ptid.runs.main_cases`. For the EDP study configuration,
+append `--loads edp --limits mid --budget 12,2000,30000,20000` to the driver examples below. The CLI defaults to
+synthetic loads, short limits and a different budget. The standalone sets the proposed defaults itself. The decision
+margin is m = 4.6. Results report MAST accuracy, right paths, paths behind cabinets, cabinet lines found, F1, extra
+lines, certificates, false certificates within the tested set, and elapsed time.
 
 ## Common 1: one case and its readings
 
@@ -40,7 +40,7 @@ field are named here.
 1. [[standalone/topo/runs/node_study.py::model_of]](data) gives the model, with the gate deciding the load.
 2. [[standalone/topo/method/identify.py::identify]](P, Q, Y, V0sq, Ppcc, Qpcc, st): Algorithm 1, lines 1-13.
    - Line 1, the gate: [[standalone/topo/method/model.py::balance]] and [[standalone/topo/method/model.py::load_share]].
-     The load becomes leaf n when its share is at least 1%.
+     The load becomes leaf n when the absolute active-power share is at least 1%.
    - Line 2, the model: [[standalone/topo/method/model.py::Model.__init__]]. Its score H(T) = RSS / (2 sigma^2) +
      beta k(T) comes from [[standalone/topo/method/model.py::Fitter.crit]]; sigma^2 comes from
      [[standalone/topo/method/model.py::saturated_sigma2]].
@@ -51,12 +51,12 @@ field are named here.
      ([[standalone/topo/method/search.py::local_search]]), then the tree MIQP
      ([[standalone/topo/method/miqp.py::tree_miqp]], `st.first_seconds` = 900 s).
    - Lines 7-13: [[standalone/topo/method/identify.py::passes]], at most 8 passes until stable. Each pass runs:
-     - [[standalone/topo/method/identify.py::price]]: line generation at every node.
-       [[standalone/topo/method/search.py::node_price]] handles nodes of up to K children exactly. Wider nodes go to
-       [[standalone/topo/method/search.py::node_miqp]] with `st.node_seconds` (X240: 240 s; **XC**: 3600 s), warm
-       started by [[standalone/topo/method/search.py::greedy_union]]. **XG** replaces the node MIQP with the greedy
-       union. The wide-node price uses `st.node_gamma` (**X0**: 0). Then the selection, a tree MIQP over the pass's
-       lines (**XN**: `select=False`, no selection).
+     - [[standalone/topo/method/identify.py::price]] and [[standalone/topo/method/search.py::best_addition]] scan for
+       candidate child unions. Nodes with at most K children are enumerated. Wider nodes use
+       [[standalone/topo/method/search.py::node_miqp]] with `st.node_seconds` (X240: 240 s, **XC**: 3600 s),
+       warm-started by [[standalone/topo/method/search.py::greedy_union]]. **XG** uses greedy search at wide nodes.
+       [[standalone/topo/method/search.py::node_price]] computes the extra union penalty using `st.node_gamma`
+       (**X0**: 0). Selection then solves a tree MIQP over the pass's candidate lines (**XN** skips selection).
      - [[standalone/topo/method/identify.py::swaps]], with [[standalone/topo/method/search.py::node_swap]]
        (**XW**: `node_swap=False`, no swaps).
 3. The end steps, back in [[ptid/runs/main_cases.py::one]] (**XE**: `end_steps=False` skips root swap, polish and
@@ -71,13 +71,13 @@ field are named here.
 4. Line 17, the certificate of each found true cabinet line: [[standalone/topo/runs/node_probe2.py::certify]]. It runs
    the node flip test ([[standalone/topo/runs/node_study.py::node_label]], `st.cert_seconds or 60` s; XC: 3600 s) and
    the one-meter check ([[standalone/topo/runs/node_probe2.py::meter_moves]] across the line). Large wrong lines are
-   certified too (`extra_decided`, which must be 0).
+   tested too (`extra_decided` counts which pass). These checks cover local alternatives to the fitted line.
 5. The row, `row["arms"][arm]`: tree, found, certified, passes (lines added), undecided (lines the decided step
    dropped), node_solves (each node MIQP's children, seconds, status and gap), timing. With the load, also the source
    report and `path_right`.
 
 The standalone's [[standalone/alg1.py::algorithm1]] is the same chain written out with X240's settings
-([[standalone/alg1.py::settings]]). Check 6 of check_equivalence.py compares its tree with this path.
+([[standalone/alg1.py::settings]]). Check 6 compares its tree and pass trace with this path on three small feeders. A bound for one pool or node applies to that subproblem. The full procedure returns the tree found by its sequence of restricted searches.
 
 ## Common 3: one probing day (Algorithm 2)
 
@@ -86,16 +86,15 @@ The standalone's [[standalone/alg1.py::algorithm1]] is the same chain written ou
 1. [[standalone/topo/runs/probe_cert.py::probe_day]] runs 24 closed-loop hours from the start tree:
    - Questions: [[standalone/topo/runs/probe_cert.py::ask]], which calls
      [[standalone/topo/runs/probe_cert.py::climb]] and [[standalone/topo/runs/probe_cert.py::questions]]. The questions
-     come from [[standalone/topo/runs/probe_cert.py::alternatives]] (the certificate's own alternatives at every line),
+     come from [[standalone/topo/runs/probe_cert.py::alternatives]] (local edits to each line, including a node-model alternative at cabinet lines),
      [[standalone/topo/runs/probe_cert.py::additions]] (missed laterals, **A2-A**),
      [[standalone/topo/runs/probe_cert.py::new_lines]] (missed cabinet lines, node MIQP, **A2-N**) and
      [[standalone/topo/runs/probe_cert.py::load_places]]. A question is kept while it is not answered by the stop rule
      [[standalone/topo/runs/probe_cert.py::margin]], with the passive rate from
      [[standalone/topo/runs/probe_cert.py::passive_rate]].
    - Every hour: refit on all data ([[standalone/topo/runs/node_study.py::model_of]],
-     [[standalone/topo/runs/node_study.py::score]]). The leader changes only to a tree better than it by m
-     (LEAD_MARGIN; the user, 2026-12-04), and the questions are then rebuilt from it (**A2-S**, STEADY): the leader
-     is the working tree.
+     [[standalone/topo/runs/node_study.py::score]]). A challenger replaces the leader when its score is lower by more
+     than m. The new working tree becomes the basis for the next question set (**A2-S**, STEADY).
    - Calibration: [[standalone/topo/runs/probe_cert.py::kappa_of]] (p0 = 1/2, KAPPA_HALF; **A2-K**) and
      [[standalone/topo/runs/probe_cert.py::shrink]].
    - Weights: [[standalone/topo/runs/probe_cert.py::question_weights]], from
@@ -105,7 +104,7 @@ The standalone's [[standalone/alg1.py::algorithm1]] is the same chain written ou
    - The order: [[standalone/topo/runs/probe_cert.py::order]], over the offer menu
      ([[standalone/topo/method/probe.py::feasible_blocks]]). It runs
      [[standalone/topo/runs/probe_order_exact.py::shortlist_exact]] (6 customers, exact), then
-     [[standalone/topo/runs/probe_order_exact.py::order_miqp]] (all customers, certified, 20 s or 1%). The order's
+     [[standalone/topo/runs/probe_order_exact.py::order_miqp]] (full finite menu, 20 s solver budget, 1% relative MIP-gap target). The order's
      value comes from eq. 13 ([[standalone/topo/method/probe.py::prediction]],
      [[standalone/topo/method/probe.py::separation]]) and kappa ([[standalone/topo/method/probe.py::kappa]]). The
      limits are the CNY caps, 12 homes, the power cap ([[standalone/topo/runs/probe_cert.py::order_cap]]), the
@@ -115,7 +114,7 @@ The standalone's [[standalone/alg1.py::algorithm1]] is the same chain written ou
 2. [[standalone/topo/runs/probe_cert.py::day_end]]: the leader climbs (**A2-E**, END_CLIMB). Then
    [[standalone/topo/runs/node_probe2.py::refit]] runs Algorithm 1 on all data with X240's settings (`node_probe2.ST`,
    set by [[ptid/runs/main_cases.py::probe_settings]] or [[standalone/alg2.py::configure]]). The leader is replaced
-   only when the rerun is better by m.
+   only when the rerun beats the finished leader by more than m.
 3. [[standalone/topo/runs/node_probe2.py::outcome]] compares the day's tree with the truth: found, certified
    (certify), wrong, F1, the load's path ([[standalone/topo/runs/node_probe2.py::load_place]]).
 
@@ -169,8 +168,8 @@ Command: `main_cases.py full --seeds 81 --arms X240 --splits 1 --no-fair` (and `
 
 1. [[ptid/runs/main_cases.py::full]] splits each evaluation into parts ([[ptid/runs/main_cases.py::part]]).
    - "base" runs [[ptid/runs/main_cases.py::one]] (Common 2 with X240; or "head" when the X240 row is already in
-     `--out`). Then [[ptid/runs/probe_cert.py::head]] gives the ladder's 8 + 0: the X240 tree, decided, then
-     [[standalone/topo/runs/node_probe2.py::finish]] (60 s) and decided again (`proposed_finished`).
+     `--out`). Then [[ptid/runs/probe_cert.py::head]] scores the identification tree (`proposed`). It also logs a second
+     [[standalone/topo/runs/node_probe2.py::finish]] (X240 root scan: 240 s) and decided step as `proposed_finished`.
    - "split 1" runs [[standalone/topo/runs/probe_cert.py::split_rung]](f, 1). It runs
      [[standalone/topo/runs/node_probe2.py::refit]] (Algorithm 1 with X240) on the first 7 days, which gives the
      rung's start, scored by [[standalone/topo/runs/node_probe2.py::outcome]]. Then one
@@ -179,8 +178,8 @@ Command: `main_cases.py full --seeds 81 --arms X240 --splits 1 --no-fair` (and `
 2. [[ptid/runs/probe_cert.py::assemble]] joins the parts into one ladder row, and
    [[ptid/runs/main_cases.py::stamp]] records the budget and `refit_arm`.
 3. Read with `diagnostics/attention_check.py` (aims first), then `diagnostics/ladder_accuracy.py`. In ladder_accuracy,
-   [[experiments/node_miqp/diagnostics/ladder_accuracy.py::main]] takes 8 + 0 = `proposed_finished` and 7 + 1 = the
-   split's last day. [[experiments/node_miqp/diagnostics/ladder_accuracy.py::score]] computes MAST accuracy, right
+   [[experiments/node_miqp/diagnostics/ladder_accuracy.py::main]] takes 8 + 0 from `proposed` and 7 + 1 from the
+   split's last day for an eight-day case. [[experiments/node_miqp/diagnostics/ladder_accuracy.py::score]] computes MAST accuracy, right
    paths and the rest. The case-by-case pairs and the sign test compare 7 + 1 with 8 + 0. Last,
    `diagnostics/procedure_check.py --rows` ([[experiments/node_miqp/diagnostics/procedure_check.py::check_rung]])
    checks every hour against the day's rules.
@@ -213,21 +212,21 @@ STAKES=0, A2-K KAPPA_MIN=1, A2-PHI PHI=0, A2-N NEW_LINES=0, A2-A ADDITIONS=0, A2
 
 Identification command: `main_cases.py run --hidden --hidden-arms X240 --no-controls --seeds 82 --layouts A1,M1,A2p`.
 The probing day runs in the standalone:
-`run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes --probe`.
+`python run_case.py --layout A1 --draw 0 --seed 81 --hidden cabinet,0.10,homes --probe` from `topology_study/standalone/`.
 
 1. Identification: [[ptid/runs/main_cases.py::hidden_instances]] makes the twins (place x share).
    [[standalone/topo/runs/main_cases.py::Case.hidden_load]] adds the load's flow to the power flow (the PCC meter sees
-   it). Common 2 then runs with the gate on: the load is leaf n; with_load and place_load give the pool and the
+   it). When the gate opens, the load is leaf n; with_load and place_load give the pool and the
    starts; finish's polish moves it. `one` records `source.path_right` against
    [[standalone/topo/runs/main_cases.py::Case.source_lines]].
 2. The probing day (standalone): [[standalone/run_case.py::run]] does two things.
-   - 8 + 0: [[standalone/alg1.py::algorithm1]], scored by [[standalone/cases.py::accuracy]] and
+   - 6 + 0: [[standalone/alg1.py::algorithm1]], scored by [[standalone/cases.py::accuracy]] and
      [[standalone/cases.py::load_accuracy]].
-   - 7 + 1: [[standalone/alg2.py::ladder]], which calls [[standalone/alg2.py::configure]] (as probe_settings), then
+   - 5 + 1: [[standalone/alg2.py::ladder]], which calls [[standalone/alg2.py::configure]] (as probe_settings), then
      [[standalone/topo/runs/probe_cert.py::split_rung]] (Common 3; [[standalone/topo/runs/probe_cert.py::load_places]]
      asks about the load's place).
    - Then [[standalone/run_case.py::ladder_record]] scores the start and the end, and
-     [[standalone/run_case.py::show]] prints 7 + 1 against 8 + 0 and the load's path at the start and the end.
+     [[standalone/run_case.py::show]] prints 5 + 1 against 6 + 0 and the load's path at the start and the end. Add `--passive 7` for 7 + 1 against 8 + 0.
 
 ## E6: less data, more noise, weaker cables
 
@@ -238,23 +237,24 @@ Command: `main_cases.py run --seeds 81 --arms SB,X240 --days 4` (and `--days 3, 
      hours at any length;
    - `v_noise`: [[standalone/topo/runs/node_study.py::Meters.read]];
    - the cabinet cables' r: [[standalone/topo/runs/main_cases.py::Case.network]].
-2. Then Common 2 for SB and X240, as in E1, read with arm_compare.py. With 72 hours, A2p and M2p (74 meters) cannot be
-   identified: [[standalone/topo/method/model.py::saturated_sigma2]] needs about n + 4 hours.
+2. Then Common 2 runs for SB and X240, and arm_compare.py reads their results. For the 72-hour A2p and M2p
+   cases (74 meters), inspect the residual degrees of freedom in [[standalone/topo/method/model.py::saturated_sigma2]].
+   A nonpositive value prevents a usable variance estimate for this implementation.
 
 ## The standalone and its check
 
 - [[standalone/run_all.py::main]] runs [[standalone/run_case.py::run]] per case:
-  [[standalone/alg1.py::algorithm1]] (8 + 0) and, with --probe, [[standalone/alg2.py::ladder]] (7 + 1). Then
-  [[standalone/run_all.py::table]] prints the pooled MAST accuracy per family ([[standalone/cases.py::pooled]]) and
-  7 + 1 against 8 + 0 case by case.
-- check_equivalence.py runs seven checks:
+  [[standalone/alg1.py::algorithm1]] uses 8 passive days by default. With --probe, it uses 6 passive days and
+  [[standalone/alg2.py::ladder]] uses 5 passive days and one probing day. [[standalone/run_all.py::table]] prints the
+  pooled MAST accuracy per family ([[standalone/cases.py::pooled]]) and compares paired cases with equal total days.
+- check_equivalence.py defines seven checks. `--quick` selects 1–5; without the study source, 1, 3, 4 and 7 are skipped:
   1. topo/ is ptid/ folded (same code);
   2. names;
   3. alg1.PROPOSED = arm X240, field by field;
   4. alg2.configure = probe_settings;
   5. topo/ imports nothing outside;
-  6. [[standalone/alg1.py::algorithm1]] against a rebuild of the study's path (Common 2), same tree;
-  7. [[standalone/alg2_smoke.py::fingerprint]] of topo's day against the study's day, same trees, orders and cost.
+  6. [[standalone/alg1.py::algorithm1]] against a rebuild of the study's path (Common 2) on three small feeders, comparing the tree and passes;
+  7. [[standalone/alg2_smoke.py::fingerprint]] of the standalone and study days with and without an unmetered load, comparing the trees, orders and cost.
 
 # Code
 
@@ -324,13 +324,12 @@ and the line M + {n} group the same meters.
 
 ## file: standalone/topo/method/model.py
 
-The data model and the score H. Every experiment's every decision (which tree wins, whether a line is certified,
-whether a question is answered, which order to place) compares values of H, so this file is the base of everything.
-Data per hour t and meter i: active power P, reactive power Q, and Y = V0^2 - V_i^2 (the squared voltage drop from
-the transformer to the meter). For a tree, the model says Y_i(t) is the sum, over the lines above meter i, of
-(r_C * flow_P of C + x_C * flow_Q of C), with the line's resistance r_C and reactance x_C fitted, both in [0, 2] pu.
-The score is H = RSS / (2 sigma^2) + beta k: the fit's residual sum of squares over the noise variance, plus a BIC
-price per line. The code works in crit = 2H / N (N = hours x meters); a margin of m in H is m / (N/2) in crit.
+The linear model relates active and reactive power at each meter to Y = V0² − V_i², the squared voltage drop
+from the transformer to meter i. Each line C upstream of i contributes 2(r_C P_C + x_C Q_C), where P_C and Q_C
+sum the downstream flows. Each fitted resistance r_C and reactance x_C lies in [0, 1] pu. The fit removes per-meter
+time means and weights shared measurement error. With RSS the transformed residual sum of squares, the tree score is
+H = RSS / (2σ²) + βk. Here k counts nontrivial lines and β = p_s ln(N)/2 − λ. The code minimizes crit = 2H / N
+with N = hours × meters, so a decision margin of m in H corresponds to 2m/N in crit.
 
 ### (module)
 - `BOUND = 1.` -- the upper bound of every fitted r_C and x_C (pu, 0.8 ohm); the fit is a box-constrained least squares.
@@ -363,8 +362,8 @@ whitening S = I - gamma 11'/n removes that shared part from the residuals.
 - `return 1.-1./math.sqrt(1.+n*rho)` -- the gamma that whitens the covariance I + rho 11'.
 
 ### parameters_per_line
-p_s, the number of parameters per line in the BIC price: 2 (r and x) when reactive power moves apart from active
-power at most meters (so x can be told apart from r), else 1.
+The measured rule assigns p_s = 2 when most meters show reactive-power variation independent of active power, and 1
+otherwise. The standalone default fixes p_s = 2 and bypasses this helper; the study can select the measured rule with `--p-s 0`.
 - `coef = float(pd[:, i]@qd[:, i])/max(float(pd[:, i]@pd[:, i]), 1e-300)` -- regress meter i's Q on its P.
 - `resid = float(np.linalg.norm(qd[:, i]-coef*pd[:, i]))` -- what of Q is not a multiple of P.
 - `votes += level > 0 and resid > k*math.sqrt(2)*pq_sigma*level` -- a vote when that part is beyond twice the meter
@@ -386,8 +385,7 @@ terms are free as well. This is what makes H comparable across trees.
 - `theta, _, rank, _ = np.linalg.lstsq(F, Yp.ravel(), rcond=1e-10)` -- the saturated least-squares fit.
 - `dof = (T-E.shape[1])*(n-int(gamma == 1.))-int(rank)` -- degrees of freedom: data points left after projections
   minus fitted parameters.
-- `return sse/dof` -- the variance estimate. It needs about n + 4 hours of data to be defined (the reason 3-day runs
-  fail on the 74-meter cases in E6).
+- `return sse/dof` -- divide by the residual degrees of freedom. This requires dof > 0; the function has no explicit guard for zero. The exact condition depends on rank and the projected directions.
 
 ### Model
 The transformed data of one feeder, made once per data set and then shared by every fit.
@@ -412,8 +410,8 @@ The transformed data of one feeder, made once per data set and then shared by ev
 - `return F[:, list(support)].sum(1)` -- the summed (offset-free) flow through a line: the flows of its leaves.
 
 ### Model.gram
-The normal equations for any family of supports at once. Each support C has two columns, r_C and x_C. Row (t, i)
-of column r_C is the flow of C at hour t times meter i's weight W_Ci (1 if i is below C, after whitening).
+The normal equations for a family of supports. Each support C contributes two columns, for r_C and x_C. At (t, i),
+the r_C column equals twice C's centered active flow times its whitened membership weight W_Ci; the x_C column uses reactive flow.
 - `Z[k, list(C)] = 1.` -- the membership matrix: support k holds leaf i.
 - `W = Z[:, :self.n]-self.gamma*Z[:, :self.n].mean(1, keepdims=True)` -- membership over meters only (the load has
   no voltage row), whitened by S.
@@ -497,8 +495,7 @@ meter's own path is longer than any path it shares. A convex QP solved by Gurobi
 - `F[:, ii, np.arange(k)] = Pm[:, jj]` -- ... and meter i's drop sees meter j's flow (symmetry).
 - `R0[ii, jj] = R0[jj, ii] = np.linalg.lstsq(feature, target, rcond=None)[0]` -- the unconstrained fit, used only to
   set the margin's scale.
-- `margin = 1e-6*(float(np.median(diagonal[diagonal > 0])) if (diagonal > 0).any() else max(float(R0.max()), 1e-12))`
-  -- a tiny margin relative to a typical self-resistance.
+- `margin = 1e-6*(float(np.median(diagonal[diagonal > 0])) if (diagonal > 0).any() else max(float(R0.max()), 1e-12))` -- a tiny margin relative to a typical self-resistance.
 - `pairs = [(i, j) for i in range(n) for j in range(n) if i != j]` -- one constraint R_ii - R_ij >= margin per ordered
   pair.
 - `m.setMObjective(.25*(H+H.T), -A.T@b, .5*float(b@b), sense=gp.GRB.MINIMIZE)` -- 0.5 ||A v - b||^2.
@@ -610,8 +607,7 @@ feasible marks the solve as numerically failed (its claims are dropped) instead 
   inside it (valid for trees; tightens the relaxation).
 - `m.addConstr(gp.quicksum(on[C] for C in group if C in on) >= 1)` -- required groups (anchors): at least one of the
   given lines must be chosen.
-- `m.setObjective((res@res+const)/model.N+gp.quicksum((model.alpha+extra.get(C, 0.))*v for C, v in on.items()))` --
-  crit: RSS / N plus the price of each chosen line.
+- `m.setObjective((res@res+const)/model.N+gp.quicksum((model.alpha+extra.get(C, 0.))*v for C, v in on.items()))` -- crit: RSS / N plus the price of each chosen line.
 - `found, status = m.SolCount > 0, int(m.Status)` -- a time-limited solve may stop with a good tree and an open gap.
 - `status, bound, excluded = _pool_claim(status, bound, known, protected, cutoff_limit)` -- only safe claims leave.
 - `family=canonical([*basis(leaves), *(C for C in lines if on[C].X > .5)]) if found else None,` -- the chosen tree.
@@ -630,8 +626,7 @@ Swaps (line 12) replace a line by the best other union at its own node. **E2 hoo
 - `SOLVES = []` -- every node MIQP's (children, seconds, status, gap), logged into the rows (E3: do they converge?).
 
 ### _record
-- `SOLVES.append((c, round(float(m.Runtime), 1), int(m.Status), None if gap is None else round(gap, 6)))` -- status 2
-  is proved optimal, 9 is the time limit.
+- `SOLVES.append((c, round(float(m.Runtime), 1), int(m.Status), None if gap is None else round(gap, 6)))` -- status 2 is optimal within the configured solver tolerances for this node; status 9 indicates a time limit.
 
 ### _params
 - `for key, value in dict(Threads=THREADS, TimeLimit=max(.01, seconds), MIPGap=1e-4, Seed=seed).items():` -- the node
@@ -661,7 +656,7 @@ refitted. Binary z_a says child a is in the new line. The new line's r enters th
 - `m.addConstr(z.sum() <= c-1)` -- ... and not all of them (that would be the node itself).
 - `m.addConstr(gp.quicksum(1-z[a] for a in E)+gp.quicksum(z[a] for a in range(c) if a not in E) >= 1)` -- a no-good
   cut per excluded union (the certificate's flip test excludes the line under test).
-- `z.Start = np.array([1. if a in set(start) else 0. for a in range(c)])` -- a warm start (speed only).
+- `z.Start = np.array([1. if a in set(start) else 0. for a in range(c)])` -- a warm start from a candidate union; which incumbent is found can depend on the start under a time limit.
 - `m.addConstr(w[k] <= s*coef)` -- McCormick: w = r z_a z_b is at most r,
 - `m.addConstr(w[k] >= s*coef-s*BOUND*(2-z[a]-z[b]))` -- and at least r when both children are in (exact at binary z).
 - `m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))` -- crit with one more line.
@@ -685,14 +680,13 @@ because the node MIQP chose it among that many unions. gamma = 0.5 in the propos
 A greedy union search at a wide node: the best pair, then one-child additions or removals while they help. In the
 proposed method it is only the node MIQP's warm start (`node_warm`); arm XG uses it in place of the node MIQP (a
 labelled ablation). It gives no bound.
-- `S, value = best_of([frozenset(start)]) if start else best_of([frozenset(p) for p in combinations(range(d), 2)])` --
-  start from the best pair (or the given union).
+- `S, value = best_of([frozenset(start)]) if start else best_of([frozenset(p) for p in combinations(range(d), 2)])` -- start from the best pair (or the given union).
 - `T, v = best_of([S ^ {a} for a in range(d)])` -- every one-child change.
 - `if T is None or v >= value-PRICING_TOL:` -- stop when none improves.
 
 ### best_addition
-One scan of line generation: at every node with 3 or more children, the best new line; returns the best over all
-nodes and whether every node was settled (no single line improves by more than PRICING_TOL).
+At each node with at least three children, scan for a profitable new line. The function returns the best addition found
+and tracks any wide nodes whose time-limited solves leave a better line possible.
 - `current = Fitter(model, family).crit(tree)` -- the tree's score.
 - `for node, kids in children(family, leaves).items():` -- every node of the tree.
 - `extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0.` -- the wide-node price only
@@ -742,7 +736,7 @@ start_seconds=5`. E2's ablations change one field each (main_cases.arm_settings)
 `first_votes=1`, XN `select=False`, XW `node_swap=False`, XE `end_steps=False`, XD `decided_step=False`, X0
 `node_gamma=0`; SB `wide_node_miqp=False`. make_topo.py folds the on/off fields into the code, so topo/ has only the
 proposed branches.
-- `m: float = 4.6` -- the decision margin m (H units): a line, a rival or a place is decided when it is m better.
+- `m: float = 4.6` -- ordinary line and rival decision margin in H units. The unmetered load's place uses m + ln 50.
 - `K: int = 9` -- nodes with at most 9 children are enumerated; wider ones go to the node MIQP.
 - `large_n: int = 35` -- the size above which `long_seconds` applies (both are 60 s in the proposed settings).
 - `repairs: int = 10` -- at most 10 lines added per pass by line generation.
@@ -755,8 +749,7 @@ beside each meter and the all-meters line (the load at the PCC).
 - `out += [(i, n) for i in range(n)]` -- the load sharing a service cable with meter i.
 
 ### load_options
-- `options.append((D, lines_of([(*C, n) if D is not None and set(D) <= set(C) else C for C in meter_tree], n+1)))` --
-  the load under line D: it joins D and every line above D.
+- `options.append((D, lines_of([(*C, n) if D is not None and set(D) <= set(C) else C for C in meter_tree], n+1)))` -- the load under line D: it joins D and every line above D.
 - `options.append(("pcc", lines_of([*meter_tree, tuple(range(n))], n+1)))` -- the load at the PCC (beside the trunk).
 
 ### place_load
@@ -775,8 +768,7 @@ kept. The MIQP's claims are checked against the local search.
 - `if found_value < value:` -- the MIQP found a better tree: search it to convergence too.
 - `status, bound = gp.GRB.NUMERIC, None       # the claimed optimum is improved by one move` -- an "optimum" that one
   move improves is a solver failure.
-- `closed = status in (gp.GRB.OPTIMAL, gp.GRB.TIME_LIMIT) and bound is not None and value-bound <= tolerance` -- the
-  gap is closed: the tree is optimal over this pool.
+- `closed = status in (gp.GRB.OPTIMAL, gp.GRB.TIME_LIMIT) and bound is not None and value-bound <= tolerance` -- the feasible tree and lower bound meet the explicit tolerance for this candidate pool.
 
 ### price
 Algorithm 1, lines 9-11: line generation (add the best paying line, scan again, up to 10 lines), then the selection:
@@ -792,13 +784,12 @@ the new ones. **E2:** arm XN (`select=False`) skips the selection; in topo/ it i
 - `for passes in range(1, st.swap_passes+1):` -- up to 3 sweeps of node_swap, until a sweep swaps nothing.
 
 ### evidence
-The load's evidence (eq. 12): how much better the best tree with the load scores than the best tree without it, with
-bounds from both MIQPs. alg1.py reports it when the load is modelled; it does not change the tree. (In the study,
-`Settings.evidence` is False for X240, so main_cases rows do not compute it; alg1.py does, at the cost of two more
-solves.)
+The load's evidence (eq. 12) compares scores in the supplied candidate pools with the load enabled and disabled.
+The two solver bounds, when available, bound this restricted comparison. alg1.py reports it when the load is
+modelled. X240's study path disables this diagnostic; the standalone computes it with two additional solves.
 - `off = model.without_load()` -- the same data and sigma^2 with u = 0.
-- `tree0, info0 = solve(off, meter_pool, [frozenset(meter_tree)], seconds, st)` -- the best no-load tree.
-- `_, info1 = solve(model, pool, [frozenset(tree)], seconds, st)` -- the best load tree.
+- `tree0, info0 = solve(off, meter_pool, [frozenset(meter_tree)], seconds, st)` -- the no-load pool solve with the meter-only tree as a start.
+- `_, info1 = solve(model, pool, [frozenset(tree)], seconds, st)` -- the corresponding load-enabled pool solve.
 - `return dict(estimate=half*(U0-U1), lower=None if L0 is None else half*(L0-U1),` -- D in H units, with its bounds.
 
 ### identify
@@ -813,8 +804,7 @@ same steps written out; check 6 runs both and compares the trees.
   1 vote).
 - `starts = [frozenset(place_load(model, t)[0]) for t in trees]` -- with the load, each builder tree with the load at
   its best place.
-- `tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6` --
-  the first tree (900 s).
+- `tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6` -- the first tree (900 s).
 - `tree, pool, rounds, stop = passes(model, tree, pool, st, say)            # lines 7-14` -- the passes.
 - `out["path"] = [list(tuple(i for i in C if i < n)) for C in sorted(tree, key=len, reverse=True) if n in C]` -- with
   the load: the lines that hold it (its path to the transformer).
@@ -902,8 +892,7 @@ The circuit for the power flow: buses and branches with resistances (ohm).
 
 ### loads
 Quarter-hour loads of every meter for the history plus one extra day (the probing day).
-- `if getattr(f, "profiles", ()):         # a feeder with real customer profiles (main_cases.Case) answers itself` --
-  main cases use real EDP profiles instead.
+- `if getattr(f, "profiles", ()):         # a feeder with real customer profiles (main_cases.Case) answers itself` -- main cases use real EDP profiles instead.
 - `p = mean*np.clip(1+.3*day[:, None]+f.excitation*own+.04*rng.normal(size=(4*H, f.n)), .1, 3.)` -- a daily shape,
   each meter's own hourly variation (the excitation that identifies its cable) and quarter-hour noise.
 - `v0 = 1.02+.002*day+.001*rng.normal(size=H).repeat(4)` -- the transformer voltage.
@@ -968,7 +957,7 @@ the top folder differ from it.
   children.
 
 ### union_search
-A quick local search over unions of a node's children, used only as the node MIQP's warm start (speed, not results).
+A quick local search over child unions supplies a feasible starting point for the node MIQP. The starting point can affect the incumbent returned under a time limit.
 - `S, value = (start, best_of([start])[1]) if start is not None else \` -- start from the given union or the best
   pair.
 - `T, v = best_of([S ^ {a} for a in range(d)])` -- one-child changes while they help.
@@ -981,8 +970,7 @@ and the best other union. Used by node_probe2's questions (a new line at a wide 
 - `max_gain = (base-min(bound, upper))*half` -- the most any union could gain, from the proved bound.
 - `line2, _, status2, bound2 = node_miqp(model, tree, kids, seconds, seed, return_bound=True, exclude=[chosen],` -- the
   runner-up: S* excluded.
-- `out["decision"] = "present" if present else ("absent" if max_gain is not None and max_gain <= -M else "open")` --
-  present when S* gains m and beats every other union by m; absent when no union can gain within m.
+- `out["decision"] = "present" if present else ("absent" if max_gain is not None and max_gain <= -M else "open")` -- present when S* gains m and beats every other union by m; absent when no union can gain within m.
 
 ### node_label
 The node flip test of a line of the tree (the certificate's first part): take the line out; compare the tree with
@@ -990,8 +978,7 @@ every tree that differs at that node by one line (no line there, or any other un
 node MIQP with the line excluded and its proved bound). Decided when every alternative scores at least m worse.
 - `parent = min((C for C in fam if set(line) < set(C)), key=len)` -- the line's parent node.
 - `gap_flat = (Fitter(model, rest).crit(rest)-h_tree)*half` -- how much worse the tree is without the line.
-- `same = [chosen ^ {load}] if load is not None and 2 <= len(chosen ^ {load}) < len(kids) else []   # the load alone`
-  -- with the load, the union differing only by the load is the load's place question, not a rival: excluded too.
+- `same = [chosen ^ {load}] if load is not None and 2 <= len(chosen ^ {load}) < len(kids) else []   # the load alone` -- with the load, the union differing only by the load is the load's place question, not a rival: excluded too.
 - `other, _, status, bound = node_miqp(model, rest, kids, seconds, seed, return_bound=True,` -- the best other union
   and the bound over all other unions.
 - `gap_other_low = ((min(bound, refit) if bound is not None and bound <= refit+1e-7 else -math.inf)` -- the proved
@@ -1016,8 +1003,7 @@ accuracy table compares with `Case.truth()`. The module docstring is the study's
 - `"mg_balanced": dict(share=.6, kwp=(2., 4.), bat_kw=(3., 6.), hours=4., tou=0., room=1., import_kw=FUSE_KW,` -- the
   M layouts' setting: 60% microgrids, 2-4 kWp PV, 3-6 kW batteries of 4 hours, self-balancing; the battery's full
   power is the room a probing order can use.
-- `PV_DIR = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"pvgis_oviedo_2019"`
-  -- the PV data (the server's E5 runs point STANDALONE_DATA at ~/Topo's data).
+- `PV_DIR = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"pvgis_oviedo_2019"` -- the PV data (the server's E5 runs point STANDALONE_DATA at ~/Topo's data).
 - `DATA_HOURS = 192+24` -- every random draw covers 8 days plus the spare (probing) day and is cut to the case's
   length, so hour h is the same at any case length (x + 1 and (x + 1) + 0 compare on the same days).
 - `MIXES = {"base": (.15, .55, .30),     # shares of child kinds: home, lateral, split` -- child kinds: a single home
@@ -1062,16 +1048,14 @@ One evaluation's feeder: children, cabinets (root lines), customers, days, DERs 
 The microgrid PCC's net power: load minus PV plus the battery's own schedule (self-consumption).
 - `day0 = int(rng.integers(PV_DAYS[0], PV_DAYS[1]-DATA_HOURS//24))` -- the PV window's first day, drawn per case.
 - `net = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)` -- load minus PV (5% noise).
-- `want = np.where(net[t] < 0, np.minimum(-net[t], bat), -np.minimum(np.clip(net[t], 0., None), bat))` --
-  self-consumption: charge from surplus, discharge while importing.
+- `want = np.where(net[t] < 0, np.minimum(-net[t], bat), -np.minimum(np.clip(net[t], 0., None), bat))` -- self-consumption: charge from surplus, discharge while importing.
 - `b = np.minimum(b, np.maximum(DERS[self.der]["import_kw"]-net[t], 0.))` -- never import beyond the fuse.
 
 ### Case.loads
 - `return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0` -- M cases: the PCC's net P; Q from the loads at pf 0.95.
 
 ### Case.demand
-- `x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,` --
-  each meter's EDP customer, from the case's start day, scaled, capped at the fuse.
+- `x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,` -- each meter's EDP customer, from the case's start day, scaled, capped at the fuse.
 - `e, z = rng.normal(size=(4*DATA_HOURS, self.n)), rng.normal(size=DATA_HOURS)` -- noises drawn for DATA_HOURS first
   (the same data at any length).
 - `p = np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)/BASE_KW` -- hourly values held over 4 quarter-hours
@@ -1169,20 +1153,17 @@ steps.)
 ## file: standalone/topo/runs/node_probe2.py
 
 The ladder's Algorithm 1 and certificate. `refit` is Algorithm 1 as the probing ladder runs it: at the rung's start
-(on 8 - k passive days) and at the end of every probing day (on all data). It also holds the end steps (`finish`,
+(on D − k passive days for a D-day case) and at the end of every probing day (on all data). It also holds the end steps (`finish`,
 `decided`), the leaf moves (`move`, `polish`, `meter_moves`), the certificate (`certify`), the load's place
 (`load_place`) and the outcome record of a tree against the truth (`outcome`). `alg2.configure` sets the module's
 inputs (CAPS, ST = X240, KEEP_MARGIN = PREV_POLISH = m). The module docstring is the study's earlier N10 design.
 
 ### (module)
 - `CAPS = {ARM: (150., 2000.)}` -- the CNY caps per hour and per day; `alg2.configure` sets (2000, 30000).
-- `SPLITS, SECONDS = (1, 2, 3), 60.` -- SECONDS: the time limit inside the day's solves (flip tests, scans, the root
-  swap of `finish`).
+- `SPLITS, SECONDS = (1, 2, 3), 60.` -- default limit for node scans and flip tests in the probing step. The root swap in X240's refit uses ST.node_seconds (240 s).
 - `ST = settings(SHORT)["D"]` -- Algorithm 1's settings for refit; `alg2.configure` replaces them with X240.
-- `KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made`
-  -- set to m by configure: the day's tree changes only on decided evidence.
-- `PREV_POLISH = 1e-3     # the end of a probing day polishes its leader with moves gaining more than this. main_cases sets m`
-  -- set to m by configure: the leader's polish moves a meter only for m.
+- `KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made` -- set to m by configure: the day's tree changes only on decided evidence.
+- `PREV_POLISH = 1e-3     # the end of a probing day polishes its leader with moves gaining more than this. main_cases sets m` -- set to m by configure: the leader's polish moves a meter only for m.
 
 ### move
 One leaf move: leaf i leaves every line and joins every line that holds `dest`. Used for meter moves (polish, the
@@ -1195,22 +1176,21 @@ one-meter check, questions) and for moving the load's place.
 - `moved = move(tree, i, dest, leaves)` -- every destination: the root or under any line of the tree.
 - `if cross is not None and (i in cross) == (dest is not None and set(dest)-{i} <= set(cross)):` -- with `cross`,
   only moves that take i into or out of that line (the one-meter check).
-- `if moved != tree and laminar(moved) and all(moved != T for _, T in out):    # (move keeps a tree laminar)` --
-  distinct, laminar trees only (crossing trees abandoned).
+- `if moved != tree and laminar(moved) and all(moved != T for _, T in out):    # (move keeps a tree laminar)` -- distinct, laminar trees only (crossing trees abandoned).
 
 ### meter_moves
 - `best[i] = min(((fit.crit(T)*half-h0, dest, T) for dest, T in cands), key=lambda x: x[0])` -- each leaf's best
   move and its gap H(moved) - H(tree); one Fitter over all candidate trees of that leaf.
 
 ### load_place
-The unmetered load's place in a tree: its path (the lines that hold it) and the place gap (the least H rise over
-every move of the load). Decided when the gap is at least m, like a line's one-meter check. E5 reads `path_right`
-from it (added by `outcome`).
+The unmetered load's path consists of the lines holding it. The place gap is the smallest score rise among its
+alternative moves in this tree. The location is decided at m + ln 50. The simulation records whether the path
+matches the truth in `outcome`.
 - `path = [list(i for i in C if i != s) for C in sorted(tree, key=len) if s in C]` -- the lines holding leaf n,
   smallest first.
 - `move_ = meter_moves(model, tree, model.n, which=[s]).get(s)` -- the load's best move.
 - `return dict(path=path, place=path[0] if path else "root", gap=gap, decided=gap >= PLACE_MARGIN,` -- decided at
-  PLACE_MARGIN = m + ln 50 = 8.5 (the user, 2026-12-04; m until then): the place is chosen among about 50 rivals.
+  PLACE_MARGIN = m + ln 50 ≈ 8.51, a fixed location margin; the code does not count rivals to set it.
 
 ### polish
 - `best = min(meter_moves(model, tree, n).items(), key=lambda kv: kv[1][0], default=None)` -- the best single-leaf
@@ -1240,7 +1220,7 @@ wrong lines and whether they are certified, missing laterals, F1, and the load's
 - `extra = [dict(line=list(C), **certify(model, tree, line_of[C], n, seconds)) for C in set(meter)-set(true)` -- wrong
   lines over half the meters, each certified or not ...
 - `wrong=sum(x["decided"] for x in extra), wrong_node=sum(x["node"] == "decided" for x in extra),` -- ... a certified
-  wrong line is a "wrong" decision (the measure that must stay 0).
+  wrong line of more than half the meters increments `wrong`. Smaller false lines fall outside this count.
 - `out["load"]["path_right"] = sorted(map(tuple, place["path"])) == sorted(f.source_lines())` -- E5: the load's path
   against the truth.
 
@@ -1254,19 +1234,18 @@ another line, and the node MIQP's best union at the root takes its place when it
 - `raise ValueError("finish of a crossing tree")` -- crossing trees are refused.
 - `flat, L = question(tree)` -- the tree without its largest line (when that line holds another).
 - `scan = node_scan(model, flat, seconds, node=node, flip=False)` -- the node MIQP at the root (time limit:
-  `seconds`, 240 s from alg1.py and main_cases.one; SECONDS = 60 s inside a probing day).
+  `seconds`, 240 s from alg1.py, X240 in main_cases.one, and X240 in the ladder's refit).
 - `if score(model, swapped) >= score(model, tree):` -- keep the old tree unless the swap lowers H.
 - `return polish(model, swapped, model.n, margin)` -- then the polish.
 
 ### decided
-Algorithm 1, line 16: the decided tree. Drop, one at a time, the line whose removal raises H least, while that rise
-is below m: a line is reported only when its existence is decided at m. (E2's XD turns it off.)
+Algorithm 1, line 16: remove the line with the smallest deletion score increase while that increase is below m.
+Every retained line meets the deletion threshold in the final tree. E2's XD disables this step.
 - `rise = {C: score(model, canonical(D for D in tree if D != C))-h for C in tree}` -- each line's worth.
 - `if rise[C] >= margin:` -- every line is worth m or more: done.
 
 ### on_leaves
-- `return canonical(C for C in (tuple(i for i in C if i < model.leaves) for C in tree) if 2 <= len(C) < model.leaves)`
-  -- a tree restated on the model's leaves (the load leaf dropped when the model has none).
+- `return canonical(C for C in (tuple(i for i in C if i < model.leaves) for C in tree) if 2 <= len(C) < model.leaves)` -- a tree restated on the model's leaves (the load leaf dropped when the model has none).
 
 ### refit
 Algorithm 1 inside the ladder: identify (X240) on all data, the root swap and polish, prune, the decided step. At a
@@ -1306,19 +1285,17 @@ Three helpers of the root swap (from the study's N9 ladder; the docstring is tha
 ## file: standalone/topo/runs/node_pipeline.py
 
 ### (module)
-- `SHORT = Settings(rounds=2, repairs=10, short_seconds=20, long_seconds=20, flip_seconds=10, node_seconds=30,` --
-  short limits of an early test; only node_probe2's default ST is built from them, and alg2.configure replaces it.
+- `SHORT = Settings(rounds=2, repairs=10, short_seconds=20, long_seconds=20, flip_seconds=10, node_seconds=30,` -- short limits of an early test; only node_probe2's default ST is built from them, and alg2.configure replaces it.
 
 ## file: standalone/topo/runs/node_roots_e2e.py
 
 ### settings
-- `return {"B": replace(st, wide_node_miqp=False, node_swap=True), "D": replace(st, node_gamma=.5, node_swap=True)}`
-  -- the early arms B and D; node_probe2's default ST is D, replaced by X240 in alg2.configure.
+- `return {"B": replace(st, wide_node_miqp=False, node_swap=True), "D": replace(st, node_gamma=.5, node_swap=True)}` -- the early arms B and D; node_probe2's default ST is D, replaced by X240 in alg2.configure.
 
 ## file: standalone/topo/runs/probe_cert.py
 
 Algorithm 2's probing day (the module docstring is its full description, steps 0-4). Information flow of one rung
-(`split_rung`): Algorithm 1 on the 8 - k passive days (`node_probe2.refit`) → k × `probing_day`: `probe_day` (24
+(`split_rung`): Algorithm 1 on the D − k passive days of a D-day case (`node_probe2.refit`) → k × `probing_day`: `probe_day` (24
 closed-loop hours: questions, calibration, the hour's order, the simulator's response) → `day_end` (the leader climbs,
 then Algorithm 1 on all data may replace it by m) → `outcome` against the truth. alg2.py calls `split_rung` (through
 `main_cases.probe_one` in the study). The switches folded by make_topo.py are fixed here: STEADY, NEW_LINES, END_CLIMB
@@ -1329,12 +1306,11 @@ on, ADDITIONS on (up passed), WEIGHTS = accuracy with a_R = 1, PI = decided, KAP
 - `AGG_SHARE = .25` -- the hour's power cap: a quarter of the customers' mean demand (`order_cap`).
 - `SAMPLE_HOURS = (3, 9, 13, 19, 21)` -- the clock hours at which the passive rate e_R(0) and the order rate (PHI) are
   estimated.
-- `Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and keep kappa_R"): a question is answered`
-  -- dropped (1.64 until 2026-12-04): a question is answered at m now, and the questions are the rivals within m.
+- `Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and keep kappa_R"): a question is answered` -- the required gap is fixed at m for ordinary questions and m + ln 50 for alternative unmetered-load locations.
 - `ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)` -- an
   order of u kW draws 0.33 u kvar.
-- `ORDER_GAP = .01` -- the order MIQP stops within 1% of its bound ...
-- `ORDER_SECONDS = 20.` -- ... or after 20 s.
+- `ORDER_GAP = .01` -- sets a 1% relative gap target for each solver call; inspect the returned score and bound for the actual order.
+- `ORDER_SECONDS = 20.` -- sets the nominal 20 s solver budget. Shortlist enumeration and model construction take additional time.
 - `KAPPA_MIN = .25` -- kappa_R's floor.
 - `CLIMB = 10` -- at most 10 climbs to a better rival in `climb`.
 - `LEAD_MARGIN = M` -- the leader changes only by m (0: the best-scored tree every hour, until 2026-12-04).
@@ -1348,18 +1324,16 @@ on, ADDITIONS on (up passed), WEIGHTS = accuracy with a_R = 1, PI = decided, KAP
   Algorithm 1 certifies these; the probing questions include their certificate's alternatives.
 
 ### alternatives
-The trees one edit of line L away: exactly the certificate's alternatives (the one-meter moves and the flip test's
-alternatives at L's node).
-- `out = {("load" if i == n else f"meter {i}"): T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}`
-  -- each leaf's best move into or out of L (the load's too, when modelled).
+Local alternatives include single-leaf moves across L, removal, and changes to its child union. The cabinet certificate
+tests metered-leaf moves and bounds the competing unions; probing may also move the unmetered load.
+- `out = {("load" if i == n else f"meter {i}"): T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}` -- each leaf's best move into or out of L (the load's too, when modelled).
 - `parent = min((C for C in fam if set(L) < set(C)), key=len)` -- L's node: the smallest line (or the root) above L.
 - `kids = list(children(fam, model.leaves)[parent])` -- that node's children with L removed.
 - `chosen = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}` -- the children L is the union of.
 - `out["none"] = rest` -- L removed.
 - `S = chosen ^ {a}` -- one child added to or taken from L ...
 - `if 2 <= len(S) < len(kids):` -- ... while it stays a proper union of 2 or more children.
-- `other = node_label(model, tree, L, seconds)["other"] if other else None` -- at a cabinet line: the node MIQP's best
-  other union at L's node (the flip test's rival).
+- `other = node_label(model, tree, L, seconds)["other"] if other else None` -- for a cabinet candidate, include the other union found by the node solve within its time limit.
 
 ### additions
 - `singles = [k[0] for k in kids if len(k) == 1 and k[0] < model.n]` -- the node's single-meter children.
@@ -1368,8 +1342,7 @@ alternatives at L's node).
 
 ### new_lines
 - `if len(kids) < NEW_LINE_KIDS:` -- only wide nodes (5 or more children).
-- `S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]` -- the node MIQP's best new
-  union of that node's children (warm-started by the exhaustive search up to K children).
+- `S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]` -- search for a new child union; the start comes from the best child pair followed by local one-child moves.
 
 ### load_places
 - `if model.leaves == model.n:` -- no load modelled: no place questions.
@@ -1382,10 +1355,9 @@ alternatives at L's node).
   leaves as the model.
 
 ### questions
-The one-edit rivals of the tree that score within `within` of it: the probing day's question set.
+Collect distinct, laminar, one-edit rivals whose scores meet their question-specific gap thresholds.
 - `raise ValueError("questions from a crossing tree")` -- crossing trees are refused.
-- `return T not in seen and laminar(T) and score(model, T)-h0 < within     # laminar; a crossing one is dropped)` --
-  `take`: new, laminar, and within reach.
+- `score(model, T)-h0 < within+more` -- keep a distinct, laminar candidate within the ordinary or extended placement threshold.
 - `for name, T in load_places(model, tree).items():` -- the load's place questions.
 - `if not 2 <= len(L) < model.leaves:` -- skip the root.
 - `for name, T in alternatives(model, tree, L, seconds, other=L in cabinets).items():` -- every line's one-edit
@@ -1395,10 +1367,8 @@ The one-edit rivals of the tree that score within `within` of it: the probing da
 - `for name, T in new_lines(model, tree, seconds).items():` -- missed cabinet lines.
 
 ### order_cap
-- `return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())` -- DER cases (M): a quarter of the mean
-  demand before PV and batteries.
-- `return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())` -- plain homes (A): a quarter of the summed mean
-  metered power.
+- `return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())` -- microgrid cases size the cap from one quarter of the pre-PV, pre-battery mean demand across the whole simulated case, including the probing days. An online installation needs this as an externally supplied reference.
+- `return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())` -- plain homes use one quarter of the sum of the per-meter mean absolute active powers in the available readings.
 
 ### target
 - `return PLACE_MARGIN if k.startswith("load") else M` -- the gap at which a question is decided: m, and m + ln 50
@@ -1442,7 +1412,7 @@ pi_R and phi_R (Lemma 4): the chance the gap is at least m at the end of the day
 - `g = H[k]-H[lead]` -- the gap of question k.
 - `pi = settled_by_end(g, rate[k], hours, target(k))` -- pi_R from the passive rate (times kappa_R, as the caller
   passes it), decided at the question's target.
-- `out[k] = 1./(1.+math.exp(min(50., g))), pi` -- p_R = 1 / (1 + e^gap): the chance the leader is wrong on R.
+- `out[k] = 1./(1.+math.exp(min(50., g))), pi` -- p_R = 1/(1 + exp(gap)), a two-tree weight derived from fitted scores. Its interpretation as a probability uses the model assumptions.
 
 ### probing_settles
 - `return {k: settled_by_end(H[k]-H[lead], reach[k], hours, target(k)) if k in reach else 1. for k in delta}` -- phi_R: the same
@@ -1457,8 +1427,7 @@ Eq. 15's weights, recomputed every hour.
 
 ### order
 The hour's order (eq. 15).
-- `case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,` --
-  every open question with its shortfall (now[k]["high"] = m - delta) and weight.
+- `case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,` -- every open question with its shortfall (now[k]["high"] = m - delta) and weight.
 - `J0, u0, _ = shortlist_exact(case, budget)` -- the exact optimum over the 6 best customers (the warm start).
 - `J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)` -- the certified
   per-rival MIQP over all customers.
@@ -1485,9 +1454,9 @@ changes, E = sum of the predictions, p0 = 1/2 (KAPPA_HALF) as `probe_day` starts
 
 ### climb
 - `tree, _ = polish(model, tree, model.n, max(step, 1e-3))` -- polish by moves of m or more (STEADY).
-- `trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)` -- the one-edit rivals within m + 1.34.
+- `trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)` -- ordinary one-edit rivals within m, with the extended threshold for load placement; Z_DAY = 0.
 - `if best == "T" or H["T"]-H[best] < step:` -- stop unless a rival is better by m ...
-- `tree = trees[best]` -- ... else climb to it and ask again.
+- `tree = trees[best]` -- use that rival as the next iteration's starting tree. At the iteration limit, the returned question set is the one built before this assignment.
 
 ### ask
 Step 1 of the day.
@@ -1538,17 +1507,15 @@ the day, the hourly log, the targets, the end leader.
 - `return data, log, targets, trees[lead]` -- passed to `day_end`.
 
 ### run_switches
-- `return dict(code=code_version(), steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,` --
-  the commit (`code_version`: git commit and whether the checkout differs; F3, 2026-12-04) and the folded switches,
-  recorded in every rung row ...
+- `steady=True, lead_margin=LEAD_MARGIN, new_lines=True` -- record the code version, tracked-source dirty flag and fixed switches in the detailed rung record.
 - `refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,` -- ... with Algorithm 1's
   settings inside the ladder (X240 after alg2.configure).
 
 ### split_rung
-One rung (8 - k) + k.
+One rung (D − k) + k on a case with D days.
 - `start = f.hours-24*k` -- the passive hours.
 - `data = sim.hours(0, start)` -- the simulated passive readings.
-- `tree, model, moves, _ = node_probe2.refit(data, seconds)` -- Algorithm 1 on them: the rung's start.
+- `tree, model, moves, _ = node_probe2.refit(data, seconds)` -- Algorithm 1 on the passive readings produces the initial tree.
 - `split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[], switches=run_switches())` -- the
   start's outcome against the truth.
 - `data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)` -- each probing day continues from the
@@ -1558,8 +1525,7 @@ One rung (8 - k) + k.
 Step 4.
 - `climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]` -- the leader climbs on all data
   (END_CLIMB).
-- `tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)` -- Algorithm 1 on all data, replacing the
-  leader only when better by m.
+- `tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)` -- run Algorithm 1 on all readings and replace the finished leader only for a score improvement strictly greater than m.
 
 ### probing_day
 - `data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)` -- the 24 hours.
@@ -1613,8 +1579,7 @@ Enumerate every complete order of the menu in batches; keep the best J.
   q_R(u)) - kappa(delta_R, q_R(0))] - cost(u).
 
 ### order_value
-- `gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)` -- the same J for one
-  order (used to rescore the MIQP's order and rank customers).
+- `gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)` -- the gross evidence value relative to no order. Used for ranking; subtract the purchase cost separately for net objective J.
 
 ### shortlist_exact
 - `best[i] = max(best.get(i, -math.inf), order_value(case, u))` -- each customer's best single offer (before price).
@@ -1634,9 +1599,9 @@ parts, chords on the convex part.
 - `pts = tangents(left)+[(t, f(t)) for t in mid[1:]]+tangents(right)[1:]` -- the breakpoints.
 
 ### order_miqp
-The certified order: binaries x_k buy offer k; each rival's q_j(x) is a quadratic in x; its evidence term t_j is
-bounded above by kappa's tangents or piecewise-linear bound; refinement rounds add the solution's q as a touch point
-until the bound is exact at the solution (or 20 s).
+One binary per offer defines the order; the squared separation for each rival is quadratic in the binaries. Tangent or
+piecewise-linear bounds on each rival's evidence give an upper bound on the net objective. Up to 12 refinement rounds
+use the remaining solver time and the configured gap target.
 - `x = m.addMVar(N, vtype=gp.GRB.BINARY)` -- one binary per offer.
 - `m.addConstr(gp.quicksum(x[k] for k, o in enumerate(offers) if o[0] == i) <= 1)` -- at most one offer per customer.
 - `m.addConstr(x.sum() <= HOMES*buy[0])` -- at most 12 homes; `buy` is 1 when anything is bought.
@@ -1655,10 +1620,10 @@ until the bound is exact at the solution (or 20 s).
 - `obj = obj+ps.psi*weight(case, k_name)*t` -- psi w_R t_R ...
 - `m.setObjective(obj-base, gp.GRB.MAXIMIZE)` -- ... minus cost and the no-order value: J's upper model.
 - `x.Start = x0` -- the warm start (the shortlist's order).
-- `m.Params.TimeLimit = max(1., seconds-(time.perf_counter()-t0))` -- the rounds share the 20 s.
+- `m.Params.TimeLimit = max(1., seconds-(time.perf_counter()-t0))` -- allocate the remaining solver budget, with a one-second minimum per refinement. Shortlist enumeration and construction are timed separately from this loop.
 - `if t.X <= probe.kappa(delta, qs)+1e-6:` -- the bound is already exact at this solution for this rival.
 - `m.addConstr(t <= probe.kappa(delta, qs)+kappa_slope(delta, qs)*(q-qs))` -- else add a touch point there.
-- `if not added:` -- exact everywhere: the order is proven optimal.
+- `if not added:` -- the envelope agrees with this incumbent within the refinement tolerance. The difference between the final upper bound and rescored J determines the certified precision for the finite menu.
 - `J = order_value(case, u)-c if sel.any() else 0.` -- the order rescored with the true kappa.
 - `return J, u, c, max(float(m.ObjBound), J), status` -- J, the order, its cost, the bound, the status.
 
@@ -1669,8 +1634,7 @@ effect), eq. 13's separation, kappa (Lemma 4), and the offer menu within the vol
 describes the draft's earlier day (v16); probe_cert uses only the functions below and `ProbeSettings`.
 
 ### ProbeSettings
-- `psi: float = 5.              # CNY per half-BIC unit; PLACEHOLDER until the knee of the cost-coverage curve` -- node_probe
-  sets psi = 2000 / m (CNY per unit of evidence).
+- `psi: float = 5.              # CNY per half-BIC unit; PLACEHOLDER until the knee of the cost-coverage curve` -- class default. The standalone's alg2.configure sets psi = 20000 / m CNY per unit of evidence.
 - `price_up: float = 1.2        # CNY per kWh of extra consumption` -- the price of an order up ...
 - `price_down: float = 4.       # CNY per kWh of reduced consumption` -- ... and down.
 - `band: tuple = (.96, 1.035)   # pu, for the leader and every rival` -- every tree's predicted voltages stay in this
@@ -1680,8 +1644,7 @@ describes the draft's earlier day (v16); probe_cert uses only the functions belo
 - `sizes: int = 4` -- each offer is 1/4 ... 4/4 of the feasible size.
 
 ### (module)
-- `RB_MAX = .025  # pu (0.02 ohm at 0.4 kV, 200 kVA): the largest r + x tan(phi) an order's predicted effect may use. A`
-  -- caps an order's predicted response through a poorly identified line (predictions only).
+- `RB_MAX = .1` -- cap each line's r + x tan(phi) at 0.1 pu when predicting the effect of an order. The impedance fit and tree score use the fitted coefficients.
 
 ### kappa
 - `a = (q/2-delta)/s` -- Z ~ N(q/2, q) standardised at delta.
@@ -1704,10 +1667,8 @@ ds; the voltages y and their change dy (for the band); and s's covariance from t
 - `free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))` -- parameters at a bound are held fixed ...
 - `cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2` -- ... the others'
   covariance.
-- `rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P`
-  -- an order's effect through each line ...
-- `rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)` --
-  ... capped.
+- `rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P` -- an order's effect through each line ...
+- `rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)` -- ... capped.
 - `return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,` -- s, ds,
   y, dy.
 
@@ -1738,15 +1699,14 @@ ds; the voltages y and their change dy (for the band); and s's covariance from t
 The participants and the prices (from the study's N4 test; the docstring is that test's).
 
 ### (module)
-- `VALUE = 2000.                       # CNY per resolved question (earlier study's locked value)` -- the value of a
-  resolved question ...
-- `PS = probe.ProbeSettings(psi=VALUE/M)` -- ... so psi = 2000 / m CNY per unit of evidence.
-- `SHARE, FLEX_KW = .4, 3.` -- 40% of homes take part, 3 kW each way.
+- `VALUE = 2000.                       # CNY per resolved question (earlier study's locked value)` -- value per resolved question in the earlier N4 experiment.
+- `PS = probe.ProbeSettings(psi=VALUE/M)` -- the N4 module initializes psi = 2000 / m; alg2.configure replaces it with 20000 / m for the standalone run.
+- `SHARE, FLEX_KW = .4, 3.` -- ordinary households are drawn independently with probability 0.4, each selected household offering 3 kW up or down.
 
 ### participants
-- `room = f.mg_room()/BASE_KW` -- M cases: the microgrids take part, each with its room (battery and PV).
+- `room = f.mg_room()/BASE_KW` -- M-case headroom is a fixed share of rated battery power in each direction. Orders are added to precomputed net loads; their effects on state of charge do not propagate to later hours.
 - `rng = np.random.default_rng([20261128, 5, f.n, f.seed])` -- A cases: a fixed draw per case ...
-- `room = np.where(rng.random(f.n) < SHARE, FLEX_KW/BASE_KW, 0.)` -- ... of 40% of homes with 3 kW.
+- `room = np.where(rng.random(f.n) < SHARE, FLEX_KW/BASE_KW, 0.)` -- each selected home receives 3 kW of headroom. The realized share varies by draw.
 - `room[f.singles()] = np.maximum(room[f.singles()], f.single_flex_kw/BASE_KW)` -- with single_flex_kw, the single
   connections take part too.
 
@@ -1790,8 +1750,7 @@ at u and v.
 ## file: standalone/topo/cases/edp.py
 
 ### (module)
-- `OUT = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"edp_profiles.npz"   # standalone/data (setup_data.py)`
-  -- the EDP load profiles (real Spanish homes, CC BY 4.0), written by setup_data.py.
+- `OUT = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))/"edp_profiles.npz"   # standalone/data (setup_data.py)` -- the EDP load profiles (real Spanish homes, CC BY 4.0), written by setup_data.py.
 
 ### load_pool
 - `keep = z["pool"] == name` -- the development or the test pool (split by transformer).
@@ -1841,8 +1800,7 @@ builders → pool → first tree → passes (line generation, selection, swaps) 
 certificate → the load's place.
 
 ### (module)
-- `PROPOSED = dict(first_votes=3, first_seconds=900., rounds=8, until_stable=True, select_loop=True, labels=False,` --
-  the proposed settings (= the study's arm X240; check 3 compares them field by field): pool lines with 3 or more
+- `PROPOSED = dict(first_votes=3, first_seconds=900., rounds=8, until_stable=True, select_loop=True, labels=False,` -- the proposed settings (= the study's arm X240; check 3 compares them field by field): pool lines with 3 or more
   builder votes, 900 s for the first tree MIQP, at most 8 passes until stable, selection inside each pass, no labels ...
 - `evidence=False, node_gamma=.5, node_swap=True, node_warm=True, node_seconds=240., short_seconds=60,` -- ... the
   wide-node price gamma 0.5, swaps at nodes, warm starts, 240 s per node MIQP, 60 s per pass solve.
@@ -1886,8 +1844,7 @@ certificate → the load's place.
 Algorithm 2's driver: sets the day's inputs as the study's main_cases.probe_settings does, then runs probe_cert.
 
 ### (module)
-- `BUDGET = (12, 2000., 30000., 20000.)   # homes per order, CNY per hour, CNY per day, CNY per decided question (psi =`
-  -- the study's --budget 12,2000,30000,20000.
+- `BUDGET = (12, 2000., 30000., 20000.)   # homes per order, CNY per hour, CNY per day, CNY per decided question (psi =` -- the study's --budget 12,2000,30000,20000.
 
 ### configure
 - `probe_order_exact.HOMES = int(homes)` -- 12 homes per order.
@@ -1921,11 +1878,10 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 - `return [(layout, seed, draw) for seed in seeds for layout in layouts for draw in draws]` -- every case.
 
 ### readings
-- `return Simulator(f).hours(0, 24*days)` -- the first 8 days of simulated readings.
+- `return Simulator(f).hours(0, 24*days)` -- the first requested number of days of simulated readings (default 8).
 
 ### meters_only
-- `return [tuple(C) for C in canonical(g for g in (tuple(i for i in C if i < n) for C in lines) if len(g) >= 2)]` --
-  lines restated on the meters.
+- `return [tuple(C) for C in canonical(g for g in (tuple(i for i in C if i < n) for C in lines) if len(g) >= 2)]` -- lines restated on the meters.
 
 ### accuracy
 - `m = mc.mast_metrics([C for C in T if len(C) < f.n], f)` -- MAST accuracy (the first measure).
@@ -1935,7 +1891,7 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 - `cabinets=len(cabs), found=sum(L in set(T) for L in cabs), certified=sum(L in cert for L in cabs),` -- cabinet lines
   found and certified.
 - `extra=len(set(T)-true), crossing=sum(any(cross(C, R) for R in true) for C in T),` -- extra lines, crossing lines.
-- `certified_wrong=sum(1 for L in cert if L not in true))` -- wrong certified lines (must stay 0).
+- `certified_wrong=sum(1 for L in cert if L not in true))` -- counts false lines in the supplied certificate list. For ladder summaries, ladder_record passes only certified true cabinet lines, making this field zero by construction; the separate wrong field covers false groups larger than n/2.
 
 ### load_accuracy
 - `return dict(true_path=[list(C) for C in true], path=[list(C) for C in found], path_right=found == true,` -- E5: the
@@ -1947,7 +1903,7 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 - `right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),` -- right path over all meters.
 
 ### model_for
-- `return model_of(readings(f, days))[0]` -- the model on 8 days (diagnostics).
+- `return model_of(readings(f, days))[0]` -- the model on the requested number of days (default 8).
 
 ## file: standalone/run_case.py
 
@@ -1963,17 +1919,15 @@ prints the measures; writes results/CASE.json.
 
 ### ladder_record
 - `cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]` -- the true cabinet lines it certified.
-- `day = rung["days"][-1]` -- the last probing day's row.
-- `end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),` -- with its cost, order hours, kept.
+- `day = rung["days"][-1]` -- select the last of k probing days; the detailed per-day records are available from alg2.ladder.
+- `end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),` -- the final day's expenditure, order hours and leader-retention flag. For k > 1, these fields exclude earlier days, and the compact record omits the hourly logs.
 
 ### show
-- `print(f"{row['case']} {row.get('days', 8)}+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "`
-  -- Algorithm 1 on all the case's days.
+- `print(f"{row['case']} {row.get('days', 8)}+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "` -- Algorithm 1 on all the case's days.
 - `d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]` -- x + k against (x + k) + 0, by meters kept.
 
 ### main
-- `row = run(a.layout, a.seed, a.draw, a.probe, a.k, not (a.probe and a.only_ladder), hidden, a.passive)` --
-  --passive picks the rung (5 by default); --only-ladder skips (x + k) + 0.
+- `row = run(a.layout, a.seed, a.draw, a.probe, a.k, not (a.probe and a.only_ladder), hidden, a.passive)` -- --passive picks the rung (5 by default); --only-ladder skips (x + k) + 0.
 
 ## file: standalone/run_all.py
 
@@ -1991,9 +1945,9 @@ by case (5 + 1 against 6 + 0 by default).
 - `d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]` -- case by case.
 
 ### main
-- `todo = [t for t in todo if t[:3] not in done]` -- resumable: cases already written are skipped.
+- `todo = [t for t in todo if t[:3] not in done]` -- skip successful (layout, seed, draw) tuples in the output file. Use separate files when changing the code or settings; the resume key omits those fields.
 - `for j in as_completed([pool.submit(job, t) for t in todo]):` -- the workers.
-- `print(table([r for r in rows if "error" not in r]))` -- the table.
+- `print(table([r for r in rows if "error" not in r]))` -- pool successful rows in the whole output file. Check logged error rows and the requested case list when reporting denominators.
 
 ## file: standalone/alg2_smoke.py
 
@@ -2017,8 +1971,7 @@ code it calls is the study's ptid/ copy of topo/ (check 1 of check_equivalence.p
 experiments pass through are annotated.
 
 ### (module)
-- `BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days` --
-  arms that are never the proposed arm.
+- `BASELINES = ("B", "L", "SB")         # baselines: never the proposed arm that a probing ladder runs inside its days` -- arms that are never the proposed arm.
 - `ABLATION_BASE = "X240"               # E2's ablations take one part off this arm (EXPERIMENTS.md). "S" until` -- E2's
   arms take one part off X240.
 - `PRUNE = True` -- the proposed arms end with prune.
@@ -2026,8 +1979,7 @@ experiments pass through are annotated.
 - `HIDDEN_LAYOUTS = ("A1", "A2p")` -- E5/E8's hidden-load twins: these layouts ...
 - `HIDDEN_PLACES = ("cabinet", "end", "board")` -- ... the load at the cabinet, a feeder end, or the LV board ...
 - `HIDDEN_SHARES = (.05, .10)` -- ... at 5% or 10% of the metered mean power.
-- `PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings`
-  -- the ladder's Algorithm 1 uses the proposed arm with the "mid" limits (X240 sets its own node_seconds = 240).
+- `PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings` -- the ladder's Algorithm 1 uses the proposed arm with the "mid" limits (X240 sets its own node_seconds = 240).
 
 ### limits
 - `"mid": replace(SHORT, short_seconds=60, long_seconds=60, flip_seconds=30, node_seconds=60,` -- "mid": 60 s tree and
@@ -2043,8 +1995,7 @@ Every arm as an identify.Settings. The arms the experiments name:
   node MIQP (the fair basic of E1).
 - `arms["X240"] = replace(arms["S"], node_seconds=240.)` -- X240: S with 240 s per node MIQP: the proposed Algorithm 1
   (= alg1.PROPOSED).
-- `arms.update({"XG": replace(X, wide_node_greedy=True, node_pairs=False),   # a greedy union search at wide nodes` --
-  E2: XG, a greedy union search in place of the node MIQP (labelled ablation).
+- `arms.update({"XG": replace(X, wide_node_greedy=True, node_pairs=False),   # a greedy union search at wide nodes` -- E2: XG, a greedy union search in place of the node MIQP (labelled ablation).
 - `"X1": replace(X, first_votes=1), "X4": replace(X, first_votes=4),     # the vote pool: 1 or 4 votes` -- E2: X1, every
   builder line in the pool.
 - `"XN": replace(X, select=False),               # no selection after line generation` -- E2: XN.
@@ -2076,8 +2027,7 @@ Out: a row with the builders, each root line's evidence, and per arm the tree, m
   1-13 (identify: gate, builders, pool, first tree, passes).
 - `revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps` -- S, X240 and
   the X arms are "revised" ...
-- `ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,` --
-  ... and run the end steps unless XE.
+- `ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,` -- ... and run the end steps unless XE.
 - `lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit` -- line 14:
   root swap (240 s for X240) and polish.
 - `lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]` -- SB: the polish only (no node MIQP).
@@ -2123,16 +2073,14 @@ E6: other days of data, noisier voltage meters, other cabinet cables.
 - `done = {r["feeder"]["name"] for r in read_rows(out)}` -- resumable.
 - `cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,` -- --hidden: E5's
   twins.
-- `cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),` --
-  else the main cases (--loads edp --layouts ...).
+- `cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),` -- else the main cases (--loads edp --layouts ...).
 - `cases = with_settings(cases, args)` -- E6's settings.
 - `jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}` -- one worker per evaluation.
 - `write_row(out, row)` -- one jsonl row per evaluation.
 
 ### probe_one
 - `probe_settings(budget, switches, arm)` -- the day's settings in this worker ...
-- `return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches, arm)`
-  -- ... then the ladder.
+- `return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches, arm)` -- ... then the ladder.
 
 ### stamp
 - `row["refit_arm"] = arm` -- the ladder row records Algorithm 1's arm inside probing (X240 in E4).
@@ -2146,8 +2094,7 @@ The probing day's inputs in this worker (alg2.configure is the standalone's copy
 - `node_probe2.KEEP_MARGIN = node_probe2.M` -- the day's tree is replaced only by m ...
 - `node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence` -- ... and
   polished only by m.
-- `probe_cert.WEIGHTS = ("stakes" if "stakes_weights" in switches else "context" if "context_weights" in switches` --
-  the weights (accuracy by default).
+- `probe_cert.WEIGHTS = ("stakes" if "stakes_weights" in switches else "context" if "context_weights" in switches` -- the weights (accuracy by default).
 
 ### full_one
 - `row = one(f, limit, arms=arms)` -- identification ...
@@ -2178,14 +2125,12 @@ One independent part of an E4 evaluation (they run side by side).
   its parts are in.
 
 ### main
-- `p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),` --
-  every study run passes 12,2000,30000,20000.
+- `p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),` -- the CLI default is (12,150,2000,2000). Specify 12,2000,30000,20000 for the proposed study configuration.
 - `p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),` -- E1: SB,X240; E2: X240 and its
   X arms; E3: XC.
 - `p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))` -- the ladder's
   rungs.
-- `p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")`
-  -- E6.
+- `p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")` -- E6.
 - `p.add_argument("--v-noise", type=float, default=0.,` -- E6.
 - `p.add_argument("--cable-scale", type=float, default=1.,` -- E6.
 
@@ -2205,15 +2150,13 @@ The ladder's 8 + 0 row: the proposed tree from `one`, decided (`proposed`, which
   8 + 0 until 2026-12-04.
 
 ### passive_rung
-- `passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)`
-  -- the fair 8 + 0: the ladder's own Algorithm 1 on the 8 passive days.
+- `passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)` -- the fair 8 + 0: the ladder's own Algorithm 1 on the 8 passive days.
 
 ### assemble
 - `row = dict(top, splits={str(k): s for k, s in splits.items()})` -- head + passive + rungs: one ladder row.
 
 ### one
-- `return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})`
-  -- the whole ladder in a row (one worker).
+- `return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})` -- the whole ladder in a row (one worker).
 
 ## file: experiments/node_miqp/diagnostics/day_replay.py
 
@@ -2244,8 +2187,7 @@ today's probe_cert and switches (the same data and start: only the day differs).
 E4's table: every rung's tree against the truth, MAST accuracy first, and x + 1 against (x + 1) + 0 case by case.
 
 ### (module)
-- `RUNGS = (("8+0", "8+0 (identification tree, polished)"), ("8+0 refit", "8+0 (the ladder's Algorithm 1, fair)"),` --
-  the rungs: 8 + 0 (`proposed_finished`), the fair 8 + 0, 7 passive, 7 + 1, 6 passive, 6 + 1, 6 + 2.
+- `RUNGS = (("8+0", "8+0 (Algorithm 1's tree, as E1)")` -- for eight-day input, the passive reference is `proposed`. The printed rung names are hard-coded for eight days, so use the recorded duration when reading shorter runs.
 
 ### path
 - `return frozenset(tuple(sorted(C)) for C in tree if i in C)` -- meter i's path: the lines that hold it.
@@ -2265,7 +2207,7 @@ E4's table: every rung's tree against the truth, MAST accuracy first, and x + 1 
   tree until 2026-12-04).
 - `rungs[k] = S["days"][-1]` -- x + k: the last probing day of split k.
 - `bad = [name for name, d in rungs.items() if not laminar(d["tree"])]` -- crossing trees: the evaluation is abandoned.
-- `pairs.setdefault(key, []).append((label, sc["8+0"]["mast"], sc["1"]["mast"]))` -- 7 + 1 against 8 + 0, case by case.
+- `pairs.setdefault(key, []).append((label, sc["8+0"]["mast"], sc["1"]["mast"]))` -- compare the split-1 endpoint and the all-passive identification tree case by case; these represent 7 + 1 and 8 + 0 for eight-day input.
 - `p = sum(comb(w+l, k) for k in range(w, w+l+1))/2**(w+l) if w+l else 1.` -- the one-sided sign test.
 
 ## file: experiments/node_miqp/diagnostics/arm_compare.py
@@ -2275,8 +2217,7 @@ E1 and E2's tables: arms side by side on the same cases (rows of main_cases run)
 ### (module)
 - `arms_of[name].update({a+suffix: x for a, x in r["arms"].items()})` -- arms merged by evaluation over files.
 - `for a in [a for a, x in A.items() if not laminar(x["tree"])]:` -- crossing trees abandoned.
-- `print(f"| {a} | {100*t['kept']/t['n']:.1f}% | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {t['found']:.0f} / {cert} of "`
-  -- the pooled table, MAST accuracy first.
+- `print(f"| {a} | {100*t['kept']/t['n']:.1f}% | {100*t['right']/t['n']:.1f}% | {100*t['rb']/max(t['nb'], 1):.1f}% | {t['found']:.0f} / {cert} of "` -- the pooled table, MAST accuracy first.
 - `added = {C for p in x["passes"] for C in canonical([tuple(C) for C in p.get("added", [])])}` -- E2's step aims: lines
   the passes added ...
 - `dropped = set(canonical([tuple(u["line"]) for u in x.get("undecided", [])]))` -- ... and lines the decided step
@@ -2285,16 +2226,14 @@ E1 and E2's tables: arms side by side on the same cases (rows of main_cases run)
 
 ### measures
 - `mast = mc.mast_metrics(x["tree"], f)["mast_distance"]` -- MAST distance (kept = n - distance).
-- `return dict(right=right, n=n, rb=rb, nb=nb, kept=n-mast, mast=mast, found=sum(x["found"]), cabs=len(x["found"]),` --
-  one arm's measures on one case.
+- `return dict(right=right, n=n, rb=rb, nb=nb, kept=n-mast, mast=mast, found=sum(x["found"]), cabs=len(x["found"]),` -- one arm's measures on one case.
 
 ## file: experiments/node_miqp/diagnostics/procedure_check.py
 
 The 7 + 1 procedure checked against its own rules, on a fresh run or on logged rows (E4's --rows).
 
 ### (module)
-- `DEFAULT = dict(phi=True, kappa_half=True, weights="accuracy", pi="decided", kappa="usefulness", a_r="one", steady=True,`
-  -- the default day every row must record.
+- `DEFAULT = dict(phi=True, kappa_half=True, weights="accuracy", pi="decided", kappa="usefulness", a_r="one", steady=True,` -- the default day every row must record.
 
 ### check
 - `fails[rule].append(what)` -- a rule's failures, printed at the end.
@@ -2314,8 +2253,7 @@ The 7 + 1 procedure checked against its own rules, on a fresh run or on logged r
 
 ### main
 - `mc.probe_settings((12, 2000, 30000, 20000), (), "X240")` -- the study's settings.
-- `check("feedback", P.kappa_of(1., 2., .5) == P.kappa_of(-1., 2., .5), "kappa_of not direction-free at p0 = 1/2")` --
-  KAPPA_HALF: direction-free.
+- `check("feedback", P.kappa_of(1., 2., .5) == P.kappa_of(-1., 2., .5), "kappa_of not direction-free at p0 = 1/2")` -- KAPPA_HALF: direction-free.
 - `check_rung(f, S, label, replay_old="replay" in r and "start_switches" not in S)` -- --rows: logged rows.
 - `rung = P.split_rung(f, 1)` -- else a fresh 7 + 1 (or 2 + 1 on the check feeder).
 
