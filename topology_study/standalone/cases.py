@@ -92,6 +92,7 @@ def pooled(rows):
                 behind=round(sum(b*k for b, k in nb)/max(sum(k for _, k in nb), 1), 4),
                 found=sum(r["found"] for r in rows), certified=sum(r["certified"] for r in rows),
                 cabinets=sum(r["cabinets"] for r in rows), extra=sum(r["extra"] for r in rows),
+                certified_wrong=sum(r.get("certified_wrong", 0) for r in rows),
                 f1=round(sum(r["f1"] for r in rows)/max(len(rows), 1), 4))
 
 

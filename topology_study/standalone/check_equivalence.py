@@ -5,7 +5,8 @@ Algorithms 1 and 2 as written.
     python check_equivalence.py --quick      # checks 1-5 (about a minute)
 
 Checks 1, 3, 4 and 7 compare with the study's code (the repository's ptid/, next to this directory); they run it in a
-separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped.
+separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped: printed [skip], and
+the exit code is 2 (0 with --allow-skip); the last line counts passed, skipped and failed checks.
 1. Same code: each topo/ module is the study's module as make_topo.py copies and folds it, trimmed: every top-level
    statement is a statement of the folded module, in the same order; an import may keep only some of its names.
 2. Every name resolves: no topo/ module uses a global name it does not define or import, and every topo module that
@@ -269,14 +270,20 @@ def main():
     if not quick:
         checks += [("Algorithm 1 as written", check_alg1_as_written), ("Algorithm 2 as tested", check_alg2_as_tested)]
     checks.append(("independent", check_independent))
-    failed = 0
-    for name, fn in checks:
-        try:
-            print(f"[ok]   {name}: {fn()}", flush=True)
+    failed = skipped = 0
+    for name, fn in checks:              # a check that could not run says "skipped": [skip], not [ok] (a code review,
+        try:                             # 2026-12-05: a copy without the repository's ptid/ printed four [ok] lines)
+            res = fn()
+            if str(res).startswith("skipped"):
+                skipped += 1
+                print(f"[skip] {name}: {res}", flush=True)
+            else:
+                print(f"[ok]   {name}: {res}", flush=True)
         except Exception as e:
             failed += 1
             print(f"[FAIL] {name}: {e}", flush=True)
-    sys.exit(1 if failed else 0)
+    print(f"{len(checks)-failed-skipped} passed, {skipped} skipped, {failed} failed", flush=True)
+    sys.exit(1 if failed else 2 if skipped and "--allow-skip" not in sys.argv else 0)
 
 
 if __name__ == "__main__":

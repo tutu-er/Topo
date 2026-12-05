@@ -1961,10 +1961,24 @@ prints the measures; writes results/CASE.json.
 - `row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert),` -- the measures.
 - `row["ladder"] = ladder_record(f, alg2.ladder(f, k), k)` -- the rung's start and end.
 
+### rung_data
+The data each side of the rung was certified on: the passive days, then each probing day rebuilt from its logged
+orders.
+- `data = join(data, sim.hours(start+24*d+e["hour"], 1, u, None if u is None else ORDER_TAN*u))` -- each hour as
+  Algorithm 2 added it (the orders in kW to 0.01 kW, so within that rounding of the run's data).
+
+### false_certified
+- `false = {L: tuple(sorted(i for i in L if i < f.n)) for L in cabinet_lines(lines)}` -- the tree's cabinet lines
+  (each holds two or more of its lines), as Algorithm 1's line 17 certifies them, by their meters.
+- `return [g for L, g in false.items() if certify(model, lines, L, f.n, SECONDS)["decided"]]` -- the false ones that
+  pass the certificate (a code review, 2026-12-05: the rung's own record tests only false lines over half the meters).
+
 ### ladder_record
 - `cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]` -- the true cabinet lines it certified.
-- `day = rung["days"][-1]` -- the last probing day's row.
-- `end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),` -- with its cost, order hours, kept.
+- `wrong = false_certified(f, x["tree"], dat, x.get("load") is not None)` -- every false cabinet line it would certify,
+  on the data of that side, so accuracy's certified_wrong counts all of them.
+- `end=side(days[-1], data[-1], cost=sum(d["cost"] for d in days), hours=sum(d["hours"] for d in days),` -- the end: the
+  last day's tree, the k days' cost and order hours (until 2026-12-05 the last day's only), each day's beside them.
 
 ### show
 - `print(f"{row['case']} {row.get('days', 8)}+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "`
@@ -1982,8 +1996,12 @@ by case (5 + 1 against 6 + 0 by default).
 
 ### job
 - `return run_case.run(layout, seed, draw, probe, passive=passive)` -- one case.
-- `return dict(case=f"{layout}_{draw}_s{seed}", error=repr(e), traceback=traceback.format_exc())` -- a failure is a
-  row.
+- `return dict(case=f"{layout}_{draw}_s{seed}", layout=layout, seed=seed, draw=draw,` -- a failure is a row, with the
+  case, days, rung and code it was asked for.
+
+### key
+- `return (r.get("layout"), r.get("seed"), r.get("draw"), r.get("days", 8), passive,` -- what a row was made by: the
+  case, its days, the rung and the commit (None when the checkout differed from it: such a row is never reused).
 
 ### table
 - `for rung, acc in ((f"{x+k}+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),` -- the three rungs: (x + k)
@@ -1991,9 +2009,11 @@ by case (5 + 1 against 6 + 0 by default).
 - `d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]` -- case by case.
 
 ### main
-- `todo = [t for t in todo if t[:3] not in done]` -- resumable: cases already written are skipped.
+- `todo = [t for k, t in want.items() if k not in have]` -- resumable: a row is reused only when this commit (a clean
+  checkout) made it with these days and rung (until 2026-12-05 any row of the same case).
 - `for j in as_completed([pool.submit(job, t) for t in todo]):` -- the workers.
-- `print(table([r for r in rows if "error" not in r]))` -- the table.
+- `rows = list(have.values())+new` -- the table holds only the cases asked for, then the counts asked for, reused, run
+  and failed (until 2026-12-05 every row in the file).
 
 ## file: standalone/alg2_smoke.py
 

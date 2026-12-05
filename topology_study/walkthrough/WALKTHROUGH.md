@@ -2236,10 +2236,10 @@ The case set and the measures. Rows from run_case/run_all are scored here; MAST 
 - [cases.py:90](../standalone/cases.py#L90) `return dict(cases=len(rows), mast=round(sum(r["mast_kept"] for r in rows)/max(n, 1), 4),`: pooled MAST accuracy: meters kept over all meters.
 - [cases.py:91](../standalone/cases.py#L91) `right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),`: right path over all meters.
 
-### model_for ([cases.py:98](../standalone/cases.py#L98))
+### model_for ([cases.py:99](../standalone/cases.py#L99))
 
 
-- [cases.py:99](../standalone/cases.py#L99) `return model_of(readings(f, days))[0]`: the model on 8 days (diagnostics).
+- [cases.py:100](../standalone/cases.py#L100) `return model_of(readings(f, days))[0]`: the model on 8 days (diagnostics).
 
 ## standalone/run_case.py
 
@@ -2257,21 +2257,34 @@ prints the measures; writes results/CASE.json.
 - [run_case.py:37](../standalone/run_case.py#L37) `row["alg1"] = dict(out, accuracy=cases.accuracy(f, out["tree"], cert),`: the measures.
 - [run_case.py:40](../standalone/run_case.py#L40) `row["ladder"] = ladder_record(f, alg2.ladder(f, k), k)`: the rung's start and end.
 
-### ladder_record ([run_case.py:45](../standalone/run_case.py#L45))
+### rung_data ([run_case.py:45](../standalone/run_case.py#L45))
+
+The data each side of the rung was certified on: the passive days, then each probing day rebuilt from its logged
+orders.
+
+- [run_case.py:62](../standalone/run_case.py#L62) `data = join(data, sim.hours(start+24*d+e["hour"], 1, u, None if u is None else ORDER_TAN*u))`: each hour as Algorithm 2 added it (the orders in kW to 0.01 kW, so within that rounding of the run's data).
+
+### false_certified ([run_case.py:67](../standalone/run_case.py#L67))
 
 
-- [run_case.py:52](../standalone/run_case.py#L52) `cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]`: the true cabinet lines it certified.
-- [run_case.py:55](../standalone/run_case.py#L55) `day = rung["days"][-1]`: the last probing day's row.
-- [run_case.py:57](../standalone/run_case.py#L57) `end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),`: with its cost, order hours, kept.
+- [run_case.py:79](../standalone/run_case.py#L79) `false = {L: tuple(sorted(i for i in L if i < f.n)) for L in cabinet_lines(lines)}`: the tree's cabinet lines (each holds two or more of its lines), as Algorithm 1's line 17 certifies them, by their meters.
+- [run_case.py:84](../standalone/run_case.py#L84) `return [g for L, g in false.items() if certify(model, lines, L, f.n, SECONDS)["decided"]]`: the false ones that pass the certificate (a code review, 2026-12-05: the rung's own record tests only false lines over half the meters).
 
-### show ([run_case.py:61](../standalone/run_case.py#L61))
+### ladder_record ([run_case.py:87](../standalone/run_case.py#L87))
+
+
+- [run_case.py:98](../standalone/run_case.py#L98) `cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]`: the true cabinet lines it certified.
+- [run_case.py:99](../standalone/run_case.py#L99) `wrong = false_certified(f, x["tree"], dat, x.get("load") is not None)`: every false cabinet line it would certify, on the data of that side, so accuracy's certified_wrong counts all of them.
+- [run_case.py:104](../standalone/run_case.py#L104) `end=side(days[-1], data[-1], cost=sum(d["cost"] for d in days), hours=sum(d["hours"] for d in days),`: the end: the last day's tree, the k days' cost and order hours (until 2026-12-05 the last day's only), each day's beside them.
+
+### show ([run_case.py:110](../standalone/run_case.py#L110))
 
 - `print(f"{row['case']} {row.get('days', 8)}+0: MAST accuracy {pct(a['mast'])}, right path {pct(a['right'])}, behind cabinets "`
   -- Algorithm 1 on all the case's days.
 
-- [run_case.py:77](../standalone/run_case.py#L77) `d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]`: x + k against (x + k) + 0, by meters kept.
+- [run_case.py:126](../standalone/run_case.py#L126) `d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]`: x + k against (x + k) + 0, by meters kept.
 
-### main ([run_case.py:86](../standalone/run_case.py#L86))
+### main ([run_case.py:135](../standalone/run_case.py#L135))
 
 - `row = run(a.layout, a.seed, a.draw, a.probe, a.k, not (a.probe and a.only_ladder), hidden, a.passive)` --
   --passive picks the rung (5 by default); --only-ladder skips (x + k) + 0.
@@ -2284,24 +2297,29 @@ All cases, one worker per case; the pooled table per family (A, M) and, with --p
 by case (5 + 1 against 6 + 0 by default).
 
 
-### job ([run_all.py:24](../standalone/run_all.py#L24))
+### job ([run_all.py:27](../standalone/run_all.py#L27))
 
 
-- [run_all.py:28](../standalone/run_all.py#L28) `return run_case.run(layout, seed, draw, probe, passive=passive)`: one case.
-- [run_all.py:31](../standalone/run_all.py#L31) `return dict(case=f"{layout}_{draw}_s{seed}", error=repr(e), traceback=traceback.format_exc())`: a failure is a row.
+- [run_all.py:32](../standalone/run_all.py#L32) `return run_case.run(layout, seed, draw, probe, passive=passive)`: one case.
+- [run_all.py:35](../standalone/run_all.py#L35) `return dict(case=f"{layout}_{draw}_s{seed}", layout=layout, seed=seed, draw=draw,`: a failure is a row, with the case, days, rung and code it was asked for.
 
-### table ([run_all.py:34](../standalone/run_all.py#L34))
-
-
-- [run_all.py:41](../standalone/run_all.py#L41) `for rung, acc in ((f"{x+k}+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),`: the three rungs: (x + k) + 0, x passive days, x + k (5 + 1 by default).
-- [run_all.py:49](../standalone/run_all.py#L49) `d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]`: case by case.
-
-### main ([run_all.py:59](../standalone/run_all.py#L59))
+### key ([run_all.py:40](../standalone/run_all.py#L40))
 
 
-- [run_all.py:85](../standalone/run_all.py#L85) `todo = [t for t in todo if t[:3] not in done]`: resumable: cases already written are skipped.
-- [run_all.py:88](../standalone/run_all.py#L88) `for j in as_completed([pool.submit(job, t) for t in todo]):`: the workers.
-- [run_all.py:101](../standalone/run_all.py#L101) `print(table([r for r in rows if "error" not in r]))`: the table.
+- [run_all.py:45](../standalone/run_all.py#L45) `return (r.get("layout"), r.get("seed"), r.get("draw"), r.get("days", 8), passive,`: what a row was made by: the case, its days, the rung and the commit (None when the checkout differed from it: such a row is never reused).
+
+### table ([run_all.py:49](../standalone/run_all.py#L49))
+
+
+- [run_all.py:56](../standalone/run_all.py#L56) `for rung, acc in ((f"{x+k}+0", [r["alg1"]["accuracy"] for r in sel if "alg1" in r]),`: the three rungs: (x + k) + 0, x passive days, x + k (5 + 1 by default).
+- [run_all.py:64](../standalone/run_all.py#L64) `d = [r["ladder"]["end"]["accuracy"]["mast_kept"]-r["alg1"]["accuracy"]["mast_kept"]`: case by case.
+
+### main ([run_all.py:75](../standalone/run_all.py#L75))
+
+
+- [run_all.py:108](../standalone/run_all.py#L108) `todo = [t for k, t in want.items() if k not in have]`: resumable: a row is reused only when this commit (a clean checkout) made it with these days and rung (until 2026-12-05 any row of the same case).
+- [run_all.py:112](../standalone/run_all.py#L112) `for j in as_completed([pool.submit(job, t) for t in todo]):`: the workers.
+- [run_all.py:125](../standalone/run_all.py#L125) `rows = list(have.values())+new             # the cases asked for only, made by this code with these settings`: the table holds only the cases asked for, then the counts asked for, reused, run and failed (until 2026-12-05 every row in the file).
 
 ## standalone/alg2_smoke.py
 

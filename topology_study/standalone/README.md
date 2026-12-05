@@ -133,6 +133,16 @@ Algorithm 2, one probing day:
 6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;
 7. `alg2_smoke.py`'s day is the study's own day, every hour's order included, with and without the load.
 
+Without the repository's `ptid/` next to this directory, checks 1, 3, 4 and 7 cannot run: they print `[skip]`, the
+last line counts passed, skipped and failed checks, and the exit code is 2 (until 2026-12-05 a skipped check printed
+`[ok]`).
+
+Reports (a code review, 2026-12-05): `run_case.py` counts wrong certificates over every false cabinet line of the
+rung's start and end trees (each one certified on the data that tree was made from; the rung's own `wrong` counts
+only false lines over half the meters), and gives the cost and order hours of all k probing days, each day's beside
+them; `run_all.py` reuses a row only when it was made by the same commit (a clean checkout) with the same days and
+rung, and tables only the cases asked for, with the counts asked for, reused, run and failed.
+
 Last run: 2026-12-04, after the defaults of that day (p_s = 2, z dropped, the load's place at m + ln 50, RB_MAX
 0.1 pu): all seven passed. The output is kept in `results_check.log`, which Git does not track.
 

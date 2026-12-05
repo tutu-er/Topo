@@ -42,19 +42,68 @@ def run(layout, seed, draw, probe=False, k=1, plain=True, hidden=(), passive=PAS
     return row
 
 
+def rung_data(f, rung, k):
+    """The data each side of the rung was certified on: [the x passive days, then after each probing day those days
+    and the probing days], the probing days rebuilt from the logged orders (kW to 0.01 kW, so within that rounding of
+    the run's data), as Algorithm 2 adds them (topo.runs.probe_cert.probe_day)."""
+    import numpy as np
+    from topo.runs.node_study import BASE_KW, Simulator, join
+    from topo.runs.probe_cert import ORDER_TAN
+    sim, start = Simulator(f), f.hours-24*k
+    data = sim.hours(0, start)
+    out = [data]
+    for d, day in enumerate(rung["days"]):
+        for e in day["hourly"]:
+            o, u = e.get("order") or {}, None
+            if o:
+                u = np.zeros(f.n)
+                for i, a in o.items():
+                    u[int(i)] = a/BASE_KW
+            data = join(data, sim.hours(start+24*d+e["hour"], 1, u, None if u is None else ORDER_TAN*u))
+        out.append(data)
+    return out
+
+
+def false_certified(f, tree, data, load):
+    """The tree's false cabinet lines (its lines that hold two or more of its lines, topo.runs.probe_cert.cabinet_lines,
+    as Algorithm 1's line 17 certifies them, whose meters are not a true line) that pass the certificate on `data`
+    (topo.runs.node_probe2.certify, its 60 s). The rung's own record (node_probe2.outcome) certifies only the true
+    cabinet lines and false lines over half the meters (`wrong`), so a smaller false line it would certify was not
+    counted (a code review, 2026-12-05)."""
+    from topo.method.sets import canonical
+    from topo.runs.node_probe2 import SECONDS, certify
+    from topo.runs.node_study import model_of
+    from topo.runs.probe_cert import cabinet_lines
+    true = set(map(tuple, f.truth()[0]))
+    lines = canonical(tuple(C) for C in tree)
+    false = {L: tuple(sorted(i for i in L if i < f.n)) for L in cabinet_lines(lines)}
+    false = {L: g for L, g in false.items() if g not in true}
+    if not false:
+        return []
+    model = model_of(data, load=load)[0]
+    return [g for L, g in false.items() if certify(model, lines, L, f.n, SECONDS)["decided"]]
+
+
 def ladder_record(f, rung, k):
     """The rung's start (Algorithm 1 on the x passive days) and end (after the k probing days), each with its tree, the
-    true cabinet lines it certified (in the order of f.root_lines()), wrong (large wrong lines it certified), the
-    unmetered load's place when it is modelled (path, gap, decided, path_right) and the measures."""
+    true cabinet lines it certified (in the order of f.root_lines()), wrong (the rows' count: false lines over half the
+    meters certified), false_certified (every false cabinet line that passes the certificate, so accuracy's
+    certified_wrong counts all of them), the unmetered load's place when it is modelled (path, gap, decided,
+    path_right) and the measures. The end's cost and order hours are the k days' totals, each day's beside them (until
+    2026-12-05 the last day's only, which understated them for k > 1)."""
     import cases
+    data = rung_data(f, rung, k)
 
-    def side(x, **more):
+    def side(x, dat, **more):
         cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]
-        return dict(tree=x["tree"], certified=x["certified"], wrong=x["wrong"], load=x.get("load"),
-                    accuracy=cases.accuracy(f, x["tree"], cert), **more)
-    day = rung["days"][-1]
-    return dict(k=k, passive=f.hours//24-k, start=side(rung["start"]),
-                end=side(day, cost=day["cost"], hours=day["hours"], kept=day["kept"]),
+        wrong = false_certified(f, x["tree"], dat, x.get("load") is not None)
+        return dict(tree=x["tree"], certified=x["certified"], wrong=x["wrong"], false_certified=[list(g) for g in wrong],
+                    load=x.get("load"), accuracy=cases.accuracy(f, x["tree"], cert+wrong), **more)
+    days = rung["days"]
+    return dict(k=k, passive=f.hours//24-k, start=side(rung["start"], data[0]),
+                end=side(days[-1], data[-1], cost=sum(d["cost"] for d in days), hours=sum(d["hours"] for d in days),
+                         kept=days[-1]["kept"], days=[dict(day=d["day"], cost=d["cost"], hours=d["hours"], kept=d["kept"])
+                                                      for d in days]),
                 settings=rung["settings"], seconds=rung["seconds"])
 
 
@@ -71,8 +120,8 @@ def show(row):
         x = L.get("passive", 8-L["k"])
         print(f"{row['case']} {x} passive days: MAST accuracy {pct(s['mast'])}; after the probing day "
               f"({x}+{L['k']}): MAST accuracy {pct(e['mast'])}, right path {pct(e['right'])}, cabinet lines "
-              f"{e['found']}/{e['cabinets']} found, {e['certified']} certified, {L['end']['wrong']} wrong, "
-              f"{L['end']['cost']:.0f} CNY")
+              f"{e['found']}/{e['cabinets']} found, {e['certified']} certified, {e['certified_wrong']} wrong "
+              f"certificates, {L['end']['cost']:.0f} CNY and {L['end']['hours']} order hours in {L['k']} day(s)")
         if "alg1" in row:                                           # x + k against (x + k) + 0, the same Algorithm 1
             d = e["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]
             print(f"{row['case']} {x}+{L['k']} against {x+L['k']}+0: {'better' if d > 0 else 'worse' if d < 0 else 'equal'} "

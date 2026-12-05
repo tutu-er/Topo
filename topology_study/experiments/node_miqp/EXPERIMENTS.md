@@ -715,6 +715,22 @@ default day; prediction 2's rung is fixed at the freeze (D6). The development ev
    (x + 1) + 0. [seeds 81-83]
 5. Proposed finds at least as many cabinet lines as SB in each of M1, M2s and M2p.
 
+**Wrong certificates: the measure, fixed before E7's rows are read** (2026-12-05; the user: "Yes, fix them", after
+a code review of the standalone). The rows certify only the true cabinet lines and false lines over half the meters
+(`main_cases.one`'s `extra_decided`, `node_probe2.outcome`'s `wrong`), so a wrong certificate on a smaller false
+cabinet line could not be seen, while prediction 3 says "a certified line that is not true". So prediction 3 and
+every wrong-certificate column are read with `diagnostics/wrong_cert_check.py`: every cabinet line of every
+certified tree (a line that holds two or more lines of the tree, `probe_cert.cabinet_lines`, as Algorithm 1's line
+17 certifies; Algorithm 1's arms with a certificate, and each rung's start and end trees) whose meters are not a
+true line is certified as the method does, on the data the tree was made from (a rung's probing day rebuilt from
+its logged orders, to 0.01 kW). Offline; the method, the runs and the rows are unchanged. On the development rows: X240's 48 eight-day trees (`x240_81.jsonl`, `x240_82_83.jsonl`) hold 6 false cabinet
+lines (A2p_1 and M2p_0 of seed 83: 13, 20, 33, 21 and 32 of 74 meters; N0_0 of seed 83, a control: 32 of 55), the
+5 below half the meters never tested by the rows; none is certified (the standalone's `run_case.false_certified`
+gives the same on all 6). The 16 seed-81 7 + 1 rungs of D9's check (`d9_lead_m.jsonl`): 2 false cabinet lines in the start trees
+(both over half the meters, so the rows tested them), none in the end trees, none certified. With `--verify` the
+rebuilt probing days give the rows' one-meter gaps to 0.01 in all 10 sides compared. So the full count is 0 wrong
+certificates on the development rows, as the rows' count; phase B's and E7's rows are counted the same way.
+
 **E7 as queued** (the user, 2026-12-05: "Yes, queue E7", to start right after phase B): `~/runs/e7.sh` (log
 `~/runs/C/e7.log`), from `~/Topo` at the tag, waits until phase B has started all 32 groups and then takes the slots
 phase B leaves free (30 minus its running groups' workers, read from its log). Exactly the registered commands
@@ -732,7 +748,7 @@ The test pool has 651 customers, never used in development.
 | Figure and table: the node MIQP | E3 and N1 | time to proof and gap against the node's children, every solve; exactness against enumeration |
 | Figure and table: probing | E4 | MAST accuracy against the passive days (4, 6, 8) and x + 1 (x = 3, 5, 7) per set; better / worse / equal against (x + 1) + 0; certified lines; CNY a day |
 | Table: what each part of the day does | E4b (seed 81) | each part's aim, its check in the hourly logs and its verdict (section 4), the accuracy beside it |
-| Table: the unmetered load | E5 | the load's path and the tree, 8 + 0 and 7 + 1 |
+| Table: the unmetered load | E5 | the load's path and the tree: the 72 twins at 8 + 0; the 12 probing days at the registered rung, 5 + 1 against 6 + 0 (`run_case.py`'s default since the freeze) |
 | Figure: robustness | E6 | MAST accuracy against days, noise and cable scale; SB and proposed |
 | Table: confirmation | E7 | each registered prediction, met or not |
 
@@ -759,10 +775,10 @@ half; the paper's results a day after that.
 
 | | rows | table script |
 | --- | --- | --- |
-| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC) | `diagnostics/arm_compare.py` |
+| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC) | `diagnostics/arm_compare.py`; wrong certificates: `diagnostics/wrong_cert_check.py` |
 | E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; seeds 82-83: `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl` (this PC, not in the repo); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
-| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows` |
+| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows`; wrong certificates: `diagnostics/wrong_cert_check.py` |
 | E4b | `e4b_<arm>.jsonl` (base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
 | E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), this PC; second round: `e9_ps2rb.jsonl`, `e9_ps2rb_z0.jsonl`, `e9_ps2rb_k1.jsonl` (base `e9_ps2.jsonl`), server | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl`; the probing day: `e5_day/` (one json and one log per case) | `diagnostics/hidden_compare.py` |
