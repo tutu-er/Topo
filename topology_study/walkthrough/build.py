@@ -35,12 +35,12 @@ EDITIONS = {
     "en": dict(suffix="", title="Code walkthrough", flows="Experiment flows", code="The code, file by file",
                selected=" (selected functions)", module="Module-level lines", missing="Functions without notes",
                empty="No notes yet.", other="简体中文", other_suffix=".zh-CN",
-               introduction="Follow the experiment flows or open a function below. Highlighted lines have notes.",
+               menu="Contents", overview="File overview", index="Source index",
                source="Edit the notes in", html="View source and notes side by side"),
     "zh-CN": dict(suffix=".zh-CN", title="拓扑识别代码解读", flows="实验流程", code="按文件阅读源码",
                   selected="（节选函数）", module="模块级代码", missing="缺少解读的函数",
                   empty="暂无注释。", other="English", other_suffix="",
-                  introduction="可按实验流程阅读，也可直接查找函数。高亮的代码行右侧显示对应解释。",
+                  menu="目录", overview="文件概览", index="源码索引",
                   source="编辑本页请修改", html="查看逐行源码与中文注释"),
 }
 
@@ -171,26 +171,65 @@ def md_inline(text):
     return t
 
 
+LIST_ITEM = re.compile(r"^( *)(-|\d+\.)\s+(.*)$")
+STEP_TITLE = re.compile(r"^\*\*(.+?)\*\*\s+")
+TRAILING_REFS = re.compile(r"(?<=[。！？.!?])\s*("+REF.pattern+r"(?:(?:\s*·\s*|\s+)"+REF.pattern+r")*)$")
+
+
+def md_prose(text):
+    """Group source references following a complete sentence; keep inline citations in the sentence."""
+    refs = TRAILING_REFS.search(text)
+    if refs:
+        return md_inline(text[:refs.start()])+' <span class="references">'+md_inline(refs.group(1))+'</span>'
+    return md_inline(text)
+
+
+def md_list(items):
+    """Keep each nested list inside the item that introduced it."""
+    out, levels = [], []
+    for indent, marker, text in items:
+        tag = "ul" if marker == "-" else "ol"
+        title = STEP_TITLE.match(text) if tag == "ol" else None
+        while levels and (levels[-1][0] > indent or
+                          (levels[-1][0] == indent and levels[-1][1] != tag)):
+            out.append(f"</li></{levels.pop()[1]}>")
+        if levels and levels[-1][0] == indent:
+            out.append("</li>")
+        else:
+            attrs = ' class="steps"' if title else ""
+            if tag == "ol" and marker != "1.":
+                attrs += f' start="{int(marker[:-1])}"'
+            out.append(f"<{tag}{attrs}>")
+            levels.append((indent, tag))
+        if title:
+            out.append('<li class="step"><strong class="step-title">'+md_inline(title.group(1))+'</strong> '+
+                       md_prose(text[title.end():]))
+        else:
+            out.append("<li>"+md_prose(text))
+    for _, tag in reversed(levels):
+        out.append(f"</li></{tag}>")
+    return "".join(out)
+
+
 def md_block(lines, navigation=None):
     """Render the supported Markdown and record the flow headings as they are rendered."""
-    out, para, items, kind, table = [], [], [], None, []
+    out, para, items, table = [], [], [], []
     fenced = None
     heading_ids = set()
 
     def flush():
-        nonlocal para, items, kind, table
+        nonlocal para, items, table
         if para:
-            out.append("<p>"+md_inline(" ".join(para))+"</p>")
+            out.append("<p>"+md_prose(" ".join(para))+"</p>")
         if items:
-            tag = "ol" if kind == "ol" else "ul"
-            out.append(f"<{tag}>"+"".join(f"<li>{md_inline(x)}</li>" for x in items)+f"</{tag}>")
+            out.append(md_list(items))
         if table:
             rows = [r for r in table if not re.match(r"^\|[\s\-:|]+\|$", r)]
             cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
             body = "".join("<tr>"+"".join(f"<{'th' if k == 0 else 'td'}>{md_inline(c)}</{'th' if k == 0 else 'td'}>"
                                           for c in r)+"</tr>" for k, r in enumerate(cells))
-            out.append(f"<table class='md'>{body}</table>")
-        para, items, kind, table = [], [], None, []
+            out.append(f"<div class='table-scroll'><table class='md'>{body}</table></div>")
+        para, items, table = [], [], []
     for line in lines:
         s = line.rstrip()
         if FENCE.fullmatch(s):
@@ -224,18 +263,12 @@ def md_block(lines, navigation=None):
                 if level == 2:
                     navigation.append(f"<a class='fn' href='#{ident}'>{html.escape(text)}</a>")
             out.append(f"<h{level}{anchor}>{md_inline(text)}</h{level}>")
-        elif re.match(r"^\s*- ", s):
+        elif item := LIST_ITEM.match(s):
             if para or table:
                 flush()
-            kind = kind or "ul"
-            items.append(s.split("- ", 1)[1])
-        elif re.match(r"^\s*\d+\. ", s):
-            if para or table:
-                flush()
-            kind = kind or "ol"
-            items.append(s.split(". ", 1)[1])
+            items.append([len(item.group(1)), item.group(2), item.group(3)])
         elif items and line.startswith("  "):
-            items[-1] += " "+s.strip()
+            items[-1][2] += " "+s.strip()
         else:
             if items or table:
                 flush()
@@ -246,53 +279,18 @@ def md_block(lines, navigation=None):
     return "\n".join(out)
 
 
-CSS = """
-body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;display:flex;color:#1d1d1f;background:#fafafa}
-nav{width:300px;height:100vh;overflow:auto;position:sticky;top:0;border-right:1px solid #ddd;padding:12px;
- font-size:13px;background:#fff;box-sizing:border-box;flex-shrink:0}
-nav a{color:#1d1d1f;text-decoration:none;display:block;padding:1px 0}
-nav a:hover{text-decoration:underline}
-nav .file{font-weight:600;margin-top:10px}
-nav .fn{padding-left:12px;color:#444}
-nav .todo{color:#b00}
-main{flex:1;padding:16px 28px;max-width:1500px;min-width:0}
-h1{font-size:22px} h2{font-size:18px;margin-top:28px;border-bottom:1px solid #ddd;padding-bottom:4px}
-h3{font-size:15px}
-.card{background:#fff;border:1px solid #ddd;border-radius:6px;margin:14px 0;padding:10px 14px}
-.card h4{margin:0 0 6px 0;font-size:15px;font-family:ui-monospace,Consolas,monospace}
-.card .where{color:#666;font-size:12px;font-weight:normal}
-.purpose{font-size:14px;line-height:1.45}
-table.code{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
-table.code td{vertical-align:top;padding:0 6px}
-td.ln{width:42px;color:#999;text-align:right;user-select:none;font-family:ui-monospace,Consolas,monospace}
-td.src{width:58%;font-family:ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-word}
-td.note{font-size:13px;line-height:1.35;color:#0b3d91;border-left:3px solid transparent}
-tr.has td.note{border-left-color:#4a7bd0;background:#f2f6fd}
-tr.has td.src{background:#fffbea}
-table.md{border-collapse:collapse;font-size:13px;margin:8px 0}
-table.md td,table.md th{border:1px solid #ccc;padding:3px 6px;vertical-align:top;text-align:left}
-code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:#f0f0f0;padding:0 3px;border-radius:3px}
-.todo-card{border-color:#e0a0a0}
-details summary{cursor:pointer;color:#555;font-size:13px}
-pre{overflow:auto;padding:10px;background:#f0f0f0}
-pre code{padding:0}
-@media(max-width:800px){body{display:block}nav{position:static;width:auto;height:auto;max-height:25vh}
- main{padding:12px}}
-"""
-
-
 def render_html(flows, files, missing, language="en"):
     ui = EDITIONS[language]
-    nav, body = [], []
-    nav.append(f"<a href='walkthrough{ui['other_suffix']}.html'>{ui['other']}</a>")
-    nav.append(f"<a href='#flows'><b>{ui['flows']}</b></a>")
-    body.append(f"<h1>{ui['title']}</h1><p>{ui['introduction']}</p>")
-    body.append("<section id='flows'>"+md_block(flows.splitlines(), nav)+"</section>")
-    body.append(f"<h2 id='code'>{ui['code']}</h2>")
+    flow_links, directories = [], {}
+    flow_content = md_block(flows.splitlines(), flow_links)
+    body = [f"<section class='prose' id='flows'><h1>{ui['title']}</h1>{flow_content}</section>",
+            f"<h2 class='index-title' id='code'>{ui['code']}</h2>"]
     for f in files:
         fid = card_id(f["path"], "")
-        nav.append(f"<a class='file' href='#{fid}'>{html.escape(f['path'])}</a>")
-        body.append(f"<h2 id='{fid}'>{html.escape(f['path'])}{ui['selected'] if f['selected'] else ''}</h2>")
+        folder, filename = map(html.escape, f["path"].rsplit("/", 1))
+        file_links = [f"<a class='file-overview' href='#{fid}'>{ui['overview']}</a>"]
+        selected = f"<span>{ui['selected']}</span>" if f["selected"] else ""
+        body.append(f"<section class='file-section'><h3 id='{fid}'><small>{folder}/</small>{filename}{selected}</h3>")
         body.append(md_block(f["intro"]))
         names = list(f["defs"]) if not f["selected"] else [x for x in f["defs"] if x in f["sections"]]
         cards = (["(module)"] if not f["selected"] or "(module)" in f["sections"] else [])+names
@@ -309,7 +307,7 @@ def render_html(flows, files, missing, language="en"):
             cid = card_id(f["path"], name)
             todo = sec is None
             display_name = ui["module"] if name == "(module)" else html.escape(name)
-            nav.append(f"<a class='fn{' todo' if todo else ''}' href='#{cid}'>{display_name}</a>")
+            file_links.append(f"<a href='#{cid}'>{display_name}</a>")
             notes = {}
             if sec:
                 for anchor, text, line in sec["notes"]:
@@ -326,15 +324,29 @@ def render_html(flows, files, missing, language="en"):
             code = f"<table class='code'>{''.join(rows)}</table>"
             if name == "(module)":
                 code = f"<details{' open' if sec else ''}><summary>{ui['module']}</summary>{code}</details>"
-            body.append(f"<div class='card{' todo-card' if todo else ''}' id='{cid}'><h4>{display_name} "
-                        f"<span class='where'>{html.escape(where)}</span></h4><div class='purpose'>{purpose}</div>"
-                        f"{code}</div>")
+            body.append(f"<section class='card{' todo-card' if todo else ''}' id='{cid}'>"
+                        f"<header class='card-header'><h4>{display_name}</h4><span class='where'>{html.escape(where)}</span></header>"
+                        f"<div class='purpose'>{purpose}</div>{code}</section>")
+        body.append("</section>")
+        directories.setdefault(folder, []).append(
+            f"<details class='file-group'><summary>{filename}</summary><div class='file-links'>{''.join(file_links)}</div></details>")
     if missing:
         body.append(f"<h2>{ui['missing']}</h2><ul>"+"".join(f"<li>{html.escape(x)}</li>" for x in missing)
                     + "</ul>")
+    nav = [f"<a class='nav-group' href='#flows'>{ui['flows']}</a><div class='flow-links'>{''.join(flow_links)}</div>",
+           f"<a class='nav-group index-heading' href='#code'>{ui['index']}</a>"]
+    for folder, groups in directories.items():
+        nav.append(f"<p class='nav-path'>{folder}/</p>{''.join(groups)}")
+    css = (HERE/"walkthrough.css").read_text(encoding="utf-8")
+    script = (HERE/"walkthrough.js").read_text(encoding="utf-8")
     return (f"<!DOCTYPE html><html lang='{language}'><head><meta charset='utf-8'><meta name='viewport' "
-            f"content='width=device-width, initial-scale=1'><title>{ui['title']}</title><style>{CSS}</style>"
-            f"</head><body><nav>{''.join(nav)}</nav><main>{''.join(body)}</main></body></html>")
+            f"content='width=device-width, initial-scale=1'><title>{ui['title']}</title><style>{css}</style></head><body>"
+            "<header class='mast'><div class='mast-inner'><a class='home' href='#flows'><span class='symbol' "
+            "aria-hidden='true'></span>Topo</a><span class='crumb'>standalone</span>"
+            f"<a class='language' href='walkthrough{ui['other_suffix']}.html'>{ui['other']}</a>"
+            f"<button type='button' class='menu-toggle' aria-controls='catalog' aria-expanded='false'>{ui['menu']}</button>"
+            f"</div></header><div class='layout'><aside class='sidebar' id='catalog'><nav aria-label='{ui['menu']}'>"
+            f"{''.join(nav)}</nav></aside><main>{''.join(body)}</main></div><script>{script}</script></body></html>")
 
 
 def render_md(flows, files, missing, language="en"):
