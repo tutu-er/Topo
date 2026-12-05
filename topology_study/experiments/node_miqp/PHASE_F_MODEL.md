@@ -83,9 +83,21 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
 
 4. **Delivery (the user's devices).** Two tracks are simulated through each quarter of the hour from the same
    starting state, with the actual n_j (not the forecast):
-   - **Counterfactual (no order):** b0 as in section 2, giving p_j^base(tau).
-   - **Executed:** the controller's dispatch from the executed state, plus dP_j^acc, limited to [-P_j, P_j], to
-     [-S_j/dt, (E_j - S_j)/dt] and to the import limit. This gives b_j(tau) and p_j(tau) = n_j(tau) + b_j(tau).
+   - **Counterfactual (no order):** b0 as in section 2 from the counterfactual state S_j^base, giving
+     p_j^base(tau).
+   - **Executed:** the user holds its counterfactual dispatch and adds the order: b_j(tau) = b0_j(tau) + dP_j^acc,
+     limited to [-P_j, P_j], to [-S_j^exec/dt, (E_j - S_j^exec)/dt] (the energy left in the executed battery) and to
+     the import limit. This gives p_j(tau) = n_j(tau) + b_j(tau).
+   - **Correction made before any F1 run (2026-12-05, found by the code's smoke test, which placed the logged frozen
+     orders):** the first version of this item re-ran the controller from the executed state and added the order to
+     that dispatch. Wherever the baseline battery would run empty (or full) within the hour, the executed controller
+     then spends the order's own energy: an up order's extra charge goes to covering the home's load, so the
+     delivered change falls short of any Delta > 0 even though the battery can hold it. Under that rule no Delta > 0
+     was ever "delivered" at such a battery, and offers at midnight fell from 31 to 16 full ranges on M2p_1 s81 for
+     reasons that are not physical limits. A flexibility contract is measured against the baseline, and a user who
+     accepts "+Delta for the hour" holds its baseline dispatch plus Delta, so only the power, energy and import
+     limits can cut delivery. After the hour the controller runs from the executed state again, so the rebound still
+     appears in later hours (item 7).
    - **Delivered:** d_j(tau) = p_j(tau) - p_j^base(tau). After the hour the state is the executed track's.
    - **Shortfall:** when the user's forecast missed, a limit can bind and d_j(tau) falls short of dP_j^acc. It can
      also differ in sign or exceed the accepted amount; all three are logged.
@@ -136,16 +148,32 @@ The policy's own hourly log (questions, gaps, kappa, terms, solver) stays as the
 - **V1, passive trajectory** (all 24 feeder-days): with no orders, the re-implementation reproduces mg_net's net
   power at every quarter-hour of the data (within 1e-9 kW), S stays within [0, E_j], and the report gives S at the
   start of the probing day.
-- **V1b, equivalence:** with the limits removed (P_j, E_j and I infinite), the SoC simulator gives exactly the
-  frozen Simulator's data for any orders.
+- **V1b, equivalence:** in an "ideal" mode of the SoC code path (each order added to the counterfactual net power,
+  the battery untouched), the readings equal the frozen Simulator's exactly for random orders in every hour of the
+  probing day. (The first wording, "limits removed", was wrong: infinite P_j, E_j and I would change the
+  controller's own baseline, not only the orders.) This checks the SoC path's power flow and metering against the
+  tag's.
 - **V2, the fixed-offer control** on M2p_1 s81:
-  - **(a) Data level:** the logged orders, sent through the fixed simulator, rebuild the logged hourly gaps to 0.01.
+  - **(a) Data level:** the logged orders, sent through the fixed simulator, give the frozen Simulator's data
+    exactly, and on those data the day's end gaps of the logged questions are rebuilt to 0.01 (the node MIQP's
+    unions left out, as in check (b)).
   - **(b) Policy level:** the fixed arm, rerun on this PC, is compared with the logged day hour by hour (leader,
     questions, gaps, orders) and at the end (tree, MAST accuracy, certificates). Divergence is expected only where a
     time-limited solve (20 s per order, 60 s per node MIQP) ends differently on this machine than on the server; the
     first such hour is reported. Because both arms run on this PC, the fixed-PC versus logged difference is the
     noise floor for the SoC-versus-fixed comparison.
 - **Scaling** to the other 23 feeder-days (both arms) starts only after V1, V1b and V2 pass.
+
+**Checks run (2026-12-05, `diagnostics/battery_replay.py`):**
+- **V1 passed** on all 24 feeder-days: the re-implementation's net power equals mg_net's to the bit (largest
+  difference 0.0) over all 672 quarter-hours, and the charge never leaves [0, E_j]. The probing day starts at
+  midnight, after the evening's discharge: the microgrids' charge then runs from empty to 0.87-0.99 of E_j, and
+  the median microgrid is near empty on 11 of the 24 feeder-days (median at most 0.11 of E_j; empty on 6). So at
+  night most down offers (discharge more) are small, while up offers (charge from the grid) are mostly full.
+- **V1b passed** on all 24: largest reading difference 0.0.
+- **V2a passed** on M2p_1 s81: the fixed simulator's data equal the frozen Simulator's (largest difference 0.0),
+  and the end gaps of the 4 non-union questions are rebuilt exactly (largest difference 0.00).
+- **V2b** (the fixed arm rerun against the log) is running, beside the SoC arm, on M2p_1 s81.
 
 ## 7. F1's outputs
 
