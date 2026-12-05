@@ -277,14 +277,34 @@ def summary(paths):
     print(f"order hours with all arms: {len(hrs)}; errors: {err[:10]}{' ...' if len(err) > 10 else ''}")
     print(f"weight check (recomputed arm A weight against the frozen): largest difference "
           f"{max((h['weight_check'] for h in hrs), default=0.):.2e}")
+    # the archive's own terms (p, pi, delta, phi; logged to 3, 3, 2, 3 decimals): a replay on another machine can
+    # reach the same leader, gaps and orders with a different order rate (phi) or passive rate (pi), so the baseline
+    # is read on the hours whose terms match too (2026-12-05: the PC's hour 0 of M2p_1 s81 had phi 1.0 for
+    # "L25 meter 61" against the archive's 0.613, its order rate 0.025 on the server)
+    seeds = sorted({int(r["feeder"].rsplit("_s", 1)[1]) for r in rows})
+    arch = {r["feeder"]: r["splits"]["1"]["days"][-1]["hourly"] for r in all_rows(seeds)}
+
+    def terms_match(feeder, h):
+        a = arch.get(feeder, [])
+        t = (a[h["hour"]].get("terms") or {}) if h["hour"] < len(a) else {}
+        return set(t) == set(h["q"]) and all(
+            abs(t[k][0]-v[3]) <= .0011 and abs(t[k][1]-v[4]) <= .0011 and abs(t[k][2]-v[1]) <= .011
+            and abs(t[k][3]-v[5]) <= .0011 for k, v in h["q"].items())
+    for r in rows:
+        for h in r["hours"]:
+            if "error" not in h:
+                h["strict"] = h["same_state"] and terms_match(r["feeder"], h)
     same = [h for h in hrs if h["same_state"]]
-    chk = [(h["score"]["A"].get(h["alias"].get("logged", "logged")), h["logged_J"]) for h in same
-           if h["logged"] is not None and h["logged_J"] is not None]
-    diffs = [abs(a-b) for a, b in chk if a is not None]
-    print(f"baseline: {len(same)} hours at the archive's state; logged order rescored under A vs the logged J on "
-          f"{len(diffs)}: largest |difference| {max(diffs, default=float('nan')):.2e}, median "
-          f"{np.median(diffs) if diffs else float('nan'):.2e}; logged order not in the menu or infeasible on "
-          f"{sum(1 for a, _ in chk if a is None) + sum(1 for h in same if h['logged'] is None and h.get('logged_J'))}")
+    for label, part in (("terms match too", [h for h in same if h["strict"]]),
+                        ("terms differ", [h for h in same if not h["strict"]])):
+        chk = [(h["score"]["A"].get(h["alias"].get("logged", "logged")), h["logged_J"]) for h in part
+               if h["logged"] is not None and h["logged_J"] is not None]
+        diffs = [abs(a-b) for a, b in chk if a is not None]
+        print(f"baseline, {label}: {len(part)} of the {len(same)} hours at the archive's state (leader, gaps, earlier "
+              f"orders); logged order rescored under A vs the logged J on {len(diffs)}: largest |difference| "
+              f"{max(diffs, default=float('nan')):.2e}, median {np.median(diffs) if diffs else float('nan'):.2e}; "
+              f"logged order not in the menu or infeasible on "
+              f"{sum(1 for a, _ in chk if a is None)+sum(1 for h in part if h['logged'] is None and h.get('logged_J'))}")
     ok = [h for h in hrs if h["arms"]["A"].get("J") is not None]
     name = lambda h, k: h["alias"].get(k, k)                  # a candidate's entry (duplicates share the first's)
     print("\n## Each arm's own order (all order hours; zero orders split into proved and time-limited)")
