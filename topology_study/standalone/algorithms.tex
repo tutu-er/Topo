@@ -53,7 +53,8 @@
 
 % Components of Algorithm 1 (one sentence each in the text):
 %  LocalSearch(Omega; starts): best-improvement moves (remove a line; add a line of Omega and remove the lines it
-%    crosses) from each start (20 s per start, 40 s beyond 35 meters), the best start searched to convergence.
+%    crosses) from each start (5 s per start, 10 s beyond 35 meters: start_seconds), the best start searched to
+%    convergence.
 %  TreeMIQP(Lambda; T0, t): the best tree over the lines Lambda (eq. 9: a binary per line, bounded coefficients, no
 %    crossing pair, at most |W|-2 lines inside any W), from T0 and with the per-meter bounds at H(T0); its bound is kept.
 %    Its tree, when better than T0, is searched to convergence by LocalSearch.
@@ -87,10 +88,9 @@
 \State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
 \For{$h=0,\dots,23$}
   \State refit $T$ and every rival $R\in\mathcal Q$ on $D$;\ \ $\ell'\gets\arg\min H$
-  \If{$\ell'\ne T$ and $H(T)-H(\ell')\ge m$} \Comment{the working tree changes only on decided evidence}
-    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$;\ \
-      $\ell\gets T$; restart the calibration
-  \ElsIf{$\ell'\ne\ell$} $\ell\gets\ell'$; restart the calibration
+  \If{$H(\ell')<H(\ell)-m$} \Comment{the leader changes only by $m$; as $\ell=T$, only on decided evidence}
+    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$
+    \State $\ell\gets T$; restart the calibration \Comment{the leader is the working tree}
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
   \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{evidence that arrives, either way}
@@ -102,7 +102,7 @@
   \EndIf
   \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
 \EndFor
-\State $\ell\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$
+\State $\ell'\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$;\ \ $\ell\gets\ell'$ if $H(\ell')<H(\ell)-m$
 \State $\ell\gets\textsc{Climb}(\ell, D)$ \Comment{end climb}
 \State $T_A\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
   $T_\ell\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
@@ -120,8 +120,12 @@
 %    place); if the best rival scores better by m, T <- it, else stop. Returns T and Q.
 %  Ask(T, D, h, L): (T, Q) <- Climb(T, D); the trees of L stay rivals; rho_R <- the passive evidence per hour
 %    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m_R.
-%  The working tree moves at m for every rival, the load's place included (line 4): a place question stays open, from
-%    the new working tree, until its gap reaches m_s.
+%  The leader changes only to a tree better than it by m (lines 4 and 14; probe_cert.LEAD_MARGIN, the user,
+%    2026-12-04, at the freeze), so the leader is the working tree: the working tree moves at m for every rival, the
+%    load's place included: a place question stays open, from the new working tree, until its gap reaches m_s. A rival
+%    better than the leader by less than m stays open, its shortfall above m. (Until 2026-12-04 the hourly leader was
+%    the best-scored tree; a new leader by less than m only restarted the calibration, the code's `elif lead != prev`,
+%    which LEAD_MARGIN = m never reaches.)
 %  (Until 2026-12-04 the answered rule also asked the gap to stay at m to the day's end with 95% confidence if the rest
 %    of the day were passive: need_R = m + max(0, z sqrt(2E) - E), z = 1.64, E = kappa_R rho_R (24 - h); the questions
 %    were the rivals within m + z^2/2. The user dropped z.)

@@ -1104,10 +1104,17 @@ KEEP_MARGIN = 0.    # candidate (2026-11-30, not yet run): M = a probing day cha
 # (p < 0.05); 3. no wrong decided line in any arm, no false cabinet line in M0 (or N0); 4. proposed has the best mean F1
 # and the most meters with the right path, 7 + 1 at least as many right paths as 8 + 0; 5. proposed finds at least as
 # many cabinet cables as basic in each of M1, M2s and M2p.
-# Prediction 2's rung: 5 + 1 against 6 + 0 (D6, the user, 2026-12-04: "use 5+1 as default, but leave space for
-# change": `days` and `splits`); the registration is completed after E9's second round (D7).
+# Registered at the freeze (2026-12-04, D7; the user: "Yes, freeze"), before any confirmation run: prediction 2's rung is
+# 5 + 1 against 6 + 0 (D6, the user, 2026-12-04: "use 5+1 as default, but leave space for change"). The method is the
+# frozen one: X240 with p_s = 2 (model.P_S), the default day (PHI, KAPPA_HALF), probe.RB_MAX = 0.1 pu, probe_cert.Z_DAY
+# = 0, node_probe2.PLACE_MARGIN = m + ln 50. Predictions 1, 3, 4 (its first part) and 5 read Algorithm 1 on the 8 days
+# (`days`); prediction 2 and 4's second part read the rung (`rung`: Algorithm 1 on 6 days, (x + 1) + 0, and the 5 + 1
+# split from the same days):
+#   main_cases.py run  --loads edp --pool test --seeds 91,92 --layouts M1,M2s,M2p,M0 --per-seed 2 --limits mid
+#                      --arms SB,X240 --budget 12,2000,30000,20000          (and --seeds 91 --layouts A1,A2s2,A2p,N0)
+#   main_cases.py full (the same) --days 6 --splits 1 --no-fair
 CONFIRM = dict(seeds=(91, 92), pool="test", layouts=("M1", "M2s", "M2p", "M0"), per_seed=2, limits="mid",
-               days=6, splits=(1,), budget=(12, 2000, 30000, 20000),       # 16 evaluations, 20 cabinet cables
+               days=8, rung=dict(days=6, splits=(1,)), budget=(12, 2000, 30000, 20000),   # 16 evaluations, 20 cabinet cables
                twins=dict(seeds=(91,), layouts=("A1", "A2s2", "A2p", "N0")))   # 8 more, 10 cabinet cables
 PREDICTIONS = (
     "1. Proposed has higher MAST accuracy than basic (paired one-sided sign test over the evaluations, p < 0.05), and "

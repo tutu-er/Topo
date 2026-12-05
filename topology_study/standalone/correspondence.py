@@ -79,11 +79,14 @@ ALG2 = [
         (PC, r"def climb(model, tree, seconds=SECONDS, up=None):"), (PC, r"def questions(model, tree, seconds=SECONDS, within=M, up=None):"),
         (PC, r"def load_places(model, tree):"), (PC, r"def leaf_flows(data, model):")]),
     (2, "For each hour of the day", [(PC, r"for h in range(24):")]),
-    (3, "Refit every tree on all data; the leader", [(PC, r"prev, lead = lead, min(H, key=H.get)")]),
-    (4, "A rival beats the working tree by m", [(PC, 'asked = lead != "T" and H["T"]-H[lead] >= M')]),
+    (3, "Refit every tree on all data; the best-scored tree", [(PC, r"prev, best = lead, min(H, key=H.get)")]),
+    (4, "It beats the leader by m: a new leader (LEAD_MARGIN), so it beats the working tree by m", [
+        (PC, r"lead = best if H[best] < H[prev]-LEAD_MARGIN else prev"), (PC, 'asked = lead != "T" and H["T"]-H[lead] >= M'),
+        (PC, r"LEAD_MARGIN = M")]),
     (5, "Earlier leaders stay rivals; Ask from the new leader", [
         (PC, 'led.append(trees["T"])'), (PC, r"trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)")]),
-    (6, "A new leader within the same questions", [(PC, r"elif lead != prev:")]),
+    (6, "The leader is the working tree; the calibration restarts", [
+        (PC, 'lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1')]),
     (7, "Calibration sums", [(PC, r"a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e")]),
     (8, "kappa, the realised share (posterior mean, either way)", [
         (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
@@ -105,7 +108,8 @@ ALG2 = [
         (POE, r"def shortlist_exact(case, budget, K=6):")]),
     (13, "Place the order; the hour's readings join the data", [
         (PC, r"data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))")]),
-    (14, "The day's leader on all data", [(PC, r"^    lead = min\(H, key=H.get\)$")]),
+    (14, "The day's leader on all data: the best-scored tree only if better by m", [
+        (PC, r"top = min(H, key=H.get)"), (PC, r"lead = top if H[top] < H[lead]-LEAD_MARGIN else lead")]),
     (15, "End climb", [(PC, 'climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]')]),
     (16, "Algorithm 1 on all data; the climbed leader finished", [
         (PC, r"tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)"),

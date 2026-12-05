@@ -1,5 +1,12 @@
 # Algorithm 1, revised (2026-12-02)
 
+**Status at the freeze (2026-12-04, tag `freeze-20261204`).** The revision below (arm S) is Algorithm 1 as frozen,
+with three changes made since: 240 s per node MIQP (arm X240, 2026-12-03; the root swap too since F1), p_s = 2 on
+every feeder (the user, 2026-12-04, D1), and r, x in true pu with the bound 1 (7c989bf; the same fit). The pass-internal
+polish and prune of arm S2 (step 3.4) were not adopted. Basic is SB: S without the node MIQP. The statement below is
+corrected to the frozen version; the evidence after it is the record of 2026-12-02. The frozen method in full:
+`PROPOSED_METHOD.md` and `standalone/algorithms.tex`.
+
 The user decided on 2026-12-02 to drop the whole-tree flip test: labels and anchors changed no tree in 4 of 4 traced
 D/N pairs and doubled the run time (later 8 of 8 seed-81 pairs, see the evidence below). The first tree is now only a start for the node MIQP, built from lines that at
 least 3 builders hold. The search loops until a pass changes nothing. In the code this is arm S
@@ -11,8 +18,10 @@ and basic (B) gets the same changes, so the comparison stays fair.
 **1. Set-up**
 1. Gate: u = PCC power − Σ meters' power − losses. If |its mean| is at least 1% of the metered mean, the unmetered load
    becomes leaf n.
-2. Model: Y = V0² − V² ≈ 2 Σ_C (r_C P_C + x_C Q_C), with bounded coefficients 0 ≤ r, x ≤ 2. Score
-   H(T) = RSS/(2σ̂²) + β·k(T), with β = ½ p_s ln N − λ, and σ̂² from the saturated fit.
+2. Model: Y = V0² − V² ≈ 2 Σ_C (r_C P_C + x_C Q_C), with bounded coefficients 0 ≤ r, x ≤ 1 pu (until 7c989bf the
+   code's r, x were 2 r, 2 x with the bound 2: the same fit). Score H(T) = RSS/(2σ̂²) + β·k(T), with
+   β = ½ p_s ln N − λ, p_s = 2 on every feeder (since 2026-12-04; before, 1 where Q did not move apart from P), and
+   σ̂² from the saturated fit.
 
 **2. Pool and first tree (a start, not a complete tree)**
 1. Nine builders (RNJ, NJ, RG, volt, volt_m, resid, rrows, UPGMA, Ward) give nine trees. votes(C) is the number of
@@ -27,7 +36,7 @@ and basic (B) gets the same changes, so the comparison stays fair.
 
 Write T_k for the tree at the start of pass k.
 1. Line generation: at every node v of T, find the best new line, a union of v's children: all unions up to 9
-   children, the node MIQP (warm-started, 60 s) beyond. Its price is β, plus γ ln(2^c − c − 2) at nodes with c > 9
+   children, the node MIQP (warm-started, 240 s since X240; 60 s in arm S) beyond. Its price is β, plus γ ln(2^c − c − 2) at nodes with c > 9
    children (γ = 0.5). Add the best line while one pays, at most 10 per pass. Call the added lines N_k.
 2. Selection (when lines were added): the tree MIQP over T_k ∪ N_k, from the current tree (60 s). This decides
    jointly which old lines still pay beside the new ones. For example, a line {1,2} goes once {1,2,3} explains its
@@ -35,13 +44,14 @@ Write T_k for the tree at the start of pass k.
    returned its start in every traced run (the user, 2026-12-02).
 3. Swaps: for each line X of T, largest first, take X out and find the best other union L at its parent node (node
    MIQP beyond 9 children, started at X). Replace X by L when that lowers H. At most 3 sweeps.
-4. (Arm S2 only, tested after S.) The one-meter polish, then prune, inside the pass.
+4. (Arm S2 only, tested after S; not adopted.) The one-meter polish, then prune, inside the pass.
 
 On exit, no single line pays its price at any node and no single-line swap lowers H. This is proved at every node
 whose node MIQP finished. With step 4, the same holds for one-meter moves and removals.
 
 **4. End steps**
-1. Root swap at the root node, then the one-meter polish (single meter moves while one lowers H).
+1. Root swap at the root node (the node MIQP, 240 s), then the one-meter polish (single meter moves while one lowers
+   H).
 2. Prune: drop a line whose removal raises H by less than its wide-node price.
 3. Decided step: drop, one at a time, the line whose removal raises H least, while that rise is below m = 4.6.
 
@@ -53,7 +63,8 @@ whose node MIQP finished. With step 4, the same holds for one-meter moves and re
 L is certified when both hold.
 
 **Output.** T, its certified lines, the first solve's bound, the number of passes, and every solver call's status
-(proved or time limit).
+(proved or time limit). With the unmetered load, also its place: its path, and its place gap, decided at m + ln 50 =
+8.5 (the user, 2026-12-04, D5).
 
 **Not in it anymore.** The whole-tree flip test, labels and anchors. Their global claim (no tree over the pool
 within m) is not computable at 52-74 meters in useful time: 0 of about 80 tests per case settled in 30 s. The trust

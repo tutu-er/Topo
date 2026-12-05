@@ -8,6 +8,8 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
     steady          the working tree changes only on decided evidence: questions are rebuilt only when the leader beats
                     the tree they came from by m, the climb takes only a rival better by m, the rebuild's polish moves
                     a meter only for m
+    leader margin   the hourly leader (and the day's) changes only to a tree better than it by m (LEAD_MARGIN, the
+                    user, 2026-12-04), so it is the working tree; not folded: a constant in topo/runs/probe_cert.py
     new lines       the one-edit questions include the node MIQP's best new line at every node with >= 5 children
     answered        a question is answered when its gap reaches m (4.6), checked every hour; a question about the
                     unmetered load's place when it reaches m + ln 50 (8.5), as Algorithm 1 decides the place

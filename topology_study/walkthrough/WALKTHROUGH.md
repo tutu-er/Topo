@@ -96,8 +96,9 @@ The standalone's `algorithm1` (alg1.py) is the same chain written out with X240'
      `margin` (probe_cert.py), with the passive rate from
      `passive_rate` (probe_cert.py).
    - Every hour: refit on all data (`model_of` (node_study.py),
-     `score` (node_study.py)). The leader is the best-scored tree. When it beats the questions'
-     tree by m, the questions are rebuilt (**A2-S**, STEADY).
+     `score` (node_study.py)). The leader changes only to a tree better than it by m
+     (LEAD_MARGIN; the user, 2026-12-04), and the questions are then rebuilt from it (**A2-S**, STEADY): the leader
+     is the working tree.
    - Calibration: `kappa_of` (probe_cert.py) (p0 = 1/2, KAPPA_HALF; **A2-K**) and
      `shrink` (probe_cert.py).
    - Weights: `question_weights` (probe_cert.py), from
@@ -1522,258 +1523,261 @@ on, ADDITIONS on (up passed), WEIGHTS = accuracy with a_R = 1, PI = decided, KAP
 
 - `Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and keep kappa_R"): a question is answered`
 
-- [probe_cert.py:90](../standalone/topo/runs/probe_cert.py#L90) `AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;`: the hour's power cap: a quarter of the customers' mean demand (`order_cap`).
-- [probe_cert.py:94](../standalone/topo/runs/probe_cert.py#L94) `SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose orders estimate a day's evidence (day_estimate)`: the clock hours at which the passive rate e_R(0) and the order rate (PHI) are estimated. -- dropped (1.64 until 2026-12-04): a question is answered at m now, and the questions are the rivals within m.
-- [probe_cert.py:102](../standalone/topo/runs/probe_cert.py#L102) `ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)`: an order of u kW draws 0.33 u kvar.
-- [probe_cert.py:103](../standalone/topo/runs/probe_cert.py#L103) `ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...`: the order MIQP stops within 1% of its bound ...
-- [probe_cert.py:104](../standalone/topo/runs/probe_cert.py#L104) `ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)`: ... or after 20 s.
-- [probe_cert.py:105](../standalone/topo/runs/probe_cert.py#L105) `KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...`: kappa_R's floor.
-- [probe_cert.py:106](../standalone/topo/runs/probe_cert.py#L106) `CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times`: at most 10 climbs to a better rival in `climb`.
-- [probe_cert.py:107](../standalone/topo/runs/probe_cert.py#L107) `ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1`: recorded in `run_switches` only (a_R = 1 here).
-- [probe_cert.py:108](../standalone/topo/runs/probe_cert.py#L108) `PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)`: recorded only (PI = "week" is not the default).
-- [probe_cert.py:109](../standalone/topo/runs/probe_cert.py#L109) `NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the`: nodes with 5 or more children get a "new line" question (`new_lines`).
-- [probe_cert.py:112](../standalone/topo/runs/probe_cert.py#L112) `SECONDS = node_probe2.SECONDS`: 60 s: the limit of the day's node MIQPs and flip tests.
+- [probe_cert.py:91](../standalone/topo/runs/probe_cert.py#L91) `AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;`: the hour's power cap: a quarter of the customers' mean demand (`order_cap`).
+- [probe_cert.py:95](../standalone/topo/runs/probe_cert.py#L95) `SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose orders estimate a day's evidence (day_estimate)`: the clock hours at which the passive rate e_R(0) and the order rate (PHI) are estimated. -- dropped (1.64 until 2026-12-04): a question is answered at m now, and the questions are the rivals within m.
+- [probe_cert.py:103](../standalone/topo/runs/probe_cert.py#L103) `ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)`: an order of u kW draws 0.33 u kvar.
+- [probe_cert.py:104](../standalone/topo/runs/probe_cert.py#L104) `ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...`: the order MIQP stops within 1% of its bound ...
+- [probe_cert.py:105](../standalone/topo/runs/probe_cert.py#L105) `ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)`: ... or after 20 s.
+- [probe_cert.py:106](../standalone/topo/runs/probe_cert.py#L106) `KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...`: kappa_R's floor.
+- [probe_cert.py:107](../standalone/topo/runs/probe_cert.py#L107) `CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times`: at most 10 climbs to a better rival in `climb`.
+- [probe_cert.py:108](../standalone/topo/runs/probe_cert.py#L108) `LEAD_MARGIN = M        # the hourly leader, which plans the orders and from which every gap is measured, changes only to`: the leader changes only by m (0: the best-scored tree every hour, until 2026-12-04).
+- [probe_cert.py:114](../standalone/topo/runs/probe_cert.py#L114) `ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1`: recorded in `run_switches` only (a_R = 1 here).
+- [probe_cert.py:115](../standalone/topo/runs/probe_cert.py#L115) `PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)`: recorded only (PI = "week" is not the default).
+- [probe_cert.py:116](../standalone/topo/runs/probe_cert.py#L116) `NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the`: nodes with 5 or more children get a "new line" question (`new_lines`).
+- [probe_cert.py:119](../standalone/topo/runs/probe_cert.py#L119) `SECONDS = node_probe2.SECONDS`: 60 s: the limit of the day's node MIQPs and flip tests.
 
-### cabinet_lines ([probe_cert.py:116](../standalone/topo/runs/probe_cert.py#L116))
+### cabinet_lines ([probe_cert.py:123](../standalone/topo/runs/probe_cert.py#L123))
 
 
-- [probe_cert.py:119](../standalone/topo/runs/probe_cert.py#L119) `return [L for L in tree if sum(set(C) < set(L) for C in tree) >= 2]`: a cabinet line holds two or more lines. Algorithm 1 certifies these; the probing questions include their certificate's alternatives.
+- [probe_cert.py:126](../standalone/topo/runs/probe_cert.py#L126) `return [L for L in tree if sum(set(C) < set(L) for C in tree) >= 2]`: a cabinet line holds two or more lines. Algorithm 1 certifies these; the probing questions include their certificate's alternatives.
 
-### alternatives ([probe_cert.py:122](../standalone/topo/runs/probe_cert.py#L122))
+### alternatives ([probe_cert.py:129](../standalone/topo/runs/probe_cert.py#L129))
 
 The trees one edit of line L away: exactly the certificate's alternatives (the one-meter moves and the flip test's
 alternatives at L's node).
 - `out = {("load" if i == n else f"meter {i}"): T for i, (_, _, T) in meter_moves(model, tree, n, cross=L).items()}`
   -- each leaf's best move into or out of L (the load's too, when modelled).
 
-- [probe_cert.py:130](../standalone/topo/runs/probe_cert.py#L130) `parent = min((C for C in fam if set(L) < set(C)), key=len)`: L's node: the smallest line (or the root) above L.
-- [probe_cert.py:131](../standalone/topo/runs/probe_cert.py#L131) `kids = list(children(fam, model.leaves)[parent])`: that node's children with L removed.
-- [probe_cert.py:132](../standalone/topo/runs/probe_cert.py#L132) `chosen = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}`: the children L is the union of.
-- [probe_cert.py:133](../standalone/topo/runs/probe_cert.py#L133) `out["none"] = rest`: L removed.
-- [probe_cert.py:135](../standalone/topo/runs/probe_cert.py#L135) `S = chosen ^ {a}`: one child added to or taken from L ...
-- [probe_cert.py:136](../standalone/topo/runs/probe_cert.py#L136) `if 2 <= len(S) < len(kids):`: ... while it stays a proper union of 2 or more children.
-- [probe_cert.py:138](../standalone/topo/runs/probe_cert.py#L138) `other = node_label(model, tree, L, seconds)["other"] if other else None`: at a cabinet line: the node MIQP's best other union at L's node (the flip test's rival).
+- [probe_cert.py:137](../standalone/topo/runs/probe_cert.py#L137) `parent = min((C for C in fam if set(L) < set(C)), key=len)`: L's node: the smallest line (or the root) above L.
+- [probe_cert.py:138](../standalone/topo/runs/probe_cert.py#L138) `kids = list(children(fam, model.leaves)[parent])`: that node's children with L removed.
+- [probe_cert.py:139](../standalone/topo/runs/probe_cert.py#L139) `chosen = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}`: the children L is the union of.
+- [probe_cert.py:140](../standalone/topo/runs/probe_cert.py#L140) `out["none"] = rest`: L removed.
+- [probe_cert.py:142](../standalone/topo/runs/probe_cert.py#L142) `S = chosen ^ {a}`: one child added to or taken from L ...
+- [probe_cert.py:143](../standalone/topo/runs/probe_cert.py#L143) `if 2 <= len(S) < len(kids):`: ... while it stays a proper union of 2 or more children.
+- [probe_cert.py:145](../standalone/topo/runs/probe_cert.py#L145) `other = node_label(model, tree, L, seconds)["other"] if other else None`: at a cabinet line: the node MIQP's best other union at L's node (the flip test's rival).
 
-### additions ([probe_cert.py:144](../standalone/topo/runs/probe_cert.py#L144))
-
-
-- [probe_cert.py:151](../standalone/topo/runs/probe_cert.py#L151) `singles = [k[0] for k in kids if len(k) == 1 and k[0] < model.n]`: the node's single-meter children.
-- [probe_cert.py:154](../standalone/topo/runs/probe_cert.py#L154) `if len(combo) < len(kids) and any(up[i] > 0 for i in combo):`: a lateral of 2-4 of them that an order can test (a participant among them).
-
-### new_lines ([probe_cert.py:159](../standalone/topo/runs/probe_cert.py#L159))
+### additions ([probe_cert.py:151](../standalone/topo/runs/probe_cert.py#L151))
 
 
-- [probe_cert.py:166](../standalone/topo/runs/probe_cert.py#L166) `if len(kids) < NEW_LINE_KIDS:`: only wide nodes (5 or more children).
-- [probe_cert.py:168](../standalone/topo/runs/probe_cert.py#L168) `S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]`: the node MIQP's best new union of that node's children (warm-started by the exhaustive search up to K children).
+- [probe_cert.py:158](../standalone/topo/runs/probe_cert.py#L158) `singles = [k[0] for k in kids if len(k) == 1 and k[0] < model.n]`: the node's single-meter children.
+- [probe_cert.py:161](../standalone/topo/runs/probe_cert.py#L161) `if len(combo) < len(kids) and any(up[i] > 0 for i in combo):`: a lateral of 2-4 of them that an order can test (a participant among them).
 
-### load_places ([probe_cert.py:174](../standalone/topo/runs/probe_cert.py#L174))
-
-
-- [probe_cert.py:178](../standalone/topo/runs/probe_cert.py#L178) `if model.leaves == model.n:`: no load modelled: no place questions.
-- [probe_cert.py:182](../standalone/topo/runs/probe_cert.py#L182) `for dest, T in node_probe2.meter_options(tree, model.n, model.leaves)}`: the load at the root or under any line.
-
-### leaf_flows ([probe_cert.py:185](../standalone/topo/runs/probe_cert.py#L185))
+### new_lines ([probe_cert.py:166](../standalone/topo/runs/probe_cert.py#L166))
 
 
-- [probe_cert.py:191](../standalone/topo/runs/probe_cert.py#L191) `uP, uQ = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])`: the load's flow from the balance, as the score sees it.
-- [probe_cert.py:192](../standalone/topo/runs/probe_cert.py#L192) `return np.column_stack([data["P"], uP]), np.column_stack([data["Q"], uQ])`: the forecast and eq. 13 use the same leaves as the model.
+- [probe_cert.py:173](../standalone/topo/runs/probe_cert.py#L173) `if len(kids) < NEW_LINE_KIDS:`: only wide nodes (5 or more children).
+- [probe_cert.py:175](../standalone/topo/runs/probe_cert.py#L175) `S = node_miqp(model, tree, kids, seconds, start=union_search(model, tree, kids))[0]`: the node MIQP's best new union of that node's children (warm-started by the exhaustive search up to K children).
 
-### questions ([probe_cert.py:195](../standalone/topo/runs/probe_cert.py#L195))
+### load_places ([probe_cert.py:181](../standalone/topo/runs/probe_cert.py#L181))
+
+
+- [probe_cert.py:185](../standalone/topo/runs/probe_cert.py#L185) `if model.leaves == model.n:`: no load modelled: no place questions.
+- [probe_cert.py:189](../standalone/topo/runs/probe_cert.py#L189) `for dest, T in node_probe2.meter_options(tree, model.n, model.leaves)}`: the load at the root or under any line.
+
+### leaf_flows ([probe_cert.py:192](../standalone/topo/runs/probe_cert.py#L192))
+
+
+- [probe_cert.py:198](../standalone/topo/runs/probe_cert.py#L198) `uP, uQ = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])`: the load's flow from the balance, as the score sees it.
+- [probe_cert.py:199](../standalone/topo/runs/probe_cert.py#L199) `return np.column_stack([data["P"], uP]), np.column_stack([data["Q"], uQ])`: the forecast and eq. 13 use the same leaves as the model.
+
+### questions ([probe_cert.py:202](../standalone/topo/runs/probe_cert.py#L202))
 
 The one-edit rivals of the tree that score within `within` of it: the probing day's question set.
 - `return T not in seen and laminar(T) and score(model, T)-h0 < within     # laminar; a crossing one is dropped)` --
 
-- [probe_cert.py:205](../standalone/topo/runs/probe_cert.py#L205) `raise ValueError("questions from a crossing tree")`: crossing trees are refused. `take`: new, laminar, and within reach.
-- [probe_cert.py:211](../standalone/topo/runs/probe_cert.py#L211) `for name, T in load_places(model, tree).items():`: the load's place questions.
-- [probe_cert.py:217](../standalone/topo/runs/probe_cert.py#L217) `if not 2 <= len(L) < model.leaves:`: skip the root.
-- [probe_cert.py:219](../standalone/topo/runs/probe_cert.py#L219) `for name, T in alternatives(model, tree, L, seconds, other=L in cabinets).items():`: every line's one-edit alternatives (the node MIQP's other union only at cabinet lines).
-- [probe_cert.py:225](../standalone/topo/runs/probe_cert.py#L225) `meters[f"L{c} {name}"] = int(name.split()[1])`: one-meter questions also remember their meter.
-- [probe_cert.py:227](../standalone/topo/runs/probe_cert.py#L227) `for name, T in additions(model, tree, up).items():`: missed laterals.
-- [probe_cert.py:231](../standalone/topo/runs/probe_cert.py#L231) `for name, T in new_lines(model, tree, seconds).items():`: missed cabinet lines.
+- [probe_cert.py:212](../standalone/topo/runs/probe_cert.py#L212) `raise ValueError("questions from a crossing tree")`: crossing trees are refused. `take`: new, laminar, and within reach.
+- [probe_cert.py:218](../standalone/topo/runs/probe_cert.py#L218) `for name, T in load_places(model, tree).items():`: the load's place questions.
+- [probe_cert.py:224](../standalone/topo/runs/probe_cert.py#L224) `if not 2 <= len(L) < model.leaves:`: skip the root.
+- [probe_cert.py:226](../standalone/topo/runs/probe_cert.py#L226) `for name, T in alternatives(model, tree, L, seconds, other=L in cabinets).items():`: every line's one-edit alternatives (the node MIQP's other union only at cabinet lines).
+- [probe_cert.py:232](../standalone/topo/runs/probe_cert.py#L232) `meters[f"L{c} {name}"] = int(name.split()[1])`: one-meter questions also remember their meter.
+- [probe_cert.py:234](../standalone/topo/runs/probe_cert.py#L234) `for name, T in additions(model, tree, up).items():`: missed laterals.
+- [probe_cert.py:238](../standalone/topo/runs/probe_cert.py#L238) `for name, T in new_lines(model, tree, seconds).items():`: missed cabinet lines.
 
-### order_cap ([probe_cert.py:238](../standalone/topo/runs/probe_cert.py#L238))
-
-
-- [probe_cert.py:245](../standalone/topo/runs/probe_cert.py#L245) `return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())`: DER cases (M): a quarter of the mean demand before PV and batteries.
-- [probe_cert.py:246](../standalone/topo/runs/probe_cert.py#L246) `return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())`: plain homes (A): a quarter of the summed mean metered power.
-
-### target ([probe_cert.py:249](../standalone/topo/runs/probe_cert.py#L249))
+### order_cap ([probe_cert.py:245](../standalone/topo/runs/probe_cert.py#L245))
 
 
-- [probe_cert.py:252](../standalone/topo/runs/probe_cert.py#L252) `return PLACE_MARGIN if k.startswith("load") else M`: the gap at which a question is decided: m, and m + ln 50 = 8.5 for the unmetered load's place, as Algorithm 1 decides the place (the user, 2026-12-04).
+- [probe_cert.py:252](../standalone/topo/runs/probe_cert.py#L252) `return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())`: DER cases (M): a quarter of the mean demand before PV and batteries.
+- [probe_cert.py:253](../standalone/topo/runs/probe_cert.py#L253) `return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())`: plain homes (A): a quarter of the summed mean metered power.
 
-### margin ([probe_cert.py:255](../standalone/topo/runs/probe_cert.py#L255))
+### target ([probe_cert.py:256](../standalone/topo/runs/probe_cert.py#L256))
+
+
+- [probe_cert.py:259](../standalone/topo/runs/probe_cert.py#L259) `return PLACE_MARGIN if k.startswith("load") else M`: the gap at which a question is decided: m, and m + ln 50 = 8.5 for the unmetered load's place, as Algorithm 1 decides the place (the user, 2026-12-04).
+
+### margin ([probe_cert.py:262](../standalone/topo/runs/probe_cert.py#L262))
 
 The stop rule (step 0): the gap a question needs now, its target (m, or the place margin); until 2026-12-04 also enough
 that it still had the target at the end of the day with 95% confidence if the hours left were passive (Z_DAY, dropped).
 
-- [probe_cert.py:258](../standalone/topo/runs/probe_cert.py#L258) `E = max(rate, 0.)*hours_left`: the passive evidence expected over the hours left.
-- [probe_cert.py:259](../standalone/topo/runs/probe_cert.py#L259) `return aim+max(0., Z_DAY*math.sqrt(2*E)-E)`: the aim (m; the place margin for the load's place) plus Z_DAY's downside of N(E, 2E): the aim itself with Z_DAY = 0.
+- [probe_cert.py:265](../standalone/topo/runs/probe_cert.py#L265) `E = max(rate, 0.)*hours_left`: the passive evidence expected over the hours left.
+- [probe_cert.py:266](../standalone/topo/runs/probe_cert.py#L266) `return aim+max(0., Z_DAY*math.sqrt(2*E)-E)`: the aim (m; the place margin for the load's place) plus Z_DAY's downside of N(E, 2E): the aim itself with Z_DAY = 0.
 
-### passive_rate ([probe_cert.py:262](../standalone/topo/runs/probe_cert.py#L262))
-
-
-- [probe_cert.py:267](../standalone/topo/runs/probe_cert.py#L267) `fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)`: the hour's forecast.
-- [probe_cert.py:268](../standalone/topo/runs/probe_cert.py#L268) `pl = probe.prediction(model, trees[lead], fc)`: the leader's prediction of that hour.
-- [probe_cert.py:270](../standalone/topo/runs/probe_cert.py#L270) `d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)`: eq. 13: the difference of predictions d and its weight W.
-- [probe_cert.py:271](../standalone/topo/runs/probe_cert.py#L271) `rate[k] += float(d@W@d)/2/len(SAMPLE_HOURS)`: e_R(0) = q_R(0) / 2, averaged over the sample hours.
-
-### day_estimate ([probe_cert.py:275](../standalone/topo/runs/probe_cert.py#L275))
+### passive_rate ([probe_cert.py:269](../standalone/topo/runs/probe_cert.py#L269))
 
 
-- [probe_cert.py:283](../standalone/topo/runs/probe_cert.py#L283) `case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,`: an order problem with question k alone.
-- [probe_cert.py:285](../standalone/topo/runs/probe_cert.py#L285) `_, u, _ = shortlist_exact(case, budget)`: the best order for k over the 6 most valuable customers (exact).
-- [probe_cert.py:287](../standalone/topo/runs/probe_cert.py#L287) `total += float((d+G@u)@W@(d+G@u))/2`: e_k(u) = q_k(u) / 2 with that order (G: the order's effect).
-- [probe_cert.py:288](../standalone/topo/runs/probe_cert.py#L288) `return 24*total/len(SAMPLE_HOURS)`: a day's worth.
+- [probe_cert.py:274](../standalone/topo/runs/probe_cert.py#L274) `fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)`: the hour's forecast.
+- [probe_cert.py:275](../standalone/topo/runs/probe_cert.py#L275) `pl = probe.prediction(model, trees[lead], fc)`: the leader's prediction of that hour.
+- [probe_cert.py:277](../standalone/topo/runs/probe_cert.py#L277) `d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)`: eq. 13: the difference of predictions d and its weight W.
+- [probe_cert.py:278](../standalone/topo/runs/probe_cert.py#L278) `rate[k] += float(d@W@d)/2/len(SAMPLE_HOURS)`: e_R(0) = q_R(0) / 2, averaged over the sample hours.
 
-### order_rate ([probe_cert.py:291](../standalone/topo/runs/probe_cert.py#L291))
-
-
-- [probe_cert.py:296](../standalone/topo/runs/probe_cert.py#L296) `return day_estimate(model, trees, lead, k, M-delta, data, first_hour, up, down, cap, budget)/24`: PHI's order rate of question k: evidence per hour when every hour orders for k alone.
-
-### evidence ([probe_cert.py:300](../standalone/topo/runs/probe_cert.py#L300))
+### day_estimate ([probe_cert.py:282](../standalone/topo/runs/probe_cert.py#L282))
 
 
-- [probe_cert.py:302](../standalone/topo/runs/probe_cert.py#L302) `return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}`: eq. 13 for every rival under order u.
+- [probe_cert.py:290](../standalone/topo/runs/probe_cert.py#L290) `case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,`: an order problem with question k alone.
+- [probe_cert.py:292](../standalone/topo/runs/probe_cert.py#L292) `_, u, _ = shortlist_exact(case, budget)`: the best order for k over the 6 most valuable customers (exact).
+- [probe_cert.py:294](../standalone/topo/runs/probe_cert.py#L294) `total += float((d+G@u)@W@(d+G@u))/2`: e_k(u) = q_k(u) / 2 with that order (G: the order's effect).
+- [probe_cert.py:295](../standalone/topo/runs/probe_cert.py#L295) `return 24*total/len(SAMPLE_HOURS)`: a day's worth.
 
-### settled_by_end ([probe_cert.py:305](../standalone/topo/runs/probe_cert.py#L305))
+### order_rate ([probe_cert.py:298](../standalone/topo/runs/probe_cert.py#L298))
+
+
+- [probe_cert.py:303](../standalone/topo/runs/probe_cert.py#L303) `return day_estimate(model, trees, lead, k, M-delta, data, first_hour, up, down, cap, budget)/24`: PHI's order rate of question k: evidence per hour when every hour orders for k alone.
+
+### evidence ([probe_cert.py:307](../standalone/topo/runs/probe_cert.py#L307))
+
+
+- [probe_cert.py:309](../standalone/topo/runs/probe_cert.py#L309) `return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}`: eq. 13 for every rival under order u.
+
+### settled_by_end ([probe_cert.py:312](../standalone/topo/runs/probe_cert.py#L312))
 
 pi_R and phi_R (Lemma 4): the chance the gap is at least m at the end of the day.
 
-- [probe_cert.py:311](../standalone/topo/runs/probe_cert.py#L311) `return float(gap >= aim)`: no evidence to come: the gap stays.
-- [probe_cert.py:312](../standalone/topo/runs/probe_cert.py#L312) `return .5*(1+math.erf((gap+E-aim)/math.sqrt(4*E)))`: P(gap + N(E, 2E) >= aim), aim = m (the place margin for the load's place).
+- [probe_cert.py:318](../standalone/topo/runs/probe_cert.py#L318) `return float(gap >= aim)`: no evidence to come: the gap stays.
+- [probe_cert.py:319](../standalone/topo/runs/probe_cert.py#L319) `return .5*(1+math.erf((gap+E-aim)/math.sqrt(4*E)))`: P(gap + N(E, 2E) >= aim), aim = m (the place margin for the load's place).
 
-### odds ([probe_cert.py:315](../standalone/topo/runs/probe_cert.py#L315))
-
-
-- [probe_cert.py:322](../standalone/topo/runs/probe_cert.py#L322) `g = H[k]-H[lead]`: the gap of question k.
-- [probe_cert.py:326](../standalone/topo/runs/probe_cert.py#L326) `pi = settled_by_end(g, rate[k], hours, target(k))`: pi_R from the passive rate (times kappa_R, as the caller passes it), decided at the question's target.
-- [probe_cert.py:327](../standalone/topo/runs/probe_cert.py#L327) `out[k] = 1./(1.+math.exp(min(50., g))), pi`: p_R = 1 / (1 + e^gap): the chance the leader is wrong on R.
-
-### probing_settles ([probe_cert.py:331](../standalone/topo/runs/probe_cert.py#L331))
+### odds ([probe_cert.py:322](../standalone/topo/runs/probe_cert.py#L322))
 
 
-- [probe_cert.py:337](../standalone/topo/runs/probe_cert.py#L337) `return {k: settled_by_end(H[k]-H[lead], reach[k], hours, target(k)) if k in reach else 1. for k in delta}`: phi_R: the same chance with the best order for R every hour left (the order rate times kappa_R).
+- [probe_cert.py:329](../standalone/topo/runs/probe_cert.py#L329) `g = H[k]-H[lead]`: the gap of question k.
+- [probe_cert.py:333](../standalone/topo/runs/probe_cert.py#L333) `pi = settled_by_end(g, rate[k], hours, target(k))`: pi_R from the passive rate (times kappa_R, as the caller passes it), decided at the question's target.
+- [probe_cert.py:334](../standalone/topo/runs/probe_cert.py#L334) `out[k] = 1./(1.+math.exp(min(50., g))), pi`: p_R = 1 / (1 + e^gap): the chance the leader is wrong on R.
 
-### question_weights ([probe_cert.py:340](../standalone/topo/runs/probe_cert.py#L340))
+### probing_settles ([probe_cert.py:338](../standalone/topo/runs/probe_cert.py#L338))
+
+
+- [probe_cert.py:344](../standalone/topo/runs/probe_cert.py#L344) `return {k: settled_by_end(H[k]-H[lead], reach[k], hours, target(k)) if k in reach else 1. for k in delta}`: phi_R: the same chance with the best order for R every hour left (the order rate times kappa_R).
+
+### question_weights ([probe_cert.py:347](../standalone/topo/runs/probe_cert.py#L347))
 
 Eq. 15's weights, recomputed every hour.
 
-- [probe_cert.py:347](../standalone/topo/runs/probe_cert.py#L347) `phi = probing_settles(H, lead, delta, reach, hours)`: phi_R.
-- [probe_cert.py:350](../standalone/topo/runs/probe_cert.py#L350) `a_r = 1.`: every question corrects one unit (a_R = one, folded).
-- [probe_cert.py:351](../standalone/topo/runs/probe_cert.py#L351) `out[k] = a_r*2*p*max(0., phi[k]-pi)/n*M/max(delta[k], .1)`: w_R = 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)): worth asking when the leader may be wrong, probing can settle it, and passivity would not.
+- [probe_cert.py:354](../standalone/topo/runs/probe_cert.py#L354) `phi = probing_settles(H, lead, delta, reach, hours)`: phi_R.
+- [probe_cert.py:357](../standalone/topo/runs/probe_cert.py#L357) `a_r = 1.`: every question corrects one unit (a_R = one, folded).
+- [probe_cert.py:358](../standalone/topo/runs/probe_cert.py#L358) `out[k] = a_r*2*p*max(0., phi[k]-pi)/n*M/max(delta[k], .1)`: w_R = 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)): worth asking when the leader may be wrong, probing can settle it, and passivity would not.
 
-### order ([probe_cert.py:355](../standalone/topo/runs/probe_cert.py#L355))
+### order ([probe_cert.py:362](../standalone/topo/runs/probe_cert.py#L362))
 
 The hour's order (eq. 15).
 - `case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,` --
   every open question with its shortfall (now[k]["high"] = m - delta) and weight.
 
-- [probe_cert.py:364](../standalone/topo/runs/probe_cert.py#L364) `J0, u0, _ = shortlist_exact(case, budget)`: the exact optimum over the 6 best customers (the warm start).
-- [probe_cert.py:366](../standalone/topo/runs/probe_cert.py#L366) `J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)`: the certified per-rival MIQP over all customers.
-- [probe_cert.py:367](../standalone/topo/runs/probe_cert.py#L367) `if J0 >= J:`: keep the better of the two.
-- [probe_cert.py:370](../standalone/topo/runs/probe_cert.py#L370) `return (u if J > 0 and np.any(u) else None), info`: order only when J > 0.
+- [probe_cert.py:371](../standalone/topo/runs/probe_cert.py#L371) `J0, u0, _ = shortlist_exact(case, budget)`: the exact optimum over the 6 best customers (the warm start).
+- [probe_cert.py:373](../standalone/topo/runs/probe_cert.py#L373) `J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)`: the certified per-rival MIQP over all customers.
+- [probe_cert.py:374](../standalone/topo/runs/probe_cert.py#L374) `if J0 >= J:`: keep the better of the two.
+- [probe_cert.py:377](../standalone/topo/runs/probe_cert.py#L377) `return (u if J > 0 and np.any(u) else None), info`: order only when J > 0.
 
-### cost_of ([probe_cert.py:373](../standalone/topo/runs/probe_cert.py#L373))
+### cost_of ([probe_cert.py:380](../standalone/topo/runs/probe_cert.py#L380))
 
 
-- [probe_cert.py:376](../standalone/topo/runs/probe_cert.py#L376) `return float(np.sum(np.where(u > 0, ps.price_up, ps.price_down)*np.abs(u)))*BASE_KW`: CNY: price_up per extra kWh, price_down per kWh of reduced consumption.
+- [probe_cert.py:383](../standalone/topo/runs/probe_cert.py#L383) `return float(np.sum(np.where(u > 0, ps.price_up, ps.price_down)*np.abs(u)))*BASE_KW`: CNY: price_up per extra kWh, price_down per kWh of reduced consumption.
 
-### kappa_of ([probe_cert.py:380](../standalone/topo/runs/probe_cert.py#L380))
+### kappa_of ([probe_cert.py:387](../standalone/topo/runs/probe_cert.py#L387))
 
 kappa_R (step 3b): the share of the predicted evidence that arrives, either way. Inputs: S = sum of the hourly gap
 changes, E = sum of the predictions, p0 = 1/2 (KAPPA_HALF) as `probe_day` starts the sums.
 
-- [probe_cert.py:394](../standalone/topo/runs/probe_cert.py#L394) `K = np.linspace(0., 2., 401)`: the grid of kappa.
-- [probe_cert.py:395](../standalone/topo/runs/probe_cert.py#L395) `base = -(K-1)**2/2-K**2*max(predicted, 0.)/4`: the prior N(1, 1) and the variance term of N(±kappa E, 2E).
-- [probe_cert.py:396](../standalone/topo/runs/probe_cert.py#L396) `log_post = base+K*realised/2`: the leader is right: the gap grows by kappa E.
-- [probe_cert.py:398](../standalone/topo/runs/probe_cert.py#L398) `log_post = np.logaddexp(math.log1p(-p0)+log_post, math.log(p0)+base-K*realised/2)`: mixed with "the rival is right" (the gap falls by kappa E) at weight p0.
-- [probe_cert.py:400](../standalone/topo/runs/probe_cert.py#L400) `return min(1., max(KAPPA_MIN, float((w*K).sum()/w.sum())))`: the posterior mean within [0.25, 1].
+- [probe_cert.py:401](../standalone/topo/runs/probe_cert.py#L401) `K = np.linspace(0., 2., 401)`: the grid of kappa.
+- [probe_cert.py:402](../standalone/topo/runs/probe_cert.py#L402) `base = -(K-1)**2/2-K**2*max(predicted, 0.)/4`: the prior N(1, 1) and the variance term of N(±kappa E, 2E).
+- [probe_cert.py:403](../standalone/topo/runs/probe_cert.py#L403) `log_post = base+K*realised/2`: the leader is right: the gap grows by kappa E.
+- [probe_cert.py:405](../standalone/topo/runs/probe_cert.py#L405) `log_post = np.logaddexp(math.log1p(-p0)+log_post, math.log(p0)+base-K*realised/2)`: mixed with "the rival is right" (the gap falls by kappa E) at weight p0.
+- [probe_cert.py:407](../standalone/topo/runs/probe_cert.py#L407) `return min(1., max(KAPPA_MIN, float((w*K).sum()/w.sum())))`: the posterior mean within [0.25, 1].
 
-### shrink ([probe_cert.py:403](../standalone/topo/runs/probe_cert.py#L403))
-
-
-- [probe_cert.py:407](../standalone/topo/runs/probe_cert.py#L407) `return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))`: the rival's prediction moved toward the leader's by sqrt(kappa), so its evidence is kappa times eq. 13's.
-
-### climb ([probe_cert.py:410](../standalone/topo/runs/probe_cert.py#L410))
+### shrink ([probe_cert.py:410](../standalone/topo/runs/probe_cert.py#L410))
 
 
-- [probe_cert.py:417](../standalone/topo/runs/probe_cert.py#L417) `tree, _ = polish(model, tree, model.n, max(step, 1e-3))`: polish by moves of m or more (STEADY).
-- [probe_cert.py:418](../standalone/topo/runs/probe_cert.py#L418) `trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)`: the one-edit rivals within m + 1.34.
-- [probe_cert.py:421](../standalone/topo/runs/probe_cert.py#L421) `if best == "T" or H["T"]-H[best] < step:`: stop unless a rival is better by m ...
-- [probe_cert.py:423](../standalone/topo/runs/probe_cert.py#L423) `tree = trees[best]`: ... else climb to it and ask again.
+- [probe_cert.py:414](../standalone/topo/runs/probe_cert.py#L414) `return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))`: the rival's prediction moved toward the leader's by sqrt(kappa), so its evidence is kappa times eq. 13's.
 
-### ask ([probe_cert.py:427](../standalone/topo/runs/probe_cert.py#L427))
+### climb ([probe_cert.py:417](../standalone/topo/runs/probe_cert.py#L417))
+
+
+- [probe_cert.py:424](../standalone/topo/runs/probe_cert.py#L424) `tree, _ = polish(model, tree, model.n, max(step, 1e-3))`: polish by moves of m or more (STEADY).
+- [probe_cert.py:425](../standalone/topo/runs/probe_cert.py#L425) `trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)`: the one-edit rivals within m + 1.34.
+- [probe_cert.py:428](../standalone/topo/runs/probe_cert.py#L428) `if best == "T" or H["T"]-H[best] < step:`: stop unless a rival is better by m ...
+- [probe_cert.py:430](../standalone/topo/runs/probe_cert.py#L430) `tree = trees[best]`: ... else climb to it and ask again.
+
+### ask ([probe_cert.py:434](../standalone/topo/runs/probe_cert.py#L434))
 
 Step 1 of the day.
 
-- [probe_cert.py:432](../standalone/topo/runs/probe_cert.py#L432) `trees, meters, H = climb(model, tree, seconds, up)`: climb and build the questions.
-- [probe_cert.py:436](../standalone/topo/runs/probe_cert.py#L436) `trees[f"led {j}"] = T`: trees that led earlier stay rivals.
-- [probe_cert.py:438](../standalone/topo/runs/probe_cert.py#L438) `rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)`: e_R(0) for each.
-- [probe_cert.py:439](../standalone/topo/runs/probe_cert.py#L439) `trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}`: keep only questions not yet answered.
+- [probe_cert.py:439](../standalone/topo/runs/probe_cert.py#L439) `trees, meters, H = climb(model, tree, seconds, up)`: climb and build the questions.
+- [probe_cert.py:443](../standalone/topo/runs/probe_cert.py#L443) `trees[f"led {j}"] = T`: trees that led earlier stay rivals.
+- [probe_cert.py:445](../standalone/topo/runs/probe_cert.py#L445) `rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)`: e_R(0) for each.
+- [probe_cert.py:446](../standalone/topo/runs/probe_cert.py#L446) `trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}`: keep only questions not yet answered.
 
-### probe_day ([probe_cert.py:443](../standalone/topo/runs/probe_cert.py#L443))
+### probe_day ([probe_cert.py:450](../standalone/topo/runs/probe_cert.py#L450))
 
 One probing day of 24 closed-loop hours (steps 1-3). In: the readings so far, the start tree. Out: the readings with
 the day, the hourly log, the targets, the end leader.
 
-- [probe_cert.py:450](../standalone/topo/runs/probe_cert.py#L450) `raise ValueError("crossing start tree: not a network, the day is abandoned")`: crossing start trees are refused.
-- [probe_cert.py:451](../standalone/topo/runs/probe_cert.py#L451) `model, load = model_of(data)`: the gate decides whether the load is modelled ...
-- [probe_cert.py:452](../standalone/topo/runs/probe_cert.py#L452) `if not load and any(max(C) >= model.n for C in tree):      # the start tree holds the load: keep it modelled`: ... and a start tree that holds it keeps it modelled all day.
-- [probe_cert.py:455](../standalone/topo/runs/probe_cert.py#L455) `up, down = node_probe.participants(f)`: each meter's room up and down (kW, in pu).
-- [probe_cert.py:456](../standalone/topo/runs/probe_cert.py#L456) `trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)`: step 1: the questions.
-- [probe_cert.py:460](../standalone/topo/runs/probe_cert.py#L460) `cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)`: 2000 / 30000 CNY.
-- [probe_cert.py:467](../standalone/topo/runs/probe_cert.py#L467) `fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)`: step 3a: the model is refit every hour on all data (sigma^2 re-estimated); the last hour's fit z is logged only.
-- [probe_cert.py:469](../standalone/topo/runs/probe_cert.py#L469) `prev, lead = lead, min(H, key=H.get)`: the leader: the best-scored tree.
-- [probe_cert.py:470](../standalone/topo/runs/probe_cert.py#L470) `asked = lead != "T" and H["T"]-H[lead] >= M`: the leader beats the questions' tree by m ...
-- [probe_cert.py:473](../standalone/topo/runs/probe_cert.py#L473) `trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)   # were built`: ... so the questions are rebuilt from it; the sums restart.
-- [probe_cert.py:478](../standalone/topo/runs/probe_cert.py#L478) `elif lead != prev:                              # a new leader within the same questions: the sums restart`: a new leader by less than m: only the sums restart.
-- [probe_cert.py:483](../standalone/topo/runs/probe_cert.py#L483) `a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e`: step 3b: add last hour's realised gap change and its prediction; the third entry, p0 = 0.5 (KAPPA_HALF).
-- [probe_cert.py:487](../standalone/topo/runs/probe_cert.py#L487) `kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}`: kappa_R of each question.
-- [probe_cert.py:488](../standalone/topo/runs/probe_cert.py#L488) `need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}`: step 0's margin with kappa_R: m, and the place margin for the load's place.
-- [probe_cert.py:489](../standalone/topo/runs/probe_cert.py#L489) `delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}`: the open questions and their shortfalls delta_R.
-- [probe_cert.py:493](../standalone/topo/runs/probe_cert.py#L493) `u, budget = None, min(cap_hour, cap_day-spent)`: the hour's budget.
-- [probe_cert.py:497](../standalone/topo/runs/probe_cert.py#L497) `felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}`: predictions as the order sees them (kappa applied).
-- [probe_cert.py:502](../standalone/topo/runs/probe_cert.py#L502) `have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour)`: PHI's order rate, once per leader and question.
-- [probe_cert.py:503](../standalone/topo/runs/probe_cert.py#L503) `reach = {k: kappa[k]*have[k] for k in delta}`: the order rate times kappa_R.
-- [probe_cert.py:505](../standalone/topo/runs/probe_cert.py#L505) `weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)`: w_R this hour.
-- [probe_cert.py:506](../standalone/topo/runs/probe_cert.py#L506) `u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)`: step 3c: the order.
-- [probe_cert.py:514](../standalone/topo/runs/probe_cert.py#L514) `last = {k: (H[k]-H[lead], e[k]) for k in delta}`: remembered for next hour's calibration (eq. 13 unshrunk).
-- [probe_cert.py:522](../standalone/topo/runs/probe_cert.py#L522) `data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))`: the simulator plays the hour with the order; the readings grow by one hour.
-- [probe_cert.py:525](../standalone/topo/runs/probe_cert.py#L525) `lead = min(H, key=H.get)`: the end-of-day leader on all data.
-- [probe_cert.py:530](../standalone/topo/runs/probe_cert.py#L530) `return data, log, targets, trees[lead]`: passed to `day_end`.
+- [probe_cert.py:457](../standalone/topo/runs/probe_cert.py#L457) `raise ValueError("crossing start tree: not a network, the day is abandoned")`: crossing start trees are refused.
+- [probe_cert.py:458](../standalone/topo/runs/probe_cert.py#L458) `model, load = model_of(data)`: the gate decides whether the load is modelled ...
+- [probe_cert.py:459](../standalone/topo/runs/probe_cert.py#L459) `if not load and any(max(C) >= model.n for C in tree):      # the start tree holds the load: keep it modelled`: ... and a start tree that holds it keeps it modelled all day.
+- [probe_cert.py:462](../standalone/topo/runs/probe_cert.py#L462) `up, down = node_probe.participants(f)`: each meter's room up and down (kW, in pu).
+- [probe_cert.py:463](../standalone/topo/runs/probe_cert.py#L463) `trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)`: step 1: the questions.
+- [probe_cert.py:467](../standalone/topo/runs/probe_cert.py#L467) `cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)`: 2000 / 30000 CNY.
+- [probe_cert.py:474](../standalone/topo/runs/probe_cert.py#L474) `fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)`: step 3a: the model is refit every hour on all data (sigma^2 re-estimated); the last hour's fit z is logged only.
+- [probe_cert.py:476](../standalone/topo/runs/probe_cert.py#L476) `prev, best = lead, min(H, key=H.get)`: the best-scored tree this hour.
+- [probe_cert.py:477](../standalone/topo/runs/probe_cert.py#L477) `lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)`: the leader changes only to a tree better than it by m (the user, 2026-12-04).
+- [probe_cert.py:478](../standalone/topo/runs/probe_cert.py#L478) `asked = lead != "T" and H["T"]-H[lead] >= M`: the leader beats the questions' tree by m ...
+- [probe_cert.py:481](../standalone/topo/runs/probe_cert.py#L481) `trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)   # were built`: ... so the questions are rebuilt from it; the sums restart.
+- [probe_cert.py:486](../standalone/topo/runs/probe_cert.py#L486) `elif lead != prev:                              # a new leader within the same questions: the sums restart`: a new leader by less than m: only the sums restart (with LEAD_MARGIN below m only: the frozen day never comes here).
+- [probe_cert.py:491](../standalone/topo/runs/probe_cert.py#L491) `a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e`: step 3b: add last hour's realised gap change and its prediction; the third entry, p0 = 0.5 (KAPPA_HALF).
+- [probe_cert.py:495](../standalone/topo/runs/probe_cert.py#L495) `kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}`: kappa_R of each question.
+- [probe_cert.py:496](../standalone/topo/runs/probe_cert.py#L496) `need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}`: step 0's margin with kappa_R: m, and the place margin for the load's place.
+- [probe_cert.py:497](../standalone/topo/runs/probe_cert.py#L497) `delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}`: the open questions and their shortfalls delta_R.
+- [probe_cert.py:501](../standalone/topo/runs/probe_cert.py#L501) `u, budget = None, min(cap_hour, cap_day-spent)`: the hour's budget.
+- [probe_cert.py:505](../standalone/topo/runs/probe_cert.py#L505) `felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}`: predictions as the order sees them (kappa applied).
+- [probe_cert.py:510](../standalone/topo/runs/probe_cert.py#L510) `have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour)`: PHI's order rate, once per leader and question.
+- [probe_cert.py:511](../standalone/topo/runs/probe_cert.py#L511) `reach = {k: kappa[k]*have[k] for k in delta}`: the order rate times kappa_R.
+- [probe_cert.py:513](../standalone/topo/runs/probe_cert.py#L513) `weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)`: w_R this hour.
+- [probe_cert.py:514](../standalone/topo/runs/probe_cert.py#L514) `u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)`: step 3c: the order.
+- [probe_cert.py:522](../standalone/topo/runs/probe_cert.py#L522) `last = {k: (H[k]-H[lead], e[k]) for k in delta}`: remembered for next hour's calibration (eq. 13 unshrunk).
+- [probe_cert.py:530](../standalone/topo/runs/probe_cert.py#L530) `data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))`: the simulator plays the hour with the order; the readings grow by one hour.
+- [probe_cert.py:533](../standalone/topo/runs/probe_cert.py#L533) `top = min(H, key=H.get)`: the best-scored tree on all data at the day's end.
+- [probe_cert.py:534](../standalone/topo/runs/probe_cert.py#L534) `lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too`: the end-of-day leader: it too changes only by m.
+- [probe_cert.py:539](../standalone/topo/runs/probe_cert.py#L539) `return data, log, targets, trees[lead]`: passed to `day_end`.
 
-### run_switches ([probe_cert.py:533](../standalone/topo/runs/probe_cert.py#L533))
+### run_switches ([probe_cert.py:542](../standalone/topo/runs/probe_cert.py#L542))
 
 - `return dict(code=code_version(), steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,` --
   the commit (`code_version`: git commit and whether the checkout differs; F3, 2026-12-04) and the folded switches,
   recorded in every rung row ...
 
-- [probe_cert.py:543](../standalone/topo/runs/probe_cert.py#L543) `refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,`: ... with Algorithm 1's settings inside the ladder (X240 after alg2.configure).
+- [probe_cert.py:552](../standalone/topo/runs/probe_cert.py#L552) `refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,`: ... with Algorithm 1's settings inside the ladder (X240 after alg2.configure).
 
-### split_rung ([probe_cert.py:548](../standalone/topo/runs/probe_cert.py#L548))
+### split_rung ([probe_cert.py:557](../standalone/topo/runs/probe_cert.py#L557))
 
 One rung (8 - k) + k.
 
-- [probe_cert.py:553](../standalone/topo/runs/probe_cert.py#L553) `start = f.hours-24*k`: the passive hours.
-- [probe_cert.py:554](../standalone/topo/runs/probe_cert.py#L554) `data = sim.hours(0, start)`: the simulated passive readings.
-- [probe_cert.py:555](../standalone/topo/runs/probe_cert.py#L555) `tree, model, moves, _ = node_probe2.refit(data, seconds)`: Algorithm 1 on them: the rung's start.
-- [probe_cert.py:556](../standalone/topo/runs/probe_cert.py#L556) `split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[], switches=run_switches())`: the start's outcome against the truth.
-- [probe_cert.py:558](../standalone/topo/runs/probe_cert.py#L558) `data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)`: each probing day continues from the last day's tree and data.
+- [probe_cert.py:562](../standalone/topo/runs/probe_cert.py#L562) `start = f.hours-24*k`: the passive hours.
+- [probe_cert.py:563](../standalone/topo/runs/probe_cert.py#L563) `data = sim.hours(0, start)`: the simulated passive readings.
+- [probe_cert.py:564](../standalone/topo/runs/probe_cert.py#L564) `tree, model, moves, _ = node_probe2.refit(data, seconds)`: Algorithm 1 on them: the rung's start.
+- [probe_cert.py:565](../standalone/topo/runs/probe_cert.py#L565) `split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[], switches=run_switches())`: the start's outcome against the truth.
+- [probe_cert.py:567](../standalone/topo/runs/probe_cert.py#L567) `data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)`: each probing day continues from the last day's tree and data.
 
-### day_end ([probe_cert.py:564](../standalone/topo/runs/probe_cert.py#L564))
+### day_end ([probe_cert.py:573](../standalone/topo/runs/probe_cert.py#L573))
 
 Step 4.
 
-- [probe_cert.py:572](../standalone/topo/runs/probe_cert.py#L572) `climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]`: the leader climbs on all data (END_CLIMB).
-- [probe_cert.py:574](../standalone/topo/runs/probe_cert.py#L574) `tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)`: Algorithm 1 on all data, replacing the leader only when better by m.
+- [probe_cert.py:581](../standalone/topo/runs/probe_cert.py#L581) `climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]`: the leader climbs on all data (END_CLIMB).
+- [probe_cert.py:583](../standalone/topo/runs/probe_cert.py#L583) `tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)`: Algorithm 1 on all data, replacing the leader only when better by m.
 
-### probing_day ([probe_cert.py:578](../standalone/topo/runs/probe_cert.py#L578))
+### probing_day ([probe_cert.py:587](../standalone/topo/runs/probe_cert.py#L587))
 
 
-- [probe_cert.py:581](../standalone/topo/runs/probe_cert.py#L581) `data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)`: the 24 hours.
-- [probe_cert.py:582](../standalone/topo/runs/probe_cert.py#L582) `tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds)`: the day's tree.
-- [probe_cert.py:584](../standalone/topo/runs/probe_cert.py#L584) `return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,`: the day's row: the outcome, cost, order hours, homes, kWh and the hourly log.
+- [probe_cert.py:590](../standalone/topo/runs/probe_cert.py#L590) `data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)`: the 24 hours.
+- [probe_cert.py:591](../standalone/topo/runs/probe_cert.py#L591) `tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds)`: the day's tree.
+- [probe_cert.py:593](../standalone/topo/runs/probe_cert.py#L593) `return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,`: the day's row: the outcome, cost, order hours, homes, kWh and the hourly log.
 
 ## standalone/topo/runs/probe_order_exact.py
 
@@ -2158,24 +2162,24 @@ Algorithm 2's driver: sets the day's inputs as the study's main_cases.probe_sett
   -- the study's --budget 12,2000,30000,20000.
 
 
-### configure ([alg2.py:36](../standalone/alg2.py#L36))
+### configure ([alg2.py:38](../standalone/alg2.py#L38))
 
 
-- [alg2.py:44](../standalone/alg2.py#L44) `probe_order_exact.HOMES = int(homes)`: 12 homes per order.
-- [alg2.py:45](../standalone/alg2.py#L45) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: 2000 CNY per hour, 30000 per day.
-- [alg2.py:46](../standalone/alg2.py#L46) `node_probe.PS = probe.ProbeSettings(psi=float(value)/node_probe.M)`: psi = 20000 / m.
-- [alg2.py:47](../standalone/alg2.py#L47) `node_probe2.KEEP_MARGIN = node_probe2.PREV_POLISH = node_probe2.M`: the day's tree changes only by m.
-- [alg2.py:48](../standalone/alg2.py#L48) `node_probe2.ST = settings()                 # Algorithm 1 at the ladder's start and each day's end (refit)`: X240 inside the ladder.
+- [alg2.py:46](../standalone/alg2.py#L46) `probe_order_exact.HOMES = int(homes)`: 12 homes per order.
+- [alg2.py:47](../standalone/alg2.py#L47) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: 2000 CNY per hour, 30000 per day.
+- [alg2.py:48](../standalone/alg2.py#L48) `node_probe.PS = probe.ProbeSettings(psi=float(value)/node_probe.M)`: psi = 20000 / m.
+- [alg2.py:49](../standalone/alg2.py#L49) `node_probe2.KEEP_MARGIN = node_probe2.PREV_POLISH = node_probe2.M`: the day's tree changes only by m.
+- [alg2.py:50](../standalone/alg2.py#L50) `node_probe2.ST = settings()                 # Algorithm 1 at the ladder's start and each day's end (refit)`: X240 inside the ladder.
 
-### day ([alg2.py:54](../standalone/alg2.py#L54))
-
-
-- [alg2.py:58](../standalone/alg2.py#L58) `return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)`: one probing day and its end.
-
-### ladder ([alg2.py:61](../standalone/alg2.py#L61))
+### day ([alg2.py:56](../standalone/alg2.py#L56))
 
 
-- [alg2.py:68](../standalone/alg2.py#L68) `return dict(probe_cert.split_rung(f, k), settings=info)`: the rung (D - k) + k on the case's D days (5 + 1 by default).
+- [alg2.py:60](../standalone/alg2.py#L60) `return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)`: one probing day and its end.
+
+### ladder ([alg2.py:63](../standalone/alg2.py#L63))
+
+
+- [alg2.py:70](../standalone/alg2.py#L70) `return dict(probe_cert.split_rung(f, k), settings=info)`: the rung (D - k) + k on the case's D days (5 + 1 by default).
 
 ## standalone/cases.py
 
@@ -2408,92 +2412,92 @@ Out: a row with the builders, each root line's evidence, and per arm the tree, m
 - [main_cases.py:633](../ptid/runs/main_cases.py#L633) `yield f`: the control (no hidden load) ...
 - [main_cases.py:637](../ptid/runs/main_cases.py#L637) `yield replace(f, hidden=(place, share, what))`: ... and one twin per place and share (E5: --hidden-kind pv for generation).
 
-### proposed_arm ([main_cases.py:1180](../ptid/runs/main_cases.py#L1180))
+### proposed_arm ([main_cases.py:1187](../ptid/runs/main_cases.py#L1187))
 
 
-- [main_cases.py:1184](../ptid/runs/main_cases.py#L1184) `p = [a for a in arms if a not in BASELINES]`: the one non-baseline arm: the ladder starts from its tree and runs it inside the days.
+- [main_cases.py:1191](../ptid/runs/main_cases.py#L1191) `p = [a for a in arms if a not in BASELINES]`: the one non-baseline arm: the ladder starts from its tree and runs it inside the days.
 
-### with_settings ([main_cases.py:1200](../ptid/runs/main_cases.py#L1200))
+### with_settings ([main_cases.py:1207](../ptid/runs/main_cases.py#L1207))
 
 E6: other days of data, noisier voltage meters, other cabinet cables.
 
-- [main_cases.py:1210](../ptid/runs/main_cases.py#L1210) `g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},`: --days and --v-noise ...
-- [main_cases.py:1211](../ptid/runs/main_cases.py#L1211) `roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))`: ... and --cable-scale (the cabinet cables' resistance).
-- [main_cases.py:1213](../ptid/runs/main_cases.py#L1213) `raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "`: a case must fit inside the 481 hours of EDP data.
+- [main_cases.py:1217](../ptid/runs/main_cases.py#L1217) `g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},`: --days and --v-noise ...
+- [main_cases.py:1218](../ptid/runs/main_cases.py#L1218) `roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))`: ... and --cable-scale (the cabinet cables' resistance).
+- [main_cases.py:1220](../ptid/runs/main_cases.py#L1220) `raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "`: a case must fit inside the 481 hours of EDP data.
 
-### run ([main_cases.py:1219](../ptid/runs/main_cases.py#L1219))
+### run ([main_cases.py:1226](../ptid/runs/main_cases.py#L1226))
 
 `main_cases.py run`: E1, E2, E3, E5 (identification) and E6.
 - `cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),` --
 
-- [main_cases.py:1221](../ptid/runs/main_cases.py#L1221) `done = {r["feeder"]["name"] for r in read_rows(out)}`: resumable.
-- [main_cases.py:1223](../ptid/runs/main_cases.py#L1223) `cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,`: --hidden: E5's twins. else the main cases (--loads edp --layouts ...).
-- [main_cases.py:1229](../ptid/runs/main_cases.py#L1229) `cases = with_settings(cases, args)`: E6's settings.
-- [main_cases.py:1234](../ptid/runs/main_cases.py#L1234) `jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}`: one worker per evaluation.
-- [main_cases.py:1239](../ptid/runs/main_cases.py#L1239) `write_row(out, row)`: one jsonl row per evaluation.
+- [main_cases.py:1228](../ptid/runs/main_cases.py#L1228) `done = {r["feeder"]["name"] for r in read_rows(out)}`: resumable.
+- [main_cases.py:1230](../ptid/runs/main_cases.py#L1230) `cases = hidden_instances(args.seeds, args.layouts or HIDDEN_LAYOUTS, args.per_seed, args.pool,`: --hidden: E5's twins. else the main cases (--loads edp --layouts ...).
+- [main_cases.py:1236](../ptid/runs/main_cases.py#L1236) `cases = with_settings(cases, args)`: E6's settings.
+- [main_cases.py:1241](../ptid/runs/main_cases.py#L1241) `jobs = {pool.submit(one, f, args.limits, 60., arms_of(f)): f for f in todo}`: one worker per evaluation.
+- [main_cases.py:1246](../ptid/runs/main_cases.py#L1246) `write_row(out, row)`: one jsonl row per evaluation.
 
-### probe_one ([main_cases.py:1490](../ptid/runs/main_cases.py#L1490))
+### probe_one ([main_cases.py:1497](../ptid/runs/main_cases.py#L1497))
 
 - `return stamp((node_probe2.one if "v1" in switches else probe_cert.one)(f, D_tree, splits), budget, switches, arm)`
 
-- [main_cases.py:1496](../ptid/runs/main_cases.py#L1496) `probe_settings(budget, switches, arm)`: the day's settings in this worker ... -- ... then the ladder.
+- [main_cases.py:1503](../ptid/runs/main_cases.py#L1503) `probe_settings(budget, switches, arm)`: the day's settings in this worker ... -- ... then the ladder.
 
-### stamp ([main_cases.py:1500](../ptid/runs/main_cases.py#L1500))
+### stamp ([main_cases.py:1507](../ptid/runs/main_cases.py#L1507))
 
 
-- [main_cases.py:1506](../ptid/runs/main_cases.py#L1506) `row["refit_arm"] = arm`: the ladder row records Algorithm 1's arm inside probing (X240 in E4).
+- [main_cases.py:1513](../ptid/runs/main_cases.py#L1513) `row["refit_arm"] = arm`: the ladder row records Algorithm 1's arm inside probing (X240 in E4).
 
-### probe_settings ([main_cases.py:1518](../ptid/runs/main_cases.py#L1518))
+### probe_settings ([main_cases.py:1525](../ptid/runs/main_cases.py#L1525))
 
 The probing day's inputs in this worker (alg2.configure is the standalone's copy; check 4 compares).
 - `probe_cert.WEIGHTS = ("stakes" if "stakes_weights" in switches else "context" if "context_weights" in switches` --
 
-- [main_cases.py:1529](../ptid/runs/main_cases.py#L1529) `probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the`: homes per order.
-- [main_cases.py:1531](../ptid/runs/main_cases.py#L1531) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: CNY caps.
-- [main_cases.py:1532](../ptid/runs/main_cases.py#L1532) `node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)`: psi.
-- [main_cases.py:1541](../ptid/runs/main_cases.py#L1541) `node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]`: Algorithm 1 inside the ladder: the proposed arm.
-- [main_cases.py:1545](../ptid/runs/main_cases.py#L1545) `node_probe2.KEEP_MARGIN = node_probe2.M`: the day's tree is replaced only by m ...
-- [main_cases.py:1546](../ptid/runs/main_cases.py#L1546) `node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence`: ... and polished only by m. the weights (accuracy by default).
+- [main_cases.py:1536](../ptid/runs/main_cases.py#L1536) `probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the`: homes per order.
+- [main_cases.py:1538](../ptid/runs/main_cases.py#L1538) `node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))`: CNY caps.
+- [main_cases.py:1539](../ptid/runs/main_cases.py#L1539) `node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)`: psi.
+- [main_cases.py:1548](../ptid/runs/main_cases.py#L1548) `node_probe2.ST = arm_settings(limits(PROBE_LIMITS))[arm]`: Algorithm 1 inside the ladder: the proposed arm.
+- [main_cases.py:1552](../ptid/runs/main_cases.py#L1552) `node_probe2.KEEP_MARGIN = node_probe2.M`: the day's tree is replaced only by m ...
+- [main_cases.py:1553](../ptid/runs/main_cases.py#L1553) `node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence`: ... and polished only by m. the weights (accuracy by default).
 
-### full_one ([main_cases.py:1557](../ptid/runs/main_cases.py#L1557))
+### full_one ([main_cases.py:1564](../ptid/runs/main_cases.py#L1564))
 
 
-- [main_cases.py:1560](../ptid/runs/main_cases.py#L1560) `row = one(f, limit, arms=arms)`: identification ...
-- [main_cases.py:1562](../ptid/runs/main_cases.py#L1562) `return row, probe_one(f, row["arms"][a]["tree"], splits, budget, switches, a)`: ... then the ladder (switch v1 only).
+- [main_cases.py:1567](../ptid/runs/main_cases.py#L1567) `row = one(f, limit, arms=arms)`: identification ...
+- [main_cases.py:1569](../ptid/runs/main_cases.py#L1569) `return row, probe_one(f, row["arms"][a]["tree"], splits, budget, switches, a)`: ... then the ladder (switch v1 only).
 
-### part ([main_cases.py:1565](../ptid/runs/main_cases.py#L1565))
+### part ([main_cases.py:1572](../ptid/runs/main_cases.py#L1572))
 
 One independent part of an E4 evaluation (they run side by side).
 
-- [main_cases.py:1572](../ptid/runs/main_cases.py#L1572) `row = one(f, limit, arms=arms) if what == "base" else None`: "base": identification with every arm.
-- [main_cases.py:1575](../ptid/runs/main_cases.py#L1575) `return row, probe_cert.head(f, row["arms"][a]["tree"] if row else D_tree)`: the ladder's 8 + 0 rows from the proposed tree ("head": from a logged tree).
-- [main_cases.py:1576](../ptid/runs/main_cases.py#L1576) `return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)`: the fair 8 + 0, or the rung (8 - k) + k.
+- [main_cases.py:1579](../ptid/runs/main_cases.py#L1579) `row = one(f, limit, arms=arms) if what == "base" else None`: "base": identification with every arm.
+- [main_cases.py:1582](../ptid/runs/main_cases.py#L1582) `return row, probe_cert.head(f, row["arms"][a]["tree"] if row else D_tree)`: the ladder's 8 + 0 rows from the proposed tree ("head": from a logged tree).
+- [main_cases.py:1583](../ptid/runs/main_cases.py#L1583) `return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)`: the fair 8 + 0, or the rung (8 - k) + k.
 
-### part_cost ([main_cases.py:1579](../ptid/runs/main_cases.py#L1579))
+### part_cost ([main_cases.py:1586](../ptid/runs/main_cases.py#L1586))
 
 
-- [main_cases.py:1581](../ptid/runs/main_cases.py#L1581) `return f.n*{"split": 1+1.25*(k or 0), "base": .3+len(arms), "head": .3, "passive": 1.}[what]`: longest parts first.
+- [main_cases.py:1588](../ptid/runs/main_cases.py#L1588) `return f.n*{"split": 1+1.25*(k or 0), "base": .3+len(arms), "head": .3, "passive": 1.}[what]`: longest parts first.
 
-### full ([main_cases.py:1584](../ptid/runs/main_cases.py#L1584))
+### full ([main_cases.py:1591](../ptid/runs/main_cases.py#L1591))
 
 `main_cases.py full`: E4 (and E5's probing day through day_replay rows).
 
-- [main_cases.py:1591](../ptid/runs/main_cases.py#L1591) `base = {r["feeder"]["name"]: r for r in read_rows(out)}`: identification rows already written are reused ...
-- [main_cases.py:1620](../ptid/runs/main_cases.py#L1620) `parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),`: ... ("head" instead of "base").
-- [main_cases.py:1622](../ptid/runs/main_cases.py#L1622) `*(("split", k) for k in args.splits)]]`: one part per rung (--splits 1 = 7 + 1; E4's x+1 runs pass several).
-- [main_cases.py:1624](../ptid/runs/main_cases.py#L1624) `jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"][a]["tree"] if w == "head" else None,`: the parts.
-- [main_cases.py:1641](../ptid/runs/main_cases.py#L1641) `pr = stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),`: an evaluation's ladder row once all its parts are in.
+- [main_cases.py:1598](../ptid/runs/main_cases.py#L1598) `base = {r["feeder"]["name"]: r for r in read_rows(out)}`: identification rows already written are reused ...
+- [main_cases.py:1627](../ptid/runs/main_cases.py#L1627) `parts = [(f, w, k) for f in todo for w, k in [("head" if f.name in base else "base", None),`: ... ("head" instead of "base").
+- [main_cases.py:1629](../ptid/runs/main_cases.py#L1629) `*(("split", k) for k in args.splits)]]`: one part per rung (--splits 1 = 7 + 1; E4's x+1 runs pass several).
+- [main_cases.py:1631](../ptid/runs/main_cases.py#L1631) `jobs = {pool.submit(part, f, w, args.budget, sw, base[f.name]["arms"][a]["tree"] if w == "head" else None,`: the parts.
+- [main_cases.py:1648](../ptid/runs/main_cases.py#L1648) `pr = stamp(probe_cert.assemble(g["head", None], g.get(("passive", None)),`: an evaluation's ladder row once all its parts are in.
 
-### main ([main_cases.py:1649](../ptid/runs/main_cases.py#L1649))
+### main ([main_cases.py:1656](../ptid/runs/main_cases.py#L1656))
 
 - `p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),` --
   every study run passes 12,2000,30000,20000.
 - `p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")`
 
-- [main_cases.py:1679](../ptid/runs/main_cases.py#L1679) `p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),`: E1: SB,X240; E2: X240 and its X arms; E3: XC.
-- [main_cases.py:1683](../ptid/runs/main_cases.py#L1683) `p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))`: the ladder's rungs. -- E6.
-- [main_cases.py:1690](../ptid/runs/main_cases.py#L1690) `p.add_argument("--v-noise", type=float, default=0.,`: E6.
-- [main_cases.py:1692](../ptid/runs/main_cases.py#L1692) `p.add_argument("--cable-scale", type=float, default=1.,`: E6.
+- [main_cases.py:1686](../ptid/runs/main_cases.py#L1686) `p.add_argument("--arms", type=lambda s: tuple(s.split(",")), default=("B", "D"),`: E1: SB,X240; E2: X240 and its X arms; E3: XC.
+- [main_cases.py:1690](../ptid/runs/main_cases.py#L1690) `p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))`: the ladder's rungs. -- E6.
+- [main_cases.py:1697](../ptid/runs/main_cases.py#L1697) `p.add_argument("--v-noise", type=float, default=0.,`: E6.
+- [main_cases.py:1699](../ptid/runs/main_cases.py#L1699) `p.add_argument("--cable-scale", type=float, default=1.,`: E6.
 
 ## ptid/runs/probe_cert.py (selected functions)
 
@@ -2502,28 +2506,28 @@ The study's copy of the probing day (the standalone's topo/runs/probe_cert.py wi
 ladder's parts, which the standalone does not have, are annotated here.
 
 
-### head ([probe_cert.py:886](../ptid/runs/probe_cert.py#L886))
+### head ([probe_cert.py:895](../ptid/runs/probe_cert.py#L895))
 
 The ladder's 8 + 0 row: the proposed tree from `one`, decided (`proposed`, which every comparison of x + 1 with
 (x + 1) + 0 reads since 2026-12-04, F2), then root swap and polish, decided again (`proposed_finished`, a log only).
 
-- [probe_cert.py:896](../ptid/runs/probe_cert.py#L896) `D_tree = node_probe2.decided(model, D_tree)[0]`: the decided step ...
-- [probe_cert.py:897](../ptid/runs/probe_cert.py#L897) `ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds)`: ... root swap (Algorithm 1's limit, F1) and polish ...
-- [probe_cert.py:899](../ptid/runs/probe_cert.py#L899) `ref = node_probe2.decided(model, ref)[0]`: ... decided again.
-- [probe_cert.py:901](../ptid/runs/probe_cert.py#L901) `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},`: logged; E4 compared it as 8 + 0 until 2026-12-04.
+- [probe_cert.py:905](../ptid/runs/probe_cert.py#L905) `D_tree = node_probe2.decided(model, D_tree)[0]`: the decided step ...
+- [probe_cert.py:906](../ptid/runs/probe_cert.py#L906) `ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds)`: ... root swap (Algorithm 1's limit, F1) and polish ...
+- [probe_cert.py:908](../ptid/runs/probe_cert.py#L908) `ref = node_probe2.decided(model, ref)[0]`: ... decided again.
+- [probe_cert.py:910](../ptid/runs/probe_cert.py#L910) `proposed_finished=dict(**outcome(model, ref, f, seconds), moves=moves), splits={},`: logged; E4 compared it as 8 + 0 until 2026-12-04.
 
-### passive_rung ([probe_cert.py:905](../ptid/runs/probe_cert.py#L905))
+### passive_rung ([probe_cert.py:914](../ptid/runs/probe_cert.py#L914))
 
 - `passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)`
   -- the fair 8 + 0: the ladder's own Algorithm 1 on the 8 passive days.
 
 
-### assemble ([probe_cert.py:976](../ptid/runs/probe_cert.py#L976))
+### assemble ([probe_cert.py:985](../ptid/runs/probe_cert.py#L985))
 
 
-- [probe_cert.py:978](../ptid/runs/probe_cert.py#L978) `row = dict(top, splits={str(k): s for k, s in splits.items()})`: head + passive + rungs: one ladder row.
+- [probe_cert.py:987](../ptid/runs/probe_cert.py#L987) `row = dict(top, splits={str(k): s for k, s in splits.items()})`: head + passive + rungs: one ladder row.
 
-### one ([probe_cert.py:985](../ptid/runs/probe_cert.py#L985))
+### one ([probe_cert.py:994](../ptid/runs/probe_cert.py#L994))
 
 - `return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})`
   -- the whole ladder in a row (one worker).
@@ -2624,30 +2628,30 @@ The 7 + 1 procedure checked against its own rules, on a fresh run or on logged r
   -- the default day every row must record.
 
 
-### check ([procedure_check.py:38](../experiments/node_miqp/diagnostics/procedure_check.py#L38))
+### check ([procedure_check.py:39](../experiments/node_miqp/diagnostics/procedure_check.py#L39))
 
 
-- [procedure_check.py:41](../experiments/node_miqp/diagnostics/procedure_check.py#L41) `fails[rule].append(what)`: a rule's failures, printed at the end.
+- [procedure_check.py:42](../experiments/node_miqp/diagnostics/procedure_check.py#L42) `fails[rule].append(what)`: a rule's failures, printed at the end.
 
-### check_rung ([procedure_check.py:44](../experiments/node_miqp/diagnostics/procedure_check.py#L44))
+### check_rung ([procedure_check.py:45](../experiments/node_miqp/diagnostics/procedure_check.py#L45))
 
 
-- [procedure_check.py:51](../experiments/node_miqp/diagnostics/procedure_check.py#L51) `check("switches", sw.get(k) == v, f"{label}: {k}={sw.get(k)}")`: the recorded switches.
-- [procedure_check.py:54](../experiments/node_miqp/diagnostics/procedure_check.py#L54) `check("trees", laminar(T), f"{label} {name}")`: every tree of the day is laminar.
-- [procedure_check.py:63](../experiments/node_miqp/diagnostics/procedure_check.py#L63) `check("orders", len(u) <= probe_order_exact.HOMES, f"{label} hour {h}: {len(u)} homes")`: each hour's order: homes, ...
-- [procedure_check.py:64](../experiments/node_miqp/diagnostics/procedure_check.py#L64) `check("orders", e["cost"] <= cap_hour+0.5, f"{label} hour {h}: {e['cost']} CNY")`: ... CNY, ...
-- [procedure_check.py:66](../experiments/node_miqp/diagnostics/procedure_check.py#L66) `check("orders", sum(abs(a) for a in u.values()) <= cap+5e-4, f"{label} hour {h}: power cap")`: ... the power cap.
-- [procedure_check.py:70](../experiments/node_miqp/diagnostics/procedure_check.py#L70) `check("questions", g < need+0.006 and need >= M-0.006, f"{label} hour {h} {k}: gap {g} need {need}")`: every open question is open by the stop rule.
-- [procedure_check.py:73](../experiments/node_miqp/diagnostics/procedure_check.py#L73) `w, lw = 2*p*max(0., phi-pi)/n*M/max(delta, .1), e["weight"][k]`: the logged weight against the formula.
-- [procedure_check.py:85](../experiments/node_miqp/diagnostics/procedure_check.py#L85) `acc[name] = 100*(n-mast.agreement(on, T, n)[0])/n if laminar(on) else float("nan")`: MAST accuracy at the start and the end.
+- [procedure_check.py:52](../experiments/node_miqp/diagnostics/procedure_check.py#L52) `check("switches", sw.get(k) == v, f"{label}: {k}={sw.get(k)}")`: the recorded switches.
+- [procedure_check.py:55](../experiments/node_miqp/diagnostics/procedure_check.py#L55) `check("trees", laminar(T), f"{label} {name}")`: every tree of the day is laminar.
+- [procedure_check.py:64](../experiments/node_miqp/diagnostics/procedure_check.py#L64) `check("orders", len(u) <= probe_order_exact.HOMES, f"{label} hour {h}: {len(u)} homes")`: each hour's order: homes, ...
+- [procedure_check.py:65](../experiments/node_miqp/diagnostics/procedure_check.py#L65) `check("orders", e["cost"] <= cap_hour+0.5, f"{label} hour {h}: {e['cost']} CNY")`: ... CNY, ...
+- [procedure_check.py:67](../experiments/node_miqp/diagnostics/procedure_check.py#L67) `check("orders", sum(abs(a) for a in u.values()) <= cap+5e-4, f"{label} hour {h}: power cap")`: ... the power cap.
+- [procedure_check.py:71](../experiments/node_miqp/diagnostics/procedure_check.py#L71) `check("questions", g < need+0.006 and need >= M-0.006, f"{label} hour {h} {k}: gap {g} need {need}")`: every open question is open by the stop rule.
+- [procedure_check.py:77](../experiments/node_miqp/diagnostics/procedure_check.py#L77) `w, lw = 2*p*max(0., phi-pi)/n*M/max(delta, .1), e["weight"][k]`: the logged weight against the formula.
+- [procedure_check.py:93](../experiments/node_miqp/diagnostics/procedure_check.py#L93) `acc[name] = 100*(n-mast.agreement(on, T, n)[0])/n if laminar(on) else float("nan")`: MAST accuracy at the start and the end.
 
-### main ([procedure_check.py:92](../experiments/node_miqp/diagnostics/procedure_check.py#L92))
+### main ([procedure_check.py:100](../experiments/node_miqp/diagnostics/procedure_check.py#L100))
 
 - `check("feedback", P.kappa_of(1., 2., .5) == P.kappa_of(-1., 2., .5), "kappa_of not direction-free at p0 = 1/2")` --
 
-- [procedure_check.py:93](../experiments/node_miqp/diagnostics/procedure_check.py#L93) `mc.probe_settings((12, 2000, 30000, 20000), (), "X240")`: the study's settings. KAPPA_HALF: direction-free.
-- [procedure_check.py:108](../experiments/node_miqp/diagnostics/procedure_check.py#L108) `check_rung(f, S, label, replay_old="replay" in r and "start_switches" not in S)`: --rows: logged rows.
-- [procedure_check.py:113](../experiments/node_miqp/diagnostics/procedure_check.py#L113) `rung = P.split_rung(f, 1)`: else a fresh 7 + 1 (or 2 + 1 on the check feeder).
+- [procedure_check.py:101](../experiments/node_miqp/diagnostics/procedure_check.py#L101) `mc.probe_settings((12, 2000, 30000, 20000), (), "X240")`: the study's settings. KAPPA_HALF: direction-free.
+- [procedure_check.py:116](../experiments/node_miqp/diagnostics/procedure_check.py#L116) `check_rung(f, S, label, replay_old="replay" in r and "start_switches" not in S)`: --rows: logged rows.
+- [procedure_check.py:121](../experiments/node_miqp/diagnostics/procedure_check.py#L121) `rung = P.split_rung(f, 1)`: else a fresh 7 + 1 (or 2 + 1 on the check feeder).
 
 ## experiments/node_miqp/diagnostics/attention_check.py (selected functions)
 

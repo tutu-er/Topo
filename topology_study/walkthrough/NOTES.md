@@ -93,8 +93,9 @@ The standalone's [[standalone/alg1.py::algorithm1]] is the same chain written ou
      [[standalone/topo/runs/probe_cert.py::margin]], with the passive rate from
      [[standalone/topo/runs/probe_cert.py::passive_rate]].
    - Every hour: refit on all data ([[standalone/topo/runs/node_study.py::model_of]],
-     [[standalone/topo/runs/node_study.py::score]]). The leader is the best-scored tree. When it beats the questions'
-     tree by m, the questions are rebuilt (**A2-S**, STEADY).
+     [[standalone/topo/runs/node_study.py::score]]). The leader changes only to a tree better than it by m
+     (LEAD_MARGIN; the user, 2026-12-04), and the questions are then rebuilt from it (**A2-S**, STEADY): the leader
+     is the working tree.
    - Calibration: [[standalone/topo/runs/probe_cert.py::kappa_of]] (p0 = 1/2, KAPPA_HALF; **A2-K**) and
      [[standalone/topo/runs/probe_cert.py::shrink]].
    - Weights: [[standalone/topo/runs/probe_cert.py::question_weights]], from
@@ -1336,6 +1337,7 @@ on, ADDITIONS on (up passed), WEIGHTS = accuracy with a_R = 1, PI = decided, KAP
 - `ORDER_SECONDS = 20.` -- ... or after 20 s.
 - `KAPPA_MIN = .25` -- kappa_R's floor.
 - `CLIMB = 10` -- at most 10 climbs to a better rival in `climb`.
+- `LEAD_MARGIN = M` -- the leader changes only by m (0: the best-scored tree every hour, until 2026-12-04).
 - `ROOT = 2.` -- recorded in `run_switches` only (a_R = 1 here).
 - `PASSIVE_HOURS = 168` -- recorded only (PI = "week" is not the default).
 - `NEW_LINE_KIDS = 5` -- nodes with 5 or more children get a "new line" question (`new_lines`).
@@ -1506,12 +1508,13 @@ the day, the hourly log, the targets, the end leader.
 - `trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)` -- step 1: the questions.
 - `cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)` -- 2000 / 30000 CNY.
 - `fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)` -- step 3a: the model is refit every hour on all data (sigma^2 re-estimated); the last hour's fit z is logged only.
-- `prev, lead = lead, min(H, key=H.get)` -- the leader: the best-scored tree.
+- `prev, best = lead, min(H, key=H.get)` -- the best-scored tree this hour.
+- `lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)` -- the leader changes only to a tree better than it by m (the user, 2026-12-04).
 - `asked = lead != "T" and H["T"]-H[lead] >= M` -- the leader beats the questions' tree by m ...
 - `trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)   # were built` -- ...
   so the questions are rebuilt from it; the sums restart.
 - `elif lead != prev:                              # a new leader within the same questions: the sums restart` -- a new
-  leader by less than m: only the sums restart.
+  leader by less than m: only the sums restart (with LEAD_MARGIN below m only: the frozen day never comes here).
 - `a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e` -- step 3b: add last hour's realised gap change and its prediction; the
   third entry, p0 = 0.5 (KAPPA_HALF).
 - `kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}` -- kappa_R of each question.
@@ -1530,7 +1533,8 @@ the day, the hourly log, the targets, the end leader.
 - `last = {k: (H[k]-H[lead], e[k]) for k in delta}` -- remembered for next hour's calibration (eq. 13 unshrunk).
 - `data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))` -- the simulator plays the
   hour with the order; the readings grow by one hour.
-- `lead = min(H, key=H.get)` -- the end-of-day leader on all data.
+- `top = min(H, key=H.get)` -- the best-scored tree on all data at the day's end.
+- `lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too` -- the end-of-day leader: it too changes only by m.
 - `return data, log, targets, trees[lead]` -- passed to `day_end`.
 
 ### run_switches

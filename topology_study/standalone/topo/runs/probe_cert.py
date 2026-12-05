@@ -30,8 +30,9 @@ One probing day from T, on all data so far:
      Whenever the leader beats the tree the questions were built from by m, they are asked again from the new leader,
      and the trees they were built from stay rivals (M1_0: a confirmed lateral stays a question until its removal is
      answered). With STEADY (the combined day, 2026-12-01) the working tree thus changes only on decided evidence; the
-     hourly leader, which plans the orders and is the day's result, is always the best-scored tree. With no question
-     the day is passive.
+     hourly leader, which plans the orders and is the day's result, changes only to a tree better than it by
+     LEAD_MARGIN = m (the user, 2026-12-04; until then the best-scored tree every hour), so it is the working tree.
+     With no question the day is passive.
   2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
      of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
      evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
@@ -40,8 +41,8 @@ One probing day from T, on all data so far:
      meter's draw by at most DEVICE_DOWN_KW (a plug-in inverter's limit; more would need an installed grid-tie
      inverter).
   3. Every hour (closed loop on all data so far):
-     a. refit T and every rival (bounded least squares, sigma^2 re-estimated); the leader is the best scored (a new
-        leader: step 1 from it); the open questions are the rivals not answered against it (step 0, with E times
+     a. refit T and every rival (bounded least squares, sigma^2 re-estimated); the leader changes only to a tree that
+        scores better than it by LEAD_MARGIN (a new leader: step 1 from it); the open questions are the rivals not answered against it (step 0, with E times
         kappa_R of step b), with shortfalls delta_R = margin_R - gap_R;
      b. calibration (2026-11-30, the user: "reflect the model error each time"): under one leader, each open
         question's gap change in an hour, r_h, against that hour's eq. 13 prediction e_h (the order placed, or none).
@@ -55,7 +56,7 @@ One probing day from T, on all data so far:
         Z), Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13; q_R times
         kappa_R of step b), w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R (`question_weights`, recomputed every hour):
         p_R = 1/(1 + e^gap_R) the chance the leader is wrong on R, pi_R the chance R is decided for the leader (gap
-        at least m) at the end of the day with no more orders, phi_R the same chance if the best order for R alone is
+        at least its target, m or PLACE_MARGIN) at the end of the day with no more orders, phi_R the same chance if the best order for R alone is
         placed every hour left (PHI; `order_rate`), both with kappa_R; within the
         CNY budget, the homes limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the
         consumption before PV and batteries in the DER cases), the transformer and every tree's voltage band
@@ -104,6 +105,12 @@ ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
+LEAD_MARGIN = M        # the hourly leader, which plans the orders and from which every gap is measured, changes only to
+                       # a tree that scores better than it by this much, H(new) < H(leader) - LEAD_MARGIN, at the day's
+                       # end too (the user, 2026-12-04, at the freeze: "the change of leader should be judged by m").
+                       # With STEADY the leader is then always the working tree T, and a question that scores better
+                       # than T by less than m stays open (its shortfall above m). 0: the best-scored tree every hour
+                       # (until 2026-12-04; LEAD_MARGIN=0 in day_replay)
 ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1
 PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)
 NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
@@ -466,7 +473,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         model, _ = model_of(data, load=load)
         fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)
         H = {k: score(model, T) for k, T in trees.items()}
-        prev, lead = lead, min(H, key=H.get)
+        prev, best = lead, min(H, key=H.get)
+        lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)
         asked = lead != "T" and H["T"]-H[lead] >= M
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
@@ -522,7 +530,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
     model, _ = model_of(data, load=load)
     H = {k: score(model, T) for k, T in trees.items()}
-    lead = min(H, key=H.get)
+    top = min(H, key=H.get)
+    lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
@@ -536,7 +545,7 @@ def run_switches():
     meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
     from topo.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(code=code_version(), steady=True, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
+    return dict(code=code_version(), steady=True, lead_margin=LEAD_MARGIN, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, passive_hours=PASSIVE_HOURS,
                 devices=0, rb_max=probe.RB_MAX, p_s=2,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,

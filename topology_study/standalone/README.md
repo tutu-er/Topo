@@ -102,7 +102,8 @@ Algorithm 1:
 | unmetered load | when the PCC sees 1% or more beyond the meters: one more leaf; its place is decided at m + ln 50 = 8.5, as it is chosen among about 50 rivals (`UNMETERED_LOAD.md`) |
 
 Algorithm 2, one probing day:
-- The working tree changes only on decided evidence: a rival must beat it by m.
+- The leader changes only on decided evidence: a rival must beat it by m (H(new) < H(leader) - m, every hour and at
+  the day's end; the user, 2026-12-04). The leader is thus the working tree; a rival better by less than m stays open.
 - The questions are the trees one edit from it, a lateral added, the node MIQP's best new line at every node with
   5 or more children, and with an unmetered load its place.
 - A question is answered when its gap reaches m (the load's place: m + ln 50, as in Algorithm 1), checked every hour;

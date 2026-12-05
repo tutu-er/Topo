@@ -122,7 +122,7 @@ finished one-off tests. They are not in the paper's tables.
 | E5 | Is an unmetered load handled? | the proposed version with the load as a leaf | E8 twins on seeds 81-82 (load at the cabinet bus, a lateral's end, the board; 5% and 10%); unmetered PV twins; noise redraws for the place margin; one probing day with a load | seed 81 done with arm S, before X240 was proposed (path right 35 of 36; `hidden_S81.jsonl`); calibration done (section 5). The probing day done (server, 12 cases at 10%, `e5_day/`, read 2026-12-04): MAST accuracy, 7 + 1 against 8 + 0: 1 better (A1_0 with the load at the cabinet, 51 -> 52 of 52), 11 equal; the load's path is right in 11 of 12 at 8 + 0, at the 7-day start and after the day. Wrong in A2p_1 with the load at the cabinet: placed one level deeper (in the lateral of meters 3-6) and decided there at m (gap 7.1 at 8 + 0, 4.9 at the start, 6.8 after the day), below the proposed place margin m + ln(places) = 8.5, which would leave it open (D5). 137-332 CNY a day |
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | days 3, 4, 6, noise 0.5 and 4 times, cables 0.5 and 2 times done on the server; noise 2 times done (20:54 UTC on 2026-12-04; `e6_noise2.jsonl`): MAST accuracy X240 74.7% (A 84.3%, M 65.1%) against SB 46.4%, cabinet lines found 5 against 0 of 20, none certified; the two M2p cases took 404 and 478 min. Every E6 row ran the measured p_s rule, before D1: phase B runs E6 again. 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p). Read with E9's rows |
 | E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | done (server, 15:37-17:50 UTC on 2026-12-04, `~/Topo2` at ac97bb7; "E9 results" below). PS2 keeps every tree (7 + 1 equal to the proposed day on all 16 cases; Algorithm 1 equal on 15, and M2p_1, whose p_s is 2 already, is run-to-run spread), cuts the hours with a false leader from 167 to 8 and the day's cost from 180 to 53 CNY. A2-RB aims better, but against the proposed day it is worse on 2 cases (M1_0; N0_1, a false line in a control, not certified) and better on 1. Second round (the user's D1-D3; `~/runs/stage1g.sh`, 18:14-20:03 UTC, the same commit; "E9 second round" below): PS2-RB, PS2-RB-Z and PS2-RB-K, replayed from PS2's 7-day starts. Against PS2 each is 1 better / 1 worse (the same true lateral, found on A1_0, missed on M1_0), PS2-RB-K one meter more worse (M2p_1); no wrong certificate. PS2-RB-Z, the default since 2026-12-04 for these cases, certifies 4 of M's 10 cabinet lines (2 in the others) at 44 CNY a day |
-| E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0, and x + 1 against (x + 1) + 0 at the registered rung (5 + 1, D6) | seeds 91-92, registered first | needs your go-ahead, after the freeze; its predictions to be registered again first (section 6, phase C) |
+| E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0, and x + 1 against (x + 1) + 0 at the registered rung (5 + 1, D6) | seeds 91-92, registered first | needs your go-ahead, after phase B; its predictions registered, prediction 2's rung at the freeze (D7; section 6, phase C) |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
@@ -498,7 +498,8 @@ day = Algorithm 2, the probing day):
 | D4. kappa_R's p0 | 1/2 (the default since 2026-12-04) or p_R | stage 0 and `diagnostics/kappa_half_comparison.md`: the same trees; left open by the user | the day |
 | D5. the load's place margin | m, or m + ln(places) = 8.5 | E5's calibration (a wrong place led by m in 1 of 144 draws, by 8 in none) | E5 only |
 | D6. the probing rung | 7 + 1 (the default until 2026-12-04), 5 + 1 (the default since, below), 3 + 1 | E4 on seed 81 (the table below) | which rung E7's prediction 2 names |
-| D7. E7's predictions | registered again (phase C) | done 2026-12-04 (F4), except prediction 2's rung (D6) | E7 |
+| D7. E7's predictions | registered again (phase C) | done 2026-12-04 (F4); prediction 2's rung registered at the freeze: 5 + 1 against 6 + 0 | E7 |
+| D9. the leader's change | by m (the user, at the freeze) or the best-scored tree every hour (until then) | the seed-81 replay below | the day |
 | D8. the alignment fixes F1-F3 | applied 2026-12-04 (the user: "fix F1 to F4") | the code check below | F1: the probing day's Algorithm 1 (E4, E4b, E5's day, E7); F2: E4's 8 + 0 column; F3: what the rows record |
 
 **The user's decisions after E9 (2026-12-04, 18:10 UTC):**
@@ -519,14 +520,22 @@ day = Algorithm 2, the probing day):
 - D6: 5 + 1 is the default rung (the user: "use 5+1 as default, but leave space for change"): the standalone's
   `run_case.py` and `run_all.py --probe` run 5 + 1 against 6 + 0 (`--passive 7` gives 7 + 1); `main_cases.CONFIRM`
   has `days=6, splits=(1,)`; the study's `full` keeps `--days` and `--splits`, so phase B still runs all three rungs.
-- D7: waits for these tests (prediction 2 at 5 + 1, and the method the predictions name).
+- D7: registered at the freeze (the user: "Yes, freeze"): prediction 2's rung is 5 + 1 against 6 + 0, and the
+  method the predictions name is the frozen one. `main_cases.CONFIRM` has `days=8` for predictions 1, 3, 4 (its
+  first part) and 5, and `rung=dict(days=6, splits=(1,))` for prediction 2 and 4's second part.
+- D9 (the user, at the freeze, before the tag): "the change of leader should be judged by m, that H(new leader) <
+  H(now) - m". The hourly leader, which plans the orders and from which every gap is measured, and the day's end
+  leader change only to a tree better than them by m (`probe_cert.LEAD_MARGIN` = m; 0 gives the old rule, recorded
+  as `lead_margin` in every rung's switches). Until then only the working tree waited for m (STEADY), and the hourly
+  leader was the best-scored tree; now the leader is the working tree, and a question better than it by less than m
+  stays open (its shortfall above m). Checked on seed 81 before the tag (below).
 
 Applied as the code's defaults on 2026-12-04 (not yet the freeze): `model.P_S` = 2 (`--p-s 0` gives the measured
 rule), `probe.RB_MAX` = 0.1 pu, `probe_cert.Z_DAY` = 0, `node_probe2.PLACE_MARGIN` = m + ln 50, and the 5 + 1 default
 in the standalone's drivers; the standalone regenerated and checked, the tests and the walkthrough updated. The
 standalone's texts (README, `algorithms.tex`, UNMETERED_LOAD.md, CORRESPONDENCE.md with a table of the constants)
 were brought to these defaults the same day; PROPOSED_METHOD.md, ALGORITHM1_REVISED.md and `paper/procedure.tex`
-follow at the freeze, after E9's second round.
+followed at the freeze (below).
 
 Rules:
 - **One decision round, one freeze.** Anything to test goes into E9 or one more stage like it on seed 81 (about 4
@@ -547,6 +556,41 @@ The alignment, in the freeze's one commit:
    paper plan) and `TABLES.md` marked as replaced by this section;
 4. the tests pass; `procedure_check.py` on the 12-meter check feeder;
 5. the commit tagged `freeze-<date>` and written here; every final row records it (F3).
+
+**The freeze (2026-12-04, the user: "Yes, freeze"), tag `freeze-20261204`.** The tag goes on the commit that
+carries this paragraph, after D9's seed-81 check; every final row records its commit (F3). Frozen: Algorithm 1 = X240 with p_s = 2
+(`model.P_S`); the default day (PHI, KAPPA_HALF) with `probe.RB_MAX` = 0.1 pu, `probe_cert.Z_DAY` = 0 and kappa_R
+kept; the load's place at m + ln 50 (`node_probe2.PLACE_MARGIN`); the leader changes only by m (D9); the rung 5 + 1
+against 6 + 0 (D1-D9 above).
+The alignment:
+1. the code: the defaults were set before (above); at the freeze `probe_cert.LEAD_MARGIN` (D9: the hourly and the
+   end-of-day leader, recorded in `run_switches`), comments (`probe_cert`'s docstring: pi_R's target is m or the
+   place margin; `node_report`'s header for TABLES.md), `main_cases.CONFIRM` (D7) and the weights rule of
+   `diagnostics/procedure_check.py` (item 4);
+2. the standalone regenerated (`make_topo.py`: the docstring only) and checked: %%EQUIV%%;
+   `correspondence.py`: every statement found exactly once;
+3. the texts: PROPOSED_METHOD.md rewritten as the frozen method (both algorithms, every setting, the code beside
+   each step, what changed since 2026-11-30); ALGORITHM1_REVISED.md given the frozen status, settings and output;
+   `standalone/algorithms.tex` (local search: 5 s per start); `paper/procedure.tex` v20: its method sections,
+   Algorithms 1 and 2 and the settings table state the frozen method (the vote pool, the passes, the node price,
+   the end steps and the certificate in; labels and anchors with their propositions out; Lemma 5, the shape of kappa,
+   added), and its results section is marked as earlier development evidence that phases B and C replace;
+   CASE_STUDIES.md's section E was marked before, TABLES.md now; `walkthrough/` rebuilt;
+4. the tests: 435 passed; `procedure_check.py` on the 12-meter check feeder: all six rules ok with D9 (MAST accuracy 33.3% -> 91.7%,
+   24 order hours, 220 CNY, 4058 question-hours; before D9 83.3%, 23 hours, 197 CNY, 664: questions better than the
+   leader by less than m now stay open). Its weights rule first failed on one question-hour (logged 0.0171, 0.0159
+   from the logged terms): the row rounds p_R, pi_R, phi_R to 3 decimals and delta_R to 2, and with z dropped delta_R
+   can sit just above its 0.1 floor, beyond the old 3% tolerance. The check now accepts the range the rounded terms
+   allow and prints them; the same day, run again before D9, passed.
+
+**D9's seed-81 check** (before the tag, on the server, from the frozen code): the 16 seed-81 days of E9's
+PS2-RB-Z (`e9_ps2rb_z0.jsonl`: the frozen day before D9, at 7 + 1) replayed from their own start trees twice with
+`day_replay.py`, `LEAD_MARGIN=0` (the old rule) and the default m, so only the leader rule differs (the replays
+also carry F1's 240 s root swap, on both sides). Read case by case on MAST accuracy, then right paths, cabinet
+lines and CNY. %%D9%%
+
+From here a change to the method means a second freeze and a second final run. Phase B waits for the user's
+go-ahead.
 
 **The code check (2026-12-04, 16:00 UTC; the user: "check the code and give me plan and time").** What the final
 run executes, read against E1's Algorithm 1 and the standalone. All four fixed the same day (the user: "fix F1 to
@@ -651,9 +695,9 @@ default day; prediction 2's rung is fixed at the freeze (D6). The development ev
 | Figure: robustness | E6 | MAST accuracy against days, noise and cable scale; SB and proposed |
 | Table: confirmation | E7 | each registered prediction, met or not |
 
-`paper/procedure.tex` (draft v19 of 2026-11-28) still describes the older method and experiments: its method sections
-are rewritten at the freeze (Algorithm 1 with X240's settings, Algorithm 2 the frozen day), its results from these
-tables only. The tables are printed by the scripts in section 7 (`arm_compare.py`, `ladder_accuracy.py`,
+`paper/procedure.tex` (draft v20, frozen 2026-12-04) states the frozen method: Algorithm 1 with X240's settings and
+Algorithm 2 the frozen day. Its results section still holds the earlier development evidence; it is written from
+these tables only. The tables are printed by the scripts in section 7 (`arm_compare.py`, `ladder_accuracy.py`,
 `attention_check.py`, `hidden_compare.py`); no new script is added for them.
 
 ### Time line (from 2026-12-04, 16:00 UTC)

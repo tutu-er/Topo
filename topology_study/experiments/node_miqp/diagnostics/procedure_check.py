@@ -10,7 +10,8 @@ logs:
   orders      each hour: at most HOMES homes, CNY within the hour's cap and the day's, each home within its room, the
               hour's total within the power cap, and the cost is the order's CNY at the offer prices
   questions   every open question: gap below its need, need >= m, delta_R > 0, kappa_R in [KAPPA_MIN, 1]
-  weights     w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1) from the logged terms; 0 <= pi_R, phi_R <= 1;
+  weights     w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1) from the logged terms (within the range their
+              rounding allows); 0 <= pi_R, phi_R <= 1;
               phi_R < pi_R is counted, not a failure: the weight is 0 then, as max(0, phi_R - pi_R) gives (above m more
               evidence also spreads the end gap; below m the two rates are found at different hours: probe_cert.PHI)
 A row whose start tree crosses (made before 79ba0b8) is abandoned and listed. A day_replay row made before 2026-12-04
@@ -30,7 +31,7 @@ from ptid.runs import main_cases as mc, node_probe, node_probe2, probe_cert as P
 from ptid.runs.node_study import BASE_KW, M, Feeder, Simulator, truth
 
 DEFAULT = dict(phi=True, kappa_half=True, weights="accuracy", pi="decided", kappa="usefulness", a_r="one", steady=True,
-               new_lines=True, end_climb=True, stakes=True)
+               new_lines=True, end_climb=True, stakes=True, lead_margin=M)    # lead_margin: since 2026-12-04
 fails = {}
 below = [0, 0]                  # question-hours with phi_R < pi_R (weight 0): gap below m, gap at least m
 
@@ -70,8 +71,15 @@ def check_rung(f, rung, label, replay_old=False):
             check("questions", g < need+0.006 and need >= M-0.006, f"{label} hour {h} {k}: gap {g} need {need}")
             check("questions", P.KAPPA_MIN-0.006 <= kap <= 1.0, f"{label} hour {h} {k}: kappa {kap}")
         for k, (p, pi, delta, phi) in (e.get("terms") or {}).items():
+            # the row rounds p, pi, phi to 3 decimals, delta to 2 and the weight to 4: the logged weight must lie in the
+            # range the rounded terms allow (until 2026-12-04 a 3% tolerance, which a delta just above its 0.1 floor
+            # and a small phi - pi exceed once z is dropped)
             w, lw = 2*p*max(0., phi-pi)/n*M/max(delta, .1), e["weight"][k]
-            check("weights", abs(w-lw) <= 3e-4+0.03*abs(lw), f"{label} hour {h} {k}: logged {lw}, terms give {w:.4f}")
+            lo = 2*max(0., p-5e-4)*max(0., phi-pi-1e-3)/n*M/max(delta+.005, .1)
+            hi = 2*(p+5e-4)*max(0., phi-pi+1e-3)/n*M/max(delta-.005, .1)
+            check("weights", lo-5e-5-1e-9 <= lw <= hi+5e-5+1e-9,
+                  f"{label} hour {h} {k}: logged {lw}, terms give {w:.4f} (range {lo:.4f}-{hi:.4f}; p {p}, pi {pi}, "
+                  f"delta {delta}, phi {phi})")
             g = e["open"][k]
             check("weights", -1e-9 <= pi <= 1+1e-9 and -1e-9 <= phi <= 1+1e-9, f"{label} hour {h} {k}: pi {pi} phi {phi}")
             if phi < pi-0.002:
