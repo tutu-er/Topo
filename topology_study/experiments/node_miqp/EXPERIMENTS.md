@@ -674,6 +674,14 @@ rungs are done after 12 h, E4b after 11 h, everything after 19 h (about 20 with 
 a 64-vCPU instance (60 workers) about 10 h for the same cost, if the Gurobi licence moves with it (to check
 first). N1 (the node MIQP's exactness against enumeration) needs no new run.
 
+**Phase B as run** (the user, 2026-12-05: "Yes, tag and run"): started 05:19 UTC from `~/Topo` checked out at
+the tag `freeze-20261204` (d4131a4, clean; the rows record it as `code`), by one queue (`~/runs/phaseB.sh`, log
+`~/runs/B/phaseB.log`, 30 slots, the first ready group that fits starts first). 32 groups, rows in `~/runs/B/`:
+`e1_s<seed>.jsonl` and `e4_x7_s<seed>.jsonl` (E1 and E4 at 7 + 1, 10 workers each), `e6_days6_s<seed>` with
+`e4_x5_s<seed>` and `e6_days4_s<seed>` with `e4_x3_s<seed>` (5 + 1 and 3 + 1), `e4b_<arm>` (W, PHI, K, N, A, S, E,
+replayed from `e4_x7_s81`), `e2_<arm>` (XD, XG, X1, XN, XW, XE, X0 on 81-83), `e6_<setting>`, `e5_hidden` and
+`e5_day/`, `e3_xc`.
+
 E4 runs at all three rungs on seeds 82-83 too (planned before: 7 + 1 only), because on seed 81 the probing day's gain
 shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.0039. Seed 81, default day, MAST accuracy:
 
