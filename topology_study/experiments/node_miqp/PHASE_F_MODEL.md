@@ -59,8 +59,9 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
    - **Forecast:** n^_j(tau) is the mean of n_j at the same quarter-hour over the previous days in the data (5 at the
      probing day).
    - **R_j^up(h):** the largest Delta in [0, P_j] such that, simulating the hour's four quarters from S_j with n^_j
-     and the controller of section 2 plus Delta, no limit binds. That is, the change it delivers equals Delta in
-     every quarter. **R_j^down(h)** is the same for -Delta.
+     and the delivery rule of item 4 (baseline dispatch plus Delta), no limit binds. That is, the change it
+     delivers equals Delta in every quarter. **R_j^down(h)** is the same for -Delta. (The deliverable changes form
+     an interval from 0, since every limit is linear in Delta along the hour, so the largest is found by bisection.)
    - **Cap at P_j:** the fixed arm offers P_j both ways, and F1 keeps that as the upper bound. So a state-dependent
      offer is never larger than a fixed one, and the two arms differ only in what the battery could not have
      delivered. A battery discharging at full power could physically raise its consumption by up to 2 P_j; F1 does
@@ -107,7 +108,8 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
    factor. The meters report the hour's averages with that hour's noise. **The data contain what was delivered,
    not what was accepted.**
 
-6. **Settlement.** For each accepted order:
+6. **Settlement.** (Assumed: the baseline is the user's true counterfactual, computed by its own controller on the
+   actual net power; no baseline gaming.) For each accepted order:
    - E^acc = |dP^acc| x 1 h.
    - E^del = sum over tau of dt max(0, sign(dP^acc) d_j(tau)), the energy delivered in the accepted direction.
    - **Payment = unit price x min(E^del, E^acc).** This is pay-as-delivered, capped at the accepted amount. There is
@@ -173,7 +175,13 @@ The policy's own hourly log (questions, gaps, kappa, terms, solver) stays as the
 - **V1b passed** on all 24: largest reading difference 0.0.
 - **V2a passed** on M2p_1 s81: the fixed simulator's data equal the frozen Simulator's (largest difference 0.0),
   and the end gaps of the 4 non-union questions are rebuilt exactly (largest difference 0.00).
-- **V2b** (the fixed arm rerun against the log) is running, beside the SoC arm, on M2p_1 s81.
+- **Property checks** (the review, 2026-12-05; 4 feeder-days, every hour, random charges, 22,032 meter cases):
+  with a perfect forecast every offer, and half and a quarter of it, is delivered to 1e-7 kW in every quarter; a
+  change 0.001 kW above a range below the room is never delivered in full; the extra stored energy equals the
+  delivered energy (to 1e-14 kWh); the charge and the battery power never leave their limits; the deliverable sizes
+  form an interval from 0 on a 21-point grid. So in the runs a shortfall comes only from the users' forecasts.
+- **V2b** (the fixed arm rerun against the log) runs beside the SoC arm on M2p_1 s81 (restarted after the review
+  with one BLAS thread per worker, as the server's runs).
 
 ## 7. F1's outputs
 
@@ -190,16 +198,21 @@ Per case and pooled:
 
 - **Same world and offer rules as F1's SoC arm, flat prices.** Each policy runs its own simulation from the same
   start, so its later menus follow its own earlier orders. External conditions are matched.
-- **What the planner knows at hour h:**
+- **What the planner knows at hour h** (only what the users report and the meters show; the DSO sees nothing inside
+  a microgrid, so it never uses a user's own net-power forecast; corrected in the review of 2026-12-05):
   - the real menus of hour h;
-  - each microgrid's state report with its menu (energy room up E_j - S_j, energy room down S_j, power P_j);
-  - the forecasts of each user's net power for hours h..23 (the same-hour means);
+  - each microgrid's report with its menu: its charge S_j, E_j and P_j, and its baseline battery schedule
+    b^_j(t) for hours h..23 from its own forecast (a baseline submission, as flexibility programmes ask of their
+    participants);
   - the frozen forecasts of the feeder (`probe.forecast` per hour).
 
-  The planner forecasts each later hour's feasible range from the planned acceptances, using a linear charge model
-  (S_j(t+1) = S^_j(t) + sum of the planned dP_j up to hour t), with 0 <= S <= E_j and |b^_j + dP_j| <= P_j.
-  It never buys from a forecast menu: only hour h's real menu is accepted.
-- **Decision:** binary acceptances of the four sizes per meter and hour, for hours h..23.
+  The planner forecasts later hours' feasible changes from the reports, with a linear hourly charge model:
+  S_j(t) = S^base_j(t) + sum over tau < t of dP_j(tau) x 1 h, kept in [0, E_j], with -P_j <= b^_j(t) + dP_j(t) <= P_j
+  and |dP_j(t)| <= P_j (the frozen room). It never buys from a forecast menu: only hour h's real menu is accepted,
+  and every hour the real menus correct what the hourly model misses within the hour.
+- **Decision:** hour h: the four sizes of the real menu per meter (binary), as the hourly policy. Hours h+1..23:
+  continuous dP_j(t) within the linear limits (the four sizes of a forecast range would make the range depend on
+  the plan, which is not linear), with a binary per meter and hour for the homes limit.
 - **Objective:** psi sum_R w_R [kappa(delta_R, Q_R) - kappa(delta_R, Q_R^0)] - sum_t C_t, with
   Q_R = sum_t (d_R,t + G_R,t u_t)' W (d_R,t + G_R,t u_t), the separation summed over the hours (Q_R^0 without
   orders).
@@ -209,12 +222,30 @@ Per case and pooled:
   - With one hour, the objective is the hourly policy's.
 - **Solver:** exact MIQP over the stacked hours (order_oa's outer approximation carries over, since
   kappa(delta, |z|^2) - |z|^2/2 is concave in the stacked z). Each policy gets the same solver time per hour, and
-  the best feasible value and the bound are logged.
+  the best feasible value and the bound are logged. The stacked problem is much larger than one hour's (about 23 x 46
+  continuous changes and as many binaries), so equal time may leave the rolling policy far from its bound; the gap is
+  reported, and a longer limit for the rolling policy is a labelled sensitivity, not the comparison.
 - **Execution:** only hour h's accepted orders are placed. Delivery, metering and settlement are as in F1. The plan
   is redone every hour with the new data and the real menus.
 - **Outputs:** as F1's, plus the hours at which orders land and each battery's energy use.
 
-## 9. F3: offers that depend on the hour and the user's state (planned)
+## 9. F3: offers that depend on the hour and the user's state (PENDING)
+
+**Pending (2026-12-05, after the review; the user: "The predict for F3 maybe too difficult to model, if you think it
+is unreasonable, you can pending it").** F3 as sketched below cannot be modelled credibly now:
+- **The users' prices rest on private values the cases do not contain.** Each battery's price needs its owner's
+  value of stored energy, lambda_j(S, t): a day-ahead optimisation per user over its own load, PV, tariff, export
+  price, degradation and margin. An EV's price needs its owner's inconvenience cost. No data in the EDP/PVGIS cases
+  calibrate any of these, so the results would follow invented values.
+- **The rolling planner would have to forecast other users' future prices.** Those depend on each user's private
+  lambda and future state; a DSO has no model of them, and whatever model F3 assumed would decide the hourly
+  against rolling comparison.
+- **EVs** need arrival, departure, energy and charger distributions that the cases do not have.
+
+F1 and F2 (state-dependent quantities, flat prices) stand without F3. If F3 resumes, the reduced form is: the
+hourly policy only (no price forecasting), prices from one published rule recorded before any run (the hour's 2.0TD
+tariff price plus a flexibility fee, and a state term for the battery's remaining energy room), batteries only, and
+EVs later as a separate element. The sketch below is kept as the design for that case.
 
 Each user makes its own discrete menu {(dP_k, C_k)}, the zero offer included. dP_k is a change of net power held
 over the hour, relative to the user's baseline. C_k is the total compensation requested for delivering it during

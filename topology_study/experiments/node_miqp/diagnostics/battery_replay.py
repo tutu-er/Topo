@@ -13,8 +13,9 @@ carried from the passive history. In the probing day (`StateSimulator`, arm "soc
   delivered two tracks from the hour's starting charge, with the actual net power: without the order (the
             counterfactual baseline: the controller's dispatch) and with it (the user holds the baseline dispatch and
             adds the order, limited to the battery's power, the energy left in the executed battery and the import
-            limit); delivered = executed minus baseline net power, per quarter-hour. The meters see the executed net power (Q: the loads' plus tan(phi) times the
-            delivered change, the frozen convention). The charge after the hour is the executed track's.
+            limit); delivered = executed minus baseline net power, per quarter-hour. The meters see the executed net
+            power (Q: the loads' plus tan(phi) times the delivered change, the frozen convention). The charge after
+            the hour is the executed track's, and the controller acts on it in later hours (the rebound).
   settled   pay-as-delivered: unit price x min(delivered kWh in the accepted direction, accepted kWh); nothing for
             over-delivery or the opposite direction; no penalty. The policy budgets with the committed cost, as frozen.
 Arm "fixed": the frozen world (the order added to the precomputed net power, offers = the battery's power), through
@@ -30,9 +31,12 @@ Run from topology_study (PYTHONPATH set; Topo310):
 ARM: fixed or soc. Rows: experiments/node_miqp/phaseB/e4_x5_s<seed>.jsonl (the 5 + 1 rows, 6-day cases; their head
 `proposed` is 6 + 0, Algorithm 1 on the same 6 days). Replay rows: experiments/node_miqp/phaseF/f1_<arm>.jsonl.
 """
-import json
+import os
+for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")      # one BLAS thread per worker, as the server's runs (phaseB.sh); before numpy
 import sys
 import time
+import traceback
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
 from pathlib import Path
@@ -389,9 +393,13 @@ def end_of(day, f):
 def compare(out, feeder, against=None):
     """V2b: a replay row against its logged day (or against the same feeder's row in `against`, another replay),
     hour by hour (leader, questions and gaps, order), then at the end (tree, MAST accuracy, certificates, CNY)."""
-    log = next(r for r in (m_rows() if against is None else read_rows(against))
-               if r["feeder"] == feeder)["splits"]["1"]["days"][-1]
-    rep = next(r for r in read_rows(out) if r["feeder"] == feeder)["splits"]["1"]["days"][-1]
+    S0 = next(r for r in (m_rows() if against is None else read_rows(against)) if r["feeder"] == feeder)["splits"]["1"]
+    S1 = next(r for r in read_rows(out) if r["feeder"] == feeder)["splits"]["1"]
+    log, rep = S0["days"][-1], S1["days"][-1]
+    sw = {k for k in set(S0["switches"]) | set(S1["switches"]) if k != "code"
+          and S0["switches"].get(k) != S1["switches"].get(k)}
+    print(f"switches (Algorithm 1 and the day's settings) differ in: {sorted(sw) or 'none'}; code "
+          f"{S0['switches'].get('code')} / {S1['switches'].get('code')}")
     first = None
     for a, b in zip(log["hourly"], rep["hourly"]):
         oa, ob = a.get("order") or {}, b.get("order") or {}
@@ -570,8 +578,13 @@ if __name__ == "__main__":
         rows.sort(key=lambda r: -r["splits"]["1"].get("seconds", 0))        # longest first
         print(f"{len(rows)} days to replay, arm {arm} -> {out}", flush=True)
         with ProcessPoolExecutor(workers) as pool:
-            for j in as_completed([pool.submit(job, r, arm) for r in rows]):
-                r = j.result()
+            jobs = {pool.submit(job, r, arm): r["feeder"] for r in rows}
+            for j in as_completed(jobs):
+                try:
+                    r = j.result()
+                except Exception:                       # one day's failure must not lose the others' rows
+                    print(f"{jobs[j]}: FAILED\n{traceback.format_exc()}", flush=True)
+                    continue
                 write_row(Path(out), r)
                 d = r["splits"]["1"]["days"][0]
                 dl = d["delivery"]
