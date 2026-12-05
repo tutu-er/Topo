@@ -1,0 +1,35 @@
+16 evaluations to run (0 done), budget (12.0, 2000.0, 30000.0, 20000.0) -> /home/ubuntu/runs/B/e1_s82.jsonl, /home/ubuntu/runs/B/e4_x7_s82.jsonl
+proposed arm X240: the ladder starts from its tree, Algorithm 1 inside probing runs its settings
+main_edp_dev_A2s2_1_n68_s82: evidence [71.6, 71.1]; SB [False, False] F1 0.939 extra 1; X240 [True, True] F1 1.000 extra 0 certified [True, True]
+main_edp_dev_A2s2_0_n68_s82: evidence [59.2, 89.6]; SB [False, False] F1 0.958 extra 0; X240 [True, True] F1 1.000 extra 0 certified [True, True]
+main_edp_dev_A2p_0_n74_s82: evidence [123.4, 43.0]; SB [False, False] F1 0.963 extra 0; X240 [True, True] F1 1.000 extra 0 certified [True, True]
+main_edp_dev_M2p_1_n74_s82: evidence [57.2, 15.2]; SB [False, False] F1 0.943 extra 0; X240 [True, True] F1 0.982 extra 0 certified [False, False]
+main_edp_dev_M2p_0_n74_s82: evidence [100.5, 31.0]; SB [False, False] F1 0.963 extra 0; X240 [True, True] F1 1.000 extra 0 certified [True, False]
+main_edp_dev_A2p_1_n74_s82: evidence [100.1, 14.6]; SB [False, False] F1 0.943 extra 0; X240 [True, True] F1 1.000 extra 0 certified [True, False]
+main_edp_dev_M2s_1_n68_s82: evidence [61.8, 58.2]; SB [False, False] F1 0.898 extra 2; X240 [True, True] F1 0.960 extra 1 certified [True, False]
+main_edp_dev_M2s_0_n68_s82: evidence [46.2, 90.8]; SB [False, False] F1 0.936 extra 0; X240 [True, True] F1 1.000 extra 0 certified [False, True]
+main_edp_dev_N0_0_n55_s82: evidence []; SB [] F1 1.000 extra 0; X240 [] F1 1.000 extra 0 certified []
+main_edp_dev_N0_1_n55_s82: evidence []; SB [] F1 1.000 extra 0; X240 [] F1 1.000 extra 0 certified []
+main_edp_dev_M0_0_n55_s82: evidence []; SB [] F1 1.000 extra 0; X240 [] F1 1.000 extra 0 certified []
+   ladder main_edp_dev_A2p_0_n74_s82: 8+0 [True, True]/[True, True] w0; 7+1 [True, True]/[True, True] w0 0CNY; 93 min
+main_edp_dev_M0_1_n55_s82: evidence []; SB [] F1 0.973 extra 0; X240 [] F1 0.973 extra 0 certified []
+   ladder main_edp_dev_A2p_1_n74_s82: 8+0 [True, True]/[True, False] w0; 7+1 [True, True]/[True, False] w0 34CNY; 95 min
+   ladder main_edp_dev_A2s2_1_n68_s82: 8+0 [True, True]/[True, True] w0; 7+1 [True, True]/[True, True] w0 0CNY; 64 min
+   ladder main_edp_dev_M2p_0_n74_s82: 8+0 [True, True]/[True, False] w0; 7+1 [True, True]/[True, False] w0 7CNY; 101 min
+   ladder main_edp_dev_A2s2_0_n68_s82: 8+0 [True, True]/[True, True] w0; 7+1 [True, True]/[False, True] w0 14CNY; 74 min
+main_edp_dev_A1_0_n52_s82: evidence [72.7]; SB [False] F1 0.944 extra 1; X240 [True] F1 1.000 extra 0 certified [True]
+main_edp_dev_A1_1_n52_s82: evidence [59.4]; SB [False] F1 0.944 extra 1; X240 [True] F1 1.000 extra 0 certified [True]
+   ladder main_edp_dev_N0_0_n55_s82: 8+0 []/[] w0; 7+1 []/[] w0 71CNY; 24 min
+   ladder main_edp_dev_M2s_1_n68_s82: 8+0 [True, True]/[True, False] w0; 7+1 [True, True]/[True, False] w0 95CNY; 80 min
+   ladder main_edp_dev_M2p_1_n74_s82: 8+0 [True, True]/[False, False] w0; 7+1 [True, True]/[False, True] w0 112CNY; 116 min
+   ladder main_edp_dev_M2s_0_n68_s82: 8+0 [True, True]/[False, True] w0; 7+1 [True, True]/[False, True] w0 24CNY; 81 min
+main_edp_dev_M1_0_n52_s82: evidence [40.2]; SB [False] F1 0.944 extra 1; X240 [True] F1 1.000 extra 0 certified [False]
+   ladder main_edp_dev_N0_1_n55_s82: 8+0 []/[] w0; 7+1 []/[] w0 0CNY; 27 min
+main_edp_dev_M1_1_n52_s82: evidence [41.2]; SB [False] F1 0.971 extra 0; X240 [True] F1 1.000 extra 0 certified [False]
+   ladder main_edp_dev_A1_0_n52_s82: 8+0 [True]/[True] w0; 7+1 [True]/[True] w0 11CNY; 19 min
+   ladder main_edp_dev_A1_1_n52_s82: 8+0 [True]/[True] w0; 7+1 [True]/[True] w0 35CNY; 18 min
+   ladder main_edp_dev_M0_0_n55_s82: 8+0 []/[] w0; 7+1 []/[] w0 112CNY; 41 min
+   ladder main_edp_dev_M1_0_n52_s82: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 22CNY; 27 min
+   ladder main_edp_dev_M1_1_n52_s82: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 38CNY; 28 min
+   ladder main_edp_dev_M0_1_n55_s82: 8+0 []/[] w0; 7+1 []/[] w0 15CNY; 61 min
+exit 0

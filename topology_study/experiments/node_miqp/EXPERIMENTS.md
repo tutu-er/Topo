@@ -690,6 +690,41 @@ time limits are wall-clock). It also queues E7's four groups (after every phase 
 did). The 36 commands are byte for byte those of v1 and `e7.sh` (compared by a dry run); the three running groups
 were not touched. Scheduling only: no row changes.
 
+**Phase B results: E1 and E4 at 7 + 1** (the three groups ended 07:40-07:46 UTC, exit 0; rows copied to `phaseB/`:
+`e1_s<seed>.jsonl`, `e4_x7_s<seed>.jsonl` and the logs). 48 evaluations on seeds 81-83, 24 per set (1494 meters each).
+E1 (`arm_compare.py`; the builders' trees scored by MAST as `ladder_accuracy.py` scores a tree):
+
+| set | method | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | F1 | extra lines |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A | builders: best per case / median | 18.4% / 13.3% | | | | | |
+| A | basic (SB) | 58.8% | 41.6% | 0.0% | 0 of 30 | 0.962 | 7 |
+| A | proposed (X240) | 99.6% | 96.1% | 93.2% | 28 / 18 of 30 | 0.994 | 2 |
+| M | builders: best per case / median | 16.0% / 13.3% | | | | | |
+| M | basic (SB) | 55.1% | 42.0% | 0.0% | 0 of 30 | 0.951 | 7 |
+| M | proposed (X240) | 98.5% | 92.4% | 87.6% | 27 / 10 of 30 | 0.981 | 7 |
+
+Proposed against basic, case by case: MAST accuracy 36 better / 0 worse / 12 equal (p = 1.5e-11), cabinet lines 34 /
+0 / 14 (p = 5.8e-11). Cabinet lines by layout, proposed against basic: M1 6 of 6 against 0, M2s 12 of 12 against 0,
+M2p 9 of 12 against 0. Proposed's misses are the side-by-side cases: A2p_1 s83 (0 of 2, 71 of 74 kept), M2p_0 s83
+(0 of 2, 72 of 74), M2p_1 s81 (1 of 2, 68 of 74).
+
+E4 at 7 + 1 against 8 + 0 (`ladder_accuracy.py`; the 8 + 0 tree is E1's):
+
+| set | 8 + 0 | 7 days | 7 + 1 | 7 + 1 against 8 + 0: better / worse / equal (p) | right path, 8 + 0 -> 7 + 1 | certified, 8 + 0 -> 7 + 1 | CNY a day | order hours |
+| --- | ---: | ---: | ---: | --- | --- | --- | ---: | ---: |
+| A | 99.6% | 99.8% | 100.0% | 3 / 0 / 21 (0.125) | 96.1% -> 100.0% | 18 -> 17 of 30 | 25 | 70 |
+| M | 98.5% | 98.3% | 99.8% | 10 / 0 / 14 (0.00098) | 92.4% -> 96.3% | 10 -> 13 of 30 | 66 | 121 |
+
+Better at 7 + 1: M2s_0 s81, M2s_1 s81, M2p_1 s81 (68 -> 74), M1_0 s81, M2s_1 s82, M2p_1 s82, M2p_0 s83, M2p_1 s83,
+M0_0 s83, M0_1 s83; A1_0 s81, N0_0 s83, A2p_1 s83 (71 -> 74). No crossing tree. `procedure_check.py --rows`: all
+six rules hold on the 48 days (1 question-hour with phi_R < pi_R at a gap of at least m, 125 below m). Seed 81's
+rungs reproduce D9's check rows (`d9_lead_m.jsonl`: the same one-meter gaps).
+Wrong certificates (`wrong_cert_check.py --verify`, every false cabinet line): proposed's 48 trees hold 5 false
+cabinet lines (1 on seed 81, 4 on seed 83; none over half the meters, so the rows tested none of them); the rungs' start
+trees 6 (2 over half), their end trees 2; none is certified, none is in a control. The rebuilt probing days give the
+rows' one-meter gaps to 0.01 in all 40 sides compared. Development rows (phase B), not the confirmation: E7 reads
+PREDICTIONS 1-5 at the registered rung 5 + 1.
+
 E4 runs at all three rungs on seeds 82-83 too (planned before: 7 + 1 only), because on seed 81 the probing day's gain
 shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.0039. Seed 81, default day, MAST accuracy:
 
@@ -783,10 +818,10 @@ half; the paper's results a day after that.
 
 | | rows | table script |
 | --- | --- | --- |
-| E1 | `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC) | `diagnostics/arm_compare.py`; wrong certificates: `diagnostics/wrong_cert_check.py` |
+| E1 | phase B: `phaseB/e1_s<seed>.jsonl`; before: `arm_S81_fix.jsonl`, `arm_SB81.jsonl`, `arm_S_SB_82_83.jsonl`, `x240_81.jsonl`, `x240_82_83.jsonl` (this PC) | `diagnostics/arm_compare.py`; wrong certificates: `diagnostics/wrong_cert_check.py` |
 | E2 | `e2_81_<arm>.jsonl` (this PC, X240 base; against `x240_81.jsonl`), tables in `e2_81_tables.txt`; seeds 82-83: `e2_8283_<arm>.jsonl` against `x240_82_83.jsonl` (this PC, not in the repo); before: `abl_*.jsonl` on the server (stopped, 60 s base) | `arm_compare.py`, `diagnostics/margin_check.py` |
 | E3 | `m2p_SP_X240_81.jsonl`, `x240_sidebyside_83.jsonl`, `xc_sidebyside_81_83.jsonl` (server), `x240_81.jsonl` (this PC); `diagnostics/node_converge_3600.txt` | `arm_compare.py`, `diagnostics/run_stats.py` |
-| E4 | `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows`; wrong certificates: `diagnostics/wrong_cert_check.py` |
+| E4 | phase B: `phaseB/e4_x7_s<seed>.jsonl` (7 + 1; 5 + 1 and 3 + 1 as they arrive); before: `e4_x7.jsonl` (7 + 1 with p0 = p_R, server), `e1_x240_81.jsonl` (its 8-day X240 rows); with the default day: `e4_x7P.jsonl` (done; its split switches set on read-back, `switches_note`), `e4_x5P.jsonl`, `e4_x3P.jsonl` | `diagnostics/attention_check.py`, then `diagnostics/ladder_accuracy.py`; `diagnostics/procedure_check.py --rows`; wrong certificates: `diagnostics/wrong_cert_check.py` |
 | E4b | `e4b_<arm>.jsonl` (base `e4_x7P.jsonl`) | the aim checks (`diagnostics/attention_check.py`, extended; section 4), then `diagnostics/ladder_accuracy.py` |
 | E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), this PC; second round: `e9_ps2rb.jsonl`, `e9_ps2rb_z0.jsonl`, `e9_ps2rb_k1.jsonl` (base `e9_ps2.jsonl`), server | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl`; the probing day: `e5_day/` (one json and one log per case) | `diagnostics/hidden_compare.py` |
