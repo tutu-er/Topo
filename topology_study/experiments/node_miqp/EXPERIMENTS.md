@@ -837,8 +837,11 @@ with your go-ahead, with the registered predictions unchanged.
 (`splits/<k>/days/<d>/hourly`: each hour's orders in kW per home, its cost in CNY, each open question's gap and its
 need m = 4.6, the questions closed): (a) one typical day, the M case of median cost at 5 + 1: per hour the kW bought
 from each home (stacked bars), the CNY, and each question's gap climbing to m until it closes; (b) over every day,
-per set and rung: CNY a day, order hours, homes, kWh, CNY per kWh, the hour of the first certificate, questions
-closed per 100 CNY. One reporting script, `diagnostics/probing_purchase.py`.
+per set and rung: CNY a day, order hours, homes, kWh, CNY per kWh, the hour the first question closes, the questions closed at the
+end, questions closed per 100 CNY, and the cabinet lines certified at the rung's start and end. One reporting
+script, `diagnostics/probing_purchase.py`, checked on the 7 + 1 rows: its CNY a day (A 25, M 66), order hours (70
+and 121 in all) and certified lines at the end (17 and 13 of 30) are E4's. The figure is drawn from the 5 + 1 rows
+once they are in.
 
 **E13, the baselines on the probed data.** For each E4 rung, SB and the nine builders run on exactly the proposed
 method's x + 1 days: the x passive days and the probing day rebuilt from its logged orders (as `wrong_cert_check.py`
@@ -887,7 +890,7 @@ the same trees on this PC and on the server (a check of the script, one case: no
 | Table: the unmetered load | E5 | the load's path and the tree: the 72 twins at 8 + 0 (with the best builder and SB: `e5_hidden_base`); the 12 probing days at the registered rung, 5 + 1 against 6 + 0 (`run_case.py`'s default since the freeze), with the best builder and SB at 6 + 0 (`e5_base6`) |
 | Figure: accuracy against data and noise | E10 (with E6's rows) | MAST accuracy against 3-8 days (with (x - 1) + 1) and noise 0.5-8 times: the best builder, SB, proposed; cables 0.5 and 2 times in a table |
 | Table: confirmation | E7 | each registered prediction, met or not |
-| Figure and table: what a probing day buys | E12 | one typical day hour by hour; CNY, order hours, homes, kWh and the first certificate over every day |
+| Figure and table: what a probing day buys | E12 | one typical day hour by hour; CNY, order hours, homes, kWh and the hour the first question closes, over every day |
 | Table: the baselines on the probed data | E13 | proposed x + 1 against SB and the best builder on the same x + 1 days; SB x + 1 against SB (x + 1) + 0 |
 | Figure: the cost-accuracy frontier | E14 | MAST accuracy and certified lines against CNY: the question's value, 6 + 2 and 5 + 3, the passive points |
 
