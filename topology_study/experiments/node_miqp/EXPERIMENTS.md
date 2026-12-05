@@ -715,6 +715,14 @@ default day; prediction 2's rung is fixed at the freeze (D6). The development ev
    (x + 1) + 0. [seeds 81-83]
 5. Proposed finds at least as many cabinet lines as SB in each of M1, M2s and M2p.
 
+**E7 as queued** (the user, 2026-12-05: "Yes, queue E7", to start right after phase B): `~/runs/e7.sh` (log
+`~/runs/C/e7.log`), from `~/Topo` at the tag, waits until phase B has started all 32 groups and then takes the slots
+phase B leaves free (30 minus its running groups' workers, read from its log). Exactly the registered commands
+(`main_cases.CONFIRM`): the test pool, `--arms SB,X240`, seeds 91-92 with M1, M2s, M2p, M0 and seed 91 with A1,
+A2s2, A2p, N0; `run` on the 8 days (`e7_M.jsonl`, `e7_A.jsonl`) and `full --days 6 --splits 1 --no-fair` for the
+registered rung, 5 + 1 against 6 + 0 (`e7_M_6d` with `e7_M_x5`, `e7_A_6d` with `e7_A_x5`); rows in `~/runs/C/`.
+The test pool has 651 customers, never used in development.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
