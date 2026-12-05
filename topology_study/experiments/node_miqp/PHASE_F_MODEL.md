@@ -88,7 +88,23 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
      p_j^base(tau).
    - **Executed:** the user holds its counterfactual dispatch and adds the order: b_j(tau) = b0_j(tau) + dP_j^acc,
      limited to [-P_j, P_j], to [-S_j^exec/dt, (E_j - S_j^exec)/dt] (the energy left in the executed battery) and to
-     the import limit. This gives p_j(tau) = n_j(tau) + b_j(tau).
+     the import limit on the actual net power: p_j(tau) <= max(I, p_j^base(tau)), so an order never puts the PCC
+     import above I, or further above it than the counterfactual already is. The battery's power and energy limits
+     come first: where they force the import over I (a down order earlier in the hour emptied the battery), it goes
+     over and the report counts it as caused by the order. This gives p_j(tau) = n_j(tau) + b_j(tau).
+   - **Correction 1 (the user, 2026-12-05, before scaling: "Enforce the 14.5 kW import limit on actual net power
+     after each order"):** the first code limited b_j to the power and the energy only. b0 meets mg_net's own clause
+     (b <= max(I - n, 0): no charging past I), but b0 + dP^acc need not: an up order at a battery that discharges to
+     cover a load above I would discharge less and push the import over I. The SoC runs started before this
+     correction were stopped and restarted (M2p_1 s81, PC and server, 19:24 UTC); replay rows carry `f1_version` 2
+     from then on and the report refuses SoC rows without it. The fixed arm is the frozen world and has no cap: its
+     violations are reported, not prevented. Tests: with no order the executed track equals the controller to the
+     bit; over every quarter-hour of 3 feeder-days' probing days (17,376 meter-quarters, random orders and perturbed
+     charges) the executed import never exceeds max(I, counterfactual) except where the battery's limits bind (0
+     cases); with an artificial I = 4 kW (a logic test only) the fixed arm shows 32 order-caused meter-quarters on
+     5 evening hours and the SoC arm none (the orders fall short instead), with equal pre-existing counts. On the
+     real cases the imports stay far below I (the largest on M2p_1 s81's probing day: 9.6 kW), so the limit is
+     expected to bind rarely.
    - **Correction made before any F1 run (2026-12-05, found by the code's smoke test, which placed the logged frozen
      orders):** the first version of this item re-ran the controller from the executed state and added the order to
      that dispatch. Wherever the baseline battery would run empty (or full) within the hour, the executed controller
@@ -132,7 +148,8 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
 - **SoC:** sections 2-3.
 
 Both arms run from the same logged start tree of each 5 + 1 row, on the same passive data and external conditions,
-on this PC. The SoC arm's later offers diverge from the fixed arm's as its orders change the batteries.
+and a feeder-day's two arms always on one machine (seed 81 on this PC, seeds 82-83 on the server; M2p_1 s81 on both
+as the control). The SoC arm's later offers diverge from the fixed arm's as its orders change the batteries.
 
 ## 5. What is logged per hour
 
@@ -142,6 +159,11 @@ on this PC. The SoC arm's later offers diverge from the fixed arm's as its order
 - **money:** committed CNY and settled CNY.
 - **delivery gaps:** shortfall kWh, opposite-direction kWh, over-delivered kWh.
 - **state:** S at the start of the hour (the shadow S in the fixed arm).
+- **import limit** (correction 1), per meter and quarter of the hour against the no-probing world (mg_net's passive
+  series, the same for every arm): pre-existing (the no-probing import already above I: meter-quarters, kWh above);
+  caused (the no-probing import within I, the metered above: at meters ordered that hour, at other meters through
+  the state earlier orders left; kWh above, largest kW above); worsened (both above, the metered higher: kWh added,
+  largest kW added); the peak no-probing and metered import (the headroom).
 
 The policy's own hourly log (questions, gaps, kappa, terms, solver) stays as the frozen code writes it.
 
@@ -180,19 +202,56 @@ The policy's own hourly log (questions, gaps, kappa, terms, solver) stays as the
   change 0.001 kW above a range below the room is never delivered in full; the extra stored energy equals the
   delivered energy (to 1e-14 kWh); the charge and the battery power never leave their limits; the deliverable sizes
   form an interval from 0 on a 21-point grid. So in the runs a shortfall comes only from the users' forecasts.
-- **V2b** (the fixed arm rerun against the log) runs beside the SoC arm on M2p_1 s81 (restarted after the review
-  with one BLAS thread per worker, as the server's runs).
+- **V2b** (the fixed arm rerun against the log) runs beside the SoC arm on M2p_1 s81, on this PC and on the server
+  where the log was made (restarted after the review with one BLAS thread per worker, as the server's runs).
+
+**Correction 3 (the user, 2026-12-05: "Require complete 24-hour traces and flag unexplained control mismatches").**
+- **Complete trace:** the hourly log and the delivery log at hours 0..23, an end tree and its certificates, and no
+  control mismatch inside the replay (every hour's accepted order equals the policy's logged order to 0.01 kW and
+  lies within the hour's offers to 0.001 kW). A feeder-day enters the comparisons only when its logged day and both
+  arms, from one machine, are complete; the report gives that count of 24 and lists the rest with the reason.
+- **Control classification** (a fixed row against its logged day; also the same arm on the two machines): the first
+  hour where the leader, the open questions, their gaps (0.01) or the order (0.01 kW) differ. Explained: a build hour
+  (hour 0 or a rebuild: time-limited question and leader MIQPs); the order alone, when either order MIQP stopped at
+  its 20 s limit or the two objectives lie within the 1% order gap of each other; gaps or a question closing at a
+  later hour under the same leader, when an earlier order MIQP of either trace was time-limited or ended at another
+  objective (orders are logged to 0.01 kW); the same 24 hours with another end tree (the day-end Algorithm 1 is
+  time-limited). Anything else is UNEXPLAINED (a leader change without a rebuild; a difference after every earlier
+  order was proved to the same objective). Unit tests of each path passed (2026-12-05). On the logged M2p_1 s81 day
+  the order MIQP stops at its 20 s limit in hours 0-16 and proves optimality in hours 17-23 (no orders then), so
+  most divergences will be explained; the check's value is catching a leader change without a rebuild, or any
+  difference while the orders were proved.
+- **V2b passes** when both control rows (PC and server) are complete and show no UNEXPLAINED mismatch. The server's
+  rerun is the closer control (the same machine as the log); the PC's adds the machine's effect.
 
 ## 7. F1's outputs
 
-Per case and pooled:
+First the completeness count (of 24) and the control classification (section 6). Then, on the complete
+feeder-days only, per case and pooled:
 - end-tree MAST accuracy (first);
-- correct and wrong cabinet certificates (`wrong_cert_check.py`) and uncertified cabinet lines;
+- correct cabinet certificates and uncertified cabinet lines;
+- wrong certificates with each arm's audit coverage (correction 2, the user, 2026-12-05: "Report wrong certificates
+  together with audit coverage for each arm. Mark missing audits as 'not checked'"): for 6 + 0, the logged 5 + 1,
+  the fixed arm and the SoC arm, every false cabinet line of the end tree certified as the method certifies
+  (`wrong_cert_check.py`'s measure, 60 s), on the data the tree was made from (6 + 0: the passive days; logged: the
+  probing day rebuilt from the logged orders; fixed and SoC: rebuilt in the arm's own world from the accepted orders,
+  checked against the logged delivered energy). Each arm's line reads "audited k of N"; a day without an audit row
+  shows "not checked", never 0;
 - committed and settled CNY;
 - offered, accepted and delivered kWh, and the shortfall;
+- the import limit per arm (logged and fixed: the frozen world with their orders, from the audit's rebuild; SoC: its
+  own log): pre-existing, caused (ordered meters, other meters), worsened, peak;
 - against 6 + 0 (the same passive rows), which of the five flagged improvements (M2s_0 s81, M2p_1 s81, M1_0 s81,
   M0_0 s82, M2p_1 s83) survive, meaning the SoC arm's end-tree MAST accuracy stays above 6 + 0's;
 - the 16 better / 0 worse / 8 equal count redone with the SoC arm and with the fixed rerun.
+
+**Then the E14 psi sweep in this world (the user, 2026-12-05: "use the planned E14 \psi sweep to compare spending,
+purchase timing and end-tree accuracy").** The question's value 2000, 5000 and 80000 CNY (psi = value / m; frozen
+20000, whose rows are F1's own) on seed 81's 8 M feeder-days, both arms, from the logged start trees (48 days, on this
+PC). Compared per value and arm: spending (committed and settled CNY), purchase timing (order hours, accepted and
+delivered kWh by hour of the day, the first and last order hours), and end-tree MAST accuracy with
+certificates. This is a sensitivity of the frozen method in the F1 world, read beside phase E's E14 (which stays as
+registered); it changes nothing in the method. Future-price forecasting stays on hold (the user, 2026-12-05).
 
 ## 8. F2: the rolling-horizon policy (planned)
 
