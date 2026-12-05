@@ -567,7 +567,9 @@ The alignment:
    end-of-day leader, recorded in `run_switches`), comments (`probe_cert`'s docstring: pi_R's target is m or the
    place margin; `node_report`'s header for TABLES.md), `main_cases.CONFIRM` (D7) and the weights rule of
    `diagnostics/procedure_check.py` (item 4);
-2. the standalone regenerated (`make_topo.py`: the docstring only) and checked: %%EQUIV%%;
+2. the standalone regenerated (`make_topo.py`: the docstring only) and checked: all seven checks ok on 39f1dd0 (Algorithm 2 as tested: the same day without the load, 6 lines at its end,
+   24 order hours, 220 CNY; with the load, 22 order hours, 186 CNY). Two runs before it failed only on the recorded code
+   commit: a commit landed while they ran;
    `correspondence.py`: every statement found exactly once;
 3. the texts: PROPOSED_METHOD.md rewritten as the frozen method (both algorithms, every setting, the code beside
    each step, what changed since 2026-11-30); ALGORITHM1_REVISED.md given the frozen status, settings and output;
