@@ -847,6 +847,65 @@ def report(fixed_paths, soc_paths, wrong_paths=()):
               + (f"; not checked: {', '.join(v['missing'])}" if v["missing"] else ""))
 
 
+def sweep(paths, default=20000.):
+    """The E14 psi sweep in the F1 world (PHASE_F_MODEL.md, section 7; the user, 2026-12-05: "compare spending,
+    purchase timing and end-tree accuracy"). paths: replay rows at every question value (F1's own rows are the
+    default value's). Per value and arm, on the feeder-days whose rows are complete (correction 3) at every value in
+    both arms: end-tree MAST accuracy first (and against the default value, case by case), right paths, certificates;
+    spending (committed and settled CNY); purchase timing (order hours, the first and last, accepted kWh by
+    four-hour block of the day); delivery (delivered and short kWh)."""
+    rows = {}
+    for p in paths:
+        for r in read_rows(p):
+            v = float(r.get("psi_value", r["budget"]["value"]))
+            d = r["splits"]["1"]["days"][0]
+            if r.get("f1_arm") in ("fixed", "soc") and not trace_gaps(d) and not control_gaps(d) and (
+                    r["f1_arm"] == "fixed" or r.get("f1_version", 1) >= F1_VERSION):
+                rows.setdefault((v, r["f1_arm"]), {})[r["feeder"]] = r
+    values = sorted({v for v, _ in rows})
+    names = sorted(set.intersection(*[set(d) for d in rows.values()])) if rows else []
+    print(f"question values {values}; feeder-days complete at every value in both arms: {len(names)}")
+    print("| value | arm | MAST accuracy | against the default (better / worse / equal) | right paths | certified | "
+          "CNY committed (settled) | kWh accepted (delivered, short) | order hours (first-last, mean) | "
+          "accepted kWh by 4-hour block from 00:00 |")
+    print("| ---: | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+    cache = {}
+    for v in values:
+        for a in ("fixed", "soc"):
+            t = dict(mast=0, n=0, paths=0, cert=0, lines=0, com=0., set=0., acc=0., dl=0., sh=0., hours=0)
+            first, last, blocks, vs = [], [], np.zeros(6), [0, 0, 0]
+            for n in names:
+                f = cache.get(n) or cache.setdefault(n, case(n))
+                d = rows[(v, a)][n]["splits"]["1"]["days"][0]
+                x = end_of(d, f)
+                t["mast"], t["n"], t["paths"] = t["mast"]+x["mast"], t["n"]+f.n, t["paths"]+x["paths"]
+                t["cert"], t["lines"] = t["cert"]+x["certified"], t["lines"]+len(d["certified"])
+                dd = rows[(default, a)][n]["splits"]["1"]["days"][0] if (default, a) in rows else None
+                if dd is not None:
+                    k = x["mast"]-end_of(dd, f)["mast"]
+                    vs[0 if k > 0 else 1 if k < 0 else 2] += 1
+                dl = d["delivery"]
+                t["com"] += d["cost"]
+                t["set"] += sum(e["settled"] for e in dl)
+                t["acc"] += sum(e["kwh_accepted"] for e in dl)
+                t["dl"] += sum(e["kwh_delivered"] for e in dl)
+                t["sh"] += sum(e["kwh_short"] for e in dl)
+                hrs = [e["hour"] for e in dl if e["accepted"]]
+                t["hours"] += len(hrs)
+                if hrs:
+                    first.append(min(hrs))
+                    last.append(max(hrs))
+                for e in dl:
+                    blocks[e["hour"]//4] += e["kwh_accepted"]
+            m = len(names) or 1
+            print(f"| {v:.0f} | {a} | {t['mast']}/{t['n']} ({100*t['mast']/max(t['n'], 1):.1f}%) | "
+                  f"{vs[0]} / {vs[1]} / {vs[2]} | {t['paths']}/{t['n']} | {t['cert']} of {t['lines']} | "
+                  f"{t['com']:.0f} ({t['set']:.0f}) | {t['acc']:.0f} ({t['dl']:.0f}, {t['sh']:.1f}) | {t['hours']} "
+                  f"({np.mean(first) if first else float('nan'):.1f}-{np.mean(last) if last else float('nan'):.1f}) | "
+                  f"{' / '.join(f'{b:.0f}' for b in blocks)} |")
+    print(f"(sums over the {len(names)} days; order hours: the days' total, then the mean first and last order hour)")
+
+
 def cli_list(args, flag):
     if flag not in args:
         return []
@@ -864,6 +923,8 @@ if __name__ == "__main__":
         check_data(args[0])
     elif cmd == "compare":
         compare(args[0], args[1], args[2] if len(args) > 2 else None)
+    elif cmd == "sweep":
+        sweep(args)
     elif cmd == "report":
         fixed, soc, wrong = cli_list(args, "--fixed"), cli_list(args, "--soc"), cli_list(args, "--wrong")
         report(fixed, soc, wrong)
