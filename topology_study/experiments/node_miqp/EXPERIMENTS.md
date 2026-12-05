@@ -123,6 +123,11 @@ finished one-off tests. They are not in the paper's tables.
 | E6 | Do the results hold with less data, more noise, weaker cables? | proposed and SB | seed 81; 3, 4, 6, 8 days; noise 0.5, 1, 2, 4 times; cable resistance 0.5 and 2 times | days 3, 4, 6, noise 0.5 and 4 times, cables 0.5 and 2 times done on the server; noise 2 times done (20:54 UTC on 2026-12-04; `e6_noise2.jsonl`): MAST accuracy X240 74.7% (A 84.3%, M 65.1%) against SB 46.4%, cabinet lines found 5 against 0 of 20, none certified; the two M2p cases took 404 and 478 min. Every E6 row ran the measured p_s rule, before D1: phase B runs E6 again. 3 days instead of 2: with 48 hours no case can be identified (the noise estimate needs about n + 4 hours, n = 52-74), with 72 hours 12 of 16 cases can (not A2p and M2p). Read with E9's rows |
 | E9 | Do two fixes help the probing day? A2-RB: does the day aim and size its orders better when RB_MAX lies above every cable? PS2: with p_s = 2 on every feeder, does probing answer false added lines "no" and does Algorithm 1 keep the true lines? (added 2026-12-04, the user: "do not apply r_min in probing, but apply the tests: set all p_s as 2") | A2-RB against the proposed day (`e4_x7P`), replayed from E4's own 7-day start trees (only the day differs). PS2: Algorithm 1 at 8 days, 8 + 0 and 7 + 1, all with p_s = 2, against the proposed version (`e1_x240_81`, `e4_x7P`). Case by case: MAST accuracy first; 7 + 1 against 8 + 0 within each arm; the aims: hours with a false leader, false added lines answered "no", true lines lost, CNY on questions that stay open | seed 81 | done (server, 15:37-17:50 UTC on 2026-12-04, `~/Topo2` at ac97bb7; "E9 results" below). PS2 keeps every tree (7 + 1 equal to the proposed day on all 16 cases; Algorithm 1 equal on 15, and M2p_1, whose p_s is 2 already, is run-to-run spread), cuts the hours with a false leader from 167 to 8 and the day's cost from 180 to 53 CNY. A2-RB aims better, but against the proposed day it is worse on 2 cases (M1_0; N0_1, a false line in a control, not certified) and better on 1. Second round (the user's D1-D3; `~/runs/stage1g.sh`, 18:14-20:03 UTC, the same commit; "E9 second round" below): PS2-RB, PS2-RB-Z and PS2-RB-K, replayed from PS2's 7-day starts. Against PS2 each is 1 better / 1 worse (the same true lateral, found on A1_0, missed on M1_0), PS2-RB-K one meter more worse (M2p_1); no wrong certificate. PS2-RB-Z, the default since 2026-12-04 for these cases, certifies 4 of M's 10 cabinet lines (2 in the others) at 44 CNY a day |
 | E7 | Do they hold on new seeds? | proposed, SB, builders; 8 + 0, and x + 1 against (x + 1) + 0 at the registered rung (5 + 1, D6) | seeds 91-92, registered first | needs your go-ahead, after phase B; its predictions registered, prediction 2's rung at the freeze (D7; section 6, phase C) |
+| E10 | How does the accuracy grow with the data and fall with the meters' noise? (added 2026-12-05, the user: a noise-accuracy or data-accuracy figure) | best builder, SB, proposed at x + 0, proposed at (x - 1) + 1 | seeds 81-83: 3 to 8 days; noise 0.5, 1, 2, 4 times (8 times on seed 81) | planned, after E7 (section 6, phase E) |
+| E11 | Are there enough evaluations for every comparison? (added 2026-12-05, the user: "more and enough samples") | as E1, and E4 at the registered rung | development seeds 84-86 (48 more cases); the registered extension, test seeds 93-94, only after E7 is read and with your go-ahead | planned, after E7 |
+| E12 | What does a probing day buy? (added 2026-12-05, the user: a figure of a typical probing purchase and its properties) | the proposed day | E4's probing days and E7's, from their hourly logs; no new run | planned (this PC) |
+| E13 | Do the baselines gain from the probing day's data? (added 2026-12-05, the user: "baselines under the probed data") | the best builder and SB on the x + 1 days against the proposed x + 1 tree | E4's rungs: the same days, the probing day rebuilt from its logged orders | planned, needs one evaluation script |
+| E14 | What does each CNY buy? The proposed method's cost-accuracy frontier (added 2026-12-05, the user: a Pareto frontier) | the proposed method at other probing budgets (a labelled sensitivity; the frozen budget is one point) | seed 81 first, then 82-83 | planned, after E7 |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
@@ -700,6 +705,7 @@ the best builder and SB run on the same cases and days.
 At 08:41 UTC v4 added `e5_hidden_base` (6 workers; the user: "Yes, add them"): SB on E5's 72 twins at 8 + 0, the
 command of `e5_hidden` with `--hidden-arms SB` (rows `e5_hidden_base.jsonl`). The builders need no group: every
 row of `main_cases one` holds the nine builders' trees, so `e5_hidden`'s rows have them.
+Predicted at 11:50 UTC (a list schedule of the queue, minute by minute as `phaseB.sh` v4 starts groups, with the measured times per case): E4 at 5 + 1 about 14:30 UTC, E4b 16:00, E2 19:40, E5's twins 23:00, E6 24:00, E3 01:20 and E4 at 3 + 1 02:30 on 2026-12-06, E7 04:50; give or take 2-3 hours (the 3 + 1 days and E6's noisy runs are the least known).
 
 **Phase B results: E1 and E4 at 7 + 1** (the three groups ended 07:40-07:46 UTC, exit 0; rows copied to `phaseB/`:
 `e1_s<seed>.jsonl`, `e4_x7_s<seed>.jsonl` and the logs). 48 evaluations on seeds 81-83, 24 per set (1494 meters each).
@@ -793,6 +799,72 @@ A2s2, A2p, N0; `run` on the 8 days (`e7_M.jsonl`, `e7_A.jsonl`) and `full --days
 registered rung, 5 + 1 against 6 + 0 (`e7_M_6d` with `e7_M_x5`, `e7_A_6d` with `e7_A_x5`); rows in `~/runs/C/`.
 The test pool has 651 customers, never used in development.
 
+### Phase E: the added experiments (the user, 2026-12-05; after E7)
+
+The user (2026-12-05): "I want to add some series of experiments, you can consider and maybe conduct this part later
+after others: 1 (noise-accuracy) figure or (number of data points-accuracy) figure; 2 maybe more and enough samples; 3
+a figure showing typical probing purchase or some properties of it; 4 baselines under the probed data; 5 some pareto
+frontier of our proposed method". None changes the method: each run is a setting of an existing flag of
+`main_cases.py` at the tag, and E12 and E13 read rows. They run after E7, from `~/Topo` at the tag (E13's script lives
+outside `~/Topo` and imports it, so the checkout never moves). Job-hours from phase B's measured times: Algorithm 1
+with SB and X240 19-22 min a case at 6 to 8 days and about 43 at 4 days or fewer, a probing day 61-70 min, SB with the
+builders about 8 min.
+
+**E10, the accuracy against the data and the noise** (a figure, two panels; MAST accuracy, the mean over the cases
+with each case's spread):
+- (a) Days of data, 3 to 8 (72 to 192 hourly points per meter): the best builder, SB and proposed at x + 0, and
+  proposed at (x - 1) + 1 (the same days, the last one a probing day: E4's 3 + 1, 5 + 1 and 7 + 1). Phase B gives 4,
+  6 and 8 days (`e6_days4_s<seed>`, `e6_days6_s<seed>`, `e1_s<seed>`) and 3 days on seed 81 (`e6_days3`). New:
+  `e10_days5` and `e10_days7` (`run --arms SB,X240 --days 5` and `--days 7`, seeds 81-83, 48 cases each) and
+  `e10_days3` (seeds 82-83, 32 cases): about 58 job-hours. At 3 days A2p and M2p cannot be identified (72 hours) and
+  are reported as failed, as in `e6_days3`. More than 8 days fits only some cases (the EDP profiles end at hour 481:
+  10 days fit 38 of the 48 cases, 12 days 32), so the axis stops at 8.
+- (b) The meters' noise at 0.5, 1, 2 and 4 times the case's 5e-4 of a reading (0.115 V at 230 V): E6's seed-81 rows
+  and E1's at 1 time. New: seeds 82-83 at 0.5, 2 and 4 times (`e10_noise05`, `e10_noise2`, `e10_noise4`, 32 cases
+  each, about 88 job-hours: X240 takes 49 and 81 min a case at 2 and 4 times) and 8 times on seed 81 (`e10_noise8`,
+  `--v-noise 0.004`, about 40 job-hours), to show where the method stops.
+The figure takes the place of phase D's robustness figure; the cables at 0.5 and 2 times stay in a table.
+
+**E11, more evaluations.** Development seeds 84-86 (the dev pool, the 8 layouts, 2 draws: 48 more cases, 96 in all):
+`full --arms SB,X240 --days 6 --splits 1 --no-fair` (builders, SB and proposed at 6 + 0, and the registered rung 5 +
+1) and `run --arms SB,X240` at 8 days (E1 at 8 + 0): about 85 job-hours. Why: on the A set the probing day changes
+few cases (3 of 24 better at 7 + 1, none worse), and a one-sided sign test needs 5 better and none worse for p <
+0.05; at 1 case in 8 that takes about 40 A evaluations, so 48 per set. The registered extension (`main_cases.CONFIRM`:
+"seeds 93-94 later if it holds"), the same registered commands on test seeds 93-94, runs only after E7 is read and
+with your go-ahead, with the registered predictions unchanged.
+
+**E12, what a probing day buys** (a figure and a table; no new run). From the hourly logs of E4's probing days
+(`splits/<k>/days/<d>/hourly`: each hour's orders in kW per home, its cost in CNY, each open question's gap and its
+need m = 4.6, the questions closed): (a) one typical day, the M case of median cost at 5 + 1: per hour the kW bought
+from each home (stacked bars), the CNY, and each question's gap climbing to m until it closes; (b) over every day,
+per set and rung: CNY a day, order hours, homes, kWh, CNY per kWh, the hour of the first certificate, questions
+closed per 100 CNY. One reporting script, `diagnostics/probing_purchase.py`.
+
+**E13, the baselines on the probed data.** For each E4 rung, SB and the nine builders run on exactly the proposed
+method's x + 1 days: the x passive days and the probing day rebuilt from its logged orders (as `wrong_cert_check.py`
+rebuilds it, to 0.01 kW). Read case by case, MAST accuracy first: proposed x + 1 against SB x + 1 and the best
+builder x + 1 (the same data), and SB x + 1 against SB (x + 1) + 0 (does the probing day's data alone help a
+baseline?). It separates the method's gain from the gain of the extra excitation. One evaluation script,
+`diagnostics/probed_baselines.py` (SB is `main_cases`' arm, the builders `builders.builder_trees`; the frozen method is
+not touched). 144 rungs (48 at each of 7 + 1, 5 + 1 and 3 + 1), about 20 job-hours.
+
+**E14, the cost-accuracy frontier** (a figure; a labelled sensitivity, the frozen day is one point). Each point is the
+proposed method with one probing budget: CNY spent on the x-axis (order hours beside it), MAST accuracy on the y-axis
+(certified cabinet lines in a second panel); seed 81 first.
+- The value of a resolved question (`--budget`'s 4th entry, frozen at 20 000 CNY; the caps per hour and per day never
+  bind, a day costs 25-66 CNY): 2 000, 5 000 and 80 000 at the registered rung 5 + 1 (`full --days 6 --splits 1`,
+  with the 6 + 0 rows copied from `e6_days6_s81` so that only the probing days run): about 60 job-hours.
+- More probing days in the same 8 days: 6 + 2 and 5 + 3 (`full --splits 2,3`, the 8 + 0 rows copied from `e1_s81`),
+  beside 7 + 1 and 8 + 0 (0 CNY): about 90 job-hours.
+- The passive points x + 0 (0 CNY, more days) from E10, so the waiting time is the third axis.
+The frontier is the set of points that no other point beats on both CNY and MAST accuracy. Seeds 82-83 follow if
+seed 81's frontier is not flat.
+
+**Order and time.** After E7 (predicted to end about 04:50 UTC on 2026-12-06): E12's and E13's scripts are written on
+this PC during phase B (E12 needs no server), then on the server E13 (about 20 job-hours), E10 (about 186), E14 on seed
+81 (about 150) and E11's seeds 84-86 (about 85): about 440 job-hours, about 16 server hours. Not queued yet: they
+wait for your word on this list.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
@@ -803,8 +875,11 @@ The test pool has 651 customers, never used in development.
 | Figure and table: probing | E4 | MAST accuracy against the passive days (4, 6, 8) and x + 1 (x = 3, 5, 7) per set; better / worse / equal against (x + 1) + 0; certified lines; CNY a day |
 | Table: what each part of the day does | E4b (seed 81) | each part's aim, its check in the hourly logs and its verdict (section 4), the accuracy beside it |
 | Table: the unmetered load | E5 | the load's path and the tree: the 72 twins at 8 + 0 (with the best builder and SB: `e5_hidden_base`); the 12 probing days at the registered rung, 5 + 1 against 6 + 0 (`run_case.py`'s default since the freeze), with the best builder and SB at 6 + 0 (`e5_base6`) |
-| Figure: robustness | E6 | MAST accuracy against days, noise and cable scale; SB and proposed |
+| Figure: accuracy against data and noise | E10 (with E6's rows) | MAST accuracy against 3-8 days (with (x - 1) + 1) and noise 0.5-8 times: the best builder, SB, proposed; cables 0.5 and 2 times in a table |
 | Table: confirmation | E7 | each registered prediction, met or not |
+| Figure and table: what a probing day buys | E12 | one typical day hour by hour; CNY, order hours, homes, kWh and the first certificate over every day |
+| Table: the baselines on the probed data | E13 | proposed x + 1 against SB and the best builder on the same x + 1 days; SB x + 1 against SB (x + 1) + 0 |
+| Figure: the cost-accuracy frontier | E14 | MAST accuracy and certified lines against CNY: the question's value, 6 + 2 and 5 + 3, the passive points |
 
 `paper/procedure.tex` (draft v20, frozen 2026-12-04) states the frozen method: Algorithm 1 with X240's settings and
 Algorithm 2 the frozen day. Its results section still holds the earlier development evidence; it is written from
