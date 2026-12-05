@@ -862,8 +862,18 @@ seed 81's frontier is not flat.
 
 **Order and time.** After E7 (predicted to end about 04:50 UTC on 2026-12-06): E12's and E13's scripts are written on
 this PC during phase B (E12 needs no server), then on the server E13 (about 20 job-hours), E10 (about 186), E14 on seed
-81 (about 150) and E11's seeds 84-86 (about 85): about 440 job-hours, about 16 server hours. Not queued yet: they
-wait for your word on this list.
+81 (about 150) and E11's seeds 84-86 (about 85): about 440 job-hours, about 16 server hours.
+
+**Phase E as queued** (the user, 2026-12-05: "Yes, queue them"). At 12:12 UTC `~/runs/phaseB.sh` v5 took over (v4
+kept as `phaseB_v4.sh`; phase B's and E7's 38 commands are byte for byte v4's, by a dry run; the four running groups
+were not touched) with 18 phase E groups, which start once every E7 group has started (lines in `~/runs/E/e.log`,
+rows in `~/runs/E/`): `e13_x7`, `e13_x5` and `e13_x3` (each after its rung's three groups end;
+`~/runs/E/probed_baselines.py` is 026ae86's script, md5 77c053811f73); `e10_days5`, `e10_days7`, `e10_days3`,
+`e10_noise05`, `e10_noise2`, `e10_noise4`, `e10_noise8`; `e14_v2000`, `e14_v5000`, `e14_v80000` (rows
+`e14_v<value>.jsonl`, with `e14_v<value>_6d.jsonl` copied from `e6_days6_s81`) and `e14_k23` (`e14_k23.jsonl`, with
+`e14_k23_8d.jsonl` copied from `e1_s81`); `e11_x5_s84`, `e11_x5_s85`, `e11_x5_s86` and `e11_8d`. E13's script was
+checked first: with no orders its rebuilt days equal the case's history to 1e-12, and on A1_0 s81 at 7 + 1 it gives
+the same trees on this PC and on the server (a check of the script, one case: no result is read from it).
 
 ### Phase D: the paper (this PC, during B and C)
 
@@ -912,6 +922,11 @@ half; the paper's results a day after that.
 | E9 | A2-RB: `e9_rb.jsonl` (base `e4_x7P.jsonl`); PS2: `e9_ps2.jsonl` (ladders) and `e9_ps2_base.jsonl` (8-day X240 rows), this PC; second round: `e9_ps2rb.jsonl`, `e9_ps2rb_z0.jsonl`, `e9_ps2rb_k1.jsonl` (base `e9_ps2.jsonl`), server | `diagnostics/attention_check.py`, `diagnostics/ladder_accuracy.py`, `arm_compare.py` |
 | E5 | `hidden_S81.jsonl`, `diagnostics/load_copy_calibration.jsonl`; the probing day: `e5_day/` (one json and one log per case) | `diagnostics/hidden_compare.py` |
 | E6 | `e6_<setting>.jsonl` (days 6 and 4 are E4's 5 + 1 and 3 + 1 runs; `e6_days3.jsonl.failed.jsonl`: A2p and M2p at 72 hours) | `arm_compare.py` |
+| E10 | `~/runs/E/e10_<setting>.jsonl` (days 3, 5, 7; noise 0.5, 2, 4 and 8 times), with E6's and E1's rows | `arm_compare.py`; the builders' trees scored by MAST as `ladder_accuracy.py` scores a tree |
+| E11 | `~/runs/E/e11_8d.jsonl`, `e11_days6_s<seed>.jsonl` and `e11_x5_s<seed>.jsonl` (seeds 84-86) | `arm_compare.py`, `ladder_accuracy.py`, `wrong_cert_check.py` |
+| E12 | E4's probe rows (`phaseB/e4_x<x>_s<seed>.jsonl`) and E7's | `diagnostics/probing_purchase.py` |
+| E13 | `~/runs/E/e13_x<x>.jsonl` against E4's probe rows and the (x + 1) + 0 rows | `diagnostics/probed_baselines.py read` |
+| E14 | `~/runs/E/e14_v<value>.jsonl`, `e14_k23.jsonl` | `ladder_accuracy.py`, `probing_purchase.py` (the CNY) |
 
 The findings, with the one-off diagnostics behind them, are in `REVIEW_2026-12-02.md` sections 8-13.
 
