@@ -681,6 +681,14 @@ the tag `freeze-20261204` (d4131a4, clean; the rows record it as `code`), by one
 `e4_x5_s<seed>` and `e6_days4_s<seed>` with `e4_x3_s<seed>` (5 + 1 and 3 + 1), `e4b_<arm>` (W, PHI, K, N, A, S, E,
 replayed from `e4_x7_s81`), `e2_<arm>` (XD, XG, X1, XN, XW, XE, X0 on 81-83), `e6_<setting>`, `e5_hidden` and
 `e5_day/`, `e3_xc`.
+At 07:35 UTC the queue was replaced by v2 (`~/runs/phaseB.sh`; v1 kept as `phaseB_v1.sh`, `e7.sh` as `e7_v1.sh`),
+the user having seen the CPU use fall to about 50%: v1 counted each running group's declared workers until the
+whole group ended, so in the 7 + 1 groups' tails (3-4 slow ladders left each) 20 of 30 slots sat idle. v2 counts a
+group's declared workers for its first 10 minutes, then only its processes using CPU (every group hands its whole
+job list to its pool at start, so an idle worker never gets work again), still at most 30 busy, one per core (the
+time limits are wall-clock). It also queues E7's four groups (after every phase B group has started, as `e7.sh`
+did). The 36 commands are byte for byte those of v1 and `e7.sh` (compared by a dry run); the three running groups
+were not touched. Scheduling only: no row changes.
 
 E4 runs at all three rungs on seeds 82-83 too (planned before: 7 + 1 only), because on seed 81 the probing day's gain
 shows at the smaller x, and 8 evaluations per set per seed give at best p = 0.0039. Seed 81, default day, MAST accuracy:
