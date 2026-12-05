@@ -20,10 +20,15 @@ holds the start's switches, not the replay's: its switches are not checked.
 Prints one line per rule (ok / FAIL with the first cases); exit code 1 on any failure. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/procedure_check.py                 # the check feeder (about 3 min)
     python -B experiments/node_miqp/diagnostics/procedure_check.py M1 0            # a main case, seed 81 (an hour)
-    python -B experiments/node_miqp/diagnostics/procedure_check.py --rows ROWS     # logged rows (no run)
+    python -B experiments/node_miqp/diagnostics/procedure_check.py --rows ROWS [--days D]   # logged rows (no run)
+--days: the days of the rows' cases, x + 1 (8 by default; 6 for 5 + 1, 4 for 3 + 1). The rows do not hold them, and
+the hour's power cap is made from the case's days (probe_cert.order_cap: A from the x passive days, M from the mean
+demand over the x + 1 days), so a 5 + 1 row checked at 8 days meets a different cap (2026-12-05: 9 false "power cap"
+failures on E4's 5 + 1 rows before this flag).
 """
 import json
 import sys
+from dataclasses import replace
 
 from ptid.method import mast
 from ptid.method.sets import canonical, laminar
@@ -101,12 +106,19 @@ def main():
     mc.probe_settings((12, 2000, 30000, 20000), (), "X240")
     check("feedback", P.kappa_of(1., 2., .5) == P.kappa_of(-1., 2., .5), "kappa_of not direction-free at p0 = 1/2")
     check("feedback", P.kappa_of(0., 6., .5) < .7, "a gap that does not move keeps kappa")
+    days = None
+    if "--days" in sys.argv:                    # the rows' case days (see the docstring)
+        i = sys.argv.index("--days")
+        days = int(sys.argv[i+1])
+        del sys.argv[i:i+2]
     if sys.argv[1:2] == ["--rows"]:
         for fn in sys.argv[2:]:
             for line in open(fn):
                 r = json.loads(line)
                 pool, layout, draw, _, seed = r["feeder"].replace("main_edp_", "").split("_")
                 f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
+                if days and 24*days != f.hours:
+                    f = replace(f, hours=24*days)
                 S, label = r["splits"].get("1"), f.label.replace("edp_dev_", "")+f"_s{f.seed}"
                 if not S or not S["days"]:
                     continue

@@ -7,9 +7,11 @@ The table, per set (A, M) and rung (from the file name's `_x<x>`, else the file'
 day (mean, median), order hours, homes ordered, kWh, CNY per kWh, the hour the first question closes (median over the
 days where one closes), questions closed at the day's end, questions closed per 100 CNY, and the true cabinet lines
 certified at the rung's start and at its end.
-The figure (--fig): one typical day, the M case of median cost on the chosen rung (or --case): (a) the kW bought from
-each home per hour (stacked; the seven largest homes by kWh, the rest as "other homes"), (b) the CNY per hour, (c) each
-question's gap per hour against the need m, the questions closed at the day's end highlighted and labelled.
+The figure (--fig): one typical day, the M case of median cost on the chosen rung among the cases with cabinet lines
+(M1, M2s, M2p; the M0 controls have none to certify; 2026-12-05: the median over every M case fell on M0_1 s82), or
+--case: (a) the kW ordered from each home per hour, up (+) or down (-) (stacked; the seven largest homes by kWh, the
+rest as "other homes"), (b) the CNY per hour, (c) each question's gap per hour against the need m, the questions
+closed at the day's end highlighted and labelled.
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/probing_purchase.py ROWS [ROWS ...] [--split K] [--rung LABEL]
         [--case NAME] [--fig PATH]
@@ -99,10 +101,11 @@ def figure(name, rung, S, path):
     for label, kw, color in series:
         ax[0].bar(hours, kw, bottom=bottom, width=0.7, color=color, edgecolor=SURFACE, linewidth=1, label=label)
         bottom = [b+k for b, k in zip(bottom, kw)]
-    ax[0].set_ylabel("kW bought")
+    ax[0].axhline(0, color=MUTED, linewidth=0.8)
+    ax[0].set_ylabel("kW ordered")
     ax[0].legend(ncol=4, frameon=False, fontsize=8, loc="upper right")
-    ax[0].set_title(f"(a) the kW bought from each home ({day['homes']} homes, {day['kwh']:.1f} kWh)", loc="left",
-                    color=INK, fontsize=9)
+    ax[0].set_title(f"(a) the kW ordered from each home, up (+) or down (-) ({day['homes']} homes, "
+                    f"{day['kwh']:.1f} kWh)", loc="left", color=INK, fontsize=9)
     ax[1].bar(hours, [e.get("cost", 0.) for e in hourly], width=0.7, color=SERIES[0])
     ax[1].set_ylabel("CNY")
     ax[1].set_title(f"(b) the CNY per hour ({day['cost']:.1f} CNY in {day['hours']} order hours)", loc="left",
@@ -133,11 +136,10 @@ def figure(name, rung, S, path):
         ax[2].annotate(q, (x, y), xytext=(23.6+0.6, ly), textcoords="data", fontsize=7, color=INK2, va="center",
                        arrowprops=dict(arrowstyle="-", color=QUIET, linewidth=0.8, shrinkA=0, shrinkB=2))
     ax[2].axhline(need, color=INK2, linestyle=(0, (4, 3)), linewidth=1, zorder=1)
-    ax[2].annotate(f"need m = {need:g}", (0.2, need), xytext=(0, 3), textcoords="offset points", fontsize=8,
-                   color=INK2, va="bottom", zorder=6, bbox=dict(boxstyle="square,pad=0.15", fc=SURFACE, ec="none"))
     ax[2].set_ylabel("gap (half-BIC units)")
     ax[2].set_title(f"(c) each question's gap: {len(end_closed)} of {len(questions)} closed at the end "
-                    "(blue, labelled); dots: closed in that hour", loc="left", color=INK, fontsize=9)
+                    f"(blue, labelled); dots: closed in that hour; dashed: the need m = {need:g}", loc="left",
+                    color=INK, fontsize=9)
     ax[2].set_xlabel("hour of the probing day")
     ax[2].set_xlim(-0.6, 23.6 + 4.5)
     ax[2].set_xticks(range(0, 24, 2))
@@ -154,7 +156,7 @@ def main():
     p.add_argument("--split", type=int, default=1, help="the rungs' probing days, k")
     p.add_argument("--rung", default=None, help="the figure's rung label (default: the first file's)")
     p.add_argument("--case", default=None, help="the figure's case (a part of its name; default: the M case of "
-                                                 "median cost on the rung)")
+                                                 "median cost on the rung among M1, M2s and M2p)")
     p.add_argument("--fig", default=None)
     args = p.parse_args()
     k = str(args.split)
@@ -168,7 +170,7 @@ def main():
     if args.fig:
         rung = args.rung or rung_of(args.rows[0], k)
         pool = [(n, S) for (s, g), cases in groups.items() if g == rung for n, S in cases
-                if (args.case and args.case in n) or (not args.case and s == "M")]
+                if (args.case and args.case in n) or (not args.case and s == "M" and "_M0_" not in n)]
         pool.sort(key=lambda c: sum(d["cost"] for d in c[1]["days"]))
         name, S = pool[(len(pool)-1)//2]
         figure(name, rung, S, args.fig)
