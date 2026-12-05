@@ -148,8 +148,10 @@ Hour h covers the quarters tau = 4h, ..., 4h+3.
 - **SoC:** sections 2-3.
 
 Both arms run from the same logged start tree of each 5 + 1 row, on the same passive data and external conditions,
-and a feeder-day's two arms always on one machine (seed 81 on this PC, seeds 82-83 on the server; M2p_1 s81 on both
-as the control). The SoC arm's later offers diverge from the fixed arm's as its orders change the batteries.
+and a feeder-day's two arms always on one machine: all 24 feeder-days and the E14 psi sweep on the server, where
+the logs were made (a replay worker holds about 1.3 GB, so this PC, with 11 GB, runs only about five at once); M2p_1
+s81 also on this PC, as the machine control. The SoC arm's later offers diverge from the fixed arm's as its orders
+change the batteries.
 
 ## 5. What is logged per hour
 
