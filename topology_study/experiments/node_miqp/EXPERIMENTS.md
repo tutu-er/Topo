@@ -697,6 +697,9 @@ X240 on the same 6 days) except the E5 day (the standalone, the proposed method 
 0.1 --hidden-kind homes --days 6`, the same 12 cases (checked by name against the E5 day's rows), rows
 `e5_base6.jsonl` with SB and the builders' trees. The rule from now on: wherever the proposed method runs at x + 0,
 the best builder and SB run on the same cases and days.
+At 08:41 UTC v4 added `e5_hidden_base` (6 workers; the user: "Yes, add them"): SB on E5's 72 twins at 8 + 0, the
+command of `e5_hidden` with `--hidden-arms SB` (rows `e5_hidden_base.jsonl`). The builders need no group: every
+row of `main_cases one` holds the nine builders' trees, so `e5_hidden`'s rows have them.
 
 **Phase B results: E1 and E4 at 7 + 1** (the three groups ended 07:40-07:46 UTC, exit 0; rows copied to `phaseB/`:
 `e1_s<seed>.jsonl`, `e4_x7_s<seed>.jsonl` and the logs). 48 evaluations on seeds 81-83, 24 per set (1494 meters each).
@@ -799,7 +802,7 @@ The test pool has 651 customers, never used in development.
 | Figure and table: the node MIQP | E3 and N1 | time to proof and gap against the node's children, every solve; exactness against enumeration |
 | Figure and table: probing | E4 | MAST accuracy against the passive days (4, 6, 8) and x + 1 (x = 3, 5, 7) per set; better / worse / equal against (x + 1) + 0; certified lines; CNY a day |
 | Table: what each part of the day does | E4b (seed 81) | each part's aim, its check in the hourly logs and its verdict (section 4), the accuracy beside it |
-| Table: the unmetered load | E5 | the load's path and the tree: the 72 twins at 8 + 0; the 12 probing days at the registered rung, 5 + 1 against 6 + 0 (`run_case.py`'s default since the freeze), with the best builder and SB at 6 + 0 (`e5_base6`) |
+| Table: the unmetered load | E5 | the load's path and the tree: the 72 twins at 8 + 0 (with the best builder and SB: `e5_hidden_base`); the 12 probing days at the registered rung, 5 + 1 against 6 + 0 (`run_case.py`'s default since the freeze), with the best builder and SB at 6 + 0 (`e5_base6`) |
 | Figure: robustness | E6 | MAST accuracy against days, noise and cable scale; SB and proposed |
 | Table: confirmation | E7 | each registered prediction, met or not |
 
