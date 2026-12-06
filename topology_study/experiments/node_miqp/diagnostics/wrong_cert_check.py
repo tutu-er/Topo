@@ -11,10 +11,11 @@ check, both at m), on the data the tree was made from:
   Algorithm 1's rows (main_cases run / full --out): each arm with a certificate (`certified` in its row), on the
       case's days, the limit Settings.cert_seconds or 60 s, as main_cases.one;
   the probing rungs (main_cases full --probe-out, day_replay rows): the start tree on the rung's passive days, and
-      each day's end tree on those days and the probing days rebuilt from the logged orders (kW, to 0.01 kW: the
-      rebuilt data differ from the run's by that rounding), 60 s (node_probe2.SECONDS) as the rows.
-The feeder is rebuilt from the row (Algorithm 1's rows hold its settings; a probing row holds only the case's name, so
---days gives its days, 8 by default). With --verify, one true cabinet line the row certified is certified again on
+      each day's end tree on those days and the probing days rebuilt from the logged orders in the rung's world
+      (probe_cert.rebuild_day; kW to 1e-6 since 2026-12-06, to 0.01 before: the rebuilt data differ from the run's by
+      that rounding), 60 s (node_probe2.SECONDS) as the rows.
+The feeder is rebuilt from the row (Algorithm 1's rows hold its settings; a probing row holds the case's name and,
+since 2026-12-06, each rung's `hours`; for older probing rows --days gives the days, 8 by default). With --verify, one true cabinet line the row certified is certified again on
 each rebuilt day's data, and its one-meter gap is compared with the row's (a check of the rebuild).
 Prints, per file and arm (or rung side): trees, false cabinet lines, of them certified (wrong), those in the controls
 (M0, N0), and how many of the false lines were over half the meters (the only ones the rows tested); then each false
@@ -111,6 +112,9 @@ def rung_job(r, days, verify):
         if not S or not S.get("days"):
             continue
         k = int(k)
+        if S.get("hours") and S["hours"] != f.hours:    # the rung's own case length (rows since 2026-12-06)
+            f = replace(f, hours=S["hours"])
+            sim = Simulator(f)
         start = f.hours-24*k
         data = sim.hours(0, start)
         sides = [("start", S["start"], data)]
