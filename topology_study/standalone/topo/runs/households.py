@@ -17,8 +17,9 @@ Two worlds share one interface (`world`), used by probe_cert.probe_day:
               contracted import (the fuse) holds per quarter-hour at delivery (cap_import; F1's replay,
               diagnostics/battery_replay.py, runs the batteries' charge and enforces it itself).
 Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's), a deferrable load and its rebound
-at the loads' 0.95: `order_tan` gives one factor per meter, for the prediction (probe.prediction), the simulation
-(Simulator.hours) and F1's replay alike.
+at its home's power factor (main_cases.Case.tan: 0.90-0.99 per home since 2026-12-06, 0.95 for all before):
+`order_tan` gives one factor per meter, for the prediction (probe.prediction), the simulation (Simulator.hours) and
+F1's replay alike.
 WORLD = "flat" is the first freeze's world, for replays of earlier rows: the (n, seed) participants with 3 kW either
 way, flat prices, every order at the loads' power factor, no delivery limits (bit for bit the earlier day). The
 simulated feeders (node_study.Feeder: the method checks and the standalone's smoke day) have no homes' data, fuse or
@@ -105,13 +106,19 @@ def rating(f):
     return up, up.copy()
 
 
+def load_tan(f):
+    """The loads' Q per P: one per meter when the case draws one power factor per home (main_cases.Case.pf), else
+    the one number LOAD_TAN (0.95: the simulated feeders, E15's, rows made before 2026-12-06; bit for bit as before)."""
+    return f.tan() if getattr(f, "pf", ()) else LOAD_TAN
+
+
 def order_tan(f):
     """The order's Q per P: one number (every meter alike) or one per meter (FLEX_MODEL.md section 5)."""
     if flat_only(f):
-        return LOAD_TAN
+        return LOAD_TAN if flat_only(f) else load_tan(f)
     if getattr(f, "der", ""):
         return 0.
-    return np.where(draw(f)[0] == LOAD, LOAD_TAN, 0.)
+    return np.where(draw(f)[0] == LOAD, load_tan(f), 0.)
 
 
 def world(f, sim, first_hour, kind=None):
@@ -129,7 +136,7 @@ class Flat:
     as accepted."""
 
     def __init__(self, f):
-        self.f, self.tan = f, LOAD_TAN
+        self.f, self.tan = f, LOAD_TAN if flat_only(f) else load_tan(f)
 
     def rating(self):
         return flat_rating(self.f)

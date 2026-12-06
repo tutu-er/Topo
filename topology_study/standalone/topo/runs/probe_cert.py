@@ -562,7 +562,8 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
     tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
     split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided)), days=[],
-                 switches=run_switches(), hours=f.hours)     # the case's hours (rows before 2026-12-06: not kept)
+                 switches=run_switches(), hours=f.hours,     # the case's hours (rows before 2026-12-06: not kept)
+                 pf=list(getattr(f, "pf", ())))              # its power factors (main_cases.pf_of; () = 0.95)
     for d in range(k if days is None else min(days, k)):
         attached, undecided = [C for C, _ in undecided], []
         data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds, attached, undecided)

@@ -61,16 +61,18 @@ def hours_of(row, k, days):
     return h if h else (24*days if days else None)
 
 
-def case(row, hours):
+def case(row, hours, pf=None):
+    """The row's case with `hours`; pf: the data's power factors (main_cases.pf_of), None: make_main's (a new start)."""
     pool, layout, draw, _, seed = row["feeder"].replace("main_edp_", "").split("_")
     f = replace(mc.make_main(layout, int(seed[1:]), int(draw), pool), hours=hours)
+    f = f if pf is None else replace(f, pf=pf)
     assert f.name == row["feeder"], (f.name, row["feeder"])
     return f
 
 
 def job(row, k, hours, settings=()):
     settings_of(row, settings)
-    f = case(row, hours)
+    f = case(row, hours, mc.pf_of(row["splits"][str(k)]))  # the start's data (its power factors)
     t0 = time.perf_counter()
     sim = Simulator(f)
     start = f.hours-24*k
@@ -108,7 +110,8 @@ def start_job(row, k, hours):
                         attached=[C for C, _ in undecided], status=fates)
     S["attached_status"] = fates
     S["questions"] = len(trees)-1
-    split = dict(start=S, days=[], switches=P.run_switches(), hours=f.hours, seconds=time.perf_counter()-t0)
+    split = dict(start=S, days=[], switches=P.run_switches(), hours=f.hours, pf=list(f.pf),
+                 seconds=time.perf_counter()-t0)
     old = row["splits"][str(k)]["start"]
     keep = dict(old_start=dict(tree=old["tree"], found=old.get("found"), certified=old.get("certified")))         if old.get("tree") else {}
     return dict(row, splits={str(k): split}, **keep,

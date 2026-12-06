@@ -84,7 +84,13 @@ SHARES = dict(one=(.7,), chain=(.8, .5))
 LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29), figures/main_case_structure.png
            "c": dict(cabinets=2, width=10)}
 LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW
-TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
+TAN_PF = float(np.tan(np.arccos(.95)))  # 0.95: every load's power factor until 2026-12-06 (Case.pf = ())
+PF_RANGE = (.90, .99)                 # each home's power factor, drawn once per home (uniform) and fixed over time
+                                      # (the user, 2026-12-06: "0.90-0.99 power factors, instead of 0.95?"). With
+                                      # one factor for every load, Q was P times one number: the passive data fixed
+                                      # each line's r + x tan(phi) but not r and x apart, and a P-only order (a
+                                      # battery at unity power factor) was predicted at 0-17% of its response in
+                                      # the A set (diagnostics/pf_split_check.py; the M set's PV breaks the tie)
 FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no quarter-hour load above it (until
                                       # 2026-12-06 it capped the hourly value before the quarter-hour noise)
 # The M layouts (the user, 2026-11-30): each meter is the PCC of a microgrid, whose inside is its owner's business; the
@@ -173,6 +179,8 @@ class Case:
     single_flex_kw: float = 0.      # > 0: the single connections take part in probing with this much (node_probe)
     der: str = ""                   # microgrid PCC nodes (DERS[der], the M layouts); "" = plain homes
     twin: str = ""                  # the label whose random streams this case shares (an M case: its A case)
+    pf: tuple = ()                  # (low, high): each home's power factor drawn from it (make_main: PF_RANGE);
+                                    # () = every load at 0.95 (E15's feeders; rows made before 2026-12-06)
 
     @property
     def n(self):
@@ -195,6 +203,15 @@ class Case:
     def key(self):
         """An integer for this feeder's random streams (feeders with real loads are drawn whole, one by one)."""
         return zlib.crc32(f"{self.twin or self.label}|{self.seed}".encode())
+
+    def tan(self):
+        """tan(phi) of each meter's load (n): its power factor drawn once per home from `pf` (uniform), from the
+        homes' own stream (twin-aware: an M case's homes keep their A twin's factors) apart from the loads' and
+        cables' streams, so P is the same with or without; TAN_PF (0.95) for every meter when `pf` is ()."""
+        if not self.pf:
+            return np.full(self.n, TAN_PF)
+        low, high = self.pf
+        return np.tan(np.arccos(np.random.default_rng([SEED, 31, self.key]).uniform(low, high, self.n)))
 
     def mg(self):
         """The microgrid nodes (DERS[der]), drawn per node from the case's own stream: (is a microgrid, PV kWp, the
@@ -247,13 +264,13 @@ class Case:
 
     def loads(self, extra_hours=24):
         """node_study.loads for real profiles: each meter's EDP customer, hourly kW times `scale`, held over the four
-        quarter-hours with 4% noise; Q at the dataset's power factor 0.95; the PCC voltage as node_study's. With
-        `der`, P is the microgrid PCC's net power (mg_net); Q stays the loads' (the DERs run at unity power
-        factor)."""
+        quarter-hours with 4% noise; Q at each home's power factor (tan: 0.90-0.99 per home since 2026-12-06,
+        0.95 for all before); the PCC voltage as node_study's. With `der`, P is the microgrid PCC's net power
+        (mg_net); Q stays the loads' (the DERs run at unity power factor)."""
         p, v0 = self.demand(extra_hours)
         if self.der:
-            return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0
-        return p, p*TAN_PF, v0
+            return self.mg_net(p*BASE_KW)/BASE_KW, p*self.tan(), v0
+        return p, p*self.tan(), v0
 
     def fuse_kw(self):
         """The cap on each meter's quarter-hour kW: a house's main fuse (E15's real feeders: per phase of each meter)."""
@@ -303,8 +320,9 @@ class Case:
         'pv'      unregistered rooftop PV (2026-12-02, E5): generation, so p < 0 with mean -share; a sine from 06:00
                   to 19:00, each day's cloudiness drawn (0.5-1 of clear sky) and 10% quarter-hour noise; unity power
                   factor (q = 0).
-        Q at power factor 0.95 (the loads). The share is of the metered mean over DATA_HOURS and every draw covers
-        at least DATA_HOURS, cut to the case's hours: the same source at any length. Returns (900, p, q)."""
+        Q at power factor 0.95 (an aggregate of loads: their mean factor). The share is of the metered mean over
+        DATA_HOURS and every draw covers at least DATA_HOURS, cut to the case's hours: the same source at any
+        length. Returns (900, p, q)."""
         _, share, kind = self.hidden
         H = self.hours+extra_hours
         R = max(H, DATA_HOURS)
@@ -607,7 +625,14 @@ def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
     profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))
     days = (pool_profiles(pool).shape[1]-1-(192+24))//24
     return Case(kids=kids, roots=tuple(roots), label=label, seed=seed, profiles=profiles, pool=pool,
-                start=24*int(lr.integers(0, days+1)), scale=scale, topo=topo, der=spec.get("der", ""), twin=twin)
+                start=24*int(lr.integers(0, days+1)), scale=scale, topo=topo, der=spec.get("der", ""), twin=twin,
+                pf=PF_RANGE)
+
+
+def pf_of(rung):
+    """The power factors of the data a probing rung ran on (Case.pf): its `pf` (rungs since 2026-12-06), else ()
+    (every load at 0.95, as the data were then). A replay of a logged day rebuilds the start's data with it."""
+    return tuple((rung or {}).get("pf", ()))
 
 
 def main_instances(seeds, layouts, per_seed=4, pool="dev"):

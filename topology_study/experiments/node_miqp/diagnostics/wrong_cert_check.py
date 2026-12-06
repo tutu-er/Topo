@@ -45,8 +45,12 @@ def feeder(r, days):
     d = r["feeder"] if isinstance(r["feeder"], dict) else None
     if d is None:
         return replace(f, hours=24*days) if 24*days != f.hours else f
-    f = replace(f, hours=d["hours"], v_noise=d["v_noise"], roots=tuple((tuple(c), x, p) for c, x, p in d["roots"]))
-    same = json.loads(json.dumps(feeder_dict(f), default=str)) == json.loads(json.dumps(d, default=str))
+    f = replace(f, hours=d["hours"], v_noise=d["v_noise"], roots=tuple((tuple(c), x, p) for c, x, p in d["roots"]),
+                pf=tuple(d.get("pf", ())))                # rows before 2026-12-06: every load at 0.95
+    fd = feeder_dict(f)
+    if "pf" not in d:
+        fd.pop("pf", None)
+    same = json.loads(json.dumps(fd, default=str)) == json.loads(json.dumps(d, default=str))
     if not same:
         raise ValueError(f"{name_of(r)}: the rebuilt feeder differs from the row's")
     return f
@@ -103,7 +107,7 @@ def alg1_job(r, days, arms):
 
 def rung_job(r, days, verify):
     """Each probing rung of one row: [(split/side, [false lines with their certificate], verify note)]."""
-    from ptid.runs import households, probe_cert as P
+    from ptid.runs import households, main_cases as mc, probe_cert as P
     from ptid.runs.node_probe2 import SECONDS, certify, meter_lines
     from ptid.runs.node_study import Simulator
     f = feeder(r, days)
@@ -112,9 +116,9 @@ def rung_job(r, days, verify):
         if not S or not S.get("days"):
             continue
         k = int(k)
-        if S.get("hours") and S["hours"] != f.hours:    # the rung's own case length (rows since 2026-12-06)
-            f = replace(f, hours=S["hours"])
-            sim = Simulator(f)
+        fk = replace(f, hours=S.get("hours") or f.hours, pf=mc.pf_of(S))   # the rung's own case length and power
+        if fk != f:                                     # factors (rows since 2026-12-06; before: --days, 0.95)
+            f, sim = fk, Simulator(fk)
         start = f.hours-24*k
         data = sim.hours(0, start)
         sides = [("start", S["start"], data)]
