@@ -49,7 +49,14 @@ THETA = np.deg2rad([0., -120., 120.])          # phase angles of phases 1, 2, 3
 FEEDERS = {"39_7": dict(pcc="39", head="39_7"),          # TD400895 feeder51 (the case note's feeder)
            "37_1": dict(pcc="37", head="37_1"),          # TD006563 feeder34: like A2s (two cabinet lines in series)
            "47_1": dict(pcc="47", head="47_1"),          # TD009183 feeder95: like A2p (two side by side)
-           "45_1": dict(pcc="45", head="45_1")}          # TD008656 feeder83: like A1 (one cabinet line)
+           "45_1": dict(pcc="45", head="45_1"),          # TD008656 feeder83: like A1 (one cabinet line)
+           "ieee": dict(pcc="1", head="2", data="ieee")}  # IEEE European LV Test Feeder (55 single-phase customers)
+# The IEEE European LV Test Feeder (IEEE PES Distribution System Analysis Subcommittee, 2015; CSV tables downloaded
+# 2026-12-06 from the dss-extensions mirror of the OpenDSS repository, gitignored). Its line codes are sequence values
+# (R1, X1, R0, X0); a transposed three-phase line with the neutral Kron-reduced has Zabc = z1 I + Zm 1 1^T with
+# Zm = (z0 - z1)/3, the same form as the four-wire diagonal codes with z_neutral := Zm. Its customers' service cables
+# are lines of the tables, so no services are added; it has no hourly profiles of its own (the EDP pool's are drawn).
+IEEE = ROOT/"data"/"ieee_eu_lv_20261206"
 DROP_BELOW = 1e-3          # ohm a conductor: a line this short is dropped (the user, 2026-12-06, for 39_7's 1 m cables)
 # 39_7 as the case note draws it, for the check of the derivation
 NOTE_39_7 = dict(cabinet="1035", kids=(("1036", "1035"), ("1034", "1032"), ("1033", "1031"), ("1030", "1031")),
@@ -94,6 +101,8 @@ def tree(name="39_7"):
     """The feeder below its head: {bus: (parent, (phase r, phase x, neutral r, neutral x) ohm of the element)}, with
     the PCC -> head element under the head."""
     spec = FEEDERS[name]
+    if spec.get("data") == "ieee":
+        return _ieee_tree(spec["pcc"], spec["head"])
     adj = collections.defaultdict(list)
     for file in ("Line_indexed_check.txt", "fuse_indexed.txt"):
         for s in _lines(file):
@@ -116,6 +125,41 @@ def tree(name="39_7"):
     return out
 
 
+def _csv(name, skip):
+    import csv
+    with (IEEE/name).open(newline="") as fh:
+        rows = list(csv.reader(fh))[skip:]
+    head = [h.strip() for h in rows[0]]
+    return [dict(zip(head, (v.strip() for v in r))) for r in rows[1:] if r and r[0].strip()]
+
+
+@lru_cache(maxsize=None)
+def _ieee_tree(pcc, head):
+    """tree() for the IEEE feeder: z = (r1, x1, (r0 - r1)/3, (x0 - x1)/3) ohm per element."""
+    codes = {}
+    for c in _csv("LineCodes.csv", 1):
+        if c["Units"] != "km":
+            raise ValueError(c)
+        r1, x1, r0, x0 = (float(c[k]) for k in ("R1", "X1", "R0", "X0"))
+        codes[c["Name"]] = (r1, x1, (r0-r1)/3, (x0-x1)/3)
+    adj = collections.defaultdict(list)
+    for e in _csv("Lines.csv", 1):
+        if e["Units"] != "m" or e["Phases"] != "ABC":
+            raise ValueError(e)
+        z = tuple(v*float(e["Length"])/1000. for v in codes[e["LineCode"]])
+        adj[e["Bus1"]].append((e["Bus2"], z))
+        adj[e["Bus2"]].append((e["Bus1"], z))
+    out = {head: (pcc, next(z for b, z in adj[pcc] if b == head))}
+    todo = [head]
+    while todo:
+        u = todo.pop()
+        for v, z in adj[u]:
+            if v not in out and v != pcc:
+                out[v] = (u, z)
+                todo.append(v)
+    return out
+
+
 def path(name, a, b):
     """Sum of the element impedances from bus a down to bus b (a an ancestor of b)."""
     t, z, at = tree(name), np.zeros(4), b
@@ -125,9 +169,20 @@ def path(name, a, b):
     return tuple(float(v) for v in z)
 
 
+def _data(name):
+    return FEEDERS[name].get("data", "edp")
+
+
 @lru_cache(maxsize=None)
-def loads_at():
-    """{bus: [(load, bus, phases (0-2), profile file)]} over the whole dataset."""
+def loads_at(data="edp"):
+    """{bus: [(load, bus, phases (0-2), profile file)]} over the whole dataset (IEEE: the load shape's name)."""
+    if data == "ieee":
+        at = collections.defaultdict(list)
+        for c in _csv("Loads.csv", 2):
+            if c["numPhases"] != "1" or c["Connection"] != "wye":
+                raise ValueError(c)
+            at[c["Bus"]].append((c["Name"], c["Bus"], ("ABC".index(c["phases"]),), c["Yearly"]))
+        return {b: sorted(v) for b, v in at.items()}
     shapes = {}
     for s in _lines("Loadshape.txt"):
         m = re.search(r"Loadshape\.(\S+).*?file=([^)]+)\)", s, re.I)
@@ -154,7 +209,7 @@ def spec(name="39_7"):
       drop     the kids whose cable from the junction is shorter than DROP_BELOW (their meters at the junction);
                roots shorter than DROP_BELOW are merged into their parent (left out).
     Plus pcc and head."""
-    t, at = tree(name), loads_at()
+    t, at = tree(name), loads_at(_data(name))
     head = FEEDERS[name]["head"]
     ch = collections.defaultdict(list)
     for b, (p, _) in t.items():
@@ -207,13 +262,15 @@ def _chain(roots, k):
 @lru_cache(maxsize=None)
 def customers(name="39_7"):
     """The feeder's customers in meter order (kid by kid, then by load name): (load, bus, phases (0-2), profile file)."""
-    at = loads_at()
+    at = loads_at(_data(name))
     return tuple(c for bus, _ in spec(name)["kids"] for c in at[bus])
 
 
 @lru_cache(maxsize=None)
 def profiles(name="39_7"):
     """Hourly kW of the feeder's customers (meters x 481), as the dataset's files hold them."""
+    if _data(name) != "edp":
+        raise ValueError(f"{name} has no hourly profiles of its own")
     return np.array([np.loadtxt(RUN/"day_20_profile"/f) for *_, f in customers(name)])
 
 

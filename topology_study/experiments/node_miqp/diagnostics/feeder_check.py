@@ -2,7 +2,8 @@
 three-phase LinDistFlow against an exact four-wire sweep on the same feeder and loads.
 
     python -B experiments/node_miqp/diagnostics/feeder_check.py [layout] [seed] [index]
-    python -B experiments/node_miqp/diagnostics/feeder_check.py plot     (figures/e15_f397_grid.png)
+    python -B experiments/node_miqp/diagnostics/feeder_check.py plot     (figures/e15_f397_grid.png, e15_real_feeders.png,
+                                                                          e15_ieee_grid.png)
 
 Exact sweep: phase-to-neutral voltages V_i,phi = V0 e^{j theta_phi} - sum_{j, psi} Z[i phi, j psi] I_j,psi with
 Z = sum over shared elements of z_p delta + z_n (the neutral carries the return of every phase current; no shunts),
@@ -185,7 +186,7 @@ def plot_all(out="experiments/node_miqp/figures/e15_real_feeders.png"):
     titles = {"F397": "TD400895 feeder51 (case note)", "F34": "TD006563 feeder34 (like A2s)",
               "F95": "TD009183 feeder95 (like A2p)", "F83": "TD008656 feeder83 (like A1)"}
     fig, axes = plt.subplots(2, 2, figsize=(13, 12))
-    for a, (layout, fd) in zip(axes.ravel(), LAYOUTS.items()):
+    for a, (layout, fd) in zip(axes.ravel(), ((k, v) for k, v in LAYOUTS.items() if k in titles)):
         t, sp = E.tree(fd), E.spec(fd)
         x0, y0 = xy[sp["pcc"]]
         P = {b: (xy[b][0]-x0, xy[b][1]-y0) for b in [sp["pcc"], *t]}
@@ -236,9 +237,96 @@ def plot_all(out="experiments/node_miqp/figures/e15_real_feeders.png"):
     print(out)
 
 
+def plot_ieee(out="experiments/node_miqp/figures/e15_ieee_grid.png"):
+    """The IEEE European LV Test Feeder in its coordinates: every element (grey), the true group lines (blue; labelled
+    when 13 or more meters are behind), the two consecutive 2.0 milliohm lines 280 -> 373 and 373 -> 391 (orange), the
+    junction lines under 1 milliohm that the derivation merges (red), customers (squares, by phase)."""
+    import collections
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fd = "ieee"
+    t, sp = E.tree(fd), E.spec(fd)
+    xy = {r["Busname"]: (float(r["x"]), float(r["y"])) for r in E._csv("Buscoords.csv", 1)}
+    x0, y0 = xy[sp["pcc"]]
+    P = {b: (xy[b][0]-x0, xy[b][1]-y0) for b in [sp["pcc"], *t]}
+    at = E.loads_at("ieee")
+    ch = collections.defaultdict(list)
+    for b, (par, _) in t.items():
+        ch[par].append(b)
+    down = {}
+    for b in reversed(list(_order(sp["head"], ch))):
+        down[b] = len(at.get(b, ()))+sum(down[c] for c in ch[b])
+
+    def segs(u, v):
+        out, x = [], v
+        while x != u:
+            out.append((t[x][0], x))
+            x = t[x][0]
+        return out
+    fig, a = plt.subplots(figsize=(13, 10))
+    for b, (par, _) in t.items():
+        a.plot(*zip(P[par], P[b]), color="0.75", lw=.9, zorder=1)
+    marked = {("280", "373"), ("373", "391")}
+    for inside, u, v, _ in sp["roots"]:
+        col = "#e67e22" if (u, v) in marked else "#1f5fa8"
+        for e in segs(u, v):
+            a.plot(*zip(P[e[0]], P[e[1]]), color=col, lw=3 if (u, v) in marked else 2.2, zorder=2)
+        if len(inside) >= 13 or (u, v) in marked:
+            mx, my = P[v]
+            a.annotate(f"{u}->{v}: {len(inside)} meters, {1e3*E.path(fd, u, v)[0]:.2f} mOhm", P[v], (mx+10, my+6),
+                       fontsize=7.5, color=col, arrowprops=dict(arrowstyle="-", color=col, lw=.5), zorder=6)
+    kept = {sp["cabinet"], *(r[2] for r in sp["roots"]), *(b for b, _ in sp["kids"])}
+    keep = {b for b in t if at.get(b) or sum(1 for c in ch[b] if down[c]) >= 2}
+    for b in keep - kept:                                   # junctions whose line is merged (< 1 milliohm)
+        u = t[b][0]
+        while u not in keep:
+            u = t[u][0]
+        if 1 < down[b] < len(sp["kids"]):
+            for e in segs(u, b):
+                a.plot(*zip(P[e[0]], P[e[1]]), color="#c0392b", lw=4, zorder=3)
+            mx, my = P[b]
+            a.annotate(f"{u}->{b}: {down[b]} meters, {1e3*E.path(fd, u, b)[0]:.2f} mOhm (< 1: merged)", P[b],
+                       (mx-30, my-7), fontsize=7.5, color="#c0392b", ha="right",
+                       arrowprops=dict(arrowstyle="-", color="#c0392b", lw=.5), zorder=6)
+    colors = ["#f0b429", "#8e44ad", "#16a085"]
+    for b, loads in at.items():
+        for c in loads:
+            a.scatter(*P[b], s=34, marker="s", color=colors[c[2][0]], ec="k", lw=.5, zorder=4)
+    for k, ph in enumerate("ABC"):
+        a.scatter([], [], s=34, marker="s", color=colors[k], ec="k", lw=.5, label=f"customer on phase {ph}")
+    a.scatter(*P[sp["pcc"]], s=150, marker="^", color="k", zorder=5, label="transformer LV bus 1 (PCC)")
+    a.scatter(*P[sp["cabinet"]], s=40, color="k", zorder=5, label=f"first junction (bus {sp['cabinet']})")
+    a.plot([], [], color="#1f5fa8", lw=2.2, label="true group line (2 or more meters behind)")
+    a.plot([], [], color="#e67e22", lw=3, label="280->373 and 373->391 (2.0 milliohm each)")
+    a.plot([], [], color="#c0392b", lw=4, label="junction line under 1 milliohm (merged, not in the truth)")
+    a.legend(fontsize=8, loc="lower right")
+    a.set_aspect("equal", adjustable="datalim")
+    a.grid(alpha=.25)
+    a.set_xlabel("east (m, from bus 1)")
+    a.set_ylabel("north (m, from bus 1)")
+    a.set_title(f"FIEEE: IEEE European LV Test Feeder, {len(t)+1} buses, 55 single-phase customers; "
+                f"{len(sp['roots'])} true group lines (labelled: 13 or more meters)", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    print(out)
+
+
+def _order(head, ch):
+    out, todo = [], [head]
+    while todo:
+        b = todo.pop()
+        out.append(b)
+        todo.extend(ch[b])
+    return out
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["plot"]:
         plot()
         plot_all()
+        plot_ieee()
+    elif sys.argv[1:2] == ["plot_ieee"]:
+        plot_ieee()
     else:
         main(*sys.argv[1:])

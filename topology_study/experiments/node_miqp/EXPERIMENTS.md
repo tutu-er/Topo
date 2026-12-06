@@ -221,6 +221,32 @@ Run: `python ptid/runs/main_cases.py run --layouts F397 --per-seed 2 --limits mi
 --arms SB,X240 --out experiments/node_miqp/e15_f397_81.jsonl` (this PC; the code after the freeze tag, the method
 unchanged: only the case, the hook in `node_study.Simulator` that lets a case make its own voltages, and the row reader).
 
+**The IEEE European LV Test Feeder as a layout, `FIEEE` (2026-12-06; the user: "Consider the IEEE European Low Voltage
+Test Feeder", "Yes, download").** Tables (Lines, LineCodes, Loads, Buscoords) downloaded from the dss-extensions mirror
+of the OpenDSS repository to `data/ieee_eu_lv_20261206/` (gitignored); read as data in `edp_feeder` (feeder `ieee`, PCC
+bus 1, head bus 2). 906 buses, 905 three-phase lines (1432 m of cable), 55 single-phase homes (21 on A, 19 on B, 15 on
+C). What differs from the EDP layouts, each labelled:
+- line codes: sequence values (R1, X1, R0, X0); a transposed line with the neutral Kron-reduced is Zabc = z1 I + Zm 1 1^T,
+  Zm = (z0 - z1)/3, the same form as the EDP four-wire codes with z_neutral := Zm, so the same three-phase LinDistFlow
+  runs unchanged;
+- services: none added; each home's service cable is a line of the tables (3.2-25.0 milliohm from its junction, the kid's
+  cable in the model);
+- loads: the feeder has no hourly profiles of its own here, so each evaluation draws 55 home profiles from the EDP dev
+  pool and its start day, as `make_main` does (stream [SEED, 15, key]); power factor drawn per meter and hour as the
+  other real feeders.
+
+The derivation (same rule, nothing tuned): cabinet bus 25 (trunk 1 -> 25, 9.75 milliohm), 55 kids of one meter each,
+**50 true group lines** (every kept junction line of 1 milliohm or more): 53 at 5.63, 51 at 9.44, 49 at 5.97, 43 at
+3.92, 38 at 7.72, 37 at 1.12, 36 at 1.37, **23 at 2.001 (280 -> 373)**, **22 at 2.020 (373 -> 391)**, 20 at 7.21, 18 at
+1.31, 17 at 2.49, 13 at 3.86 and 2.64, and 36 more of 2-11 meters. The two consecutive 2.0 milliohm lines are found
+as true lines, differing by one home (LOAD24, phase C, bus 458). Three junction lines are under 1 milliohm and merged
+into their parent (not in the truth): 615 -> 666 (16 meters, 0.74), 505 -> 578 (19, 0.80), 114 -> 127 (5, 0.37). No kid
+cable is dropped. Seed 81 index 0 checks (`feeder_check.py FIEEE`): largest drop 6.97% (min 0.947 pu); LinDistFlow -
+exact 2.5e-3 pu (3.6% of the largest drop); losses 1.94%; the gate's share -0.06% (off). Figure
+`figures/e15_ieee_grid.png` (the feeder in its coordinates, true lines blue, the two 2.0 milliohm lines orange, the
+three merged lines red). This is a much deeper tree than any main case (50 lines over 55 meters, 30 of them with 2-3
+meters behind 6-20 milliohm of service-and-street cable).
+
 ### E4b: each part's aim
 
 The user (2026-12-03): with E4b we mainly check whether each part of probing does what it is meant to do, not only

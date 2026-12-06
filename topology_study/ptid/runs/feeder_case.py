@@ -31,7 +31,8 @@ from ptid.runs.node_study import BASE_KV, BASE_MVA, SEED
 LAYOUTS = {"F397": "39_7",      # TD400895 feeder51: two cabinet lines in series (3.83, 1.88 milliohm), 68 meters
            "F34": "37_1",       # TD006563 feeder34: like A2s, 61 and 44 meters behind 4.26 and 4.17 milliohm; 78 meters
            "F95": "47_1",       # TD009183 feeder95: like A2p, 32 and 23 meters on 3.26 and 1.04 milliohm; 74 meters
-           "F83": "45_1"}       # TD008656 feeder83: like A1, 35 of 51 meters behind 3.03 milliohm
+           "F83": "45_1",       # TD008656 feeder83: like A1, 35 of 51 meters behind 3.03 milliohm
+           "FIEEE": "ieee"}     # IEEE European LV Test Feeder: 55 single-phase homes, 50 group lines (EDP pool loads)
 SERVICE = (.015, .025)          # ohm, loop (phase + neutral), as the main cases' services
 PF = (.90, .99)                 # power factor range, drawn per meter and hour
 
@@ -78,6 +79,8 @@ class FeederCase(Case):
     def services(self):
         """Each meter's service loop resistance (ohm), drawn from the case's own stream."""
         rng = np.random.default_rng([SEED, 21, self.key])
+        if E.FEEDERS[self.feeder].get("data") == "ieee":
+            return np.zeros(self.n)             # its service cables are lines of the tables (the kids' cables)
         return rng.uniform(*SERVICE, self.n)
 
     def network(self):
@@ -172,11 +175,18 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     kids, roots = structure(feeder)
     label = f"edp_feeder_{layout}_{index}"
     key = zlib.crc32(f"{label}|{seed}".encode())
-    hours = E.profiles(feeder).shape[1]
-    days = (hours-1-(192+24))//24
-    start = 24*int(np.random.default_rng([SEED, 15, key]).integers(0, days+1))
+    from ptid.runs.main_cases import pool_profiles
     n = sum(sum(k) for k in kids)
-    return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=tuple(range(n)), pool=f"feeder_{feeder}",
+    lr = np.random.default_rng([SEED, 15, key])
+    if E.FEEDERS[feeder].get("data") == "ieee":   # no profiles of its own: drawn from the EDP dev pool as make_main
+        pool = "dev"
+        profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))
+    else:
+        pool, profiles = f"feeder_{feeder}", tuple(range(n))
+    hours = pool_profiles(pool).shape[1]
+    days = (hours-1-(192+24))//24
+    start = 24*int(lr.integers(0, days+1))
+    return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=profiles, pool=pool,
                       start=start, scale=scale, feeder=feeder, drop=drop)
 
 
