@@ -1,7 +1,7 @@
 """E15 checks of the real-feeder case (ptid.runs.feeder_case): the case against the dataset, the loads, and the
 three-phase LinDistFlow against an exact four-wire sweep on the same feeder and loads.
 
-    python -B experiments/node_miqp/diagnostics/feeder_check.py [seed] [index]
+    python -B experiments/node_miqp/diagnostics/feeder_check.py [layout] [seed] [index]
     python -B experiments/node_miqp/diagnostics/feeder_check.py plot     (figures/e15_f397_grid.png)
 
 Exact sweep: phase-to-neutral voltages V_i,phi = V0 e^{j theta_phi} - sum_{j, psi} Z[i phi, j psi] I_j,psi with
@@ -17,7 +17,7 @@ from ptid.runs.node_study import BASE_KV, BASE_KW, BASE_MVA, Simulator, model_of
 
 
 def exact(f, p, q, v0):
-    spec, zb, n = E.FEEDERS[f.feeder], BASE_KV**2/BASE_MVA, f.n
+    spec, zb, n = E.spec(f.feeder), BASE_KV**2/BASE_MVA, f.n
     Mz = lambda z: (np.eye(3)*complex(z[0], z[1])+np.ones((3, 3))*complex(z[2], z[3]))/zb
     km = f.kid_meters()
     shared = [(range(n), Mz(E.path(f.feeder, spec["pcc"], spec["cabinet"])))]
@@ -49,8 +49,8 @@ def exact(f, p, q, v0):
     return np.stack([m[:, i, list(ph)].mean(axis=1) for i, ph in enumerate(phases)], axis=1)
 
 
-def main(seed=81, index=0):
-    f = make_feeder("F397", seed, index)
+def main(layout="F397", seed=81, index=0):
+    f = make_feeder(layout, int(seed), int(index))
     print(f.name, "n", f.n, "start hour", f.start, "hours", f.hours, "check", E.check(f.feeder))
     true = f.truth()[0]
     print("truth:", sorted(len(C) for C in true), " dropped buses:", f.drop)
@@ -169,8 +169,76 @@ def plot(out="experiments/node_miqp/figures/e15_f397_grid.png"):
     print(out)
 
 
+def plot_all(out="experiments/node_miqp/figures/e15_real_feeders.png"):
+    """The four real-feeder layouts in their GIS coordinates: every element (grey), the junction lines (blue, with
+    meters behind and milliohm a conductor), the loaded buses' own cables holding 2 or more meters (green), dropped
+    lines (red), loaded buses (squares, area by meters)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from ptid.runs.feeder_case import LAYOUTS
+    xy = {}
+    for line in (E.RUN/"Buscord_indexed.txt").read_text().splitlines():
+        a = line.split()
+        if len(a) == 3 and a[0] not in xy:
+            xy[a[0]] = (float(a[1]), float(a[2]))
+    titles = {"F397": "TD400895 feeder51 (case note)", "F34": "TD006563 feeder34 (like A2s)",
+              "F95": "TD009183 feeder95 (like A2p)", "F83": "TD008656 feeder83 (like A1)"}
+    fig, axes = plt.subplots(2, 2, figsize=(13, 12))
+    for a, (layout, fd) in zip(axes.ravel(), LAYOUTS.items()):
+        t, sp = E.tree(fd), E.spec(fd)
+        x0, y0 = xy[sp["pcc"]]
+        P = {b: (xy[b][0]-x0, xy[b][1]-y0) for b in [sp["pcc"], *t]}
+        size = {}
+        for c in E.customers(fd):
+            size[c[1]] = size.get(c[1], 0)+1
+
+        def segs(u, v):                          # the elements from u down to v
+            out, at = [], v
+            while at != u:
+                out.append((t[at][0], at))
+                at = t[at][0]
+            return out
+        for b, (par, _) in t.items():
+            a.plot(*zip(P[par], P[b]), color="0.7", lw=1, zorder=1)
+        for inside, u, v, _ in sp["roots"]:
+            n_in = sum(size[sp["kids"][k][0]] for k in inside)
+            for e in segs(u, v):
+                a.plot(*zip(P[e[0]], P[e[1]]), color="#1f5fa8", lw=3.5, zorder=2)
+            mx, my = P[v]
+            a.annotate(f"{n_in} meters\n{1e3*E.path(fd, u, v)[0]:.2f} mOhm", P[v], (mx+8, my+4), fontsize=8,
+                       color="#1f5fa8", arrowprops=dict(arrowstyle="-", color="#1f5fa8", lw=.6), zorder=6)
+        for b, j in sp["kids"]:
+            if j == b:
+                continue
+            col = "#c0392b" if b in sp["drop"] else "#2e8b57"
+            if size[b] < 2 and b not in sp["drop"]:
+                continue
+            for e in segs(j, b):
+                a.plot(*zip(P[e[0]], P[e[1]]), color=col, lw=2.5, zorder=2)
+        for b, n in size.items():
+            a.scatter(*P[b], s=20+6*n, marker="s", color="#f0b429", ec="k", lw=.6, zorder=4)
+        a.scatter(*P[sp["pcc"]], s=120, marker="^", color="k", zorder=5)
+        a.scatter(*P[sp["cabinet"]], s=40, color="k", zorder=5)
+        a.set_aspect("equal", adjustable="datalim")
+        a.grid(alpha=.25)
+        n = sum(size.values())
+        a.set_title(f"{layout}: {titles[layout]}\n{n} meters on {len(size)} buses; true lines "
+                    f"{', '.join(str(len(C)) for C in sorted(make_feeder(layout, 81).truth()[0], key=len, reverse=True))}",
+                    fontsize=10)
+        a.tick_params(labelsize=7)
+    fig.text(.5, .012, "triangle: transformer LV bus (PCC); black dot: the first junction; squares: buses with meters "
+             "(area by meters); axes: metres from the PCC\nblue: junction lines (meters behind, resistance a conductor); "
+             "green: a bus's own cable with 2 or more meters; dropped lines (< 1 milliohm, F397's three 1 m cables) are "
+             "too short to see here", ha="center", fontsize=9)
+    fig.tight_layout(rect=(0, .04, 1, 1))
+    fig.savefig(out, dpi=150)
+    print(out)
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["plot"]:
         plot()
+        plot_all()
     else:
-        main(*(int(a) for a in sys.argv[1:]))
+        main(*sys.argv[1:])

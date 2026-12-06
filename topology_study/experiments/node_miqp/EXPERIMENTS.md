@@ -196,6 +196,26 @@ real feeders already used:
 The M cases are the A layouts with microgrid PCC nodes (synthetic DERs on the same network), so any of these can carry
 the M treatment the same way. The dataset has no PV or batteries of its own.
 
+Added as layouts (the user, 2026-12-06: "Yes, add them"): `F34` (TD006563 feeder34, head 37_1), `F95` (TD009183
+feeder95, head 47_1), `F83` (TD008656 feeder83, head 45_1), beside `F397`. The reduced tree is now derived from the
+tables (`edp_feeder.spec`): kept buses are loaded buses and junctions with two or more loaded branches; the first kept
+bus is the cabinet; every kept junction below it is a root line; lines below 1 milliohm are dropped (F397's three 1 m
+cables; a loaded junction's own meters, which have no cable, count as dropped too). The derivation reproduces the case
+note's 39_7 exactly (checked in `edp_feeder.check`). A three-phase customer's hourly kW is capped per phase (3 x 14.5
+kW; `Case.fuse_kw`, 14.5 kW for every main case as before; F397 unaffected, its largest three-phase load peaks at 12.5
+kW). Figure `figures/e15_real_feeders.png` (all four in GIS coordinates).
+
+| layout | meters (three-phase) | true lines (meters at milliohm) | seed 81 index 0: largest drop; LinDistFlow - exact; line drop at its meters (balanced view) |
+| --- | ---: | --- | --- |
+| F397 | 68 (6) | 53 at 3.83, 35 at 1.88, 13 at 6.78 | 3.04%; 5.1e-4 pu; 0.171%, 0.051% |
+| F34 | 78 (9) | 61 at 4.26, 44 at 4.17, 31 at 16.4; buses 17 at 2.13, 17 at 2.09, 13 at 3.67, 13 at 2.13 | 7.50%; 3.4e-3 pu; 0.418%, 0.372%, 0.991% |
+| F95 | 74 (9) | 56 at 7.56, 33 at 8.01, 32 at 3.26; buses 23 at 1.04, 19 at 5.89, 18 at 1.04, 13 at 1.13 | 3.95%; 8.4e-4 pu; 0.438%, 0.315%, 0.128% |
+| F83 | 51 (5) | 35 at 3.03; bus 18 at 7.84 | 1.25%; 6.2e-5 pu; 0.096% |
+
+F34 carries shops (profile mean 0.36 kW against 0.21-0.25 on the others; times 3, a mean of 1.07 kW), so its drops are
+large and LinDistFlow's error against the exact sweep (3.4e-3 pu) is several times the meters' voltage noise. Seed 81
+runs: `e15_f397_81.jsonl` (F397) and `e15_real_81.jsonl` (F34, F95, F83), SB and X240, 2 load draws each.
+
 Run: `python ptid/runs/main_cases.py run --layouts F397 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --seeds 81
 --arms SB,X240 --out experiments/node_miqp/e15_f397_81.jsonl` (this PC; the code after the freeze tag, the method
 unchanged: only the case, the hook in `node_study.Simulator` that lets a case make its own voltages, and the row reader).

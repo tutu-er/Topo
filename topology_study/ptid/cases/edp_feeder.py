@@ -45,11 +45,15 @@ ELEMENT = re.compile(r"New Line\.(\S+)\s+Bus1=([^.\s]+)\S*\s+Bus2=([^.\s]+)\S*.*
                      r"Units=(\S+)", re.I)
 THETA = np.deg2rad([0., -120., 120.])          # phase angles of phases 1, 2, 3
 
-# the reduced tree of each feeder: PCC bus, the bus where the first junction sits, the loaded buses with the junction
-# feeding each, and the root lines (child buses inside, from bus, to bus, parent root index or -1)
-FEEDERS = {"39_7": dict(pcc="39", head="39_7", cabinet="1035",
-                        kids=(("1036", "1035"), ("1034", "1032"), ("1033", "1031"), ("1030", "1031")),
-                        roots=(((1, 2, 3), "1035", "1032", -1), ((2, 3), "1032", "1031", 0)))}
+# each feeder: the transformer's LV bus (the PCC) and the feeder's first bus. The reduced tree is derived (`spec`).
+FEEDERS = {"39_7": dict(pcc="39", head="39_7"),          # TD400895 feeder51 (the case note's feeder)
+           "37_1": dict(pcc="37", head="37_1"),          # TD006563 feeder34: like A2s (two cabinet lines in series)
+           "47_1": dict(pcc="47", head="47_1"),          # TD009183 feeder95: like A2p (two side by side)
+           "45_1": dict(pcc="45", head="45_1")}          # TD008656 feeder83: like A1 (one cabinet line)
+DROP_BELOW = 1e-3          # ohm a conductor: a line this short is dropped (the user, 2026-12-06, for 39_7's 1 m cables)
+# 39_7 as the case note draws it, for the check of the derivation
+NOTE_39_7 = dict(cabinet="1035", kids=(("1036", "1035"), ("1034", "1032"), ("1033", "1031"), ("1030", "1031")),
+                 roots=(((1, 2, 3), "1035", "1032", -1), ((2, 3), "1032", "1031", 0)))
 
 
 def _lines(name):
@@ -75,6 +79,17 @@ def linecodes():
 
 
 @lru_cache(maxsize=None)
+def transformer_buses():
+    """The LV buses of every transformer (a feeder's trace stops at them)."""
+    out = set()
+    for s in _lines("Transformer_ind.txt"):
+        m = re.search(r"Transformer\.(\S+).*?Buses=\[\S+\s+([^.\]\s]+)", s)
+        if m:
+            out.add(m.group(2))
+    return out
+
+
+@lru_cache(maxsize=None)
 def tree(name="39_7"):
     """The feeder below its head: {bus: (parent, (phase r, phase x, neutral r, neutral x) ohm of the element)}, with
     the PCC -> head element under the head."""
@@ -89,12 +104,13 @@ def tree(name="39_7"):
                 z = tuple(v*float(m.group(5))/1000. for v in linecodes()[m.group(4)])
                 adj[m.group(2)].append((m.group(3), z))
                 adj[m.group(3)].append((m.group(2), z))
+    stop = transformer_buses()
     out = {spec["head"]: (spec["pcc"], next(z for b, z in adj[spec["pcc"]] if b == spec["head"]))}
     todo = [spec["head"]]
     while todo:
         u = todo.pop()
         for v, z in adj[u]:
-            if v not in out and v != spec["pcc"]:
+            if v not in out and v != spec["pcc"] and v not in stop:
                 out[v] = (u, z)
                 todo.append(v)
     return out
@@ -110,8 +126,8 @@ def path(name, a, b):
 
 
 @lru_cache(maxsize=None)
-def customers(name="39_7"):
-    """The feeder's customers in meter order (kid by kid, then by load name): (load, bus, phases (0-2), profile file)."""
+def loads_at():
+    """{bus: [(load, bus, phases (0-2), profile file)]} over the whole dataset."""
     shapes = {}
     for s in _lines("Loadshape.txt"):
         m = re.search(r"Loadshape\.(\S+).*?file=([^)]+)\)", s, re.I)
@@ -123,7 +139,76 @@ def customers(name="39_7"):
         if m:
             phases = tuple(int(c)-1 for c in m.group(3).split(".") if c and c != "4")
             at[m.group(2)].append((m.group(1), m.group(2), phases, shapes[m.group(4).lower()]))
-    return tuple(c for bus, _ in FEEDERS[name]["kids"] for c in sorted(at[bus]))
+    return {b: sorted(v) for b, v in at.items()}
+
+
+@lru_cache(maxsize=None)
+def spec(name="39_7"):
+    """The feeder's reduced tree in main_cases.Case's terms, derived from the tables. Kept buses: loaded buses and
+    junctions with two or more loaded branches (unloaded series paths summed, unloaded spurs left out).
+      cabinet  the first kept bus below the head (every customer behind it; PCC -> cabinet is the trunk);
+      kids     the loaded buses as (bus, junction): a leaf hangs from its kept parent; a loaded junction's own meters
+               from itself (no cable); in depth-first order, at each bus leaves first, then by the next bus's name;
+      roots    every kept junction below the cabinet as (kid indices inside, from bus, to bus, parent root or -1),
+               parents first;
+      drop     the kids whose cable from the junction is shorter than DROP_BELOW (their meters at the junction);
+               roots shorter than DROP_BELOW are merged into their parent (left out).
+    Plus pcc and head."""
+    t, at = tree(name), loads_at()
+    head = FEEDERS[name]["head"]
+    ch = collections.defaultdict(list)
+    for b, (p, _) in t.items():
+        if b != head:
+            ch[p].append(b)
+    down = {}
+
+    def count(b):
+        down[b] = len(at.get(b, ()))+sum(count(c) for c in ch[b])
+        return down[b]
+    count(head)
+    keep = {b for b in t if at.get(b) or sum(1 for c in ch[b] if down[c]) >= 2}
+    cab = head
+    while cab not in keep:
+        cab = next(c for c in ch[cab] if down[c])
+
+    def reach(b):                                   # the kept bus a branch leads to
+        while b not in keep:
+            b = next(c for c in ch[b] if down[c])
+        return b
+    kids, roots = [], []
+    branches = lambda b: sorted((c for c in ch[b] if down[c]), key=lambda c: (reach(c) in internal_of, c))
+    internal_of = {b for b in keep if any(down[c] for c in ch[b])}
+
+    def visit(b, junction, root):
+        """b a kept bus fed from the kept bus `junction`; root the index of the deepest kept root above b."""
+        if b in internal_of and b != cab:
+            r = path(name, junction, b)[0]
+            if r >= DROP_BELOW:
+                roots.append([[], junction, b, root])
+                root = len(roots)-1
+        if at.get(b):
+            kids.append((b, b if b in internal_of else junction))
+            for k in _chain(roots, root):
+                roots[k][0].append(len(kids)-1)
+        for c in branches(b):
+            visit(reach(c), b, root)
+    visit(cab, cab, -1)
+    drop = tuple(b for b, j in kids if path(name, j, b)[0] < DROP_BELOW)
+    return dict(pcc=FEEDERS[name]["pcc"], head=head, cabinet=cab, kids=tuple(kids),
+                roots=tuple((tuple(r[0]), r[1], r[2], r[3]) for r in roots), drop=drop)
+
+
+def _chain(roots, k):
+    while k >= 0:
+        yield k
+        k = roots[k][3]
+
+
+@lru_cache(maxsize=None)
+def customers(name="39_7"):
+    """The feeder's customers in meter order (kid by kid, then by load name): (load, bus, phases (0-2), profile file)."""
+    at = loads_at()
+    return tuple(c for bus, _ in spec(name)["kids"] for c in at[bus])
 
 
 @lru_cache(maxsize=None)
@@ -133,23 +218,16 @@ def profiles(name="39_7"):
 
 
 def check(name="39_7"):
-    """The reduced tree in FEEDERS against the dataset: every loaded bus and junction where FEEDERS puts it."""
-    t, spec = tree(name), FEEDERS[name]
-    n_at = collections.Counter(c[1] for c in customers(name))
-    kids = collections.defaultdict(list)
-    for b, (p, _) in t.items():
-        kids[p].append(b)
-    down = {}
-
-    def count(b):
-        down[b] = n_at.get(b, 0)+sum(count(c) for c in kids[b])
-        return down[b]
-    count(spec["head"])
-    junctions = {b for b in t if sum(1 for c in kids[b] if down[c]) >= 2}
-    loaded = {b for b in t if n_at.get(b)}
-    assert loaded == {k for k, _ in spec["kids"]}, loaded
-    assert junctions == {j for _, j in spec["kids"]}, junctions
-    assert not loaded & junctions
-    for k, j in spec["kids"]:
-        path(name, j, k)                         # raises if j is not above k
-    return dict(buses=len(t)+1, customers=sum(n_at.values()), junctions=sorted(junctions), loaded=sorted(loaded))
+    """The derived tree: buses, customers, and its group lines (customers below, milliohm); for 39_7 also against the
+    case note's drawing."""
+    t, sp = tree(name), spec(name)
+    if name == "39_7":
+        assert sp["cabinet"] == NOTE_39_7["cabinet"] and sp["kids"] == NOTE_39_7["kids"], sp
+        assert sp["roots"] == NOTE_39_7["roots"], sp["roots"]
+        assert sp["drop"] == ("1036", "1034", "1033"), sp["drop"]
+    size = collections.Counter(c[1] for c in customers(name))
+    lines = [(sum(size[sp["kids"][j][0]] for j in inside), round(1e3*path(name, a, b)[0], 3))
+             for inside, a, b, _ in sp["roots"]]
+    lines += [(size[b], round(1e3*path(name, j, b)[0], 3)) for b, j in sp["kids"] if b not in sp["drop"] and size[b] > 1]
+    return dict(buses=len(t)+1, customers=sum(size.values()), cabinet=sp["cabinet"], kids=len(sp["kids"]),
+                group_lines=sorted(lines, reverse=True), dropped=sp["drop"])

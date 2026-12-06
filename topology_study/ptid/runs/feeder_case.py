@@ -25,10 +25,13 @@ import numpy as np
 
 from ptid.cases import edp_feeder as E
 from ptid.method.sets import canonical
-from ptid.runs.main_cases import DATA_HOURS, LOAD_SCALE, Case, later_days
+from ptid.runs.main_cases import DATA_HOURS, FUSE_KW, LOAD_SCALE, Case, later_days
 from ptid.runs.node_study import BASE_KV, BASE_MVA, SEED
 
-LAYOUTS = {"F397": dict(feeder="39_7", drop=("1036", "1034", "1033"))}
+LAYOUTS = {"F397": "39_7",      # TD400895 feeder51: two cabinet lines in series (3.83, 1.88 milliohm), 68 meters
+           "F34": "37_1",       # TD006563 feeder34: like A2s, 61 and 44 meters behind 4.26 and 4.17 milliohm; 78 meters
+           "F95": "47_1",       # TD009183 feeder95: like A2p, 32 and 23 meters on 3.26 and 1.04 milliohm; 74 meters
+           "F83": "45_1"}       # TD008656 feeder83: like A1, 35 of 51 meters behind 3.03 milliohm
 SERVICE = (.015, .025)          # ohm, loop (phase + neutral), as the main cases' services
 PF = (.90, .99)                 # power factor range, drawn per meter and hour
 
@@ -36,7 +39,7 @@ PF = (.90, .99)                 # power factor range, drawn per meter and hour
 @lru_cache(maxsize=None)
 def structure(feeder):
     """(kids, roots) of the feeder in main_cases.Case's form; roots carry the phase conductor's resistance."""
-    spec = E.FEEDERS[feeder]
+    spec = E.spec(feeder)
     sizes = {}
     for _, bus, _, _ in E.customers(feeder):
         sizes[bus] = sizes.get(bus, 0)+1
@@ -52,7 +55,11 @@ class FeederCase(Case):
 
     def kept(self, j):
         """Whether kid j keeps its cable from the junction."""
-        return E.FEEDERS[self.feeder]["kids"][j][0] not in self.drop
+        return E.spec(self.feeder)["kids"][j][0] not in self.drop
+
+    def fuse_kw(self):
+        """A main fuse per phase: a three-phase customer's hourly kW is capped at three times a house's."""
+        return np.array([FUSE_KW*len(ph) for ph in self.meter_phases()])
 
     def truth(self):
         """Case.truth without the dropped buses' meter sets."""
@@ -76,7 +83,7 @@ class FeederCase(Case):
     def network(self):
         """A balanced single-phase picture for plots and reports (phase conductors; services as loops). The data
         are made by `flow`, not by this circuit."""
-        spec = E.FEEDERS[self.feeder]
+        spec = E.spec(self.feeder)
         lines, labels = [], list(range(1000, 1000+self.n))
 
         def edge(a, b, z):
@@ -115,7 +122,7 @@ class FeederCase(Case):
         e^{j(theta_psi - theta_phi)}: the drop of phase phi's voltage to the local neutral in a four-wire element is
         z_p I_phi + z_n (I_a + I_b + I_c), linearized at 1 pu with the phases 120 degrees apart. rotate=False: the
         same sum without the rotation (Z, the impedance from phase currents to drops: the losses are I^H Z I)."""
-        spec, zb = E.FEEDERS[self.feeder], BASE_KV**2/BASE_MVA
+        spec, zb = E.spec(self.feeder), BASE_KV**2/BASE_MVA
         rot = np.exp(1j*(E.THETA[None, :]-E.THETA[:, None])) if rotate else np.ones((3, 3))
         M = lambda z: (np.diag([complex(z[0], z[1])]*3)+complex(z[2], z[3])*rot)/zb
         km, n = self.kid_meters(), self.n
@@ -160,7 +167,8 @@ class FeederCase(Case):
 def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     """One evaluation of a real-feeder layout, arranged as make_main: its fixed network, the start day drawn for
     (seed, index) from the 20 days (8 days and a spare day must fit)."""
-    feeder, drop = LAYOUTS[layout]["feeder"], tuple(LAYOUTS[layout]["drop"])
+    feeder = LAYOUTS[layout]
+    drop = E.spec(feeder)["drop"]
     kids, roots = structure(feeder)
     label = f"edp_feeder_{layout}_{index}"
     key = zlib.crc32(f"{label}|{seed}".encode())
