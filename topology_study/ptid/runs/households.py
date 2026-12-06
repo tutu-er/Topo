@@ -17,9 +17,9 @@ Two worlds share one interface (`world`), used by probe_cert.probe_day:
               contracted import (the fuse) holds per quarter-hour at delivery (cap_import; F1's replay,
               diagnostics/battery_replay.py, runs the batteries' charge and enforces it itself).
 Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's), a deferrable load and its rebound
-at its home's power factor (main_cases.Case.tan: 0.90-0.99 per home since 2026-12-06, 0.95 for all before):
-`order_tan` gives one factor per meter, for the prediction (probe.prediction), the simulation (Simulator.hours) and
-F1's replay alike.
+at the device's own factor, 0.95 (assumed: the middle of the homes' 0.90-0.99, which vary by the hour with the rest
+of the home's load, main_cases.Case.tan): `order_tan` gives one factor per meter, for the prediction
+(probe.prediction), the simulation (Simulator.hours) and F1's replay alike.
 WORLD = "flat" is the first freeze's world, for replays of earlier rows: the (n, seed) participants with 3 kW either
 way, flat prices, every order at the loads' power factor, no delivery limits (bit for bit the earlier day). The
 simulated feeders (node_study.Feeder: the method checks and the standalone's smoke day) have no homes' data, fuse or
@@ -50,7 +50,7 @@ DEFER = .25                # the share of the current demand that can be deferre
 REBOUND = .5               # the share of a deferrable load's deviation that returns in an hour
 SIZES = 4                  # offers per direction: k / SIZES of the largest, k = 1..SIZES
 MIN_KW = .01               # smaller offers are not made
-LOAD_TAN = float(np.tan(np.arccos(.95)))   # the loads' power factor (main_cases.TAN_PF)
+LOAD_TAN = float(np.tan(np.arccos(.95)))   # a deferrable device's power factor, 0.95 (main_cases.TAN_PF)
 FLAT_KW, FLAT_SHARE = 3., .4               # the first freeze's participants (node_probe.FLEX_KW, SHARE)
 DT = .25                   # h per quarter-hour
 KQ = 4*(1-(1-REBOUND)**DT)                 # kW per kWh of deviation: half of it returns in an hour, quarter by quarter
@@ -107,19 +107,13 @@ def rating(f):
     return up, up.copy()
 
 
-def load_tan(f):
-    """The loads' Q per P: one per meter when the case draws one power factor per home (main_cases.Case.pf), else
-    the one number LOAD_TAN (0.95: the simulated feeders, E15's, rows made before 2026-12-06; bit for bit as before)."""
-    return f.tan() if getattr(f, "pf", ()) else LOAD_TAN
-
-
 def order_tan(f):
     """The order's Q per P: one number (every meter alike) or one per meter (FLEX_MODEL.md section 5)."""
     if WORLD == "flat" or flat_only(f):
-        return LOAD_TAN if flat_only(f) else load_tan(f)
+        return LOAD_TAN
     if getattr(f, "der", ""):
         return 0.
-    return np.where(draw(f)[0] == LOAD, load_tan(f), 0.)
+    return np.where(draw(f)[0] == LOAD, LOAD_TAN, 0.)
 
 
 def kind_of(switches):
@@ -143,7 +137,7 @@ class Flat:
     as accepted."""
 
     def __init__(self, f):
-        self.f, self.tan = f, LOAD_TAN if flat_only(f) else load_tan(f)
+        self.f, self.tan = f, LOAD_TAN
 
     def rating(self):
         return flat_rating(self.f)

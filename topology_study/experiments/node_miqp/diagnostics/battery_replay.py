@@ -35,7 +35,9 @@ corrections 1 and 2 (wrong certificates with coverage, import-limit totals), 6 +
 feeder-days, the replay arms for the complete rows of the files given. report: F1's outputs with correction 3
 (complete traces, the control classified, the complete-in-both count of 24).
 ARM: fixed or soc. Rows: experiments/node_miqp/phaseB/e4_x5_s<seed>.jsonl (the 5 + 1 rows, 6-day cases; their head
-`proposed` is 6 + 0, Algorithm 1 on the same 6 days). Replay rows: experiments/node_miqp/phaseF/f1_<arm>.jsonl.
+`proposed` is 6 + 0, Algorithm 1 on the same 6 days), or --rows F[,F] (any command: e.g. the new 5 + 1 days of
+phase G). Replay rows: experiments/node_miqp/phaseF/f1_<arm>.jsonl. Each day is replayed on the case its row ran on
+(row_case: the rung's hours and power factors, main_cases.pf_of; rows before 2026-12-06: 6 days, every load at 0.95).
 """
 import os
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -62,18 +64,30 @@ F1_VERSION = 3                  # replay rows from 2 on: the import limit on the
 IMPORT_VERSION = 2              # from 3 on: the orders at unity power factor (households.order_tan; FLEX_MODEL.md)
 
 
-def case(name, days=DAYS):
+def case(name, days=DAYS, pf=None):
+    """The case of a name with `days`; pf: its data's power factors (main_cases.pf_of; None: make_main's)."""
     pool, layout, draw, _, seed = name.replace("main_edp_", "").split("_")
     f = replace(mc.make_main(layout, int(seed[1:]), int(draw), pool), hours=24*days)
+    f = f if pf is None else replace(f, pf=pf)
     assert f.name == name, (f.name, name)
     return f
 
 
+def row_case(row):
+    """The case a 5 + 1 row (or its replay) ran on: its rung's hours (rows before 2026-12-06: DAYS) and power factors
+    (main_cases.pf_of: rows before 2026-12-06 had every load at 0.95). Scoring alone (end_of) needs only the name."""
+    S = row["splits"]["1"]
+    return case(row["feeder"], (S.get("hours") or 24*DAYS)//24, mc.pf_of(S))
+
+
+ROW_FILES = None                # --rows: the 5 + 1 rows to read (None: phase B's e4_x5_s81-83)
+
+
 def m_rows():
-    """The 24 development M feeder-days of the 5 + 1 rows."""
+    """The development M feeder-days of the 5 + 1 rows (phase B's 24, or those of --rows)."""
     out = []
-    for s in (81, 82, 83):
-        for r in read_rows(ROWS/f"e4_x5_s{s}.jsonl"):
+    for path in ROW_FILES or [ROWS/f"e4_x5_s{s}.jsonl" for s in (81, 82, 83)]:
+        for r in read_rows(path):
             if "_M" in r["feeder"] and (r.get("splits") or {}).get("1", {}).get("days"):
                 out.append(r)
     return out
@@ -352,7 +366,7 @@ def job(row, arm, value=None):
     if value is not None:
         row = dict(row, budget=dict(row["budget"], value=float(value)))
     settings(row)
-    f = case(row["feeder"])
+    f = row_case(row)
     start = f.hours-24
     t0 = time.perf_counter()
     sim = StateSimulator(f, start, arm)
@@ -404,7 +418,7 @@ def check_data(feeder):
     from ptid.runs.node_study import join, score
     row = next(r for r in m_rows() if r["feeder"] == feeder)
     settings(row)
-    f = case(feeder)
+    f = row_case(row)
     start = f.hours-24
     day = row["splits"]["1"]["days"][-1]
     sims = Simulator(f), StateSimulator(f, start, "fixed")
@@ -614,7 +628,7 @@ def audit_job(feeder, arm, row, where):
     from ptid.runs.node_probe2 import SECONDS
     from ptid.runs.node_study import join
     settings(row)
-    f = case(feeder)
+    f = row_case(row)
     start = f.hours-24
     rebuild = imp = None
     if arm == "6+0":
@@ -945,6 +959,7 @@ def cli_list(args, flag):
 
 if __name__ == "__main__":
     cmd, args = sys.argv[1], sys.argv[2:]
+    ROW_FILES = cli_list(args, "--rows") or None
     if cmd == "check-passive":
         check_passive()
     elif cmd == "check-data":

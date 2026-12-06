@@ -182,7 +182,7 @@ def test_snap_restores_logged_orders(a_case):
 
 def test_flat_world_is_the_first_freeze():
     """WORLD = 'flat': the first freeze's participants (node_probe.participants until 2026-12-06), every order held
-    over the hour at the loads' power factor (each home's since 2026-12-06; 0.95, a number, without Case.pf)."""
+    over the hour at the loads' power factor (0.95, a number)."""
     f = case()
     rng = np.random.default_rng([20261128, 5, f.n, f.seed])
     old = np.where(rng.random(f.n) < .4, 3./BASE_KW, 0.)
@@ -191,8 +191,7 @@ def test_flat_world_is_the_first_freeze():
     assert np.array_equal(up, old) and np.array_equal(down, old)
     u = np.where(old > 0, .5*old, 0.)
     dp, dq, log = w.deliver(0, u)
-    assert dp is u and np.allclose(dq, f.tan()*u) and log == {}
-    assert hh.world(replace(f, pf=()), None, START, "flat").tan == mc.TAN_PF
+    assert dp is u and np.allclose(dq, mc.TAN_PF*u) and log == {}
     assert w.menu(0) is None and abs(w.committed(u)-hh.flat_cost(u)) < 1e-12
     assert hh.kind_of(None) == "flat" and hh.kind_of({"world": {"kind": "menus"}}) == "menus"
 

@@ -38,12 +38,14 @@ def name_of(r):
     return r["feeder"]["name"] if isinstance(r["feeder"], dict) else r["feeder"]
 
 
-def case(name, days=None):
-    """The case of a row's name (main_cases.make_main), with `days` of data (None: the case's own)."""
+def case(name, days=None, pf=None):
+    """The case of a row's name (main_cases.make_main), with `days` of data (None: the case's own) and its data's
+    power factors (main_cases.pf_of; None: make_main's)."""
     from dataclasses import replace
     from ptid.runs import main_cases as mc
     pool, layout, draw, _, seed = name.replace("main_edp_", "").split("_")
     f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
+    f = f if pf is None else replace(f, pf=pf)
     return f if days is None or 24*days == f.hours else replace(f, hours=24*days)
 
 
@@ -65,8 +67,9 @@ def probed_data(f, S):
 def job(r, days, split, probe_file, limits):
     from ptid.runs import main_cases as mc
     from ptid.runs import node_study as ns
-    f = case(name_of(r), days)
     S = r["splits"][str(split)]
+    days = S["hours"]//24 if S.get("hours") else days      # the rung's own length (rows since 2026-12-06; before: --days)
+    f = case(name_of(r), days, mc.pf_of(S))                  # and its data's power factors (before: every load at 0.95)
     data = probed_data(f, S)
     orig = ns.Simulator.history
     ns.Simulator.history = lambda self: data      # main_cases.one reads the case's data here; this process only

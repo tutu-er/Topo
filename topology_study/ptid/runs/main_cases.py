@@ -85,12 +85,15 @@ LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29)
            "c": dict(cabinets=2, width=10)}
 LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW
 TAN_PF = float(np.tan(np.arccos(.95)))  # 0.95: every load's power factor until 2026-12-06 (Case.pf = ())
-PF_RANGE = (.90, .99)                 # each home's power factor, drawn once per home (uniform) and fixed over time
-                                      # (the user, 2026-12-06: "0.90-0.99 power factors, instead of 0.95?"). With
-                                      # one factor for every load, Q was P times one number: the passive data fixed
-                                      # each line's r + x tan(phi) but not r and x apart, and a P-only order (a
-                                      # battery at unity power factor) was predicted at 0-17% of its response in
-                                      # the A set (diagnostics/pf_split_check.py; the M set's PV breaks the tie)
+PF_RANGE = (.90, .99)                 # each meter's power factor, drawn per meter and hour (uniform), as E15's
+                                      # feeders draw theirs (feeder_case.PF) (the user, 2026-12-06: "0.90-0.99 power
+                                      # factors, instead of 0.95?"). With one factor for every load, Q was P times one
+                                      # number: the passive data fixed each line's r + x tan(phi) but not r and x
+                                      # apart, and a P-only order (a battery at unity power factor) was predicted at
+                                      # 0-17% of its response in the A set; one fixed factor per home (72ee8bf)
+                                      # separated the shared lines but not each home's own service cable (50-103% at
+                                      # the ordering meter) (diagnostics/pf_split_check.py; the M set's PV breaks the
+                                      # tie either way)
 FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no quarter-hour load above it (until
                                       # 2026-12-06 it capped the hourly value before the quarter-hour noise)
 # The M layouts (the user, 2026-11-30): each meter is the PCC of a microgrid, whose inside is its owner's business; the
@@ -179,7 +182,7 @@ class Case:
     single_flex_kw: float = 0.      # > 0: the single connections take part in probing with this much (node_probe)
     der: str = ""                   # microgrid PCC nodes (DERS[der], the M layouts); "" = plain homes
     twin: str = ""                  # the label whose random streams this case shares (an M case: its A case)
-    pf: tuple = ()                  # (low, high): each home's power factor drawn from it (make_main: PF_RANGE);
+    pf: tuple = ()                  # (low, high): each meter's power factor per hour (make_main: PF_RANGE);
                                     # () = every load at 0.95 (E15's feeders; rows made before 2026-12-06)
 
     @property
@@ -204,14 +207,20 @@ class Case:
         """An integer for this feeder's random streams (feeders with real loads are drawn whole, one by one)."""
         return zlib.crc32(f"{self.twin or self.label}|{self.seed}".encode())
 
-    def tan(self):
-        """tan(phi) of each meter's load (n): its power factor drawn once per home from `pf` (uniform), from the
-        homes' own stream (twin-aware: an M case's homes keep their A twin's factors) apart from the loads' and
-        cables' streams, so P is the same with or without; TAN_PF (0.95) for every meter when `pf` is ()."""
+    def tan(self, extra_hours=24):
+        """tan(phi) of each meter's load per quarter-hour (4 (hours + extra_hours) x n): a power factor drawn per
+        meter and hour, uniform in `pf`, held over the hour's quarter-hours, as E15's feeders draw theirs
+        (feeder_case.FeederCase.loads): drawn for DATA_HOURS, later days from their own streams (the same data at
+        any length); twin-aware (an M case's homes keep their A twin's factors) and apart from the loads' streams (P
+        is the same with or without). TAN_PF (0.95, one number) when `pf` is ()."""
         if not self.pf:
-            return np.full(self.n, TAN_PF)
-        low, high = self.pf
-        return np.tan(np.arccos(np.random.default_rng([SEED, 31, self.key]).uniform(low, high, self.n)))
+            return TAN_PF
+        H = self.hours+extra_hours
+        key = [SEED, 20, self.key]
+        u = np.random.default_rng(key).uniform(*self.pf, size=(DATA_HOURS, self.n))
+        for day in later_days(key, H):
+            u = np.vstack([u, day.uniform(*self.pf, size=(24, self.n))])
+        return np.tan(np.arccos(u[:H])).repeat(4, axis=0)
 
     def mg(self):
         """The microgrid nodes (DERS[der]), drawn per node from the case's own stream: (is a microgrid, PV kWp, the
@@ -264,13 +273,14 @@ class Case:
 
     def loads(self, extra_hours=24):
         """node_study.loads for real profiles: each meter's EDP customer, hourly kW times `scale`, held over the four
-        quarter-hours with 4% noise; Q at each home's power factor (tan: 0.90-0.99 per home since 2026-12-06,
-        0.95 for all before); the PCC voltage as node_study's. With `der`, P is the microgrid PCC's net power
-        (mg_net); Q stays the loads' (the DERs run at unity power factor)."""
+        quarter-hours with 4% noise; Q at each meter's power factor of the hour (tan: 0.90-0.99 per meter and hour
+        since 2026-12-06, 0.95 for all before); the PCC voltage as node_study's. With `der`, P is the microgrid
+        PCC's net power (mg_net); Q stays the loads' (the DERs run at unity power factor)."""
         p, v0 = self.demand(extra_hours)
+        tan = self.tan(extra_hours)
         if self.der:
-            return self.mg_net(p*BASE_KW)/BASE_KW, p*self.tan(), v0
-        return p, p*self.tan(), v0
+            return self.mg_net(p*BASE_KW)/BASE_KW, p*tan, v0
+        return p, p*tan, v0
 
     def fuse_kw(self):
         """The cap on each meter's quarter-hour kW: a house's main fuse (E15's real feeders: per phase of each meter)."""
