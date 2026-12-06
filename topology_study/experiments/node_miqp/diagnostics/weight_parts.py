@@ -12,6 +12,8 @@ for all cases, under this circumstance to test A2W"). E4b ran before the freeze 
 A feeders and M2s_0 (a line costing about 2.7 < m in H), and with the hourly leader the best-scored tree (before D9).
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/weight_parts.py ROWS OUT WORKERS FEEDERS KEEP[;KEEP ...] [FIRST]
+        [--days D]
+(--days: the case's days when the rows do not keep them, as day_replay.py; rows since 2026-12-06 keep them)
 FEEDERS: all, or names such as A2s2_1,N0_1. KEEP: all, none, or parts joined by "+" from p, phipi, n, mdelta (e.g.
 "phipi+n+mdelta" leaves out 2 p_R), optionally ":FEEDER,..." to run it on those feeders only. Each KEEP writes OUT with
 its name inserted before ".jsonl" (OUT_all.jsonl, OUT_phipi+n+mdelta.jsonl, ...). The days of the FIRST feeders start
@@ -68,11 +70,11 @@ def weights_from(keep):
     return weights
 
 
-def job(row, k, keep):
+def job(row, k, keep, hours):
     assert model_module.P_S == 2, model_module.P_S       # the frozen line price on every feeder
     P.HALF_GAP = False                                    # the first freeze's day (its order rates feed phi_R), whose
     P.question_weights = weights_from(parts_of(keep))    # weights the parts rebuild (HG-W is KEEP=phalf)
-    r = day_replay.job(row, k)
+    r = day_replay.job(row, k, hours)
     return keep, dict(r, weight_parts=keep, replay=r["replay"]+f"; w_R from the parts {keep} (weight_parts.py)")
 
 
@@ -85,9 +87,13 @@ def picks(name, feeders):
 
 
 if __name__ == "__main__":
-    rows_file, out, workers, feeders = sys.argv[1], sys.argv[2], int(sys.argv[3]), sys.argv[4].split(",")
-    keeps = [k.partition(":") for k in sys.argv[5].split(";")]
-    first = sys.argv[6].split(",") if len(sys.argv) > 6 else []
+    argv, days = sys.argv[1:], 0
+    if "--days" in argv:
+        i = argv.index("--days")
+        days, argv = int(argv[i+1]), argv[:i]+argv[i+2:]
+    rows_file, out, workers, feeders = argv[0], argv[1], int(argv[2]), argv[3].split(",")
+    keeps = [k.partition(":") for k in argv[4].split(";")]
+    first = argv[5].split(",") if len(argv) > 5 else []
     for keep, _, _ in keeps:
         parts_of(keep)
     jobs, crossing = [], set()
@@ -97,6 +103,8 @@ if __name__ == "__main__":
             if r["feeder"] in done or "1" not in r["splits"] or not picks(r["feeder"], feeders) \
                     or (only and not picks(r["feeder"], only.split(","))):
                 continue
+            if day_replay.hours_of(r, 1, days) is None:
+                raise SystemExit(f"{r['feeder']}: the case's length is not in the row: give --days")
             if not laminar(r["splits"]["1"]["start"]["tree"]):     # a crossing start tree: no network, not replayed
                 crossing.add(r["feeder"])
                 continue
@@ -107,7 +115,7 @@ if __name__ == "__main__":
     jobs = [(r, keep) for r, keep, _ in sorted(jobs, key=lambda j: j[2])]
     print(f"{len(jobs)} days to replay -> {out_name(out, 'KEEP')}", flush=True)
     with ProcessPoolExecutor(workers) as pool:
-        for job_ in as_completed([pool.submit(job, r, 1, keep) for r, keep in jobs]):
+        for job_ in as_completed([pool.submit(job, r, 1, keep, day_replay.hours_of(r, 1, days)) for r, keep in jobs]):
             keep, r = job_.result()
             write_row(Path(out_name(out, keep)), r)
             S = r["splits"]["1"]

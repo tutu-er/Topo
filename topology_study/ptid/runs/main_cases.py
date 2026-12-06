@@ -1545,7 +1545,10 @@ def probe_settings(budget, switches=(), arm="D"):
     PROBE_LIMITS (until 2026-12-02 always arm D, also in runs of another arm).
     switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
     certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
-    beats it by m (node_probe2.refit with KEEP_MARGIN = m)."""
+    beats it by m (node_probe2.refit with KEEP_MARGIN = m). The participants' world (ptid.runs.households; labelled
+    sensitivities of the plan after the six findings, 2026-12-06): flat_world (the first freeze's offers and power
+    factor: E4b's control), share20 / share60 (20% or 60% of the homes take part, not 40%), price05 / price2 (every
+    offer's price, the M set's flat prices too, times 0.5 or 2: E14)."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2, probe_cert, probe_order_exact
     homes, hour, day, value = budget
@@ -1576,6 +1579,13 @@ def probe_settings(budget, switches=(), arm="D"):
             setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
                                    "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
                                    "moves_first": ("MOVES_FIRST", True)}[s])
+    from dataclasses import replace
+    from ptid.runs import households
+    households.WORLD = "flat" if "flat_world" in switches else "menus"
+    households.SHARE = .2 if "share20" in switches else .6 if "share60" in switches else .4
+    scale = .5 if "price05" in switches else 2. if "price2" in switches else 1.
+    node_probe.PS = replace(node_probe.PS, price_up=node_probe.PS.price_up*scale,
+                            price_down=node_probe.PS.price_down*scale)
 
 
 def full_one(f, limit, splits, budget, switches=(), arms=("B", "D")):

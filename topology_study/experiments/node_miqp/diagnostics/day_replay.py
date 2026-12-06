@@ -23,7 +23,7 @@ Run from topology_study:
         [--days D]
     python -B experiments/node_miqp/diagnostics/day_replay.py starts ROWS OUT WORKERS [K [FEEDER,...|all]] [--days D]
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
-probe.RB_MAX=0.1)
+probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it)
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -37,14 +37,22 @@ from ptid.runs import households, main_cases as mc, node_probe2, probe_cert as P
 from ptid.runs.node_study import Simulator, model_of, read_rows, write_row
 
 
+def added(settings):
+    """The main_cases probing switches a replay adds (+SWITCH)."""
+    return [x[0][1:] for x in settings if len(x) == 1 and x[0].startswith("+")]
+
+
 def settings_of(row, settings=()):
-    for name, value in settings:                # probe_cert switches for this replay, e.g. STAKES=1
-        mod, name = (probe, name[6:]) if name.startswith("probe.") else (P, name)     # or probe.RB_MAX=0.1
-        setattr(mod, name, type(getattr(mod, name))(float(value)))
     b = row["budget"]
-    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),
+    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]),
+                      (*(row.get("switches") or ()), *added(settings)),
                       row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (E4: X240; until
                                                      # 2026-12-04 the replays always ran arm D, as the stage-0 rows did)
+    for x in settings:                          # probe_cert switches for this replay, e.g. STAKES=1
+        if len(x) == 2:
+            name, value = x
+            mod, name = (probe, name[6:]) if name.startswith("probe.") else (P, name)     # or probe.RB_MAX=0.1
+            setattr(mod, name, type(getattr(mod, name))(float(value)))
 
 
 def hours_of(row, k, days):
@@ -72,7 +80,8 @@ def job(row, k, hours, settings=()):
                               attached=[u["line"] for u in S.get("undecided", [])])
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=row["splits"][str(k)].get("switches"), hours=f.hours)  # the replay's own switches
-    return dict(row, splits={str(k): split}, replay=f"probing day of split {k} with probe_cert as of this run (one-edit "
+    return dict(row, splits={str(k): split}, switches=[*(row.get("switches") or ()), *added(settings)],
+                replay=f"probing day of split {k} with probe_cert as of this run (one-edit "
                                                     f"rivals, new lines {P.NEW_LINES}, steady {P.STEADY}, stakes "
                                                     f"{P.STAKES}, attach {P.ATTACH}, world {households.WORLD}) from "
                                                     f"the logged start")
