@@ -268,6 +268,13 @@ SB and X240 MAST 28 and 39 of 55, lines 32 and 35 of 51 true, 5 and 1 extra; the
 phases too; their rows are not in yet). Open for the user: what truth E15 scores against (the three-phase lines, or the
 per-phase trees, as phase identification first and then a tree per phase), and whether the method is given the phases.
 
+**F397 seed 81 (2026-12-06; rows `e15_f397_81.jsonl`, 2 load draws).** The same picture. Against the case's truth (3
+lines, all mixed-phase): MAST best builder (rg, retrospective) 10.3% (7, 7 of 68), SB 16.9% (12, 11), X240 26.5% (17,
+19); neither cabinet line found by any method on either draw; extra lines 60, 27, 42; X240 certified nothing. X240's
+lines: 38 of one phase, 4 mixed, none true. Against the per-phase truth (15 lines): SB MAST 35 and 33 of 68, lines 5
+and 5 of 15 true; X240 MAST 44 and 51, lines 7 and 9 true (15 and 11 extra); rnj MAST 10 and 10. Here X240 is well
+ahead of SB and the builders on either truth.
+
 ### E4b: each part's aim
 
 The user (2026-12-03): with E4b we mainly check whether each part of probing does what it is meant to do, not only
