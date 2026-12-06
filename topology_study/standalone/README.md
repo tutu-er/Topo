@@ -97,7 +97,7 @@ Algorithm 1:
 | pool | the lines held by at least 3 of the 9 builders' trees |
 | first tree | local search over the pool, then the tree MIQP (900 s) |
 | passes | line generation (every union up to 9 children; the node MIQP, 240 s, at wider nodes), selection (the tree MIQP over the pass's lines and the added ones, 60 s), swaps; until a pass changes nothing (at most 8) |
-| end | root swap and polish, prune, the decided tree at m = 4.6 |
+| end | root swap and polish, prune, the decided tree at m = 4.6; the lines it drops are the undecided lines, Algorithm 2's attached questions |
 | certificate | each cabinet line: the node flip test and the one-meter check, both at m |
 | unmetered load | when the PCC sees 1% or more beyond the meters: one more leaf; its place is decided at m + ln 50 = 8.5, as it is chosen among about 50 rivals (`UNMETERED_LOAD.md`) |
 
@@ -105,7 +105,9 @@ Algorithm 2, one probing day:
 - The leader changes only on decided evidence: a rival must beat it by m (H(new) < H(leader) - m, every hour and at
   the day's end; the user, 2026-12-04). The leader is thus the working tree; a rival better by less than m stays open.
 - The questions are the trees one edit from it, a lateral added, the node MIQP's best new line at every node with
-  5 or more children, and with an unmetered load its place.
+  5 or more children, with an unmetered load its place, and T + L for each line L that Algorithm 1 left undecided
+  (its decided step dropped L at less than m; Algorithm 1 at the rung's start passes them to the day, each day's end to
+  the next day), unless T holds L or T + L would cross.
 - A question is answered when its gap reaches m (the load's place: m + ln 50, as in Algorithm 1), checked every hour;
   the questions kept are the rivals within that gap.
 - Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a

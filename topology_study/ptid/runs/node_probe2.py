@@ -432,7 +432,7 @@ def on_leaves(tree, model):
     return canonical(C for C in (tuple(i for i in C if i < model.leaves) for C in tree) if 2 <= len(C) < model.leaves)
 
 
-def refit(data, seconds=SECONDS, prev=None):
+def refit(data, seconds=SECONDS, prev=None, undecided=None):
     """Algorithm 1 on all data (ST: the proposed arm's settings), then finish(). With the unmetered load modelled (the
     gate), the tree is identify's lines over n + 1 leaves, so the load keeps its place (until 2026-12-02 the meter
     groupings, which put it back at the root). prev: the tree the day started from; with KEEP_BETTER it is finished on
@@ -441,7 +441,9 @@ def refit(data, seconds=SECONDS, prev=None):
     node MIQP gets ST.node_seconds, as in main_cases.one and the standalone's alg1 (F1 of EXPERIMENTS.md section 6: until
     2026-12-04 it got `seconds`, 60 s, so the ladder's start and day-end trees had a weaker root swap than the 8 + 0
     tree); `seconds` is kept for the callers and no longer used here. Returns (tree, model, moves, whether the starting
-    tree was kept)."""
+    tree was kept). `undecided`: a list that receives [(line, rise), ...], the lines the decided step dropped from the
+    returned tree (their removal cost less than m): the questions Algorithm 1 leaves open, which the next probing day
+    attaches (probe_cert.ATTACH; 2026-12-06, the user: "when use ALG1 to generate topo, we can pass the questions")."""
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
@@ -449,18 +451,20 @@ def refit(data, seconds=SECONDS, prev=None):
     if PRUNE_DAYS:
         from ptid.runs.main_cases import prune
         tree = prune(model, tree)[0]
-    if DECIDED:
-        tree = decided(model, tree)[0]
+    tree, dropped = decided(model, tree) if DECIDED else (tree, [])
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     if KEEP_BETTER and prev is not None and laminar(prev):
         old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)
         if PRUNE_DAYS:
             old = prune(model, old)[0]
-        if DECIDED:
-            old = decided(model, old)[0]
+        old, old_dropped = decided(model, old) if DECIDED else (old, [])
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
+            if undecided is not None:
+                undecided.extend(old_dropped)
             return old, model, old_moves, True
+    if undecided is not None:
+        undecided.extend(dropped)
     return tree, model, moves, False
 
 

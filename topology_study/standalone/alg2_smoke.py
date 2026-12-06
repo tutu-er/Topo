@@ -18,7 +18,9 @@ def fingerprint(probe_cert, f):
     day = rung["days"][-1]
     out = dict(start=sorted(map(list, rung["start"]["tree"])), end=sorted(map(list, day["tree"])),
                cost=round(day["cost"], 6), hours=day["hours"], orders=[e["order"] for e in day["hourly"]],
-               kept=day["kept"], switches=rung["switches"])
+               kept=day["kept"], switches=rung["switches"],
+               undecided=rung["start"].get("undecided"), attached=day["targets"].get("attached"),
+               undecided_end=day.get("undecided"))   # Algorithm 1's undecided lines and the day's attached ones
     if hasattr(f, "source_lines"):        # where the load is, and the day's questions about it
         asked = sorted({k for e in day["hourly"] for k in e["open"] if k.startswith("load")})
         out.update(load_start=rung["start"].get("load"), load_end=day.get("load"), load_questions=asked,

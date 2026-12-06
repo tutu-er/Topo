@@ -22,6 +22,11 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
                     within [0.25, 1])
     end climb       at the end of the day the leader climbs on all data before Algorithm 1's rerun is weighed against it
                     (kept unless the rerun scores better by m)
+    attached        Algorithm 1's undecided lines (the lines its decided step dropped, each removal costing less than m)
+                    are questions of the day: T + L at every build, unless T holds L or T + L would cross. Algorithm 1
+                    at the rung's start passes its lines to day 1, each day's end to the next day (2026-12-06, the
+                    user: "when the probing day receiving a topo, we can attach questions; and when use ALG1 to
+                    generate topo, we can pass the questions")
 
 An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line (probe.RB_MAX: above every cable of the
 cases; a line the data cannot fix sits at the fit's bound, 1 pu). This driver sets the day's inputs and runs it. Run
@@ -53,11 +58,13 @@ def configure(budget=BUDGET):
                 prev_polish=node_probe2.PREV_POLISH)
 
 
-def day(f, sim, data, tree, first_hour):
-    """One probing day from `tree` (Alg. 2, lines 1-17). Returns (data with the day, the day's tree, the day's row)."""
+def day(f, sim, data, tree, first_hour, attached=()):
+    """One probing day from `tree` with the questions `attached` to it (lines: Algorithm 1's undecided lines, alg1's
+    "undecided"; Alg. 2, lines 1-17). Returns (data with the day, the day's tree, the day's row; the row's "undecided"
+    are the lines the day's end left open, the next day's attached questions)."""
     from topo.runs import probe_cert
     configure()
-    return probe_cert.probing_day(f, sim, data, tree, first_hour, 1)
+    return probe_cert.probing_day(f, sim, data, tree, first_hour, 1, attached=attached)
 
 
 def ladder(f, k=1):

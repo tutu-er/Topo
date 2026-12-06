@@ -60,7 +60,8 @@ FIXES = {                                          # data and result paths: this
 SWITCHES = {
     "runs/probe_cert.py": dict(WEIGHTS="accuracy", PI="decided", KAPPA="usefulness", A_R="one", PHI=True, STAKES=True,
                                STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=True,
-                               DEVICES=0, AIM_LOG=False),
+                               DEVICES=0, AIM_LOG=False, ATTACH=True),   # ATTACH: Algorithm 1's undecided lines are
+                                                                          # questions of the next day (2026-12-06)
     "runs/node_probe2.py": dict(DECIDED=True, KEEP_BETTER=True, PRUNE_DAYS=True, DEVICES=0, BACKOFF=False,
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),

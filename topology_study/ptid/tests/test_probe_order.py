@@ -357,7 +357,7 @@ def test_day_end_climbs_before_the_rerun(monkeypatch):
     seen = []
     monkeypatch.setattr(P, "model_of", lambda data: (model, False))
     monkeypatch.setattr(P.node_probe, "participants", lambda f: (None, None))
-    monkeypatch.setattr(P.node_probe2, "refit", lambda data, seconds, prev=None: (seen.append(prev) or prev, model,
+    monkeypatch.setattr(P.node_probe2, "refit", lambda data, seconds, prev=None, undecided=None: (seen.append(prev) or prev, model,
                                                                                   [], True))
     monkeypatch.setattr(P, "questions", lambda model, tree, seconds=0, within=0, up=None: (
         {"T": P.canonical(tree), "add 2 3": P.canonical([*tree, (2, 3)])}, {}))

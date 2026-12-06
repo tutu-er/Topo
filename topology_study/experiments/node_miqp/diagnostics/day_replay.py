@@ -32,7 +32,9 @@ def job(row, k, settings=()):
     t0 = time.perf_counter()
     sim = Simulator(f)
     start = f.hours-24*k
-    _, _, day = P.probing_day(f, sim, sim.hours(0, start), row["splits"][str(k)]["start"]["tree"], start, 1)
+    S = row["splits"][str(k)]["start"]       # its undecided lines (rows since 2026-12-06) are attached (P.ATTACH)
+    _, _, day = P.probing_day(f, sim, sim.hours(0, start), S["tree"], start, 1,
+                              attached=[u["line"] for u in S.get("undecided", [])])
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=row["splits"][str(k)].get("switches"))  # the replay's own switches (until 2026-12-04
                                                                          # the row kept the start's: procedure_check)

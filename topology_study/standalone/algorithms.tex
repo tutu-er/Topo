@@ -20,7 +20,8 @@
 \begin{algorithmic}[1]
 \Require hourly readings $D$ of $P_i, Q_i, V_i$ at every meter, $V_0$ and the PCC power; $v_{\min}=3$, $R=8$,
   $t_{\rm first}=900$ s, $t=60$ s, $t_{\rm node}=240$ s
-\Ensure tree $T$, its certified cabinet lines $\mathcal C$ and, with the load, its place
+\Ensure tree $T$, its certified cabinet lines $\mathcal C$, its undecided lines $\mathcal U$ and, with the load, its
+  place
 \State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
   $|\bar u| \ge 0.01\,\overline{\sum_i P_i}$
 \State Model: $W$, $\hat\sigma^2$ from the saturated fit, $\beta$; the score $H(\cdot)$
@@ -43,11 +44,11 @@
 \EndFor
 \State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), \epsilon)$
 \State $T \gets \textsc{Prune}(T)$
-\State $T \gets \textsc{Decided}(T, m)$
+\State $(T,\mathcal U) \gets \textsc{Decided}(T, m)$ \Comment{$\mathcal U$: the lines dropped, questions for Algorithm~\ref{alg:probe}}
 \State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
 \State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m_s$; its
   evidence $D_s=\min H_0-\min H$
-\State \Return $T,\ \mathcal C$, the load's place
+\State \Return $T,\ \mathcal C,\ \mathcal U$, the load's place
 \end{algorithmic}
 \end{algorithm}
 
@@ -68,7 +69,8 @@
 %    delta (at most n moves).
 %  Prune(T): drop, one at a time, the line C with the most negative H(T \ {C}) - H(T) - pi(node of C), while one is
 %    negative.
-%  Decided(T, m): drop, one at a time, the line whose removal raises H least, while that rise is below m.
+%  Decided(T, m): drop, one at a time, the line whose removal raises H least, while that rise is below m. Returns the
+%    tree and U, the lines dropped (each with its rise): Algorithm 1's open questions, which Algorithm 2 asks.
 %  RootSwap(T): take out T's largest line if it holds another line; at the root node add NodeMIQP's best union S* when
 %    it gains more than pi(root) (0 when it replaces the line taken out); keep T when the result does not lower H.
 %  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
@@ -81,15 +83,16 @@
 \begin{algorithm}[t]
 \caption{One probing day}\label{alg:probe}
 \begin{algorithmic}[1]
-\Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
+\Require readings $D$ so far; $T_0$ and its undecided lines $\mathcal U_0$ from Algorithm~\ref{alg:identify} on $D$
+  (or the previous day's end); the participants' offers; the caps
   (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
   $V=20000$ CNY
-\Ensure the day's tree
-\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
+\Ensure the day's tree and its undecided lines
+\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset, \mathcal U_0)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
 \For{$h=0,\dots,23$}
   \State refit $T$ and every rival $R\in\mathcal Q$ on $D$;\ \ $\ell'\gets\arg\min H$
   \If{$H(\ell')<H(\ell)-m$} \Comment{the leader changes only by $m$; as $\ell=T$, only on decided evidence}
-    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$
+    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L, \mathcal U_0)$
     \State $\ell\gets T$; restart the calibration \Comment{the leader is the working tree}
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
@@ -104,9 +107,9 @@
 \EndFor
 \State $\ell'\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$;\ \ $\ell\gets\ell'$ if $H(\ell')<H(\ell)-m$
 \State $\ell\gets\textsc{Climb}(\ell, D)$ \Comment{end climb}
-\State $T_A\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
-  $T_\ell\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
-\State \Return $T_\ell$ if $H(T_\ell)\le H(T_A)+m$, else $T_A$
+\State $(T_A,\mathcal U_A)\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
+  $(T_\ell,\mathcal U_\ell)\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
+\State \Return $(T_\ell,\mathcal U_\ell)$ if $H(T_\ell)\le H(T_A)+m$, else $(T_A,\mathcal U_A)$ \Comment{the next day's $T_0, \mathcal U_0$}
 \end{algorithmic}
 \end{algorithm}
 
@@ -118,8 +121,10 @@
 %    best new line.
 %  Climb(T, D): repeat at most 10 times: T <- Polish(T, m); Q <- the rivals of T within m_R (m; m_s for the load's
 %    place); if the best rival scores better by m, T <- it, else stop. Returns T and Q.
-%  Ask(T, D, h, L): (T, Q) <- Climb(T, D); the trees of L stay rivals; rho_R <- the passive evidence per hour
-%    against R (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m_R.
+%  Ask(T, D, h, L, U): (T, Q) <- Climb(T, D); the trees of L stay rivals; for each line C of U, T u {C} is a rival
+%    unless T holds C or T u {C} would cross (Algorithm 1's undecided lines: since its removal cost less than m,
+%    T u {C} scores better than T by less than m; 2026-12-06); rho_R <- the passive evidence per hour against R
+%    (eq. 13 at no order, mean over 5 sample hours); keep R with H(R) - H(T) < m_R.
 %  The leader changes only to a tree better than it by m (lines 4 and 14; probe_cert.LEAD_MARGIN, the user,
 %    2026-12-04, at the freeze), so the leader is the working tree: the working tree moves at m for every rival, the
 %    load's place included: a place question stays open, from the new working tree, until its gap reaches m_s. A rival

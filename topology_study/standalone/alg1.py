@@ -44,8 +44,9 @@ def algorithm1(data, certificate_seconds=60., log=None):
     without it, the node MIQP's unions may hold it, polish moves it as it moves a meter, cabinet lines are certified on
     their meters, and the load's place is reported and certified by its own moves (UNMETERED_LOAD.md).
     Returns dict(tree (the meter groupings), lines (over n + 1 leaves with the load; else the tree), certified (cabinet
-    line -> certificate), first (the first tree and its MIQP), passes, stop, load (None, or the load's share, path,
-    place, place gap, evidence), score, seconds)."""
+    line -> certificate), undecided (the lines the decided step dropped, with the rise in H each one's removal cost:
+    the questions Algorithm 1 leaves open, which Algorithm 2 asks), first (the first tree and its MIQP), passes, stop,
+    load (None, or the load's share, path, place, place gap, evidence), score, seconds)."""
     say = log or (lambda *_: None)
     st = settings()
     t0 = time.perf_counter()
@@ -97,10 +98,12 @@ def algorithm1(data, certificate_seconds=60., log=None):
             break
     # Alg. 1, lines 14-16: the end steps: root swap and polish (finish: leaf moves, the load's place among them; the
     # root swap's node MIQP has the node MIQP's limit, 240 s, as main_cases.one gives it; until 2026-12-04 this line
-    # gave it the pass solve's 60 s), prune, the decided tree
+    # gave it the pass solve's 60 s), prune, the decided tree; the lines it drops (each removal cost less than m) are
+    # the undecided lines U, the questions Algorithm 1 leaves open (Algorithm 2 asks T + L for each; 2026-12-06)
     T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]
     T = [tuple(C) for C in prune(model, T)[0]]
-    T = [tuple(C) for C in decided(model, T)[0]]
+    T, undecided = decided(model, T)
+    T = [tuple(C) for C in T]
     # Alg. 1, line 17: the certificate of every cabinet line, on its meters (the node flip test without the union that
     # differs only by the load, and the one-meter check, both by m)
     certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}
@@ -110,7 +113,8 @@ def algorithm1(data, certificate_seconds=60., log=None):
     place = None if not load else dict(share=share, **load_place(model, T),
                                        evidence=evidence(model, T, lines_of([*pool, *T], model.leaves), seconds, st))
     return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],
-                certified=certified,                  # Alg. 1, line 19: the tree, its certified lines, the load
+                certified=certified,                  # Alg. 1, line 19: the tree, its certified lines, the load,
+                undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided],   # and the undecided lines
                 first=dict(tree=[list(C) for C in first["tree"]], status=first["status"], bound=first["bound"],
                            pool=len(pool)),
                 passes=passes, stop=stop, load=place, score=score(model, canonical(T)),

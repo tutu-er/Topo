@@ -24,8 +24,9 @@ One probing day from T, on all data so far:
      removed, L one child bigger or smaller at its node (at a cabinet line also the node MIQP's best other union, so
      the certificate's own alternatives are all asked); a lateral added (`additions`: 2-4 single-meter children of
      a node with a flexible meter among them, the trace a missed lateral leaves); and at every node with 5 or more
-     children the node MIQP's best new line (`new_lines`: a cabinet line the tree misses). Kept within m of T (the place
-     margin for the load's places),
+     children the node MIQP's best new line (`new_lines`: a cabinet line the tree misses); and the questions attached to
+     the day's tree (ATTACH, since 2026-12-06): T + L for each line L that Algorithm 1's decided step dropped when it
+     made T (or the previous day's end). Kept within m of T (the place margin for the load's places),
      then while not answered. If a rival scores better by m, the day starts again from it (at most CLIMB times).
      Whenever the leader beats the tree the questions were built from by m, they are asked again from the new leader,
      and the trees they were built from stay rivals (M1_0: a confirmed lateral stays a question until its removal is
@@ -431,26 +432,33 @@ def climb(model, tree, seconds=SECONDS, up=None):
     return trees, meters, H
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=()):
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=()):
     """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
     confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
-    drops it again). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question:
-    meter}, {question: its passive rate})."""
+    drops it again); with ATTACH each attached line L (Algorithm 1's undecided lines) is the rival T + L ("undecided
+    j"). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question: meter},
+    {question: its passive rate})."""
     trees, meters, H = climb(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
         if T not in trees.values() and laminar(T):
             trees[f"led {j}"] = T
             H[f"led {j}"] = score(model, T)
+    for j, L in enumerate(attached):
+        T = node_probe2.on_leaves([*trees["T"], tuple(L)], model)     # on the day's leaves (an unmetered load or not)
+        if T not in trees.values() and laminar(T):                    # T holds L already, or T + L would cross: none
+            trees[f"undecided {j}"] = T
+            H[f"undecided {j}"] = score(model, T)
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
     trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}
     return trees, {k: i for k, i in meters.items() if k in trees}, rate
 
 
-def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
-    """One probing day from `tree` on `data`. Returns (data with the day, the hourly log, the day's targets, the
-    leader's tree at the end of the day). With the unmetered load, the day keeps one decision on modelling it (the
-    gate at its start, or a start tree that holds it), so every tree of the day has the same leaves. A crossing start
+def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
+    """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). Returns (data
+    with the day, the hourly log, the day's targets, the leader's tree at the end of the day). With the unmetered load,
+    the day keeps one decision on modelling it (the gate at its start, or a start tree that holds it), so every tree of
+    the day has the same leaves. A crossing start
     tree is refused (ValueError): it is no network, so neither it nor any question built on it is probed (the user,
     2026-12-04; a replay from a start tree made before 79ba0b8 can cross, as M2p_0 s81's did in stage 0)."""
     if not laminar(tree):
@@ -460,7 +468,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         model, load = model_of(data, load=True)
     tree = node_probe2.on_leaves(tree, model)
     up, down = node_probe.participants(f)
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up)
+    attached = [tuple(int(i) for i in L) for L in attached]
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached)
     H = {k: score(model, T) for k, T in trees.items()}
     rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
     cap = order_cap(data, f)
@@ -478,7 +487,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
         asked = lead != "T" and H["T"]-H[lead] >= M
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
-            trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led)   # were built
+            trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
+                                 attached=attached)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
             lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1           # evidence sums restart. The
             # rates come from the day's SAMPLE_HOURS (until 2026-12-03 a rebuild at hour h sampled the clock hours h + 3,
@@ -533,6 +543,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS):
     top = min(H, key=H.get)
     lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
+                   attached=[list(L) for L in attached],
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
                    end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
@@ -547,7 +558,7 @@ def run_switches():
     st = node_probe2.ST
     return dict(code=code_version(), steady=True, lead_margin=LEAD_MARGIN, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, passive_hours=PASSIVE_HOURS,
-                devices=0, rb_max=probe.RB_MAX, p_s=2,
+                devices=0, rb_max=probe.RB_MAX, p_s=2, attach=True,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
@@ -561,18 +572,27 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     sim = Simulator(f)
     start = f.hours-24*k
     data = sim.hours(0, start)
-    tree, model, moves, _ = node_probe2.refit(data, seconds)
-    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves), days=[], switches=run_switches())
+    undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
+    tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided)), days=[],
+                 switches=run_switches())
     for d in range(k if days is None else min(days, k)):
-        data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds)
+        attached, undecided = [C for C, _ in undecided], []
+        data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds, attached, undecided)
         split["days"].append(day)
     split["seconds"] = time.perf_counter()-s0
     return split
 
 
-def day_end(f, data, lead, seconds=SECONDS):
+def rises(undecided):
+    """[(line, rise), ...] (node_probe2.refit's `undecided`) as row entries."""
+    return [dict(line=[int(i) for i in C], rise=round(float(r), 2)) for C, r in undecided]
+
+
+def day_end(f, data, lead, seconds=SECONDS, undecided=None):
     """Step 4: with END_CLIMB the leader climbs on all data (`climb`), then Algorithm 1 on all data replaces it only
-    when it scores better by m (node_probe2.refit). Returns (tree, model, moves, kept, the climbed leader or None)."""
+    when it scores better by m (node_probe2.refit; `undecided` receives the lines its decided step dropped). Returns
+    (tree, model, moves, kept, the climbed leader or None)."""
     climbed = None
     model, load = model_of(data)
     if not load and any(max(C) >= model.n for C in lead):
@@ -580,17 +600,20 @@ def day_end(f, data, lead, seconds=SECONDS):
     lead = node_probe2.on_leaves(lead, model)
     climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]
     lead = climbed
-    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead)
+    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead, undecided=undecided)
     return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
 
 
-def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS):
-    """Day d of a split: probe_day from `tree`, then the end of the day's Algorithm 1 (kept only by m). Returns (data
-    with the day, the day's tree, the day's row)."""
-    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds)
-    tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds)
+def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(), undecided=None):
+    """Day d of a split: probe_day from `tree` with the questions `attached` (lines, ATTACH), then the end of the day's
+    Algorithm 1 (kept only by m), whose undecided lines go into `undecided` (a list; the next day's attached
+    questions) and the row. Returns (data with the day, the day's tree, the day's row)."""
+    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached)
+    undecided = [] if undecided is None else undecided
+    tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
+                            undecided=rises(undecided),
                             cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),
                             kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
