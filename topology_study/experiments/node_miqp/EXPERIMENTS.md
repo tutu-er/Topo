@@ -129,7 +129,7 @@ finished one-off tests. They are not in the paper's tables.
 | E12 | What does a probing day buy? (added 2026-12-05, the user: a figure of a typical probing purchase and its properties) | the proposed day | E4's probing days and E7's, from their hourly logs; no new run | planned (this PC) |
 | E13 | Do the baselines gain from the probing day's data? (added 2026-12-05, the user: "baselines under the probed data") | the best builder and SB on the x + 1 days against the proposed x + 1 tree | E4's rungs: the same days, the probing day rebuilt from its logged orders | planned, needs one evaluation script |
 | E14 | What does each CNY buy? The proposed method's cost-accuracy frontier (added 2026-12-05, the user: a Pareto frontier) | the proposed method at other probing budgets (a labelled sensitivity; the frozen budget is one point) | seed 81 first, then 82-83 | planned, after E7 |
-| E15 | Does the method hold on a real feeder's topology and customers, with three-phase physics? (added 2026-12-06, the user: a case like Karunarathne et al. 2025's network No. 2, with the EDP feeder 39_7 case note) | best builder, SB, proposed (X240) at 8 + 0; then x + 1 against (x + 1) + 0 | layout F397 (feeder 39_7 of TD400895, 68 meters, two cabinet lines in series of 3.832 and 1.875 milliohm; its three 1 m bus cables dropped), seed 81 first (2 load draws), then 82-83; real feeders like A and M screened | seed 81 running (see "E15: a real feeder" below) |
+| E15 | Does the method hold on a real feeder's topology and customers, with three-phase physics? (added 2026-12-06, the user: a case like Karunarathne et al. 2025's network No. 2, with the EDP feeder 39_7 case note) | best builder, SB, proposed (X240) at 8 + 0; then x + 1 against (x + 1) + 0 | layout F397 (feeder 39_7 of TD400895, 68 meters, two cabinet lines in series of 3.832 and 1.875 milliohm; its three 1 m bus cables dropped), seed 81 first (2 load draws), then 82-83; real feeders like A and M screened | seed 81 done, every load three-phase: X240 above SB on all 10 cases; below the retrospective builder on FIEEE (see "E15: a real feeder" below) |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
@@ -287,6 +287,27 @@ the network, so it is not used for three-phase loads. Seed 81 index 0 checks: la
 1.78%, F83 0.49%, FIEEE 2.99%; LinDistFlow - exact at most 0.16-1.48% of the largest drop; losses 0.2-1.5%; the gate off
 everywhere. Rows `e15_3ph_81.jsonl` (all five layouts, 2 load draws, SB and X240; the load draws are the same as the
 single-phase rows').
+
+Seed 81 results, every load three-phase (10 cases; `feeder_score.py`). Six cases first failed at start with MemoryError
+(5 workers beside the R-hat test on this PC; `e15_3ph_81.part1.*`) and were run again with 3 workers. Junction lines on
+FIEEE are counted over all 50 true lines. The best builder is chosen over all rows (rnj, carried by FIEEE; on the four
+EDP layouts rg keeps 7-11 meters per case, rnj 4-8):
+
+| layout | best builder (rnj, retrospective) MAST | SB MAST | proposed (X240) MAST | X240 right path | X240 junction lines found | X240 extra lines | X240 certified |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| F397 (68 meters, 2 cases) | 7.4% | 55.9% | **79.4%** | 47.1% | 2 of 4 | 3 | 0 |
+| F34 (78, 2) | 10.3% | 45.5% | **62.2%** | 39.7% | 6 of 6 | 3 | 5 |
+| F95 (74, 2) | 10.8% | 27.7% | **41.2%** | 14.2% | 5 of 6 | 2 | 1 |
+| F83 (51, 2) | 7.8% | 66.7% | **100.0%** | 100.0% | 2 of 2 | 0 | 0 |
+| FIEEE (55, 2) | **68.2%** | 28.2% | 40.9% | 3.6% | 34 of 100 | 3 | 25 |
+
+Case by case against the single-phase rows (same load draws; MAST meters kept, SB / X240): F397_0 12 / 17 -> 38 / 59,
+F397_1 11 / 19 -> 38 / 49; FIEEE_0 15 / 15 -> 17 / 27, FIEEE_1 16 / 16 -> 14 / 18 (F34, F95, F83 have no single-phase
+rows: that run was stopped). So with three-phase loads X240 beats SB on all 10 cases and finds the junction lines on the
+EDP feeders (15 of 18; with single-phase loads none on F397), but F397's 35-meter line (the second junction line) is
+missed in both cases. On FIEEE (50 nested lines, many of 1-3 m of cable) the retrospective rnj builder keeps more meters
+(37-38 of 55) than X240 (18-27), with 24 extra lines a case against X240's 0-3; X240 certifies 25 of its 34 junction
+lines found there.
 
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with

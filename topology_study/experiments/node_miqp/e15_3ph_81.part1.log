@@ -1,0 +1,183 @@
+init_gelsd failed init
+10 feeders to run (0 done, limits mid) -> experiments\node_miqp\e15_3ph_81.jsonl
+FAILED main_edp_feeder_F34_0_n78_s81 (run): MemoryError()
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 985, in one
+    model, load = model_of(data)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\node_study.py", line 294, in model_of
+    return Model(data["P"], data["Q"], data["Y"], data["V0sq"], u if load else None, lam), bool(load)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 110, in saturated_sigma2
+    theta, _, rank, _ = np.linalg.lstsq(F, Yp.ravel(), rcond=1e-10)
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\site-packages\numpy\linalg\_linalg.py", line 2516, in lstsq
+    x, resids, rank, s = _umath_linalg.lstsq(a, b, rcond,
+MemoryError
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    return job.result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+MemoryError
+
+FAILED main_edp_feeder_F95_1_n74_s81 (run): MemoryError((192, 74, 2775), dtype('float64'))
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 985, in one
+    model, load = model_of(data)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\node_study.py", line 294, in model_of
+    return Model(data["P"], data["Q"], data["Y"], data["V0sq"], u if load else None, lam), bool(load)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 105, in saturated_sigma2
+    F = np.zeros((T, n, len(ii)))
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 301. MiB for an array with shape (192, 74, 2775) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    return job.result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 301. MiB for an array with shape (192, 74, 2775) and data type float64
+
+FAILED main_edp_feeder_F83_0_n51_s81 (run): GurobiError(10001, 'Out of memory')
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1015, in one
+    blind = name.endswith("0") and name in ("B0", "D0")    # E8: the PCC ignored (X0 is an ablation, not blind)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\identify.py", line 301, in identify
+    tree, pool, rounds, stop = passes(model, tree, pool, st, say)            # lines 7-14
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\identify.py", line 334, in passes
+    tree, record["swap"] = swaps(model, tree, [], st)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\identify.py", line 223, in swaps
+    tree, info = node_swap(model, tree, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp, keep=keep,
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\search.py", line 412, in node_swap
+    line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\search.py", line 141, in node_miqp
+    m.optimize()
+  File "src/gurobipy/_model.pyx", line 926, in gurobipy._model.Model.optimize
+gurobipy._exception.GurobiError: Out of memory
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+gurobipy._exception.GurobiError: Out of memory
+
+FAILED main_edp_feeder_F83_1_n51_s81 (run): MemoryError((9792, 2652), dtype('float64'))
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 985, in one
+    true, flat, _ = f.truth()
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\node_study.py", line 294, in model_of
+    if load is None:
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 109, in saturated_sigma2
+    F = np.hstack(cols)
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\site-packages\numpy\_core\shape_base.py", line 367, in hstack
+    return _nx.concatenate(arrs, 1, dtype=dtype, casting=casting)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 198. MiB for an array with shape (9792, 2652) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 198. MiB for an array with shape (9792, 2652) and data type float64
+
+FAILED main_edp_feeder_FIEEE_0_n55_s81 (run): MemoryError((192, 55, 1540), dtype('float64'))
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 985, in one
+    true, flat, _ = f.truth()
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\node_study.py", line 294, in model_of
+    if load is None:
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 105, in saturated_sigma2
+    F = np.zeros((T, n, len(ii)))
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 124. MiB for an array with shape (192, 55, 1540) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 124. MiB for an array with shape (192, 55, 1540) and data type float64
+
+FAILED main_edp_feeder_FIEEE_1_n55_s81 (run): MemoryError((192, 55, 1540), dtype('float64'))
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 985, in one
+    true, flat, _ = f.truth()
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\node_study.py", line 294, in model_of
+    if load is None:
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\method\model.py", line 105, in saturated_sigma2
+    F = np.zeros((T, n, len(ii)))
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 124. MiB for an array with shape (192, 55, 1540) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1183, in finished
+    82-83 M ladder) stopped the whole run and lost every unfinished evaluation."""
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 124. MiB for an array with shape (192, 55, 1540) and data type float64
+
+main_edp_feeder_F397_1_n68_s81: evidence [258.7, 28.5]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]; 74 min
+main_edp_feeder_F397_0_n68_s81: evidence [256.1, 18.3]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.333 extra 2 certified [False, False]; 99 min
+main_edp_feeder_F34_1_n78_s81: evidence [1153.8, 734.1, 11925.6]; SB [False, False, True] F1 0.400 extra 1; X240 [True, True, True] F1 0.667 extra 1 certified [False, True, True]; 140 min
+main_edp_feeder_F95_0_n74_s81: evidence [952.5, 42.5, 8.9]; SB [False, True, False] F1 0.444 extra 0; X240 [True, True, True] F1 0.727 extra 0 certified [False, False, False]; 152 min
