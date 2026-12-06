@@ -55,7 +55,9 @@ One probing day from T, on all data so far:
      c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
         J = psi sum_R w_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta,
         Z), Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13; q_R times
-        kappa_R of step b), w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R (`question_weights`, recomputed every hour):
+        kappa_R of step b), w_R = 2 / (1 + e^(gap_R / 2)) (HG-W, the half-gap weights, HALF_GAP: the default since
+        the second freeze, 2026-12-06; `question_weights`, recomputed every hour); with HALF_GAP off, the first
+        freeze's w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R:
         p_R = 1/(1 + e^gap_R) the chance the leader is wrong on R, pi_R the chance R is decided for the leader (gap
         at least its target, m or PLACE_MARGIN) at the end of the day with no more orders, phi_R the same chance if the best order for R alone is
         placed every hour left (PHI; `order_rate`), both with kappa_R; within the
@@ -192,6 +194,20 @@ PHI = True             # phi_R in the accuracy weights (2026-12-03, the user: a 
                        # the day's orders did, which would starve a question the orders have not chosen yet). With
                        # PHI = 0, phi_R = 1: the weight until 2026-12-03, 2 p_R (1 - pi_R) / n * m / delta_R. Only with
                        # PI = "decided" (the same event)
+HALF_GAP = True        # HG-W, the half-gap weights (the second freeze, 2026-12-06; the user: "fix the g/2 + A2-W as the
+                       # main probing way, give it a new name"): every open question weighs w_R = 2 / (1 + e^(g_R / 2)),
+                       # g_R = H_R - H_lead, recomputed every hour, and nothing else (no a_R, phi_R - pi_R, 1/n or
+                       # m / delta_R: A2-W's equal weights times twice the leader's odds with half the gap). The half
+                       # gap is p_R calibrated against the truth (diagnostics/p_r_calibration.py, phase B's 96 days on
+                       # 48 feeders: the chance R is closer to the truth falls as 1/(1 + e^(0.07 + 0.54 g)), the
+                       # slope's 95% interval 0.40-0.74), where 1/(1 + e^g) made questions near m nearly weightless (the
+                       # user: "1/(1+exp{g_R}) is too huge for questions nearly dropped"). A rival scored above the
+                       # leader (g_R < 0; the leader changes only by m) takes the same formula (the user: "just use g/2
+                       # for all"). Seed 81, E4's 16 cases at 7 + 1, replayed from the same starts
+                       # (e4b_parts_phalf.jsonl): every meter kept on all 16, no false line at the end, 11 of 20
+                       # questions certified as with A2-W, 15% less spend. With HALF_GAP the order rates (phi_R) are
+                       # not found, since no weight reads them. Off: the first freeze's eq. 15 weights (WEIGHTS, A_R,
+                       # PI, PHI below and above)
 PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)
 CABINET_SCALE = 10     # a line of this many meters or more is of cabinet scale
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
@@ -544,16 +560,21 @@ def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):
     would correct (A_R: 1, `corrected` or `moved`, ROOT for cabinet scale), p_R and pi_R as `odds`, phi_R as
     `probing_settles` (1 with PHI off: V_R = s_R (1 - pi_R)), delta_R the evidence R still needs to reach the
     identification bound. With kappa counting evidence up to delta_R, a settled question is worth m V_R / n whatever
-    its delta_R. "stakes": the share of meters whose set of lines differs (`stakes`)."""
+    its delta_R. "stakes": the share of meters whose set of lines differs (`stakes`).
+    With HALF_GAP ("accuracy" only; HG-W, the default since the second freeze, 2026-12-06): w_R = 2 / (1 + e^(g_R / 2)),
+    g_R = H_R - H_lead, and nothing else."""
     if WEIGHTS == "stakes":
         return {k: stakes(trees[lead], trees[k], n)/n for k in delta}
     if WEIGHTS == "context":
         return context_weights(trees, lead, H, delta, n, rate)
-    phi = probing_settles(H, lead, delta, reach, hours)
-    out = {}
-    for k, (p, pi) in odds(H, lead, delta, rate, hours).items():
-        a_r = 1. if A_R == "one" else (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
-        out[k] = a_r*2*p*max(0., phi[k]-pi)/n*M/max(delta[k], .1)
+    if HALF_GAP:                                        # HG-W: twice the leader's odds with half the gap
+        out = {k: 2./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}
+    else:
+        phi = probing_settles(H, lead, delta, reach, hours)
+        out = {}
+        for k, (p, pi) in odds(H, lead, delta, rate, hours).items():
+            a_r = 1. if A_R == "one" else (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
+            out[k] = a_r*2*p*max(0., phi[k]-pi)/n*M/max(delta[k], .1)
     return out
 
 
@@ -864,7 +885,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
-            if STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided":
+            if STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP:   # HG-W reads no phi_R
                 have = orates.setdefault(lead, {})
                 for k in delta:                         # R's order rate, once per leader and question set
                     if k not in have:
@@ -946,7 +967,7 @@ def run_switches():
     from ptid.runs.node_study import code_version
     st = node_probe2.ST
     return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
-                pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, passive_hours=PASSIVE_HOURS,
+                pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, half_gap=HALF_GAP, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,

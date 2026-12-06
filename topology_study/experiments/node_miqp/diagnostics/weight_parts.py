@@ -70,7 +70,8 @@ def weights_from(keep):
 
 def job(row, k, keep):
     assert model_module.P_S == 2, model_module.P_S       # the frozen line price on every feeder
-    P.question_weights = weights_from(parts_of(keep))
+    P.HALF_GAP = False                                    # the first freeze's day (its order rates feed phi_R), whose
+    P.question_weights = weights_from(parts_of(keep))    # weights the parts rebuild (HG-W is KEEP=phalf)
     r = day_replay.job(row, k)
     return keep, dict(r, weight_parts=keep, replay=r["replay"]+f"; w_R from the parts {keep} (weight_parts.py)")
 

@@ -101,7 +101,7 @@
   \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
   \If{some rival is open and budget is left}
     \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
-      \Comment{$w_R=2p_R(\varphi_R-\pi_R)\,m/(n\,\delta_R)$}
+      \Comment{$w_R=2/(1+e^{(H(R)-H(\ell))/2})$ (HG-W)}
   \EndIf
   \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
 \EndFor
@@ -140,16 +140,13 @@
 %    since 2026-12-04; before it p0 = p_R). kappa_R = the posterior mean of kappa on [0, 2] with the prior N(1, 1):
 %    density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}];
 %    within [0.25, 1]. Evidence that goes R's way lowers the gap (p_R and pi_R follow it), not kappa.
-%  Weights (line 12), recomputed every hour: w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1), with
-%    p_R = 1/(1 + e^{H(R) - H(l)}), the chance the leader is wrong on R;
-%    pi_R = P(g_R + N(E, 2E) >= m_R), E = kappa_R rho_R (24 - h), g_R = H(R) - H(l): R decided for the leader at the
-%      day's end with no more orders;
-%    phi_R = the same with E = kappa_R rho^o_R (24 - h), rho^o_R the evidence per hour against R when each hour's
-%      order is the best for R alone (the exact optimum over the 6 customers at the 5 sample hours, R's evidence
-%      counted up to delta_R), found once per leader when R first opens. phi_R - pi_R is the chance that probing
-%      decides R when passive data would not: a question the orders cannot answer gets no weight. phi_R can fall
-%      below pi_R (with the gap at m or more, more evidence also spreads the end gap; below m, rho^o_R and rho_R are
-%      found at different hours); the weight is then 0.
+%  Weights (line 12), recomputed every hour: HG-W, the half-gap weights (the second freeze, 2026-12-06):
+%    w_R = 2 / (1 + e^{g_R / 2}), g_R = H(R) - H(l), and nothing else; a rival scored above the leader (g_R < 0)
+%    takes the same formula. 1/(1 + e^{g_R / 2}) is the chance the leader is wrong on R as calibrated against the
+%    truth (phase B's 96 days on 48 feeders: 1/(1 + e^{0.07 + 0.54 g}); the plain 1/(1 + e^{g_R}) overstated the
+%    leader's odds about twice in the exponent). Until the second freeze: w_R = 2 p_R max(0, phi_R - pi_R) / n * m /
+%    max(delta_R, 0.1), p_R = 1/(1 + e^{g_R}), pi_R and phi_R the chances that R is decided for the leader by the
+%    day's end with no more orders and with the best order for R every hour.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
 %    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R), each line's
 %    r + x tan(phi) taken at most 0.1 pu in the predictions (above every cable of the cases; a line the data cannot

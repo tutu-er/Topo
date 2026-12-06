@@ -138,7 +138,7 @@ def figure(name, rung, S, path):
     ax[2].axhline(need, color=INK2, linestyle=(0, (4, 3)), linewidth=1, zorder=1)
     ax[2].set_ylabel("gap (half-BIC units)")
     ax[2].set_title(f"(c) each question's gap: {len(end_closed)} of {len(questions)} closed at the end "
-                    f"(blue, labelled); dots: closed in that hour; dashed: the need m = {need:g}", loc="left",
+                    f"(blue, labelled);\ndots: closed in that hour; dashed: the need m = {need:g}", loc="left",
                     color=INK, fontsize=9)
     ax[2].set_xlabel("hour of the probing day")
     ax[2].set_xlim(-0.6, 23.6 + 4.5)

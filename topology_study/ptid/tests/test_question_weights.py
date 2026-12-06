@@ -4,7 +4,16 @@ evidence still needed; "stakes" counts every meter whose set of lines differs. R
     python -m pytest -q ptid/tests/test_question_weights.py"""
 import math
 
+import pytest
+
 from ptid.runs import probe_cert as P
+
+
+@pytest.fixture(autouse=True)
+def first_freeze_weights(monkeypatch):
+    """These tests are of eq. 15's weights, the first freeze's default (HALF_GAP off since the second freeze,
+    2026-12-06; test_half_gap_weights.py tests HG-W, the default since)."""
+    monkeypatch.setattr(P, "HALF_GAP", False)
 
 
 def test_one_meter_moved_counts_one_meter():
@@ -69,7 +78,7 @@ def test_no_a_r_counts_every_question_once():
 
 
 def test_default_weight_has_no_a_r_and_its_terms_are_the_hours():
-    """The default (2026-12-03, the user): w_R = 2 p_R (1 - pi_R) / n * m / delta_R, whatever R changes, with p_R and pi_R
+    """The first freeze's default (2026-12-03, the user): w_R = 2 p_R (1 - pi_R) / n * m / delta_R, whatever R changes, with p_R and pi_R
     from this hour's scores, rates and delta (`odds`): a cabinet line removed weighs what a one-meter move weighs."""
     assert P.WEIGHTS == "accuracy" and P.A_R == "one"
     big = tuple(range(12))

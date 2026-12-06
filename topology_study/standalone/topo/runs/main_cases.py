@@ -238,6 +238,10 @@ class Case:
             return self.mg_net(p*BASE_KW)/BASE_KW, p*TAN_PF, v0
         return p, p*TAN_PF, v0
 
+    def fuse_kw(self):
+        """The cap on each meter's hourly kW: a house's main fuse (E15's real feeders: per phase of each meter)."""
+        return FUSE_KW
+
     def demand(self, extra_hours=24):
         """The meters' own consumption before any DER (pu, quarter-hours x meters) and the PCC voltage: each meter's EDP
         customer, hourly kW times `scale`, held over the four quarter-hours with 4% noise (loads() and, for sizing the
@@ -246,7 +250,7 @@ class Case:
         the case's hours: the same data at any length."""
         H = self.hours+extra_hours
         x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
-                       FUSE_KW)
+                       self.fuse_kw())
         x[:, self.singles()] *= self.single_scale
         key = [SEED, 14, self.key]
         rng = np.random.default_rng(key)

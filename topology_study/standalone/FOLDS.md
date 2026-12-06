@@ -25,6 +25,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |
 | runs/probe_cert.py | run_switches | `model_module.P_S -> 2` |
 | runs/probe_cert.py | run_switches | `DEVICES -> 0` |
+| runs/probe_cert.py | run_switches | `HALF_GAP -> True` |
 | runs/probe_cert.py | run_switches | `PHI -> True` |
 | runs/probe_cert.py | run_switches | `KAPPA_HALF -> True` |
 | runs/probe_cert.py | run_switches | `KAPPA -> 'usefulness'` |
@@ -38,7 +39,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | probe_day | `'ATTACH' ? -> '[list(L) for L in attached]'` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided"': dropped` |
 | runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
-| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided"': kept` |
+| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP': else kept` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '.5'` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
@@ -48,7 +49,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | ask | `'ATTACH' ? -> 'attached'` |
 | runs/probe_cert.py | climb | `'STEADY' ? -> 'M'` |
 | runs/probe_cert.py | kappa_of | `if 'KAPPA == "leader"': dropped` |
-| runs/probe_cert.py | question_weights | `'A_R == "one"' ? -> '1.'` |
+| runs/probe_cert.py | question_weights | `if 'HALF_GAP': kept` |
 | runs/probe_cert.py | question_weights | `if 'WEIGHTS == "context"': dropped` |
 | runs/probe_cert.py | question_weights | `if 'WEIGHTS == "stakes"': dropped` |
 | runs/probe_cert.py | probing_settles | `test 'reach is None or not PHI or PI != "decided"' -> 'reach is None'` |

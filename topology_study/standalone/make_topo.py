@@ -50,7 +50,12 @@ FIXES = {                                          # data and result paths: this
     "runs/main_cases.py": [(
         'PV_DIR = Path(__file__).resolve().parents[3]/"data_external"/"pvgis_oviedo_2019"\n',
         'PV_DIR = Path(__import__("os").environ.get("STANDALONE_DATA", Path(__file__).resolve().parents[2]/"data"))'
-        '/"pvgis_oviedo_2019"   # standalone/data (setup_data.py)\n')],
+        '/"pvgis_oviedo_2019"   # standalone/data (setup_data.py)\n'), (
+        # E15's real EDP feeders (33dd485, layouts F...; ptid/runs/feeder_case.py, not copied): the standalone runs the
+        # study's main layouts only
+        '    if name.startswith("feeder_"):              # a real feeder\'s own customers (topo.runs.feeder_case, E15)\n'
+        '        from topo.runs.feeder_case import feeder_profiles\n'
+        '        return feeder_profiles(name)\n', '')],
 }
 
 
@@ -60,8 +65,10 @@ FIXES = {                                          # data and result paths: this
 SWITCHES = {
     "runs/probe_cert.py": dict(WEIGHTS="accuracy", PI="decided", KAPPA="usefulness", A_R="one", PHI=True, STAKES=True,
                                STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=True,
-                               DEVICES=0, AIM_LOG=False, ATTACH=True),   # ATTACH: Algorithm 1's undecided lines are
-                                                                          # questions of the next day (2026-12-06)
+                               DEVICES=0, AIM_LOG=False, ATTACH=True,    # ATTACH: Algorithm 1's undecided lines are
+                               HALF_GAP=True),                            # questions of the next day (2026-12-06);
+                                                                          # HALF_GAP: HG-W, w_R = 2 / (1 + e^(g_R / 2))
+                                                                          # (the second freeze, 2026-12-06)
     "runs/node_probe2.py": dict(DECIDED=True, KEEP_BETTER=True, PRUNE_DAYS=True, DEVICES=0, BACKOFF=False,
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),

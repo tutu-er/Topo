@@ -112,9 +112,10 @@ Algorithm 2, one probing day:
   the questions kept are the rivals within that gap.
 - Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
   question's sums begin, it and the leader are taken as even, p0 = 1/2).
-- The hour's order weighs each open question by w_R = 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)). Here
-  p_R is the chance the leader is wrong on R. pi_R and phi_R are the chances that R is decided by the day's end with
-  no more orders and with the best order for R every hour. delta_R is the evidence R still needs.
+- The hour's order weighs each open question by HG-W, the half-gap weights: w_R = 2 / (1 + e^(g_R / 2)), g_R = H(R) -
+  H(leader), and nothing else. 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R, calibrated against the
+  truth (until the second freeze, 2026-12-06: 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)), p_R = 1 / (1 +
+  e^g_R)).
 - At the day's end the leader climbs on all data, and Algorithm 1 on all data replaces it only when better by m.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
   an hour's orders move at most 25% of the customers' mean demand.

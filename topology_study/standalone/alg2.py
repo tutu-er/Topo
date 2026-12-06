@@ -14,9 +14,9 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
     answered        a question is answered when its gap reaches m (4.6), checked every hour; a question about the
                     unmetered load's place when it reaches m + ln 50 (8.5), as Algorithm 1 decides the place
                     (probe_cert.target); the questions are the rivals within that reach
-    weights         the hour's order weighs each open question by w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R: the
-                    chance the leader is wrong on R, times the chance that probing (not passive data) decides R by the
-                    end of the day, per unit of evidence R still needs
+    weights         HG-W, the half-gap weights (the second freeze, 2026-12-06): the hour's order weighs each open
+                    question by w_R = 2 / (1 + e^(g_R / 2)), g_R = H(R) - H(leader), twice the chance the leader is
+                    wrong on R as calibrated against the truth, and nothing else
     feedback        kappa_R, the share of the predicted evidence that arrives, either way (posterior mean, prior N(1, 1),
                     the rival and the leader taken as even when its sums begin, p0 = 1/2,
                     within [0.25, 1])
