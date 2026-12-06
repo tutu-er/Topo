@@ -18,7 +18,7 @@ its name inserted before ".jsonl" (OUT_all.jsonl, OUT_phipi+n+mdelta.jsonl, ...)
 first, then KEEPs in the order given, longest first. KEEP=n: every question weighs 1/n (equal weights at the default
 scale; the user, 2026-12-06: "we may should use 1/n in A2-W"). Part phalf: 2 p_R with p_R = 1/(1 + e^(g_R / 2)),
 g_R = H_R - H_lead, in place of 1/(1 + e^g_R) (2026-12-06, the user: "the strategy of p_R ... is right, but
-1/(1 + exp g_R) is too huge for questions nearly dropped; can we fix it?"; p_r_calibration.py on phase B's 48 days:
+1/(1 + exp g_R) is too huge for questions nearly dropped; can we fix it?"; p_r_calibration.py on phase B's 96 days:
 the chance R is closer to the truth falls as 1/(1 + e^(0.07 + 0.54 g)), 95% interval of the slope 0.40-0.74).
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
