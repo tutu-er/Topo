@@ -235,15 +235,17 @@ class Simulator:
         self.meters = Meters(f)
 
     def hours(self, first, count, order=None, order_q=None):
-        """Readings of hours first..first+count-1; order: None or the active power (pu, one value per meter) added to
-        each meter's load during these hours (a battery or EV behind the meter, so the meter measures it); order_q:
-        the reactive power it draws (None: none)."""
+        """Readings of hours first..first+count-1; order: None or the active power (pu, one value per meter, or one per
+        quarter-hour and meter) added to each meter's load during these hours (a battery or EV behind the meter, so
+        the meter measures it); order_q: the reactive power it draws (None: none)."""
         rows = slice(4*first, 4*(first+count))
         p, q, v0 = self.p[rows].copy(), self.q[rows].copy(), self.v0[rows]
-        if order is not None:
-            p += np.asarray(order, float)[None, :]
+        if order is not None:                   # per meter, or quarter-hours x meters (households.deliver)
+            order = np.asarray(order, float)
+            p += order if order.ndim == 2 else order[None, :]
         if order_q is not None:
-            q += np.asarray(order_q, float)[None, :]
+            order_q = np.asarray(order_q, float)
+            q += order_q if order_q.ndim == 2 else order_q[None, :]
         extra = None if self.extra is None else (self.extra[0], self.extra[1][rows], self.extra[2][rows])
         if hasattr(self.f, "flow"):     # a case with its own physics (E15's real feeders: three-phase LinDistFlow)
             v, s = self.f.flow(p, q, v0, extra)

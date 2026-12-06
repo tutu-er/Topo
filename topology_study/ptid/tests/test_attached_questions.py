@@ -62,3 +62,18 @@ def test_attach_off_gives_the_questions_of_the_tree_alone(monkeypatch):
     monkeypatch.setattr(P, "ATTACH", False)
     off, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4)])
     assert off == alone
+
+
+def test_each_attached_line_has_a_logged_fate(monkeypatch):
+    """The fates logged at the day's start (FLEX_MODEL.md section 7): asked; held (the tree has it); crossing; the
+    same tree as another question; out of reach (T + L at least m worse: answered without probing)."""
+    P, model = toy(monkeypatch, {(0, 1, 2): 10., (3, 4): 1., (5, 6): -9.})
+    fates = []
+    trees, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4), (0, 1, 2), (2, 3), (3, 4), (5, 6)],
+                        status=fates)
+    assert fates == ["asked", "held", "crossing", "duplicate", "out of reach"]
+    assert "undecided 0" in trees and "undecided 4" not in trees
+    monkeypatch.setattr(P, "ATTACH", False)
+    fates = []
+    P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4)], status=fates)
+    assert fates == []

@@ -50,17 +50,12 @@ SHARE, FLEX_KW = .4, 3.
 
 
 def participants(f):
-    """Up and down headroom (pu) per meter: a share of the homes with FLEX_KW each; with main_cases.Case.single_flex_kw
-    the single connections take part too, with that much (a flexible device: an EV charger or a battery). With
-    main_cases.Case.der (microgrid PCC nodes), the microgrids are the participants, each with Case.mg_room()."""
-    if getattr(f, "der", ""):
-        room = f.mg_room()/BASE_KW
-        return room, room.copy()
-    rng = np.random.default_rng([20261128, 5, f.n, f.seed])
-    room = np.where(rng.random(f.n) < SHARE, FLEX_KW/BASE_KW, 0.)
-    if getattr(f, "single_flex_kw", 0.):
-        room[f.singles()] = np.maximum(room[f.singles()], f.single_flex_kw/BASE_KW)
-    return room, room
+    """Up and down headroom (pu) per meter: each participant's largest possible offer (ptid.runs.households.rating;
+    FLEX_MODEL.md, 2026-12-06). A homes: 40% of them, drawn from the case's own stream, with a 3 kW battery or a 2 kW
+    deferrable load; M (main_cases.Case.der): the microgrids, each with Case.mg_room(). households.WORLD = "flat":
+    the first freeze's (a share of the homes from the (n, seed) stream with FLEX_KW each way)."""
+    from ptid.runs import households
+    return households.rating(f)
 
 
 def union(kids, S):

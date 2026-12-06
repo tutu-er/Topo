@@ -14,7 +14,8 @@ carried from the passive history. In the probing day (`StateSimulator`, arm "soc
             counterfactual baseline: the controller's dispatch) and with it (the user holds the baseline dispatch and
             adds the order, limited to the battery's power, the energy left in the executed battery and the import
             limit); delivered = executed minus baseline net power, per quarter-hour. The meters see the executed net
-            power (Q: the loads' plus tan(phi) times the delivered change, the frozen convention). The charge after
+            power (Q: the loads' alone: the batteries run at unity power factor, as mg_net runs them; FLEX_MODEL.md
+            section 5, since replay version 3; until then tan(phi) times the delivered change). The charge after
             the hour is the executed track's, and the controller acts on it in later hours (the rebound).
   settled   pay-as-delivered: unit price x min(delivered kWh in the accepted direction, accepted kWh); nothing for
             over-delivery or the opposite direction; no penalty. The policy budgets with the committed cost, as frozen.
@@ -50,14 +51,15 @@ from pathlib import Path
 import numpy as np
 
 from ptid.cases import physics
-from ptid.runs import main_cases as mc, node_probe, probe_cert as P
+from ptid.runs import households, main_cases as mc, node_probe, probe_cert as P
 from ptid.runs.node_study import BASE_KW, SEED, Simulator, model_of, read_rows, write_row
 
 ROWS = Path(__file__).resolve().parents[1]/"phaseB"
 DAYS = 6                        # the 5 + 1 cases: 5 passive days and the probing day
 DT = .25                        # h per quarter-hour
 TOL = 1e-7                      # kW: a change is delivered when it is within this of the order in every quarter-hour
-F1_VERSION = 2                  # replay rows from 2 on: the import limit on the executed net power (correction 1)
+F1_VERSION = 3                  # replay rows from 2 on: the import limit on the executed net power (correction 1);
+IMPORT_VERSION = 2              # from 3 on: the orders at unity power factor (households.order_tan; FLEX_MODEL.md)
 
 
 def case(name, days=DAYS):
@@ -156,9 +158,11 @@ class StateSimulator(Simulator):
     2-6). arm "soc": state-dependent offers and delivery; "fixed": the frozen world with the same logs; "ideal" (check
     V1b only): the soc code path with every order added to the counterfactual net power, which must equal "fixed"."""
 
-    def __init__(self, f, start, arm):
+    def __init__(self, f, start, arm, tan=None):
         super().__init__(f)
         self.B, self.start, self.arm = Batteries(f), start, arm
+        self.tan = households.order_tan(f) if tan is None else tan      # the order's Q per P (P.ORDER_TAN: rows
+                                                                        # made before version 3)
         nets, _, self.soc = self.B.run(0, 4*start, self.B.kwh/2)
         diff = float(np.abs(nets/BASE_KW-self.p[:4*start]).max())
         assert diff <= 1e-12, f"passive trajectory differs from mg_net by {diff} pu"        # check V1, every run
@@ -248,7 +252,7 @@ class StateSimulator(Simulator):
                 q = self.q[rows].copy()+(0. if order_q is None else np.asarray(order_q, float)[None, :])
             else:
                 p = pa/BASE_KW
-                q = self.q[rows].copy()+(P.ORDER_TAN*deliv/BASE_KW if order is not None else 0.)
+                q = self.q[rows].copy()+(self.tan*deliv/BASE_KW if order is not None else 0.)
             v0 = self.v0[rows]
             extra = None if self.extra is None else (self.extra[0], self.extra[1][rows], self.extra[2][rows])
             names, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0, extra)
@@ -326,11 +330,12 @@ def install(sim):
         P.order, P.order_rate = ORIGINAL
         return
 
-    def order_soc(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
-        return order(model, pred, lead, delta, fc, sim.cur_up, sim.cur_down, cap, budget, weight)
+    def order_soc(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):
+        return order(model, pred, lead, delta, fc, sim.cur_up, sim.cur_down, cap, budget, weight, offers)
 
-    def order_rate_soc(model, trees, lead, k, delta, data, first_hour, up, down, cap, budget):
-        return order_rate(model, trees, lead, k, delta, data, first_hour, sim.cur_up, sim.cur_down, cap, budget)
+    def order_rate_soc(model, trees, lead, k, delta, data, first_hour, up, down, cap, budget, world=None):
+        return order_rate(model, trees, lead, k, delta, data, first_hour, sim.cur_up, sim.cur_down, cap, budget,
+                          world)
 
     P.order, P.order_rate = order_soc, order_rate_soc
 
@@ -353,7 +358,9 @@ def job(row, arm, value=None):
     sim = StateSimulator(f, start, arm)
     install(sim if arm == "soc" else None)
     S = row["splits"]["1"]
-    _, _, day = P.probing_day(f, sim, sim.hours(0, start), S["start"]["tree"], start, 1)
+    world = households.Rooms(f, sim, start, cap_import=False)      # the M set's rooms and prices, P only; the
+    _, _, day = P.probing_day(f, sim, sim.hours(0, start), S["start"]["tree"], start, 1,   # simulator delivers
+                              world=world)
     day["delivery"] = sim.log
     split = dict(S, days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=S.get("switches"))
@@ -382,7 +389,7 @@ def check_passive():
             u = np.zeros(f.n)
             pick = rng.choice(np.flatnonzero(B.is_mg), 3, replace=False)
             u[pick] = rng.uniform(-1, 1, 3)*a.room[pick]/BASE_KW
-            ra, rb = a.hours(h, 1, u, P.ORDER_TAN*u), b.hours(h, 1, u, P.ORDER_TAN*u)
+            ra, rb = a.hours(h, 1, u, a.tan*u), b.hours(h, 1, u, b.tan*u)
             worst = max(worst, max(float(np.abs(np.asarray(ra[k])-np.asarray(rb[k])).max()) for k in ra))
         print(f"{r['feeder'].replace('main_edp_dev_', ''):16s} V1: max |net - mg_net| {diff:.1e} pu over {B.T} "
               f"quarter-hours, charge outside [0, kWh] by {max(out, 0.):.1e}; probing day starts at charge "
@@ -615,7 +622,8 @@ def audit_job(feeder, arm, row, where):
         data = Simulator(f).history()
     else:
         x = row["splits"]["1"]["days"][-1 if arm == "logged" else 0]
-        sim = StateSimulator(f, start, "fixed" if arm == "logged" else arm)
+        old = arm == "logged" or row.get("f1_version", 1) < 3          # the first freeze's world: orders at 0.95
+        sim = StateSimulator(f, start, "fixed" if arm == "logged" else arm, P.ORDER_TAN if old else None)
         data = sim.hours(0, start)
         orders = ([(e["hour"], e.get("order")) for e in x["hourly"]] if arm == "logged" else
                   [(e["hour"], e["accepted"]) for e in x["delivery"]])
@@ -625,7 +633,7 @@ def audit_job(feeder, arm, row, where):
                 u = np.zeros(f.n)
                 for i, a in o.items():
                     u[int(i)] = a/BASE_KW
-            data = join(data, sim.hours(start+h, 1, u, None if u is None else P.ORDER_TAN*u))
+            data = join(data, sim.hours(start+h, 1, u, None if u is None else sim.tan*u))
         if arm != "logged":
             rebuild = round(max(abs(a["kwh_delivered"]-b["kwh_delivered"]) for a, b in zip(x["delivery"], sim.log)), 5)
         imp = import_sum(sim.log)
@@ -652,7 +660,7 @@ def load_replays(fixed_paths, soc_paths):
             for r in read_rows(p):
                 if r.get("f1_arm") != arm:
                     continue
-                if arm == "soc" and r.get("f1_version", 1) < F1_VERSION:
+                if arm == "soc" and r.get("f1_version", 1) < IMPORT_VERSION:
                     old.append(f"{r['feeder']} ({p})")
                     continue
                 reps[arm].setdefault(r["feeder"], {})[machine(r, p)] = (r, p)
@@ -862,7 +870,7 @@ def sweep(paths, default=20000., wrong_paths=()):
             v = float(r.get("psi_value", r["budget"]["value"]))
             d = r["splits"]["1"]["days"][0]
             if r.get("f1_arm") in ("fixed", "soc") and not trace_gaps(d) and not control_gaps(d) and (
-                    r["f1_arm"] == "fixed" or r.get("f1_version", 1) >= F1_VERSION):
+                    r["f1_arm"] == "fixed" or r.get("f1_version", 1) >= IMPORT_VERSION):
                 rows.setdefault((v, r["f1_arm"]), {})[r["feeder"]] = r
                 mach[(v, r["f1_arm"], r["feeder"])] = machine(r, p)
     audits = {(float(w.get("psi_value", default)), w["feeder"], w["arm"], w.get("machine", "log")): w

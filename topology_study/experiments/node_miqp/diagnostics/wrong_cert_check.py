@@ -26,7 +26,6 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
 
-import numpy as np
 
 CONTROLS = ("M0", "N0")
 
@@ -103,9 +102,9 @@ def alg1_job(r, days, arms):
 
 def rung_job(r, days, verify):
     """Each probing rung of one row: [(split/side, [false lines with their certificate], verify note)]."""
-    from ptid.runs import probe_cert as P
+    from ptid.runs import households, probe_cert as P
     from ptid.runs.node_probe2 import SECONDS, certify, meter_lines
-    from ptid.runs.node_study import BASE_KW, Simulator, join
+    from ptid.runs.node_study import Simulator
     f = feeder(r, days)
     sim, res = Simulator(f), []
     for k, S in sorted(r.get("splits", {}).items()):
@@ -115,14 +114,9 @@ def rung_job(r, days, verify):
         start = f.hours-24*k
         data = sim.hours(0, start)
         sides = [("start", S["start"], data)]
+        kind = households.kind_of(S.get("switches"))    # the world the rung ran in (FLEX_MODEL.md)
         for d, day in enumerate(S["days"]):
-            for e in day["hourly"]:
-                o = e.get("order") or {}
-                u = np.zeros(f.n)
-                for i, a in o.items():
-                    u[int(i)] = a/BASE_KW
-                u = u if o else None
-                data = join(data, sim.hours(start+24*d+e["hour"], 1, u, None if u is None else P.ORDER_TAN*u))
+            data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], kind)
             sides.append((f"day {d+1}", day, data))
         for side, x, dat in sides:
             lines, false = false_cabinets(f, x["tree"])

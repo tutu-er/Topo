@@ -25,8 +25,6 @@ import statistics
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-import numpy as np
-
 
 def rows_of(paths):
     out = []
@@ -51,21 +49,15 @@ def case(name, days=None):
 
 def probed_data(f, S):
     """The data of rung S (a probe row's splits[k]): the passive hours before the rung's k days, then each probing
-    hour with its logged order (kW per meter; Q at probe_cert.ORDER_TAN), as wrong_cert_check.rung_job rebuilds it."""
-    from ptid.runs import probe_cert as P
-    from ptid.runs.node_study import BASE_KW, Simulator, join
+    hour with its logged order delivered as the rung's world delivered it (probe_cert.rebuild_day; rows before
+    2026-12-06: held over the hour, Q at probe_cert.ORDER_TAN), as wrong_cert_check.rung_job rebuilds it."""
+    from ptid.runs import households, probe_cert as P
+    from ptid.runs.node_study import Simulator
     sim, k = Simulator(f), len(S["days"])
     start = f.hours-24*k
     data = sim.hours(0, start)
     for d, day in enumerate(S["days"]):
-        for e in day["hourly"]:
-            o = e.get("order") or {}
-            u = None
-            if o:
-                u = np.zeros(f.n)
-                for i, a in o.items():
-                    u[int(i)] = a/BASE_KW
-            data = join(data, sim.hours(start+24*d+e["hour"], 1, u, None if u is None else P.ORDER_TAN*u))
+        data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], households.kind_of(S.get("switches")))
     assert len(data["P"]) == f.hours, (len(data["P"]), f.hours)
     return data
 
