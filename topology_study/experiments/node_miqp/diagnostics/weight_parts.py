@@ -37,8 +37,8 @@ PARTS = ("p", "phipi", "n", "mdelta", "phalf")
 
 
 def parts_of(keep):
-    if keep == "all":
-        return set(PARTS)
+    if keep == "all":                                       # the frozen w_R: phalf replaces p, it is not a part of it
+        return set(PARTS)-{"phalf"}
     if keep == "none":
         return set()
     out = set(keep.split("+"))
