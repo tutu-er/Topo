@@ -247,6 +247,27 @@ exact 2.5e-3 pu (3.6% of the largest drop); losses 1.94%; the gate's share -0.06
 three merged lines red). This is a much deeper tree than any main case (50 lines over 55 meters, 30 of them with 2-3
 meters behind 6-20 milliohm of service-and-street cable).
 
+**FIEEE seed 81 (2026-12-06; rows `e15_ieee_81.jsonl`, 2 load draws, SB and X240 at 8 + 0; scored with
+`feeder_score.py` and `feeder_phase_score.py`).**
+
+| method | MAST accuracy | right path | junction lines found | mean F1 | extra lines | lines certified |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| best builder (rnj, retrospective) | 37.3% (21, 20 of 55) | 0% | 37 of 100 | 0.359 | 69 | - |
+| SB | 28.2% (15, 16) | 0% | 22 of 100 | 0.254 | 51 | - |
+| proposed (X240) | 28.2% (15, 16) | 0% | 22 of 100 | 0.254 | 51 | 19 (all true lines) |
+
+X240's tree is SB's on both draws. Of the 50 true lines, none with 4 or more meters is found (not the 53-meter line at
+5.63 milliohm, not 280 -> 373 or 373 -> 391); the lines found are 2-3 meter lines. **The reason is the phases:** all 22
+true lines X240 finds and all its 50 extra lines but one hold meters of one phase only, while 30 of the 50 true lines
+(every large one) hold meters of two or three phases. A home's voltage sees another home's load through a shared line in
+full only on the same phase; on another phase only through the mutual (neutral) term, Re(Zm e^{j(theta_psi -
+theta_phi)}), about -Zm/2, so a single-phase-equivalent model finds each phase's tree, not the three-phase lines. Against
+the per-phase truth (each true line cut to one phase's meters, 2 or more kept, plus each phase as a group; 51 lines):
+SB and X240 MAST 28 and 39 of 55, lines 32 and 35 of 51 true, 5 and 1 extra; the best builder (rnj) MAST 35 and 34, lines
+47 and 49 of 51 true, 6 and 4 extra. The same holds for the EDP layouts in principle (their customers sit on three
+phases too; their rows are not in yet). Open for the user: what truth E15 scores against (the three-phase lines, or the
+per-phase trees, as phase identification first and then a tree per phase), and whether the method is given the phases.
+
 ### E4b: each part's aim
 
 The user (2026-12-03): with E4b we mainly check whether each part of probing does what it is meant to do, not only

@@ -1,9 +1,9 @@
-"""E15's table: the real-feeder rows (layout F397, the three 1 m bus cables dropped; ptid.runs.feeder_case) scored
-against the case's truth (every remaining line, no floor).
+"""E15's tables: the real-feeder rows (ptid.runs.feeder_case: F397, F34, F95, F83, FIEEE) scored against each case's
+truth (every line of the derived tree, no floor), one table per layout.
 
-Per case and pooled: MAST accuracy first (meters kept / meters), then right paths, meters behind the cabinet lines with
-the right path, the two cabinet lines found (the 53-meter 18 m line, the 35-meter 9 m line), F1 and extra lines, and the
-proposed arm's certified cabinet lines. The best builder is the one with the most MAST meters kept over all the rows
+Per case and pooled: MAST accuracy first (meters kept / meters), then right paths, meters behind the junction (root)
+lines with the right path, the junction lines found (F397's: the 53-meter 18 m line and the 35-meter 9 m line), F1 and
+extra lines, and the proposed arm's certified lines. The best builder is the one with the most MAST meters kept over all the rows
 under the truth: chosen on the truth, so a retrospective oracle. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/feeder_score.py ROWS [ROWS ...]
 """
@@ -48,12 +48,16 @@ order = [best]+[a for a in ("SB", "X240") if a in methods]+sorted(a for a in met
                                                                  and not a.startswith("builder "))
 name_of = {best: f"best builder ({best.split()[1]}, retrospective)", "X240": "proposed (X240)"}
 
-for label, truth_of in (("the case's truth (3 lines: 53, 35, 13 meters)", lambda f: f.truth()[0]),):
-    print(f"\n### {label}\n")
+truth_of = lambda f: f.truth()[0]
+for layout in sorted({f.label.split("_")[2] for f, _ in cases}):
+    sub = [(f, r) for f, r in cases if f.label.split("_")[2] == layout]
+    sizes = sorted((len(C) for C in truth_of(sub[0][0])), reverse=True)
+    print(f"\n### {layout}: the case's truth ({len(sizes)} lines: {', '.join(map(str, sizes[:12]))}"
+          f"{', ...' if len(sizes) > 12 else ''} meters)\n")
     print("| case | start hour | " + " | ".join(name_of.get(m, m) for m in order) + " |")
     print("| --- | ---: |" + " --- |"*len(order))
     tot = defaultdict(lambda: defaultdict(float))
-    for f, r in cases:
+    for f, r in sub:
         cells = []
         for m in order:
             s = score(methods[m][f.name], f, truth_of(f))
@@ -63,25 +67,25 @@ for label, truth_of in (("the case's truth (3 lines: 53, 35, 13 meters)", lambda
                 continue
             for k in ("kept", "right", "rb", "nb", "f1", "extra", "n"):
                 tot[m][k] += s[k]
-            tot[m]["cab18"] += s["cab"][0]
-            tot[m]["cab9"] += s["cab"][1]
+            tot[m]["cab"] += sum(s["cab"])
+            tot[m]["ncab"] += len(s["cab"])
             tot[m]["cases"] += 1
             cert = r["arms"].get(m, {}).get("certified") if not m.startswith("builder ") else None
             found = r["arms"].get(m, {}).get("found") if not m.startswith("builder ") else None
             if cert is not None and found is not None:
                 tot[m]["cert"] += sum(cert)
-            cells.append(f"MAST {s['kept']}/{s['n']}, path {s['right']}, 18 m {'yes' if s['cab'][0] else 'no'}, "
-                         f"9 m {'yes' if s['cab'][1] else 'no'}, F1 {s['f1']:.2f}, x{s['extra']}"
+            cells.append(f"MAST {s['kept']}/{s['n']}, path {s['right']}, junction lines {sum(s['cab'])}/{len(s['cab'])}, "
+                         f"F1 {s['f1']:.2f}, x{s['extra']}"
                          + ("" if cert is None else f", cert {sum(cert)}"))
         print(f"| {f.name.replace('main_edp_feeder_', '')} | {f.start} | " + " | ".join(cells) + " |")
-    print("\n| method | MAST accuracy | right path | behind cabinets | 18 m line found | 9 m line found | mean F1 | "
-          "extra lines | cabinet lines certified |")
-    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    print("\n| method | MAST accuracy | right path | behind junction lines | junction lines found | mean F1 | "
+          "extra lines | lines certified |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
     for m in order:
         t = tot[m]
         c = t["cases"] or 1
         print(f"| {name_of.get(m, m)} | {100*t['kept']/max(t['n'], 1):.1f}% | {100*t['right']/max(t['n'], 1):.1f}% | "
-              f"{100*t['rb']/max(t['nb'], 1):.1f}% | {t['cab18']:.0f} of {t['cases']:.0f} | {t['cab9']:.0f} of "
-              f"{t['cases']:.0f} | {t['f1']/c:.3f} | {t['extra']:.0f} | "
+              f"{100*t['rb']/max(t['nb'], 1):.1f}% | {t['cab']:.0f} of {t['ncab']:.0f} | "
+              f"{t['f1']/c:.3f} | {t['extra']:.0f} | "
               + (f"{t['cert']:.0f}" if m != best and m in ("X240",) else "-")
               + (f" ({t['crossing']:.0f} crossing)" if t["crossing"] else "") + " |")
