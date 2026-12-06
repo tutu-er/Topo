@@ -22,11 +22,15 @@ represents. Check and report pre-existing exceedances separately from any caused
   a. pre-existing: every main case of the given seeds (8 layouts, 2 draws), its first 120, 144 and 192 hours: the
      quarter-hours above the fuse with the earlier generator (`demand_before`: the fuse capped the hourly kW
      before the 4% noise), their kWh above it, and the quarter-hours whose load the fix changes (the cases whose
-     passive data change); for M also the PCCs' net import above the contracted 14.5 kW;
+     passive data change); for M also the PCCs' net import above the contracted 14.5 kW; then the same two counts
+     on the data the runs since the fix see (Case.demand: none by construction, checked);
   b. caused or worsened by probing, from the logged orders of ROWS (each FILE[:DAYS], DAYS the case's days as the
-     run had them, 8 by default): per quarter-hour and meter, the load (the earlier generator, as the runs had it;
-     M: the PCC's net import) at most the fuse with the order above it (caused), or above already with an upward
-     order (worsened), and the kWh the order put above it;
+     run had them, 8 by default): per quarter-hour and meter, the load (M: the PCC's net import) at most the fuse
+     with the order above it (caused), or above already with an upward order (worsened), and the kWh the order put
+     above it. The load as the run had it: a rung whose days log `fuse_cut` ran after the fix, on Case.demand and
+     the rung's own `hours`; an older rung on the earlier generator and DAYS (until 2026-12-06 every rung was read
+     with the earlier generator, so the new rows' loads were not theirs). The logged orders are those accepted;
+     delivery then cuts at the fuse (c), so on the new rows a count here is energy that delivery cut;
   c. the new days' logs: the energy that delivery cut at the fuse (`fuse_cut`, kWh).
     python -B experiments/node_miqp/diagnostics/data_check.py fuse SEEDS [ROWS[:DAYS] ...]   (SEEDS: 81,82,...)
 """
@@ -96,18 +100,21 @@ def demand_before(f, extra_hours=24):
 
 
 def fuse_case(name_seed):
-    """Part a for one case: {hours: (quarter-hours above, kWh above, quarter-hours changed, M net quarter-hours above)}."""
+    """Part a for one case: {hours: (quarter-hours above, kWh above, quarter-hours changed, M net quarter-hours above,
+    and on the data since the fix: quarter-hours above, M net quarter-hours above)}."""
     layout, seed, draw, pool = name_seed
     f = replace(mc.make_main(layout, seed, draw, pool), hours=192)
     old, new = demand_before(f, 0), f.demand(0)[0]*BASE_KW
     fuse = np.broadcast_to(np.asarray(f.fuse_kw(), float), old.shape)
     net = f.mg_net(old)-mc.FUSE_KW if f.der else None
+    net_new = f.mg_net(new)-mc.FUSE_KW if f.der else None
     out = {}
     for h in (120, 144, 192):
         q = slice(0, 4*h)
         above = np.clip(old[q]-fuse[q], 0., None)
         out[h] = (int((above > 0).sum()), float(above.sum()*.25), int((np.abs(old[q]-new[q]) > 1e-9).sum()),
-                  None if net is None else int((net[q] > 1e-9).sum()))
+                  None if net is None else int((net[q] > 1e-9).sum()), int((new[q]-fuse[q] > 1e-9).sum()),
+                  None if net_new is None else int((net_new[q] > 1e-9).sum()))
     return f.name, float(old.max()), out
 
 
@@ -117,13 +124,14 @@ def fuse_rows(path, days):
     out, cache = [], {}
     for r in read_rows(path):
         pool, layout, draw, _, seed = r["feeder"].replace("main_edp_", "").split("_")
-        key = (layout, int(seed[1:]), int(draw), pool)
-        if key not in cache:
-            f = replace(mc.make_main(layout, key[1], key[2], pool), hours=24*days)
-            load = demand_before(f)
-            cache[key] = (f, f.mg_net(load) if f.der else load)
-        f, load = cache[key]
         for k, S in (r.get("splits") or {}).items():
+            new = any("fuse_cut" in e for day in S.get("days") or [] for e in day.get("hourly") or [])
+            key = (layout, int(seed[1:]), int(draw), pool, (S.get("hours") or 24*days) if new else 24*days, new)
+            if key not in cache:                # the load as the rung's run had it (the docstring's part b)
+                f = replace(mc.make_main(layout, key[1], key[2], pool), hours=key[4])
+                load = f.demand()[0]*BASE_KW if new else demand_before(f)
+                cache[key] = (f, f.mg_net(load) if f.der else load)
+            f, load = cache[key]
             for d, day in enumerate(S.get("days") or []):
                 first = f.hours-24*int(k)+24*d
                 caused = worsened = 0
@@ -145,13 +153,14 @@ def fuse_rows(path, days):
 def fuse(seeds, row_args):
     print("a. pre-existing: quarter-hours above the fuse with the earlier generator (first 120 / 144 / 192 hours)")
     cases = [(layout, s, draw, "dev" if s < 90 else "test") for s in seeds for layout in LAYOUTS for draw in (0, 1)]
-    totals = {h: [0, 0., 0, 0] for h in (120, 144, 192)}
+    totals = {h: [0, 0., 0, 0, 0, 0] for h in (120, 144, 192)}
     changed = {h: [] for h in totals}
     if True:                                    # one process: cheap, and the PC's cores stay with the replays
         for name, peak, out in map(fuse_case, cases):
-            for h, (n_above, kwh, n_changed, n_net) in out.items():
+            for h, (n_above, kwh, n_changed, n_net, n_new, n_net_new) in out.items():
                 t = totals[h]
                 t[0], t[1], t[2], t[3] = t[0]+n_above, t[1]+kwh, t[2]+n_changed, t[3]+(n_net or 0)
+                t[4], t[5] = t[4]+n_new, t[5]+(n_net_new or 0)
                 if n_changed:
                     changed[h].append(name)
             if out[192][2]:
@@ -159,9 +168,10 @@ def fuse(seeds, row_args):
                 print(f"   {name}: peak {peak:.2f} kW; above {out[120][0]} / {a[0]} / {b[0]} quarter-hours "
                       f"({b[1]:.3f} kWh above in 192 h); changed {out[120][2]} / {a[2]} / {b[2]}"
                       + ("" if b[3] is None else f"; M net import above 14.5 kW: {out[120][3]} / {a[3]} / {b[3]}"))
-    for h, (n_above, kwh, n_changed, n_net) in totals.items():
+    for h, (n_above, kwh, n_changed, n_net, n_new, n_net_new) in totals.items():
         print(f"   first {h} h, {len(cases)} cases: {n_above} quarter-hours above ({kwh:.3f} kWh), {n_changed} changed, "
-              f"M net import above: {n_net}; cases whose data change: {len(changed[h])}")
+              f"M net import above: {n_net}; cases whose data change: {len(changed[h])}; on the data since the fix: "
+              f"{n_new} quarter-hours above, M net import above: {n_net_new}")
     if not row_args:
         return
     print("\nb. caused or worsened by probing (logged orders), c. cut at the fuse by delivery (new days)")

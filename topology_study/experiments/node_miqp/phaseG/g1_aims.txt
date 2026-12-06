@@ -1,0 +1,36 @@
+Abandoned (a crossing start or end tree; the day and its questions left out of every file): none
+
+G1: 16 days, 379 order hours, 593 CNY a day
+| question kind | open question-hours | shortfall (eq. 15's weight) | orders' expected evidence | open at the end (per day) |
+| --- | ---: | ---: | ---: | ---: |
+| cabinet line | 30% | 32% | 37% | 0.7 |
+| lateral line | 25% | 28% | 27% | 0.5 |
+| added lateral | 26% | 21% | 24% | 0.8 |
+| new line | 19% | 19% | 12% | 0.6 |
+
+Each part's aim (EXPERIMENTS.md section 4, "E4b: each part's aim"); the first file is the proposed day
+| part | measure | G1 |
+| --- | --- | ---: |
+| orders | days; CNY a day; order hours a day | 16; 593; 23.7 |
+| orders | questions open at some hour; decided | 296; 28% |
+| A2-W | added evidence on questions toward the truth (away, level) | 39% (34%, 28%) |
+| A2-W | questions toward the truth: led by the end of their build | 0 of 61 |
+| A2-W | settled right; settled wrong | 67; 2 |
+| A2-W, A2-PHI | decided questions per 100 CNY | 0.9 |
+| orders | CNY on questions left open | 73% |
+| leader | hours with a false leader; CNY spent under one | 0; 0% |
+| leader | false added lines (add / new questions): answered no / led / left open | 69: 17 / 0 / 52 |
+| A2-PHI | added evidence on questions left open | 77% |
+| A2-PHI | added evidence on useless questions (phi_R - pi_R < 0.1, left open) | 0% (0 questions) |
+| A2-K | realised / predicted gap change: raw; as believed (kappa_R) | 0.22; 0.23 |
+| A2-K | Brier score of pi_R (last build, end leader) | 0.185 |
+| A2-K | CNY on questions whose evidence does not arrive (realised below half) | 35% |
+| A2-K | questions answered that end below m | 8 |
+| A2-N | missed cabinet lines found by the end; days a new line led | 6 of 8; 0 |
+| A2-N | added evidence on new lines where no cabinet line is missing | 11% |
+| A2-A | laterals added by the end: true; false | 18; 0 |
+| A2-A | added evidence on added laterals; on cabinet lines | 30%; 30% |
+| A2-S | rebuilds; leader changes; returns to an earlier leader (a day) | 1.1; 0.0; 0.0 |
+| A2-E | climb acted: toward / away / level; kept after Algorithm 1's rerun | 3: 2 / 0 / 1; 2 |
+| accuracy | MAST accuracy: start -> end of the day | 93.5% -> 99.4% |
+| accuracy | meters with the right path: start -> end of the day | 73% -> 88% |

@@ -1,0 +1,9 @@
+[ok]   same code: every statement of topo/ is the study's own as folded (398 of the 722 top-level statements kept)
+[ok]   names: every global name used in topo/ is defined or imported there, and every module imported is there
+[ok]   Algorithm 1 settings: alg1.settings() are the study's proposed settings (X240) in all 38 fields; so are the 16 folded on/off settings
+[ok]   Algorithm 2 settings: the day's inputs and recorded switches are the study's (agg_share, caps, homes, keep_margin, m, prev_polish, probe, refit, switches); the 26 folded switches have the study's values
+[ok]   Algorithm 1 as written: 12 meters: same tree (2 lines), same 2 passes, stop 'stable: a pass left the tree unchanged'; 28 meters: same tree (10 lines), same 2 passes, stop 'stable: a pass left the tree unchanged'; 12 meters + a load: same tree (3 lines), same 1 passes, stop 'stable: a pass left the tree unchanged', the load's path [[2, 3]] (true [[2, 3]], place gap 24.3)
+[ok]   Algorithm 2 as tested: without the load: the same day (6 lines at its end, 24 order hours, 244 CNY); with the load: the same day (5 lines at its end, 24 order hours, 234 CNY)
+[ok]   independent: no ptid module imported
+7 passed, 0 skipped, 0 failed
+exit 0
