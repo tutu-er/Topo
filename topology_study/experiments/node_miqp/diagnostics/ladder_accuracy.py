@@ -9,8 +9,14 @@ passive day it replaces). The (x + 1) + 0 tree is Algorithm 1's own (`proposed`,
 the ladder's start and day end); until 2026-12-04 it was `proposed_finished`, that tree given the root swap and polish
 once more at 60 s (F2 of EXPERIMENTS.md section 6). An evaluation with a crossing tree in any rung (not laminar: no network; until 79ba0b8 the
 polish could make one) is abandoned: listed, not scored (the user, 2026-12-04).
+--passive RUN_ROWS (main_cases run rows; phase G: the fuse cases' x + 0 again, the passive data changed): for their
+cases the (x + 1) + 0 tree is their proposed arm's (the arm that is not a baseline), not the ladder row's `proposed`.
+--days D: the case's length in the labels (8; E4's 5 + 1 rows: 6). --day: per case, split 1's probing day: MAST
+accuracy (x + 1) + 0 -> x + 1, cabinet lines certified, wrong certificates, CNY committed and settled, kWh accepted and
+delivered, kWh cut at the fuse, and the fates of the start's undecided lines as questions (FLEX_MODEL.md sections 4, 7).
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/ladder_accuracy.py ROWS [ROWS ...] [--refit REFIT_ROWS ...]
+        [--passive RUN_ROWS ...] [--days D] [--day]
 """
 import argparse
 from math import comb
@@ -21,9 +27,12 @@ from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import root_lines, truth
 
-RUNGS = (("8+0", "8+0 (Algorithm 1's tree, as E1)"), ("8+0 refit", "8+0 (the ladder's Algorithm 1, fair)"),
-         ("1 start", "7 passive days, before probing"), ("1", "7+1"),
-         ("2 start", "6 passive days, before probing"), ("2 day 1", "6+1 (7 days, against 7 passive)"), ("2", "6+2"))
+def rung_labels(D=8):
+    """The rungs' labels for a D-day case (the keys keep the 8-day names)."""
+    return (("8+0", f"{D}+0 (Algorithm 1's tree, as E1)"), ("8+0 refit", f"{D}+0 (the ladder's Algorithm 1, fair)"),
+            ("1 start", f"{D-1} passive days, before probing"), ("1", f"{D-1}+1"),
+            ("2 start", f"{D-2} passive days, before probing"),
+            ("2 day 1", f"{D-2}+1 ({D-1} days, against {D-1} passive)"), ("2", f"{D-2}+2"))
 
 
 def path(tree, i):
@@ -47,15 +56,20 @@ def score(f, d):
                 verified=sum(path(tree, i) == path(T, i) for i in certified),
                 extra=len(set(tree)-set(T)), missing=len(set(T)-set(tree)),
                 found=sum(map(bool, d["found"])), cert=sum(map(bool, d["certified"])), lines=len(d["found"]),
-                wrong=d["wrong"])
+                wrong=d.get("wrong", d.get("decided_wrong")))      # (a run row's arm: decided_wrong)
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("rows", nargs="+")
     p.add_argument("--refit", nargs="*", default=[])
+    p.add_argument("--passive", nargs="*", default=[])
+    p.add_argument("--days", type=int, default=8)
+    p.add_argument("--day", action="store_true")
     a = p.parse_args()
     refit = {r["feeder"]: r for fn in a.refit for r in map(json.loads, open(fn)) if r.get("rung") == "8+0 refit"}
+    rerun = {r["feeder"]["name"]: r["arms"][mc.proposed_arm(r["arms"])]
+             for fn in a.passive for r in map(json.loads, open(fn))}
     by_feeder = {}                              # rows of one evaluation from several files (extra_split.py) merged
     for fn in a.rows:
         for line in open(fn):
@@ -73,7 +87,10 @@ def main():
                     rungs[k] = S["days"][-1]
                 if int(k) > 1 and S["days"]:
                     rungs[f"{k} day 1"] = S["days"][0]
-    sets, names, pairs, crossed = {}, {}, {}, []
+    replaced = sorted(set(rerun) & set(by_feeder))
+    for name_ in replaced:                      # the x + 0 run again on the case's changed data (--passive)
+        by_feeder[name_]["8+0"] = rerun[name_]
+    sets, names, pairs, crossed, days = {}, {}, {}, [], {}
     for name_, rungs in by_feeder.items():
         if "8+0" not in rungs:                  # an extra split without its ladder row
             continue
@@ -90,13 +107,14 @@ def main():
             sets.setdefault(key, {}).setdefault(name, []).append(s)
         if "1" in sc:                           # x + 1 against (x + 1) + 0 on the same days, case by case
             pairs.setdefault(key, []).append((label, sc["8+0"]["mast"], sc["1"]["mast"]))
+            days.setdefault(key, []).append((label, sc, rungs["1"], rungs.get("1 start", {})))
     for key, by in sets.items():
         n = len(by["8+0"])
         print(f"\n{key} set ({n} evaluations, {sum(x['n'] for x in by['8+0'])} meters: {', '.join(names[key])})\n")
         print("| rung | MAST accuracy | meters with the right path | behind cabinets | F1 | extra lines "
               "| cabinet lines found / certified | meters behind cabinets verified by a certificate |")
         print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
-        for name, label in RUNGS:
+        for name, label in rung_labels(a.days):
             xs = by.get(name)
             if not xs:
                 continue
@@ -113,6 +131,25 @@ def main():
             print(f"\n(x + 1) against (x + 1) + 0, MAST accuracy (meters kept) per case: {w} better, {l} worse, "
                   f"{len(P)-w-l} equal (one-sided sign test p = {p:.3g})"
                   + "".join(f"; {c} {a} -> {b}" for c, a, b in P if a != b))
+        if a.day and days.get(key):             # the probing day itself, case by case (FLEX_MODEL.md sections 4, 7)
+            x = a.days-1
+            print(f"\n| case | MAST accuracy, meters kept: {x+1}+0 -> {x}+1 | right paths | cabinet lines "
+                  f"certified / found | wrong certificates | CNY committed / settled | kWh accepted / delivered "
+                  f"| kWh cut at the fuse | the start's undecided lines as questions |")
+            print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
+            for c, sc, d, S in days[key]:
+                b, s = sc["8+0"], sc["1"]
+                fates = S.get("attached_status")
+                fates = ("not saved (missing)" if "undecided" not in S else
+                         ", ".join(f"{U['line']}: {f}" for U, f in zip(S["undecided"], fates or ()))
+                         or "none")
+                print(f"| {c} | {b['mast']} -> {s['mast']} of {s['n']} | {b['right']} -> {s['right']} | "
+                      f"{s['cert']} / {s['found']} of {s['lines']} | {s['wrong']} | "
+                      f"{d.get('cost', 0):.0f} / {d.get('settled', d.get('cost', 0)):.0f} | "
+                      f"{d.get('kwh', 0):.1f} / {d.get('kwh_delivered', d.get('kwh', 0)):.1f} | "
+                      f"{d.get('fuse_cut', 0):.2f} | {fates} |")
+    if replaced:
+        print(f"\n(x + 1) + 0 from --passive (run again on the changed data): {', '.join(replaced)}")
     print("\nAbandoned (a crossing tree in the rungs named; not a network, so the evaluation is left out): "
           + (", ".join(crossed) or "none"))
 
