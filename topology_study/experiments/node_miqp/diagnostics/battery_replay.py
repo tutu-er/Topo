@@ -622,7 +622,8 @@ def audit_job(feeder, arm, row, where):
         data = Simulator(f).history()
     else:
         x = row["splits"]["1"]["days"][-1 if arm == "logged" else 0]
-        old = arm == "logged" or row.get("f1_version", 1) < 3          # the first freeze's world: orders at 0.95
+        old = (households.kind_of(row["splits"]["1"].get("switches")) == "flat" if arm == "logged"   # orders at
+               else row.get("f1_version", 1) < 3)                      # 0.95 in the first freeze's world
         sim = StateSimulator(f, start, "fixed" if arm == "logged" else arm, P.ORDER_TAN if old else None)
         data = sim.hours(0, start)
         orders = ([(e["hour"], e.get("order")) for e in x["hourly"]] if arm == "logged" else
