@@ -16,12 +16,16 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | method/identify.py | solve | `'st.tighten' ? -> 'value'` |
 | method/model.py | Model | `P_S -> 2` |
 | method/model.py | Model | `test 'P_S is not None and p_s is None' -> 'p_s is None'` |
+| runs/households.py | world | `WORLD -> 'menus'` |
+| runs/households.py | order_tan | `test 'WORLD == "flat" or flat_only(f)' -> 'flat_only(f)'` |
+| runs/households.py | rating | `test 'WORLD == "flat" or flat_only(f)' -> 'flat_only(f)'` |
 | runs/node_probe2.py | refit | `'DECIDED' ? -> 'decided(model, old)'` |
 | runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
 | runs/node_probe2.py | refit | `test 'KEEP_BETTER and prev is not None and laminar(prev)' -> 'prev is not None and laminar(prev)'` |
 | runs/node_probe2.py | refit | `'DECIDED' ? -> 'decided(model, tree)'` |
 | runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
 | runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
+| runs/probe_cert.py | run_switches | `households.WORLD -> 'menus'` |
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |
 | runs/probe_cert.py | run_switches | `model_module.P_S -> 2` |
 | runs/probe_cert.py | run_switches | `DEVICES -> 0` |

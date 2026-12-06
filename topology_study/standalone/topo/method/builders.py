@@ -92,6 +92,10 @@ def r_hat(Pm, Ym, gamma):
             m.addMConstr(order, v, ">", np.full(len(pairs), margin/scale))
         m.setMObjective(.25*(H+H.T), -A.T@b, .5*float(b@b), sense=gp.GRB.MINIMIZE)   # 0.5 ||A v - b||^2
         m.optimize()
+        if m.Status == gp.GRB.NUMERIC:          # E15's F34_1 (2026-12-06): the same QP again, numerically careful;
+            m.reset()                           # never reached where the first solve ends optimal (no tree moves)
+            m.Params.NumericFocus = 3
+            m.optimize()
         if m.Status not in (gp.GRB.OPTIMAL, gp.GRB.SUBOPTIMAL):
             raise RuntimeError(f"R-hat QP ended with status {m.Status}")
         values = np.array(v.X)

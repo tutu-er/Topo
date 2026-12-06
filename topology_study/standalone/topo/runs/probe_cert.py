@@ -86,7 +86,7 @@ from topo.method import probe
 from topo.method.model import balance
 from topo.method.sets import basis, canonical, children, laminar
 from topo.method.search import node_miqp
-from topo.runs import node_probe, node_probe2
+from topo.runs import households, node_probe, node_probe2
 from topo.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
 from topo.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
 from topo.runs.probe_order_exact import order_miqp, shortlist_exact
@@ -273,8 +273,8 @@ def passive_rate(model, trees, lead, keys, data, first_hour):
     """{question: the passive evidence expected per hour against it, e_R(0) = q_R(0) / 2, the mean over
     SAMPLE_HOURS}."""
     rate = dict.fromkeys(keys, 0.)
-    for h in SAMPLE_HOURS:
-        fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
+    for h in SAMPLE_HOURS:                              # no order: the order's Q per P plays no part
+        fc = probe.forecast(data, *leaf_flows(data, model), first_hour+h)
         pl = probe.prediction(model, trees[lead], fc)
         for k in keys:
             d, _, W = probe.separation(pl, probe.prediction(model, trees[k], fc), model.sigma2)
@@ -336,15 +336,16 @@ def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):
     return out
 
 
-def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
+def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):
     """The hour's order (eq. 15 over the offer menu): the certified per-rival MIQP (probe_order_exact.order_miqp, each
     rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
-    from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). Returns
-    (u in pu or None, info)."""
+    from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). offers: the
+    participants' menus (households.world's menu; None: the room-based blocks within up and down). Returns (u in pu
+    or None, info)."""
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
                            down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
-                           weight=weight or {})
+                           weight=weight or {}, offers=offers)
     J0, u0, _ = shortlist_exact(case, budget)
     info = dict(short6=float(J0))
     J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
@@ -352,12 +353,6 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):
         J, u = J0, u0
     info.update(rule="miqp", J=float(J), bound=float(bound), status=status, seconds=time.perf_counter()-t0)
     return (u if J > 0 and np.any(u) else None), info
-
-
-def cost_of(u):
-    """CNY for one hour: extra consumption at price_up, reduced consumption at price_down (per kWh)."""
-    ps = node_probe.PS
-    return float(np.sum(np.where(u > 0, ps.price_up, ps.price_down)*np.abs(u)))*BASE_KW
 
 
 # ------------------------------------------------------------------ one day, one ladder
@@ -408,31 +403,40 @@ def climb(model, tree, seconds=SECONDS, up=None):
     return trees, meters, H
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=()):
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None):
     """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
     confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
     drops it again); with ATTACH each attached line L (Algorithm 1's undecided lines) is the rival T + L ("undecided
     j"). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question: meter},
-    {question: its passive rate})."""
+    {question: its passive rate}). status: a list that receives each attached line's fate, in order: "asked" (a
+    question), "held" (the climbed tree has it), "crossing" (T + L crosses), "duplicate" (T + L is another
+    question's tree) or "out of reach" (T + L's gap is already at least the margin: answered without probing)."""
     trees, meters, H = climb(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
         if T not in trees.values() and laminar(T):
             trees[f"led {j}"] = T
             H[f"led {j}"] = score(model, T)
+    fate = {}
     for j, L in enumerate(attached):
         T = node_probe2.on_leaves([*trees["T"], tuple(L)], model)     # on the day's leaves (an unmetered load or not)
         if T not in trees.values() and laminar(T):                    # T holds L already, or T + L would cross: none
             trees[f"undecided {j}"] = T
             H[f"undecided {j}"] = score(model, T)
+        fate[j] = ("held" if T == trees["T"] else "crossing" if not laminar(T) else
+                   "duplicate" if trees.get(f"undecided {j}") != T else None)
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
     trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}
+    if status is not None:
+        status.extend(fate[j] or ("asked" if f"undecided {j}" in trees else "out of reach") for j in sorted(fate))
     return trees, {k: i for k, i in meters.items() if k in trees}, rate
 
 
-def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
-    """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). Returns (data
-    with the day, the hourly log, the day's targets, the leader's tree at the end of the day). With the unmetered load,
+def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), world=None):
+    """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). world: the
+    participants (households.world: what they offer each hour and deliver; FLEX_MODEL.md, 2026-12-06; None: the
+    case's own). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the end of the
+    day). With the unmetered load,
     the day keeps one decision on modelling it (the gate at its start, or a start tree that holds it), so every tree of
     the day has the same leaves. A crossing start
     tree is refused (ValueError): it is no network, so neither it nor any question built on it is probed (the user,
@@ -443,9 +447,11 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
     if not load and any(max(C) >= model.n for C in tree):      # the start tree holds the load: keep it modelled
         model, load = model_of(data, load=True)
     tree = node_probe2.on_leaves(tree, model)
-    up, down = node_probe.participants(f)
+    world = households.world(f, sim, first_hour) if world is None else world
+    up, down = world.rating()
     attached = [tuple(int(i) for i in L) for L in attached]
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached)
+    fates = []                                          # each attached line's fate at the day's start (log)
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates)
     H = {k: score(model, T) for k, T in trees.items()}
     rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
     cap = order_cap(data, f)
@@ -485,14 +491,15 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
                      need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
                      asked=asked, fit=fit, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
+        offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
         if delta and budget > 1e-6:
-            fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=ORDER_TAN)
+            fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
             reach = None
             weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)
-            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)
+            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
             if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R, phi_R)
                 entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
                 phi = probing_settles(H, lead, delta, reach, 24-h)
@@ -504,17 +511,21 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=()):
             entry.update(solver={k: round(v, 3) if isinstance(v, float) else v for k, v in info.items()},
                          passive={k: round(x, 3) for k, x in evidence(seps, np.zeros(model.n)).items()})
             if u is not None:
-                entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=cost_of(u),
+                entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=world.committed(u, offers),
                              expect={k: round(e[k], 3) for k in delta})
-        spent += entry["cost"]
+        dp, dq, delivery = world.deliver(h, u)          # what the participants deliver on the actual load (and the
+        if delivery:                                    # rebound of earlier orders); the meters measure it
+            entry["delivery"] = delivery
+            entry["fuse_cut"] = delivery.get("fuse_cut", 0.)
+        spent += entry["cost"]                          # the day budgets with the committed cost
         log.append(entry)
-        data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))
+        data = join(data, sim.hours(first_hour+h, 1, dp, dq))
     model, _ = model_of(data, load=load)
     H = {k: score(model, T) for k, T in trees.items()}
     top = min(H, key=H.get)
     lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
-                   attached=[list(L) for L in attached],
+                   attached=[list(L) for L in attached], attached_status=fates,
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
                    end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
@@ -530,6 +541,10 @@ def run_switches():
     return dict(code=code_version(), steady=True, lead_margin=LEAD_MARGIN, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, half_gap=True, passive_hours=PASSIVE_HOURS,
                 devices=0, rb_max=probe.RB_MAX, p_s=2, attach=True,
+                world=dict(kind='menus', share=households.SHARE, battery_share=households.BATTERY_SHARE,
+                           battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
+                           export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],
+                           defer=households.DEFER, rebound=households.REBOUND, sizes=households.SIZES),
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
@@ -546,7 +561,7 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
     tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
     split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided)), days=[],
-                 switches=run_switches())
+                 switches=run_switches(), hours=f.hours)     # the case's hours (rows before 2026-12-06: not kept)
     for d in range(k if days is None else min(days, k)):
         attached, undecided = [C for C, _ in undecided], []
         data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds, attached, undecided)
@@ -575,20 +590,25 @@ def day_end(f, data, lead, seconds=SECONDS, undecided=None):
     return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
 
 
-def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(), undecided=None):
-    """Day d of a split: probe_day from `tree` with the questions `attached` (lines, ATTACH), then the end of the day's
-    Algorithm 1 (kept only by m), whose undecided lines go into `undecided` (a list; the next day's attached
-    questions) and the row. Returns (data with the day, the day's tree, the day's row)."""
-    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached)
+def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(), undecided=None, world=None):
+    """Day d of a split: probe_day from `tree` with the questions `attached` (lines, ATTACH) and the participants
+    `world` (None: households.world), then the end of the day's Algorithm 1 (kept only by m), whose undecided lines
+    go into `undecided` (a list; the next day's attached questions) and the row. Returns (data with the day, the
+    day's tree, the day's row)."""
+    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
     undecided = [] if undecided is None else undecided
     tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
                             undecided=rises(undecided),
                             cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
+                            settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),
                             kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
+                            kwh_delivered=sum(e.get("delivery", {}).get("kwh_delivered", sum(
+                                abs(a) for a in (e["order"] or {}).values())*BASE_KW) for e in log),
+                            fuse_cut=sum(e.get("fuse_cut", 0.) for e in log),
                             rivals=[len(e["open"]) for e in log],
-                            hourly=[dict(e, cost=round(e["cost"], 1),
-                                         order={i: round(a*BASE_KW, 2) for i, a in (e["order"] or {}).items()})
+                            hourly=[dict(e, cost=round(e["cost"], 1),     # kW to 1e-6 (to 0.01 until 2026-12-06)
+                                         order={i: round(a*BASE_KW, 6) for i, a in (e["order"] or {}).items()})
                                     for e in log])

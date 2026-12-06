@@ -30,8 +30,26 @@ def expected_gain(delta, q):
 
 
 def menu(case, budget):
+    """{meter: [(0, 0), (signed pu, CNY), ...]}: the room-based blocks (probe.feasible_blocks: four sizes within the
+    room and the voltage band), or with case.offers (the participants' own menus, topo.runs.households) the offers
+    that keep every tree's voltages in the band, the PCC within the transformer, and cost at most the budget: an
+    offer outside them is dropped, not resized."""
     ps = node_probe.PS
     groups = defaultdict(lambda: [(0., 0.)])
+    offers = getattr(case, "offers", None)
+    if offers is not None:
+        trees = [case.lead, *case.rivals.values()]
+        for i, opts in offers.items():
+            bands = {}
+            for a, c in opts:
+                sign = 1. if a > 0 else -1.
+                if sign not in bands:
+                    low, high = probe.band_interval(trees, i, sign, case.forecast, case.model.sigma2, ps)
+                    bands[sign] = (low, min(high, ps.transformer-case.forecast["pcc"] if sign > 0 else math.inf))
+                low, high = bands[sign]
+                if low <= abs(a) <= high and c <= budget:
+                    groups[i].append((a, c))
+        return groups
     for i, a, c in probe.feasible_blocks(case.model, case.lead, case.rivals, case.forecast,
                                          case.up, case.down, budget, BASE_KW, ps):
         groups[i].append((a, c))
@@ -124,7 +142,9 @@ def shortlist_exact(case, budget, K=6):
         keep = sorted(best, key=best.get, reverse=True)[:K]
         mask = np.zeros(case.model.n)
         mask[keep] = 1.
-        case = SimpleNamespace(**{**vars(case), "up": case.up*mask, "down": case.down*mask})
+        offers = getattr(case, "offers", None)
+        case = SimpleNamespace(**{**vars(case), "up": case.up*mask, "down": case.down*mask,
+                                  "offers": None if offers is None else {i: o for i, o in offers.items() if i in keep}})
     j, u, c, *_ = exact(case, budget)
     return j, u, c
 

@@ -101,10 +101,15 @@ def prediction(model, family, fc):
     free = np.flatnonzero((theta > 1e-9) & (theta < BOUND-1e-9))
     cov = np.zeros((2*k, 2*k))
     cov[np.ix_(free, free)] = np.linalg.pinv(fit.G[np.ix_(free, free)])   # G = F'F / sigma2
-    rb = r+fc.get("tan", 0.)*x          # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P
-    rb = np.minimum(rb, RB_MAX)         # an order's predicted response through a line at most RB_MAX (see RB_MAX)
-    return dict(s=Phi@theta, ds=2*(W.T*rb)@Zm, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=2*(Zm.T*rb)@Zm,
-                cov=Phi@cov@Phi.T)
+    tan = fc.get("tan", 0.)             # the order's Q per P: one number, or one per meter (households.order_tan)
+    if np.ndim(tan) == 0:
+        rb = r+tan*x                    # a block's lines: r, plus x tan(phi) when the block draws Q at tan(phi) of its P
+        rb = np.minimum(rb, RB_MAX)     # an order's predicted response through a line at most RB_MAX (see RB_MAX)
+        ds, dy = 2*(W.T*rb)@Zm, 2*(Zm.T*rb)@Zm
+    else:                               # line j's response to a block at meter i: min(r_j + x_j tan_i, RB_MAX)
+        rbm = np.minimum(r[:, None]+x[:, None]*np.asarray(tan, float)[None, :], RB_MAX)*Zm
+        ds, dy = 2*W.T@rbm, 2*Zm.T@rbm
+    return dict(s=Phi@theta, ds=ds, y=fc["ybar"]+2*Zm.T@(r*flow_p+x*flow_q), dy=dy, cov=Phi@cov@Phi.T)
 
 
 def separation(lead, rival, sigma2):

@@ -10,11 +10,13 @@ are recorded here so that every run uses the same ones.
 ## 1. Who takes part (finding 5)
 
 - **A set (homes):** 40% of the homes (as before, `node_probe.SHARE`), drawn per case from the stream of the case's
-  own name and seed (`f.name`). Until now the stream was (n, seed), so draws 0 and 1 of a layout had the
-  participants at the same meters.
+  own label (layout and draw) and seed (`households.draw`). Until now the stream was (n, seed), so draws 0 and 1 of
+  a layout had the participants at the same meters.
 - **M set:** the microgrids (60% of the nodes, drawn per case as before); the plain homes take no part.
 - **Pairing:** the participants depend on the case alone, so every method and arm run on a case (the proposed
   x + 1, its replays, E13's baselines on the probed data, E14's budgets) sees the same participating homes.
+- **Simulated feeders** (`node_study.Feeder`: the method checks and the standalone's smoke day) have no homes' data,
+  fuse or label: they keep the first freeze's world (`households.flat_only`).
 
 ## 2. What an A participant has (finding 4)
 

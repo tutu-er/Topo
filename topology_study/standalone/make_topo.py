@@ -31,7 +31,8 @@ SRC, DST = HERE.parent/"ptid", HERE/"topo"
 FILES = """cases/__init__.py cases/edp.py cases/paths.py cases/physics.py
 method/__init__.py method/anchors.py method/builders.py method/identify.py method/labels.py method/miqp.py
 method/mast.py method/model.py method/probe.py method/search.py method/sets.py
-runs/__init__.py runs/main_cases.py runs/node_confirm.py runs/node_ladder.py runs/node_pipeline.py runs/node_probe.py
+runs/__init__.py runs/households.py runs/main_cases.py runs/node_confirm.py runs/node_ladder.py runs/node_pipeline.py
+runs/node_probe.py
 runs/node_probe2.py runs/node_probe_roots.py runs/node_roots.py runs/node_roots_e2e.py runs/node_study.py
 runs/probe_cert.py runs/probe_order_exact.py""".split()
 DRIVERS = ("alg1.py", "alg2.py", "cases.py", "run_case.py", "run_all.py", "check_equivalence.py", "alg2_smoke.py")
@@ -73,7 +74,8 @@ SWITCHES = {
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),
     "method/model.py": dict(P_S=2),              # p_s = 2 on every feeder (the default since 2026-12-04, the user)
-}
+    "runs/households.py": dict(WORLD="menus"),   # the participants' menus, delivery and power factors (FLEX_MODEL.md,
+}                                                # 2026-12-06)
 # Algorithm 1's on/off settings in the proposed settings (alg1.settings(); in the study the arm "X240"), folded where
 # a branch tests st.<name> (every kept `st` is identify.Settings; the drivers run the proposed settings only)
 SETTINGS = dict(tighten=True, evidence=False, node_refinement=True, wide_node_miqp=True, node_swap=True, labels=False,

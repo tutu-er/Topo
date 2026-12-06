@@ -20,7 +20,9 @@ Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's)
 at the loads' 0.95: `order_tan` gives one factor per meter, for the prediction (probe.prediction), the simulation
 (Simulator.hours) and F1's replay alike.
 WORLD = "flat" is the first freeze's world, for replays of earlier rows: the (n, seed) participants with 3 kW either
-way, flat prices, every order at the loads' power factor, no delivery limits (bit for bit the earlier day).
+way, flat prices, every order at the loads' power factor, no delivery limits (bit for bit the earlier day). The
+simulated feeders (node_study.Feeder: the method checks and the standalone's smoke day) have no homes' data, fuse or
+label: they keep that world (`flat_only`).
 
 Interface: rating() (up, down) in pu, each meter's largest possible offer (the questions' participants, `additions`);
 menu(h) {meter: [(signed pu, CNY), ...]}, or None for the room-based order (the hour's bids, kept for committed);
@@ -85,9 +87,14 @@ def draw(f):
     return np.where(bat, BATTERY, np.where(part, LOAD, NONE)), auth
 
 
+def flat_only(f):
+    """Whether f runs the first freeze's world whatever WORLD says: a simulated feeder (no label, no fuse)."""
+    return not hasattr(f, "label")
+
+
 def rating(f):
     """(up, down) pu: each meter's largest possible offer (node_probe.participants)."""
-    if WORLD == "flat":
+    if WORLD == "flat" or flat_only(f):
         return flat_rating(f)
     if getattr(f, "der", ""):
         room = f.mg_room()/BASE_KW
@@ -101,7 +108,7 @@ def rating(f):
 
 def order_tan(f):
     """The order's Q per P: one number (every meter alike) or one per meter (FLEX_MODEL.md section 5)."""
-    if WORLD == "flat":
+    if WORLD == "flat" or flat_only(f):
         return LOAD_TAN
     if getattr(f, "der", ""):
         return 0.
@@ -117,7 +124,7 @@ def kind_of(switches):
 def world(f, sim, first_hour, kind=None):
     """The participants of the probing day that starts at `first_hour` (its state at the day's start); kind: "flat"
     or "menus" (None: WORLD)."""
-    if (WORLD if kind is None else kind) == "flat":
+    if (WORLD if kind is None else kind) == "flat" or flat_only(f):
         return Flat(f)
     if getattr(f, "der", ""):
         return Rooms(f, sim, first_hour)
