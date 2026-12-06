@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from ladder_accuracy import feeder_of, score               # noqa: E402
 from ptid.runs.node_study import truth                     # noqa: E402
 
-NAMES = {"all": "default (all parts)", "none": "equal weights 1 (A2-W)", "n": "equal weights 1/n", "phipi+n+mdelta": "without 2 p_R",
+NAMES = {"all": "default (all parts)", "none": "equal weights 1 (A2-W)", "n": "equal weights 1/n", "phalf": "2 p_R, p_R = 1/(1 + e^(g/2))", "phipi+n+mdelta": "without 2 p_R",
          "p+n+mdelta": "without phi_R - pi_R", "p+phipi+mdelta": "without 1/n (every weight times n)",
          "p+phipi+n": "without m/delta_R"}
 

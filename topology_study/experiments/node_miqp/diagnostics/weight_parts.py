@@ -16,9 +16,13 @@ FEEDERS: all, or names such as A2s2_1,N0_1. KEEP: all, none, or parts joined by 
 "phipi+n+mdelta" leaves out 2 p_R), optionally ":FEEDER,..." to run it on those feeders only. Each KEEP writes OUT with
 its name inserted before ".jsonl" (OUT_all.jsonl, OUT_phipi+n+mdelta.jsonl, ...). The days of the FIRST feeders start
 first, then KEEPs in the order given, longest first. KEEP=n: every question weighs 1/n (equal weights at the default
-scale; the user, 2026-12-06: "we may should use 1/n in A2-W").
+scale; the user, 2026-12-06: "we may should use 1/n in A2-W"). Part phalf: 2 p_R with p_R = 1/(1 + e^(g_R / 2)),
+g_R = H_R - H_lead, in place of 1/(1 + e^g_R) (2026-12-06, the user: "the strategy of p_R ... is right, but
+1/(1 + exp g_R) is too huge for questions nearly dropped; can we fix it?"; p_r_calibration.py on phase B's 48 days:
+the chance R is closer to the truth falls as 1/(1 + e^(0.07 + 0.54 g)), 95% interval of the slope 0.40-0.74).
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
+import math
 from pathlib import Path
 import sys
 
@@ -29,7 +33,7 @@ from ptid.method.sets import laminar                          # noqa: E402
 from ptid.runs import probe_cert as P                         # noqa: E402
 from ptid.runs.node_study import read_rows, write_row         # noqa: E402
 
-PARTS = ("p", "phipi", "n", "mdelta")
+PARTS = ("p", "phipi", "n", "mdelta", "phalf")
 
 
 def parts_of(keep):
@@ -51,6 +55,8 @@ def weights_from(keep):
             w = 1.
             if "p" in keep:
                 w *= 2*p
+            if "phalf" in keep:                               # p_R with half the gap
+                w *= 2/(1+math.exp(min(50., (H[k]-H[lead])/2)))
             if "phipi" in keep:
                 w *= max(0., phi[k]-pi)
             if "n" in keep:
