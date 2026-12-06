@@ -433,6 +433,9 @@ class Case:
 
 @lru_cache(maxsize=2)
 def pool_profiles(name):
+    if name.startswith("feeder_"):              # a real feeder's own customers (ptid.runs.feeder_case, E15)
+        from ptid.runs.feeder_case import feeder_profiles
+        return feeder_profiles(name)
     from ptid.cases.edp import load_pool
     return load_pool(name)[0]
 
@@ -502,7 +505,8 @@ def make_edp(width, kind, r, seed, pool="dev", scale=LOAD_SCALE, cabinets=1):
 
 def instances(seeds, widths=WIDTHS, r_levels=R_LEVELS, mix="base", controls=True, excitation=.32, loads="synthetic",
               pool="dev", cabinets=1, layouts=None, kinds=("one", "chain"), per_seed=4):
-    if layouts and all(name in MAIN for name in layouts):    # the main case: fixed topologies, loads drawn
+    if layouts and all(name in MAIN or name.startswith("F") for name in layouts):    # the main case (and E15's real
+        # feeders, layouts F...): fixed topologies, loads drawn
         yield from main_instances(seeds, layouts, per_seed, pool)
         return
     if loads == "edp" and layouts:              # the main case: layouts (a) and (c)
@@ -604,7 +608,11 @@ def main_instances(seeds, layouts, per_seed=4, pool="dev"):
     for seed in seeds:
         for layout in layouts:
             for i in range(per_seed):
-                yield make_main(layout, seed, i, pool)
+                if layout.startswith("F"):              # E15: a real EDP feeder (ptid.runs.feeder_case)
+                    from ptid.runs.feeder_case import make_feeder
+                    yield make_feeder(layout, seed, i)
+                else:
+                    yield make_main(layout, seed, i, pool)
 
 
 # ------------------------------------------------------------------ E8: a hidden source (one unmetered load)
@@ -1250,9 +1258,12 @@ def run(args):
 def case_of(fd):
     """The Case of a row's feeder record (node_study.feeder_dict of a Case)."""
     tup = lambda x: tuple(tup(y) for y in x) if isinstance(x, list) else x
-    keys = {k: tup(fd[k]) for k in Case.__dataclass_fields__ if k in fd}
+    cls = Case
+    if fd.get("feeder"):                        # E15: a real EDP feeder, with its own physics
+        from ptid.runs.feeder_case import FeederCase as cls
+    keys = {k: tup(fd[k]) for k in cls.__dataclass_fields__ if k in fd}
     keys["roots"] = tuple((tuple(k), r, p) for k, r, p in fd.get("roots", ()))
-    return Case(**keys)
+    return cls(**keys)
 
 
 def right_paths(tree, f, meters=None):

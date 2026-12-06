@@ -128,9 +128,77 @@ finished one-off tests. They are not in the paper's tables.
 | E12 | What does a probing day buy? (added 2026-12-05, the user: a figure of a typical probing purchase and its properties) | the proposed day | E4's probing days and E7's, from their hourly logs; no new run | planned (this PC) |
 | E13 | Do the baselines gain from the probing day's data? (added 2026-12-05, the user: "baselines under the probed data") | the best builder and SB on the x + 1 days against the proposed x + 1 tree | E4's rungs: the same days, the probing day rebuilt from its logged orders | planned, needs one evaluation script |
 | E14 | What does each CNY buy? The proposed method's cost-accuracy frontier (added 2026-12-05, the user: a Pareto frontier) | the proposed method at other probing budgets (a labelled sensitivity; the frozen budget is one point) | seed 81 first, then 82-83 | planned, after E7 |
+| E15 | Does the method hold on a real feeder's topology and customers, with three-phase physics? (added 2026-12-06, the user: a case like Karunarathne et al. 2025's network No. 2, with the EDP feeder 39_7 case note) | best builder, SB, proposed (X240) at 8 + 0; then x + 1 against (x + 1) + 0 | layout F397 (feeder 39_7 of TD400895, 68 meters, two cabinet lines in series of 3.832 and 1.875 milliohm; its three 1 m bus cables dropped), seed 81 first (2 load draws), then 82-83; real feeders like A and M screened | seed 81 running (see "E15: a real feeder" below) |
 
 The node MIQP's exactness against enumeration (N1: 54 junctions up to 16 children, the same best union and runner-up,
 10 times faster at 16) is the reference result for the core claim and needs no new run.
+
+### E15: a real feeder (2026-12-06)
+
+Case (`ptid/cases/edp_feeder.py`, `ptid/runs/feeder_case.py`, layout `F397`; check `diagnostics/feeder_check.py`):
+feeder 39_7 of transformer TD400895 in the EDP dataset (not one of the 33 real feeders, not a Stage M transformer). From
+the dataset: the tree (26 buses, 25 elements), line codes and lengths, the 68 customers (23, 22 and 17 on phases 1-3,
+six three-phase, LOAD8067 zero throughout), their own hourly profiles. Reduced (root, loaded buses, junctions with two
+or more loaded branches): 1035 feeds bus 1036 (15 meters) and, over 18.248 m (3.832 milliohm a conductor), 1032, which
+feeds 1034 (18) and, over 8.929 m (1.875 milliohm), 1031, which feeds 1033 (22) and, over 16.9 m (6.78 milliohm), 1030
+(13). In the main cases' terms: two cabinets in series (like A2s), four children. Arranged as the main cases: per
+(seed, index) a start day drawn from the 20 days, 8 days and a spare day, profiles times 3 capped at 14.5 kW, 4%
+quarter-hour noise, the same PCC voltage and meter errors.
+
+Added assumptions (the user, 2026-12-06), labelled:
+- services: the dataset hangs every load on its bus; here each meter has its own service, loop 0.015-0.025 ohm drawn per
+  meter (as the main cases), x = 0.4 r, half in the phase conductor and half in the neutral;
+- power factor: drawn per meter and hour, uniform 0.90-0.99 (the dataset and the main cases fix 0.95, so Q = P tan phi
+  and r, x of a line cannot be told apart; the paper's synthetic network draws it per step);
+- physics: three-phase four-wire LinDistFlow (the user: "just use lin-dist-flow, modified for a three-phase system"):
+  squared phase-to-neutral voltages, phases 120 degrees apart at 1 pu, the neutral carrying the return of the phase
+  currents (grounded at the transformer only), the dataset's line codes (diagonal, so the phases couple through the
+  neutral only); the PCC power adds the phase and neutral losses in the same linearization. A three-phase meter reads its
+  total P, Q and the mean of its three voltages. The identifier keeps its balanced single-phase model (the method is
+  frozen), so the data do not come from its own model: unbalance and the neutral are not in it.
+- no 3 milliohm floor: the truth holds every line (the user: "remove in these cases"). The floor exists only in the
+  scoring of the case library and the 33 real feeders (`library.truth`, `real.open_real`); the main cases' truth
+  (`main_cases.Case.truth`) never had one, and the method itself has no lower bound on r or x.
+
+Checks (seed 81, index 0): the reduced tree matches the dataset; LinDistFlow against an exact four-wire sweep on the same
+loads: largest difference 5.1e-4 pu (1.7% of the largest drop, 3.06%; the meters' voltage noise is 5e-4); losses 1.07% of
+the metered power, the gate's share -0.22% (no unmetered load modelled). The cabinet lines' mean drop at their meters
+(balanced view) 0.171% and 0.051% (the meter noise 0.05%), so the 1.875 milliohm line is about one noise unit an hour.
+
+Adjusted (the user, 2026-12-06: "drop the three lines"): three of the four bus lines are 1 m cables (1035 -> 1036,
+1032 -> 1034, 1031 -> 1033: 0.21-0.23 milliohm a conductor, about a tenth of the 9 m target; figure
+`figures/e15_f397_grid.png`, `diagnostics/feeder_check.py plot`, the feeder in its GIS coordinates with the three
+zoomed). As true lines of 15, 18 and 22 meters, a tree right in every other line but without one of them would keep 54,
+51 or 55 of 68 meters in MAST, and without all three 24 (35.3%). They are dropped (`FeederCase.drop`): those buses'
+meters have their services straight from the junction, in the physics, the drawn network and the truth. The truth is
+three lines, no floor: the cabinet lines (53 meters, 3.832 milliohm; 35 meters, 1.875 milliohm) and 1030's lateral (13
+meters, 16.9 m, 6.78 milliohm). Checks after the change (seed 81, indices 0 and 1): LinDistFlow against the exact sweep
+5.1e-4 pu at most, losses 1.05-1.06%, gate share -0.22%.
+
+Real feeders like the A and M cases (`diagnostics/feeder_screen.py`, table `e15_feeder_screen.csv`; the user: "seek if
+there are any real world cases like we constructed"). All 138 LV feeders of the EDP dataset reduced as 39_7; a cabinet
+line is a group line of 1-5 milliohm holding at least 30% of the feeder's customers, an ill line a group line below 1
+milliohm. The screen reproduces 39_7 (53 at 3.83, 35 at 1.88; ill 22, 18, 15 at 0.21-0.23). 33 feeders have 40-80
+customers and a cabinet line, 16 of them no ill line. Of those 16, the ones neither Stage M (reserved) nor among the 33
+real feeders already used:
+
+| like | transformer, feeder | customers | cabinet lines (customers at milliohm) |
+| --- | --- | ---: | --- |
+| A2s (two in series, 75% and 50%) | TD006563 feeder34 | 78 | 61 at 4.26 (78%), 44 at 4.17 (56%) |
+| A2s | TD402085 feeder101 | 50 | 49 at 1.69 (98%), 21 at 2.44, 15 at 2.24 |
+| A2p (side by side, 40% and 35%) | TD009183 feeder95 | 74 | 32 at 3.26 (43%), 23 at 1.04 (31%) |
+| A2p | TD402085 feeder100 | 49 | 33 at 1.48 (67%), 16 at 2.43, 15 at 3.04 |
+| A1 (one, 75%) | TD008656 feeder83 | 51 | 35 at 3.03 (69%) |
+| A1 | TD006563 feeder35 | 52 | 34 at 4.60 (65%) |
+| A1 | TD008656 feeder88 | 73 | 31 at 2.77 (42%) |
+| A1 | TD009116 feeder108 | 62 | 23 at 1.39 (37%) |
+
+The M cases are the A layouts with microgrid PCC nodes (synthetic DERs on the same network), so any of these can carry
+the M treatment the same way. The dataset has no PV or batteries of its own.
+
+Run: `python ptid/runs/main_cases.py run --layouts F397 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --seeds 81
+--arms SB,X240 --out experiments/node_miqp/e15_f397_81.jsonl` (this PC; the code after the freeze tag, the method
+unchanged: only the case, the hook in `node_study.Simulator` that lets a case make its own voltages, and the row reader).
 
 ### E4b: each part's aim
 

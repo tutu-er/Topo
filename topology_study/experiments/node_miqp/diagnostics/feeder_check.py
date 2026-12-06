@@ -1,0 +1,176 @@
+"""E15 checks of the real-feeder case (ptid.runs.feeder_case): the case against the dataset, the loads, and the
+three-phase LinDistFlow against an exact four-wire sweep on the same feeder and loads.
+
+    python -B experiments/node_miqp/diagnostics/feeder_check.py [seed] [index]
+    python -B experiments/node_miqp/diagnostics/feeder_check.py plot     (figures/e15_f397_grid.png)
+
+Exact sweep: phase-to-neutral voltages V_i,phi = V0 e^{j theta_phi} - sum_{j, psi} Z[i phi, j psi] I_j,psi with
+Z = sum over shared elements of z_p delta + z_n (the neutral carries the return of every phase current; no shunts),
+I = conj(S / V), iterated to 1e-12. LinDistFlow linearizes |V|^2 at 1 pu with the phases 120 degrees apart."""
+import sys
+
+import numpy as np
+
+from ptid.cases import edp_feeder as E
+from ptid.runs.feeder_case import make_feeder
+from ptid.runs.node_study import BASE_KV, BASE_KW, BASE_MVA, Simulator, model_of
+
+
+def exact(f, p, q, v0):
+    spec, zb, n = E.FEEDERS[f.feeder], BASE_KV**2/BASE_MVA, f.n
+    Mz = lambda z: (np.eye(3)*complex(z[0], z[1])+np.ones((3, 3))*complex(z[2], z[3]))/zb
+    km = f.kid_meters()
+    shared = [(range(n), Mz(E.path(f.feeder, spec["pcc"], spec["cabinet"])))]
+    for inside, a, b, _ in spec["roots"]:
+        shared.append(([i for j in inside for i in km[j]], Mz(E.path(f.feeder, a, b))))
+    for j, ((bus, junction), meters) in enumerate(zip(spec["kids"], km)):
+        if f.kept(j):
+            shared.append((meters, Mz(E.path(f.feeder, junction, bus))))
+    Z = np.zeros((3*n, 3*n), complex)
+    for meters, m in shared:
+        idx = np.array([3*i+ph for i in meters for ph in range(3)])
+        Z[np.ix_(idx, idx)] += np.tile(m, (len(meters), len(meters)))
+    r, phases = f.services(), f.meter_phases()
+    for i in range(n):
+        ph = list(phases[i])
+        Z[np.ix_([3*i+a for a in ph], [3*i+b for b in ph])] += Mz((r[i]/2, .4*r[i]/2, r[i]/2, .4*r[i]/2))[np.ix_(ph, ph)]
+    S = np.zeros((len(p), 3*n), complex)
+    for i, ph in enumerate(phases):
+        for a in ph:
+            S[:, 3*i+a] = 3*(p[:, i]+1j*q[:, i])/len(ph)
+    src = np.asarray(v0)[:, None]*np.tile(np.exp(1j*E.THETA), n)[None, :]
+    V = src.copy()
+    for _ in range(200):
+        new = src-np.conj(S/V) @ Z.T
+        err, V = np.max(np.abs(new-V)), new
+        if err < 1e-12:
+            break
+    m = np.abs(V).reshape(len(p), n, 3)
+    return np.stack([m[:, i, list(ph)].mean(axis=1) for i, ph in enumerate(phases)], axis=1)
+
+
+def main(seed=81, index=0):
+    f = make_feeder("F397", seed, index)
+    print(f.name, "n", f.n, "start hour", f.start, "hours", f.hours, "check", E.check(f.feeder))
+    true = f.truth()[0]
+    print("truth:", sorted(len(C) for C in true), " dropped buses:", f.drop)
+    print("root lines (phase r, ohm):", [(len(c), round(r, 6)) for c, r, _ in [(f.root_lines()[k], *f.roots[k][1:])
+                                                                            for k in range(len(f.roots))]])
+    p, q, v0 = f.loads()
+    kw = p*BASE_KW
+    pf = p[p > 0]/np.hypot(p, q)[p > 0]
+    print(f"loads: mean {kw.mean():.3f} kW per meter, feeder peak {kw.sum(1).max():.1f} kW, max meter "
+          f"{kw.max():.2f} kW, pf {np.nanmin(pf):.3f}-{np.nanmax(pf):.3f}, zero meters {np.flatnonzero(kw.max(0) == 0)}")
+    v_lin, s = f.flow(p, q, v0)
+    v_ex = exact(f, p, q, v0)
+    drop = v0[:, None]-v_ex
+    print(f"voltage: min {v_ex.min():.4f} pu, largest drop {drop.max()*100:.2f}%; LinDistFlow - exact: max "
+          f"|d| {np.abs(v_lin-v_ex).max():.2e} pu, {np.abs(v_lin-v_ex).max()/drop.max()*100:.2f}% of the largest drop")
+    phases = f.meter_phases()
+    for name, ph in (("phase 1", (0,)), ("phase 2", (1,)), ("phase 3", (2,)), ("3-phase", (0, 1, 2))):
+        idx = [i for i, x in enumerate(phases) if tuple(x) == ph]
+        print(f"  {name}: {len(idx)} meters, mean drop {drop[:, idx].mean()*100:.3f}%")
+    data = Simulator(f).history()
+    model, load = model_of(data)
+    from ptid.method.model import balance, load_share
+    u = balance(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"])
+    loss = (s.real-p.sum(1)).mean()/p.sum(1).mean()
+    print(f"history: {data['P'].shape}; losses {loss*100:.2f}% of the metered power; the gate's share "
+          f"{load_share(data['P'], u)*100:+.2f}% (gate 1%), PCC load modelled: {load}")
+    # the cabinet lines' size in the readings: the voltage change they cause at their meters, over the meter noise
+    for k, (C, (_, r, _)) in enumerate(zip(f.root_lines(), f.roots)):
+        flow = p[:, list(C)].sum(1)
+        print(f"  cabinet line {k} ({len(C)} meters, {r*1e3:.3f} mOhm): drop at its meters, mean "
+              f"{(2*r/(BASE_KV**2/BASE_MVA)*flow).mean()*100:.4f}% (balanced view), meter noise 0.05%")
+
+
+def plot(out="experiments/node_miqp/figures/e15_f397_grid.png"):
+    """The feeder as the dataset draws it (Buscord_indexed.txt, metres): every bus and element below the transformer,
+    the loaded buses with their meters, the two target lines (blue) and the three 1 m bus cables (red), with zoomed
+    windows of the junctions where those cables sit."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fd = "39_7"
+    t = E.tree(fd)
+    xy = {}
+    for line in (E.RUN/"Buscord_indexed.txt").read_text().splitlines():
+        a = line.split()
+        if len(a) == 3 and a[0] not in xy:
+            xy[a[0]] = (float(a[1]), float(a[2]))
+    buses = ["39", *t]
+    x0, y0 = xy["39"]
+    P = {b: (xy[b][0]-x0, xy[b][1]-y0) for b in buses}
+    meters = {b: n for b, n in zip(("1036", "1034", "1033", "1030"), (15, 18, 22, 13))}
+    target = {("1035", "1032"): "18.2 m, 3.83 mOhm\n53 meters below", ("1032", "1031"): "8.9 m, 1.88 mOhm\n35 meters below"}
+    stubs = {("1035", "1036"), ("1032", "1034"), ("1031", "1033")}
+    fig = plt.figure(figsize=(12, 9))
+    gs = fig.add_gridspec(3, 2, width_ratios=[1.25, 1], hspace=.35, wspace=.15)
+    main = fig.add_subplot(gs[:, 0])
+    zooms = [fig.add_subplot(gs[k, 1]) for k in range(3)]
+
+    def draw(a, zoom):
+        for b, (par, z) in t.items():
+            u, v = (par, b)
+            L = 1000*z[0]/.21 if abs(z[0]-z[2]) < 1e-12 else None
+            col, lw, ls = "0.45", 1.6, "-"
+            if (u, v) in target:
+                col, lw = "#1f5fa8", 4
+            elif (u, v) in stubs:
+                col, lw, ls = "#c0392b", 4, "-"
+            a.plot(*zip(P[u], P[v]), color=col, lw=lw, ls=ls, solid_capstyle="round", zorder=2)
+        for b in buses:
+            x, y = P[b]
+            if b in meters:
+                a.scatter(x, y, s=40+8*meters[b] if not zoom else 260, marker="s", color="#f0b429", ec="k", zorder=4)
+            else:
+                a.scatter(x, y, s=18 if not zoom else 60, color="k", zorder=3)
+        a.set_aspect("equal")
+        a.grid(alpha=.25)
+    draw(main, False)
+    sx, sy = P["39"]
+    main.scatter(sx, sy, s=160, marker="^", color="k", zorder=5)
+    main.annotate("transformer TD400895\n(630 kVA), LV bus 39 = PCC", (sx, sy), (sx-60, sy-12), fontsize=9,
+                  arrowprops=dict(arrowstyle="-", color="0.4"))
+    offset = {"1036": (-62, 4), "1034": (-62, -2), "1033": (-62, -9), "1030": (-48, -6)}
+    for b, n in meters.items():
+        x, y = P[b]
+        main.annotate(f"bus {b}: {n} meters", (x, y), (x+offset[b][0], y+offset[b][1]), fontsize=9,
+                      arrowprops=dict(arrowstyle="-", color="0.5"))
+    for (u, v), txt in target.items():
+        (x1, y1), (x2, y2) = P[u], P[v]
+        main.annotate(f"target {u}->{v}\n{txt}", ((x1+x2)/2, (y1+y2)/2),
+                      ((x1+x2)/2+14, (y1+y2)/2+(14 if u == "1035" else -16)),
+                      fontsize=9, color="#1f5fa8", arrowprops=dict(arrowstyle="-", color="#1f5fa8"))
+    windows = [("1035", "1036"), ("1032", "1034"), ("1031", "1033")]
+    for k, (j, b) in enumerate(windows):
+        cx, cy = P[j]
+        main.add_patch(plt.Rectangle((cx-3, cy-3), 6, 6, fill=False, ec="#c0392b", lw=1.2, zorder=6))
+        main.text(cx+4, cy-1, f"zoom {k+1}", color="#c0392b", fontsize=8, va="center")
+    main.set_xlabel("east (m, from bus 39)")
+    main.set_ylabel("north (m, from bus 39)")
+    main.set_title("Feeder 39_7 as in the dataset's GIS coordinates\n26 buses, 25 elements; blue: the two target lines; "
+                   "red: the three 1 m bus cables, dropped from the case", fontsize=10)
+    main.set_xlim(-75, 60)
+    for k, (a, (j, b)) in enumerate(zip(zooms, windows)):
+        draw(a, True)
+        cx, cy = P[j]
+        a.set_xlim(cx-2.5, cx+2.5)
+        a.set_ylim(cy-1.6, cy+1.6)
+        z = E.path(fd, j, b)
+        a.text(*P[j], f"  junction {j}", fontsize=8, va="bottom")
+        a.text(P[b][0], P[b][1]-.45, f"bus {b} ({meters[b]} meters)", fontsize=8, ha="center", va="top")
+        (x1, y1), (x2, y2) = P[j], P[b]
+        a.text((x1+x2)/2, (y1+y2)/2+.25, f"{1000*z[0]/.21:.2f} m, {1e3*z[0]:.2f} mOhm", color="#c0392b",
+               fontsize=9, ha="center")
+        a.set_title(f"zoom {k+1}: {j} -> {b}, ill (a tenth of the 9 m target): dropped", fontsize=9, color="#c0392b")
+        a.tick_params(labelsize=7)
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    print(out)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["plot"]:
+        plot()
+    else:
+        main(*(int(a) for a in sys.argv[1:]))

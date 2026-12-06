@@ -245,8 +245,11 @@ class Simulator:
         if order_q is not None:
             q += np.asarray(order_q, float)[None, :]
         extra = None if self.extra is None else (self.extra[0], self.extra[1][rows], self.extra[2][rows])
-        order, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0, extra)
-        v = v[:, [order.index(b) for b in self.labels]]
+        if hasattr(self.f, "flow"):     # a case with its own physics (E15's real feeders: three-phase LinDistFlow)
+            v, s = self.f.flow(p, q, v0, extra)
+        else:
+            order, v, s, _ = physics.power_flow(self.net, self.labels, p, q, v0, extra)
+            v = v[:, [order.index(b) for b in self.labels]]
         h = physics.hourly
         return self.meters.read(first, h(p), h(q), h(v), h(v0), h(s))
 
