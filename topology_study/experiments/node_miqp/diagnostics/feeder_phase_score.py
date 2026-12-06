@@ -9,7 +9,7 @@ from ptid.runs.node_study import read_rows
 for path in sys.argv[1:]:
   for r in read_rows(path):
     f = mc.case_of(r["feeder"])
-    ph = [p[0] if len(p) == 1 else 3 for p in f.meter_phases()]
+    ph = [p[0] if len(p) == 1 else 3 for p in f.dataset_phases()]
     true = {tuple(sorted(C)) for C in f.truth()[0]}
     got = {tuple(sorted(C)) for C in r["arms"]["X240"]["tree"] if 1 < len(C) < f.n}
     kind = lambda C: "one phase" if len({ph[i] for i in C}) == 1 else "mixed"
@@ -22,7 +22,7 @@ print("\nagainst the per-phase truth (each true line cut to one phase's meters, 
 for path in sys.argv[1:]:
   for r in read_rows(path):
     f = mc.case_of(r["feeder"])
-    ph = [p[0] if len(p) == 1 else 3 for p in f.meter_phases()]
+    ph = [p[0] if len(p) == 1 else 3 for p in f.dataset_phases()]
     fam = set()
     for C in f.truth()[0]:
         for a in set(ph):

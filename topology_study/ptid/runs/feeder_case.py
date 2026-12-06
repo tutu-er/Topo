@@ -53,6 +53,9 @@ def structure(feeder):
 class FeederCase(Case):
     feeder: str = ""            # the edp_feeder name (its presence marks the case in a row's feeder record)
     drop: tuple = ()            # loaded buses whose cable from the junction is dropped (meters at the junction)
+    three_phase: bool = False   # every customer a balanced three-phase load (the user, 2026-12-06: "treat all the
+                                # system as a three phases system, load at three phase, line at three phases"); False
+                                # (rows before then): each customer on its dataset phases
 
     def kept(self, j):
         """Whether kid j keeps its cable from the junction."""
@@ -60,7 +63,7 @@ class FeederCase(Case):
 
     def fuse_kw(self):
         """A main fuse per phase: a three-phase customer's hourly kW is capped at three times a house's."""
-        return np.array([FUSE_KW*len(ph) for ph in self.meter_phases()])
+        return np.array([FUSE_KW*len(ph) for ph in self.dataset_phases()])
 
     def truth(self):
         """Case.truth without the dropped buses' meter sets."""
@@ -72,8 +75,13 @@ class FeederCase(Case):
     def blocks(self):           # node_study.Meters seeds its gains with it
         return len(self.kids)
 
-    def meter_phases(self):
+    def dataset_phases(self):
+        """Each customer's phases as the dataset connects it."""
         return [c[2] for c in E.customers(self.feeder)]
+
+    def meter_phases(self):
+        """The phases each meter's load is split over in the physics: all three with three_phase."""
+        return [(0, 1, 2)]*self.n if self.three_phase else self.dataset_phases()
 
     @lru_cache(maxsize=None)
     def services(self):
@@ -187,7 +195,7 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     days = (hours-1-(192+24))//24
     start = 24*int(lr.integers(0, days+1))
     return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=profiles, pool=pool,
-                      start=start, scale=scale, feeder=feeder, drop=drop)
+                      start=start, scale=scale, feeder=feeder, drop=drop, three_phase=True)
 
 
 def feeder_profiles(pool):

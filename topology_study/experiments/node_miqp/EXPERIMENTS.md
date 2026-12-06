@@ -275,6 +275,23 @@ lines: 38 of one phase, 4 mixed, none true. Against the per-phase truth (15 line
 and 5 of 15 true; X240 MAST 44 and 51, lines 7 and 9 true (15 and 11 extra); rnj MAST 10 and 10. Here X240 is well
 ahead of SB and the builders on either truth.
 
+**Every load three-phase (2026-12-06, the user: "I told that treat all the system as a three phases system, load at
+three phase, line at three phases").** The FIEEE and F397 rows above hung each customer on its dataset phase, which was
+not the design. Now `FeederCase.three_phase` (True for every evaluation `make_feeder` builds; False for the rows above,
+so they are still read as they ran): each meter's P and Q split equally over the three phases, its voltage the mean of
+its three phase-to-neutral voltages; the lines stay three-phase with their neutral (mutual) term, which a balanced load
+no longer drives. The fuse cap keeps the dataset's phases (a home 14.5 kW, a three-phase customer 43.5 kW). The truth is
+the three-phase lines, as before. The per-phase truth above (each true line cut to one phase's meters, 2 or more kept,
+plus each phase's meters as one group) was only a diagnostic of the single-phase rows: its phase groups are not lines of
+the network, so it is not used for three-phase loads. Seed 81 index 0 checks: largest drop F397 1.56%, F34 3.68%, F95
+1.78%, F83 0.49%, FIEEE 2.99%; LinDistFlow - exact at most 0.16-1.48% of the largest drop; losses 0.2-1.5%; the gate off
+everywhere. Rows `e15_3ph_81.jsonl` (all five layouts, 2 load draws, SB and X240; the load draws are the same as the
+single-phase rows').
+
+The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
+the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
+NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change.
+
 ### E4b: each part's aim
 
 The user (2026-12-03): with E4b we mainly check whether each part of probing does what it is meant to do, not only
