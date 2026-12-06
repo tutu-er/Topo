@@ -16,6 +16,19 @@ and then the PCC voltage's hourly noise (H) from one stream, H = hours + 24, so 
 (in 11 of the 24 M cases of seeds 81-83 the 9-day case started a day earlier). The 8-day data did not change (bit for
 bit, all layouts, seeds 81-83 and 91-92, every hidden source). Run from topology_study:
     python -B experiments/node_miqp/diagnostics/data_check.py
+
+`fuse` (FLEX_MODEL.md section 6, 2026-12-06; the user: "Apply the 14.5 kW limit at the quarter-hour resolution it
+represents. Check and report pre-existing exceedances separately from any caused or worsened by probing"):
+  a. pre-existing: every main case of the given seeds (8 layouts, 2 draws), its first 120, 144 and 192 hours: the
+     quarter-hours above the fuse with the earlier generator (`demand_before`: the fuse capped the hourly kW
+     before the 4% noise), their kWh above it, and the quarter-hours whose load the fix changes (the cases whose
+     passive data change); for M also the PCCs' net import above the contracted 14.5 kW;
+  b. caused or worsened by probing, from the logged orders of ROWS (each FILE[:DAYS], DAYS the case's days as the
+     run had them, 8 by default): per quarter-hour and meter, the load (the earlier generator, as the runs had it;
+     M: the PCC's net import) at most the fuse with the order above it (caused), or above already with an upward
+     order (worsened), and the kWh the order put above it;
+  c. the new days' logs: the energy that delivery cut at the fuse (`fuse_cut`, kWh).
+    python -B experiments/node_miqp/diagnostics/data_check.py fuse SEEDS [ROWS[:DAYS] ...]   (SEEDS: 81,82,...)
 """
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
@@ -27,7 +40,7 @@ import numpy as np
 
 sys.path.insert(0, "standalone")
 from ptid.runs import main_cases as mc                      # noqa: E402
-from ptid.runs.node_study import Simulator, join            # noqa: E402
+from ptid.runs.node_study import BASE_KW, SEED, Simulator, join, read_rows   # noqa: E402
 from topo.runs import main_cases as smc                      # noqa: E402
 from topo.runs.node_study import Simulator as SSimulator     # noqa: E402
 
@@ -70,7 +83,104 @@ def show(d):
     return ", ".join(f"{k} days {v:.0e}" if v else f"{k} days 0" for k, v in d.items())
 
 
-if __name__ == "__main__":
+def demand_before(f, extra_hours=24):
+    """Case.demand before 2026-12-06 in kW (quarter-hours x meters): the fuse capped the hourly kW before the noise."""
+    H = f.hours+extra_hours
+    x = np.minimum(mc.pool_profiles(f.pool)[np.array(f.profiles)][:, f.start:f.start+H].T*f.scale, f.fuse_kw())
+    x[:, f.singles()] *= f.single_scale
+    key = [SEED, 14, f.key]
+    e = np.random.default_rng(key).normal(size=(4*mc.DATA_HOURS, f.n))
+    for day in mc.later_days(key, H):
+        e = np.vstack([e, day.normal(size=(96, f.n))])
+    return np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)
+
+
+def fuse_case(name_seed):
+    """Part a for one case: {hours: (quarter-hours above, kWh above, quarter-hours changed, M net quarter-hours above)}."""
+    layout, seed, draw, pool = name_seed
+    f = replace(mc.make_main(layout, seed, draw, pool), hours=192)
+    old, new = demand_before(f, 0), f.demand(0)[0]*BASE_KW
+    fuse = np.broadcast_to(np.asarray(f.fuse_kw(), float), old.shape)
+    net = f.mg_net(old)-mc.FUSE_KW if f.der else None
+    out = {}
+    for h in (120, 144, 192):
+        q = slice(0, 4*h)
+        above = np.clip(old[q]-fuse[q], 0., None)
+        out[h] = (int((above > 0).sum()), float(above.sum()*.25), int((np.abs(old[q]-new[q]) > 1e-9).sum()),
+                  None if net is None else int((net[q] > 1e-9).sum()))
+    return f.name, float(old.max()), out
+
+
+def fuse_rows(path, days):
+    """Part b (and c) for one row file: per probing day, (feeder, k, d, caused, worsened, kWh above, fuse cut kWh,
+    the highest load plus order in kW)."""
+    out, cache = [], {}
+    for r in read_rows(path):
+        pool, layout, draw, _, seed = r["feeder"].replace("main_edp_", "").split("_")
+        key = (layout, int(seed[1:]), int(draw), pool)
+        if key not in cache:
+            f = replace(mc.make_main(layout, key[1], key[2], pool), hours=24*days)
+            load = demand_before(f)
+            cache[key] = (f, f.mg_net(load) if f.der else load)
+        f, load = cache[key]
+        for k, S in (r.get("splits") or {}).items():
+            for d, day in enumerate(S.get("days") or []):
+                first = f.hours-24*int(k)+24*d
+                caused = worsened = 0
+                kwh = cut = top = 0.
+                for e in day.get("hourly") or []:
+                    cut += float(e.get("fuse_cut") or 0.)
+                    for i, kw in (e.get("order") or {}).items():
+                        b = load[4*(first+e["hour"]):4*(first+e["hour"]+1), int(i)]
+                        fuse = np.broadcast_to(np.asarray(f.fuse_kw(), float), (f.n,))[int(i)]
+                        after = b+kw
+                        top = max(top, float(after.max()))
+                        caused += int(((b <= fuse) & (after > fuse)).sum())
+                        worsened += int(((b > fuse) & (kw > 0)).sum())
+                        kwh += float((np.clip(after-fuse, 0., None)-np.clip(b-fuse, 0., None)).clip(0.).sum()*.25)
+                out.append((r["feeder"], k, d+1, caused, worsened, kwh, cut, top))
+    return out
+
+
+def fuse(seeds, row_args):
+    print("a. pre-existing: quarter-hours above the fuse with the earlier generator (first 120 / 144 / 192 hours)")
+    cases = [(layout, s, draw, "dev" if s < 90 else "test") for s in seeds for layout in LAYOUTS for draw in (0, 1)]
+    totals = {h: [0, 0., 0, 0] for h in (120, 144, 192)}
+    changed = {h: [] for h in totals}
+    if True:                                    # one process: cheap, and the PC's cores stay with the replays
+        for name, peak, out in map(fuse_case, cases):
+            for h, (n_above, kwh, n_changed, n_net) in out.items():
+                t = totals[h]
+                t[0], t[1], t[2], t[3] = t[0]+n_above, t[1]+kwh, t[2]+n_changed, t[3]+(n_net or 0)
+                if n_changed:
+                    changed[h].append(name)
+            if out[192][2]:
+                a, b = out[144], out[192]
+                print(f"   {name}: peak {peak:.2f} kW; above {out[120][0]} / {a[0]} / {b[0]} quarter-hours "
+                      f"({b[1]:.3f} kWh above in 192 h); changed {out[120][2]} / {a[2]} / {b[2]}"
+                      + ("" if b[3] is None else f"; M net import above 14.5 kW: {out[120][3]} / {a[3]} / {b[3]}"))
+    for h, (n_above, kwh, n_changed, n_net) in totals.items():
+        print(f"   first {h} h, {len(cases)} cases: {n_above} quarter-hours above ({kwh:.3f} kWh), {n_changed} changed, "
+              f"M net import above: {n_net}; cases whose data change: {len(changed[h])}")
+    if not row_args:
+        return
+    print("\nb. caused or worsened by probing (logged orders), c. cut at the fuse by delivery (new days)")
+    for arg in row_args:
+        path, _, days = arg.partition(":")
+        rows = fuse_rows(path, int(days or 8))
+        bad = [x for x in rows if x[3] or x[4]]
+        for feeder, k, d, caused, worsened, kwh, cut, _ in bad:
+            print(f"   {Path(path).name} {feeder} split {k} day {d}: caused {caused}, worsened {worsened} "
+                  f"quarter-hours, {kwh:.3f} kWh above")
+        print(f"   {Path(path).name}: {len(rows)} probing days; caused {sum(x[3] for x in rows)}, worsened "
+              f"{sum(x[4] for x in rows)} quarter-hours, {sum(x[5] for x in rows):.3f} kWh above; cut at the fuse "
+              f"{sum(x[6] for x in rows):.3f} kWh; days with any: {len(bad)}; the highest load plus order "
+              f"{max((x[7] for x in rows), default=0.):.2f} kW")
+
+
+if __name__ == "__main__" and sys.argv[1:2] == ["fuse"]:
+    fuse([int(s) for s in sys.argv[2].split(",")], sys.argv[3:])
+elif __name__ == "__main__":
     print("1. data files (sha256, first 16 hex):")
     pairs = [(REPO/"outputs/topology_study/edp_profiles.npz", Path("standalone/data/edp_profiles.npz"))]
     pairs += [(REPO/"data_external/pvgis_oviedo_2019"/n, Path("standalone/data/pvgis_oviedo_2019")/n)

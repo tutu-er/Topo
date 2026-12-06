@@ -85,7 +85,8 @@ LAYOUTS = {"a": dict(cabinets=1, width=12),     # the user's choice (2026-11-29)
            "c": dict(cabinets=2, width=10)}
 LOAD_SCALE = 3.                      # real (EDP) home profiles times 3: houses, mean about 0.7 kW
 TAN_PF = float(np.tan(np.arccos(.95)))  # the dataset's power factor
-FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no hourly load above it
+FUSE_KW = 14.5                        # a house's main fuse (63 A at 230 V): no quarter-hour load above it (until
+                                      # 2026-12-06 it capped the hourly value before the quarter-hour noise)
 # The M layouts (the user, 2026-11-30): each meter is the PCC of a microgrid, whose inside is its owner's business; the
 # DSO identifies its own network between the PCCs. "Most of the nodes are under DERs/microgrids": 70% of the nodes are
 # microgrids (rooftop PV and a battery under the microgrid's controller, on self-consumption or a time-of-use
@@ -255,25 +256,26 @@ class Case:
         return p, p*TAN_PF, v0
 
     def fuse_kw(self):
-        """The cap on each meter's hourly kW: a house's main fuse (E15's real feeders: per phase of each meter)."""
+        """The cap on each meter's quarter-hour kW: a house's main fuse (E15's real feeders: per phase of each meter)."""
         return FUSE_KW
 
     def demand(self, extra_hours=24):
         """The meters' own consumption before any DER (pu, quarter-hours x meters) and the PCC voltage: each meter's EDP
-        customer, hourly kW times `scale`, held over the four quarter-hours with 4% noise (loads() and, for sizing the
-        hour's orders, probe_cert.order_cap: a DR programme sizes its calls by the customers' demand). The noises are
-        drawn for DATA_HOURS (the load's, then the voltage's) and for each later day from its own stream, then cut to
-        the case's hours: the same data at any length."""
+        customer, hourly kW times `scale`, held over the four quarter-hours with 4% noise, at most the main fuse in
+        each quarter-hour (`fuse_kw`; FLEX_MODEL.md section 6, 2026-12-06: until then the fuse capped the hourly value
+        before the noise, so a quarter-hour could exceed it) (loads() and, for sizing the hour's orders,
+        probe_cert.order_cap: a DR programme sizes its calls by the customers' demand). The noises are drawn for
+        DATA_HOURS (the load's, then the voltage's) and for each later day from its own stream, then cut to the case's
+        hours: the same data at any length."""
         H = self.hours+extra_hours
-        x = np.minimum(pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale,
-                       self.fuse_kw())
+        x = pool_profiles(self.pool)[np.array(self.profiles)][:, self.start:self.start+H].T*self.scale
         x[:, self.singles()] *= self.single_scale
         key = [SEED, 14, self.key]
         rng = np.random.default_rng(key)
         e, z = rng.normal(size=(4*DATA_HOURS, self.n)), rng.normal(size=DATA_HOURS)
         for day in later_days(key, H):
             e, z = np.vstack([e, day.normal(size=(96, self.n))]), np.concatenate([z, day.normal(size=24)])
-        p = np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5)/BASE_KW
+        p = np.minimum(np.repeat(x, 4, axis=0)*np.clip(1+.04*e[:4*H], .5, 1.5), self.fuse_kw())/BASE_KW
         t = np.arange(4*H)
         v0 = 1.02+.002*np.sin(2*np.pi*(t/96-.3))+.001*z[:H].repeat(4)
         return p, v0
