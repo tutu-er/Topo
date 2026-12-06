@@ -14,7 +14,9 @@ starts (FLEX_MODEL.md section 7; the user, 2026-12-06: "Rebuild each 5+1 start f
 Algorithm 1 (node_probe2.refit, as the rung runs it) on the first hours of each row's case before its K probing
 days, saved as the rung's start with its `undecided` lines (an empty list when there are none), the hours it used,
 and each undecided line's fate as a question at the day's start (probe_cert.ask: asked, held, crossing, duplicate,
-out of reach). Its rows replay like any other (their start has the field).
+out of reach). Its rows replay like any other (their start has the field). ROWS may instead name the cases,
+cases:POOL:LAYOUTS:SEEDS:PER_SEED (e.g. cases:test:M1,M2s,M2p,M0:91,92:2, E7's), each run with the registered
+budget (12 homes, 2000 / 30000 CNY, 20000 per question) and Algorithm 1's arm X240, without reading any row.
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
@@ -99,9 +101,17 @@ def start_job(row, k, hours):
     S["questions"] = len(trees)-1
     split = dict(start=S, days=[], switches=P.run_switches(), hours=f.hours, seconds=time.perf_counter()-t0)
     old = row["splits"][str(k)]["start"]
-    return dict(row, splits={str(k): split}, old_start=dict(tree=old["tree"], found=old.get("found"),
-                                                            certified=old.get("certified")),
+    keep = dict(old_start=dict(tree=old["tree"], found=old.get("found"), certified=old.get("certified")))         if old.get("tree") else {}
+    return dict(row, splits={str(k): split}, **keep,
                 replay=f"start of split {k} rebuilt from the first {start} passive hours (day_replay.py starts)")
+
+
+def case_rows(spec, k):
+    """Stub rows for cases:POOL:LAYOUTS:SEEDS:PER_SEED: the registered budget and arm, no logged start."""
+    _, pool, layouts, seeds, per_seed = spec.split(":")
+    return [dict(feeder=f.name, budget=dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.),
+                 refit_arm="X240", switches=[], splits={str(k): dict(start={})})
+            for f in mc.main_instances([int(s) for s in seeds.split(",")], layouts.split(","), int(per_seed), pool)]
 
 
 def main(argv):
@@ -115,10 +125,12 @@ def main(argv):
     k = int(argv[3]) if len(argv) > 3 else 1
     only = argv[4].split(",") if len(argv) > 4 and argv[4] != "all" else None
     settings = [x.split("=") for x in argv[5].split(",")] if len(argv) > 5 else []
+    source = case_rows(rows_file, k) if rows_file.startswith("cases:") else read_rows(rows_file)
+    assert starts or not rows_file.startswith("cases:"), "cases: names starts only (a replay needs logged starts)"
     if settings:                                # the switches as the replay will run them (ATTACH=0 and the like)
-        settings_of(read_rows(rows_file)[0], settings)
+        settings_of(source[0], settings)
     done = {r["feeder"] for r in read_rows(out)}
-    rows = [r for r in read_rows(rows_file) if r["feeder"] not in done and str(k) in r["splits"]
+    rows = [r for r in source if r["feeder"] not in done and str(k) in r["splits"]
             and (only is None or any(x in r["feeder"] for x in only))]
     unknown = [r["feeder"] for r in rows if hours_of(r, k, days) is None]
     if unknown:
