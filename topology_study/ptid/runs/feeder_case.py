@@ -32,6 +32,10 @@ LAYOUTS = {"F397": "39_7",      # TD400895 feeder51: two cabinet lines in series
            "F34": "37_1",       # TD006563 feeder34: like A2s, 61 and 44 meters behind 4.26 and 4.17 milliohm; 78 meters
            "F95": "47_1",       # TD009183 feeder95: like A2p, 32 and 23 meters on 3.26 and 1.04 milliohm; 74 meters
            "F83": "45_1",       # TD008656 feeder83: like A1, 35 of 51 meters behind 3.03 milliohm
+           "F36": "37_4",       # TD006563 feeder36: like 39_7, 39, 27, 16 of 52 meters in series (the user, 2026-12-06:
+                                # "seek more cases in EDP that has similar structure")
+           "F100": "48_3",      # TD402085 feeder100: 33, 16, 15 of 49 meters on three lines side by side
+           "F101": "48_4",      # TD402085 feeder101: 49, 21, 15 of 50 meters in series
            "FIEEE": "ieee",     # IEEE European LV Test Feeder: 55 single-phase homes, 50 group lines (EDP pool loads)
            "FIEEEM": "ieee"}    # FIEEE with the M cases' homes (der mg_balanced: 60% microgrid PCC nodes, PV and a
                                 # battery), the twin of FIEEE: the same profiles, days, power factors and noise
