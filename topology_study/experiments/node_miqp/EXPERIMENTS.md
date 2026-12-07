@@ -357,6 +357,15 @@ lines of 1 to 5 milliohm holding 30% or more of the customers (`F36`, `F100`, `F
 
 The gate is off on all three. Rows `e15_more_81.jsonl` (2 load draws, SB and X240, every load three-phase).
 
+The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
+`e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
+column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
+8.01 -> 32 at 3.26 milliohm, with bus cables 18 and 23 at 1.04, 13 at 1.13, 19 at 5.89 and one single meter (1.33)
+at the 33-line's foot, so the 33- and 32-meter lines differ by that one meter; F100 is 34 at 6.93 holding 33 at 1.48.
+F34 is a chain of three (61 at 4.26 -> 44 at 4.17 -> 31 at 16.37). F95's seed-81 losses are those bus cables: X240
+finds all three junction lines on draw 0 but none of the 18, 23 and 13 groups (about 1 milliohm each, just above the
+1 milliohm drop), and a missed group costs MAST all but one of its meters (24 of 74).
+
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
 NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change. Tested on F34_1's single-phase

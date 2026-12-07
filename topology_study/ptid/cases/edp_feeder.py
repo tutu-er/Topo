@@ -48,10 +48,10 @@ THETA = np.deg2rad([0., -120., 120.])          # phase angles of phases 1, 2, 3
 # each feeder: the transformer's LV bus (the PCC) and the feeder's first bus. The reduced tree is derived (`spec`).
 FEEDERS = {"39_7": dict(pcc="39", head="39_7"),          # TD400895 feeder51 (the case note's feeder)
            "37_1": dict(pcc="37", head="37_1"),          # TD006563 feeder34: like A2s (two cabinet lines in series)
-           "47_1": dict(pcc="47", head="47_1"),          # TD009183 feeder95: like A2p (two side by side)
+           "47_1": dict(pcc="47", head="47_1"),          # TD009183 feeder95: three lines in series (not A2p)
            "45_1": dict(pcc="45", head="45_1"),          # TD008656 feeder83: like A1 (one cabinet line)
            "37_4": dict(pcc="37", head="37_4"),          # TD006563 feeder36: three lines in series, like 39_7 (2026-12-06)
-           "48_3": dict(pcc="48", head="48_3"),          # TD402085 feeder100: three lines side by side (2026-12-06)
+           "48_3": dict(pcc="48", head="48_3"),          # TD402085 feeder100: two lines in series (2026-12-06)
            "48_4": dict(pcc="48", head="48_4"),          # TD402085 feeder101: three lines in series (2026-12-06)
            "ieee": dict(pcc="1", head="2", data="ieee")}  # IEEE European LV Test Feeder (55 single-phase customers)
 # The IEEE European LV Test Feeder (IEEE PES Distribution System Analysis Subcommittee, 2015; CSV tables downloaded

@@ -411,6 +411,118 @@ def plot_tree(rows="experiments/node_miqp/e15_3ph_81.jsonl", out="experiments/no
     print(out)
 
 
+def plot_structure(layout, rows="experiments/node_miqp/e15_3ph_81.jsonl", out=None):
+    """Any real-feeder layout's reduced tree (feeder_case.FeederCase): the trunk to the first junction, every junction
+    line (blue: meters below, phase-conductor milliohm), each loaded bus's cable (green when it is a true line, grey
+    with one meter, red dashed when dropped), and what SB and X240 report on each seed-81 draw in `rows`."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from ptid.method import mast
+    from ptid.runs import main_cases as mc
+    from ptid.runs.node_study import read_rows
+    f = make_feeder(layout, 81, 0)
+    fd, spec, km = f.feeder, E.spec(f.feeder), f.kid_meters()
+    out = out or f"experiments/node_miqp/figures/e15_{layout.lower()}_tree.png"
+    mohm = lambda a, b: 1e3*E.path(fd, a, b)[0]
+    below = {spec["cabinet"]: f.n}
+    ch = {spec["pcc"]: [spec["cabinet"]], spec["cabinet"]: []}
+    for inside, a, b, _ in spec["roots"]:
+        ch.setdefault(a, []).append(b)
+        ch.setdefault(b, [])
+        below[b] = sum(len(km[j]) for j in inside)
+    for j, (bus, junction) in enumerate(spec["kids"]):
+        ch.setdefault(junction, []).insert(0, ("kid", j))
+    xy, nxt = {}, [0.]
+
+    def place(node, depth):
+        kids = ch.get(node, []) if not isinstance(node, tuple) else []
+        for c in kids:
+            place(c, depth+1)
+        if kids:
+            xy[node] = (sum(xy[c][0] for c in kids)/len(kids), -depth)
+        else:
+            xy[node] = (nxt[0], -depth)
+            nxt[0] += 1.
+    place(spec["pcc"], 0)
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(14, 7.5), gridspec_kw=dict(width_ratios=[1.15, 1]))
+    blue, green, grey, red = "#1f5fa8", "#2e8b57", "#8a8985", "#c0392b"
+
+    def line(a, b, color, lw, text, ls="-"):
+        (x0, y0), (x1, y1) = xy[a], xy[b]
+        ax.plot([x0, x1], [y0, y1], color=color, lw=lw, ls=ls, solid_capstyle="round", zorder=1)
+        left = isinstance(b, tuple) and x1 <= x0       # a bus cable to the left: its label on the left
+        t = .62 if isinstance(b, tuple) else .5
+        ax.annotate(text, (x0+t*(x1-x0), y0+t*(y1-y0)), xytext=(-8 if left else 8, 0), textcoords="offset points",
+                    ha="right" if left else "left", va="center", fontsize=7.8, color=color)
+    line(spec["pcc"], spec["cabinet"], grey, 2, f"trunk {mohm(spec['pcc'], spec['cabinet']):.2f} mOhm\n(all {f.n})")
+    for k, (inside, a, b, _) in enumerate(spec["roots"]):
+        line(a, b, blue, 5, f"junction line {k+1}: {below[b]} meters\n{mohm(a, b):.2f} mOhm")
+    for j, (bus, junction) in enumerate(spec["kids"]):
+        n_j, z = len(km[j]), mohm(junction, bus)
+        if not f.kept(j):
+            line(junction, ("kid", j), red, 1.5, f"{z:.2f} mOhm: dropped", ls=(0, (2, 1.5)))
+        else:
+            line(junction, ("kid", j), green if n_j >= 2 else grey, 3 if n_j >= 2 else 1.5,
+                 f"{n_j} meter{'s' if n_j > 1 else ''}, {z:.2f} mOhm" + ("" if n_j >= 2 else "\n(one meter: no line)"))
+        x, y = xy[("kid", j)]
+        ax.scatter([x], [y], s=240, marker="s", color="#efb22a", edgecolor="black", zorder=3)
+        ax.annotate(f"bus {bus}\n{n_j} meter{'s' if n_j > 1 else ''}", (x, y), xytext=(0, -16), textcoords="offset points",
+                    ha="center", va="top", fontsize=8)
+    for node in ch:
+        if node != spec["pcc"] and not isinstance(node, tuple):
+            ax.scatter(*xy[node], s=50, color="black", zorder=3)
+            ax.annotate(node, xy[node], xytext=(-6, 6), textcoords="offset points", ha="right", fontsize=7.5)
+    ax.scatter(*xy[spec["pcc"]], s=220, marker="^", color="black", zorder=3)
+    ax.annotate(f"LV bus {spec['pcc']} = PCC", xy[spec["pcc"]], xytext=(10, 4), textcoords="offset points", fontsize=8)
+    xs = [p[0] for p in xy.values()]
+    ys = [p[1] for p in xy.values()]
+    ax.set_xlim(min(xs)-1, max(xs)+1.6)
+    ax.set_ylim(min(ys)-.9, .5)
+    ax.axis("off")
+    tx = next((r["transformer"] + " " + r["feeder"] for r in __import__("csv").DictReader(
+        open("experiments/node_miqp/e15_feeder_screen.csv")) if r["head"] == spec["head"]), "")
+    ax.set_title(f"{layout}: feeder {fd} (EDP, {tx}), the reduced tree\n{f.n} meters; true lines "
+                 f"{', '.join(str(len(C)) for C in sorted(f.truth()[0], key=len, reverse=True))}", fontsize=10)
+    bx.axis("off")
+    y = .97
+    bx.text(0, y, "Seed 81, what each method reports (8 days, all loads three-phase)", fontsize=10, weight="bold",
+            transform=bx.transAxes, va="top")
+    y -= .07
+    bus_of = {i: spec["kids"][j][0] for j, ms in enumerate(km) for i in ms}
+    for r in sorted(read_rows(rows), key=lambda r: r["feeder"]["name"]):
+        g = mc.case_of(r["feeder"])
+        if g.label.split("_")[2] != layout:
+            continue
+        true = [tuple(sorted(C)) for C in g.truth()[0]]
+        bx.text(0, y, f"{g.name.replace('main_edp_feeder_', '')} (start hour {g.start})", fontsize=9.5, weight="bold",
+                transform=bx.transAxes, va="top")
+        y -= .045
+        for arm in ("SB", "X240"):
+            t = [tuple(sorted(C)) for C in r["arms"][arm]["tree"] if 1 < len(C) < g.n]
+            k = g.n-mast.metrics([list(C) for C in t], [list(C) for C in true], g.n)["mast_distance"]
+            got = ", ".join(str(len(C)) for C in true if C in t) or "none"
+            miss = ", ".join(str(len(C)) for C in true if C not in t) or "none"
+            bx.text(.02, y, f"{'proposed (X240)' if arm == 'X240' else 'SB'}: MAST {k}/{g.n}; true lines found {got}; "
+                    f"missed {miss}", fontsize=8.5, transform=bx.transAxes, va="top",
+                    color=blue if arm == "X240" else "black")
+            y -= .04
+            for C in t:
+                if C in true:
+                    continue
+                comp = {}
+                for i in C:
+                    comp[bus_of[i]] = comp.get(bus_of[i], 0)+1
+                bx.text(.05, y, f"extra line of {len(C)}: " + " + ".join(f"{v} of bus {b}" for b, v in
+                                                                      sorted(comp.items())),
+                        fontsize=7.8, color=red, transform=bx.transAxes, va="top")
+                y -= .036
+        y -= .025
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    print(out)
+
+
 def _order(head, ch):
     out, todo = [], [head]
     while todo:
@@ -429,5 +541,8 @@ if __name__ == "__main__":
         plot_ieee()
     elif sys.argv[1:2] == ["plot_tree"]:
         plot_tree()
+    elif sys.argv[1:2] == ["plot_structure"]:
+        for lay in sys.argv[2:]:
+            plot_structure(lay)
     else:
         main(*sys.argv[1:])
