@@ -31,8 +31,8 @@ start tree) is not replayed.
 Run from topology_study (PYTHONPATH set):
     python -B experiments/node_miqp/diagnostics/end_strategies.py OUT WORKERS PARTS TREES ROWS [ROWS ...]
     python -B experiments/node_miqp/diagnostics/end_strategies.py --summary OUT [OUT ...]
-PARTS: SW, EP, RS, comma-separated. TREES: x+0 (an x + 0 row's tree), end (a rung's x + 1 end tree), or both
-(x+0,end). Rows already in OUT for the same (file, case, tree, part) are skipped. With the environment variable ONLY (a
+PARTS: SW, EP, RS, comma-separated. TREES: x+0 (an x + 0 row's tree), start (a rung's x-day start tree), end (a rung's x + 1 end tree),
+comma-separated (x+0,start,end). Rows already in OUT for the same (file, case, tree, part) are skipped. With the environment variable ONLY (a
 file of "rows file|case|tree" lines), only those trees.
 """
 from collections import Counter
@@ -173,12 +173,15 @@ def job(path, r, label, part):
         pool, layout, draw, _, seed = name.replace("main_edp_", "").split("_")
         f = mc.make_main(layout, int(seed[1:]), int(draw), pool)
         f = replace(f, hours=S.get("hours") or f.hours, pf=mc.pf_of(S))
-        start = f.hours-24
+        start = f.hours-24*len(S["days"])
         sim = Simulator(f)
         data = sim.hours(0, start)
-        for d, day in enumerate(S["days"]):
-            data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], households.kind_of(S.get("switches")))
-        x = S["days"][-1]
+        if label.endswith("start"):             # the x-day start tree, on the passive days alone
+            x = S["start"]
+        else:
+            for d, day in enumerate(S["days"]):
+                data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], households.kind_of(S.get("switches")))
+            x = S["days"][-1]
         model = model_for(data, x["tree"], f.n, x.get("load") is not None)
         extra = [u["line"] if isinstance(u, dict) else u for u in x.get("undecided") or []]
         st = mc.arm_settings(mc.limits("mid"))["X240"]
@@ -282,20 +285,19 @@ def main():
                 continue
             r = json.loads(x)
             if "arms" in r:
-                if "x+0" not in kinds:
-                    continue
-                label = "%d+0" % (r["feeder"]["hours"]//24)
+                labels = ["%d+0" % (r["feeder"]["hours"]//24)] if "x+0" in kinds else []
             else:
-                if "end" not in kinds:
-                    continue
                 S = r["splits"]["1"]
-                label = "%d+%d end" % ((S["hours"]-24*len(S["days"]))//24, len(S["days"]))
-            if only is not None and (Path(p).name, name_of(r), label) not in only:
-                continue
-            for part in parts:
-                if (Path(p).name, name_of(r), label, part) not in done:
-                    jobs.append((parts.index(part), -r["feeder"]["n"] if isinstance(r["feeder"], dict) else 0,
-                                 p, r, label, part))
+                D = (S["hours"]-24*len(S["days"]))//24
+                labels = (["%d days, start" % D] if "start" in kinds else []) + \
+                    (["%d+%d end" % (D, len(S["days"]))] if "end" in kinds else [])
+            for label in labels:
+                if only is not None and (Path(p).name, name_of(r), label) not in only:
+                    continue
+                for part in parts:
+                    if (Path(p).name, name_of(r), label, part) not in done:
+                        jobs.append((parts.index(part), -r["feeder"]["n"] if isinstance(r["feeder"], dict) else 0,
+                                     p, r, label, part))
     jobs.sort(key=lambda j: j[:2])                  # SW first (cheap), the largest feeders first
     print(f"{len(jobs)} jobs", flush=True)
     with ProcessPoolExecutor(workers) as pool, open(out, "a") as fo:
