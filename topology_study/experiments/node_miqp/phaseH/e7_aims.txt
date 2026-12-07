@@ -1,0 +1,45 @@
+Abandoned (a crossing start or end tree; the day and its questions left out of every file): none
+
+E7_M: 16 days, 367 order hours, 594 CNY a day
+| question kind | open question-hours | shortfall (eq. 15's weight) | orders' expected evidence | open at the end (per day) |
+| --- | ---: | ---: | ---: | ---: |
+| cabinet line | 33% | 34% | 26% | 1.8 |
+| lateral line | 35% | 38% | 36% | 2.1 |
+| added lateral | 14% | 11% | 28% | 0.5 |
+| new line | 18% | 17% | 10% | 1.1 |
+| undecided line | 0% | 0% | 0% | 0.0 |
+
+E7_A: 8 days, 179 order hours, 718 CNY a day
+| question kind | open question-hours | shortfall (eq. 15's weight) | orders' expected evidence | open at the end (per day) |
+| --- | ---: | ---: | ---: | ---: |
+| cabinet line | 33% | 38% | 40% | 1.0 |
+| lateral line | 36% | 30% | 34% | 1.2 |
+| added lateral | 15% | 11% | 15% | 0.6 |
+| new line | 16% | 20% | 11% | 0.6 |
+
+Each part's aim (EXPERIMENTS.md section 4, "E4b: each part's aim"); the first file is the proposed day
+| part | measure | E7_M | E7_A |
+| --- | --- | ---: | ---: |
+| orders | days; CNY a day; order hours a day | 16; 594; 22.9 | 8; 718; 22.4 |
+| orders | questions open at some hour; decided | 480; 22% | 69; 39% |
+| A2-W | added evidence on questions toward the truth (away, level) | 36% (38%, 26%) | 16% (79%, 4%) |
+| A2-W | questions toward the truth: led by the end of their build | 0 of 113 | 0 of 10 |
+| A2-W | settled right; settled wrong | 77; 2 | 26; 0 |
+| A2-W, A2-PHI | decided questions per 100 CNY | 1.1 | 0.5 |
+| orders | CNY on questions left open | 75% | 71% |
+| leader | hours with a false leader; CNY spent under one | 0; 0% | 0; 0% |
+| leader | false added lines (add / new questions): answered no / led / left open | 79: 20 / 0 / 59 | 17: 6 / 0 / 11 |
+| A2-PHI | added evidence on questions left open | 82% | 61% |
+| A2-PHI | added evidence on useless questions (phi_R - pi_R < 0.1, left open) | 0% (0 questions) | 0% (0 questions) |
+| A2-K | realised / predicted gap change: raw; as believed (kappa_R) | 0.18; 0.19 | 1.09; 1.16 |
+| A2-K | Brier score of pi_R (last build, end leader) | 0.188 | 0.151 |
+| A2-K | CNY on questions whose evidence does not arrive (realised below half) | 47% | 16% |
+| A2-K | questions answered that end below m | 10 | 6 |
+| A2-N | missed cabinet lines found by the end; days a new line led | 8 of 11; 0 | 0 of 2; 0 |
+| A2-N | added evidence on new lines where no cabinet line is missing | 25% | 19% |
+| A2-A | laterals added by the end: true; false | 24; 0 | 1; 0 |
+| A2-A | added evidence on added laterals; on cabinet lines | 28%; 25% | 18%; 45% |
+| A2-S | rebuilds; leader changes; returns to an earlier leader (a day) | 1.4; 0.0; 0.0 | 0.1; 0.0; 0.0 |
+| A2-E | climb acted: toward / away / level; kept after Algorithm 1's rerun | 2: 2 / 0 / 0; 2 | 0: 0 / 0 / 0; 0 |
+| accuracy | MAST accuracy: start -> end of the day | 91.0% -> 98.6% | 98.6% -> 99.0% |
+| accuracy | meters with the right path: start -> end of the day | 62% -> 91% | 89% -> 90% |

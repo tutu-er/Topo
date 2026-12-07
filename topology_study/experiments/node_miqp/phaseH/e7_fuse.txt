@@ -1,0 +1,10 @@
+a. pre-existing: quarter-hours above the fuse with the earlier generator (first 120 / 144 / 192 hours)
+   main_edp_test_A2s2_1_n68_s91: peak 15.51 kW; above 1 / 1 / 2 quarter-hours (0.392 kWh above in 192 h); changed 1 / 1 / 5
+   main_edp_test_M2s_1_n68_s91: peak 15.51 kW; above 1 / 1 / 2 quarter-hours (0.392 kWh above in 192 h); changed 1 / 1 / 5; M net import above 14.5 kW: 1 / 1 / 2
+   first 120 h, 32 cases: 2 quarter-hours above (0.277 kWh), 2 changed, M net import above: 1; cases whose data change: 2; on the data since the fix: 0 quarter-hours above, M net import above: 0
+   first 144 h, 32 cases: 2 quarter-hours above (0.277 kWh), 2 changed, M net import above: 1; cases whose data change: 2; on the data since the fix: 0 quarter-hours above, M net import above: 0
+   first 192 h, 32 cases: 4 quarter-hours above (0.784 kWh), 10 changed, M net import above: 2; cases whose data change: 2; on the data since the fix: 0 quarter-hours above, M net import above: 0
+
+b. caused or worsened by probing (logged orders), c. cut at the fuse by delivery (new days)
+   e7_M_x5.jsonl: 16 probing days; caused 0, worsened 0 quarter-hours, 0.000 kWh above; cut at the fuse 0.000 kWh; days with any: 0; the highest load plus order 13.29 kW
+   e7_A_x5.jsonl: 8 probing days; caused 0, worsened 0 quarter-hours, 0.000 kWh above; cut at the fuse 0.000 kWh; days with any: 0; the highest load plus order 10.48 kW
