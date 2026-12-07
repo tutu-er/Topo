@@ -402,6 +402,29 @@ F83 done (2026-12-07; logs `e15_x5_81_test.log`, `e15_x5_81_f83b.log`). MAST acc
   case. At the day's end the two missing moves are the lowest rivals ("L1 meter 30" -1.30, "L1 meter 29" -0.95, below
   0: the evidence now favours them) but the day-end tree has not taken them. SB 34/51, rg 6/51.
 
+The other 12 (2026-12-07; log `e15_x5_81b.log`): 9 probing days ran; F95_0, F397_0 and F397_1 failed with MemoryError
+(about 1 GB arrays, 7 workers on this PC at once) and rerun on 1 worker (`e15_x5_81b_rerun.log`; the 6 + 0 rows are
+kept). MAST accuracy (meters kept), 11 cases so far:
+
+| case | start day | meters | best builder 6+0 | SB 6+0 | X240 6+0 | 5+0 start | 5+1 | 5+1 - 6+0 | extra lines 6+0/5+1 | certified 6+0/5+1 | CNY |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| F34_0 | 9 | 78 | rg 10 | 41 | 41 | 43 | 43 | +2 | 1/1 | 0/1 of 7 | 846 |
+| F34_1 | 1 | 78 | rg 10 | 32 | 42 | 41 | 41 | -1 | 1/1 | 0/0 of 7 | 1152 |
+| F95_1 | 9 | 74 | rg 10 | 21 | 37 | 24 | 35 | -2 | 2/1 | 1/0 of 7 | 1328 |
+| F83_0 | 0 | 51 | rg 8 | 34 | 51 | 51 | 51 | 0 | 0/0 | 0/0 of 2 | 599 |
+| F83_1 | 2 | 51 | rg 6 | 34 | 50 | 48 | 49 | -1 | 1/1 | 0/0 of 2 | 652 |
+| F36_0 | 8 | 52 | rg 9 | 29 | 25 | 23 | 24 | -1 | 2/2 | 0/0 of 5 | 715 |
+| F36_1 | 6 | 52 | rg 11 | 29 | 29 | 29 | 28 | -1 | 1/2 | 0/0 of 5 | 601 |
+| F100_0 | 6 | 49 | rnj 7 | 18 | 44 | 39 | 42 | -2 | 2/2 | 1/1 of 5 | 922 |
+| F100_1 | 8 | 49 | rnj 7 | 18 | 47 | 46 | 46 | -1 | 1/1 | 1/1 of 5 | 761 |
+| F101_0 | 1 | 50 | rg 8 | 21 | 26 | 27 | 27 | +1 | 2/1 | 1/1 of 5 | 989 |
+| F101_1 | 8 | 50 | rg 7 | 16 | 18 | 18 | 19 | +1 | 2/1 | 1/1 of 5 | 939 |
+
+Pooled, 11 cases, 634 meters: best builder 14.7%, SB 46.2%, X240 6 + 0 64.7%, 5 + 0 start 61.4%, 5 + 1 63.9%. The
+probing day adds 16 meters over its own start (F95_1 24 -> 35, F100_0 39 -> 42) but one more passive day adds 21: 5 + 1
+is above 6 + 0 on 3 cases, equal on 1, below on 7 (by 1-2 meters each). Extra lines 15 -> 13, certificates 5 and 5,
+9502 CNY. F397_0, F397_1, F95_0 pending.
+
 The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
 is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
 a = nodes with 3 or more children over two-child nodes, from 84 reference feeders (a = 0.141). On the 43 EDP feeders
