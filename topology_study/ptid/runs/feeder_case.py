@@ -28,6 +28,11 @@ from ptid.method.sets import canonical
 from ptid.runs.main_cases import DATA_HOURS, FUSE_KW, LOAD_SCALE, Case, later_days
 from ptid.runs.node_study import BASE_KV, BASE_MVA, SEED
 
+# E15's longer data (2026-12-06): the start is drawn so that SPAN_DAYS days and a spare day fit in the 20 days, so
+# every case runs 8, 12 and 16 days from one start, the shorter lengths the first days of the longer (main_cases --span).
+# 8 (the default) keeps every earlier E15 row's start.
+SPAN_DAYS = 8
+
 LAYOUTS = {"F397": "39_7",      # TD400895 feeder51: two cabinet lines in series (3.83, 1.88 milliohm), 68 meters
            "F34": "37_1",       # TD006563 feeder34: like A2s, 61 and 44 meters behind 4.26 and 4.17 milliohm; 78 meters
            "F95": "47_1",       # TD009183 feeder95: three in series, 56, 33, 32 of 74 meters at 7.56, 8.01, 3.26 milliohm
@@ -204,7 +209,7 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     else:
         pool, profiles = f"feeder_{feeder}", tuple(range(n))
     hours = pool_profiles(pool).shape[1]
-    days = (hours-1-(192+24))//24
+    days = (hours-1-(24*SPAN_DAYS+24))//24   # SPAN_DAYS and a spare day must fit
     start = 24*int(lr.integers(0, days+1))
     return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=profiles, pool=pool,
                       start=start, scale=scale, feeder=feeder, drop=drop, three_phase=True,

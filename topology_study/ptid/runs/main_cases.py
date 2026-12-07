@@ -1760,6 +1760,8 @@ def main():
                         "accuracy weights with the exact count and the context survival (under test); v1 for the earlier day, with "
                         "its candidates devices, keep_margin, pf_orders, backoff, moves_first")
     p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
+    p.add_argument("--span", type=int, default=0, help="E15 feeders: draw each start so this many days and a spare "
+                   "day fit (0: 8, the earlier rows' starts); run --days 8, 12, 16 from one start")
     p.add_argument("--skip-short", action="store_true",
                    help="with --days: skip the evaluations whose start leaves too few profile days (E15's 12 and 16 "
                         "days) instead of stopping")
@@ -1774,6 +1776,9 @@ def main():
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
     args = p.parse_args()
+    if args.span:                               # E15: the feeder start draw leaves room for --span days
+        from ptid.runs import feeder_case
+        feeder_case.SPAN_DAYS = args.span
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)
         model_module.P_S = args.p_s or None
