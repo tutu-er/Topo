@@ -375,6 +375,17 @@ Case by case (MAST meters, SB / X240): X240 above SB on 12 cases, equal on F36_1
 X240 finds neither junction line there, with 3 extra lines). F100: 44 and 47 of 49 (SB 18 and 18). F101: 28 and 19 of
 50 (SB 22 and 16).
 
+F36_0 traced (the user: "Yes, trace it"): the data, not the search. H, lower better: X240's tree beats SB's by 3.66
+and the truth by 10.61, so X240 found the better-scoring tree and SB keeps more meters with a tree the data score
+worse. F36's two bus groups (12 meters at 1.08 milliohm, 16 at 1.10) have true evidence -7.00 and -4.16: neither
+method can see them, and each missed group costs MAST all but one of its meters. X240's other errors are single
+meters across lines: meter 0 (bus 1 of kid 0, at the root junction) inside its 40 (the true 39), meters 15 and 22 of
+the 12-meter bus inside its 28 (the true 27), and a 3-meter extra line {17, 24, 29} (two of that bus and one of the
+16). Each fix alone raises H (+0.57, +0.58, +5.07 removing the 3-line, +2.65 moving meter 29 into the 28); all of them
+together lower it by 0.56, a tie within m, and give only 30 of 52, because the two bus groups stay missing. SB's 39 of 52
+comes from one line, 15 of the 16-meter bus, that the data do not support. Like F95, F36's losses are bus cables of
+about 1 milliohm; certificates on X240's F36 lines: none.
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
