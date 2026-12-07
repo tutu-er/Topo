@@ -393,6 +393,23 @@ feeder's three-phase LinDistFlow (`Simulator.hours` calls `FeederCase.flow`); th
 cases' (households, 40% taking part). Seed 81: F83_0 first as a check (`e15_d6_81.jsonl`, `e15_x5_81.jsonl`), then the
 other 12 cases of F397, F34, F95, F36, F100, F101 (`e15_d6_81b.jsonl`, `e15_x5_81b.jsonl`), then F83_1.
 
+The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
+is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
+a = nodes with 3 or more children over two-child nodes, from 84 reference feeders (a = 0.141). On the 43 EDP feeders
+that are neither Stage M nor E15's (2126 meters, 135 lines at the 1 milliohm drop):
+- buses as leaves (the reference's count of junctions): 91 two-child nodes, 9 with more, a = 0.10, lambda = 2.31. The
+  prior fits these feeders (1.96 registered); fitted to them, a line would cost 0.35 less.
+- meters as leaves (the trees Algorithm 1 searches): 56 two-child nodes, 122 with more, a = 2.18, lambda = -0.78: at
+  meter level real trees are mostly wide nodes, and this prior would make each line cost 2.74 more, not less.
+- line sizes: median 23 meters; 83% hold 10 or more meters, 5% 5-9, 12% 2-4. Children per node: median 13, 58% of the
+  nodes wide (more than K = 9). E15's seven: 34 lines, every one of 10 or more meters, 63% of nodes wide.
+So a prior fitted to these feeders does not lower the line cost: the missed lines of the traces have evidence at or
+below 0 (bus groups at about 1 milliohm) or below m, not a price misfit. The one price these feeders speak against is
+the wide-node price (node_gamma ln(2^c - c - 2), F397_1's 9.70), which counts every union of a node's children as
+equally likely a priori, while real lines are few and large and real nodes mostly wide. A prior on unions by size,
+fitted on these 43 feeders, would be the "similar prior knowledge" for it; it changes the frozen method, so only as
+a labelled sensitivity (seed 81: E15's 14 cases and the 16 main development cases), on the user's word.
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
