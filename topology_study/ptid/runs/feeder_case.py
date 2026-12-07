@@ -32,7 +32,11 @@ LAYOUTS = {"F397": "39_7",      # TD400895 feeder51: two cabinet lines in series
            "F34": "37_1",       # TD006563 feeder34: like A2s, 61 and 44 meters behind 4.26 and 4.17 milliohm; 78 meters
            "F95": "47_1",       # TD009183 feeder95: like A2p, 32 and 23 meters on 3.26 and 1.04 milliohm; 74 meters
            "F83": "45_1",       # TD008656 feeder83: like A1, 35 of 51 meters behind 3.03 milliohm
-           "FIEEE": "ieee"}     # IEEE European LV Test Feeder: 55 single-phase homes, 50 group lines (EDP pool loads)
+           "FIEEE": "ieee",     # IEEE European LV Test Feeder: 55 single-phase homes, 50 group lines (EDP pool loads)
+           "FIEEEM": "ieee"}    # FIEEE with the M cases' homes (der mg_balanced: 60% microgrid PCC nodes, PV and a
+                                # battery), the twin of FIEEE: the same profiles, days, power factors and noise
+DER_OF = {"FIEEEM": "mg_balanced"}      # the user, 2026-12-06: "test by change the load mode to which M cases using"
+TWIN_OF = {"FIEEEM": "FIEEE"}
 SERVICE = (.015, .025)          # ohm, loop (phase + neutral), as the main cases' services
 PF = (.90, .99)                 # power factor range, drawn per meter and hour
 
@@ -124,6 +128,9 @@ class FeederCase(Case):
         for day in later_days(key, H):
             u = np.vstack([u, day.uniform(*PF, size=(24, self.n))])
         tan = np.tan(np.arccos(u[:H])).repeat(4, axis=0)
+        if self.der:                            # Case.loads' microgrid nodes: P is each node's net power (mg_net);
+            from ptid.runs.node_study import BASE_KW    # Q stays the loads' (the DERs at unity power factor)
+            return self.mg_net(p*BASE_KW)/BASE_KW, p*tan, v0
         return p, p*tan, v0
 
     @lru_cache(maxsize=None)
@@ -182,7 +189,8 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     drop = E.spec(feeder)["drop"]
     kids, roots = structure(feeder)
     label = f"edp_feeder_{layout}_{index}"
-    key = zlib.crc32(f"{label}|{seed}".encode())
+    twin = f"edp_feeder_{TWIN_OF[layout]}_{index}" if layout in TWIN_OF else ""
+    key = zlib.crc32(f"{twin or label}|{seed}".encode())
     from ptid.runs.main_cases import pool_profiles
     n = sum(sum(k) for k in kids)
     lr = np.random.default_rng([SEED, 15, key])
@@ -195,7 +203,8 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     days = (hours-1-(192+24))//24
     start = 24*int(lr.integers(0, days+1))
     return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=profiles, pool=pool,
-                      start=start, scale=scale, feeder=feeder, drop=drop, three_phase=True)
+                      start=start, scale=scale, feeder=feeder, drop=drop, three_phase=True,
+                      der=DER_OF.get(layout, ""), twin=twin)
 
 
 def feeder_profiles(pool):

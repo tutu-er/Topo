@@ -324,6 +324,21 @@ than the truth on FIEEE_1, so the search is not what falls short. FIEEE_1's four
 So none of the four is a search failure: each is below the margin of decision. FIEEE's shortfall is what the passive
 data can decide, and only data (more days, probing on the undecided lines) can move it.
 
+A lower price per line (the user asked, for FIEEE's many 2-meter lines; not changed): the price is 7.3 (alpha N / 2),
+and a line is kept when its fit gain beats the price by m. True lines kept on the truth at price 7.3 / 3 / 1 / 0:
+FIEEE_0 15 / 17 / 21 / about 23 of 50, FIEEE_1 9 / 12 / 15 / about 16. Most 2-meter lines gain 0-1, the size of a
+false nested line's chance gain (up to 2.2 among the 9 such lines FIEEE's nesting allows), so no price separates them.
+A price change would be a method change for every layout (a registered deviation), so only a labelled seed-81
+sensitivity could test it.
+
+FIEEEM (the user: "test by change the load mode to which M cases using"): FIEEE with the M cases' homes (der
+mg_balanced: 32 and 33 of the 55 homes microgrid PCC nodes with PV and a battery), the twin of FIEEE (the same
+profiles, days, power factors, noise; `feeder_case.DER_OF`, `TWIN_OF`; `FeederCase.loads` now applies `mg_net` with
+der). Rows `e15_ieeem_81.jsonl`. MAST accuracy: X240 38.2% (26 and 16 of 55; FIEEE 27 and 18), SB 16.4% (11 and 7;
+FIEEE 17 and 14), rnj 60.0% (33 and 33; FIEEE 38 and 37); X240 extra lines 0 and 3, 20 lines certified. The batteries
+flatten P (per-meter std 0.0038 against 0.0044 pu), so fewer lines have evidence above 0 (15 and 11; FIEEE 18 and 12);
+X240 finds 15 of 15 and 8 of 11 of them. The M cases' homes do not help FIEEE: slightly less to see.
+
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
 NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change. Tested on F34_1's single-phase
