@@ -366,6 +366,18 @@ F34 is a chain of three (61 at 4.26 -> 44 at 4.17 -> 31 at 16.37). F95's seed-81
 finds all three junction lines on draw 0 but none of the 18, 23 and 13 groups (about 1 milliohm each, just above the
 1 milliohm drop), and a missed group costs MAST all but one of its meters (24 of 74).
 
+Missed lines against the score (the user: "Have we raised the line as a question?" and: first group {1-3}, {4-8},
+{9, 10}, then add {1-10}, then drop the pieces; why can the method not do it?). On F95's and F397's seed-81 cases no
+missed line was among X240's undecided lines (all four lists empty), so none was raised as a question at 8 + 0; a
+probing day asks the leader's one-edit rivals (a line one child bigger, the node MIQP's best new line at a node of 5 or
+more children, ...), not lines Algorithm 1 never had. H(X240's tree) - H(truth): F95_0 -8.73, F95_1 -19.40, F397_0
+-10.00 (the data prefer X240's tree: no search can reach the truth there), but F397_1 +4.87: the truth scores better,
+so that case is a search miss. Its path is the user's kind: X240 reports 28 meters (15 of bus 1033's 22 and bus
+1030's 13); adding the true 13-meter line (bus 1030) inside it lowers H by 7.20, yet Algorithm 1 did not add it; on
+that tree, the true 35 replacing the 28 completes the truth. Each move alone on X240's tree: the 35 added +1.86, the
+28 replaced by the 35 +12.20 (worse), so a search that takes only improving one-line moves stops at the 28 unless
+the 13-line comes first.
+
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
 NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change. Tested on F34_1's single-phase
