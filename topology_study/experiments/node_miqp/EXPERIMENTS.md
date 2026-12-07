@@ -416,6 +416,14 @@ longer"). The EDP profiles hold 20 days and each case keeps its start day, so 12
 F101_0); `main_cases.py run --days 12 (16) --skip-short` (new flag: skip the cases that do not fit instead of
 stopping), SB and X240 with the builders, rows `e15_days12_81.jsonl`, `e15_days16_81.jsonl`, each read case by case
 against the same case's 8 days (later days come from their own streams, so the first 8 days are the 8-day case's).
+Replaced the same day, before any row (the user: "May use the similar way of data generation we used in main study";
+commit 4a1038f): as in the main study, one start per case and the shorter lengths nested in the longer. Each start is
+drawn so that 16 days and a spare day fit (`--span 16`, feeder_case.SPAN_DAYS; the default 8 keeps every earlier
+row's start), which puts all 14 seed-81 cases at start day 0-3 (F397 2, 1; F34 3, 0; F95 0, 3; F83 0, 0; F36 2, 2;
+F100 2, 2; F101 0, 2). These are new starts, so 8 days is run again from them: `main_cases.py run --span 16 --days 8
+(12, 16)`, SB and X240 with the builders, 2 workers on this PC beside the probing runs; rows
+`e15_span16_d{8,12,16}_81.jsonl`, read case by case 8 -> 12 -> 16 days (MAST accuracy first, with each layout's best
+builder).
 
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
