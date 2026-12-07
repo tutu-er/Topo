@@ -8,7 +8,9 @@ read beside it (E4b's one-part-off arms, or the PHI / KAPPA_HALF tests), each po
    question-hours and the expected evidence of the orders (each hour's "expect", eq. 13) by question kind: cabinet-line
    questions (a meter across a cabinet line, its removal, one child more or less, the node MIQP's other union),
    lateral-line questions (the same edits on a line holding no other line), added laterals ("add"), earlier trees
-   ("drop", "led", "T" when another tree leads), new lines, load places. Also the open questions left at the end by kind
+   ("drop", "led", "T" when another tree leads), new lines, load places, the start's undecided lines ("undecided j":
+   ATTACH's T + L, probe_cert.ask; kind added 2026-12-07, when E7's M1_0 s92 first held one). Also the open questions
+   left at the end by kind
    (gap below m). Old-day names L<c> count cabinet lines only; simplified-day names L<c> count all lines, mapped through
    the day's start tree (approximate after a rebuild).
 2. Each part's aim (2026-12-03, the user: E4b mainly checks whether each part of probing does what it is meant to do,
@@ -44,10 +46,12 @@ from ptid.runs import main_cases as mc
 from ptid.runs.node_study import M
 from ptid.runs.probe_cert import cabinet_lines
 
-KINDS = ("cabinet line", "lateral line", "added lateral", "new line", "earlier tree", "load place")
+KINDS = ("cabinet line", "lateral line", "added lateral", "new line", "earlier tree", "load place", "undecided line")
 
 
 def kind_of(name, simplified, lines, cabinets):
+    if name.startswith("undecided"):
+        return "undecided line"
     if name.startswith("add"):
         return "added lateral"
     if name.startswith(("drop", "led")) or name == "T":

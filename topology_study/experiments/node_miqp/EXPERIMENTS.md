@@ -1429,6 +1429,9 @@ Dropped: F4 (the near-threshold valuation weighed phi_R and pi_R, which HG-W doe
 - *Restart rule:* a group that ends with an error is started once more with the same command (rows resume by case), then reported as failed.
 - *Checks before the launch:* E13's tool ran on one stage-1 row (`~/runs/H/test/`, exit 0). F1's tool started on one stage-1 M day and was still running at the launch; it ended at 02:33 UTC with exit 0 (arm soc, M1_0 s81: complete trace, the control check ok, 1962 s; a tool check, not a result).
 - *Timing:* E7 comes first, in about 3 hours. The whole queue is about 1 100 job-hours, roughly 40 server hours.
+- *Restart, 2026-12-07 05:45 UTC (`phaseH2.sh`, copy `phaseH/phaseH2.sh`; the same 62 groups and commands).* Two faults of the queue, neither in a method or a row:
+  - E5's day failed twice within a minute (exit 123): the standalone reads its own `standalone/data/edp_profiles.npz`, which a new checkout lacks (git-ignored; a fourth link besides data, outputs and the PV csvs). `setup_data.py` copied it into `~/Topo4` (md5 equal to the study's file; the PV csvs equal), and the group is pending again. No E5 case had started.
+  - E7's 8 + 0, 6 + 0 and 5 + 1 ended at 04:53 UTC, but its wrong-certificate check (8 workers) did not start: whenever 6 workers came free, the next 6-worker group took them, so 8 never did. The same held the 8-worker rungs (7 + 1, 6 + 1, 5 + 1, 4 + 1 of seeds 81-83) behind later 6-worker x + 0 groups. phaseH.sh's process (only it, by PID) was stopped; its six running groups went on and were adopted by `phaseH2.sh`, which starts no later group while an earlier ready one does not fit (strict priority).
 
 ### Phase D: the paper (this PC, during B and C)
 
