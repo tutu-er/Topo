@@ -393,6 +393,15 @@ feeder's three-phase LinDistFlow (`Simulator.hours` calls `FeederCase.flow`); th
 cases' (households, 40% taking part). Seed 81: F83_0 first as a check (`e15_d6_81.jsonl`, `e15_x5_81.jsonl`), then the
 other 12 cases of F397, F34, F95, F36, F100, F101 (`e15_d6_81b.jsonl`, `e15_x5_81b.jsonl`), then F83_1.
 
+F83 done (2026-12-07; logs `e15_x5_81_test.log`, `e15_x5_81_f83b.log`). MAST accuracy, 6 + 0 / 5 + 0 start / 5 + 1
+(truth: the 35-meter line holding the 18-meter line):
+- F83_0 (start day 0): X240 51/51 at 6 + 0; 5 + 1 51/51 from a 51/51 start, the meter gap to the nearest rival 3.93
+  -> 6.13 (still below the certificate), 599 CNY. SB 34/51, the best builder (rg) 8/51.
+- F83_1 (start day 2): X240 50/51 at 6 + 0 (meter 29 left off the 35-meter line); 5 + 0 started at 48/51 (19, 29, 30
+  off) and 5 + 1 ended at 49/51 (19 moved in, 29 and 30 still off), 652 CNY. So 5 + 1 is one meter below 6 + 0 on this
+  case. At the day's end the two missing moves are the lowest rivals ("L1 meter 30" -1.30, "L1 meter 29" -0.95, below
+  0: the evidence now favours them) but the day-end tree has not taken them. SB 34/51, rg 6/51.
+
 The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
 is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
 a = nodes with 3 or more children over two-child nodes, from 84 reference feeders (a = 0.141). On the 43 EDP feeders
