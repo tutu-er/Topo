@@ -4,8 +4,13 @@ accuracy; 1 - the root-preserving MAST distance to the truth / meters, ptid.meth
 same behind cabinet lines, cabinet lines found / certified, F1, extra lines, minutes, and the stop reason; then the
 steps (lines the passes added and the decided step dropped, true or false) and paired sign tests. An arm's tree that
 crosses (not laminar: no network) is abandoned, listed and left out (the user, 2026-12-04). Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...]   (rows of main_cases run; arms merged by
-                                                                                  feeder, a later file's arm wins)
+    python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...] [--builders]   (rows of main_cases run;
+                                                                    arms merged by feeder, a later file's arm wins)
+--builders (2026-12-07, for E7's predictions 1, 4 and 5: SB and the builders beside the proposed tree): each builder's
+tree in the rows (`builder_trees`) is one more arm, b:NAME, its cabinet lines found from the rows' `roots` (the builders
+whose tree holds the line), its F1 and extra lines from `builder_f1` and `builder_extra`; and b:best by truth, per case
+the builder whose tree keeps the most meters in the MAST (chosen with the truth: an upper bound, no method). Then the
+cabinet lines found per layout (prediction 5).
 """
 import sys
 from collections import defaultdict
@@ -14,16 +19,25 @@ from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import read_rows
 
+builders = "--builders" in sys.argv
+short = lambda name: name.replace("main_edp_dev_", "").replace("main_edp_test_", "test_")
 arms_of, feeders = defaultdict(dict), {}
-for arg in sys.argv[1:]:                    # ROWS or ROWS:SUFFIX (the file's arms renamed, e.g. S -> S_fix)
-    path, _, suffix = arg.partition(":") if not arg[1:3] == ":\\" else (arg, "", "")
+for arg in [x for x in sys.argv[1:] if x != "--builders"]:     # ROWS or ROWS:SUFFIX (the file's arms renamed, e.g.
+    path, _, suffix = arg.partition(":") if not arg[1:3] == ":\\" else (arg, "", "")     # S -> S_fix)
     if arg[1:3] == ":\\" and arg.count(":") > 1:
         path, suffix = arg.rsplit(":", 1)
     for r in read_rows(path):
         name = r["feeder"]["name"]
         feeders[name] = r["feeder"]
         arms_of[name].update({a+suffix: x for a, x in r["arms"].items()})
-abandoned = sorted(f"{name.replace('main_edp_dev_', '')} {a}" for name, A in arms_of.items() for a, x in A.items()
+        if builders and "builder_trees" in r:
+            f = mc.case_of(r["feeder"])
+            bs = {f"b:{b}": dict(tree=t, found=[b in x["builders"] for x in r["roots"]], f1=r["builder_f1"][b],
+                                 extra=[None]*r["builder_extra"][b]) for b, t in r["builder_trees"].items()}
+            best = min(bs, key=lambda b: mc.mast_metrics(bs[b]["tree"], f)["mast_distance"])
+            bs["b:best by truth"] = bs[best]
+            arms_of[name].update(bs)
+abandoned = sorted(f"{short(name)} {a}" for name, A in arms_of.items() for a, x in A.items()
                    if not laminar(x["tree"]))
 for name, A in arms_of.items():             # a crossing tree is no network: abandoned, not scored
     for a in [a for a, x in A.items() if not laminar(x["tree"])]:
@@ -68,7 +82,7 @@ for name in sorted(feeders, key=lambda s: (s.split("_")[2][0], s)):
         stop = "" if not m["stop"] else (" stable" if m["stop"].startswith("stable") else " limit")
         cells.append(f"MAST {m['kept']}/{m['n']}, path {m['right']}, cab {m['found']}/{m['cabs']}"
                      + ("" if m["cert"] is None else f" c{m['cert']}") + f", x{m['extra']}, {m['minutes']:.0f}m{stop}")
-    print(f"| {name.replace('main_edp_dev_', '')} | " + " | ".join(cells) + " |")
+    print(f"| {short(name)} | " + " | ".join(cells) + " |")
 
 for group in ("A", "M", "all"):
     print(f"\n{group}: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | "
@@ -130,4 +144,16 @@ for a in order:
         if (cmp["kept"][0], cmp["found"][0]) > (cmp["kept"][1], cmp["found"][1]):   # each pair once, the arm that
             print(f"| {a} | {b} | " + " | ".join(                                     # wins more first
                 f"{'/'.join(map(str, cmp[k]))} | {sign_p(*cmp[k][:2]):.3g}" for k in ("kept", "found", "right")) + " |")
+if builders:                                # prediction 5: cabinet lines found per layout, each arm
+    lay = sorted({n.split("_")[3] for n in feeders})
+    print("\nCabinet lines found per layout (found of the layout's cabinet lines, pooled over its evaluations):")
+    print("| arm | " + " | ".join(lay) + " |")
+    print("| --- |" + " ---: |"*len(lay))
+    for a in order:
+        cells = []
+        for L in lay:
+            xs = [arms_of[n][a] for n in feeders if n.split("_")[3] == L and a in arms_of[n]]
+            cells.append(f"{sum(map(sum, (x['found'] for x in xs)))} of {sum(len(x['found']) for x in xs)}"
+                         if xs else "-")
+        print(f"| {a} | " + " | ".join(cells) + " |")
 print("\nAbandoned (a crossing tree; not a network): " + (", ".join(abandoned) or "none"))
