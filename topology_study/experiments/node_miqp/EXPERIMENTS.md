@@ -290,16 +290,19 @@ single-phase rows').
 
 Seed 81 results, every load three-phase (10 cases; `feeder_score.py`). Six cases first failed at start with MemoryError
 (5 workers beside the R-hat test on this PC; `e15_3ph_81.part1.*`) and were run again with 3 workers. Junction lines on
-FIEEE are counted over all 50 true lines. The best builder is chosen over all rows (rnj, carried by FIEEE; on the four
-EDP layouts rg keeps 7-11 meters per case, rnj 4-8):
+FIEEE are counted over all 50 true lines. The best builder is chosen per layout (the user, 2026-12-06: "We should
+compare with the best builder, not only RNJ"; `feeder_score.py` until then chose one builder over all rows, rnj, which
+FIEEE decided). Of the nine builders, rg is the best on every EDP layout (12.5-14.1%; the others 6.4-12.2%, 98-152
+extra lines over two cases); rnj on FIEEE:
 
-| layout | best builder (rnj, retrospective) MAST | SB MAST | proposed (X240) MAST | X240 right path | X240 junction lines found | X240 extra lines | X240 certified |
+| layout | best builder (retrospective) MAST | SB MAST | proposed (X240) MAST | X240 right path | X240 junction lines found | X240 extra lines | X240 certified |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| F397 (68 meters, 2 cases) | 7.4% | 55.9% | **79.4%** | 47.1% | 2 of 4 | 3 | 0 |
-| F34 (78, 2) | 10.3% | 45.5% | **62.2%** | 39.7% | 6 of 6 | 3 | 5 |
-| F95 (74, 2) | 10.8% | 27.7% | **41.2%** | 14.2% | 5 of 6 | 2 | 1 |
-| F83 (51, 2) | 7.8% | 66.7% | **100.0%** | 100.0% | 2 of 2 | 0 | 0 |
-| FIEEE (55, 2) | **68.2%** | 28.2% | 40.9% | 3.6% | 34 of 100 | 3 | 25 |
+| F397 (68 meters, 2 cases) | rg 12.5% | 55.9% | **79.4%** | 47.1% | 2 of 4 | 3 | 0 |
+| F34 (78, 2) | rg 14.1% | 45.5% | **62.2%** | 39.7% | 6 of 6 | 3 | 5 |
+| F95 (74, 2) | rg 12.8% | 27.7% | **41.2%** | 14.2% | 5 of 6 | 2 | 1 |
+| F83 (51, 2) | rg 12.7% | 66.7% | **100.0%** | 100.0% | 2 of 2 | 0 | 0 |
+| pooled, the 4 EDP layouts (8 cases) | 13.1% (259 extra lines) | 47.2% (4) | **67.9%** (8) | 45.9% | 15 of 18 | 8 | 6 |
+| FIEEE (55, 2; dropped) | rnj **68.2%** | 28.2% | 40.9% | 3.6% | 34 of 100 | 3 | 25 |
 
 Case by case against the single-phase rows (same load draws; MAST meters kept, SB / X240): F397_0 12 / 17 -> 38 / 59,
 F397_1 11 / 19 -> 38 / 49; FIEEE_0 15 / 15 -> 17 / 27, FIEEE_1 16 / 16 -> 14 / 18 (F34, F95, F83 have no single-phase
@@ -338,6 +341,21 @@ der). Rows `e15_ieeem_81.jsonl`. MAST accuracy: X240 38.2% (26 and 16 of 55; FIE
 FIEEE 17 and 14), rnj 60.0% (33 and 33; FIEEE 38 and 37); X240 extra lines 0 and 3, 20 lines certified. The batteries
 flatten P (per-meter std 0.0038 against 0.0044 pu), so fewer lines have evidence above 0 (15 and 11; FIEEE 18 and 12);
 X240 finds 15 of 15 and 8 of 11 of them. The M cases' homes do not help FIEEE: slightly less to see.
+
+FIEEE and FIEEEM dropped from E15 (the user, 2026-12-06: "may drop the FIEEE case, may seek more cases in EDP that has
+similar structure"); their rows and the layouts stay for the record. Karunarathne et al. test two Project EDGE networks
+once each (No. 1: 14 customers, real data; No. 2: 46 customers, synthetic data), so E15 stays on real EDP feeders.
+
+Three more EDP feeders like 39_7, from the screen's free feeders (not Stage M, not among the 33 used) with three
+lines of 1 to 5 milliohm holding 30% or more of the customers (`F36`, `F100`, `F101`; seed 81 index 0 checks):
+
+| layout | transformer, feeder | meters (three-phase) | true lines (meters at milliohm) | largest drop; LinDistFlow - exact (of the drop); losses |
+| --- | --- | ---: | --- | --- |
+| F36 | TD006563 feeder36 (37_4) | 52 (7) | 39 at 2.43, 27 at 3.19 in series; 16 at 1.10, 12 at 1.08, 11 at 52.2 (a 13-meter bus cable of 0.69 dropped) | 0.89%; 0.32%; 0.20% |
+| F100 | TD402085 feeder100 (48_3) | 49 (5) | 34 at 6.93 holding 33 at 1.48; 17, 16, 15 at 2.4-6.5 | 1.54%; 0.62%; 0.72% |
+| F101 | TD402085 feeder101 (48_4) | 50 (5) | 49 at 1.69 holding 28 at 10.31; 21, 15, 13 at 2.2-9.3 | 1.39%; 0.53%; 0.50% |
+
+The gate is off on all three. Rows `e15_more_81.jsonl` (2 load draws, SB and X240, every load three-phase).
 
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
@@ -1308,7 +1326,7 @@ Dropped: F4 (the near-threshold valuation weighed phi_R and pi_R, which HG-W doe
     - 6 + 2 and 5 + 3 (`full --splits 2,3`, its 8 + 0 rows copied from `d_8d_s81`).
 - *Not run:* 3 + 1. It is not in the approved stage-3 list, and a 72-hour start cannot be identified on the 74-meter cases (E10 days3).
 - *Restart rule:* a group that ends with an error is started once more with the same command (rows resume by case), then reported as failed.
-- *Checks before the launch:* E13's tool ran on one stage-1 row (`~/runs/H/test/`, exit 0). F1's tool started on one stage-1 M day and was still running at the launch.
+- *Checks before the launch:* E13's tool ran on one stage-1 row (`~/runs/H/test/`, exit 0). F1's tool started on one stage-1 M day and was still running at the launch; it ended at 02:33 UTC with exit 0 (arm soc, M1_0 s81: complete trace, the control check ok, 1962 s; a tool check, not a result).
 - *Timing:* E7 comes first, in about 3 hours. The whole queue is about 1 100 job-hours, roughly 40 server hours.
 
 ### Phase D: the paper (this PC, during B and C)
