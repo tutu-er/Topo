@@ -4,6 +4,8 @@ three-phase LinDistFlow against an exact four-wire sweep on the same feeder and 
     python -B experiments/node_miqp/diagnostics/feeder_check.py [layout] [seed] [index]
     python -B experiments/node_miqp/diagnostics/feeder_check.py plot     (figures/e15_f397_grid.png, e15_real_feeders.png,
                                                                           e15_ieee_grid.png)
+    python -B experiments/node_miqp/diagnostics/feeder_check.py plot_tree    (figures/e15_f397_tree.png: F397's reduced
+                                                                          tree and the seed-81 results)
 
 Exact sweep: phase-to-neutral voltages V_i,phi = V0 e^{j theta_phi} - sum_{j, psi} Z[i phi, j psi] I_j,psi with
 Z = sum over shared elements of z_p delta + z_n (the neutral carries the return of every phase current; no shunts),
@@ -312,6 +314,103 @@ def plot_ieee(out="experiments/node_miqp/figures/e15_ieee_grid.png"):
     print(out)
 
 
+def plot_tree(rows="experiments/node_miqp/e15_3ph_81.jsonl", out="experiments/node_miqp/figures/e15_f397_tree.png"):
+    """F397 as the method sees it: the reduced tree (transformer, junctions, loaded buses with their meters), each
+    element's length and phase-conductor resistance, the three true lines (meter sets of 53, 35 and 13), and what SB
+    and X240 report on each seed-81 load draw (every load three-phase)."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from ptid.runs import main_cases as mc
+    from ptid.runs.node_study import read_rows
+    fd, spec = "39_7", E.spec("39_7")
+    mohm = lambda a, b: 1e3*E.path(fd, a, b)[0]
+    # bus: (x, y)
+    P = {"39": (0, 0), "1035": (0, -2), "1032": (0, -4), "1031": (0, -6), "1036": (-2.2, -2), "1034": (-2.2, -4),
+         "1033": (-2.2, -6), "1030": (0, -8)}
+    meters = {"1036": 15, "1034": 18, "1033": 22, "1030": 13}
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(13, 7.2), gridspec_kw=dict(width_ratios=[1.05, 1]))
+    blue, grey, red = "#1f5fa8", "#8a8985", "#c0392b"
+
+    def edge(a, b, color, lw, text, side=1, ls="-"):
+        (x0, y0), (x1, y1) = P[a], P[b]
+        ax.plot([x0, x1], [y0, y1], color=color, lw=lw, ls=ls, solid_capstyle="round", zorder=1)
+        ax.annotate(text, ((x0+x1)/2, (y0+y1)/2), xytext=(10*side, 0), textcoords="offset points",
+                    ha="left" if side > 0 else "right", va="center", fontsize=8.5, color=color)
+    edge("39", "1035", grey, 2, f"transformer TD400895 to the first junction\n{mohm('39', '1035'):.1f} mOhm "
+         "(shared by all 68 meters: no line)")
+    edge("1035", "1032", blue, 5, f"true line 1: 1035 -> 1032, 18.2 m, {mohm('1035', '1032'):.2f} mOhm\n"
+         "53 meters below (buses 1034, 1033, 1030)")
+    edge("1032", "1031", blue, 5, f"true line 2: 1032 -> 1031, 8.9 m, {mohm('1032', '1031'):.2f} mOhm\n"
+         "35 meters below (buses 1033, 1030)")
+    edge("1031", "1030", blue, 5, f"true line 3: 1031 -> 1030, 16.9 m, {mohm('1031', '1030'):.2f} mOhm\n"
+         "13 meters (bus 1030)")
+    for bus, j in (("1036", "1035"), ("1034", "1032"), ("1033", "1031")):
+        (x0, y0), (x1, y1) = P[j], P[bus]
+        ax.plot([x0, x1], [y0, y1], color=red, lw=1.5, ls=(0, (2, 1.5)), zorder=1)
+        ax.annotate(f"~1 m cable, {mohm(j, bus):.2f} mOhm:\ndropped (meters at the junction)", P[bus],
+                    xytext=(-18, 0), textcoords="offset points", ha="right", va="center", fontsize=8, color=red)
+    ax.scatter(*P["39"], s=220, marker="^", color="black", zorder=3)
+    for b in ("1035", "1032", "1031"):
+        ax.scatter(*P[b], s=60, color="black", zorder=3)
+        ax.annotate(f"junction {b}", P[b], xytext=(-8, 8), textcoords="offset points", ha="right", fontsize=8)
+    for b, k in meters.items():
+        ax.scatter(*P[b], s=260, marker="s", color="#efb22a", edgecolor="black", zorder=3)
+        ax.annotate(f"bus {b}\n{k} meters", P[b], xytext=(0, -24), textcoords="offset points", ha="center",
+                    va="top", fontsize=8.5)
+    ax.annotate("LV bus 39 = PCC", P["39"], xytext=(12, 4), textcoords="offset points", fontsize=8.5)
+    ax.set_xlim(-5.6, 6.2)
+    ax.set_ylim(-9.4, 0.8)
+    ax.axis("off")
+    ax.set_title("F397: feeder 39_7 (EDP, TD400895), the reduced tree\n68 meters; every load three-phase in E15",
+                 fontsize=10)
+    # right: seed-81 results per draw
+    true_sizes = {53: "line 1 (53)", 35: "line 2 (35)", 13: "line 3 (13)"}
+    lines_out = []
+    for r in read_rows(rows):
+        f = mc.case_of(r["feeder"])
+        if f.feeder != fd:
+            continue
+        true = [tuple(sorted(C)) for C in f.truth()[0]]
+        bus_of = {i: b for b, ms in zip(("1036", "1034", "1033", "1030"), f.kid_meters()) for i in ms}
+        lines_out.append((f.name.replace("main_edp_feeder_", ""), f.start, r, true, bus_of))
+    from ptid.method import mast
+    y = 0.97
+    bx.axis("off")
+    bx.text(0, y, "Seed 81, what each method reports (8 days, all loads three-phase)", fontsize=10, weight="bold",
+            transform=bx.transAxes, va="top")
+    y -= .07
+    for name, start, r, true, bus_of in sorted(lines_out):
+        bx.text(0, y, f"{name} (start hour {start})", fontsize=9.5, weight="bold", transform=bx.transAxes, va="top")
+        y -= .05
+        for arm in ("SB", "X240"):
+            t = [tuple(sorted(C)) for C in r["arms"][arm]["tree"] if 1 < len(C) < 68]
+            k = 68-mast.metrics([list(C) for C in t], [list(C) for C in true], 68)["mast_distance"]
+            got = ", ".join(true_sizes[len(C)] for C in true if C in t) or "none"
+            miss = ", ".join(true_sizes[len(C)] for C in true if C not in t) or "none"
+            bx.text(.02, y, f"{'proposed (X240)' if arm == 'X240' else 'SB'}: MAST {k}/68; found {got}; missed {miss}",
+                    fontsize=8.8, transform=bx.transAxes, va="top", color=blue if arm == "X240" else "black")
+            y -= .045
+            for C in t:
+                if C in true:
+                    continue
+                comp = {}
+                for i in C:
+                    comp[bus_of[i]] = comp.get(bus_of[i], 0)+1
+                txt = " + ".join(f"{v} of bus {b}" for b, v in sorted(comp.items()))
+                bx.text(.05, y, f"extra line of {len(C)} meters: {txt}", fontsize=8.2, color=red,
+                        transform=bx.transAxes, va="top")
+                y -= .04
+        y -= .03
+    bx.text(0, y, "Buses 1036, 1034 and 1033 hang on ~1 m cables (dropped), so their meters sit at their junctions\n"
+            "and have no line of their own. Line 3 (1031 -> 1030) has the largest resistance but only 13 meters.\n"
+            "Both X240 draws put bus 1030 with part of bus 1033 instead of line 2 or line 3.",
+            fontsize=8.2, color=grey, transform=bx.transAxes, va="top")
+    fig.tight_layout()
+    fig.savefig(out, dpi=150)
+    print(out)
+
+
 def _order(head, ch):
     out, todo = [], [head]
     while todo:
@@ -328,5 +427,7 @@ if __name__ == "__main__":
         plot_ieee()
     elif sys.argv[1:2] == ["plot_ieee"]:
         plot_ieee()
+    elif sys.argv[1:2] == ["plot_tree"]:
+        plot_tree()
     else:
         main(*sys.argv[1:])
