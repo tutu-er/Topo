@@ -386,6 +386,13 @@ together lower it by 0.56, a tie within m, and give only 30 of 52, because the t
 comes from one line, 15 of the 16-meter bus, that the data do not support. Like F95, F36's losses are bus cables of
 about 1 milliohm; certificates on X240's F36 lines: none.
 
+Probing on the EDP layouts (the user, 2026-12-06: "And apply the probing", "And Add probing strategy"): the registered
+rung, 5 + 1 against 6 + 0, with the frozen day (`main_cases.py full --days 6 --splits 1 --no-fair --arms SB,X240`, the
+main runs' budget 12, 2000, 30000, 20000; SB and the builders on the 6 + 0 data). Probing reads go through each
+feeder's three-phase LinDistFlow (`Simulator.hours` calls `FeederCase.flow`); the participants' world is the main
+cases' (households, 40% taking part). Seed 81: F83_0 first as a check (`e15_d6_81.jsonl`, `e15_x5_81.jsonl`), then the
+other 12 cases of F397, F34, F95, F36, F100, F101 (`e15_d6_81b.jsonl`, `e15_x5_81b.jsonl`), then F83_1.
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
