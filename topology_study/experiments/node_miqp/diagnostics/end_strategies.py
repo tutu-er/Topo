@@ -1,4 +1,4 @@
-"""Two search strategies after the end steps, tested on the development seeds only (the user, 2026-12-07: "check the
+"""Search strategies after the end steps, tested on the development seeds only (the user, 2026-12-07: "check the
 two strategies respectively, and if plain swap pass has no effect, maybe we should drop it"). Both come from the E7
 search check (search_check.py; EXPERIMENTS.md, "Why the search stops short"). Neither is adopted: the method code
 (ptid/method) and its rows are unchanged, E7's cases (seeds 91-92) are never used here, and nothing here may tune the
@@ -11,6 +11,11 @@ MIQP, K = 9, wide-node price 0.5, the tree MIQP as in the first solve):
       the best union at its parent, pass after pass until none pays) on the delivered tree; when a swap is made, the end
       steps again (finish: the root swap and the one-meter polish; prune; the decided step), then the swaps again; at
       most ROUNDS times.
+  EP  whole passes after the end steps (added 2026-12-07, after the branch audit, branch_audit.py and false_origin.py:
+      on E7's M2p_0 s92 6 + 0 the 35-meter false line is a pass-0 line that the end steps' one-meter polish changed,
+      and no pass follows the end steps): identify.passes from the delivered tree (line generation and the selection,
+      the swaps, until a pass changes nothing), then the end steps again; at most ROUNDS rounds. SW is its swaps
+      alone.
   RS  an exact re-selection over a pool that holds lines crossing the tree. The candidates: the delivered tree, its
       pruned and undecided lines, the vote pool (the builders' lines with 3 or more votes on the same data, identify's
       line 4), the lines the passes added or swapped in (x + 0 rows record them), and every line's drop-one lines: for
@@ -26,8 +31,9 @@ start tree) is not replayed.
 Run from topology_study (PYTHONPATH set):
     python -B experiments/node_miqp/diagnostics/end_strategies.py OUT WORKERS PARTS TREES ROWS [ROWS ...]
     python -B experiments/node_miqp/diagnostics/end_strategies.py --summary OUT [OUT ...]
-PARTS: SW, RS or SW,RS. TREES: x+0 (an x + 0 row's tree), end (a rung's x + 1 end tree), or both (x+0,end).
-Rows already in OUT for the same (file, case, tree, part) are skipped.
+PARTS: SW, EP, RS, comma-separated. TREES: x+0 (an x + 0 row's tree), end (a rung's x + 1 end tree), or both
+(x+0,end). Rows already in OUT for the same (file, case, tree, part) are skipped. With the environment variable ONLY (a
+file of "rows file|case|tree" lines), only those trees.
 """
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -68,6 +74,28 @@ def sw(model, X, st, Tm):
         Z = end_steps(model, Y, st)
         rounds.append([dict(old=len(s["old"]), new=len(s["new"]), gain=round(s["gain"]*half, 2),
                             new_true=tuple(sorted(i for i in s["new"] if i < n)) in Tm) for s in info["swaps"]])
+        if set(canonical(Z)) == set(canonical(X)):
+            break
+        X = Z
+    return X, dict(rounds=rounds)
+
+
+def ep(model, X, st, Tm):
+    """EP: whole passes after the end steps (identify.passes: line generation and the selection, the swaps, until a
+    pass changes nothing), then the end steps again; at most ROUNDS rounds, until the end steps return the tree they
+    started from."""
+    from ptid.method.identify import passes
+    from ptid.method.sets import canonical, lines_of
+    n, rounds = model.n, []
+    for _ in range(ROUNDS):
+        Y, _, rec, stop = passes(model, lines_of(X, model.leaves), lines_of(X, model.leaves), st)
+        added = [C for p in rec for C in p["price"]["added"]]
+        swapped = [s for p in rec for s in p.get("swap", {}).get("swaps", [])]
+        Z = end_steps(model, Y, st)
+        rounds.append(dict(passes=len(rec), added=[len([i for i in C if i < n]) for C in added],
+                           added_true=sum(tuple(sorted(i for i in C if i < n)) in Tm for C in added),
+                           swaps=[(len(s["old"]), len(s["new"])) for s in swapped],
+                           changed=set(canonical(Z)) != set(canonical(X))))
         if set(canonical(Z)) == set(canonical(X)):
             break
         X = Z
@@ -181,6 +209,8 @@ def job(path, r, label, part):
     t0 = time.perf_counter()
     if part == "SW":
         Y, info = sw(model, X, st, Tm)
+    elif part == "EP":
+        Y, info = ep(model, X, st, Tm)
     else:
         Y, info = rs(model, X, st, data, extra)
     Y = lines_of(Y, leaves)
@@ -219,6 +249,10 @@ def summary(*paths):
         if c["part"] == "SW":
             note = "; ".join(", ".join("%d->%d %+.1f%s" % (s["old"], s["new"], s["gain"], " (true)" if s["new_true"]
                                                            else "") for s in rd) for rd in i["rounds"])
+        elif c["part"] == "EP":
+            note = "; ".join("%d passes, added %s (%d true), swaps %s" % (
+                rd["passes"], rd["added"], rd["added_true"], ", ".join("%d->%d" % s for s in rd["swaps"]) or "none")
+                for rd in i["rounds"])
         else:
             note = "%d candidates, %d crossing, %d selected crossing, %d passes" % (
                 i["candidates"], i["crossing"], i["selected_crossing"], i.get("passes", 0))
@@ -234,6 +268,10 @@ def main():
     out, workers, parts, kinds, files = sys.argv[1], int(sys.argv[2]), sys.argv[3].split(","), \
         set(sys.argv[4].split(",")), sys.argv[5:]
     from wrong_cert_check import name_of
+    import os
+    only = None                     # ONLY: a file of "rows file|case|tree" lines; only those trees (the imperfect first)
+    if os.environ.get("ONLY"):
+        only = {tuple(x.rstrip("\n").split("|")) for x in open(os.environ["ONLY"]) if x.strip()}
     done = set()
     if Path(out).exists():
         done = {(c["file"], c["feeder"], c["tree"], c["part"]) for c in map(json.loads, open(out))}
@@ -252,6 +290,8 @@ def main():
                     continue
                 S = r["splits"]["1"]
                 label = "%d+%d end" % ((S["hours"]-24*len(S["days"]))//24, len(S["days"]))
+            if only is not None and (Path(p).name, name_of(r), label) not in only:
+                continue
             for part in parts:
                 if (Path(p).name, name_of(r), label, part) not in done:
                     jobs.append((parts.index(part), -r["feeder"]["n"] if isinstance(r["feeder"], dict) else 0,
