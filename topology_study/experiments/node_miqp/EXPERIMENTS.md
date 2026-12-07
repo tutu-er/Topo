@@ -357,6 +357,24 @@ lines of 1 to 5 milliohm holding 30% or more of the customers (`F36`, `F100`, `F
 
 The gate is off on all three. Rows `e15_more_81.jsonl` (2 load draws, SB and X240, every load three-phase).
 
+Seed 81 results on the seven EDP layouts (14 cases, 8 + 0; `feeder_score.py e15_3ph_81.jsonl e15_more_81.jsonl
+--layouts=F397,F34,F95,F83,F36,F100,F101`; best builder per layout, retrospective; MAST accuracy, extra lines):
+
+| layout | best builder | SB | proposed (X240) | X240 junction lines found | X240 certified |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| F397 | rg 12.5% | 55.9% | **79.4%** | 2 of 4 | 0 |
+| F34 | rg 14.1% | 45.5% | **62.2%** | 6 of 6 | 5 |
+| F95 | rg 12.8% | 27.7% | **41.2%** | 5 of 6 | 1 |
+| F83 | rg 12.7% | 66.7% | **100.0%** | 2 of 2 | 0 |
+| F36 | rg 19.2% | **65.4%** | 55.8% | 1 of 4 | 0 |
+| F100 | rnj 15.3% | 36.7% | **92.9%** | 2 of 4 | 2 |
+| F101 | rg 16.0% | 38.0% | **47.0%** | 2 of 4 | 2 |
+| pooled (14 cases) | 14.5% (449 extra lines) | 47.2% (10) | **66.8%** (17) | 20 of 30 | 10 |
+
+Case by case (MAST meters, SB / X240): X240 above SB on 12 cases, equal on F36_1 (29 / 29), below on F36_0 (39 / 29;
+X240 finds neither junction line there, with 3 extra lines). F100: 44 and 47 of 49 (SB 18 and 18). F101: 28 and 19 of
+50 (SB 22 and 16).
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
