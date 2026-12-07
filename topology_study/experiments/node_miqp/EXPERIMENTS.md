@@ -378,6 +378,18 @@ that tree, the true 35 replacing the 28 completes the truth. Each move alone on 
 28 replaced by the 35 +12.20 (worse), so a search that takes only improving one-line moves stops at the 28 unless
 the 13-line comes first.
 
+Traced (the user: "Yes, trace it"): the 13-line is blocked by the wide-node price, not by the search. X240's passes
+added the 53- and a 29-meter line (16 of bus 1033 and the 13), then a pass left the tree unchanged; the end steps' polish
+moved one meter (29 -> 28). The 13-line can only come from the node MIQP at the 28/29-line's node, which has 28-29
+single-meter children, so it is a wide node (more than K = 9) and a line found there pays X240's extended-BIC price on
+top of the line's own: node_gamma ln(2^c - c - 2) = 0.5 ln(2^28 - 30) = 9.70 (10.05 at 29 children; Settings.node_gamma
+= 0.5, frozen). Its gain is 7.20, so it does not pay (search.best_addition: improves only when the gain exceeds that
+price), while H, the score of the tables and of the decided step, has no such price. The price exists because the
+node MIQP picks the best of 2^c - c - 2 unions, so the best union's chance gain grows like ln(2^c) (about 0.69 c); a
+13-meter line of 6.78 milliohm with 15 other single meters beside it costs more than its own evidence there. A probing
+day scores its rivals by H (`new_lines` at nodes of 5 or more children asks the node MIQP's best new line, kept when
+within m), so the day can raise the 13-line as a question; F397 is in the probing run.
+
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
 NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change. Tested on F34_1's single-phase
