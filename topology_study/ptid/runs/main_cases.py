@@ -1266,8 +1266,12 @@ def with_settings(cases, args):
         g = replace(f, **{k: v for k, v in (("hours", 24*args.days), ("v_noise", args.v_noise)) if v},
                     roots=tuple((c, r*args.cable_scale, p) for c, r, p in f.roots))
         if g.profiles and g.start+g.hours+24 > pool_profiles(g.pool).shape[1]:
-            raise SystemExit(f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "
-                             f"{pool_profiles(g.pool).shape[1]}")
+            msg = (f"--days {args.days}: {f.name} starts at hour {f.start} and the profiles end at hour "
+                   f"{pool_profiles(g.pool).shape[1]}")
+            if getattr(args, "skip_short", False):     # E15's longer data (2026-12-06): run the cases that fit
+                print(f"skipped, {msg}", flush=True)
+                continue
+            raise SystemExit(msg)
         out.append(g)
     return out
 
@@ -1756,6 +1760,9 @@ def main():
                         "accuracy weights with the exact count and the context survival (under test); v1 for the earlier day, with "
                         "its candidates devices, keep_margin, pf_orders, backoff, moves_first")
     p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
+    p.add_argument("--skip-short", action="store_true",
+                   help="with --days: skip the evaluations whose start leaves too few profile days (E15's 12 and 16 "
+                        "days) instead of stopping")
     p.add_argument("--v-noise", type=float, default=0.,
                    help="run, E6: relative noise of a voltage reading (0: the case's 5e-4)")
     p.add_argument("--cable-scale", type=float, default=1.,
