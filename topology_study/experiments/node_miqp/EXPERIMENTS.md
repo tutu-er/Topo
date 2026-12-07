@@ -410,6 +410,13 @@ equally likely a priori, while real lines are few and large and real nodes mostl
 fitted on these 43 feeders, would be the "similar prior knowledge" for it; it changes the frozen method, so only as
 a labelled sensitivity (seed 81: E15's 14 cases and the 16 main development cases), on the user's word.
 
+More passive data (the user: "So the main problem may be lack of data? Use more data to test, like 12 days or
+longer"). The EDP profiles hold 20 days and each case keeps its start day, so 12 days fit 9 of the 14 seed-81 cases
+(F397_0, F397_1, F34_1, F95_0, F83_0, F83_1, F36_1, F100_0, F101_0) and 16 days 5 (F34_1, F95_0, F83_0, F83_1,
+F101_0); `main_cases.py run --days 12 (16) --skip-short` (new flag: skip the cases that do not fit instead of
+stopping), SB and X240 with the builders, rows `e15_days12_81.jsonl`, `e15_days16_81.jsonl`, each read case by case
+against the same case's 8 days (later days come from their own streams, so the first 8 days are the 8-day case's).
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
