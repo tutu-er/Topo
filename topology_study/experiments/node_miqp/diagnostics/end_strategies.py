@@ -23,6 +23,11 @@ MIQP, K = 9, wide-node price 0.5, the tree MIQP as in the first solve):
       that parent (search.node_miqp_multi started from L, as the pair swap does), which may cross L. The tree MIQP over
       all candidates, warm from the delivered tree (identify.solve); when its tree differs, the passes from it
       (identify.passes until a pass changes nothing, the candidates as their pool), then the end steps.
+  SP  the split proposal (added 2026-12-07 after T2 and T3, root_split_probe.py): at the root's largest line L, the
+      two-line node MIQP with both lines used and their union within d children of L (env SPLIT_D, SPLIT_SECONDS,
+      SPLIT_THREADS; T3b: d = 2, 960 s, 4 threads). When the best pair lowers H, it replaces L; then identify.passes
+      from it and the end steps. On M2p_1 s81 8 + 0 the true cabinet pair is at d = 2 and lowers H by 28.9, while each
+      true line alone raises it, so no one-line step reaches it.
 Per tree and strategy: before and after, the MAST meters (the meters kept in the agreement) against the truth, the
 wrong and missing lines (meter sizes), H - H(truth), and the benchmark: the MAST meters of the truth after the decided
 step (what a perfect search delivers). A rung's x + 1 end tree is changed after its day; the day (planned from the
@@ -31,7 +36,7 @@ start tree) is not replayed.
 Run from topology_study (PYTHONPATH set):
     python -B experiments/node_miqp/diagnostics/end_strategies.py OUT WORKERS PARTS TREES ROWS [ROWS ...]
     python -B experiments/node_miqp/diagnostics/end_strategies.py --summary OUT [OUT ...]
-PARTS: SW, EP, RS, comma-separated. TREES: x+0 (an x + 0 row's tree), start (a rung's x-day start tree), end (a rung's x + 1 end tree),
+PARTS: SW, EP, RS, SP, comma-separated. TREES: x+0 (an x + 0 row's tree), start (a rung's x-day start tree), end (a rung's x + 1 end tree),
 comma-separated (x+0,start,end). Rows already in OUT for the same (file, case, tree, part) are skipped. With the environment variable ONLY (a
 file of "rows file|case|tree" lines), only those trees.
 """
@@ -149,6 +154,47 @@ def rs(model, X, st, data, extra):
     return end_steps(model, tree, st), out
 
 
+def sp(model, X, st, Tm):
+    """SP (T3b): the split proposal at the root's largest line L (root_split_probe.split_miqp): the two-line node MIQP
+    with both lines used and their union within SPLIT_D children of L (env SPLIT_D, SPLIT_SECONDS, SPLIT_THREADS; T3b:
+    2, 960 s, 4 threads). When the best pair lowers H, it replaces L; then identify.passes from it and the end steps."""
+    import root_split_probe as R
+    from ptid.method.identify import passes
+    from ptid.method.sets import basis, canonical, children, lines_of
+    from ptid.runs.node_study import score
+    leaves, n = model.leaves, model.n
+    X = lines_of(X, leaves)
+    top = [C for C in X if not any(set(C) < set(D) for D in X)]
+    if not top:
+        return X, dict(applied=None, found={})
+    L = max(top, key=len)
+    rest = [C for C in X if C != L]
+    kids = children(canonical([*basis(leaves), *rest]), leaves)[tuple(range(leaves))]
+    own = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+    gamma = st.node_gamma if len(kids) > st.K else 0.
+    HX, best = score(model, X), None
+    out = dict(L=len([i for i in L if i < n]), L_true=tuple(sorted(i for i in L if i < n)) in Tm, children=len(kids),
+               found={})
+    for dist in R.DISTANCES:
+        t = time.perf_counter()
+        pair, value, status, bound = R.split_miqp(model, rest, kids, R.SECONDS, own, dist, gamma, threads=R.THREADS)
+        got = dict(status=status, seconds=round(time.perf_counter()-t))
+        if pair:
+            dH = score(model, lines_of([*rest, *pair], leaves))-HX
+            got.update(lines=[len([i for i in C if i < n]) for C in pair], dH=round(dH, 2),
+                       true=[tuple(sorted(i for i in C if i < n)) in Tm for C in pair])
+            if dH < 0 and (best is None or dH < best[0]):
+                best = (dH, pair, dist)
+        out["found"]["d = %d" % dist] = got
+    if best is None:
+        return X, dict(out, applied=None)
+    t = time.perf_counter()
+    tree, _, rounds, stop = passes(model, lines_of([*rest, *best[1]], leaves), lines_of([*X, *best[1]], leaves), st)
+    Y = end_steps(model, tree, st)
+    return Y, dict(out, applied=dict(d=best[2], dH=round(best[0], 2), passes=len(rounds), stop=stop,
+                                     seconds=round(time.perf_counter()-t)))
+
+
 def job(path, r, label, part):
     """One tree of row r (label: the x + 0 tree or the rung's end tree) and one strategy."""
     from ptid.method import mast, search
@@ -214,6 +260,8 @@ def job(path, r, label, part):
         Y, info = sw(model, X, st, Tm)
     elif part == "EP":
         Y, info = ep(model, X, st, Tm)
+    elif part == "SP":
+        Y, info = sp(model, X, st, Tm)
     else:
         Y, info = rs(model, X, st, data, extra)
     Y = lines_of(Y, leaves)
@@ -256,6 +304,9 @@ def summary(*paths):
             note = "; ".join("%d passes, added %s (%d true), swaps %s" % (
                 rd["passes"], rd["added"], rd["added_true"], ", ".join("%d->%d" % s for s in rd["swaps"]) or "none")
                 for rd in i["rounds"])
+        elif c["part"] == "SP":
+            a_ = i.get("applied") or {}
+            note = "L %d, split d=%s dH %s, %s passes" % (i["L"], a_.get("d"), a_.get("dH"), a_.get("passes"))
         else:
             note = "%d candidates, %d crossing, %d selected crossing, %d passes" % (
                 i["candidates"], i["crossing"], i["selected_crossing"], i.get("passes", 0))
