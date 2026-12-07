@@ -168,11 +168,15 @@ def job(path, r, label, part):
     X = placed(x["tree"])
     extra = lines_of(on_leaves(canonical(tuple(C) for C in extra), model), leaves)
 
-    def measure(lines):
-        Xm = on_meters(lines, n)
+    from search_check import priced
+    pTd = priced(model, Td)
+
+    def measure(lines):             # dP_benchmark: as dH_benchmark, with each wide-node line's price (the search's
+        Xm = on_meters(lines, n)    # own objective; > 0: the benchmark is better by it too, so a search loss)
         h = score(model, lines)
         return dict(mast=n-mast.agreement(sorted(Xm), sorted(Tm), n)[0], wrong=sorted(len(C) for C in Xm-Tm),
-                    missing=sorted(len(C) for C in Tm-Xm), dH=round(h-hT, 2), dH_benchmark=round(h-hTd, 2))
+                    missing=sorted(len(C) for C in Tm-Xm), dH=round(h-hT, 2), dH_benchmark=round(h-hTd, 2),
+                    dP_benchmark=round(priced(model, lines)-pTd, 2))
 
     t0 = time.perf_counter()
     if part == "SW":
