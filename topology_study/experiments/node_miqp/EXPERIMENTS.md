@@ -309,6 +309,21 @@ missed in both cases. On FIEEE (50 nested lines, many of 1-3 m of cable) the ret
 (37-38 of 55) than X240 (18-27), with 24 extra lines a case against X240's 0-3; X240 certifies 25 of its 34 junction
 lines found there.
 
+FIEEE diagnosis (the user: "Yes, diagnose them"). By each true line's evidence (H without the line minus H of the
+truth): FIEEE_0 has 18 lines above 0 and X240 finds all 18; FIEEE_1 has 12 and X240 finds 8. The other 32 and 38 lines
+are at or below 0 (most near -7, a line the data do not see; 17 of them are 2-meter pairs a few metres of cable apart);
+X240 finds 5 and 3 of them, rnj 20 and 21 (from its construction, not from the data). X240's tree scores 163.7 better
+than the truth on FIEEE_1, so the search is not what falls short. FIEEE_1's four misses with evidence above 0:
+- [13, 14] (evidence 1.1) and [37, 38, 39] (6.6): X240 found both; the decided step dropped them (rises 1.6 and 3.76,
+  below m = 4.6) and lists them as undecided, the open questions probing's ATTACH asks the next day. Together they lower
+  H by 5.35, but each alone is not decided at m.
+- [11, 12] (4.8): X240 reports [10, 11, 12]; the data prefer it by 1.39 on the truth and by 1.49 on X240's tree, so
+  meter 10's cable is not seen (in the builders' pool; not a search miss).
+- [22..27] (3.1): X240 reports [22..28]; on X240's tree the data prefer it by 0.92, on the truth [22..27] by 2.05; both
+  below m, and the true line was in no builder's tree.
+So none of the four is a search failure: each is below the margin of decision. FIEEE's shortfall is what the passive
+data can decide, and only data (more days, probing on the undecided lines) can move it.
+
 The builders' R-hat QP ended NUMERIC (Gurobi status 12) on F34_1 with single-phase loads (`e15_real_81.jsonl.failed.jsonl`;
 the F34, F95, F83 single-phase run was stopped at the change). `builders.r_hat` now solves the same QP again with
 NumericFocus 3 when the first solve ends NUMERIC; nowhere else does anything change. Tested on F34_1's single-phase
@@ -1256,6 +1271,30 @@ Dropped: F4 (the near-threshold valuation weighed phi_R and pi_R, which HG-W doe
 - E10's three passive groups at 0.95 (days3, noise2, noise4, seeds 82-83, 25-27 of 32 done at 17:00 UTC) run to their end: 0.95 rows. Ended by 20:34 UTC: noise2 and noise4 32 of 32; days3 26, with 6 failed (A2p and M2p of seed 82, A2p of seed 83: `saturated_sigma2` divides by zero degrees of freedom, since 72 hours of 74 meters leave the saturated model as many free terms as data). Stage 4's 3-day point meets the same limit on the 74-meter cases.
 
 **Stage 1 result (2026-12-06 20:23 UTC, 92f038f; rows in `phaseG/`, tables `phaseG/g1_ladder.txt`, `g1_fuse.txt`, `g1_aims.txt`).** pytest 471 passed, equivalence 7 of 7. The gate passed: against the new 6 + 0, MAST accuracy per case A 8 equal, M 7 better and 1 equal (sign test p = 0.008); no wrong certificate (every false cabinet line checked: start 7, day 3, 6 + 0 4, none certified); no quarter-hour above the fuse before probing on the new data (0, M's PCCs too), none caused or worsened, 0 kWh cut (the highest load plus order 11.6 kW). MAST accuracy 6 + 0 -> 5 + 1: A 99.8% -> 99.8%, M 95.4% -> 99.0%; right paths A 99.4% -> 99.4%, M 71.5% -> 77.3%; certified cabinet lines 3 -> 5 of 10 (A), 0 -> 4 of 10 (M); SB at 6 + 0 56.4%, the best builder 12.4%. Hourly aims (`attention_check.py`): 67 questions settled right, 2 wrong; no hour with a false leader; 18 true laterals added, no false one; realised evidence 0.22 of predicted. Two cases lost right paths while gaining MAST: M2s_0 (61 -> 32: meter 53 outside its 36-meter cabinet line already in the start; the day fixed two laterals but not it) and M1_1 (49 -> 15). In M1_1 the day itself made the error: at the day's end, `node_probe2.finish`'s root swap on the kept leader replaced the right 37-meter cabinet line by the same line without meter 27 for a score gain of 0.004, while the polish and the keep rule at the day's end need m = 4.6 (`PREV_POLISH`, `KEEP_MARGIN`); the question "L17 meter 27" had stayed open all day (gap 1.74 -> 0.52, never led). The same margin-free swap acted at two more day ends, A2p_1 and M2p_1, each adding the one missing meter to a cabinet line (both trees then fully right), for gains of 1.73 and 1.25 (rebuilt days, the same trees as the rows). A margin of m on that swap would undo all three: M1_1 back to 52 of 52, but A2p_1 to 73 against its 6 + 0's 74 (a gate failure) and M2p_1 to 73; a margin between 0.004 and 1.25 would be tuned on these three days. The swap is Algorithm 1's own step (the 6 + 0 tree takes it at any gain too), so the stage-1 commit is left as it ran. **Tagged** `freeze-20261206` on 92f038f at 01:50 UTC on 2026-12-07 (the user, after the root swap was explained: "Yes, tag it"); E7's registration amendment is in phase C above.
+
+**Phase H: stages 2-4 as queued (started 2026-12-07 02:01 UTC).** The queue is `~/runs/H/phaseH.sh` (copy: `phaseH/phaseH.sh`). It runs from `~/Topo4` at `freeze-20261206` (clean, with the three links) and writes its rows and logs to `~/runs/H/`. It has 62 groups, each one command of an existing tool, and keeps at most 30 workers busy (phaseB.sh v7's rule). The list order is the priority:
+- *Stage 2, E7,* as the registration amendment says: 8 + 0, 6 + 0, and 5 + 1 from starts rebuilt from 120 hours. Then the wrong-certificate check.
+- *Stage 3, seeds 81-83:*
+  - x + 0: `run` at 8, 7, 6 (seeds 82-83) and 5 days. These rows also give SB and the builders, and serve E1, E2 and E10.
+  - x + 1: 7 + 1, 6 + 1, 5 + 1 (seeds 82-83) and 4 + 1. Each is a start rebuilt from 24x passive hours, then the day (`day_replay.py starts cases:dev:...`, then `day_replay.py`), and each is read against its (x + 1) + 0.
+  - Seed 81's 6 + 0 and 5 + 1 are stage 1's (`~/runs/G2`).
+  - 4 + 1 and 6 + 1 use the same tools as the other rungs rather than the plan's `full`. The day is the same (`probe_cert.split_rung`), and the start's fates are recorded.
+  - E5's day uses the standalone (`run_case.py --probe --hidden P,0.10,homes`, the same 12 cases). Its rung is now the registered 5 + 1 against 6 + 0, not phase B's 7 + 1.
+  - E4b, reduced: equal weights (`weight_parts.py ... none`), ATTACH=0 and +flat_world, each replayed from stage 1's seed-81 starts, so only the day differs from `g1_x5_s81`.
+  - E13 on every new x + 1 row.
+  - F1 (arms soc and fixed) on the M set's 5 + 1 days of seeds 81-83, and on E7's.
+  - The wrong-certificate check on every stage-3 row.
+- *Stage 4:*
+  - E10: 4 and 3 days (seeds 81-83; 5-8 days come from stage 3). Noise 0.5, 2 and 4 times on seeds 81-83, and 8 times on seed 81, all at 8 days.
+  - E11: seeds 84-86, 8 + 0, 6 + 0 and 5 + 1.
+  - E14 on seed 81, from stage 1's starts, so only the day differs from `g1_x5_s81`:
+    - the question's value 2 000, 5 000 and 80 000 CNY: the starts with that value in their budget (`jq`). The plan's `full` would have rebuilt the starts.
+    - `+share20`, `+share60`, `+price05` and `+price2`.
+    - 6 + 2 and 5 + 3 (`full --splits 2,3`, its 8 + 0 rows copied from `d_8d_s81`).
+- *Not run:* 3 + 1. It is not in the approved stage-3 list, and a 72-hour start cannot be identified on the 74-meter cases (E10 days3).
+- *Restart rule:* a group that ends with an error is started once more with the same command (rows resume by case), then reported as failed.
+- *Checks before the launch:* E13's tool ran on one stage-1 row (`~/runs/H/test/`, exit 0). F1's tool started on one stage-1 M day and was still running at the launch.
+- *Timing:* E7 comes first, in about 3 hours. The whole queue is about 1 100 job-hours, roughly 40 server hours.
 
 ### Phase D: the paper (this PC, during B and C)
 
