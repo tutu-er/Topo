@@ -385,8 +385,12 @@ The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF
   children) stop 85-183 H from their bound in both runs and return different incumbents: a 37-meter line in the frozen
   run (7 meters lost) and a 32-meter line in the rerun (2 lost), where the true lines are 31 and 22. So time-limited
   root solves do make a wide case run-dependent. Over 96 case reruns this is the only tree that differed (5 meters).
-- **Proving every solve (CF1b, XC with up to 3600 s):** on seed 81 every solve proves, and 11 of 12 trees equal the
-  frozen run's. [The last case, and XC on M2p s83: pending.]
+- **Proving the solves (CF1b, XC with up to 3600 s per solve):**
+  - Seed 81: all 12 trees equal the frozen run's. 432 of 434 solves prove; the 2 that still stop are M2p_1 s81's
+    20+-child solves (26-37 H from their bound), and its tree is the frozen run's too (7 meters lost).
+  - M2p_0 s83: XC delivers the rerun's tree (2 meters lost), not the frozen run's (7), although one root solve still
+    stops at 3600 s (50 H). So the frozen run's 7 came from a time-limited root solve, and more time at the root
+    removes it. [M2p_1 s83: running.]
 
 ### 8.2 The trap is a failure to find the pair; more time, the fixed point and the pair swap do not open it
 
@@ -404,7 +408,7 @@ The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF
 - **So the trap's search failure is a primal failure** at a node too wide for the McCormick relaxation to bound. The
   move exists (a two-line exchange) but its solver does not find the good pair. A start that contains the pair would
   win at once. SP (split the compromise in two, d = 2) supplies such a start, and took M2p_1 s81 8 + 0 from 46 to 69
-  meters with no tree worse in 100+.
+  meters. Over all 192 development trees it changes 3, all for the better, none worse (8.7).
 - *Correction:* the two-line solve already breaks its symmetry (I4 c). Its weakness is the relaxation, not the
   symmetry.
 
@@ -535,7 +539,7 @@ resistance on the meter's whole path to the source.
 1. **Every large root line gets the exact two-line exchange.** That is SP's move: take the line out and solve the
    best one or two lines among its parent's children, with the split as the start. The result is kept when it lowers
    H by the margin. The cost is about one exchange per tree, and SP's evidence is M2p_1 s81 8 + 0 going from 46 to 69
-   meters, with no tree worse in 100+. This is the move 8.2 found missing.
+   meters; over all 192 development trees it changes 3, all better, none worse (8.7). This is the move 8.2 found missing.
 2. **Solver time by width, not uniform.** The root and the nodes with 20+ children get proof-level time, with a work
    limit for determinism. XC proved 20-26-child roots in 8-34 min. Small nodes already prove in seconds.
 3. Not recommended: a lower price for the cabinet lines (section 6). Some true cabinet lines do lose to the wide-node
@@ -636,8 +640,11 @@ within m, and *the data's* if the delivered tree scores better by m.
    So SP wins 61 of the 71 search-failure meters on large lines: A2p_1 s82 5 + 0 (+17), M2p_1 s81 5 + 0 (+21) and 8 +
    0 (+23). The three trees it leaves are a near tie in H (M2p_1 s81 6 + 0: the truth is better by 4.1 in H, 8.0 in
    P), M1_0's 40-meter union, and M2p_0 s83's crossing 37. Had SP been in the method, 5 + 0 would lose 133 meters
-   instead of 171 (MAST 95.5%) and 8 + 0 22 instead of 45 (99.3%); 6 + 0 and the day ends would not change. [Its
-   effect on the 76 trees no SP run had covered, most of them perfect (so it could only lose there): running.]
+   instead of 171 (MAST 95.5%) and 8 + 0 22 instead of 45 (99.3%); 6 + 0 and the day ends would not change.
+   **Over all 192 development trees** (the 76 that no earlier SP run covered, most of them perfect, were run too),
+   SP changes 3 trees, all for the better (+61 meters), and makes none worse.
+   M2p_0 s83 6 + 0, which SP cannot reach, is fixed by proof-level time at its root instead (CF1b, 8.1: 7 to 2 meters
+   lost). So the two cheap fixes together win 66 of the 71 large-line search-failure meters.
 2. **Laterals cannot be won by search.** The wanted ones that fit give 2 meters. The rest need evidence (more days,
    probing) or a calibrated decision per kind (CF4: added laterals are under-favoured by about 3.5 H).
 3. **Cabinet-boundary meters cannot be placed by any method** on these data (8.6).
