@@ -498,6 +498,37 @@ Read:
   two things. An unpruned 6 + 0 (and 8 + 0) would be needed before any claim that the wide-node price hurts these
   feeders; with the prior analysis below (real nodes mostly wide), that is the one end-rule question left.
 
+No-prune rung (the user, 2026-12-08: "Yes, run it"): `main_cases.py --no-prune` (PTID_PRUNE=0; default off, so the
+frozen method is unchanged; a3d5c58), on the server from `~/Topo_e15`: `full --days 6 --splits 1 --no-fair` (6 + 0 and
+5 + 1, both unpruned; rows `e15_np_d6_81.jsonl`, `e15_np_x5_81.jsonl`) and `run --days 8` (`e15_np_d8_81.jsonl`), the
+14 cases, SB and X240 with the builders, 14 workers each. To be read case by case against the pruned rows.
+
+What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
+these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
+- The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
+  still missing at the day's end (F101_1 finds one 13-meter line). The day's "add" questions (probe_cert.additions)
+  are 2-4 meters only: the small laterals of the main cases, which these feeders do not have (every real line holds 10
+  or more meters; the prior analysis below). They are 56-634 questions a day and carry 53-98% of the hour-0 question
+  weight on 12 of 14 cases (24% on F100_0): almost all of the day's attention goes to rivals that cannot be true.
+- The only large candidates are the "new at" questions (probe_cert.new_lines: the node MIQP's best new line at each
+  node with 5 or more children), 2-6 a case. Rebuilt on each start's 5 passive days, 2 of 55 are true lines (F100_0's
+  33-meter line, F101_1's 49-meter line); the rest are fragments of a true line (3-13 meters of a 13-35-meter line) or
+  a true line with extra meters (F83_0 root: 47 meters holding the true 35; F397_0 root: 64 holding the true 53).
+  Added to the start, 43 of the 53 false ones lower or keep its MAST. They are wrong in shape for the reason the
+  passive trees are: the best union at a node by H is not the true line (bus groups at about 1 milliohm).
+- The day's evidence is right about them. The false candidates' gaps grow (F83_1 new at L0, 6 of an 18-meter line:
+  -4.52 -> +3.26; F101_0 new at L2, 6 of 21: -2.46 -> +2.95), and the two true ones move toward acceptance but not past
+  m (F100_0 new at L3: 2.76 -> 1.29; F101_1 new at root: 2.03 -> 0.16; added, they would take the starts from 39 to 40
+  and from 18 to 33 of 50).
+- The hour's order is never solved: the order MIQP stops at its 122 s limit in 330 of 336 hours (bound not proven),
+  with these question counts.
+So on the real feeders one probing day cannot add what the start misses: its questions are the start's own small
+edits and the node MIQP's best lines, and the evidence (correctly) rejects them; the true lines that are missing are
+not among them. What probing would need is a true line among its rivals; the score H's misfit at the bus cables (the
+truth 4-23 behind the found trees on 8 of 11 cases) keeps it out. The rebuilt "new at" names do not always match the
+logged ones (F34_0 logs L1-L3 and root, the rebuild L0-L4 and root): the logged day starts from its first hour's
+lead and node MIQPs are time-limited, so read the rebuild as the start's candidates, not the day's exact questions.
+
 Load variants (the user: "Maybe use the load data in our main A/M cases"; commit 35a4691): `<layout>A`, the same
 network, start day and three-phase physics with every meter's profile drawn from the dev pool as make_main draws an A
 case's, and `<layout>M`, its twin with the microgrid PCC nodes (mg_balanced). The same rung, 5 + 1 against 6 + 0
