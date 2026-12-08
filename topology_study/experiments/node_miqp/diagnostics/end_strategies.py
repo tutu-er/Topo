@@ -302,7 +302,7 @@ def summary(*paths):
                                                            else "") for s in rd) for rd in i["rounds"])
         elif c["part"] == "EP":
             note = "; ".join("%d passes, added %s (%d true), swaps %s" % (
-                rd["passes"], rd["added"], rd["added_true"], ", ".join("%d->%d" % s for s in rd["swaps"]) or "none")
+                rd["passes"], rd["added"], rd["added_true"], ", ".join("%d->%d" % tuple(s) for s in rd["swaps"]) or "none")
                 for rd in i["rounds"])
         elif c["part"] == "SP":
             a_ = i.get("applied") or {}

@@ -210,6 +210,11 @@ research.
   on seed 81 is dropped. One that gains meters and loses none goes on to seeds 82-83 (where 4 search-failure starts
   wait: s82 A2p_1, M2p_1, M0_0; s83 M0_0). One that loses meters on any case is reported and goes no further without
   the user's word. E7's cases are never used.
+- **Results (2026-12-08; details in EXPERIMENTS.md, "Seeds 82-83, the day-end trees and the split question"):** SW
+  and T2 dropped on seed 81. SP: 3 gains on passive trees (M2p_1 s81 8 + 0 46 -> 69 and start 48 -> 66, A2p_1 s82
+  start 57 -> 74), no tree worse in any test. RS and EP: gains on starts with losses where the 5-day data prefer a
+  wrong tree; on the 48 day-end trees of seeds 81-83 RS +9 and EP +6 meters, no loss, no perfect tree changed. The
+  split pair as a probing question: no gain on the 16 seed-81 rungs, one run-dependent loss (M2p_1); not adopted.
 
 ## 7. What adopting a change would mean
 
