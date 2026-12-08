@@ -369,7 +369,10 @@ The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF
   question's 25 + 26 against 20 + 32, which came from two machines with 4 threads.
 - The stopped solves sit in 9 cases, 6 of them imperfect. They do not track the errors well: M1_0 loses 4 meters with
   no stopped solve, while A2p_1, M0_1 and N0_0 are perfect despite theirs.
-- [CF1b, XC on the 12 cases with stopped solves: pending.] [CF2, deterministic D1 and D2: pending.]
+- **Determinism (CF2, I4 b).** With every time limit replaced by a Gurobi work limit (1.1 work units per second), two
+  runs agree solve for solve: all 635 MIQPs give the same status, objective and gap. Their trees equal the timed runs'
+  on all 16 cases. So determinism is cheap and exact, but it is a reproducibility property, not an accuracy fix.
+- [CF1b, XC on the 12 cases with stopped solves: pending.] [CF1 on seeds 82-83: pending.]
 
 ### 8.2 The trap is a failure to find the pair; more time, the fixed point and the pair swap do not open it
 
