@@ -1,0 +1,38 @@
+3 evaluations to run (9 done), budget (12.0, 2000.0, 30000.0, 20000.0) -> experiments\node_miqp\e15_d6_81b.jsonl, experiments\node_miqp\e15_x5_81b.jsonl
+proposed arm X240: the ladder starts from its tree, Algorithm 1 inside probing runs its settings
+FAILED main_edp_feeder_F397_1_n68_s81 (split 1): MemoryError((8192, 38148), dtype('float64'))
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\process.py", line 246, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1649, in part
+    return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_cert.py", line 1041, in split_rung
+    data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds, attached, undecided)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_cert.py", line 1073, in probing_day
+    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_cert.py", line 919, in probe_day
+    u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_cert.py", line 620, in order
+    J0, u0, _ = shortlist_exact(case, budget)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_order_exact.py", line 196, in shortlist_exact
+    j, u, c, *_ = exact(case, budget)
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\probe_order_exact.py", line 111, in exact
+    v = y+u@dy[:, indices].T
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 2.33 GiB for an array with shape (8192, 38148) and data type float64
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "C:\0-workspace\Topo\repo\topology_study\ptid\runs\main_cases.py", line 1220, in finished
+    return job.result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 451, in result
+    return self.__get_result()
+  File "C:\Users\Trace\miniconda3\envs\Topo310\lib\concurrent\futures\_base.py", line 403, in __get_result
+    raise self._exception
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 2.33 GiB for an array with shape (8192, 38148) and data type float64
+
+   ladder main_edp_feeder_F95_0_n74_s81: 8+0 [True, True, False]/[False, True, False] w0; 7+1 [True, True, False]/[False, False, False] w0 1067CNY; 370 min
+   ladder main_edp_feeder_F397_0_n68_s81: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 645CNY; 258 min

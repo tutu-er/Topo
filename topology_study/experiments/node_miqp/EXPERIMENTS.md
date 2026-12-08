@@ -404,7 +404,9 @@ F83 done (2026-12-07; logs `e15_x5_81_test.log`, `e15_x5_81_f83b.log`). MAST acc
 
 The other 12 (2026-12-07; log `e15_x5_81b.log`): 9 probing days ran; F95_0, F397_0 and F397_1 failed with MemoryError
 (about 1 GB arrays, 7 workers on this PC at once) and rerun on 1 worker (`e15_x5_81b_rerun.log`; the 6 + 0 rows are
-kept). MAST accuracy (meters kept), 11 cases so far:
+kept). F95_0 and F397_0 finished on the rerun; F397_1 failed again with MemoryError (a 2.3 GiB array in the
+order's exact shortlist, probe_order_exact.exact, with the span-16 and A/M runs on the PC at the same time) and waits for
+a quieter PC or the server. MAST accuracy (meters kept), 13 cases (the two rerun rows' 6 + 0 certificates not tabulated: –):
 
 | case | start day | meters | best builder 6+0 | SB 6+0 | X240 6+0 | 5+0 start | 5+1 | 5+1 - 6+0 | extra lines 6+0/5+1 | certified 6+0/5+1 | CNY |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -419,11 +421,19 @@ kept). MAST accuracy (meters kept), 11 cases so far:
 | F100_1 | 8 | 49 | rnj 7 | 18 | 47 | 46 | 46 | -1 | 1/1 | 1/1 of 5 | 761 |
 | F101_0 | 1 | 50 | rg 8 | 21 | 26 | 27 | 27 | +1 | 2/1 | 1/1 of 5 | 989 |
 | F101_1 | 8 | 50 | rg 7 | 16 | 18 | 18 | 19 | +1 | 2/1 | 1/1 of 5 | 939 |
+| F95_0 | 0 | 74 | rg 9 | 20 | 24 | 24 | 24 | 0 | 1/1 | –/0 | 1067 |
+| F397_0 | 6 | 68 | rg 6 | 38 | 46 | 60 | 60 | +14 | 1/2 | –/0 | 645 |
 
 Pooled, 11 cases, 634 meters: best builder 14.7%, SB 46.2%, X240 6 + 0 64.7%, 5 + 0 start 61.4%, 5 + 1 63.9%. The
 probing day adds 16 meters over its own start (F95_1 24 -> 35, F100_0 39 -> 42) but one more passive day adds 21: 5 + 1
 is above 6 + 0 on 3 cases, equal on 1, below on 7 (by 1-2 meters each). Extra lines 15 -> 13, certificates 5 and 5,
-9502 CNY. F397_0, F397_1, F95_0 pending.
+9502 CNY.
+
+With F95_0 and F397_0 (13 cases, 776 meters): best builder 13.9%, SB 45.2%, X240 6 + 0 61.9%, 5 + 0 start 61.0%,
+5 + 1 63.0%; 5 + 1 above 6 + 0 on 4 cases, equal on 2, below on 7; 11214 CNY. The pooled gain is F397_0 alone, and
+it is not probing's: its 5-day start already keeps 60 of 68 against 46 for the 6-day passive tree (one more passive day
+made Algorithm 1's tree worse there), and the probing day keeps the start's 60. F95_0's day changes nothing (24 -> 24).
+F397_1 pending.
 
 Why 5 + 1 ends below 6 + 0 (the user, 2026-12-07: "Why the probing actioned worse? analyze it";
 `diagnostics/e15_probe_scores.py`, scores in `e15_probe_scores.json`). Each 5 + 1 data set was rebuilt from its logged
