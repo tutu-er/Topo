@@ -494,6 +494,35 @@ F100 2, 2; F101 0, 2). These are new starts, so 8 days is run again from them: `
 `e15_span16_d{8,12,16}_81.jsonl`, read case by case 8 -> 12 -> 16 days (MAST accuracy first, with each layout's best
 builder).
 
+Result (2026-12-08, all 42 rows, no failures; logs `e15_span16_d{8,12,16}_81.log`). MAST accuracy (meters kept) at
+8 / 12 / 16 days. The best builder here is the best of the nine on each case and length (more generous than one
+builder per layout):
+
+| case | start day | meters | best builder | SB | X240 | X240 extra lines |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| F397_0 | 2 | 68 | rg 10 / rg 10 / rg 9 | 38 / 38 / 38 | 46 / 60 / 60 | 1 / 2 / 2 |
+| F397_1 | 1 | 68 | rg 10 / rg 12 / rg 9 | 29 / 31 / 46 | 41 / 56 / 65 | 2 / 3 / 2 |
+| F34_0 | 3 | 78 | rg 13 / rnj 9 / rg 10 | 32 / 32 / 32 | 42 / 65 / 69 | 1 / 3 / 3 |
+| F34_1 | 0 | 78 | rg 12 / rg 12 / rnj 9 | 20 / 37 / 32 | 44 / 53 / 58 | 1 / 2 / 1 |
+| F95_0 | 0 | 74 | rg 10 / rg 11 / rg 12 | 21 / 23 / 23 | 24 / 28 / 40 | 0 / 1 / 2 |
+| F95_1 | 3 | 74 | rg 10 / rg 11 / rg 12 | 21 / 23 / 23 | 24 / 33 / 46 | 0 / 1 / 2 |
+| F83_0 | 0 | 51 | rg 5 / rg 9 / rg 9 | 34 / 34 / 34 | 51 / 51 / 51 | 0 / 0 / 0 |
+| F83_1 | 0 | 51 | rg 8 / rg 6 / rg 10 | 34 / 34 / 34 | 51 / 51 / 51 | 0 / 0 / 0 |
+| F36_0 | 2 | 52 | rg 9 / rg 9 / rnj 7 | 35 / 37 / 40 | 29 / 29 / 30 | 1 / 1 / 0 |
+| F36_1 | 2 | 52 | rg 9 / rg 8 / rg 8 | 34 / 25 / 29 | 28 / 29 / 29 | 2 / 1 / 1 |
+| F100_0 | 2 | 49 | rg 9 / rg 7 / nj 7 | 18 / 19 / 19 | 46 / 47 / 46 | 1 / 1 / 2 |
+| F100_1 | 2 | 49 | volt_m 7 / rg 9 / nj 7 | 18 / 18 / 19 | 45 / 47 / 46 | 1 / 1 / 2 |
+| F101_0 | 0 | 50 | rg 10 / rg 9 / rnj 7 | 22 / 22 / 22 | 50 / 50 / 50 | 0 / 0 / 0 |
+| F101_1 | 2 | 50 | rg 8 / rg 10 / rnj 7 | 20 / 16 / 21 | 47 / 50 / 50 | 2 / 0 / 0 |
+
+Pooled (14 cases, 844 meters), 8 / 12 / 16 days: best builder 15.4 / 15.6 / 14.6%, SB 44.5 / 46.1 / 48.8%, X240
+67.3 / 76.9 / 81.9%. Case by case, X240 from 8 to 16 days: better on 10, equal on 4 (F83_0, F83_1, F101_0 complete
+from 8 days; F100_0 46), worse on none; from 12 to 16 days F100_0 and F100_1 lose one meter each. The long feeders
+gain most (F34_0 42 -> 69, F397_1 41 -> 65, F95_1 24 -> 46): more days do resolve them, so the 8-day shortfall there is
+data, not a limit of the method. F36 does not move (28-30 of 52, below SB's 29-40 at every length): the bus cables of
+about 1 milliohm (above) stay unresolved at 16 days. The probing comparison above uses the old 8-day-span starts, so
+its 6 + 0 rows are not these.
+
 The real feeders' shapes (the user: "Check the structure of F95"; `feeder_check.py plot_structure LAYOUT`, figures
 `e15_<layout>_tree.png`). Every one is a chain of junction lines in series; none is side by side. The screen's shape
 column counts only lines of 1-5 milliohm, so it called F95 and F100 "side by side" (A2p): F95 is 56 at 7.56 -> 33 at
