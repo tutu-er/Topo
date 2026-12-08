@@ -28,10 +28,11 @@ appear only in section 4, about how results are reported, never to tune.
 4. **After probing, the remaining errors are statistical.** A stronger search therefore helps the passive comparator
    more than the proposed method. On E7, 51 of the 84 meters between 6 + 0 and 5 + 1 are search failures of the
    passive trees (section 4). The paper should report this split.
-5. **The margin m mixes estimation and decision.** It is a sound threshold for *saying* a line is decided
-   (posterior odds 100 : 1). Used as a brake on the search path, it leaves sure-enough improvements untaken (day ends);
-   removed, the search takes coin-flip improvements that lose meters (passive starts). The principled fix is a
-   posterior over trees: probabilities per line, with m applied to reporting, not to the path (idea I3).
+5. **The margin m mixes estimation and decision.** It is a sound threshold for *saying* a line is decided (odds of
+   about 100 : 1 by the score's own reading, which still needs calibration). Used as a brake on the search path, it
+   leaves sure-enough improvements untaken (day ends); removed, the search takes improvements too small to be evidence,
+   and they lose meters (passive starts). The principled fix is to decide on each line's evidence, with m applied to
+   reporting, not to the path (idea I3; its cheap form needs no new solver).
 6. **Wide-node solves are judged by relative gaps.** H is about 7,000 units, decisions need 1-5. The root's two-line
    solve on M2p_1 s81 ended at its time limit 2.5% from its bound: **180 H units, 39 times m**. Time limits also make
    the results run-dependent (the same solve gave 25 + 26 on one machine and 20 + 32 on the other).
@@ -58,18 +59,27 @@ precision of about $6 \times 10^{-4}$.
 
 **Feasible set.** $F$ is a tree when its lines are pairwise nested or disjoint (laminar).
 
-Three equivalent views, each with known results:
+Two equivalent views and one approximate one, each with known results:
 
 - **Best-subset regression with conflicts.** Choose lines (two columns each) from $2^n - n - 2$ candidates; crossing
   lines conflict. Best-subset selection is NP-hard (Natarajan 1995).
 - **Tree-matrix fitting.** A tree with $r \ge 0$ defines $R_{ij} = \sum_{C \ni i, j} r_C$, the resistance of the path
   that meters $i$ and $j$ share (and $X$ alike, on the same tree). These are the matrices of dendrograms
-  ($R_{ij} \ge \min(R_{ik}, R_{jk})$, the ultrametric condition). Least-squares fitting of ultrametrics and tree metrics
-  is NP-hard (Křivánek and Morávek 1986; Day 1987). Our problem is that fit, with LinDistFlow as the design and a price
-  per internal node.
-- **Bayesian model choice.** H is a BIC-type $-\log$ posterior (Schwarz 1978) with $\lambda$ as the log prior odds of
-  a line. A difference $\Delta H$ between two trees is about $-\log$ of their posterior odds; $m = 4.6$ means odds of
-  100 : 1 (Kass and Raftery 1995). This view is used in sections 3.6 and 5.
+  ($R_{ij} \ge \min(R_{ik}, R_{jk})$ for distinct $i, j, k$, and $R_{ii} \ge R_{ij}$: the ultrametric condition).
+  Least-squares fitting of ultrametrics and tree metrics is NP-hard (Křivánek and Morávek 1986; Day 1987). Our problem
+  is that fit, with LinDistFlow as the design and a price per internal node.
+- **Bayesian model choice (an approximation).** With $\sigma^2$ known, $-2\log$ of the maximized likelihood is
+  $\mathrm{RSS}$ plus a constant, and BIC adds $\ln N$ per parameter, two per line. So
+  $H = \tfrac12\mathrm{BIC} - \lambda|F|$ + const, which is the Laplace (BIC) approximation of
+  $-\log[p(y \mid F)\,\pi(F)]$ with $\lambda$ as the log prior odds of a line (Schwarz 1978; Kass and Raftery 1995).
+  A difference $\Delta H$ between two trees then approximates minus their log posterior odds; read literally, $m = 4.6$
+  is odds of 100 : 1. Three reasons not to read it literally:
+  (i) the approximation drops terms of order one per model (the prior density of $r, x$ and the Fisher information's
+  determinant), so differences of one or two units are not evidence either way;
+  (ii) it assumes the estimate is inside the parameter space, and many fitted $r, x$ sit on a bound (0 or 1 pu);
+  (iii) LinDistFlow, the load model and the noise model are approximations, and with $N \approx 10^4$ a misspecified
+  likelihood makes the posterior far too sure (it concentrates on the model closest to the data, with extreme odds).
+  So any probability read from H must be calibrated on the development seeds before it means anything (idea I3).
 
 ## 2. The search, as neighbourhoods
 
@@ -181,17 +191,20 @@ none changes the tree (variable neighbourhood descent, Mladenović and Hansen 19
 
 ### 3.6 The margin acts inside the search path
 
-- m = 4.6 is a decision threshold (odds 100 : 1). In the day it is also a brake on the working tree (`LEAD_MARGIN`),
+- m = 4.6 is a decision threshold (odds of 100 : 1 if H is read literally; section 1). In the day it is also a brake
+  on the working tree (`LEAD_MARGIN`),
   and in the end steps (the decided step). With a brake, every tree that no neighbour beats by m is a stopping point:
   there are many, and which one the method stops at depends on the path.
 - **Cost at day ends.** On M2s_0 s81 the question toward the truth was open all 24 hours. Its gap fell from +0.12 to
-  -3.78 (odds about 44 : 1 for the truth), but the leader changes only by 4.6. EP took the gain afterwards (+1 meter).
+  -3.78 (about 44 : 1 for the truth if read literally), but the leader changes only by 4.6. EP took the gain
+  afterwards (+1 meter).
 - **But taking every gain is not the answer.** On 5-day passive starts RS and EP lost meters exactly where H already
   scores a wrong tree below the truth (A2p_1 s83 by 5.3, M2p_1 s83 by 3.5): the search found lower H, and H was
-  wrong. SW lost a meter on a gain of 0.24 (odds 1.27 : 1, a coin flip). EP's loss on M0_0 s82 lowered H and MAST
-  together, from one wrong basin to another. No search can fix this; it is statistical error.
-- **Conclusion.** The decision should act on how sure we are of each line (a posterior), not on the order in which
-  trees were visited (idea I3).
+  wrong. SW lost a meter on a gain of 0.24, which is far inside the order-one error of the score's approximation
+  (section 1): no evidence either way. EP's loss on M0_0 s82 lowered H and MAST together, from one wrong basin to
+  another. No search can fix this; it is statistical error.
+- **Conclusion.** The decision should act on how sure we are of each line, not on the order in which trees were
+  visited (idea I3).
 
 ### 3.7 Identifiability limits what any search can find
 
@@ -204,7 +217,7 @@ none changes the tree (variable neighbourhood descent, Mladenović and Hansen 19
 
 ### 3.8 Settings without a derivation
 
-$\lambda$ (a prior from 84 real feeders) and m (odds of 100 : 1) have a meaning. K = 9, the SP distance d = 2, the
+$\lambda$ (a prior from 84 real feeders) and m (a log-odds threshold, uncalibrated) have a meaning. K = 9, the SP distance d = 2, the
 time limits (240, 900, 960 s), at most 8 rounds, 10 additions per pass and $\gamma_e = 0.5$ are settings; their effect
 is known only through run outcomes.
 
@@ -243,21 +256,48 @@ correlated flows. Each solve must be proved to a gap below m in H units (I4), or
 two-line node MIQP per suspect line). Test: the 13 imperfect seed-81 x + 0 trees and the starts with search failures;
 success = M2p_1 s81 8 + 0 found the same way on two machines.
 
-**I3. A posterior over trees** (3.6, 3.7, 3.1). Treat $e^{-H}$ as the posterior weight of a tree. From a set of good
-trees (the tree MIQP's solution pool with Gurobi's PoolSearchMode = 2, the probing rivals, the end trees), compute each
-line's probability $p(C)$, the weight of the trees that hold it. Then:
-- **Output** the lines with $p > 0.5$. They always form a tree (two crossing lines cannot both exceed 0.5), and this
-  majority-rule tree is the Bayes estimate for the count of wrong plus missing lines (Holder, Sukumaran and Lewis
-  2008). It does not depend on the order of the search.
-- **Decided** lines are those with $p \ge 0.99$, which is m = 4.6 between the best trees with and without the line.
-  The margin moves from the search path to the report.
-- **Probing** asks about the lines with $p$ far from 0 and 1, weighted by how much evidence an hour of orders can
-  bring (expected information gain; Chaloner and Verdinelli 1995). The working tree for planning may keep its brake;
-  the output does not.
+**I3. Decide on each line's evidence, not on the search path** (3.6, 3.7, 3.1). Proofs in Appendix A6.
 
-Limits: the probabilities are only as good as the set of trees; a set from one basin is overconfident. Cost: large (a
-new output rule and probing targets; the user's decision). Test: case by case on seed 81's 5-day starts and day ends,
-majority-rule tree against the delivered tree, MAST first.
+*The model.* Give each tree the weight $w_T = e^{-H(T)/\tau}$. With $\tau = 1$ this is the BIC approximation of the
+posterior (section 1); because of the three reasons given there, $\tau$ is a calibration constant, fitted on the
+development seeds so that lines given probability $p$ are right about a fraction $p$ of the time (a reliability
+curve). The evidence for a line $C$ is its log-odds
+
+$$\ell(C) = \log \sum_{T \ni C} w_T - \log \sum_{T \not\ni C} w_T .$$
+
+*Two ways to compute it, and what each gives.*
+- **Max version** (each sum replaced by its largest term): $\tau\,\ell_{\max}(C) = \min_{T \not\ni C} H(T) -
+  \min_{T \ni C} H(T)$. The method's flip test computes this over a neighbourhood (the line removed, or replaced by
+  the best other union at its node), so nothing new is needed. Its lines with $\ell > 0$ are
+  exactly the lines of the best-scored tree (A6), so here the "majority tree" *is* the best-scored tree. What the max
+  version changes is only the rule: the output is the best-scored tree among all trees the run has scored (no brake),
+  and a line is reported decided when $\tau\,\ell_{\max} \ge m$, i.e. its flip test passes. This is the **cheap form**;
+  EP and RS at the day ends were rough versions of it (+6 and +9 meters, no loss in 48).
+- **Sum version** (needs many trees): it differs from the max version only when many trees share the weight, for
+  example many near-equal places of one meter. Then (i) the lines with $p(C) > \tfrac12$ always form a tree, and (ii)
+  this majority tree minimizes the expected number of wrong plus missing lines (Holder, Sukumaran and Lewis 2008; A6).
+  It is *not* shown to be best for MAST, our first measure; a MAST-optimal output has no such simple form.
+
+*Decided lines.* $p(C) \ge 0.99$ is $\ell(C) \ge \ln 99 = 4.6$. Only in the max version is this "the best tree
+without $C$ is worse by m"; in the sum version it is a statement about the summed weights.
+
+*Probing targets.* With the majority output, the expected count of wrong plus missing lines (the Bayes risk) is
+$R = \sum_C \min(p(C), 1 - p(C))$. The day should choose orders that lower the expected $R$ most per CNY (value of
+information; Chaloner and Verdinelli 1995). This replaces "questions within m of the leader" by "lines whose
+decision is uncertain", and it gives a stopping rule: stop buying when the expected drop in $R$ is worth less than its
+price. The working tree for planning may keep its brake; the output does not.
+
+*Limits, stated honestly.*
+- The sums run over all trees; any computed $p$ runs over the trees found. A set from one basin is overconfident.
+- The tree MIQP's solution pool (Gurobi's PoolSearchMode = 2) gives the K best trees *of the pool*: it finds the
+  largest weights but misses crowds of many small ones, and it says nothing about lines outside the pool.
+- MCMC would sum properly, but it must cross the same barriers as the search (3.2).
+- Calibration needs many lines with known truth: the development seeds' trees, all days and settings together.
+
+Cost: the cheap form is small (no new solver; uses the flip tests that exist). The sum version and the new probing
+targets are large, and touch the probing day: the user's decision. Test of the cheap form: case by case on seed 81's
+5-day starts and day ends, the best-scored tree among the trees each run visited against the delivered tree, MAST
+first; and the reliability curve of $\ell_{\max}$ for the calibration of $\tau$.
 
 **I4. Make wide-node solves exact, or honest** (3.3).
 - (a) Record every node MIQP's gap in H units and treat a gap above m as *unproved*, never as an optimum.
@@ -298,7 +338,8 @@ split proposal was wrong, not because the idea is wrong. With I3 and I4 the spli
 
 1. I4 (a)-(c) and I1: cheap, deterministic, measurable on seed 81.
 2. I2 at wide nodes, on passive trees.
-3. I3 (with I5 and I7): the principled change, and the user's decision, since it touches the probing day.
+3. I3's cheap form (the best-scored tree visited, flip tests for "decided"), with the calibration of $\tau$; then its
+   sum version with I5 and I7, the user's decision, since it touches the probing day.
 4. I6 in the paper, whatever is adopted.
 
 ## References
@@ -350,6 +391,21 @@ two by $2c(1-c) > 0$.
 
 **A5. Time to decide.** If each hour adds on average $D$ to the log-likelihood ratio between two trees, the gap moves
 by $D$ per hour, and reaching m from a gap $g$ takes about $(g + m)/D$ hours (Wald's approximation).
+
+**A6. The line evidence of I3.** Let $w_T > 0$ be weights over a set $\mathcal T$ of trees (all trees, or the trees
+found) and $p(C) = \sum_{T \ni C} w_T / \sum_T w_T$.
+- *The majority lines form a tree.* If $C$ and $D$ cross, no tree holds both, so $p(C) + p(D) \le 1$ and they cannot
+  both exceed $\tfrac12$. Pairwise non-crossing lines are a laminar family.
+- *The majority tree minimizes the expected wrong plus missing lines.* For an output $\hat T$ the expected count is
+  $\sum_{C \in \hat T}(1 - p(C)) + \sum_{C \notin \hat T} p(C) = \sum_C p(C) + \sum_{C \in \hat T}(1 - 2p(C))$, smallest
+  when $\hat T$ holds exactly the lines with $p(C) > \tfrac12$, which is allowed because they form a tree. Its value is
+  $R = \sum_C \min(p(C), 1 - p(C))$. (With different costs for wrong and missing lines the threshold moves away from
+  $\tfrac12$ and the lines need not form a tree any more.)
+- *In the max version the positive lines are the best tree's lines.* Let $T^\ast$ be the unique best tree of
+  $\mathcal T$. For $C \in T^\ast$: $\min_{T \ni C} H = H(T^\ast) < \min_{T \not\ni C} H$, so $\ell_{\max}(C) > 0$. For
+  $C \notin T^\ast$: $\min_{T \not\ni C} H = H(T^\ast) < \min_{T \ni C} H$, so $\ell_{\max}(C) < 0$.
+- *Decided.* $p \ge 0.99 \iff \ell \ge \ln 99 \approx 4.6$; with the max version and $\tau = 1$ this is the flip test
+  with margin m.
 
 ## Appendix B. The measurement
 
