@@ -623,9 +623,21 @@ within m, and *the data's* if the delivered tree scores better by m.
    SP has been run on the imperfect 6 + 0, 8 + 0 and 5-day trees of seeds 82-83, on the perfect seed-81 trees and on
    the day ends of all three seeds. It fixed A2p_1 s82 5 + 0 (57 to 74 meters) and changed no other tree. As T3b it
    fixed M2p_1 s81 8 + 0 (46 to 69). It cannot fix M2p_0 s83 6 + 0, whose false 37-meter line crosses the true 31, so
-   the true pair is not a split of it. On M1_0 s81 6 + 0 (a 40-meter line, the true 37 plus a 3-meter line) it changes
-   nothing (48 meters before and after, 51 for the decided truth). [SP on M2p_1 s81 5 + 0, 6 + 0 and 8 + 0 with
-   end_strategies.py: running.]
+   the true pair is not a split of it. On the seed-81 search-failure trees it had not been run on (end_strategies.py,
+   T3b settings, 2026-12-08):
+
+   | Tree | Root's largest line | Best split (status) | MAST before, after (decided truth) |
+   |---|---|---|---|
+   | M2p_1 s81 5 + 0 | false 51, 23 children | 24 + 27, dH -13.3 (time limit) | 48, 69 (71); the passes keep false 24 and 28 |
+   | M2p_1 s81 8 + 0 | false 51, 25 children | 30 + 22, dH -28.3 (time limit) | 46, 69 (69): the decided truth, as T3b |
+   | M2p_1 s81 6 + 0 | false 35, 18 children | 30 + 22, dH +2.7 (proved) | 67, 67 (71): the split does not lower H |
+   | M1_0 s81 6 + 0 | false 40, 16 children | 40 + 9, dH +6.2 (proved) | 48, 48 (51) |
+
+   So SP wins 61 of the 71 search-failure meters on large lines: A2p_1 s82 5 + 0 (+17), M2p_1 s81 5 + 0 (+21) and 8 +
+   0 (+23). The three trees it leaves are a near tie in H (M2p_1 s81 6 + 0: the truth is better by 4.1 in H, 8.0 in
+   P), M1_0's 40-meter union, and M2p_0 s83's crossing 37. Had SP been in the method, 5 + 0 would lose 133 meters
+   instead of 171 (MAST 95.5%) and 8 + 0 22 instead of 45 (99.3%); 6 + 0 and the day ends would not change. [Its
+   effect on the 76 trees no SP run had covered, most of them perfect (so it could only lose there): running.]
 2. **Laterals cannot be won by search.** The wanted ones that fit give 2 meters. The rest need evidence (more days,
    probing) or a calibrated decision per kind (CF4: added laterals are under-favoured by about 3.5 H).
 3. **Cabinet-boundary meters cannot be placed by any method** on these data (8.6).
@@ -645,7 +657,8 @@ within m, and *the data's* if the delivered tree scores better by m.
 1. At 5 + 0 and 6 + 0 the passive trees lose meters mostly where the data cannot decide: the floor and the ties within
    m. At 8 + 0 the search failures are the larger part (30 of 45 meters), but 28 of them are one tree (M2p_1 s81).
 2. The search fails on a few wide-root trees, and two cases carry most of it. Fixing it is worth up to about 2 points
-   at 5 + 0 and under 1 point from 6 + 0 on.
+   at 5 + 0 and under 1 point from 6 + 0 on. SP already wins 61 of the 71 large-line meters: 1.3 points at 5 + 0 and
+   0.8 at 8 + 0, nothing at 6 + 0.
 3. Series cabinets are found; parallel cabinets and M1's single large cabinet are not. A new version should be tried
    on those layouts first (development seeds) and reported per layout.
 4. The method searches and prunes in P but decides in H. On 6 trees the two disagree: a tie in H, a loss of 6-18 in P. A version that
