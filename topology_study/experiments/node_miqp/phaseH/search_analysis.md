@@ -372,7 +372,12 @@ The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF
 - **Determinism (CF2, I4 b).** With every time limit replaced by a Gurobi work limit (1.1 work units per second), two
   runs agree solve for solve: all 635 MIQPs give the same status, objective and gap. Their trees equal the timed runs'
   on all 16 cases. So determinism is cheap and exact, but it is a reproducibility property, not an accuracy fix.
-- [CF1b, XC on the 12 cases with stopped solves: pending.] [CF1 on seeds 82-83: pending.]
+- **Seeds 82-83 (one rerun each):** 31 of 32 trees repeat. The exception is M2p_0 s83. Its three root solves (24-26
+  children) stop 85-183 H from their bound in both runs and return different incumbents: a 37-meter line in the frozen
+  run (7 meters lost) and a 32-meter line in the rerun (2 lost), where the true lines are 31 and 22. So time-limited
+  root solves do make a wide case run-dependent. Over 96 case reruns this is the only tree that differed (5 meters).
+- **Proving every solve (CF1b, XC with up to 3600 s):** on seed 81 every solve proves, and 11 of 12 trees equal the
+  frozen run's. [The last case, and XC on M2p s83: pending.]
 
 ### 8.2 The trap is a failure to find the pair; more time, the fixed point and the pair swap do not open it
 
