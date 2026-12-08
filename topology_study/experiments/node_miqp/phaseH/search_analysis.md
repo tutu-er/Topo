@@ -1,0 +1,367 @@
+# The search of Algorithm 1 (X240): an analytic review of its drawbacks, and ideas
+
+2026-12-08. The user: "I think it is too heuristic, you should give me an analytic report about the drawbacks of
+searching strategies, and any ideas". A development analysis: seeds 81-83 and the phase H rows, plus one new measurement
+(`diagnostics/trap_check.py`, Appendix B). Nothing here changes the frozen method (tag `freeze-20261206`). E7 numbers
+appear only in section 4, about how results are reported, never to tune.
+
+## Summary
+
+1. **What the search solves.** Algorithm 1 minimizes H over trees. This is best-subset regression with nonnegative
+   coefficients, with one pair of columns for every subset of meters (exponentially many) and a conflict rule (two
+   crossing lines cannot both be in a tree). Equivalently it fits a tree-structured impedance matrix. Least-squares tree
+   fitting is NP-hard. So every guarantee the method gives is **relative**: to a pool (the tree MIQP) or to a
+   neighbourhood (pricing, swaps, end steps). None is global, and on a real feeder the method cannot tell a search
+   failure from a data limit.
+2. **The main search failure, the cabinet trap, has a mechanism we can compute.** Three effects combine.
+   (a) When the flows of two sibling cabinets are positively correlated (residential loads share a daily pattern;
+   here 0.60), their union is the best *single* line, so one-line generation builds the compromise first.
+   (b) The PCC whitening makes the two true lines' columns negatively correlated, so the true pair pays much more
+   together than the two lines apart (here 15-18 H units more).
+   (c) When the compromise also *crosses* a true line, the tree rule forbids every one-line way out. The barrier is the
+   blocking line's own gain. Measured on M2p_1 s81 (section 3.2).
+3. **More passive data turns data limits into search failures, and probing removes them.** The pair's reward and the
+   union's lead both grow with the data, so with 8 days the truth wins by 28.9 but the search stays trapped (with 6
+   days the compromise was the better tree). Probing moves some flows on purpose: that lowers the correlation, which
+   both lowers the barrier and raises the reward. This explains the audit's finding that **no tree has a search
+   failure after one probing day**.
+4. **After probing, the remaining errors are statistical.** A stronger search therefore helps the passive comparator
+   more than the proposed method. On E7, 51 of the 84 meters between 6 + 0 and 5 + 1 are search failures of the
+   passive trees (section 4). The paper should report this split.
+5. **The margin m mixes estimation and decision.** It is a sound threshold for *saying* a line is decided
+   (posterior odds 100 : 1). Used as a brake on the search path, it leaves sure-enough improvements untaken (day ends);
+   removed, the search takes coin-flip improvements that lose meters (passive starts). The principled fix is a
+   posterior over trees: probabilities per line, with m applied to reporting, not to the path (idea I3).
+6. **Wide-node solves are judged by relative gaps.** H is about 7,000 units, decisions need 1-5. The root's two-line
+   solve on M2p_1 s81 ended at its time limit 2.5% from its bound: **180 H units, 39 times m**. Time limits also make
+   the results run-dependent (the same solve gave 25 + 26 on one machine and 20 + 32 on the other).
+
+## 1. The problem, stated exactly
+
+**Model** (`ptid/method/model.py`). After the meters' offsets are removed and the shared PCC error is whitened
+($S = I - \gamma \mathbf{1}\mathbf{1}^\top/n$, $\gamma = 0.886$ on M2p_1 s81), the data are one vector $y$ of
+$N = Tn$ values. A line $C$ (a set of leaves) has two columns,
+
+$$a^r_C = 2\,P_C \otimes w_C, \qquad a^x_C = 2\,Q_C \otimes w_C, \qquad w_{C,i} = [i \in C] - \gamma |C|/n,$$
+
+where $P_C(t)$ and $Q_C(t)$ are the summed flows of $C$'s leaves. For a family $F$ of lines, $\mathrm{RSS}(F)$ is the
+residual of the bounded fit $0 \le r_C, x_C \le 1$ pu, divided by $\sigma^2$, and
+
+$$H(F) = \tfrac12\,\mathrm{RSS}(F) + \kappa\,|F|, \qquad \kappa = \ln N - \lambda \quad (p_s = 2,\ \lambda = 1.96).$$
+
+Pricing and prune add the extended-BIC price $\gamma_e \ln(2^c - c - 2)$ for a line chosen among the unions of a node
+with $c$ children ($\gamma_e = 0.5$: 3.1 at 9 children, 8.7 at 25; Chen and Chen 2008).
+
+**Scale.** 74 meters, 5 days: $N = 8{,}880$, $\kappa = 7.1$; 8 days: $N = 14{,}208$, $\kappa = 7.6$. For a good tree
+$\mathrm{RSS} \approx N$, so $H \approx N/2$, about 4,400-7,100. Decisions are made at $m = 4.6$: a relative
+precision of about $6 \times 10^{-4}$.
+
+**Feasible set.** $F$ is a tree when its lines are pairwise nested or disjoint (laminar).
+
+Three equivalent views, each with known results:
+
+- **Best-subset regression with conflicts.** Choose lines (two columns each) from $2^n - n - 2$ candidates; crossing
+  lines conflict. Best-subset selection is NP-hard (Natarajan 1995).
+- **Tree-matrix fitting.** A tree with $r \ge 0$ defines $R_{ij} = \sum_{C \ni i, j} r_C$, the resistance of the path
+  that meters $i$ and $j$ share (and $X$ alike, on the same tree). These are the matrices of dendrograms
+  ($R_{ij} \ge \min(R_{ik}, R_{jk})$, the ultrametric condition). Least-squares fitting of ultrametrics and tree metrics
+  is NP-hard (Křivánek and Morávek 1986; Day 1987). Our problem is that fit, with LinDistFlow as the design and a price
+  per internal node.
+- **Bayesian model choice.** H is a BIC-type $-\log$ posterior (Schwarz 1978) with $\lambda$ as the log prior odds of
+  a line. A difference $\Delta H$ between two trees is about $-\log$ of their posterior odds; $m = 4.6$ means odds of
+  100 : 1 (Kass and Raftery 1995). This view is used in sections 3.6 and 5.
+
+## 2. The search, as neighbourhoods
+
+| Step | Code | What one step can change | Exact? |
+|---|---|---|---|
+| Vote pool | `builder_trees`, `first_votes = 3` | which lines exist at the start | an input, not a search |
+| First tree | `identify.solve` | best tree over the pool (local search, then the tree MIQP, 900 s) | over the pool only, and only when the gap closes; at 52-74 meters proved solves never came (`Settings.until_stable`) |
+| Line generation | `search.best_addition` | one line added at one node (at most 10 per pass) | all unions enumerated up to 9 children; node MIQP (240 s) beyond |
+| Selection | `identify.solve` over the pass's lines | best tree over the pass's lines | as the first tree |
+| Swaps | `search.node_swap` | one line out, the best union at its parent in | as line generation |
+| End steps | `main_cases.one` | root swap, one-meter polish, prune, decided step | exact single moves |
+| Probing questions | `probe_cert.questions` | one-edit rivals within m | exact scores, one edit |
+| Day end | climb (step m) and refit | moves worth m or more | as the questions |
+
+X240 runs the passes until one changes nothing (at most 8), then the end steps once.
+
+**The blind spot, exactly.** A line is compatible with a tree (crosses none of its lines) if and only if it is a union
+of the children of one node of the tree (Appendix A1). So exact pricing at every node reaches *every* compatible line,
+and *no* crossing line. A crossing line can enter only from the pool (the builders' votes) or through a move that takes
+out what it crosses (the swaps at a parent, RS's drop-one lines, SP).
+
+## 3. Drawbacks
+
+### 3.1 Every certificate is relative; there is no global bound
+
+- The tree MIQP's bound covers its pool; the node MIQP's bound covers the unions of one node of one tree. Over the
+  $2^n$ candidate lines there is no bound.
+- This is not a missing feature that is easy to add. The problem is NP-hard (section 1), and the cheap global bounds
+  for a price per selected column (Lagrangian bounds of an $\ell_0$ penalty) are known to be weak.
+- **Consequence.** On a real feeder the method cannot tell a search failure from a data limit. The branch audit could
+  only because it had the true tree to score. What is realistic is a *stated* neighbourhood certificate (idea I5).
+
+### 3.2 The cabinet trap: correlation, whitening and the tree rule
+
+Three effects. Each is derived in Appendix A and measured on M2p_1 s81 (Appendix B: A = the true 22-meter cabinet line,
+B = the true 31, C = their union, every other true line kept).
+
+**(a) With positively correlated sibling flows, the union is the best single line.** In a simple model (two cabinets of
+equal size and impedance, unit flow norms, flow correlation $\rho$, explained energy $E$ of one cabinet in
+$\sigma^2$ units):
+
+$$H\text{-gain}(C) - H\text{-gain}(A) = \tfrac12 \rho E, \qquad H\text{-gain}(A{+}B) - H\text{-gain}(C) = \tfrac12 (1-\rho) E - \kappa.$$
+
+So for any $\rho > 0$ one-line generation (which takes the best union at a node) builds the union first. Every swap of
+the union for one cabinet then costs $\tfrac12\rho E$ (the barrier), while the pair pays only when the decorrelated
+part beats a line's price (the reward). Cabinet flows of residential loads share the daily pattern: on M2p_1 s81 the
+correlation is 0.60 for P and 0.52 for Q. Measured at 8 days: the union gains 24.4, the 22 alone 17.6, the 31 alone
+17.3 (at 6 days the 31 alone led the union by 1.2; the union's lead grows with the data).
+
+**(b) The PCC whitening makes the true pair complementary.** For disjoint lines A and B,
+$\sum_i w_{A,i} w_{B,i} = -\gamma (2-\gamma) |A||B|/n < 0$, so their columns are *negatively* correlated when their
+flows are positively correlated. Then each line alone explains less than its share and the two together more than the
+sum (a suppressor pair). Measured: the pair gains 14.6 (6 days) and 17.7 (8 days) more than the two lines apart.
+One-line moves price lines one at a time, so they undervalue every true line of such a pair.
+
+**(c) The tree rule closes the way out when the compromise crosses a true line.** If the compromise is exactly the
+union, a one-line path exists: add A below it, add B below it, prune the union. Measured at 8 days every step pays
+(+3.4, +17.3, +7.6). But the delivered compromise on M2p_1 s81 8 + 0 is a 51-meter line that crosses the true 31 and a
+true 4. B cannot be added below it (it would cross), so the only one-line moves are swaps, and both raise H (+5.9 for
+the 31, +12.4 for the 22), while the pair swap lowers it by 28.9. In general, a false line that crosses a true line
+must leave before that line can enter, so the barrier is the false line's own gain, and the better the compromise
+fits, the higher the barrier.
+
+**What follows.**
+
+- One-line generation is biased toward compromises at wide nodes, and only a k-line exchange gets out (k = the number
+  of true lines merged). At the root these are k-line node MIQPs over 20-25 children (section 3.3).
+- **More passive data turns a data limit into a search failure.** The reward grows with the data and so does the
+  union's lead, so the first choice does not flip. On M2p_1 s81 the true pair loses to the delivered compromise by
+  2.7 at 6 days (a data limit) and beats it by 28.9 at 8 days, where the search stays trapped (28 meters lost: a search
+  failure).
+- **Probing removes the trap.** Orders move the flows of some meters on purpose, which lowers the correlation between
+  the parts of a compromise: the barrier shrinks and the reward grows. This is the analytic reason behind the audit's
+  finding that no tree has a search failure after one probing day.
+
+### 3.3 Wide-node moves are not solved, gaps are relative, and time limits make results run-dependent
+
+- The node MIQP linearizes the products $r z_a z_b$ with McCormick inequalities over all pairs of children:
+  $c(c+1)/2$ product variables per coefficient (325 at 25 children), with every coefficient of the tree refitted. The
+  continuous relaxation of such products is weak, so the bound moves slowly.
+- Its MIPGap is $10^{-4}$ relative, about 0.7 H units at $H \approx 7{,}100$: fine when proved. At wide nodes it is
+  not. The root's two-line split solve on M2p_1 s81 8 + 0 (960 s, 4 threads) stopped at its time limit at objective
+  1.01085 and bound 0.98548 (crit units): 2.5% relative, **180 H units, 39 times m**.
+- A time-limited answer depends on threads and timing. The same split solve gave 25 + 26 meters on the PC and 20 + 32 on
+  the server; the PC's answer led the start by 13.9, became the leader at hour 0 and the day ended a meter worse.
+- The two lines of a two-line solve can be exchanged, which doubles the search; nothing breaks that symmetry.
+- The extended-BIC price raises the bar of a k-line exchange by 8.7 H per extra line at 25 children.
+
+### 3.4 The pool decides which crossing lines can ever exist
+
+- Pricing reaches only compatible lines (section 2). Crossing lines must come from the vote pool. All 76 missing cabinet
+  lines had **0 builder votes** (branch audit), and 98% of the pool lines that cross a true line have 1-2 votes
+  (`vote_calibration.py`).
+- A false line that enters early can pay its price with part of a true line's evidence and then block it: 11 of 21
+  cabinet lines on seed 81 (`first_step_check.py`).
+- **Why large lines are hard to see.** Under the whitening a line's meter weight is
+  $\sum_i w_{C,i}^2 = |C|\,(1 - (2\gamma - \gamma^2)|C|/n)$. With $\gamma = 0.886$ and 74 meters: 15.5 for 22 meters,
+  18.2 for 31, 15.5 for 53, 4.6 for 70. A line that holds most meters moves their voltages together, which looks like a
+  PCC voltage change, and the whitening discounts it. A 70-meter line carries the meter weight of a 5-meter line. This
+  fits the zero votes for every missing cabinet line.
+
+### 3.5 The pipeline is not a fixed point of its own moves
+
+The passes run until stable, then the end steps run once. The end steps change the tree (root swap, polish, prune,
+decided step), which can open new pricing and swap moves that are never tried. Evidence: on the 8 imperfect day-end
+trees, EP (the passes again after the end steps) gained 6 meters on 3 trees and RS 9 on 4, with no loss in 48. Moves
+that are each converged in turn do not give a local optimum of all moves together; one must cycle through them until
+none changes the tree (variable neighbourhood descent, Mladenović and Hansen 1997).
+
+### 3.6 The margin acts inside the search path
+
+- m = 4.6 is a decision threshold (odds 100 : 1). In the day it is also a brake on the working tree (`LEAD_MARGIN`),
+  and in the end steps (the decided step). With a brake, every tree that no neighbour beats by m is a stopping point:
+  there are many, and which one the method stops at depends on the path.
+- **Cost at day ends.** On M2s_0 s81 the question toward the truth was open all 24 hours. Its gap fell from +0.12 to
+  -3.78 (odds about 44 : 1 for the truth), but the leader changes only by 4.6. EP took the gain afterwards (+1 meter).
+- **But taking every gain is not the answer.** On 5-day passive starts RS and EP lost meters exactly where H already
+  scores a wrong tree below the truth (A2p_1 s83 by 5.3, M2p_1 s83 by 3.5): the search found lower H, and H was
+  wrong. SW lost a meter on a gain of 0.24 (odds 1.27 : 1, a coin flip). EP's loss on M0_0 s82 lowered H and MAST
+  together, from one wrong basin to another. No search can fix this; it is statistical error.
+- **Conclusion.** The decision should act on how sure we are of each line (a posterior), not on the order in which
+  trees were visited (idea I3).
+
+### 3.7 Identifiability limits what any search can find
+
+- With evidence arriving at a rate $D$ per hour (the expected log-likelihood ratio of two trees), a gap closes at $D$
+  per hour, so a decision by m takes about (gap + m) / $D$ hours (Wald 1945). For meter 53 on M2s_0 s81,
+  $D$ = 0.09-0.27 per hour: 17-52 hours (29 at the day's observed average). One day is too short: a home between two
+  similar parallel lines gives almost the same voltages from either side.
+- On passive starts the data class dominates: seeds 81-83 lost 103 of 171 meters to it at the 5-day start (search 58,
+  margin 10); E7 60 of 97.
+
+### 3.8 Settings without a derivation
+
+$\lambda$ (a prior from 84 real feeders) and m (odds of 100 : 1) have a meaning. K = 9, the SP distance d = 2, the
+time limits (240, 900, 960 s), at most 8 rounds, 10 additions per pass and $\gamma_e = 0.5$ are settings; their effect
+is known only through run outcomes.
+
+## 4. What this means for the reported results
+
+The branch audit's classes (meters lost: search + margin + data):
+
+| Trees | Lost | Search | Margin | Data |
+|---|---|---|---|---|
+| E7 6 + 0 | 103 | 51 (4 trees) | 25 | 27 |
+| E7 5 + 1 end | 19 | 0 | 0 | 19 |
+| Seeds 81-83 6 + 0 | 71 | 0 | 15 | 56 |
+| Seeds 81-83 5 + 1 end | 18 | 0 | 3 | 15 |
+| Seeds 81-83 8 + 0 | 45 | 28 (M2p_1 s81) | 0 | 17 |
+
+On E7, 51 of the 84 meters between 6 + 0 and 5 + 1 are search failures of the passive trees. A reviewer can ask
+whether the passive comparator was searched as hard as it could be. Two honest answers exist and both should be
+written: (i) probing also makes the search easy (section 3.2: it decorrelates the flows), which is a real benefit of
+probing; (ii) the decomposition above, or the passive comparator run with the strongest search too. This is about
+reporting, not tuning: E7 does not change the method.
+
+## 5. Ideas
+
+Each idea says which drawback it answers, its cost, and how it would be tested. Any adoption is a new version:
+developed on seeds 81-83 (seed 81 first), then a new freeze and new test seeds 93-94.
+
+**I1. Make the delivered tree a fixed point of all the method's moves** (3.5). Cycle passes and end steps until
+neither changes the tree. This is the standard definition of a local optimum for several neighbourhoods. Cost: small
+(EP already does it). Evidence: +6 meters at day ends, no loss in 48. On passive starts it must use the decision rule
+of I3, not "any gain" (3.6).
+
+**I2. Exact k-line exchanges where the analysis predicts traps** (3.2, 3.4). The move: take out a line F, and at F's
+parent put in the best one or two lines, which may cross F's place (RS's drop-one lines and SP do this). Section 3.2
+says where to look: lines at wide nodes, large lines (low whitening weight), and lines whose candidate parts have
+correlated flows. Each solve must be proved to a gap below m in H units (I4), or it says nothing. Cost: moderate (one
+two-line node MIQP per suspect line). Test: the 13 imperfect seed-81 x + 0 trees and the starts with search failures;
+success = M2p_1 s81 8 + 0 found the same way on two machines.
+
+**I3. A posterior over trees** (3.6, 3.7, 3.1). Treat $e^{-H}$ as the posterior weight of a tree. From a set of good
+trees (the tree MIQP's solution pool with Gurobi's PoolSearchMode = 2, the probing rivals, the end trees), compute each
+line's probability $p(C)$, the weight of the trees that hold it. Then:
+- **Output** the lines with $p > 0.5$. They always form a tree (two crossing lines cannot both exceed 0.5), and this
+  majority-rule tree is the Bayes estimate for the count of wrong plus missing lines (Holder, Sukumaran and Lewis
+  2008). It does not depend on the order of the search.
+- **Decided** lines are those with $p \ge 0.99$, which is m = 4.6 between the best trees with and without the line.
+  The margin moves from the search path to the report.
+- **Probing** asks about the lines with $p$ far from 0 and 1, weighted by how much evidence an hour of orders can
+  bring (expected information gain; Chaloner and Verdinelli 1995). The working tree for planning may keep its brake;
+  the output does not.
+
+Limits: the probabilities are only as good as the set of trees; a set from one basin is overconfident. Cost: large (a
+new output rule and probing targets; the user's decision). Test: case by case on seed 81's 5-day starts and day ends,
+majority-rule tree against the delivered tree, MAST first.
+
+**I4. Make wide-node solves exact, or honest** (3.3).
+- (a) Record every node MIQP's gap in H units and treat a gap above m as *unproved*, never as an optimum.
+- (b) Stop solves by Gurobi's WorkLimit, not TimeLimit, with fixed threads: the same result on the same machine
+  type, every run.
+- (c) Break the symmetry of two-line solves (order the two lines by their smallest child).
+- (d) Strengthen the relaxation: with a Gaussian prior on each line's r and x (a ridge term with a physical meaning:
+  typical cable impedances), the per-line terms become perspective functions with much tighter relaxations (Frangioni
+  and Gentile 2006; Bertsimas and Van Parys 2020). This changes the estimator, so it is a new model, not just a faster
+  solver.
+
+Cost: (a)-(c) small; (d) moderate. Test: the root of M2p_1 s81 8 + 0, gap in H units at 240 s and 960 s before and
+after, and the replay's 25 + 26 vs 20 + 32 difference gone under (b).
+
+**I5. A stated certificate** (3.1). Report for each tree: "no exchange of up to k lines at any node lowers H by m,
+with every node gap proved below m", plus the line probabilities of I3. This is the strongest honest statement at 74
+meters, and it separates search from data without the truth: a line with $p$ near 0.5 inside a proved neighbourhood is
+a data limit.
+
+**I6. A fair comparator** (section 4). In the paper, give the passive trees the same strongest search, or report the
+search/margin/data split. Cost: reporting only.
+
+**I7. Orders that decorrelate uncertain splits** (3.2, 3.7). When I3 leaves a large line uncertain between itself and
+a split, plan orders that move one side's flows: they lower the correlation that makes the trap. This is what the
+probing day already does for its own questions; the split question of 2026-12-08 failed because a single time-limited
+split proposal was wrong, not because the idea is wrong. With I3 and I4 the split comes from a proved set of trees.
+
+## 6. Not recommended
+
+- **A lower price κ or margin m.** They change the estimator, not the search; false lines rise.
+- **Greedy moves or random restarts.** No guarantee, and against the project's rule; greedy only as a labelled
+  baseline or a warm start.
+- **MCMC over trees at 74 meters.** It samples the right posterior in principle, but it crosses the same barriers by
+  chance and needs tempering; costly, and its convergence cannot be checked well.
+- **One MIQP over all lines.** $2^n$ columns; not possible.
+
+## 7. Suggested order
+
+1. I4 (a)-(c) and I1: cheap, deterministic, measurable on seed 81.
+2. I2 at wide nodes, on passive trees.
+3. I3 (with I5 and I7): the principled change, and the user's decision, since it touches the probing day.
+4. I6 in the paper, whatever is adopted.
+
+## References
+
+- Bertsimas, D., Van Parys, B. (2020). Sparse high-dimensional regression: exact scalable algorithms and phase
+  transitions. Annals of Statistics 48(1).
+- Chaloner, K., Verdinelli, I. (1995). Bayesian experimental design: a review. Statistical Science 10(3).
+- Chen, J., Chen, Z. (2008). Extended Bayesian information criteria for model selection with large model spaces.
+  Biometrika 95(3).
+- Day, W. H. E. (1987). Computational complexity of inferring phylogenies from dissimilarity matrices. Bulletin of
+  Mathematical Biology 49(4).
+- Frangioni, A., Gentile, C. (2006). Perspective cuts for a class of convex 0-1 mixed integer programs. Mathematical
+  Programming 106.
+- Holder, M. T., Sukumaran, J., Lewis, P. O. (2008). A justification for reporting the majority-rule consensus tree in
+  Bayesian phylogenetics. Systematic Biology 57(5).
+- Kass, R. E., Raftery, A. E. (1995). Bayes factors. Journal of the American Statistical Association 90.
+- Křivánek, M., Morávek, J. (1986). NP-hard problems in hierarchical-tree clustering. Acta Informatica 23.
+- Mladenović, N., Hansen, P. (1997). Variable neighborhood search. Computers and Operations Research 24(11).
+- Natarajan, B. K. (1995). Sparse approximate solutions to linear systems. SIAM Journal on Computing 24(2).
+- Schwarz, G. (1978). Estimating the dimension of a model. Annals of Statistics 6(2).
+- Wald, A. (1945). Sequential tests of statistical hypotheses. Annals of Mathematical Statistics 16(2).
+
+## Appendix A. Derivations
+
+**A1. Compatible means a union of children.** Let $C$ be compatible with tree $T$ and let $v$ be the smallest line of
+$T$ (or the root) that contains $C$. Each child $u$ of $v$ is inside $C$, disjoint from it, or contains it; the last
+is impossible because $v$ is the smallest. Every leaf of $C$ lies in some child, so $C$ is the union of the children
+inside it. Conversely, a union of children of one node crosses no line of $T$.
+
+**A2. The union is the best single line.** Take cabinets A and B with $a$ meters each, true drops $r P_A$ on A's
+meters and $r P_B$ on B's, $\|P_A\| = \|P_B\| = 1$, $\langle P_A, P_B\rangle = \rho$, and ignore the whitening. One
+column per line. The explained energy of A alone is $a r^2$; of A and B, $2 a r^2$. The union's column is
+$S = P_A + P_B$ on all $2a$ meters, with $\langle P_A, S\rangle = 1+\rho$ and $\|S\|^2 = 2(1+\rho)$, so its explained
+energy is $(2 a r (1+\rho))^2 / (2a \cdot 2(1+\rho)) = (1+\rho)\,a r^2$. In H units (half the energy, minus $\kappa$
+per line) with $E = a r^2$: the union beats either cabinet by $\tfrac12\rho E$ and loses to the pair by
+$\tfrac12(1-\rho)E - \kappa$. With $k$ such cabinets the union's energy is $(1+(k-1)\rho)E$: its lead over one cabinet
+is $\tfrac12(k-1)\rho E$, and the full split beats it when $\tfrac12(1-\rho)E > \kappa$ per extra line. $E$ grows with
+the number of hours, so the reward and the lead grow together.
+
+**A3. Whitening makes disjoint lines complementary.** For disjoint A, B with $|A| = a$, $|B| = b$:
+$\sum_i w_{A,i} w_{B,i} = -\gamma\frac{ab}{n}(1 - \gamma\frac{a}{n}) - \gamma\frac{ab}{n}(1 - \gamma\frac{b}{n})
++ (n-a-b)\gamma^2\frac{ab}{n^2} = -\gamma(2-\gamma)\frac{ab}{n}$. The columns' inner product is this times
+$4\langle P_A, P_B\rangle$, negative for positively correlated flows. For two unit columns with inner product $-c$
+($0 < c < 1$) and $y$ their sum, each alone explains $(1-c)^2$ and both explain $2 - 2c$, which exceeds the sum of the
+two by $2c(1-c) > 0$.
+
+**A4. The whitening weight of a line.** $\sum_i w_{C,i}^2 = |C|(1 - \gamma|C|/n)^2 + (n - |C|)(\gamma|C|/n)^2
+= |C|\,(1 - (2\gamma - \gamma^2)|C|/n)$. It is largest near $|C| \approx n/2$ and falls toward the root.
+
+**A5. Time to decide.** If each hour adds on average $D$ to the log-likelihood ratio between two trees, the gap moves
+by $D$ per hour, and reaching m from a gap $g$ takes about $(g + m)/D$ hours (Wald's approximation).
+
+## Appendix B. The measurement
+
+`diagnostics/trap_check.py` (development seed 81, M2p_1, the case as `make_main` builds it). H gains over the truth
+without the cabinets A (22 meters) and B (31), every price included:
+
+| Days | κ | C = A ∪ B | A | B | A + B (truth) | C + A | C + A + B | Pair minus the two | Flow correlation P, Q |
+|---|---|---|---|---|---|---|---|---|---|
+| 6 | 7.31 | 16.4 | 9.4 | 17.6 | 41.6 | 15.9 | 34.3 | +14.6 | 0.60, 0.53 |
+| 8 | 7.60 | 24.4 | 17.6 | 17.3 | 52.7 | 27.8 | 45.1 | +17.7 | 0.60, 0.52 |
+
+At 8 days: the union is the best single line (by 6.8); the pair beats it by 28.3 (the delivered tree's audit: 28.9 with
+its crossing 51-meter compromise); the nested path union, union + A, union + A + B, A + B gains at every step (+3.4,
++17.3, +7.6), which is why the trap needs the crossing of 3.2 (c). At 6 days the 31 alone leads the union by 1.2 and
+the path's first step loses 0.5. Whitening weight by line size (γ = 0.886): 22 meters 15.5, 31 18.2, 53 15.5, 70 4.6.
