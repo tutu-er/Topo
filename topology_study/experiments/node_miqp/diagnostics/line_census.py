@@ -120,23 +120,56 @@ def census(path, k, label):
     return out
 
 
-def summary(path, m=4.6):
-    """The census read (usage: line_census.py --summary OUT). Each true line's worth is dH = unique / 2 - kappa with
+def delivered_trees(rows_files):
+    """{(file name, feeder, tree label): the delivered tree's lines on meters} for the rows files given."""
+    from ptid.runs import main_cases as mc
+    from wrong_cert_check import name_of
+    from end_strategies import on_meters
+    out = {}
+    for path in rows_files:
+        for x in open(path):
+            r = json.loads(x)
+            name = name_of(r)
+            n = int(name.split("_n")[1].split("_")[0])
+            if "arms" in r:
+                out[(Path(path).name, name, "%d+0" % round(r["feeder"]["hours"]/24))] = \
+                    on_meters(r["arms"][mc.proposed_arm(r["arms"])]["tree"], n)
+            else:
+                S = r["splits"]["1"]
+                out[(Path(path).name, name, "start")] = on_meters(S["start"]["tree"], n)
+                out[(Path(path).name, name, "end")] = on_meters(S["days"][-1]["tree"], n)
+    return out
+
+
+def summary(path, m=4.6, rows_files=()):
+    """The census read (usage: line_census.py --summary OUT [ROWS...]; with the rows files, each missing line also gets
+    its nearest delivered line: the fewest meters to move, |C - D| + |D - C|, so a near miss (a line held but for a
+    meter or two) is told from an absent line). Each true line's worth is dH = unique / 2 - kappa with
     unique = energy (1 - shared), so a line the data do not want (dH <= 0) has either too little signal (energy <=
     2 kappa: even alone it cannot pay its price) or a signal the other lines imitate (energy > 2 kappa, unique <=
     2 kappa). Per tree kind: the missing lines by class (dP <= 0, 0 < dP < m, dP >= m) and cause; the held lines'
     classes for comparison; and by line kind."""
     import collections
     rows = [json.loads(x) for x in open(path)]
+    X = delivered_trees(rows_files) if rows_files else {}
+
+    def near(r):
+        D = X.get((r["file"], r["feeder"], r["tree"]))
+        return None if D is None else min(len(set(r["line"]) ^ set(L)) for L in D)
     kinds = sorted({r["tree"] for r in rows}, key=lambda t: (t not in ("start", "end"), t))
     for tk in kinds:
         R = [r for r in rows if r["tree"] == tk]
         miss = [r for r in R if not r["held"]]
         cls = lambda r: "not wanted" if r["dP"] <= 0 else "weak" if r["dP"] < m else "wanted by m"
         cause = lambda r: ("too little signal" if (r["energy"] or 0) <= 2*r["kappa"] else "imitated") \
-            if r["dH"] <= 0 else "-"
+            if r["dH"] <= 0 else "the wide-node price" if r["dP"] <= 0 else "-"
         print("%s trees: %d true lines in %d trees, %d missing (%d meters in missing lines)" % (
             tk, len(R), len({(r["file"], r["feeder"]) for r in R}), len(miss), sum(r["size"] for r in miss)))
+        if X:
+            d = [near(r) for r in miss]
+            print("   missing lines by their nearest delivered line: 1 meter away %d, 2 meters %d, 3 or more %d, "
+                  "unknown %d" % (sum(v == 1 for v in d), sum(v == 2 for v in d),
+                                  sum(v is not None and v >= 3 for v in d), sum(v is None for v in d)))
         c = collections.Counter((cls(r), cause(r)) for r in miss)
         for (k, why), v in sorted(c.items()):
             print("   missing, %s%s: %d" % (k, "" if why == "-" else " (%s)" % why, v))
@@ -153,11 +186,17 @@ def summary(path, m=4.6):
                           sorted(r["shared"] for r in lm if r["shared"] is not None)[len(lm)//2] if lm else float("nan"),
                           sorted(r["shared"] for r in L if r["held"] and r["shared"] is not None)[
                               len([r for r in L if r["held"]])//2] if len(lm) < len(L) else float("nan")))
+        for r in sorted(miss, key=lambda r: -r["dP"]):
+            if cls(r) == "wanted by m":
+                print("   wanted by m, missing: %s %s, %d meters (%s), dP %.1f, parent %d meters with %d children, "
+                      "flow correlation with the rest of the parent %s; nearest delivered line %s meters away" % (
+                          r["file"], r["feeder"].replace("main_edp_dev_", ""), r["size"], r["kind"], r["dP"],
+                          r["parent"], r["children"], r["rest_corr"], near(r)))
 
 
 def main():
     if sys.argv[1:2] == ["--summary"]:
-        return summary(sys.argv[2])
+        return summary(sys.argv[2], rows_files=sys.argv[3:])
     p = argparse.ArgumentParser()
     p.add_argument("out")
     p.add_argument("rows", nargs="+")

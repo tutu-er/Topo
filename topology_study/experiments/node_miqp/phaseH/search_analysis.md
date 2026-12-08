@@ -165,7 +165,9 @@ fits, the higher the barrier.
   1.01085 and bound 0.98548 (crit units): 2.5% relative, **180 H units, 39 times m**.
 - A time-limited answer depends on threads and timing. The same split solve gave 25 + 26 meters on the PC and 20 + 32 on
   the server; the PC's answer led the start by 13.9, became the leader at hour 0 and the day ended a meter worse.
-- The two lines of a two-line solve can be exchanged, which doubles the search; nothing breaks that symmetry.
+- *(Corrected 2026-12-08: an earlier version said nothing breaks the symmetry of the two lines of a two-line solve.
+  `search.node_miqp_multi` does break it: line 2 is used only if line 1 is, and its smallest child comes after line
+  1's. Every two-line solve of the method goes through it. The weak bound is the relaxation's, not the symmetry's.)*
 - The extended-BIC price raises the bar of a k-line exchange by 8.7 H per extra line at 25 children.
 
 ### 3.4 The pool decides which crossing lines can ever exist
@@ -303,7 +305,8 @@ first; and the reliability curve of $\ell_{\max}$ for the calibration of $\tau$.
 - (a) Record every node MIQP's gap in H units and treat a gap above m as *unproved*, never as an optimum.
 - (b) Stop solves by Gurobi's WorkLimit, not TimeLimit, with fixed threads: the same result on the same machine
   type, every run.
-- (c) Break the symmetry of two-line solves (order the two lines by their smallest child).
+- (c) ~~Break the symmetry of two-line solves (order the two lines by their smallest child).~~ Already in the method
+  (`search.node_miqp_multi`); nothing to do (corrected 2026-12-08).
 - (d) Strengthen the relaxation: with a Gaussian prior on each line's r and x (a ridge term with a physical meaning:
   typical cable impedances), the per-line terms become perspective functions with much tighter relaxations (Frangioni
   and Gentile 2006; Bertsimas and Van Parys 2020). This changes the estimator, so it is a new model, not just a faster
