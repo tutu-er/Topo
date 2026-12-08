@@ -388,9 +388,12 @@ The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF
 - **Proving the solves (CF1b, XC with up to 3600 s per solve):**
   - Seed 81: all 12 trees equal the frozen run's. 432 of 434 solves prove; the 2 that still stop are M2p_1 s81's
     20+-child solves (26-37 H from their bound), and its tree is the frozen run's too (7 meters lost).
-  - M2p_0 s83: XC delivers the rerun's tree (2 meters lost), not the frozen run's (7), although one root solve still
-    stops at 3600 s (50 H). So the frozen run's 7 came from a time-limited root solve, and more time at the root
-    removes it. [M2p_1 s83: running.]
+  - M2p s83: 3 of its 5 solves with 20+ children still stop at 3600 s (50-53 H from their bound), and the trees move
+    both ways. M2p_0 s83 gets the rerun's tree (2 meters lost, against the frozen run's 7). M2p_1 s83 gets a worse one
+    (8 lost, against 4 in both the frozen run and the rerun): an 18-meter line where the true cabinet has 22, the line
+    its 5 + 0 tree holds and the data preferred there by 8.7 (8.7).
+  - So more time is not a dependable fix while the widest solves still do not prove: it changes their incumbents, and
+    a better incumbent of the score can be a worse tree when the data lean the wrong way.
 
 ### 8.2 The trap is a failure to find the pair; more time, the fixed point and the pair swap do not open it
 
@@ -541,7 +544,10 @@ resistance on the meter's whole path to the source.
    H by the margin. The cost is about one exchange per tree, and SP's evidence is M2p_1 s81 8 + 0 going from 46 to 69
    meters; over all 192 development trees it changes 3, all better, none worse (8.7). This is the move 8.2 found missing.
 2. **Solver time by width, not uniform.** The root and the nodes with 20+ children get proof-level time, with a work
-   limit for determinism. XC proved 20-26-child roots in 8-34 min. Small nodes already prove in seconds.
+   limit for determinism. XC proved 20-26-child roots in 8-34 min. Small nodes already prove in seconds. *Qualified by
+   CF1b:* even an hour leaves 5 of the 15 solves with 20+ children unproved (all on M2p), and on M2p s83 the trees move both ways
+   (7 to 2 and 4 to 8 meters lost). Determinism (a work limit) is worth having for reproducibility; more time alone is
+   not an accuracy fix.
 3. Not recommended: a lower price for the cabinet lines (section 6). Some true cabinet lines do lose to the wide-node
    price, but a lower price changes the estimator for every line.
 
@@ -643,8 +649,8 @@ within m, and *the data's* if the delivered tree scores better by m.
    instead of 171 (MAST 95.5%) and 8 + 0 22 instead of 45 (99.3%); 6 + 0 and the day ends would not change.
    **Over all 192 development trees** (the 76 that no earlier SP run covered, most of them perfect, were run too),
    SP changes 3 trees, all for the better (+61 meters), and makes none worse.
-   M2p_0 s83 6 + 0, which SP cannot reach, is fixed by proof-level time at its root instead (CF1b, 8.1: 7 to 2 meters
-   lost). So the two cheap fixes together win 66 of the 71 large-line search-failure meters.
+   M2p_0 s83 6 + 0, which SP cannot reach, gets 2 meters lost instead of 7 with an hour per solve (XC, CF1b, 8.1).
+   But the same setting takes M2p_1 s83 from 4 to 8, so more time is not a clean fix; SP is.
 2. **Laterals cannot be won by search.** The wanted ones that fit give 2 meters. The rest need evidence (more days,
    probing) or a calibrated decision per kind (CF4: added laterals are under-favoured by about 3.5 H).
 3. **Cabinet-boundary meters cannot be placed by any method** on these data (8.6).
