@@ -457,6 +457,43 @@ day's returned tree.
 Any change to the day's end (a smaller keep margin, no prune on the climbed leader) changes the frozen method: only
 as a labelled sensitivity, on the user's word.
 
+Day-end sensitivity (the user, 2026-12-07: "Yes, run it"; `diagnostics/e15_day_end.py`, rows `e15_day_end_81.jsonl`,
+log `e15_day_end_81.log`; 1 worker on this PC, 28-106 min a day). A labelled sensitivity, not the frozen method. Each
+logged 5 + 1 day's data were rebuilt from its orders and the day's end redone from its logged climbed leader. Variants:
+frozen (the registered end: pruned, decided leader kept unless Algorithm 1's rerun beats it by m); margin0 (the same,
+margin 0); noprune (margin 0, the leader finished and decided but not pruned with the wide-node price); fresh (Algorithm
+1's rerun alone). The check passed: frozen reproduces the logged day tree on 11 of 11. MAST accuracy (meters kept),
+extra lines in brackets:
+
+| case | meters | best builder 6+0 | SB 6+0 | X240 6+0 | frozen 5+1 | margin0 | noprune | fresh |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| F34_0 | 78 | rg 10 | 41 | 41 (1) | 43 (1) | 44 (1) | **51** (3) | 44 (1) |
+| F34_1 | 78 | rg 10 | 32 | 42 (1) | 41 (1) | 42 (1) | **49** (2) | 42 (1) |
+| F95_1 | 74 | rg 10 | 21 | 37 (2) | 35 (1) | 36 (1) | 36 (1) | 36 (1) |
+| F83_0 | 51 | rg 8 | 34 | 51 (0) | 51 (0) | 51 (0) | 51 (0) | 51 (0) |
+| F83_1 | 51 | rg 6 | 34 | 50 (1) | 49 (1) | 51 (0) | 51 (0) | 51 (0) |
+| F36_0 | 52 | rg 9 | 29 | 25 (2) | 24 (2) | 24 (2) | 24 (2) | 24 (2) |
+| F36_1 | 52 | rg 11 | 29 | 29 (1) | 28 (2) | 29 (1) | 29 (1) | 29 (1) |
+| F100_0 | 49 | rnj 7 | 18 | 44 (2) | 42 (2) | 42 (2) | 42 (2) | 42 (2) |
+| F100_1 | 49 | rnj 7 | 18 | 47 (1) | 46 (1) | 44 (2) | 44 (2) | 44 (2) |
+| F101_0 | 50 | rg 8 | 21 | 26 (2) | 27 (1) | 25 (2) | 25 (2) | 25 (2) |
+| F101_1 | 50 | rg 7 | 16 | 18 (2) | 19 (1) | 19 (1) | 19 (1) | 19 (1) |
+
+Pooled (11 cases, 634 meters): best builder 14.7%, SB 46.2%, X240 6 + 0 64.7% (410), frozen 5 + 1 63.9% (405), margin0
+64.2% (407), noprune 66.4% (421), fresh 64.2% (407). Against 6 + 0 case by case (better / equal / worse): frozen 3 / 1 /
+7, margin0 3 / 3 / 5, noprune 4 / 2 / 5, fresh as margin0. Extra lines: 6 + 0 15, frozen 13, margin0 15, noprune 16.
+Read:
+- The keep margin is not the cause. With margin 0 the day picks the rerun on 5 cases; it gains on F34_0, F34_1, F95_1,
+  F83_1, F36_1 (+1 to +2) and loses on F100_1 and F101_0 (-2 each), where the rerun wins by 0.2 and 1.6 in H. Gaps
+  below m are noise for MAST, as m was set to make them; margin 0 trades +2 meters pooled for no case-level pattern.
+- The prune is what costs F34: unpruned, the climbed leader keeps 51 and 49 of 78 (pruned 43 and 41; 6 + 0 41 and 42),
+  with 3 and 2 extra lines; nowhere else does it matter: noprune adds 14 meters over margin0, all on F34.
+- Even so, noprune is below 6 + 0 on 5 cases (F95_1 -1, F36_0 -1, F100_0 -2, F100_1 -3, F101_0 -1). Those come from
+  the probing day's data and its leader, not the end rules: every variant is below 6 + 0 there.
+- Not a fair test of the prune alone: 6 + 0's tree is pruned too (Algorithm 1's step), so noprune against 6 + 0 changes
+  two things. An unpruned 6 + 0 (and 8 + 0) would be needed before any claim that the wide-node price hurts these
+  feeders; with the prior analysis below (real nodes mostly wide), that is the one end-rule question left.
+
 Load variants (the user: "Maybe use the load data in our main A/M cases"; commit 35a4691): `<layout>A`, the same
 network, start day and three-phase physics with every meter's profile drawn from the dev pool as make_main draws an A
 case's, and `<layout>M`, its twin with the microgrid PCC nodes (mg_balanced). The same rung, 5 + 1 against 6 + 0
