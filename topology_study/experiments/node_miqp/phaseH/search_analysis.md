@@ -345,6 +345,120 @@ split proposal was wrong, not because the idea is wrong. With I3 and I4 the spli
    sum version with I5 and I7, the user's decision, since it touches the probing day.
 4. I6 in the paper, whatever is adopted.
 
+## 8. What the experiments found (2026-12-08)
+
+The experiments are listed in EXPERIMENTS.md ("Why the strategy falls short": CF1-CF4, HA1). They use development seeds
+81-83 only, and nothing here is adopted.
+
+### 8.1 Unproved wide-node solves are common and large, but they repeat (CF1)
+
+- **The solver census** covers X240 on seed 81 at 6 + 0, rerun twice on the server, with 635 MIQPs per run.
+  - The objective is 0.99-1.12 crit units, so a relative gap times N/2 is its size in H units.
+  - Proved solves end within 0.54 H of their bound, and every tree MIQP proves.
+  - Node MIQPs by width:
+
+    | Children | Solves | Stopped by the limit | Gap of the stopped ones (H) |
+    |---|---|---|---|
+    | 10-14 | 333 | none | - |
+    | 15-19 | 254 | 3-4% | median 13 |
+    | 20 or more | 15 | 47% | median 77, up to 399 at M2p_1's 27-child root |
+
+  - All but one stopped solve are above m, so they are unproved.
+- **Yet the frozen run and both reruns delivered the same tree on all 16 cases.** On one machine a time-limited
+  answer repeats, so the unproved solves do not cause spread there. The only spread seen so far is the split
+  question's 25 + 26 against 20 + 32, which came from two machines with 4 threads.
+- The stopped solves sit in 9 cases, 6 of them imperfect. They do not track the errors well: M1_0 loses 4 meters with
+  no stopped solve, while A2p_1, M0_1 and N0_0 are perfect despite theirs.
+- [CF1b, XC on the 12 cases with stopped solves: pending.] [CF2, deterministic D1 and D2: pending.]
+
+### 8.2 The trap is a failure to find the pair; more time, the fixed point and the pair swap do not open it
+
+- **More time.** With 3600 s per solve, one-line root solves of 20-24 children prove in 3.5-14 min (E3;
+  `diagnostics/node_converge_3600.txt`). With that limit (XC), the trees equal X240's on the 6 side-by-side cases
+  where both ran (E3).
+- **The pair swap.** XCP (one line out, up to two in, with 3600 s) equals XC on all 12 side-by-side cases.
+- **The two-line solve.** At M2p_1 s81's root, on the truth without both cabinet lines (20 children), the two-line
+  node MIQP does not prove in 3600 s. It stops 0.81% from its bound, about 57 H. Its incumbent is the true 31 plus a
+  21-meter line that crosses no true line (not the true 22), and it scores 3.5 H *worse* than the true pair (`diagnostics/pair_converge_3600.txt`). On
+  A2p_1 s83 it finds the true pair but cannot prove it (0.13%, about 9 H).
+- **The fixed point** (I1, CF3) changes none of the 55 passive trees of seeds 81-83 at 6 + 0 and 8 + 0, 36 of them
+  imperfect, including the M2p_1 s81 8 + 0 trap at 46 of 69 meters. The passive trees are already fixed points of
+  every move the method has.
+- **So the trap's search failure is a primal failure** at a node too wide for the McCormick relaxation to bound. The
+  move exists (a two-line exchange) but its solver does not find the good pair. A start that contains the pair would
+  win at once. SP (split the compromise in two, d = 2) supplies such a start, and took M2p_1 s81 8 + 0 from 46 to 69
+  meters with no tree worse in 100+.
+- *Correction:* the two-line solve already breaks its symmetry (I4 c). Its weakness is the relaxation, not the
+  symmetry.
+
+### 8.3 The score is a log-odds at a temperature, and the temperature differs by kind (CF4)
+
+- The day's gaps H(rival) - H(questions' tree) were checked against the truth: 583 last-hour questions on the 5 + 1
+  rungs and 1,671 on the 4 + 1, 6 + 1 and 7 + 1 rungs.
+- The fit is P(rival right) = 1 / (1 + exp((gap - b) / tau)), with tau 1.5-1.75, so m = 4.6 means about 90-93%, not
+  99%. Rivals that lead by 2-4.6 at the day's last hour are right 98% of the time, but the brake keeps them out.
+- By kind:
+  - meter moves and child flips are calibrated: m means 97-99%;
+  - new lines are over-favoured by about 1.5 (the compromise lines, scored without the wide-node price);
+  - added laterals are under-favoured by about 3.5.
+- The cheap form of I3 takes the best question ahead at the day's last hour:
+  - with every kind, +9 / -47 meters (5 + 1) and +24 / -136 (4 + 1, 6 + 1, 7 + 1);
+  - without new lines, +12 / -1 and +27 / -16.
+
+  A single threshold is not enough. A decision rule needs the calibration per kind.
+
+### 8.4 What the data want (HA1)
+
+For every true line of every delivered tree, the census scores what the line is worth to the true tree on the same
+data. Write dP for its worth after the wide-node price. A line is *not wanted* if dP <= 0, *weak* if 0 < dP < m, and
+*wanted by m* if dP >= m. The census covers 48 trees per kind and 1,080 true lines each. A missing line's distance is
+the fewest meters to move to reach the nearest delivered line.
+
+| Trees | Missing | 1 meter away | 2 | 3+ | Not wanted (imitated / price / little signal) | Weak | Wanted by m |
+|---|---|---|---|---|---|---|---|
+| 5 + 0 (= 5-day starts) | 90 | 36 | 21 | 33 | 10 / 10 / 2 | 35 | 33 |
+| 6 + 0 | 42 | 15 | 9 | 18 | 8 / 5 / 2 | 13 | 14 |
+| 8 + 0 | 16 | 6 | 1 | 9 | 5 / 1 / 1 | 4 | 5 |
+| 5 + 1 end | 11 | 6 | 0 | 5 | 1 / 0 / 0 | 3 | 7 |
+
+- **Missing terminal lines are the data's.** At 6 + 0, 25 of 744 are missing: 13 are not wanted, 11 are weak and 1
+  is wanted by m. Half of their signal can be imitated by other lines, against 39% for the held ones.
+- **Missing middle lines are imitated.** At 6 + 0, 6 of 276 are missing, and 73% of their signal is imitable, against
+  56% for the held ones. A middle line sits between its children and its parent, and they take its signal over.
+- **Missing cabinet lines are all wanted**, by 17-51 H units at 6 + 0. They are *less* imitable than the held ones (23%
+  against 41%), so collinearity is not the cause. At 6 + 0, 5 of the 11 are near misses: the tree holds the line with
+  one meter misplaced, a single home between two similar lines (section 3.7). The other 6 are line errors 3-6 meters
+  away: the M2p_1 s81 compromise, M1_0's 37-meter line on s81 and s82, M2p_0 s83's 31 and A2p_1 s83's 22.
+- **The wide-node price** costs some true lines: 10 at the 5-day starts and 5 at 6 + 0 have dH > 0 but dP <= 0. This
+  fits CF4: new lines want a correction of about 1.5 H, while the extended-BIC price is 4-9 H at 13-25 children.
+- **One probing day turns the data's lines into wanted ones.** The not-wanted and weak lines fall from 28 (6 + 0) to 4
+  (5 + 1 end). What remains is mostly cabinet near misses: 6 of the 11 missing lines are 1 meter away.
+
+### 8.5 The reasons, in meters
+
+Section 4's audit classes, read with the census:
+
+- **Passive 6 + 0 on seeds 81-83:** 71 meters lost: none to the search, 15 to the margin and 56 to the data.
+  - The data's share is the terminal and middle lines that are not wanted or weak, plus the meters on the boundary
+    of two similar lines.
+  - No search can recover them. Only more evidence can: more days, or orders that move those flows.
+- **Passive 8 + 0:** 28 of the 45 lost meters are the trap on one case (M2p_1 s81). This is a search failure that
+  needs a two-line move, and the two-line solve does not find the pair at 20 children (8.2).
+- **5 + 1 day ends:** 18 meters lost, 3 to the margin and 15 to the data. The margin's share is what the brake keeps
+  out: rivals ahead by 2-4.6 at the last hour are right 98% of the time (8.3).
+- **Unproved wide solves** are frequent but did not move a tree between runs (8.1).
+- **On E7 (reporting only):** 51 of 103 passive 6 + 0 meters are search failures on 4 trees, all at wide roots. The
+  passive comparator is where the search is weak.
+
+So the strategy falls short for three reasons, in this order of meters:
+
+1. **The data**: weak or imitable lines, and single homes between similar lines. This is fixed by evidence, which is
+   what probing buys.
+2. **The two-line move at wide roots.** The solver does not find the pair, and it hits the passive trees; SP's split
+   start is the one fix seen to work.
+3. **The margin used as a brake.** It costs a few meters at day ends. A calibrated, per-kind decision is the fix, and
+   its cheap form is not yet clean.
+
 ## References
 
 - Bertsimas, D., Van Parys, B. (2020). Sparse high-dimensional regression: exact scalable algorithms and phase
