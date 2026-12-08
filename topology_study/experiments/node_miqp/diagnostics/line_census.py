@@ -120,7 +120,44 @@ def census(path, k, label):
     return out
 
 
+def summary(path, m=4.6):
+    """The census read (usage: line_census.py --summary OUT). Each true line's worth is dH = unique / 2 - kappa with
+    unique = energy (1 - shared), so a line the data do not want (dH <= 0) has either too little signal (energy <=
+    2 kappa: even alone it cannot pay its price) or a signal the other lines imitate (energy > 2 kappa, unique <=
+    2 kappa). Per tree kind: the missing lines by class (dP <= 0, 0 < dP < m, dP >= m) and cause; the held lines'
+    classes for comparison; and by line kind."""
+    import collections
+    rows = [json.loads(x) for x in open(path)]
+    kinds = sorted({r["tree"] for r in rows}, key=lambda t: (t not in ("start", "end"), t))
+    for tk in kinds:
+        R = [r for r in rows if r["tree"] == tk]
+        miss = [r for r in R if not r["held"]]
+        cls = lambda r: "not wanted" if r["dP"] <= 0 else "weak" if r["dP"] < m else "wanted by m"
+        cause = lambda r: ("too little signal" if (r["energy"] or 0) <= 2*r["kappa"] else "imitated") \
+            if r["dH"] <= 0 else "-"
+        print("%s trees: %d true lines in %d trees, %d missing (%d meters in missing lines)" % (
+            tk, len(R), len({(r["file"], r["feeder"]) for r in R}), len(miss), sum(r["size"] for r in miss)))
+        c = collections.Counter((cls(r), cause(r)) for r in miss)
+        for (k, why), v in sorted(c.items()):
+            print("   missing, %s%s: %d" % (k, "" if why == "-" else " (%s)" % why, v))
+        held = collections.Counter(cls(r) for r in R if r["held"])
+        print("   held: " + ", ".join("%s %d" % kv for kv in sorted(held.items())))
+        for lk in ("terminal", "middle", "cabinet"):
+            L = [r for r in R if r["kind"] == lk]
+            if L:
+                lm = [r for r in L if not r["held"]]
+                print("   %s lines: %d, missing %d; of the missing: not wanted %d, weak %d, wanted by m %d; median "
+                      "shared %.2f (held %.2f)" % (
+                          lk, len(L), len(lm), sum(cls(r) == "not wanted" for r in lm), sum(cls(r) == "weak" for r in lm),
+                          sum(cls(r) == "wanted by m" for r in lm),
+                          sorted(r["shared"] for r in lm if r["shared"] is not None)[len(lm)//2] if lm else float("nan"),
+                          sorted(r["shared"] for r in L if r["held"] and r["shared"] is not None)[
+                              len([r for r in L if r["held"]])//2] if len(lm) < len(L) else float("nan")))
+
+
 def main():
+    if sys.argv[1:2] == ["--summary"]:
+        return summary(sys.argv[2])
     p = argparse.ArgumentParser()
     p.add_argument("out")
     p.add_argument("rows", nargs="+")
