@@ -193,17 +193,30 @@ class FeederCase(Case):
 
 def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     """One evaluation of a real-feeder layout, arranged as make_main: its fixed network, the start day drawn for
-    (seed, index) from the 20 days (8 days and a spare day must fit)."""
-    feeder = LAYOUTS[layout]
+    (seed, index) from the 20 days (8 days and a spare day must fit).
+    Load variants (2026-12-07; the user: "Maybe use the load data in our main A/M cases"): layout + "A" (e.g. F397A) is
+    the same network, start day and physics with each meter's profile drawn from the EDP dev pool as make_main draws an
+    A case's (households, no near-empty meters); layout + "M" is its twin (the same profiles) with the microgrid PCC
+    nodes (der mg_balanced) as the M cases. The start is the own-load case's, so the variants pair with it day by day."""
+    base, variant = layout, ""
+    if layout not in LAYOUTS and layout[-1:] in ("A", "M") and layout[:-1] in LAYOUTS:
+        base, variant = layout[:-1], layout[-1]
+    feeder = LAYOUTS[base]
     drop = E.spec(feeder)["drop"]
     kids, roots = structure(feeder)
     label = f"edp_feeder_{layout}_{index}"
-    twin = f"edp_feeder_{TWIN_OF[layout]}_{index}" if layout in TWIN_OF else ""
+    twin = (f"edp_feeder_{TWIN_OF[layout]}_{index}" if layout in TWIN_OF else
+            f"edp_feeder_{base}A_{index}" if variant == "M" else "")
     key = zlib.crc32(f"{twin or label}|{seed}".encode())
     from ptid.runs.main_cases import pool_profiles
     n = sum(sum(k) for k in kids)
     lr = np.random.default_rng([SEED, 15, key])
-    if E.FEEDERS[feeder].get("data") == "ieee":   # no profiles of its own: drawn from the EDP dev pool as make_main
+    if variant:                                 # the start from the own-load case's stream, profiles from the variant's
+        lr0 = np.random.default_rng([SEED, 15, zlib.crc32(f"edp_feeder_{base}_{index}|{seed}".encode())])
+        pool = "dev"
+        profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))
+        lr = lr0
+    elif E.FEEDERS[feeder].get("data") == "ieee":   # no profiles of its own: drawn from the EDP dev pool as make_main
         pool = "dev"
         profiles = tuple(int(i) for i in lr.choice(pool_profiles(pool).shape[0], n, replace=False))
     else:
@@ -213,7 +226,7 @@ def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     start = 24*int(lr.integers(0, days+1))
     return FeederCase(kids=kids, roots=roots, label=label, seed=seed, profiles=profiles, pool=pool,
                       start=start, scale=scale, feeder=feeder, drop=drop, three_phase=True,
-                      der=DER_OF.get(layout, ""), twin=twin)
+                      der="mg_balanced" if variant == "M" else DER_OF.get(layout, ""), twin=twin)
 
 
 def feeder_profiles(pool):
