@@ -1131,7 +1131,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     return row
 
 
-PRUNE = True        # development (seed 81): the proposed arm ends with prune(); rows record what it removed
+PRUNE = os.environ.get("PTID_PRUNE", "1") == "1"   # development (seed 81): the proposed arm ends with prune(); rows
+                    # record what it removed. --no-prune (PTID_PRUNE=0): E15's labelled sensitivity, not the frozen method
 DECIDED = True      # Algorithm 1's last step for basic and proposed and inside probing (2026-11-30, night; decided by me
                     # when the user asked me to): the decided tree, node_probe2.decided (a line kept only when its removal
                     # costs at least m). Not the builders: they are reported as they are. Not with a hidden source (E8).
@@ -1762,6 +1763,8 @@ def main():
     p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
     p.add_argument("--span", type=int, default=0, help="E15 feeders: draw each start so this many days and a spare "
                    "day fit (0: 8, the earlier rows' starts); run --days 8, 12, 16 from one start")
+    p.add_argument("--no-prune", action="store_true", help="sensitivity (E15, the user 2026-12-08): no prune with the "
+                   "wide-node price at the end of Algorithm 1 or of a probing day (PTID_PRUNE=0); not the frozen method")
     p.add_argument("--skip-short", action="store_true",
                    help="with --days: skip the evaluations whose start leaves too few profile days (E15's 12 and 16 "
                         "days) instead of stopping")
@@ -1779,6 +1782,11 @@ def main():
     if args.span:                               # E15: the feeder start draw leaves room for --span days
         from ptid.runs import feeder_case
         feeder_case.SPAN_DAYS = args.span
+    if args.no_prune:                           # before any worker starts (spawned workers read the environment)
+        global PRUNE
+        os.environ["PTID_PRUNE"] = "0"
+        PRUNE = False
+        print("SENSITIVITY: no prune (--no-prune)", flush=True)
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)
         model_module.P_S = args.p_s or None

@@ -423,6 +423,7 @@ a quieter PC or the server. MAST accuracy (meters kept), 13 cases (the two rerun
 | F101_1 | 8 | 50 | rg 7 | 16 | 18 | 18 | 19 | +1 | 2/1 | 1/1 of 5 | 939 |
 | F95_0 | 0 | 74 | rg 9 | 20 | 24 | 24 | 24 | 0 | 1/1 | –/0 | 1067 |
 | F397_0 | 6 | 68 | rg 6 | 38 | 46 | 60 | 60 | +14 | 1/2 | –/0 | 645 |
+| F397_1 | 5 | 68 | rg 8 | 38 | 46 | 45 | 45 | -1 | 1/1 | –/0 | 947 |
 
 Pooled, 11 cases, 634 meters: best builder 14.7%, SB 46.2%, X240 6 + 0 64.7%, 5 + 0 start 61.4%, 5 + 1 63.9%. The
 probing day adds 16 meters over its own start (F95_1 24 -> 35, F100_0 39 -> 42) but one more passive day adds 21: 5 + 1
@@ -433,7 +434,10 @@ With F95_0 and F397_0 (13 cases, 776 meters): best builder 13.9%, SB 45.2%, X240
 5 + 1 63.0%; 5 + 1 above 6 + 0 on 4 cases, equal on 2, below on 7; 11214 CNY. The pooled gain is F397_0 alone, and
 it is not probing's: its 5-day start already keeps 60 of 68 against 46 for the 6-day passive tree (one more passive day
 made Algorithm 1's tree worse there), and the probing day keeps the start's 60. F95_0's day changes nothing (24 -> 24).
-F397_1 pending.
+F397_1 (run on the server, 2026-12-08, from `~/Topo_e15` at 5502d10, Python 3.11 and Gurobi 13 as the PC; 225 min;
+log `e15_x5_f397_1_server.log`): 6 + 0 46, start 45, 5 + 1 45. All 14 cases (844 meters): best builder 13.7%, SB 46.1%,
+X240 6 + 0 62.3%, 5 + 0 start 61.4%, 5 + 1 63.3%; 5 + 1 above 6 + 0 on 4, equal on 2, below on 8; 12161 CNY. Without
+F397_0 (where the start, not the day, gains) 5 + 1 is below 6 + 0 pooled.
 
 Why 5 + 1 ends below 6 + 0 (the user, 2026-12-07: "Why the probing actioned worse? analyze it";
 `diagnostics/e15_probe_scores.py`, scores in `e15_probe_scores.json`). Each 5 + 1 data set was rebuilt from its logged
