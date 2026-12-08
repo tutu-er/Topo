@@ -34,15 +34,12 @@ def trees_of(path):
     return out
 
 
-def census(path, k, label):
-    import numpy as np
-    from ptid.method.identify import place_load
-    from ptid.method.model import Fitter
-    from ptid.method.sets import basis, canonical, children, lines_of
+def case_model(path, k, label):
+    """(feeder, model, delivered arm or day record, case name) of a delivered tree: the data it was found on (x + 0:
+    the passive history; rung rows: the 5-day start's data, or the start's data with every probing day rebuilt)."""
     from ptid.runs import households, main_cases as mc, probe_cert as P
-    from ptid.runs.node_study import Simulator, score
+    from ptid.runs.node_study import Simulator
     from wrong_cert_check import feeder, model_for, name_of
-    from end_strategies import on_meters
     r = json.loads(open(path).readlines()[k])
     name = name_of(r)
     if "arms" in r:
@@ -65,6 +62,17 @@ def census(path, k, label):
                 data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], households.kind_of(S.get("switches")))
             x = S["days"][-1]
         model = model_for(data, [], f.n, x.get("load") is not None or None)
+    return f, model, x, name
+
+
+def census(path, k, label):
+    import numpy as np
+    from ptid.method.identify import place_load
+    from ptid.method.model import Fitter
+    from ptid.method.sets import basis, canonical, children, lines_of
+    from ptid.runs.node_study import score
+    from end_strategies import on_meters
+    f, model, x, name = case_model(path, k, label)
     n, leaves = f.n, model.leaves
     kappa = model.alpha*model.N/2
 

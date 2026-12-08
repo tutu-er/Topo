@@ -36,6 +36,11 @@ appear only in section 4, about how results are reported, never to tune.
 6. **Wide-node solves are judged by relative gaps.** H is about 7,000 units, decisions need 1-5. The root's two-line
    solve on M2p_1 s81 ended at its time limit 2.5% from its bound: **180 H units, 39 times m**. Time limits also make
    the results run-dependent (the same solve gave 25 + 26 on one machine and 20 + 32 on the other).
+7. **What a better search could win (section 8.7, development seeds).** A perfect search under the method's own rules
+   would still lose 89, 41, 17 and 4 meters (5 + 0, 6 + 0, 8 + 0, 5 + 1 end), against 171, 71, 45 and 18 delivered.
+   The search failures are few: in H, 11 trees and 98 meters, 71 of them on two cases. They sit at the large root lines
+   of the parallel-cabinet layouts and M1. The laterals' losses are the data's and the margin's. So an emphasis on large
+   root lines is worth at most about 2 points of MAST at 5 + 0 and under 1 point from 6 + 0 on.
 
 ## 1. The problem, stated exactly
 
@@ -234,6 +239,10 @@ The branch audit's classes (meters lost: search + margin + data):
 | Seeds 81-83 6 + 0 | 71 | 0 | 15 | 56 |
 | Seeds 81-83 5 + 1 end | 18 | 0 | 3 | 15 |
 | Seeds 81-83 8 + 0 | 45 | 28 (M2p_1 s81) | 0 | 17 |
+
+The audit is local: it tests one move or one joint move per missing line. Section 8.7's global test compares the
+delivered tree with the decided truth on the method's own score. On seeds 81-83 it agrees in H (6 + 0: 3 meters; 8 +
+0: 30), but with the wide-node price it finds 22 meters at 6 + 0.
 
 On E7, 51 of the 84 meters between 6 + 0 and 5 + 1 are search failures of the passive trees. A reviewer can ask
 whether the passive comparator was searched as hard as it could be. Two honest answers exist and both should be
@@ -446,7 +455,9 @@ the fewest meters to move to reach the nearest delivered line.
 
 Section 4's audit classes, read with the census:
 
-- **Passive 6 + 0 on seeds 81-83:** 71 meters lost: none to the search, 15 to the margin and 56 to the data.
+- **Passive 6 + 0 on seeds 81-83:** 71 meters lost: none to the search, 15 to the margin and 56 to the data. This is
+  the branch audit's local test (one move or one joint move per missing line). The global test of 8.7 agrees in H
+  (3 meters on one tree), but with the wide-node price it finds 22 meters on 5 trees.
   - The data's share is the terminal and middle lines that are not wanted or weak, plus the meters on the boundary
     of two similar lines.
   - No search can recover them. Only more evidence can: more days, or orders that move those flows.
@@ -466,6 +477,180 @@ So the strategy falls short for three reasons, in this order of meters:
    start is the one fix seen to work.
 3. **The margin used as a brake.** It costs a few meters at day ends. A calibrated, per-kind decision is the fix, and
    its cheap form is not yet clean.
+
+### 8.6 What the missing lines share, and where a search should look (HA1b)
+
+The user (2026-12-08): "We may identify what features do the true but missing lines have, and adjust our search skills
+to lay emphasis on them". `diagnostics/missing_features.py` reads the census over the passive trees (5 + 0, 6 + 0 and
+8 + 0 of seeds 81-83): 3,240 true lines, 148 missing, 52 of those wanted by m.
+
+**From the truth.** Of the lines the data want by m, these go missing most often:
+
+| Feature | Missing | Against |
+|---|---|---|
+| Cabinet line | 18.1% (32 of 177) | 0.6% terminal, 0.9% middle |
+| 10-29 meters | 44% (15 of 34) | 0.5-0.8% for 3-5 meters |
+| Hangs from the root | 3.9% | 0.5-0.6% deeper |
+| True parent with 10+ children | 2.4-2.9% | 0.4-0.9% |
+| Flow correlation with the rest of the parent >= 0.6 | 7.6% | 0.6-0.9% below 0.4 |
+| Imitable share < 0.3 | 5.2% | 0.4-1.5% |
+| Crossed by a delivered line | 22 of the 52 | - |
+
+This is the trap of 3.2 seen from the data: large, distinct (not collinear) lines at the root whose flows move with
+their siblings', merged by a compromise.
+
+**From the search's own tree.** A search cannot see the truth, but it can see where its own tree is unsure. Of 3,140
+delivered lines, 48 are false: 22 compromises that cross a true line, 15 near misses and 11 others.
+
+- No line of 2-3 meters is false (0 of 1,604).
+- **A large line at the root (10+ meters, depth 0) is false 22% of the time.** There are 141 such lines, about one
+  per tree. They hold 31 of the 48 false lines, and 16 of the 22 compromises.
+- Lines with 10+ children of their own are false 16.7% of the time.
+- After a probing day (5 + 1 ends): 7 false of 1,076, and no compromise is left.
+
+**Near misses.** `diagnostics/near_miss_check.py` takes each missing true line T that a delivered line L misses by
+one meter. On the data the tree was found on, it scores the one step to the truth: gap = H(after the step) - H(as
+delivered). Its `--cables` mode reads what separates T from L in the true network: T's own cable, against the
+resistance on the meter's whole path to the source.
+
+| Passive trees | Rows | Gap < 0 | 0 to m | m or more | Median gap | What separates T from L |
+|---|---|---|---|---|---|---|
+| Meter misplaced at a cabinet | 15 | 0 | 15 | 0 | 1.8 | the cabinet's own cable: 0.0025 ohm, 3-7% of the meter's path |
+| Meter misplaced at a lateral | 14 | 2 | 11 | 1 | 0.4 | a lateral cable of 0.03-0.05 ohm |
+| Missing nested lateral (the step adds T) | 27 testable of 31 | 16, all above -m | 8 | 3 | -0.5 | a lateral cable of 0.03-0.05 ohm |
+
+- **The cabinet meters cannot be placed from these data.** The same few meters recur over trees and seeds (28 of
+  A2p_0 and M2p_0 s83, 27 of M1_1, 70 of M2p_0 and A2p_0 s81, 53 of M2s_0, 61 of A2p_1 s81). Their two homes differ
+  only by the cabinet's own cable, about 20-30 m of 240 mm² cable. All 15 rows lie within m, and the data lean the
+  wrong way by 0.1-4.2 H. A search change cannot fix them; only evidence that moves the flows on that cable can.
+- **The missing nested laterals are the margin's.** The 16 steps that lower H do so by 0.1-4.6, all below m, so the
+  decided step keeps the line out. This fits CF4: added laterals are under-favoured by about 3.5 H (8.3).
+- **Each near miss costs at most one meter.** The step gains one MAST meter in 16 of the 29 misplaced meters and 24 of
+  the 27 nested lines; the others are the same error seen from two lines.
+- At the day ends, 4 cabinet meters (gaps -3.4 to 0.3) and 2 nested laterals remain. They are inside the brake: a
+  rival must lead by m.
+
+**Where the emphasis should go.** These are candidates for a new version, for the user to decide; nothing is adopted.
+
+1. **Every large root line gets the exact two-line exchange.** That is SP's move: take the line out and solve the
+   best one or two lines among its parent's children, with the split as the start. The result is kept when it lowers
+   H by the margin. The cost is about one exchange per tree, and SP's evidence is M2p_1 s81 8 + 0 going from 46 to 69
+   meters, with no tree worse in 100+. This is the move 8.2 found missing.
+2. **Solver time by width, not uniform.** The root and the nodes with 20+ children get proof-level time, with a work
+   limit for determinism. XC proved 20-26-child roots in 8-34 min. Small nodes already prove in seconds.
+3. Not recommended: a lower price for the cabinet lines (section 6). Some true cabinet lines do lose to the wide-node
+   price, but a lower price changes the estimator for every line.
+
+Section 8.7 bounds what these could win.
+
+### 8.7 How much a better search could win, and where
+
+The user (2026-12-08): "Continuously think and reflect on the testing data". This section re-reads the development
+runs: seeds 81-83, 16 cases each, so 48 trees and 2,988 meters per tree kind. E7's test seeds are not used.
+`diagnostics/loss_bounds.py` makes every table here. Lost meters are n - MAST against the truth.
+
+**The ceiling of any search.** Run the method's decided step on the truth itself. What survives is what a perfect
+search under the same rules would deliver: call its loss the *floor*. The floor is not zero, because the decided step
+drops true lines the data do not support by m.
+
+| Trees | Lost | Floor | A perfect search wins at most | MAST: delivered, ceiling |
+|---|---|---|---|---|
+| 5 + 0 | 171 | 89 | 82 | 94.3%, 97.0% |
+| 6 + 0 | 71 | 41 | 30 | 97.6%, 98.6% |
+| 8 + 0 | 45 | 17 | 28 | 98.5%, 99.4% |
+| 5 + 1 end | 18 | 4 | 14 | 99.4%, 99.9% |
+
+So 52% of the passive loss at 5 + 0, 58% at 6 + 0 and 38% at 8 + 0 is not the search's. The truth itself loses it
+at the decided step, and only evidence or another decision rule moves it.
+
+**Which trees the search fails.** Compare each imperfect delivered tree with the decided truth on the method's own
+score. The method has two: the node MIQP and the prune price wide nodes (P = H + the wide-node price), while the
+decided step scores H. A tree is a *search failure* if the decided truth scores better by m, a *tie* if the two are
+within m, and *the data's* if the delivered tree scores better by m.
+
+| Trees | Search failures: H (P) | Ties within m: H (P) | The data's: H (P) |
+|---|---|---|---|
+| 5 + 0 | 65 meters in 8 trees (66 in 9) | 91 in 25 (82 in 23) | 15 in 2 (23 in 3) |
+| 6 + 0 | 3 in 1 (22 in 5) | 68 in 23 (43 in 17) | 0 (6 in 2) |
+| 8 + 0 | 30 in 2 (30 in 2) | 15 in 10 (14 in 9) | 0 (1 in 1) |
+| 5 + 1 end | 0 (3 in 1) | 18 in 8 (12 in 6) | 0 (3 in 1) |
+
+- **In H the search fails on 11 trees, and two cases hold 71 of their 98 meters:** M2p_1 s81 (26 at 5 + 0, 28 at 8 +
+  0) and A2p_1 s82 (17 at 5 + 0). The other 27 meters are on 8 trees; 18 of them are on M0, whose root has 16
+  children and no cabinet.
+- **The two scores disagree on 6 trees.** These tie the truth in H (dH -2.7 to +4.1) but lose to it by 6-18 in P,
+  because they pay 4-18 H more wide-node price. The search ends on trees that its own objective P would reject; the
+  decided step, which judges in H, does not see the difference. This is the 19-meter difference at 6 + 0.
+- **Most lost meters are ties:** 91, 68, 15 and 18 meters in H. There the data hold the delivered tree and the truth
+  within the margin of each other.
+
+**A bound per kind of line.** Repair each delivered tree with the truth. These are bounds, not methods:
+
+- *big*: every line of 10+ meters made true, the smaller delivered lines kept where they still fit;
+- *small*: every line of 2-9 meters made true;
+- *wanted*: the missing lines the data want by m (HA1) added, the delivered lines kept where they still fit.
+
+| Trees | Delivered | Big | Small | Wanted | Wanted, 10+ only | Wanted, 2-9 only, where they fit |
+|---|---|---|---|---|---|---|
+| 5 + 0 | 171 | 106 | 81 | 116 | 127 | 169 |
+| 6 + 0 | 71 | 52 | 23 | 67 | 69 | 71 |
+| 8 + 0 | 45 | 21 | 27 | 22 | 22 | 45 |
+| 5 + 1 end | 18 | 7 | 11 | 18 | 18 | 18 |
+
+- **The big lines are the search's; the small ones are the data's.** Perfect big lines win 65, 19, 24 and 11 meters.
+  The wanted small lines that fit win 2 meters in all, so the small lines that cost meters are the weak and unwanted
+  ones, which no search can justify. Their losses also fall with days (the small repair wins 90, 48, 18), as
+  data-limited losses do; the big ones do not (65, 19, 24).
+- **The big-line meters sit in three layouts.** Over the passive trees, 107 of the 108 are on M2p (59), A2p (31) and
+  M1 (17). The series-cabinet layouts M2s and A2s2 have as many cabinets (36 each over the trees) and lose 1. So the
+  trap belongs to parallel cabinets (two large siblings at the root, 22 and 31 meters) and to M1's single 37-meter
+  cabinet.
+- **By the kind of error and its score** (19 passive trees):
+
+  | Big-line error | Trees | Meters | Score |
+  |---|---|---|---|
+  | A false large line crossing a true one | 7 | 75 | 5 search failures by P (M2p_1 s81 three times, A2p_1 s82, M2p_0 s83) |
+  | An 18-meter line (17 once) where the true cabinet has 22, or a 33-34-meter line for M1's 37 | 6 | 25 | ties and the data's (dP -26 to +0.4) |
+  | A cabinet near miss (one meter) | 5 | 5 | ties (dP -4.2 to +0.9): the data cannot place the meter (8.6) |
+  | The union of two true lines | 1 | 3 | a search failure by P |
+
+  So 71 of the 108 big-line meters are search failures by P, 50 of them on M2p_1 s81 and 15 on A2p_1 s82.
+
+**What an emphasis on the missing lines can win.** This answers 8.6's question in meters.
+
+1. **Large root lines in parallel-cabinet layouts and M1** are the only place where a search change has room: at most
+   65, 19, 24 and 11 meters (2.2, 0.6, 0.8 and 0.4 points of MAST), and 71 of the 108 passive meters are on 6 trees.
+   SP has been run on the imperfect 6 + 0, 8 + 0 and 5-day trees of seeds 82-83, on the perfect seed-81 trees and on
+   the day ends of all three seeds. It fixed A2p_1 s82 5 + 0 (57 to 74 meters) and changed no other tree. As T3b it
+   fixed M2p_1 s81 8 + 0 (46 to 69). It cannot fix M2p_0 s83 6 + 0, whose false 37-meter line crosses the true 31, so
+   the true pair is not a split of it. On M1_0 s81 6 + 0 (a 40-meter line, the true 37 plus a 3-meter line) it changes
+   nothing (48 meters before and after, 51 for the decided truth). [SP on M2p_1 s81 5 + 0, 6 + 0 and 8 + 0 with
+   end_strategies.py: running.]
+2. **Laterals cannot be won by search.** The wanted ones that fit give 2 meters. The rest need evidence (more days,
+   probing) or a calibrated decision per kind (CF4: added laterals are under-favoured by about 3.5 H).
+3. **Cabinet-boundary meters cannot be placed by any method** on these data (8.6).
+
+**Caveats.**
+
+- Two cases hold two-thirds of the search failures, so a mean over 16 cases per seed is fragile. One tree moves its
+  seed's MAST by up to 2.8 points (M2p_1 s81 8 + 0: 28 of 996 meters). Results should be reported per layout as well.
+- The floor depends on the decided step and on m. It is the ceiling of this method's rules, not of every method.
+- The repairs keep the delivered lines where they fit, and another order gives other numbers. Put the 2-9-meter lines
+  in first and the delivered ones after, and 5 + 0 loses 246 meters instead of 171, because a true lateral that a
+  false large line crosses pushes that line out. So the bounds are for these repairs.
+- These are development seeds only, and nothing here changes the method.
+
+**So, reflecting on the development data:**
+
+1. At 5 + 0 and 6 + 0 the passive trees lose meters mostly where the data cannot decide: the floor and the ties within
+   m. At 8 + 0 the search failures are the larger part (30 of 45 meters), but 28 of them are one tree (M2p_1 s81).
+2. The search fails on a few wide-root trees, and two cases carry most of it. Fixing it is worth up to about 2 points
+   at 5 + 0 and under 1 point from 6 + 0 on.
+3. Series cabinets are found; parallel cabinets and M1's single large cabinet are not. A new version should be tried
+   on those layouts first (development seeds) and reported per layout.
+4. The method searches and prunes in P but decides in H. On 6 trees the two disagree: a tie in H, a loss of 6-18 in P. A version that
+   decides in the score it searches in would remove the inconsistency. Whether that helps MAST is untested; it is a
+   candidate, not adopted.
 
 ## References
 
