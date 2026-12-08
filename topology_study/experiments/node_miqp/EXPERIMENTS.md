@@ -425,6 +425,33 @@ probing day adds 16 meters over its own start (F95_1 24 -> 35, F100_0 39 -> 42) 
 is above 6 + 0 on 3 cases, equal on 1, below on 7 (by 1-2 meters each). Extra lines 15 -> 13, certificates 5 and 5,
 9502 CNY. F397_0, F397_1, F95_0 pending.
 
+Why 5 + 1 ends below 6 + 0 (the user, 2026-12-07: "Why the probing actioned worse? analyze it";
+`diagnostics/e15_probe_scores.py`, scores in `e15_probe_scores.json`). Each 5 + 1 data set was rebuilt from its logged
+orders (probe_cert.rebuild_day, the row's world). Five trees were scored by H (a cost: lower is better) on the 5 + 0,
+6 + 0 and 5 + 1 data: the truth, X240's 6 + 0 tree, the 5 + 0 start, the day's leader after the end climb, and the
+day's returned tree.
+- The probing day's data are not less informative. The truth's deficit to the best of the five trees falls from 118.3
+  (5 + 0) to 111.4 with a passive day and to 105.1 with the probing day (lower than 6 + 0 on 7 of 11 cases).
+- The day's end returns worse trees than its data support. On the 5 + 1 data the 6 + 0 tree scores better than the
+  day's returned tree on 8 of 11 cases (by 0.1-4.9; F95_1 4.9, F34_0 4.4). The returned tree is better only on F100_0
+  (6.7) and F101_1 (4.6). Two rules cause it. (1) The day keeps its leader unless Algorithm 1's rerun beats it by
+  m = 4.6 (KEEP_MARGIN = m), and most of these gaps are below m. (2) The leader is pruned with the wide-node price
+  (main_cases.prune, gamma ln(2^c - c - 2) at nodes over K children), which H does not contain. The climbed leader
+  scored 10.8 better than the returned tree on F34_0 (5.8 on F34_1, 4.2 on F95_1). The lines dropped there are all
+  near-misses of true lines (F95_1: a 30-meter line, 2 meters short of the true 32; F36_1: 38 of 39), worth 8 meters
+  of MAST on F34_0 and F34_1.
+- The truth is still far behind on F34, F95 and F36 (12-23 on every data set), as in the 8 + 0 traces: the bus cables
+  of about 1 milliohm. One more day of either kind does not change that.
+- Near-empty meters (mean under 20 W, 9% of meters; none in the dev pool) are 9% of 5 + 1's wrong-path meters, so
+  they are not the cause.
+Any change to the day's end (a smaller keep margin, no prune on the climbed leader) changes the frozen method: only
+as a labelled sensitivity, on the user's word.
+
+Load variants (the user: "Maybe use the load data in our main A/M cases"; commit 35a4691): `<layout>A`, the same
+network, start day and three-phase physics with every meter's profile drawn from the dev pool as make_main draws an A
+case's, and `<layout>M`, its twin with the microgrid PCC nodes (mg_balanced). The same rung, 5 + 1 against 6 + 0
+with SB and the builders, seed 81, 2 per layout; rows `e15_d6_{A,M}.jsonl`, `e15_x5_{A,M}.jsonl`.
+
 The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
 is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
 a = nodes with 3 or more children over two-child nodes, from 84 reference feeders (a = 0.141). On the 43 EDP feeders
