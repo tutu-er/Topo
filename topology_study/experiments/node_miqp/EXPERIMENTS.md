@@ -1766,6 +1766,44 @@ X240's rows of the same 16 cases and days (MAST kept = meters in the agreement w
   642 s at most. (A kept split's seconds include its passes and end steps: 1435-1592 s on M2p_1.)
 - *Next:* I2 (seeds 82 and 83) started at 06:13 UTC, 8 workers per group.
 
+#### I2 results and the gate over all 192 development trees (2026-12-09; `phaseI/compare_all.md`)
+
+I2 ran 06:13-09:32 UTC from the same checkout (8 workers per group); every run ended with exit 0, and no X240S row
+holds a wrong certificate (`wrong_82_83.log`). Seeds 82 and 83 alone: 5 + 0 1886 -> 1894, 6 + 0 1945 -> 1945, 8 + 0
+1981 -> 1981, 5 + 1 1980 -> 1975 of 1992. All three seeds (48 cases per tree, MAST kept of 2988):
+
+| tree | MAST kept, X240 -> X240S | cases better / equal / worse | trees where a split was kept |
+|---|---|---|---|
+| 5 + 0 | 2817 -> 2847 (94.3% -> 95.3%) | 3 / 44 / 1 | 2 (both seed 81) |
+| 6 + 0 | 2917 -> 2918 (97.6% -> 97.7%) | 1 / 47 / 0 | 1 |
+| 8 + 0 | 2943 -> 2966 (98.5% -> 99.3%) | 1 / 47 / 0 | 1 |
+| 5 + 1 start | 2817 -> 2847 | 3 / 44 / 1 | 4 |
+| 5 + 1 | 2970 -> 2964 (99.4% -> 99.2%) | 0 / 45 / 3 | 1 |
+
+**The gate is not passed.** No wrong certificate (passed), but:
+
+- *A kept split lost MAST meters:* the 5 + 1 rung's start on A2p_1 s83, 67 -> 64. The step took a 38-meter root line
+  (22 root children; the solve ran to its limit) and kept the pair 15 + 31 (dH -21.7). The 31-meter line is the true
+  one; the 15-meter line is the true 22-meter cabinet line less 7 meters (16-18, 45-48), where X240's tree holds an
+  18-meter line (the true 22 less 45-48). The two final trees are a near tie in H: on the 5 days' data, H(X240S's
+  tree) = 4464.98 against H(X240's) = 4466.18, so the method's own objective prefers the less accurate tree by 1.2
+  (less than m = 4.6). X240S's own 5 + 0 run reached the same 64-meter tree with no split kept (the time-limited solves'
+  run-to-run variation), so the step found the lower-H tree, not a wrong one. The data of 5 days cannot tell the two
+  apart; at 6 and 8 days both versions hold 67 and 74.
+- *5 + 1 against 6 + 0 is worse than under X240:* X240 is worse on 0 of 48 cases. X240S is worse on 2: A2p_1 s83
+  (64 < 67, the start above carried through the day: the day asked in one hour and kept its leader) and N0_1 s83
+  (53 < 55). N0 has no root line of 10 or more meters, so no split was tried anywhere in that case: the two versions'
+  starts are the same tree, the day's hourly orders differ, and X240S's day-end refit misses the true 3-meter line
+  40-42 (run-to-run variation, not the step).
+- *The third 5 + 1 loss,* M2p_1 s81 (74 -> 73): meter 61 never driven in either version (I1 above).
+
+What the step did, apart from the variation: it repaired the known search failure (M2p_1 s81: 5 + 0 48 -> 69, 8 + 0
+46 -> 69) and two 1-meter cases (A2p_0 s81 5 + 0, M2p_0 s81 6 + 0): +46 meters. On seeds 82 and 83 it kept a split
+only in two rung starts (A2p_1 s83 above; M2p_0 s83, 67 -> 67). The largest tree-level changes on seeds 82-83 are
+run-to-run variation with no split kept (A2p_1 s82 5 + 0 57 -> 68; A2p_1 s83 5 + 0 67 -> 64; N0_1 s83 5 + 1 55 -> 53).
+By the rule recorded above, no third freeze is proposed from phase I; X240 (`freeze-20261206`) stays the frozen
+version, and the user decides what follows.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
