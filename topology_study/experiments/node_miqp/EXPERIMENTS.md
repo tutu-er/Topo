@@ -504,6 +504,37 @@ frozen method is unchanged; a3d5c58), on the server from `~/Topo_e15`: `full --d
 5 + 1, both unpruned; rows `e15_np_d6_81.jsonl`, `e15_np_x5_81.jsonl`) and `run --days 8` (`e15_np_d8_81.jsonl`), the
 14 cases, SB and X240 with the builders, 14 workers each. To be read case by case against the pruned rows.
 
+No-prune results (2026-12-09; all 14 rows each; the pruned rows: 6 + 0 `e15_d6_81(b)`, 5 + 1 `e15_x5_81(b)`, 8 + 0
+`e15_3ph_81` + `e15_more_81`, the same cases (feeder records equal)). MAST, meters kept, pruned / unpruned; extra lines
+in brackets:
+
+| case | n | best builder 6 | SB 6 | SB 8 | 6 + 0 | 5 + 1 | 8 + 0 |
+|---|---:|---:|---:|---:|---|---|---|
+| F397_0 | 68 | 6 | 38 | 38 | 46 / 46 (1/1) | 60 / 60 (2/2) | 59 / 46 (2/1) |
+| F397_1 | 68 | 8 | 38 | 38 | 46 / 46 (1/1) | 45 / 45 (1/1) | 49 / 49 (1/1) |
+| F34_0 | 78 | 10 | 41 | 39 | 41 / 49 (1/2) | 43 / 48 (1/3) | 54 / 54 (2/2) |
+| F34_1 | 78 | 10 | 32 | 32 | 42 / 42 (1/1) | 41 / 41 (1/1) | 43 / 43 (1/1) |
+| F95_0 | 74 | 9 | 20 | 21 | 24 / 24 (1/1) | 24 / 24 (1/1) | 24 / 24 (0/0) |
+| F95_1 | 74 | 10 | 21 | 20 | 37 / 37 (2/2) | 35 / 36 (1/1) | 37 / 37 (2/2) |
+| F83_0 | 51 | 8 | 34 | 34 | 51 / 51 (0/0) | 51 / 51 (0/0) | 51 / 51 (0/0) |
+| F83_1 | 51 | 6 | 34 | 34 | 50 / 50 (1/1) | 49 / 49 (1/1) | 51 / 51 (0/0) |
+| F36_0 | 52 | 9 | 29 | 39 | 25 / 25 (2/2) | 24 / 24 (2/2) | 29 / 29 (3/3) |
+| F36_1 | 52 | 11 | 29 | 32 | 29 / 29 (1/1) | 28 / 29 (2/1) | 29 / 29 (1/1) |
+| F100_0 | 49 | 7 | 18 | 18 | 44 / 44 (2/2) | 42 / 46 (2/1) | 44 / 44 (2/2) |
+| F100_1 | 49 | 7 | 18 | 18 | 47 / 47 (1/1) | 46 / 46 (1/1) | 47 / 47 (1/1) |
+| F101_0 | 50 | 8 | 21 | 22 | 26 / 26 (2/2) | 27 / 27 (1/1) | 28 / 28 (1/1) |
+| F101_1 | 50 | 7 | 16 | 16 | 18 / 18 (2/2) | 19 / 18 (1/1) | 19 / 19 (1/1) |
+| pooled (844) | | 13.7% | 46.1% | 47.5% | 62.3% / 63.3% | 63.3% / 64.5% | 66.8% / 65.3% |
+
+- Unpruned against pruned: 6 + 0 1 better, 13 equal (F34_0 41 -> 49, one more extra line); 5 + 1 4 better, 9 equal,
+  1 worse (F34_0 +5, F100_0 +4, F95_1 +1, F36_1 +1; F101_1 -1); 8 + 0 0 better, 13 equal, 1 worse (F397_0 59 -> 46).
+  The prune changes the tree on 1-5 cases a rung, and its effect has no one sign: it costs F34_0 8 meters at 6 days
+  and is worth 13 on F397_0 at 8.
+- Unpruned 5 + 1 against unpruned 6 + 0: 3 better (F397_0 +14, F100_0 +2, F101_0 +1), 4 equal, 7 worse (each -1):
+  the picture of the pruned rungs (4 / 2 / 8). The prune is not why the probing day does not help.
+So the wide-node price stays (registered); no-prune is no candidate. What holds the day back is its questions
+(below).
+
 What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
 these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
 - The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
