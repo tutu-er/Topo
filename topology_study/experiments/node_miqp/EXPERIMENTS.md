@@ -575,6 +575,45 @@ time?", "Yes, run it"). Seed 81, the 14 cases, all on the server; none changes t
   +5.46 / +3.48, passive evidence 0.010 / 0.036 per hour (0.2-0.9 a day): what moves them must come from the orders.
   Rows `e15_orc_{only,add}_x5_81.jsonl`.
 
+Results (2026-12-09; `only` and `--new-line-kids 3` done, `add` and the 8-day ladder still running). MAST kept
+meters, seed 81; both runs' 5 + 0 starts equal the logged ones except F36_0's, which differ in both runs:
+
+| case | n | best builder 6 | SB 6 | 5+0 start | 5+1 logged | 5+1 oracle only | 5+1 nlk 3 | 6+0 | oracle lines (meters) | in oracle tree |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|
+| F397_0 | 68 | 6 | 38 | 60 | 60 | 60 | 60 | 46 | 13, 35 | 0 |
+| F397_1 | 68 | 8 | 38 | 45 | 45 | 45 | 45 | 46 | 13, 35 | 0 |
+| F34_0 | 78 | 10 | 41 | 43 | 43 | 51 | 43 | 41 | 13, 17, 17 | 0 |
+| F34_1 | 78 | 10 | 32 | 41 | 41 | 41 | 41 | 42 | 13, 17, 17 | 0 |
+| F95_0 | 74 | 9 | 20 | 24 | 24 | 24 | 24 | 24 | 13, 18, 23, 32 | 0 |
+| F95_1 | 74 | 10 | 21 | 24 | 35 | 38 | 36 | 37 | 13, 18, 23, 32 | 0 |
+| F83_0 | 51 | 8 | 34 | 51 | 51 | 51 | 51 | 51 | - | - |
+| F83_1 | 51 | 6 | 34 | 48 | 49 | 51 | 49 | 50 | 35 | 1 |
+| F36_0 | 52 | 9 | 29 | 23 | 24 | 24 | 24 | 25 | 12, 16, 27, 39 | 0 |
+| F36_1 | 52 | 11 | 29 | 29 | 28 | 30 | 29 | 29 | 12, 16, 27, 39 | 2 |
+| F100_0 | 49 | 7 | 18 | 39 | 42 | 47 | 39 | 44 | 15, 16, 33 | 1 |
+| F100_1 | 49 | 7 | 18 | 46 | 46 | 46 | 46 | 47 | 15, 33 | 0 |
+| F101_0 | 50 | 8 | 21 | 27 | 27 | 27 | 27 | 26 | 15, 49 | 0 |
+| F101_1 | 50 | 7 | 16 | 18 | 19 | 18 | 18 | 18 | 13, 15, 21, 49 | 0 |
+| pooled (844) | | 13.7% | 46.1% | 61.4% | 63.3% | 65.5% | 63.0% | 62.3% | 38 lines | 4 |
+
+- Oracle `only` against the logged 5 + 1: 5 better (F34_0 +8, F100_0 +5, F95_1 +3, F83_1 +2, F36_1 +2), 8 equal,
+  1 worse (F101_1 -1); pooled +19 meters, still below 8 + 0 (66.8%). Of the 38 true lines, 4 end in the day's tree.
+- The gaps hardly move. Each day asks at most 3 oracle questions (those that make laminar trees); over 24 hours of
+  orders aimed only at them, the 28 open oracle gaps H(T + L) - H(T) go from a median of +5.0 to +4.4 (first hour ->
+  last; median change -0.7, largest -6.3): F100_0 oracle 0 +4.84 -> -1.46, F101_1 oracle 0 +5.63 -> +2.46, F36_0 oracle 3 +2.95 -> +0.75, and the others
+  within +-1.5 or upward. The ones already favoured at the start drift further (F397_1 -0.61 -> -4.48,
+  F95_1 -2.10 -> -2.78, F101_0 -0.26 -> -2.18) but none past -m inside the day; F83_1's 35-meter line (+1.15 ->
+  -3.79 at hour 13) is the only one accepted. Closing a +5 gap to -m needs about 10 units; at the median pace of
+  0.7 a day that is over 10 days of aimed orders per line.
+- `--new-line-kids 3` against the logged 5 + 1: 2 better (F95_1 +1, F36_1 +1), 2 worse (F100_0 -3, F101_1 -1),
+  10 equal; pooled 63.0% against 63.3%: asking new lines at 3-4-child nodes does not help on one day. Keep 5.
+Reading: the strategy is not what limits one probing day here. Even told the exact missing lines and spending every
+order on them, the day moves their gaps about 1 unit; the gain (+2.2 points pooled) comes mostly from the end-of-day
+Algorithm 1 refit on the aimed data, not from accepted lines. The limit is evidence per day under 5e-4 voltage noise
+with orders capped at 25% of demand: the levers are more probing days, more order power, or better voltage meters,
+each priced. On the method side, only the wide-node search (3 time-limited misses, one past m) can be fixed without
+new evidence.
+
 What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
 these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
 - The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
