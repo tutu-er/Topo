@@ -16,7 +16,8 @@ days, saved as the rung's start with its `undecided` lines (an empty list when t
 and each undecided line's fate as a question at the day's start (probe_cert.ask: asked, held, crossing, duplicate,
 out of reach). Its rows replay like any other (their start has the field). ROWS may instead name the cases,
 cases:POOL:LAYOUTS:SEEDS:PER_SEED (e.g. cases:test:M1,M2s,M2p,M0:91,92:2, E7's), each run with the registered
-budget (12 homes, 2000 / 30000 CNY, 20000 per question) and Algorithm 1's arm X240, without reading any row.
+budget (12 homes, 2000 / 30000 CNY, 20000 per question) and Algorithm 1's arm X240, without reading any row; a sixth
+field names another arm (cases:dev:A1,M2p:81:2:X240S: the candidate version with the root split step).
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
@@ -100,7 +101,8 @@ def start_job(row, k, hours):
     data = sim.hours(0, start)
     undecided = []
     tree, model, moves, _ = node_probe2.refit(data, P.SECONDS, undecided=undecided)
-    S = dict(**P.outcome(model, tree, f, P.SECONDS), moves=moves, undecided=P.rises(undecided), hours=start)
+    S = dict(**P.outcome(model, tree, f, P.SECONDS), moves=moves, undecided=P.rises(undecided), hours=start,
+             **P.split_of())                    # X240S: the start's root split step
     m, load = model_of(data)                            # the day's start as probe_day makes it
     if not load and any(max(C) >= m.n for C in tree):
         m, _ = model_of(data, load=True)
@@ -119,10 +121,11 @@ def start_job(row, k, hours):
 
 
 def case_rows(spec, k):
-    """Stub rows for cases:POOL:LAYOUTS:SEEDS:PER_SEED: the registered budget and arm, no logged start."""
-    _, pool, layouts, seeds, per_seed = spec.split(":")
+    """Stub rows for cases:POOL:LAYOUTS:SEEDS:PER_SEED[:ARM]: the registered budget and arm (X240; ARM: Algorithm 1's
+    arm in the start and the day, e.g. X240S, the candidate version of 2026-12-08), no logged start."""
+    _, pool, layouts, seeds, per_seed, *arm = spec.split(":")
     return [dict(feeder=f.name, budget=dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.),
-                 refit_arm="X240", switches=[], splits={str(k): dict(start={})})
+                 refit_arm=arm[0] if arm else "X240", switches=[], splits={str(k): dict(start={})})
             for f in mc.main_instances([int(s) for s in seeds.split(",")], layouts.split(","), int(per_seed), pool)]
 
 

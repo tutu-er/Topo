@@ -52,6 +52,7 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | XC | S with up to 3600 s per node MIQP: line generation, swaps, the root swap and the certificate's flip test. Gurobi stops as soon as it proves the optimum, so the hour binds only on hard nodes | a point of E3 (the reference: every root solve proved) |
 | XCP | XC with the pair swap: when a pass changes nothing, each line of 4 or more meters (largest first) is taken out and one two-line node MIQP at its parent chooses one or two separate lines in its place, each at its price; the first change that lowers H is kept and the passes go on | the candidate fix for open question 1 (E3) |
 | X240 | S with 240 s per node MIQP | the proposed version (2026-12-03, the user: "if S or X240 is ideal, use it instead of the full XC"). On the 6 side-by-side cases where both ran, X240's tree equals XC's on every measure (right paths, MAST, cabinet lines, extra lines) in 15-24 min against XC's 15-80; both fix two of S's four failures (M2p_1 s81: 21 -> 43 of 74 right paths; M2p_1 s83: 17 -> 71). Confirmed on all 16 seed-81 cases (`x240_81.jsonl`, this PC, 2026-12-03): the same tree as S on 15; on M2p_1 better (67 against 21 of 74 right paths, both cabinet lines), but the earlier X240 run on the same data gave 43, so that case varies between runs (time-limited solves); 15 min per case against S's 11 |
+| X240S | X240 with the root split step after the end steps (`node_probe2.split_step`, `Settings.root_split`): every root line of 10 or more meters, largest first, is taken out and one two-line node MIQP (`search.split_miqp`: both lines used, their union within 2 root children of the line, 960 s on 4 threads) chooses two lines in its place; when the pair lowers H, the passes and the end steps follow, and the result is kept when its H is lower than before. Inside probing the start's and each day end's Algorithm 1 run it too | a candidate third version (2026-12-08, phase I), development seeds only; not adopted |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
@@ -1695,6 +1696,46 @@ Dropped: F4 (the near-threshold valuation weighed phi_R and pi_R, which HG-W doe
 - *Second restart, 07:46 UTC (`phaseH3.sh`, copy `phaseH/phaseH3.sh`).* At 07:42 UTC 39 processes were busy on the 32 cores (load 38.9). The count of busy processes lets a group's tail free its slots, but a group that opens a second pool takes them back: a rung (its starts, then its day), a wrong-certificate check (one pool per file), e14_k23. Four 8-worker rungs and two 6-worker groups were running, 44 declared workers on 30 slots. `phaseH3.sh` counts such groups at their declared workers while they run (the other groups as before) and adopted the six running groups; nothing new starts until the count allows. One group added: `e7_wrong_recheck`, E7's wrong-certificate check once more within the slots.
   - *Exposure.* The time limits are wall-clock, and they bind: of E7's X240 node MIQPs, 48 of 1 816 stopped at their 240 s limit (M 8 + 0 14, M 6 + 0 31, A 6 + 0 3), and 361 of 555 probing hours' order solves stopped at theirs. More declared workers than slots ran in phase H from 03:08 UTC (d_8d_s81 started while E7's M 5 + 1 was in its starts' tail; its day pool began at 03:19), so E7's M and A x + 0 and 5 + 1 days may have run with fewer cycles than stage 1's; the load was not logged (24.6 at 04:32 UTC). e7_wrong (06:04-06:24) ran while more workers were declared than slots: a crowded certify can only certify less, which could hide a wrong certificate but not make one; hence the recheck. Stage 3's x7_s81-s83 and x5_s82 run partly above the cores until F1's E7 replay and d_5d_s83 end.
   - *E7 rerun, 08:12 UTC (`phaseH4.sh`, copy `phaseH/phaseH4.sh`; the user, 2026-12-07: "Yes, rerun E7").* phaseH3.sh restarted the same way (its scheduler process only, by PID; the five running groups adopted), scheduler and count unchanged, with seven groups added last in the queue: E7's six groups with the same commands, files `e7r_*` (5 + 1 with its starts rebuilt again, 8 + 0, 6 + 0, both pools), then the same wrong-certificate check on them (`e7r_wrong`). Same cases, days, noise and seeds, so a row that differs from E7's can differ only through a solve that stopped at its wall-clock limit. To be compared with E7 row by row (trees, MAST, F1, certificates, aims) when it ends. A reproducibility check only: E7's rows and result stand as recorded, and nothing in the rerun changes the frozen method.
+
+### Phase I: a candidate third version, X240S (the root split step; the user, 2026-12-08: "Yes, build it")
+
+Recorded before any X240S run. Development seeds 81-83 only; E7's seeds (91-92) are never used here. X240 stays the
+frozen version (`freeze-20261206`) until the user decides otherwise.
+
+- *Why.* HA1b and HA1c (phase H, above; `phaseH/search_analysis.md` 8.6-8.7): the search's own failures sit at the
+  large root lines (10+ meters at depth 0: 22% of them false, holding 16 of the 22 compromise lines), mostly on the
+  parallel-cabinet layouts (M2p, A2p) and M1. There a compromise line across two sibling cabinet lines blocks both,
+  because the pair pays only together and no one-line step reaches it. SP (the split proposal, `end_strategies.py`,
+  run on the delivered trees) changed 3 of the 192 development trees, all better (+61 meters), none worse, but it was
+  tried only at the root's largest line and after the fact (the probing day planned from the unsplit start).
+- *What X240S is.* X240, then after the end steps (root swap and polish, prune, the decided step) the **root split
+  step** (`node_probe2.split_step`; settings `identify.Settings.root_split`, `split_min` = 10, `split_d` = 2,
+  `split_seconds` = 960, `split_threads` = 4, SP's T3b settings): every root line of 10 or more meters in the tree,
+  largest first, once each, is taken out, and one node MIQP (`search.split_miqp`, SP's solve moved into the method
+  unchanged) chooses two lines in its place among the root's children, both used, their union within 2 children of
+  the line taken out (each pays the wide-node price at a root of more than 9 children, as in the node MIQP). When the
+  pair lowers H, the passes run from the tree with the pair (`identify.passes`), then the end steps again; the result
+  is kept when its H is lower than the tree's before the step (the root swap's rule). Lines the step makes are not
+  split again in the same call. Inside probing (`node_probe2.refit`), the rung's start and each day end's Algorithm 1
+  run the same step on Algorithm 1's own tree; a day leader kept by the keep rule (beaten by less than m) is not split.
+  The rows record each line tried (`root_split`: meters, root children, status, seconds, the pair, dH, kept).
+- *Runs (server, a new checkout at the commit that holds this entry; the same commands as phase H's stage 3 with
+  `--arms X240S` and the arm named in `day_replay.py`'s `cases:` spec):*
+  - **I1, seed 81 first:** x + 0 at 5, 6 and 8 days (`main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0
+    --per-seed 2 --limits mid --budget 12,2000,30000,20000 --arms X240S --seeds 81 --days D`), and 5 + 1
+    (`day_replay.py starts cases:dev:A1,A2s2,A2p,N0,M1,M2s,M2p,M0:81:2:X240S ... --days 6`, then the day from each
+    start). SB and the builders are not rerun: the step changes neither.
+  - **I2, seeds 82 and 83:** the same, after I1 is read. Then the wrong-certificate check on every X240S row.
+- *How it is read.* Case by case against X240's rows of the same cases and days (`d_5d_s8x`, `g1_6d_s81` and
+  `d_6d_s82-83`, `d_8d_s8x`, `g1_x5_s81` and `x5_s82-83`): MAST accuracy first, then right paths, the share behind
+  cabinets, F1, extra lines; certificates; per layout as well as pooled. The split records tell the step's changes from
+  run-to-run variation: a tree that differs where no split was kept is the time-limited solves' variation (CF1, CF2).
+  Also the step's time per tree.
+- *The gate for proposing a third freeze (the user decides):* over the 192 development trees (5 + 0, 6 + 0, 8 + 0,
+  5 + 1), no tree where a split was kept loses MAST meters against X240's tree of the same case; no wrong certificate;
+  and 5 + 1 against 6 + 0 case by case under X240S is no worse than under X240. If it passes and the user agrees: a
+  third freeze (a tag), and a confirmation registered before it runs on new test seeds 93-94. E7's result on X240
+  stays as reported.
 
 ### Phase D: the paper (this PC, during B and C)
 

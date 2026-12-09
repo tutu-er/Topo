@@ -250,6 +250,88 @@ def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., ex
         return found, value, status, bound
 
 
+def split_miqp(model, tree, kids, seconds, own, dist, gamma=0., seed=7, start=None, fix=None, threads=None):
+    """The split proposal's solve (X240S's root split step, node_probe2.split_step; first written as the development
+    probe diagnostics/root_split_probe.py, T3 of phaseH/branch_audit.md, and moved here unchanged on 2026-12-08):
+    node_miqp_multi with lines = 2, both lines used, and the union of the two lines within Hamming distance dist of
+    own (a set of child indices, the children inside the line taken out): sum over own of (1 - z0 - z1) + sum over
+    the rest of (z0 + z1) <= dist. Exact within that neighbourhood, like the swaps; a compromise line across two
+    sibling lines that pay only together (each alone raises H) is split by it, which no one-line step can do.
+    start, fix: two sets of child indices (by smallest child), given as the binaries' start or fixed (for the checks
+    only). threads: Gurobi threads (default THREADS). Not recorded in SOLVES (the split step records its own solves).
+    Returns (list of two lines or [], objective in crit units, status, bound)."""
+    leaves, c, L = model.leaves, len(kids), 2
+    family = canonical([*basis(leaves), *lines_of(tree, leaves)])
+    K = len(family)
+    pairs = [(a, b) for a in range(c) for b in range(a, c)]
+    meters = [[i for i in kid if i < model.n] for kid in kids]
+    new = {"p": [], "q": []}
+    for a, b in pairs:
+        for which in ("p", "q"):
+            X = np.zeros((model.T, model.n))
+            X[:, meters[a]] += 2*model.flow(kids[b], which)[:, None]
+            if a != b:
+                X[:, meters[b]] += 2*model.flow(kids[a], which)[:, None]
+            X -= model.gamma*X.mean(1, keepdims=True)
+            new[which].append(X.ravel()/np.sqrt(model.sigma2))
+    F = np.column_stack([columns(model, family), *new["p"], *new["q"]])
+    y = model.Yt.ravel()/np.sqrt(model.sigma2)
+    A, cvec, const, d = factor_scaled(F.T@F, F.T@y, model.yy)
+    P = len(pairs)
+    du, dv = d[2*K:2*K+P], d[2*K+P:]
+    extra = node_price(model, c, gamma)
+    with gp.Model(env=env()) as m:
+        _params(m, seconds, seed)
+        if threads:
+            m.Params.Threads = threads
+        theta = m.addMVar(2*K, lb=0., ub=BOUND*d[:2*K])
+        z = m.addMVar((L, c), vtype=gp.GRB.BINARY)
+        for which, given in (("start", start), ("fix", fix)):
+            if given is not None:
+                order = sorted((set(S) for S in given), key=min)
+                Z = np.array([[1. if a in order[l] else 0. for a in range(c)] for l in range(L)])
+                if which == "start":
+                    z.Start = Z
+                else:
+                    m.addConstr(z == Z)
+        rx = m.addMVar((L, 2), lb=0., ub=BOUND)
+        u, v = m.addMVar((L, P), lb=0.), m.addMVar((L, P), lb=0.)
+        for a in range(c):
+            m.addConstr(z[:, a].sum() <= 1)
+        m.addConstr(gp.quicksum(1-z[0, a]-z[1, a] for a in own)
+                    + gp.quicksum(z[0, a]+z[1, a] for a in range(c) if a not in own) <= dist)
+        for l in range(L):
+            m.addConstr(z[l, :].sum() >= 2)
+            m.addConstr(z[l, :].sum() <= c-1)
+            if l > 0:
+                for a in range(c):
+                    m.addConstr(z[l, a] <= gp.quicksum(z[l-1, b] for b in range(a)))
+            for k, (a, b) in enumerate(pairs):
+                for w, coef, s in ((u, rx[l, 0], du[k]), (v, rx[l, 1], dv[k])):
+                    m.addConstr(w[l, k] <= s*coef)
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, a])
+                    m.addConstr(w[l, k] <= s*BOUND*z[l, b])
+                    if a == b:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(1-z[l, a]))
+                    else:
+                        m.addConstr(w[l, k] >= s*coef-s*BOUND*(2-z[l, a]-z[l, b]))
+        res = m.addMVar(len(cvec), lb=-gp.GRB.INFINITY)
+        Au, Av = A[:, 2*K:2*K+P], A[:, 2*K+P:]
+        m.addConstr(res == A[:, :2*K]@theta+sum(Au@u[l]+Av@v[l] for l in range(L))-cvec)
+        old = sum(1 for C in family if 1 < len(C) < leaves)
+        m.setObjective((res@res+const)/model.N+model.alpha*(old+L)+extra*L)
+        m.optimize()
+        status = int(m.Status)
+        try:
+            bound = float(m.ObjBound)
+        except (gp.GurobiError, AttributeError):
+            bound = None
+        if not m.SolCount:
+            return [], None, status, bound
+        return [tuple(sorted(i for a in range(c) if z.X[l, a] > .5 for i in kids[a])) for l in range(L)], \
+            float(m.ObjVal), status, bound
+
+
 def node_price(model, children_count, gamma):
     """The extra price (crit units) of a line chosen among the 2^c - c - 2 unions of a node with c children:
     gamma ln(2^c - c - 2) in score units (the extended BIC of Chen and Chen, 2008). gamma = 0: no extra price."""

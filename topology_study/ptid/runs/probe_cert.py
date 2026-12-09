@@ -1001,7 +1001,7 @@ def passive_rung(f, seconds=SECONDS):
     data = Simulator(f).history()
     passive, model, passive_moves, _ = node_probe2.refit(data, seconds)   # its model (the gate as Algorithm 1 decided)
     return dict(**outcome(model, passive, f, seconds), moves=passive_moves, seconds=time.perf_counter()-t0,
-                switches=run_switches())
+                switches=run_switches(), **split_of())
 
 
 def run_switches():
@@ -1021,7 +1021,15 @@ def run_switches():
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
-                           loop_prune=st.loop_prune, node_seconds=st.node_seconds))
+                           loop_prune=st.loop_prune, node_seconds=st.node_seconds,
+                           **(dict(root_split=dict(split_min=st.split_min, split_d=st.split_d,
+                                                   split_seconds=st.split_seconds, split_threads=st.split_threads))
+                              if st.root_split else {})))
+
+
+def split_of():
+    """X240S: the root split step of the refit just run (node_probe2.LAST_SPLIT) as a row entry; {} without it."""
+    return {} if node_probe2.LAST_SPLIT is None else dict(root_split=node_probe2.LAST_SPLIT)
 
 
 def split_rung(f, k, seconds=SECONDS, days=None):
@@ -1033,7 +1041,8 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     data = sim.hours(0, start)
     undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
     tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
-    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided)), days=[],
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided), **split_of()),
+                 days=[],
                  switches=run_switches(), hours=f.hours,     # the case's hours (rows before 2026-12-06: not kept)
                  pf=list(getattr(f, "pf", ())))              # its power factors (main_cases.pf_of; () = 0.95)
     for d in range(k if days is None else min(days, k)):
@@ -1075,7 +1084,7 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(
     tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
-                            undecided=rises(undecided),
+                            undecided=rises(undecided), **split_of(),     # X240S: the day end's split step
                             cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
                             settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),

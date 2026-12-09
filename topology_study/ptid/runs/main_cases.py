@@ -976,6 +976,10 @@ def arm_settings(st):
     # X240 (2026-12-03, the proposed version): S with 240 s per node MIQP. Defined here so it can be the ablation base;
     # the same settings as the X240 that took one part (the time limit) off S before.
     arms["X240"] = replace(arms["S"], node_seconds=240.)
+    # X240S (2026-12-08, a candidate version, not adopted; the user: "Yes, build it"): X240 with the root split step after
+    # the end steps (node_probe2.split_step: every root line of 10+ meters, a two-line exchange within 2 root children of
+    # it, 960 s on 4 threads). Developed on seeds 81-83 only (EXPERIMENTS.md, phase I); X240 stays the frozen version
+    arms["X240S"] = replace(arms["X240"], root_split=True)
     # E2 (EXPERIMENTS.md): one part of the ablation base off at a time. XG is a labelled ablation (what the node MIQP's
     # exactness adds), never a baseline; SB (above) is the basic, the node MIQP off.
     X = arms[ABLATION_BASE]
@@ -1074,6 +1078,18 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided
             lines, undecided = decided(m, lines)
+        split = None
+        if st.root_split and ends and st.wide_node_miqp:    # X240S: the root split step (node_probe2.split_step)
+            from ptid.runs.node_probe2 import decided, finish, split_step
+
+            def again(L):                      # the end steps above, on the split's tree
+                L = [tuple(C) for C in finish(m, L, st.node_seconds)[0]]
+                L, pr = prune(m, L) if PRUNE else (L, [])
+                L, und = decided(m, L) if DECIDED and st.decided_step else (L, [])
+                return L, (pr, und)
+            lines, more, split = split_step(m, lines, st, again)
+            if more is not None:
+                pruned, undecided = more
         t_done = time.perf_counter()
         tree = canonical(g for g in (grouping(C, f.n) for C in lines) if g) if with_source else lines
         support = {}                           # meter grouping -> its line (with the source when it is below)
@@ -1101,6 +1117,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                   pair_swap=(x.get("pair_swap") or {}).get("swap"),
                                   times={k: round(v, 1) for k, v in x.get("times", {}).items()})
                             for x in out["rounds"] if "trees" in x]
+        if split is not None:                  # X240S: each large root line tried (split_step's record); the step's
+            arm["root_split"] = split          # time is in timing's prune_decided
         t_cert = time.perf_counter()
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)

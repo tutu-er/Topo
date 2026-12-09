@@ -426,6 +426,60 @@ def decided(model, tree, margin=M):
     return tree, dropped
 
 
+def split_step(model, tree, st, ends):
+    """X240S's root split step (2026-12-08, a candidate version; phaseH/search_analysis.md 8.7, EXPERIMENTS.md phase
+    I). Every root line of st.split_min or more meters in `tree` (as the end steps left it), largest first, once each,
+    is taken out, and search.split_miqp chooses two lines in its place among the root's children: both used, their
+    union within st.split_d children of the line (st.split_seconds on st.split_threads threads; at a root of more than
+    K children each line pays the wide-node price, as in the node MIQP). When the pair lowers H, identify.passes run
+    from the tree with the pair (the pair added to their pool), then `ends`, the caller's end steps; the result is kept
+    when its H is lower than the tree's before, and the step goes on from it with the next of the large root lines it
+    started with that is still a root line (lines the step made are not split in this call). ends(lines) -> (lines,
+    extra): the end steps and what they report (main_cases.one: pruned and undecided lines; refit: undecided).
+    Returns (tree, the last kept change's extra or None, a record per line tried: its meters, the root's children,
+    the solve's status and seconds, and when a pair came back its meters, dH and, when it lowered H, the passes and
+    dH after the end steps, and whether it was kept)."""
+    from ptid.method import search
+    from ptid.method.identify import passes
+    from ptid.method.sets import lines_of
+    leaves, n = model.leaves, model.n
+    size = lambda C: sum(1 for i in C if i < n)
+    X = lines_of(tree, leaves)
+    is_root = lambda C, T: not any(set(C) < set(D) for D in T)
+    todo = {C for C in X if size(C) >= st.split_min and is_root(C, X)}
+    h, extra, record = score(model, X), None, []
+    while True:
+        top = [C for C in X if C in todo and is_root(C, X)]
+        if not top:
+            break
+        L = max(top, key=lambda C: (size(C), len(C), [-i for i in C]))
+        todo.discard(L)
+        rest = [C for C in X if C != L]
+        kids = children(canonical([*basis(leaves), *rest]), leaves)[tuple(range(leaves))]
+        own = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
+        t0 = time.perf_counter()
+        pair, _, status, _ = search.split_miqp(model, rest, kids, st.split_seconds, own, st.split_d,
+                                               st.node_gamma if len(kids) > st.K else 0., threads=st.split_threads)
+        r = dict(meters=size(L), children=len(kids), status=status, seconds=round(time.perf_counter()-t0, 1),
+                 kept=False)
+        if pair:
+            Y = lines_of([*rest, *pair], leaves)
+            r.update(pair=[size(C) for C in pair], dH=round(score(model, Y)-h, 2))
+            if score(model, Y) < h:
+                Z, _, rounds, _ = passes(model, Y, lines_of([*X, *pair], leaves), st)
+                Z, more = ends([tuple(C) for C in Z])
+                hz = score(model, Z)
+                r.update(passes=len(rounds), dH_after=round(hz-h, 2), seconds=round(time.perf_counter()-t0, 1))
+                if hz < h:
+                    X, h, extra = lines_of(Z, leaves), hz, more
+                    r["kept"] = True
+        record.append(r)
+    return [tuple(C) for C in X], extra, record
+
+
+LAST_SPLIT = None      # refit's root split step (X240S): the record of the last call, None when the arm has no split
+
+
 def on_leaves(tree, model):
     """The tree on the model's leaves: without the unmetered load (leaf n) when the model has none; with a load, a tree
     whose lines do not hold it has the load at the root."""
@@ -452,6 +506,17 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None):
         from ptid.runs.main_cases import prune
         tree = prune(model, tree)[0]
     tree, dropped = decided(model, tree) if DECIDED else (tree, [])
+    global LAST_SPLIT
+    LAST_SPLIT = None
+    if ST.root_split:                           # X240S: the root split step on Algorithm 1's own tree (split_step),
+        def again(lines):                       # with the end steps above; a kept day leader (prev) is not split
+            lines = finish(model, lines, ST.node_seconds)[0]
+            if PRUNE_DAYS:
+                from ptid.runs.main_cases import prune
+                lines = prune(model, lines)[0]
+            return decided(model, lines) if DECIDED else (lines, [])
+        tree, more, LAST_SPLIT = split_step(model, tree, ST, again)
+        dropped = dropped if more is None else more
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     if KEEP_BETTER and prev is not None and laminar(prev):

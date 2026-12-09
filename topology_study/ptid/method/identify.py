@@ -109,6 +109,15 @@ class Settings:
                                  # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
                                  # when it gains more than every single line. Two cabinets side by side pay more together,
                                  # and their best single line can be a compromise across both that blocks both.
+    root_split: bool = False     # True (X240S, 2026-12-08, a candidate version; the user: "Yes, build it"): after the end
+                                 # steps, the root split step (node_probe2.split_step): every root line of split_min or
+                                 # more meters, largest first, is taken out and split_miqp chooses two lines in its
+                                 # place within split_d children of it; when the pair lowers H, the passes and the end
+                                 # steps follow, and the result is kept when it scores lower H than the tree before
+    split_min: int = 10          # the large root lines (10 or more meters: 22% of them false on the development trees)
+    split_d: int = 2             # the split's neighbourhood: the pair's union within this many root children of the line
+    split_seconds: float = 960.  # each split solve's limit, on split_threads Gurobi threads (T3b's settings)
+    split_threads: int = 4
 
 
 # ------------------------------------------------------------------ the load as a leaf
