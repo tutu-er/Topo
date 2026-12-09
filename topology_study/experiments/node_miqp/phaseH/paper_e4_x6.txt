@@ -1,0 +1,78 @@
+
+A set (24 evaluations, 1494 meters: A2s2_1_s81, A2s2_0_s81, A2p_0_s81, A2p_1_s81, N0_1_s81, N0_0_s81, A1_0_s81, A1_1_s81, A2s2_1_s82, A2s2_0_s82, A2p_1_s82, N0_0_s82, N0_1_s82, A2p_0_s82, A1_0_s82, A1_1_s82, A2s2_1_s83, A2s2_0_s83, N0_1_s83, A2p_0_s83, A1_0_s83, N0_0_s83, A1_1_s83, A2p_1_s83)
+
+| rung | MAST accuracy | meters with the right path | behind cabinets | F1 | extra lines | cabinet lines found / certified | meters behind cabinets verified by a certificate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7+0 (Algorithm 1's tree, as E1) | 99.4% | 98.1% | 97.0% | 0.995 | 1 | 29 / 14 of 30 | 54.6% |
+| 6 passive days, before probing | 98.9% | 93.5% | 89.9% | 0.986 | 4 | 27 / 10 of 30 | 49.5% |
+| 6+1 | 99.9% | 99.8% | 99.6% | 0.999 | 0 | 30 / 17 of 30 | 61.0% |
+
+(x + 1) against (x + 1) + 0, MAST accuracy (meters kept) per case: 2 better, 0 worse, 22 equal (one-sided sign test p = 0.25); N0_0_s83 53 -> 55; A2p_1_s83 68 -> 74
+
+| case | MAST accuracy, meters kept: 7+0 -> 6+1 | right paths | cabinet lines certified / found | wrong certificates | CNY committed / settled | kWh accepted / delivered | kWh cut at the fuse | the start's undecided lines as questions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| A2s2_1_s81 | 68 -> 68 of 68 | 68 -> 68 | 1 / 2 of 2 | 0 | 425 / 360 | 125.7 / 117.3 | 0.00 | none |
+| A2s2_0_s81 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 824 / 760 | 223.9 / 216.2 | 0.00 | none |
+| A2p_0_s81 | 74 -> 74 of 74 | 74 -> 74 | 1 / 2 of 2 | 0 | 559 / 506 | 155.2 / 148.9 | 0.00 | none |
+| A2p_1_s81 | 74 -> 74 of 74 | 74 -> 74 | 0 / 2 of 2 | 0 | 1067 / 1003 | 253.7 / 246.3 | 0.00 | none |
+| N0_1_s81 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 397 / 342 | 110.4 / 103.9 | 0.00 | none |
+| N0_0_s81 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 229 / 211 | 53.7 / 51.4 | 0.00 | none |
+| A1_0_s81 | 51 -> 51 of 52 | 49 -> 49 | 1 / 1 of 1 | 0 | 5 / 5 | 2.0 / 2.0 | 0.00 | none |
+| A1_1_s81 | 52 -> 52 of 52 | 52 -> 52 | 0 / 1 of 1 | 0 | 22 / 20 | 8.5 / 8.2 | 0.00 | none |
+| A2s2_1_s82 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 407 / 393 | 108.6 / 106.8 | 0.00 | none |
+| A2s2_0_s82 | 68 -> 68 of 68 | 68 -> 68 | 1 / 2 of 2 | 0 | 1056 / 1028 | 264.6 / 260.8 | 0.00 | none |
+| A2p_1_s82 | 74 -> 74 of 74 | 74 -> 74 | 1 / 2 of 2 | 0 | 394 / 351 | 102.5 / 97.7 | 0.00 | none |
+| N0_0_s82 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 457 / 439 | 129.4 / 127.1 | 0.00 | none |
+| N0_1_s82 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 160 / 153 | 63.5 / 62.7 | 0.00 | none |
+| A2p_0_s82 | 74 -> 74 of 74 | 74 -> 74 | 0 / 2 of 2 | 0 | 1070 / 972 | 273.8 / 261.3 | 0.00 | none |
+| A1_0_s82 | 52 -> 52 of 52 | 52 -> 52 | 1 / 1 of 1 | 0 | 486 / 450 | 137.9 / 133.4 | 0.00 | none |
+| A1_1_s82 | 52 -> 52 of 52 | 52 -> 52 | 1 / 1 of 1 | 0 | 106 / 74 | 34.7 / 31.0 | 0.00 | none |
+| A2s2_1_s83 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 164 / 158 | 51.7 / 51.1 | 0.00 | none |
+| A2s2_0_s83 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 157 / 139 | 45.1 / 42.8 | 0.00 | none |
+| N0_1_s83 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 672 / 658 | 182.9 / 181.3 | 0.00 | none |
+| A2p_0_s83 | 74 -> 74 of 74 | 74 -> 74 | 1 / 2 of 2 | 0 | 968 / 874 | 214.7 / 202.2 | 0.00 | [32, 33, 34, 35]: duplicate |
+| A1_0_s83 | 52 -> 52 of 52 | 52 -> 52 | 1 / 1 of 1 | 0 | 205 / 188 | 75.6 / 73.4 | 0.00 | none |
+| N0_0_s83 | 53 -> 55 of 55 | 52 -> 55 | 0 / 0 of 0 | 0 | 633 / 595 | 161.3 / 156.8 | 0.00 | [0, 1, 2]: duplicate |
+| A1_1_s83 | 52 -> 52 of 52 | 52 -> 52 | 0 / 1 of 1 | 0 | 270 / 233 | 82.9 / 77.9 | 0.00 | none |
+| A2p_1_s83 | 68 -> 74 of 74 | 52 -> 74 | 0 / 2 of 2 | 0 | 991 / 953 | 255.5 / 251.1 | 0.00 | [71, 72, 73]: duplicate |
+
+M set (24 evaluations, 1494 meters: M2s_1_s81, M2s_0_s81, M2p_0_s81, M0_1_s81, M2p_1_s81, M1_0_s81, M1_1_s81, M0_0_s81, M2s_0_s82, M2s_1_s82, M2p_0_s82, M2p_1_s82, M0_1_s82, M0_0_s82, M1_0_s82, M1_1_s82, M2s_0_s83, M2s_1_s83, M2p_0_s83, M0_1_s83, M2p_1_s83, M0_0_s83, M1_0_s83, M1_1_s83)
+
+| rung | MAST accuracy | meters with the right path | behind cabinets | F1 | extra lines | cabinet lines found / certified | meters behind cabinets verified by a certificate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7+0 (Algorithm 1's tree, as E1) | 98.1% | 82.2% | 69.9% | 0.971 | 10 | 22 / 7 of 30 | 30.1% |
+| 6 passive days, before probing | 96.7% | 79.9% | 67.3% | 0.962 | 10 | 22 / 4 of 30 | 14.6% |
+| 6+1 | 100.0% | 100.0% | 100.0% | 1.000 | 0 | 30 / 17 of 30 | 55.4% |
+
+(x + 1) against (x + 1) + 0, MAST accuracy (meters kept) per case: 13 better, 0 worse, 11 equal (one-sided sign test p = 0.000122); M2s_1_s81 65 -> 68; M2s_0_s81 66 -> 68; M2p_1_s81 69 -> 74; M1_0_s81 48 -> 52; M1_1_s81 51 -> 52; M0_0_s81 54 -> 55; M2s_1_s82 66 -> 68; M2p_1_s82 72 -> 74; M0_1_s82 53 -> 55; M2p_0_s83 72 -> 74; M0_1_s83 54 -> 55; M2p_1_s83 72 -> 74; M0_0_s83 53 -> 55
+
+| case | MAST accuracy, meters kept: 7+0 -> 6+1 | right paths | cabinet lines certified / found | wrong certificates | CNY committed / settled | kWh accepted / delivered | kWh cut at the fuse | the start's undecided lines as questions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| M2s_1_s81 | 65 -> 68 of 68 | 61 -> 68 | 2 / 2 of 2 | 0 | 514 / 514 | 209.3 / 209.2 | 0.00 | [60, 61, 62]: duplicate |
+| M2s_0_s81 | 66 -> 68 of 68 | 65 -> 68 | 1 / 2 of 2 | 0 | 637 / 637 | 270.0 / 270.0 | 0.00 | [30, 31, 32, 33]: duplicate |
+| M2p_0_s81 | 74 -> 74 of 74 | 74 -> 74 | 2 / 2 of 2 | 0 | 599 / 599 | 279.0 / 279.0 | 0.00 | none |
+| M0_1_s81 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 347 / 347 | 156.0 / 156.0 | 0.00 | none |
+| M2p_1_s81 | 69 -> 74 of 74 | 21 -> 74 | 0 / 2 of 2 | 0 | 766 / 766 | 306.0 / 306.0 | 0.00 | none |
+| M1_0_s81 | 48 -> 52 of 52 | 12 -> 52 | 0 / 1 of 1 | 0 | 520 / 520 | 216.0 / 216.0 | 0.00 | none |
+| M1_1_s81 | 51 -> 52 of 52 | 15 -> 52 | 0 / 1 of 1 | 0 | 500 / 500 | 198.0 / 198.0 | 0.00 | [10, 11, 12]: duplicate |
+| M0_0_s81 | 54 -> 55 of 55 | 52 -> 55 | 0 / 0 of 0 | 0 | 546 / 546 | 222.0 / 222.0 | 0.00 | [9, 10, 11]: duplicate |
+| M2s_0_s82 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 609 / 609 | 262.5 / 262.5 | 0.00 | none |
+| M2s_1_s82 | 66 -> 68 of 68 | 65 -> 68 | 2 / 2 of 2 | 0 | 789 / 789 | 286.5 / 286.5 | 0.00 | [63, 64, 65, 66]: duplicate |
+| M2p_0_s82 | 74 -> 74 of 74 | 74 -> 74 | 1 / 2 of 2 | 0 | 256 / 256 | 85.5 / 85.5 | 0.00 | [53, 54, 55]: duplicate |
+| M2p_1_s82 | 72 -> 74 of 74 | 71 -> 74 | 0 / 2 of 2 | 0 | 952 / 952 | 342.0 / 342.0 | 0.00 | [71, 72, 73]: duplicate |
+| M0_1_s82 | 53 -> 55 of 55 | 52 -> 55 | 0 / 0 of 0 | 0 | 194 / 194 | 102.0 / 102.0 | 0.00 | [40, 41, 42]: duplicate |
+| M0_0_s82 | 55 -> 55 of 55 | 55 -> 55 | 0 / 0 of 0 | 0 | 446 / 446 | 198.0 / 198.0 | 0.00 | [0, 1, 2]: duplicate |
+| M1_0_s82 | 52 -> 52 of 52 | 52 -> 52 | 0 / 1 of 1 | 0 | 619 / 619 | 234.0 / 234.0 | 0.00 | none |
+| M1_1_s82 | 52 -> 52 of 52 | 52 -> 52 | 1 / 1 of 1 | 0 | 589 / 589 | 226.5 / 226.5 | 0.00 | none |
+| M2s_0_s83 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 122 / 122 | 73.5 / 73.5 | 0.00 | none |
+| M2s_1_s83 | 68 -> 68 of 68 | 68 -> 68 | 2 / 2 of 2 | 0 | 707 / 707 | 288.0 / 288.0 | 0.00 | none |
+| M2p_0_s83 | 72 -> 74 of 74 | 21 -> 74 | 1 / 2 of 2 | 0 | 684 / 684 | 306.0 / 306.0 | 0.00 | none |
+| M0_1_s83 | 54 -> 55 of 55 | 50 -> 55 | 0 / 0 of 0 | 0 | 545 / 545 | 216.0 / 216.0 | 0.00 | [5, 6, 7]: duplicate |
+| M2p_1_s83 | 72 -> 74 of 74 | 21 -> 74 | 1 / 2 of 2 | 0 | 622 / 622 | 270.0 / 270.0 | 0.00 | none |
+| M0_0_s83 | 53 -> 55 of 55 | 52 -> 55 | 0 / 0 of 0 | 0 | 297 / 297 | 189.8 / 189.7 | 0.00 | none |
+| M1_0_s83 | 52 -> 52 of 52 | 52 -> 52 | 0 / 1 of 1 | 0 | 568 / 568 | 196.5 / 196.5 | 0.00 | none |
+| M1_1_s83 | 52 -> 52 of 52 | 52 -> 52 | 0 / 1 of 1 | 0 | 520 / 520 | 216.0 / 216.0 | 0.00 | none |
+
+(x + 1) + 0 from --passive (run again on the changed data): main_edp_dev_A1_0_n52_s81, main_edp_dev_A1_0_n52_s82, main_edp_dev_A1_0_n52_s83, main_edp_dev_A1_1_n52_s81, main_edp_dev_A1_1_n52_s82, main_edp_dev_A1_1_n52_s83, main_edp_dev_A2p_0_n74_s81, main_edp_dev_A2p_0_n74_s82, main_edp_dev_A2p_0_n74_s83, main_edp_dev_A2p_1_n74_s81, main_edp_dev_A2p_1_n74_s82, main_edp_dev_A2p_1_n74_s83, main_edp_dev_A2s2_0_n68_s81, main_edp_dev_A2s2_0_n68_s82, main_edp_dev_A2s2_0_n68_s83, main_edp_dev_A2s2_1_n68_s81, main_edp_dev_A2s2_1_n68_s82, main_edp_dev_A2s2_1_n68_s83, main_edp_dev_M0_0_n55_s81, main_edp_dev_M0_0_n55_s82, main_edp_dev_M0_0_n55_s83, main_edp_dev_M0_1_n55_s81, main_edp_dev_M0_1_n55_s82, main_edp_dev_M0_1_n55_s83, main_edp_dev_M1_0_n52_s81, main_edp_dev_M1_0_n52_s82, main_edp_dev_M1_0_n52_s83, main_edp_dev_M1_1_n52_s81, main_edp_dev_M1_1_n52_s82, main_edp_dev_M1_1_n52_s83, main_edp_dev_M2p_0_n74_s81, main_edp_dev_M2p_0_n74_s82, main_edp_dev_M2p_0_n74_s83, main_edp_dev_M2p_1_n74_s81, main_edp_dev_M2p_1_n74_s82, main_edp_dev_M2p_1_n74_s83, main_edp_dev_M2s_0_n68_s81, main_edp_dev_M2s_0_n68_s82, main_edp_dev_M2s_0_n68_s83, main_edp_dev_M2s_1_n68_s81, main_edp_dev_M2s_1_n68_s82, main_edp_dev_M2s_1_n68_s83, main_edp_dev_N0_0_n55_s81, main_edp_dev_N0_0_n55_s82, main_edp_dev_N0_0_n55_s83, main_edp_dev_N0_1_n55_s81, main_edp_dev_N0_1_n55_s82, main_edp_dev_N0_1_n55_s83
+
+Abandoned (a crossing tree in the rungs named; not a network, so the evaluation is left out): none

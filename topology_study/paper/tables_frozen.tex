@@ -1,0 +1,74 @@
+% Paper tables from the frozen method (X240, freeze-20261206), generated from the printed table files in
+% experiments/node_miqp/phaseH (see PAPER_TABLES.md there). Do not edit numbers by hand.
+
+\begin{table}[t]
+\centering
+\caption{Topology identification from 8 passive days (8\,+\,0). MAST accuracy is the share of meters kept in the maximum agreement subtree with the true network. Cabinet lines: found / certified, of the true cabinet lines.}\label{tab:identification}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrr}
+\toprule
+Set & Method & MAST acc. & Right path & Behind cab. & Cab. lines & F1 & Extra lines & Wrong cert. & Min. \\
+\midrule
+\multicolumn{10}{l}{\emph{Development, seeds 81--83 (24 A and 24 M evaluations)}} \\
+A & Proposed (X240) & 99.8\% & 99.6\% & 99.6\% & 30/18 of 30 & 0.998 & 0 & 0 & 10 \\
+& SB & 59.8\% & 41.6\% & 0.0\% & 0/-- of 30 & 0.962 & 8 & -- & 4 \\
+& Best builder per case$^a$ & 19.4\% & 1.5\% & 0.0\% & 0/-- of 30 & 0.367 & 742 & -- & 0 \\
+& Median of the 9 builders & 13.5\% & & & & & & & \\
+M & Proposed (X240) & 97.2\% & 91.1\% & 84.9\% & 26/9 of 30 & 0.984 & 5 & 0 & 14 \\
+& SB & 55.1\% & 42.4\% & 0.0\% & 0/-- of 30 & 0.955 & 5 & -- & 5 \\
+& Best builder per case$^a$ & 16.9\% & 0.5\% & 0.0\% & 0/-- of 30 & 0.331 & 857 & -- & 0 \\
+& Median of the 9 builders & 13.4\% & & & & & & & \\
+\multicolumn{10}{l}{\quad Proposed vs.\ SB per case, MAST accuracy better/worse/equal 36/0/12, one-sided sign test $p$ = $1.5\times10^{-11}$} \\
+\midrule
+\multicolumn{10}{l}{\emph{Development, seeds 84--86 (24 A and 24 M evaluations)}} \\
+A & Proposed (X240) & 98.2\% & 90.4\% & 82.7\% & 25/21 of 30 & 0.991 & 4 & 0 & 12 \\
+& SB & 56.0\% & 43.4\% & 0.0\% & 0/-- of 30 & 0.960 & 11 & -- & 5 \\
+& Best builder per case$^a$ & 17.7\% & 1.3\% & 0.0\% & 0/-- of 30 & 0.435 & 746 & -- & 0 \\
+& Median of the 9 builders & 13.1\% & & & & & & & \\
+M & Proposed (X240) & 96.9\% & 80.9\% & 67.6\% & 22/12 of 30 & 0.968 & 8 & 1$^b$ & 13 \\
+& SB & 56.9\% & 41.7\% & 0.0\% & 0/-- of 30 & 0.942 & 8 & -- & 6 \\
+& Best builder per case$^a$ & 16.1\% & 0.3\% & 0.0\% & 1/-- of 30 & 0.371 & 878 & -- & 0 \\
+& Median of the 9 builders & 13.3\% & & & & & & & \\
+\multicolumn{10}{l}{\quad Proposed vs.\ SB per case, MAST accuracy better/worse/equal 36/0/12, one-sided sign test $p$ = $1.5\times10^{-11}$} \\
+\midrule
+\multicolumn{10}{l}{\emph{Confirmation, seeds 91--92, test customers (8 A and 16 M evaluations)}} \\
+A & Proposed (X240) & 99.0\% & 88.2\% & 79.7\% & 8/6 of 10 & 0.985 & 2 & 0 & 11 \\
+& SB & 57.4\% & 42.0\% & 0.0\% & 0/-- of 10 & 0.961 & 2 & -- & 4 \\
+& Best builder per case$^a$ & 15.9\% & 0.6\% & 0.0\% & 0/-- of 10 & 0.374 & 265 & -- & 0 \\
+& Median of the 9 builders & 13.7\% & & & & & & & \\
+M & Proposed (X240) & 98.5\% & 92.4\% & 88.8\% & 18/7 of 20 & 0.977 & 4 & 0 & 18 \\
+& SB & 59.8\% & 38.8\% & 0.0\% & 0/-- of 20 & 0.941 & 6 & -- & 5 \\
+& Best builder per case$^a$ & 15.3\% & 0.2\% & 0.0\% & 0/-- of 20 & 0.362 & 633 & -- & 0 \\
+& Median of the 9 builders & 13.2\% & & & & & & & \\
+\multicolumn{10}{l}{\quad Proposed vs.\ SB per case, MAST accuracy better/worse/equal 18/0/6, one-sided sign test $p$ = $3.8\times10^{-6}$} \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize $^a$ Per case the builder whose tree keeps the most meters, chosen with the truth: an upper bound for the builders, not a method. Wrong certificates are counted by \texttt{wrong\_cert\_check.py} over every cabinet line of every certified tree; SB and the builders certify nothing. $^b$ M2p\_1, seed 86: a false 21-meter cabinet line certified (\texttt{s4\_wrong.log}).
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{One probing day after $x$ passive days ($x$\,+\,1) against one more passive day (($x$\,+\,1)\,+\,0), case by case on MAST accuracy. The start is Algorithm~\ref{alg:identify}'s tree on the $x$ days.}\label{tab:probing}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Set & Seeds, rung & \multicolumn{3}{c}{MAST accuracy} & Better/worse/equal & $p$ & Cab. lines certified & CNY a day \\
+ & & start ($x$\,+\,0) & ($x$\,+\,1)\,+\,0 & $x$\,+\,1 & vs.\ ($x$\,+\,1)\,+\,0 & & ($x$\,+\,1)\,+\,0 $\to$ $x$\,+\,1 & (mean) \\
+\midrule
+A & 81--83, $x$=4 & 93.2\% & 96.1\% & 98.2\% & 5/1/18 & 0.109 & 8 $\to$ 10 of 30 & 708 \\
+ & 81--83, $x$=5 & 96.1\% & 98.9\% & 99.3\% & 2/0/22 & 0.25 & 10 $\to$ 15 of 30 & 545 \\
+ & 81--83, $x$=6 & 98.9\% & 99.4\% & 99.9\% & 2/0/22 & 0.25 & 14 $\to$ 17 of 30 & 489 \\
+ & 81--83, $x$=7 & 99.4\% & 99.8\% & 99.9\% & 1/0/23 & 0.5 & 18 $\to$ 21 of 30 & 418 \\
+ & 84--86, $x$=5 & 96.6\% & 97.5\% & 97.8\% & 4/1/19 & 0.188 & 15 $\to$ 16 of 30 & 663 \\
+ & 91--92, $x$=5 (confirmation) & 98.6\% & 98.8\% & 99.0\% & 1/0/7 & 0.5 & 5 $\to$ 6 of 10 & 718 \\
+\midrule
+M & 81--83, $x$=4 & 87.1\% & 92.5\% & 99.0\% & 21/0/3 & $4.8\times10^{-7}$ & 2 $\to$ 7 of 30 & 685 \\
+ & 81--83, $x$=5 & 92.5\% & 96.4\% & 99.5\% & 18/0/6 & $3.8\times10^{-6}$ & 4 $\to$ 12 of 30 & 618 \\
+ & 81--83, $x$=6 & 96.7\% & 98.1\% & 100.0\% & 13/0/11 & $1.2\times10^{-4}$ & 7 $\to$ 17 of 30 & 539 \\
+ & 81--83, $x$=7 & 98.1\% & 97.2\% & 99.9\% & 9/0/15 & 0.00195 & 9 $\to$ 19 of 30 & 491 \\
+ & 84--86, $x$=5 & 89.8\% & 94.8\% & 98.4\% & 15/0/9 & $3.0\times10^{-5}$ & 5 $\to$ 11 of 30 & 588 \\
+ & 91--92, $x$=5 (confirmation) & 91.0\% & 90.3\% & 98.6\% & 10/0/6 & $9.8\times10^{-4}$ & 0 $\to$ 5 of 20 & 594 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize One-sided paired sign test over the cases that differ. CNY a day: the mean committed payment per probing day.
+\end{table}

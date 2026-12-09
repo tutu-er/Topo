@@ -1,0 +1,35 @@
+16 starts to rebuild (split 1) -> /home/ubuntu/runs/H/starts_x5_s82.jsonl
+main_edp_dev_A2s2_0_n68_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 15 min
+main_edp_dev_A2s2_1_n68_s82: 120 h, found [True, True] certified 1, undecided [[30, 31, 32], [63, 64, 65]] -> ['asked', 'duplicate'], 19 min
+main_edp_dev_N0_0_n55_s82: 120 h, found [] certified 0, undecided [] -> [], 10 min
+main_edp_dev_M2s_1_n68_s82: 120 h, found [True, True] certified 1, undecided [[63, 64, 65, 66], [34, 35, 36], [14, 15, 16]] -> ['duplicate', 'duplicate', 'duplicate'], 27 min
+main_edp_dev_M2p_0_n74_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 31 min
+main_edp_dev_N0_1_n55_s82: 120 h, found [] certified 0, undecided [[0, 1, 2]] -> ['duplicate'], 14 min
+main_edp_dev_M2s_0_n68_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 34 min
+main_edp_dev_A2p_0_n74_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 38 min
+main_edp_dev_M2p_1_n74_s82: 120 h, found [False, False] certified 0, undecided [] -> [], 40 min
+main_edp_dev_A2p_1_n74_s82: 120 h, found [False, False] certified 0, undecided [] -> [], 47 min
+main_edp_dev_A1_0_n52_s82: 120 h, found [True] certified 0, undecided [] -> [], 17 min
+main_edp_dev_A1_1_n52_s82: 120 h, found [True] certified 1, undecided [] -> [], 19 min
+main_edp_dev_M1_0_n52_s82: 120 h, found [False] certified 0, undecided [[37, 38, 39]] -> ['duplicate'], 22 min
+main_edp_dev_M1_1_n52_s82: 120 h, found [False] certified 0, undecided [[37, 38, 39]] -> ['duplicate'], 22 min
+main_edp_dev_M0_0_n55_s82: 120 h, found [] certified 0, undecided [[0, 1, 2]] -> ['duplicate'], 39 min
+main_edp_dev_M0_1_n55_s82: 120 h, found [] certified 0, undecided [[0, 1, 2], [40, 41, 42]] -> ['duplicate', 'duplicate'], 49 min
+16 days to replay (split 1) -> /home/ubuntu/runs/H/x5_s82.jsonl
+main_edp_dev_A2s2_0_n68_s82: found [True, True] certified [True, False] wrong 0 892 CNY, asks 0, 57 min
+main_edp_dev_M2s_0_n68_s82: found [True, True] certified [False, False] wrong 0 745 CNY, asks 1, 58 min
+main_edp_dev_A2s2_1_n68_s82: found [True, True] certified [True, False] wrong 0 743 CNY, asks 2, 58 min
+main_edp_dev_M2s_1_n68_s82: found [True, True] certified [True, True] wrong 0 630 CNY, asks 3, 65 min
+main_edp_dev_A2p_0_n74_s82: found [True, True] certified [True, True] wrong 0 403 CNY, asks 0, 66 min
+main_edp_dev_A2p_1_n74_s82: found [True, True] certified [True, False] wrong 0 1269 CNY, asks 0, 71 min
+main_edp_dev_N0_0_n55_s82: found [] certified [] wrong 0 209 CNY, asks 0, 17 min
+main_edp_dev_M2p_0_n74_s82: found [True, True] certified [True, True] wrong 0 615 CNY, asks 1, 77 min
+main_edp_dev_N0_1_n55_s82: found [] certified [] wrong 0 346 CNY, asks 1, 21 min
+main_edp_dev_A1_0_n52_s82: found [True] certified [True] wrong 0 740 CNY, asks 0, 17 min
+main_edp_dev_A1_1_n52_s82: found [True] certified [True] wrong 0 245 CNY, asks 0, 13 min
+main_edp_dev_M2p_1_n74_s82: found [True, True] certified [True, False] wrong 0 776 CNY, asks 3, 88 min
+main_edp_dev_M0_0_n55_s82: found [] certified [] wrong 0 479 CNY, asks 2, 33 min
+main_edp_dev_M0_1_n55_s82: found [] certified [] wrong 0 336 CNY, asks 3, 28 min
+main_edp_dev_M1_0_n52_s82: found [True] certified [False] wrong 0 644 CNY, asks 2, 22 min
+main_edp_dev_M1_1_n52_s82: found [True] certified [True] wrong 0 627 CNY, asks 2, 24 min
+exit 0

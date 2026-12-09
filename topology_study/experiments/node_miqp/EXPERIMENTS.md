@@ -1838,6 +1838,24 @@ Algorithm 2 the frozen day. Its results section still holds the earlier developm
 these tables only. The tables are printed by the scripts in section 7 (`arm_compare.py`, `ladder_accuracy.py`,
 `attention_check.py`, `hidden_compare.py`); no new script is added for them.
 
+**Phase D started: Tables I and II (2026-12-09; the user: "Start the paper tables from X240's results").** Phase H's
+development rows (stages 3 and 4, all groups ended with exit 0 by 2026-12-08 17:41 UTC) were read here for the first
+time. They are copied into `phaseH/`, beside E7's. The printed tables, their commands and the reading notes are in
+`phaseH/PAPER_TABLES.md`; the LaTeX is `paper/tables_frozen.tex`, which only formats the printed files (not yet
+`\input` in `procedure.tex`). MAST accuracy first:
+- *Table I, 8 + 0* (`arm_compare.py --builders`): X240 against SB, A / M: seeds 81-83 99.8% / 97.2% against 59.8% /
+  55.1%; seeds 84-86 (E11) 98.2% / 96.9% against 56.0% / 56.9%; E7 99.0% / 98.5% against 57.4% / 59.8%. The best
+  builder per case, chosen with the truth, 15.3-19.4%. Over the 96 development cases X240 is better than SB on 72,
+  worse on 0 (p = 2.1e-22).
+- *Table II, x + 1 against (x + 1) + 0* (`ladder_accuracy.py --passive --day`): on the M set better / worse 21 / 0,
+  18 / 0, 13 / 0, 9 / 0 at x = 4-7 (seeds 81-83), 15 / 0 at E11's 5 + 1 and 10 / 0 at E7's. On the A set 5 / 1,
+  2 / 0, 2 / 0, 1 / 0, E11 4 / 1, E7 1 / 0. The worse cases: A2p_1 s83 at 4 + 1 (67 -> 65) and A2p_1 s86 at 5 + 1
+  (74 -> 73).
+- *A wrong certificate (new):* E11's 8 + 0 tree of M2p_1 s86 certifies a false 21-meter cabinet line
+  (`phaseH/s4_wrong.log`). It is the frozen method's first wrong certificate in any row: 0 in the 576 trees of seeds
+  81-83 and 0 in E7's 96 (prediction 3 holds), 1 in E11's 192. Not investigated yet.
+- *Not yet tabled:* E2 (0.95 data only), E3 and N1, E4b, E5, E10, E12, E13, E14 and F1.
+
 ### Time line (from 2026-12-04, 16:00 UTC)
 
 | when | server | this PC | you |
