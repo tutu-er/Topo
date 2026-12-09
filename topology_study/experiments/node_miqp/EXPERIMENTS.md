@@ -535,6 +535,30 @@ in brackets:
 So the wide-node price stays (registered); no-prune is no candidate. What holds the day back is its questions
 (below).
 
+How to improve probing (2026-12-09; the user: "Can we improve the probing strategy?", "Yes, run them", "you can
+conduct more experiments to achieve a better result", "we need to identify how to improve it, just give more
+time?", "Yes, run it"). Seed 81, the 14 cases, all on the server; none changes the frozen method:
+- Missing-lines check (`diagnostics/e15_missing_lines.py`, rows `e15_missing_lines_81.jsonl`): for each true line the
+  5 + 0 start misses, its node in the start, its rank among the node MIQP's 25 best unions there (no-good cuts, each
+  solve exact up to 60 s), and dH = H(start + line) - H(start) at the case's voltage noise (5e-4) and at 2e-4, 1e-4,
+  1e-5, 1e-7. First cases: the missing lines are mostly rank 1 at their node (F100_1, F101_0, F101_1; F100_0 1, 3, 12),
+  often at nodes of 3-4 children (the "new at" question needs 5), and at 5e-4 they score +2.0 to +5.5 (the data do
+  not yet favour them), while at 2e-4 they are favoured by 8 to 29 (past m). Results when all 14 are in.
+- `--new-line-kids 3` (labelled sensitivity, e7040fa's parent 51d8358; PTID_NEW_LINE_KIDS, default 5): the day's
+  "new at" questions at every node of 3 or more children. 5 + 1 from the same 6 + 0 rows; rows `e15_nlk_x5_81.jsonl`.
+- The ladder at 8 days, 7 + 1, 6 + 2, 5 + 3 (the frozen day; "more time"), against 8 + 0 case by case; rows
+  `e15_lad_x_81.jsonl` (8 + 0 `e15_lad_d8_81.jsonl`).
+- Ceiling test (`--oracle`, e7040fa; DIAGNOSTIC ONLY, never the method; PTID_ORACLE): the 5 + 1 day is told the true
+  lines its start misses, each the question "oracle j" = T + L at every build, kept open while its gap is below
+  ORACLE_AIM = 4m (so orders work on it even from beyond m). `only`: these questions alone, every order aimed at them
+  (the most one day can show); `add`: beside the day's own questions (is a true line won once it is asked?). Reading:
+  if `only` accepts the true lines, the question set and its weights are what the method loses (then find realistic
+  ways to ask them); if even `only` moves them about 2 units, as the logged days did, one day's orders cannot see
+  these splits (order cap 25% of demand, about 1 milliohm, 5e-4 voltage noise), and the levers are days, power and
+  meters, each priced. Local check (F100_1's start): its two missing lines (15 and 33 meters) become "oracle 0/1" at
+  +5.46 / +3.48, passive evidence 0.010 / 0.036 per hour (0.2-0.9 a day): what moves them must come from the orders.
+  Rows `e15_orc_{only,add}_x5_81.jsonl`.
+
 What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
 these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
 - The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
