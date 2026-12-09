@@ -1737,6 +1737,35 @@ frozen version (`freeze-20261206`) until the user decides otherwise.
   third freeze (a tag), and a confirmation registered before it runs on new test seeds 93-94. E7's result on X240
   stays as reported.
 
+#### I1 results, seed 81 (2026-12-09; rows in `phaseI/`, the case-by-case table `phaseI/compare_s81.md`)
+
+Run 02:39-06:08 UTC on the server from a checkout at 606b9bc, 12 workers per group; every run ended with exit 0. Against
+X240's rows of the same 16 cases and days (MAST kept = meters in the agreement with the truth, of 996):
+
+| tree | MAST kept, X240 -> X240S | cases better / equal / worse | split kept on (MAST X240 -> X240S) | right paths | wrong certificates |
+|---|---|---|---|---|---|
+| 5 + 0 | 931 -> 953 (93.5% -> 95.7%) | 2 / 14 / 0 | A2p_0 (73 -> 74), M2p_1 (48 -> 69) | 724 -> 750 | 0 -> 0 |
+| 6 + 0 | 972 -> 973 (97.6% -> 97.7%) | 1 / 15 / 0 | M2p_0 (73 -> 74) | 851 -> 877 | 0 -> 0 |
+| 8 + 0 | 962 -> 985 (96.6% -> 98.9%) | 1 / 15 / 0 | M2p_1 (46 -> 69; right paths 21 -> 67) | 931 -> 977 | 0 -> 0 |
+| 5 + 1 start | 931 -> 953 | 2 / 14 / 0 | the same two as 5 + 0 | 724 -> 750 | 0 -> 0 |
+| 5 + 1 | 990 -> 989 (99.4% -> 99.3%) | 0 / 15 / 1 | A1_1 (52 -> 52) | 880 -> 849 | 0 -> 0 |
+
+- *The gate on seed 81: passed.* The 6 trees where a split was kept: 5 better, 1 equal, none worse. No wrong
+  certificate in any X240S row (`wrong_81.log`). 5 + 1 against 6 + 0: X240 better on 7, equal 9, worse 0; X240S better
+  on 6, equal 10, worse 0.
+- *The one loss, M2p_1 at 5 + 1 (74 -> 73), is not a kept split in that tree:* the day end's step tried both root
+  lines and kept neither (each pair raised H by 6.0). The step acted on the start (48 -> 69, kept), and the day from
+  that start ended with meter 61 at the root instead of in its true 31-meter cabinet line (so the 31 meters behind that
+  line take a wrong path: right paths 74 -> 43). Truth as candidate: in both versions the true move was an open
+  question for most of the day ("L25 / L26 / L27 meter 61", toward the truth by one meter), and in neither version did
+  any hour's order drive meter 61. X240's day-end refit happened to place it right; X240S's did not. A near tie the
+  probing day leaves unsettled in both versions, not an effect of the step.
+- *Time.* The step's solves took 1.4 h (5 + 0), 0.6 h (6 + 0) and 0.6 h (8 + 0) over the 16 cases, and 1.3 h in the
+  rung's starts plus 0.2 h in the day refits: about 2-5 minutes a case. 7 of the 77 solves ran to the 960 s limit, all
+  at roots of 18 or more children (A1_0, M1_0 and M2p_1 at 5 days, M2p_1 at 8 days); the others took a median of 30 s,
+  642 s at most. (A kept split's seconds include its passes and end steps: 1435-1592 s on M2p_1.)
+- *Next:* I2 (seeds 82 and 83) started at 06:13 UTC, 8 workers per group.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
