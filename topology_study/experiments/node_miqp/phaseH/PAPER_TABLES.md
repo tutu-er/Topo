@@ -66,7 +66,11 @@ case by case.
   cabinet line, meters 16-23, 29-31, 45-48, 58-60 and 71-73 (node decided, gaps 9.05 and 4.88; `s4_wrong.log`). It is
   the frozen method's only wrong certificate in any row so far: 0 in the 576 trees of seeds 81-83 (`d_wrong.log`, stage
   1's `../phaseG/wrong_cert.log`), 0 in E7's 96 (prediction 3 holds), 1 in E11's 192. It was found on reading the
-  stage-4 log for these tables; it has not been investigated. The paper cannot say "no wrong certificate" without it.
+  stage-4 log for these tables. Investigated in `wrong_cert_s86.md`: one meter (28, a single home on the cabinet
+  bus) placed in the side-by-side cabinet line by the meter noise, by 4.88 against m = 4.6, about 3 sd out on
+  redrawn noise. Proposed for the paper (the user decides): report the certificate as a margin rule, as
+  measured: 1 wrong of 332 development certificates, 0 of 31 on E7, with this case as the failure mode. It cannot say
+  "no wrong certificate".
 - **On the M set the probing day is never worse.** At every rung x + 1 beats (x + 1) + 0 on 9 to 21 cases with none
   worse, on development and confirmation seeds alike. On the A set the passive days already reach 96-100%, so the day
   changes 1 to 6 cases. It is worse on two: A2p_1 s83 at 4 + 1 (65 meters against 5 + 0's 67) and A2p_1 s86 at

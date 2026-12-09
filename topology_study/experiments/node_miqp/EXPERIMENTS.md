@@ -1908,7 +1908,15 @@ time. They are copied into `phaseH/`, beside E7's. The printed tables, their com
   (74 -> 73).
 - *A wrong certificate (new):* E11's 8 + 0 tree of M2p_1 s86 certifies a false 21-meter cabinet line
   (`phaseH/s4_wrong.log`). It is the frozen method's first wrong certificate in any row: 0 in the 576 trees of seeds
-  81-83 and 0 in E7's 96 (prediction 3 holds), 1 in E11's 192. Not investigated yet.
+  81-83 and 0 in E7's 96 (prediction 3 holds), 1 in E11's 192. **Investigated** (the user, 2026-12-09: "Yes,
+  investigate it"; `phaseH/wrong_cert_s86.md`, offline, nothing changed): the tree is the truth except meter 28, a
+  single home on the 22-meter cabinet line, hung in the side-by-side 31-meter line. The certificate behaved as
+  defined: its one-meter check tried the true placement and found it 4.88 worse (> m). The cause is the meter noise
+  (truth better by 353 020 without it, census "data: noise"); with the noise drawn again, the wrong placement never
+  reached m (0 of 40; best wrong place 0 of 30, 7 of 30 above 0), and the run lies about 3 sd out. Rate: 1 of 332
+  development certificates (331 true), 0 of 31 in E7; the same kind as the first freeze's M2p_0 s81 (meter 70, gap
+  4.75). A one-meter margin of m + ln 50 would have stopped it but removes 218 of the 331 true certificates; nothing
+  adopted, the user's decision.
 - *Not yet tabled:* E2 (0.95 data only), E3 and N1, E4b, E5, E10, E12, E13, E14 and F1.
 
 ### Time line (from 2026-12-04, 16:00 UTC)
