@@ -1785,6 +1785,9 @@ def main():
                    "wide-node price at the end of Algorithm 1 or of a probing day (PTID_PRUNE=0); not the frozen method")
     p.add_argument("--new-line-kids", type=int, default=0, help="sensitivity (E15, 2026-12-09): the probing day's "
                    "new-line questions at nodes with this many children or more (PTID_NEW_LINE_KIDS; 0: the frozen 5)")
+    p.add_argument("--oracle", choices=("add", "only"), default="", help="DIAGNOSTIC (E15 ceiling test, 2026-12-09), "
+                   "never the method: the probing day's questions include (add) or are only (only) the true lines its "
+                   "start misses (PTID_ORACLE)")
     p.add_argument("--skip-short", action="store_true",
                    help="with --days: skip the evaluations whose start leaves too few profile days (E15's 12 and 16 "
                         "days) instead of stopping")
@@ -1812,6 +1815,12 @@ def main():
         from ptid.runs import probe_cert
         probe_cert.NEW_LINE_KIDS = args.new_line_kids
         print(f"SENSITIVITY: new-line questions at nodes with {args.new_line_kids} or more children", flush=True)
+    if args.oracle:                             # E15 ceiling test (diagnostic only): before any worker starts
+        os.environ["PTID_ORACLE"] = args.oracle
+        from ptid.runs import probe_cert
+        probe_cert.ORACLE = args.oracle
+        print(f"DIAGNOSTIC: the probing day is told the true lines its start misses (--oracle {args.oracle})",
+              flush=True)
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)
         model_module.P_S = args.p_s or None

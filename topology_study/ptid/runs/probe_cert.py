@@ -230,6 +230,13 @@ ATTACH = True          # questions attached to the day's start tree (2026-12-06,
                        # the split's start passes its dropped lines to day 1, each day's end to the next day. Off: the
                        # questions come from the tree alone (the frozen day of 2026-12-04). Seed 81's 8 + 0 trees with
                        # p_s = 2 dropped one line on 16 feeders (e9_ps2_base), so few days see one
+ORACLE = os.environ.get("PTID_ORACLE", "")     # DIAGNOSTIC ONLY, never the method (E15 ceiling test, 2026-12-09; the
+                       # user: "Yes, run it"): the day is told the true lines its start tree misses, each the question
+                       # "oracle j" = T + L at every build (like an attached line), kept open until its gap reaches
+                       # ORACLE_AIM (so the orders work on it even when it starts beyond m). "add": beside the day's own
+                       # questions (is a true line won when it is asked?); "only": the oracle questions alone, all of
+                       # the day's orders aimed at them (the most one day can show). "": off (the method)
+ORACLE_AIM = 4*M       # an oracle question is open while its gap is below this (target)
 AIM_LOG = True        # log only, the day never reads it (2026-12-03, E4b's aim checks): each build's questions against
                        # the truth (`truth_direction`) and every hour the answered questions' gaps. The standalone code
                        # folds it off
@@ -399,7 +406,7 @@ def day_enough(E, delta):
 def target(k):
     """The gap at which question k is decided: m, and PLACE_MARGIN (m + ln 50) for the unmetered load's place ("load to
     ...", `load_places`), as Algorithm 1 decides the place (node_probe2.load_place; the user, 2026-12-04)."""
-    return PLACE_MARGIN if k.startswith("load") else M
+    return ORACLE_AIM if k.startswith("oracle") else PLACE_MARGIN if k.startswith("load") else M
 
 
 def margin(rate, hours_left, aim=M):
@@ -766,7 +773,8 @@ def climb(model, tree, seconds=SECONDS, up=None):
     return trees, meters, H
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None):
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None,
+        oracle=()):
     """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
     confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
     drops it again); with ATTACH each attached line L (Algorithm 1's undecided lines) is the rival T + L ("undecided
@@ -788,6 +796,13 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
             H[f"undecided {j}"] = score(model, T)
         fate[j] = ("held" if T == trees["T"] else "crossing" if not laminar(T) else
                    "duplicate" if trees.get(f"undecided {j}") != T else None)
+    if ORACLE == "only":                        # diagnostic: the oracle questions alone
+        trees = {"T": trees["T"]}
+    for j, L in enumerate(oracle):              # diagnostic (ORACLE): the true lines the tree misses
+        T = node_probe2.on_leaves([*trees["T"], tuple(L)], model)
+        if T not in trees.values() and laminar(T):
+            trees[f"oracle {j}"] = T
+            H[f"oracle {j}"] = score(model, T)
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
     trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}
     if status is not None:
@@ -841,7 +856,14 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     up, down = world.rating()
     attached = [tuple(int(i) for i in L) for L in attached]
     fates = []                                          # each attached line's fate at the day's start (log)
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates)
+    oracle = []                                         # diagnostic (ORACLE): the true lines the start misses
+    if ORACLE:
+        from ptid.runs.node_study import truth
+        have = {tuple(sorted(C)) for C in tree}
+        oracle = [tuple(sorted(int(i) for i in C)) for C in truth(f)[0]
+                  if 1 < len(C) < f.n and tuple(sorted(C)) not in have]
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
+                              oracle=oracle)
     if AIM_LOG:                                         # log only (the hour of each build)
         toward = truth_direction(f, trees)
     H = {k: score(model, T) for k, T in trees.items()}
@@ -875,7 +897,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
-                                 attached=attached)
+                                 attached=attached, oracle=oracle)
             if AIM_LOG:                                 # (log only)
                 toward = truth_direction(f, trees)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
@@ -955,6 +977,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
                    attached=[list(L) for L in attached] if ATTACH else [], attached_status=fates,
+                   oracle=[list(L) for L in oracle],
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
                    end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
@@ -1013,7 +1036,7 @@ def run_switches():
     meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
     from ptid.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, new_line_kids=NEW_LINE_KIDS, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
+    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, new_line_kids=NEW_LINE_KIDS, oracle=ORACLE, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
                 pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, half_gap=HALF_GAP, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
                 world=dict(kind=households.WORLD, share=households.SHARE, battery_share=households.BATTERY_SHARE,
