@@ -575,7 +575,7 @@ time?", "Yes, run it"). Seed 81, the 14 cases, all on the server; none changes t
   +5.46 / +3.48, passive evidence 0.010 / 0.036 per hour (0.2-0.9 a day): what moves them must come from the orders.
   Rows `e15_orc_{only,add}_x5_81.jsonl`.
 
-Results (2026-12-09; `only` and `--new-line-kids 3` done, `add` and the 8-day ladder still running). MAST kept
+Results (2026-12-09; `only`, `add` and `--new-line-kids 3` done, the 8-day ladder still running). MAST kept
 meters, seed 81; both runs' 5 + 0 starts equal the logged ones except F36_0's, which differ in both runs:
 
 | case | n | best builder 6 | SB 6 | 5+0 start | 5+1 logged | 5+1 oracle only | 5+1 nlk 3 | 6+0 | oracle lines (meters) | in oracle tree |
@@ -607,6 +607,11 @@ meters, seed 81; both runs' 5 + 0 starts equal the logged ones except F36_0's, w
   0.7 a day that is over 10 days of aimed orders per line.
 - `--new-line-kids 3` against the logged 5 + 1: 2 better (F95_1 +1, F36_1 +1), 2 worse (F100_0 -3, F101_1 -1),
   10 equal; pooled 63.0% against 63.3%: asking new lines at 3-4-child nodes does not help on one day. Keep 5.
+- Oracle `add` (the told lines beside the day's own 58-637 questions; rows `e15_orc_add_x5_81.jsonl`, same starts):
+  pooled 63.6% against 63.3% logged. 3 better (F397_1 +3, F36_1 +2, F95_1 +1), 2 worse (F100_0 -2, F101_1 -1),
+  9 equal; 2 of the 38 true lines end in the tree (F36_1, F101_1). Shared with the day's own questions, the told lines'
+  gaps move no more than under `only` (F100_0 oracle 0 +4.84 -> -1.86, F83_1 +1.15 -> -0.68, not accepted). So
+  asking the true lines is not enough either: once asked, one day still cannot win them.
 Reading: the strategy is not what limits one probing day here. Even told the exact missing lines and spending every
 order on them, the day moves their gaps about 1 unit; the gain (+2.2 points pooled) comes mostly from the end-of-day
 Algorithm 1 refit on the aimed data, not from accepted lines. The limit is evidence per day under 5e-4 voltage noise
