@@ -1804,6 +1804,14 @@ run-to-run variation with no split kept (A2p_1 s82 5 + 0 57 -> 68; A2p_1 s83 5 +
 By the rule recorded above, no third freeze is proposed from phase I; X240 (`freeze-20261206`) stays the frozen
 version, and the user decides what follows.
 
+*Why the gate failed (`phaseI/failure_analysis.md`, the user's request of 2026-12-09):* each of the three losses is a
+placement the data cannot settle, never a kept split with a higher H. On each tree's own data the delivered and the
+more accurate tree differ by 0.02-1.25 in H (M2p_1 s81 meter 61; A2p_1 s83's 3-meter line 16-18, which the 5 days
+prefer at the wrong place), or the true line is worth less than m (N0_1 s83's 3-meter line 40-42: 3.56 after
+X240S's probing day, 8.13 after X240's). Run-to-run variation decides such ties. Probing does not aim at them: a
+held line is never questioned, a one-meter placement loses each hour to larger questions, and a truth that needs
+several lines at once is no question.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
