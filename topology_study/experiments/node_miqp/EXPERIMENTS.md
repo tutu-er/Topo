@@ -543,7 +543,23 @@ time?", "Yes, run it"). Seed 81, the 14 cases, all on the server; none changes t
   solve exact up to 60 s), and dH = H(start + line) - H(start) at the case's voltage noise (5e-4) and at 2e-4, 1e-4,
   1e-5, 1e-7. First cases: the missing lines are mostly rank 1 at their node (F100_1, F101_0, F101_1; F100_0 1, 3, 12),
   often at nodes of 3-4 children (the "new at" question needs 5), and at 5e-4 they score +2.0 to +5.5 (the data do
-  not yet favour them), while at 2e-4 they are favoured by 8 to 29 (past m). Results when all 14 are in.
+  not yet favour them), while at 2e-4 they are favoured by 8 to 29 (past m).
+  All 14 (2026-12-09; F83_0 misses none): 38 missing true lines (12-49 meters).
+  - 8 cross a line of the start (F36_0 3, F101_1, F397_0, F397_1, F36_1, F95_1 1 each): no one new line can be them;
+    only a question that also moves the crossing line could.
+  - The other 30 are unions at one node: 7 are the node's best union (rank 1), 5 rank 2-14, 18 are not among the 25
+    best. The 18 sit at wide nodes (15-32 children), where the 60 s node MIQP proved optimality in 0-2 of 25 solves.
+  - Search misses: at 3 of them the solve's best union scores worse than the true line, so it is time-limited, not
+    H: F36_1 L1 (28 children) misses the 27-meter line at -5.19 (past m: Algorithm 1 would accept it if found) and
+    the 16-meter at -3.65 (best found +2.88); F397_1 L1 (32 children) misses the 35-meter at -0.61 (best found +6.98).
+  - Visibility. dH of the 30 at the cases' voltage noise 5e-4: 6 below 0, 1 below -m. At 2e-4: 27 below 0, 25 below
+    -m. At 1e-4: all 30 below -m. So on the same 5 days, a voltage reading 2.5 times more accurate would make 25 of the
+    30 true lines acceptable, and 5 times more accurate all of them. The lines are not misfit by H; they are below the
+    noise. In H terms, 2e-4 is 6.25 times the evidence per hour of 5e-4 (H's fit term grows as 1/sigma^2): one probing
+    day would have to give about what 25-30 passive days give to stand in for it.
+  Reading: the strategy loses some lines (18 never asked at wide nodes, 3 search misses, 8 crossing), but even a
+  perfect question set meets the noise wall: most true lines need several times the passive evidence. The ceiling test
+  measures how much of that one day's orders can supply.
 - `--new-line-kids 3` (labelled sensitivity, e7040fa's parent 51d8358; PTID_NEW_LINE_KIDS, default 5): the day's
   "new at" questions at every node of 3 or more children. 5 + 1 from the same 6 + 0 rows; rows `e15_nlk_x5_81.jsonl`.
 - The ladder at 8 days, 7 + 1, 6 + 2, 5 + 3 (the frozen day; "more time"), against 8 + 0 case by case; rows
