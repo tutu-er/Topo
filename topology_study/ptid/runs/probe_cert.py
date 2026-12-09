@@ -77,6 +77,7 @@ One probing day from T, on all data so far:
 from __future__ import annotations
 
 import math
+import os
 from itertools import combinations
 import time
 from types import SimpleNamespace
@@ -216,7 +217,9 @@ END_CLIMB = True       # the end of the day climbs from the leader on all data (
                        # the lateral; the rerun fell to a 21-of-74 tree and replaced it. The climb reached the truth
                        # (diagnostics/end_climb_check.py, 10 min)
 NEW_LINES = True       # the one-edit rivals also include, at every node with NEW_LINE_KIDS or more children, the node
-NEW_LINE_KIDS = 5      # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
+NEW_LINE_KIDS = int(os.environ.get("PTID_NEW_LINE_KIDS", "5"))     # (E15 sensitivity 2026-12-09, --new-line-kids 3:
+                       # every node with 3 or more children; the default 5 is the frozen method)
+                       # MIQP's best new line there (`new_lines`; 2026-12-01, the user: test it). Seed 81, M2p_1, 6 + 1: the
                        # 6-day tree had no cabinet line, the questions could only add laterals of 2-4 homes, and the day
                        # ordered in 5 hours; a missing cabinet line is a union of many children, which the node MIQP finds
 ATTACH = True          # questions attached to the day's start tree (2026-12-06, the user: "when the probing day receiving
@@ -1010,7 +1013,7 @@ def run_switches():
     meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
     from ptid.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
+    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, new_line_kids=NEW_LINE_KIDS, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
                 pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, half_gap=HALF_GAP, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
                 world=dict(kind=households.WORLD, share=households.SHARE, battery_share=households.BATTERY_SHARE,

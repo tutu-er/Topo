@@ -1783,6 +1783,8 @@ def main():
                    "day fit (0: 8, the earlier rows' starts); run --days 8, 12, 16 from one start")
     p.add_argument("--no-prune", action="store_true", help="sensitivity (E15, the user 2026-12-08): no prune with the "
                    "wide-node price at the end of Algorithm 1 or of a probing day (PTID_PRUNE=0); not the frozen method")
+    p.add_argument("--new-line-kids", type=int, default=0, help="sensitivity (E15, 2026-12-09): the probing day's "
+                   "new-line questions at nodes with this many children or more (PTID_NEW_LINE_KIDS; 0: the frozen 5)")
     p.add_argument("--skip-short", action="store_true",
                    help="with --days: skip the evaluations whose start leaves too few profile days (E15's 12 and 16 "
                         "days) instead of stopping")
@@ -1805,6 +1807,11 @@ def main():
         os.environ["PTID_PRUNE"] = "0"
         PRUNE = False
         print("SENSITIVITY: no prune (--no-prune)", flush=True)
+    if args.new_line_kids:                      # E15 sensitivity (2026-12-09): before any worker starts
+        os.environ["PTID_NEW_LINE_KIDS"] = str(args.new_line_kids)
+        from ptid.runs import probe_cert
+        probe_cert.NEW_LINE_KIDS = args.new_line_kids
+        print(f"SENSITIVITY: new-line questions at nodes with {args.new_line_kids} or more children", flush=True)
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)
         model_module.P_S = args.p_s or None

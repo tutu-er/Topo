@@ -1,0 +1,31 @@
+SENSITIVITY: no prune (--no-prune)
+14 evaluations to run (0 done), budget (12.0, 2000.0, 30000.0, 20000.0) -> /home/ubuntu/runs/E15/e15_np_d6_81.jsonl, /home/ubuntu/runs/E15/e15_np_x5_81.jsonl
+proposed arm X240: the ladder starts from its tree, Algorithm 1 inside probing runs its settings
+main_edp_feeder_F36_0_n52_s81: evidence [21.8, -0.6]; SB [True, False] F1 0.571 extra 0; X240 [False, False] F1 0.250 extra 2 certified [False, False]
+main_edp_feeder_F36_1_n52_s81: evidence [23.1, 0.2]; SB [False, False] F1 0.250 extra 2; X240 [True, False] F1 0.500 extra 1 certified [False, False]
+main_edp_feeder_F397_0_n68_s81: evidence [201.8, 12.7]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]
+main_edp_feeder_F397_1_n68_s81: evidence [206.1, 16.9]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]
+main_edp_feeder_F83_1_n51_s81: evidence [98.4]; SB [False] F1 0.667 extra 0; X240 [False] F1 0.500 extra 1 certified [False]
+main_edp_feeder_F34_0_n78_s81: evidence [862.9, 612.1, 9460.7]; SB [False, False, True] F1 0.333 extra 3; X240 [True, True, True] F1 0.615 extra 2 certified [False, True, False]
+main_edp_feeder_F95_1_n74_s81: evidence [734.0, 46.7, -0.4]; SB [False, True, False] F1 0.444 extra 0; X240 [True, True, False] F1 0.500 extra 2 certified [False, True, False]
+main_edp_feeder_F95_0_n74_s81: evidence [736.0, 37.3, 1.3]; SB [False, True, False] F1 0.250 extra 0; X240 [True, True, False] F1 0.545 extra 1 certified [False, False, False]
+main_edp_feeder_F34_1_n78_s81: evidence [950.5, 534.6, 9586.8]; SB [False, False, True] F1 0.400 extra 1; X240 [True, True, True] F1 0.667 extra 1 certified [False, True, True]
+main_edp_feeder_F83_0_n51_s81: evidence [108.8]; SB [False] F1 0.000 extra 1; X240 [True] F1 1.000 extra 0 certified [False]
+main_edp_feeder_F101_0_n50_s81: evidence [2.4, 960.3]; SB [False, True] F1 0.222 extra 3; X240 [False, True] F1 0.444 extra 2 certified [False, True]
+main_edp_feeder_F101_1_n50_s81: evidence [-2.1, 120.7]; SB [False, True] F1 0.333 extra 0; X240 [False, True] F1 0.250 extra 2 certified [False, True]
+main_edp_feeder_F100_1_n49_s81: evidence [33.3, -3.5]; SB [True, False] F1 0.333 extra 0; X240 [True, False] F1 0.667 extra 1 certified [True, False]
+main_edp_feeder_F100_0_n49_s81: evidence [35.7, -2.9]; SB [True, False] F1 0.333 extra 0; X240 [True, False] F1 0.444 extra 2 certified [True, False]
+   ladder main_edp_feeder_F397_1_n68_s81: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 946CNY; 192 min
+   ladder main_edp_feeder_F397_0_n68_s81: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 672CNY; 197 min
+   ladder main_edp_feeder_F36_1_n52_s81: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 601CNY; 141 min
+   ladder main_edp_feeder_F36_0_n52_s81: 8+0 [False, False]/[False, False] w0; 7+1 [False, False]/[False, False] w0 778CNY; 147 min
+   ladder main_edp_feeder_F100_0_n49_s81: 8+0 [True, False]/[True, False] w0; 7+1 [True, False]/[True, False] w0 913CNY; 68 min
+   ladder main_edp_feeder_F83_0_n51_s81: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 606CNY; 131 min
+   ladder main_edp_feeder_F100_1_n49_s81: 8+0 [True, False]/[True, False] w0; 7+1 [True, False]/[True, False] w0 844CNY; 86 min
+   ladder main_edp_feeder_F83_1_n51_s81: 8+0 [False]/[False] w0; 7+1 [False]/[False] w0 670CNY; 130 min
+   ladder main_edp_feeder_F34_0_n78_s81: 8+0 [True, True, True]/[False, True, False] w0; 7+1 [True, True, True]/[True, True, False] w0 792CNY; 266 min
+   ladder main_edp_feeder_F34_1_n78_s81: 8+0 [True, True, True]/[False, True, True] w0; 7+1 [True, True, True]/[False, True, True] w0 1293CNY; 272 min
+   ladder main_edp_feeder_F101_0_n50_s81: 8+0 [False, True]/[False, True] w0; 7+1 [False, True]/[False, True] w0 1044CNY; 116 min
+   ladder main_edp_feeder_F101_1_n50_s81: 8+0 [False, True]/[False, True] w0; 7+1 [False, True]/[False, True] w0 939CNY; 122 min
+   ladder main_edp_feeder_F95_1_n74_s81: 8+0 [True, True, False]/[False, True, False] w0; 7+1 [True, True, False]/[False, True, False] w0 1160CNY; 282 min
+   ladder main_edp_feeder_F95_0_n74_s81: 8+0 [True, True, False]/[False, True, False] w0; 7+1 [True, True, False]/[False, True, False] w0 1141CNY; 301 min
