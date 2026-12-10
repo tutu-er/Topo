@@ -581,7 +581,11 @@ certificate refers to the measured feeder data, its score and the two neighbourh
 signal-separation conditions are in Appendix~\ref{app:separation}.
 
 \paragraph*{Limits} Certificates depend on the gate, fit, penalty, margin and data, and refer to two neighbourhoods
-of the final tree. Single-line generation can miss two lines that pay only together (Remark~\ref{rem:pairs}); on
+of the final tree. The margin does not bound the noise: meter noise can favour a wrong tree by more than $m$. Over
+the development trees of the frozen method (seeds 81--86, passive and probing), 1 of 332 certified cabinet lines was
+false: a single home on a cabinet bus, placed in the side-by-side cabinet's line with a one-meter gap of 4.88; on the
+same readings without the meter noise the true tree is far better. None of the 31 certified lines in the
+confirmation cases was false. Single-line generation can miss two lines that pay only together (Remark~\ref{rem:pairs}); on
 side-by-side cabinets a compromise line across both can block both. A false line that the linear model prefers to the
 truth by more than its price is kept. Multiple unmetered loads and errors in measured regressors can change the fitted
 groups. The gate was calibrated for one meter class. The signal-separation conditions involve the unknown true

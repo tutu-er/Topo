@@ -68,7 +68,7 @@ case by case.
   1's `../phaseG/wrong_cert.log`), 0 in E7's 96 (prediction 3 holds), 1 in E11's 192. It was found on reading the
   stage-4 log for these tables. Investigated in `wrong_cert_s86.md`: one meter (28, a single home on the cabinet
   bus) placed in the side-by-side cabinet line by the meter noise, by 4.88 against m = 4.6, about 3 sd out on
-  redrawn noise. Proposed for the paper (the user decides): report the certificate as a margin rule, as
+  redrawn noise. Decided (the user, 2026-12-10: "Report as measured"): report the certificate as a margin rule, as
   measured: 1 wrong of 332 development certificates, 0 of 31 on E7, with this case as the failure mode. It cannot say
   "no wrong certificate".
 - **On the M set the probing day is never worse.** At every rung x + 1 beats (x + 1) + 0 on 9 to 21 cases with none

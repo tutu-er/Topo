@@ -109,6 +109,8 @@ no hour. Its end tree keeps the misplacement, not certified.
   this certificate would not have been issued, but 218 of the 331 true cabinet lines certified on the development rows
   (66%) have a one-meter gap between m and 8.51 and would lose theirs (`w86_gaps.py`). That trades 218 true
   certificates for one wrong one; the choice is the user's.
+- **Decision (the user, 2026-12-10 02:20 UTC: "Report as measured").** The certificate stays as frozen; the paper
+  reports it as a margin rule with the measured rate (Table I's footnote b and section IV's "Limits").
 - **Nothing is adopted.** A change to the certificate would be a new version (development seeds first; a new freeze
   only by the user's decision). A cheaper option that changes no decision: report, beside each certified line, the
   one-meter gap of its weakest meter, so a reader sees which placements rest on little more than m.
