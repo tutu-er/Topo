@@ -649,6 +649,25 @@ Load variants (the user: "Maybe use the load data in our main A/M cases"; commit
 network, start day and three-phase physics with every meter's profile drawn from the dev pool as make_main draws an A
 case's, and `<layout>M`, its twin with the microgrid PCC nodes (mg_balanced). The same rung, 5 + 1 against 6 + 0
 with SB and the builders, seed 81, 2 per layout; rows `e15_d6_{A,M}.jsonl`, `e15_x5_{A,M}.jsonl`.
+Results (2026-12-10, all 14 per set; MAST kept meters pooled over 844; "own" = the EDP feeders' own loads, the logged
+rows):
+
+| loads | best builder 6 | SB 6 | 5 + 0 start | 5 + 1 | 6 + 0 | 5 + 1 against 6 + 0, case by case |
+|---|---:|---:|---:|---:|---:|---|
+| own | 13.7% | 46.1% | 61.4% | 63.3% | 62.3% | 4 better, 2 equal, 8 worse |
+| A | 14.6% | 41.9% | 59.4% | **68.8%** | 58.9% | 7 better, 5 equal, 2 worse |
+| M | 15.4% | 43.6% | 57.0% | **65.0%** | 56.5% | 11 better, 2 equal, 1 worse |
+
+Per case (best builder 6 / SB 6 / 5 + 0 / 5 + 1 / 6 + 0), A: F397_0 9/38/62/62/45, F397_1 7/38/62/62/46, F34_0
+9/20/43/60/53, F34_1 11/20/29/43/43, F95_0 10/21/34/34/36, F95_1 11/21/24/24/24, F83_0 8/34/51/51/51, F83_1
+8/34/49/49/50, F36_0 8/28/29/29/29, F36_1 7/29/28/29/28, F100_0 8/18/18/32/19, F100_1 8/9/30/41/30, F101_0
+9/22/20/20/20, F101_1 10/22/22/45/23. M: F397_0 8/38/60/64/44, F397_1 8/38/63/55/40, F34_0 14/20/44/47/46, F34_1
+12/20/32/42/32, F95_0 10/23/24/40/35, F95_1 11/24/24/24/24, F83_0 8/34/48/51/51, F83_1 9/34/47/44/49, F36_0
+7/28/27/33/30, F36_1 8/29/25/28/26, F100_0 8/18/19/37/29, F100_1 9/30/30/40/31, F101_0 8/16/18/21/19, F101_1
+10/16/20/23/21. On the same networks, with the main cases' loads the probing day gains 8.5-9.9 points over 6 + 0;
+with the feeders' own loads 1.0. The days' orders are alike (median 218 / 221 / 243 kWh a day, peak hour 10.2 / 10.7
+/ 10.1 kW, orders in all 24 hours), so the order power does not explain it: the own loads make the same orders less
+informative. Not yet explained (open: the own profiles' hour-to-hour variation and the participants' offers).
 
 The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
 is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
