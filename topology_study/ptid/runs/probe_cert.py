@@ -237,6 +237,22 @@ ORACLE = os.environ.get("PTID_ORACLE", "")     # DIAGNOSTIC ONLY, never the meth
                        # questions (is a true line won when it is asked?); "only": the oracle questions alone, all of
                        # the day's orders aimed at them (the most one day can show). "": off (the method)
 ORACLE_AIM = 4*M       # an oracle question is open while its gap is below this (target)
+SHORT = os.environ.get("PTID_SHORT", "") == "1"     # SENSITIVITY, off in the method (E15, 2026-12-09; the user: "Yes,
+                       # build it"): a realistic stand-in for the oracle. (A) at the day's start, the node MIQP's
+                       # SHORT_K best unions at every node of SHORT_KIDS or more children (no-good cuts, each solve
+                       # exact up to its limit; `short_pool`), each the question "kbest j" = T + L at every build, open
+                       # while its gap is below SHORT_AIM; (B) at nodes of SHORT_WIDE or more children each solve runs
+                       # SHORT_WIDE_SECONDS (the 60 s solves missed 3 favoured true lines there); (D) the day's questions
+                       # are only these and the attached lines, ranked at every build by how soon the orders
+                       # decide them (`shorten`: hours to carry the rival past -m); each hour the first SHORT_Q open ones get
+                       # the orders, so they aim at a few (the ceiling test: 2-3 questions gained +2.2 points, the same lines among
+                       # 58-637 questions +0.3)
+SHORT_K = 5
+SHORT_KIDS = 3
+SHORT_WIDE = 15
+SHORT_WIDE_SECONDS = 300.
+SHORT_Q = 3
+SHORT_AIM = 4*M
 AIM_LOG = True        # log only, the day never reads it (2026-12-03, E4b's aim checks): each build's questions against
                        # the truth (`truth_direction`) and every hour the answered questions' gaps. The standalone code
                        # folds it off
@@ -406,7 +422,8 @@ def day_enough(E, delta):
 def target(k):
     """The gap at which question k is decided: m, and PLACE_MARGIN (m + ln 50) for the unmetered load's place ("load to
     ...", `load_places`), as Algorithm 1 decides the place (node_probe2.load_place; the user, 2026-12-04)."""
-    return ORACLE_AIM if k.startswith("oracle") else PLACE_MARGIN if k.startswith("load") else M
+    return (ORACLE_AIM if k.startswith("oracle") else SHORT_AIM if k.startswith("kbest") else
+            PLACE_MARGIN if k.startswith("load") else M)
 
 
 def margin(rate, hours_left, aim=M):
@@ -773,8 +790,46 @@ def climb(model, tree, seconds=SECONDS, up=None):
     return trees, meters, H
 
 
+def short_pool(model, tree):
+    """SHORT (A, B): the lines the node MIQP ranks best at each node of `tree` with SHORT_KIDS or more children: its
+    SHORT_K best unions there, best first (one no-good cut per found union), each solve SECONDS, or SHORT_WIDE_SECONDS
+    at nodes of SHORT_WIDE or more children; lines the tree holds are left out."""
+    tree, out = canonical(tree), []
+    have = set(tree)
+    for v, kids in children(canonical([*basis(model.leaves), *tree]), model.leaves).items():
+        kids = [tuple(k) for k in kids]
+        if len(kids) < SHORT_KIDS:
+            continue
+        secs = SHORT_WIDE_SECONDS if len(kids) >= SHORT_WIDE else SECONDS
+        seen = []
+        for _ in range(SHORT_K):
+            S = node_miqp(model, tree, kids, secs, exclude=seen)[0]
+            if S is None:
+                break
+            seen.append({a for a, k in enumerate(kids) if set(k) <= set(S)})
+            L = tuple(sorted(int(i) for i in S))
+            if L not in have and L not in out:
+                out.append(L)
+    return out
+
+
+def shorten(model, trees, data, first_hour, up, down, cap, budget, world=None):
+    """SHORT (D): rank the questions by how soon the orders can decide them: hours = (gap + m) / the question's order
+    rate (`day_estimate` / 24 with the evidence counted up to 2m, so a gap beyond m is not cut), the time for the
+    orders to carry the rival past -m if it is the truth. Every hour the orders work on the first SHORT_Q still open
+    in this order, so a closed question's place goes to the next (the day works down the list; F100_1's local check:
+    the 3 fastest were not the true lines, which ranked 8th and 22nd of 23). Returns (trees, {question: hours})."""
+    H = {k: score(model, T) for k, T in trees.items()}
+    hours = {}
+    for k in trees:
+        if k != "T":
+            r = day_estimate(model, trees, "T", k, -M, data, first_hour, up, down, cap, budget, world)/24
+            hours[k] = (H[k]-H["T"]+M)/max(r, 1e-9)
+    return trees, {k: round(v, 1) for k, v in sorted(hours.items(), key=lambda kv: kv[1])}
+
+
 def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None,
-        oracle=()):
+        oracle=(), pool=()):
     """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
     confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
     drops it again); with ATTACH each attached line L (Algorithm 1's undecided lines) is the rival T + L ("undecided
@@ -803,6 +858,13 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
         if T not in trees.values() and laminar(T):
             trees[f"oracle {j}"] = T
             H[f"oracle {j}"] = score(model, T)
+    if SHORT:                                   # sensitivity: the attached lines and the K-best lines only
+        trees = {k: T for k, T in trees.items() if k == "T" or k.startswith("undecided")}
+        for j, L in enumerate(pool):
+            T = node_probe2.on_leaves([*trees["T"], tuple(L)], model)
+            if T not in trees.values() and laminar(T):
+                trees[f"kbest {j}"] = T
+                H[f"kbest {j}"] = score(model, T)
     rate = passive_rate(model, trees, "T", [k for k in trees if k != "T"], data, first_hour)
     trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < margin(rate[k], hours_left, target(k))}
     if status is not None:
@@ -862,14 +924,20 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         have = {tuple(sorted(C)) for C in tree}
         oracle = [tuple(sorted(int(i) for i in C)) for C in truth(f)[0]
                   if 1 < len(C) < f.n and tuple(sorted(C)) not in have]
+    pool = short_pool(model, tree) if SHORT else []     # sensitivity (SHORT): the K-best lines, once a day
     trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
-                              oracle=oracle)
+                              oracle=oracle, pool=pool)
+    short_log = []                                      # SHORT: each build's {question: hours} (log)
     if AIM_LOG:                                         # log only (the hour of each build)
         toward = truth_direction(f, trees)
     H = {k: score(model, T) for k, T in trees.items()}
     rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
     cap = order_cap(data, f)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
+    ranked = {}                                         # SHORT: the build's questions, soonest decided first
+    if SHORT:
+        trees, ranked = shorten(model, trees, data, first_hour, up, down, cap, cap_hour, world)
+        short_log.append(dict(hour=0, hours=ranked))
     devices, estimate = [], {}
     if DEVICES:                                         # temporary devices (a labelled sensitivity, off by default)
         gaps = {k: H[k]-H["T"] for k in meters}
@@ -897,7 +965,10 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
-                                 attached=attached, oracle=oracle)
+                                 attached=attached, oracle=oracle, pool=pool)
+            if SHORT:
+                trees, ranked = shorten(model, trees, data, first_hour, up, down, cap, cap_hour, world)
+                short_log.append(dict(hour=h, hours=ranked))
             if AIM_LOG:                                 # (log only)
                 toward = truth_direction(f, trees)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
@@ -916,13 +987,16 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}
         need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}
         delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}
+        if SHORT:                                       # the orders work on the first SHORT_Q open questions of the
+            act = [k for k in delta if k not in ranked]+[k for k in ranked if k in delta]       # build's ranking
+            delta = {k: delta[k] for k in act[:SHORT_Q]}
         entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
                      need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
                      asked=asked, fit=fit, order=None, cost=0.)
         if AIM_LOG:                                     # log only: this build's questions against the truth, and the
             if h == 0 or asked:                         # answered questions' gaps (E4b's calibration check follows a
                 entry["toward"] = toward                # question through the hour it is answered)
-            entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and k not in delta}
+            entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and H[k]-H[lead] >= need[k]}
         u, budget = None, min(cap_hour, cap_day-spent)
         offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
         if delta and budget > 1e-6:
@@ -977,7 +1051,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
     targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
                    attached=[list(L) for L in attached] if ATTACH else [], attached_status=fates,
-                   oracle=[list(L) for L in oracle],
+                   oracle=[list(L) for L in oracle], short_pool=[list(L) for L in pool], short=short_log,
                    estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
                    end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
@@ -1036,7 +1110,7 @@ def run_switches():
     meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
     from ptid.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, new_line_kids=NEW_LINE_KIDS, oracle=ORACLE, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
+    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, new_line_kids=NEW_LINE_KIDS, oracle=ORACLE, short=SHORT, short_k=SHORT_K, short_q=SHORT_Q, short_wide_seconds=SHORT_WIDE_SECONDS, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
                 pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, half_gap=HALF_GAP, passive_hours=PASSIVE_HOURS,
                 devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
                 world=dict(kind=households.WORLD, share=households.SHARE, battery_share=households.BATTERY_SHARE,
