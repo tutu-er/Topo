@@ -1992,6 +1992,28 @@ frozen version. X240S is not adopted: it stays in the arm table as a development
 `phaseI/` as the record. No third freeze is made, and test seeds 93-94 stay unused. The probing gaps above are
 findings only; nothing is adopted from them.
 
+### Phase J: E2, E6's cables and E3's reference on the main data (the user, 2026-12-10: "Yes, rerun them")
+
+Every paper table except three rests on rows of the second freeze on the main data (each meter's power factor drawn
+per hour from 0.90-0.99). E2 (the ablations), E6's cables at 0.5 and 2 times and E3's reference XC ran only in phase
+B, on the 0.95 data. Algorithm 1 did not change at the second freeze, so those rows are valid as a labelled 0.95
+sensitivity, but E2's table would then be the paper's only main table on other data. Phase J runs the same three
+studies again with phase B's commands, from `~/Topo4` at `freeze-20261206`, with `--days 8` as phase H's `d_8d` rows,
+which are their baselines (the same cases, days, noise and seeds, so only the arm or the cables differ):
+- *E2:* XD, XG, X1, XN, XW, XE, X0 on seeds 81-83 (48 cases each), case by case against `d_8d_s81-83`'s X240.
+- *E6, cables:* SB and X240 with the cabinet cables' resistance at 0.5 and 2 times, seed 81, against `d_8d_s81`.
+- *E3's reference:* XC (up to 3600 s per node MIQP and flip test) on the 12 side-by-side cases (A2p, M2p, seeds
+  81-83), against `d_8d`'s X240.
+- *Then* `wrong_cert_check.py` on every new row (every arm with a certificate).
+
+About 380 jobs and 125 job-hours (phase B's times). The queue is `~/runs/J/phaseJ.sh` (copy `phaseJ/phaseJ.sh`):
+phaseH5.sh's scheduler (strict priority, failed groups started once more), with one change: the server is shared
+with E15's runs (`~/runs/E15`, not touched), so every other busy python process counts against the 62 slots, and the
+busy processes stay within the 64 vCPUs (the time limits are wall-clock). Read as phase D's tables: MAST accuracy
+first, then right paths, behind cabinets, cabinet lines found / certified, F1, extra lines, wrong certificates and
+minutes, each arm case by case against X240 (better / worse / equal, sign test). The 0.95 rows (`~/runs/B/e2_*`,
+`e6_cable*`, `e3_xc`) stay as they are, the 0.95 sensitivity. Nothing in the method changes.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
