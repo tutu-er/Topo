@@ -1979,7 +1979,8 @@ time. They are copied into `phaseH/`, beside E7's. The printed tables, their com
   adopted, the user's decision. **Decision (the user, 2026-12-10 02:20 UTC: "Report as measured"):** the certificate
   stays as frozen, and the paper reports it as a margin rule with its measured rate: Table I's footnote b
   (`paper/tables_frozen.tex`) and one sentence in section IV's "Limits" (`paper/procedure.tex`): 1 of 332 certified
-  cabinet lines false over the development trees, 0 of 31 in the confirmation.
+  cabinet lines false over the development trees, 0 of 31 in the confirmation. The paper gives the rate only and does
+  not show the case (the user, 2026-12-10: "Do not need to express this detailly, just do not show the case").
 - *Not yet tabled:* E2 (0.95 data only), E3 and N1, E4b, E5, E10, E12, E13, E14 and F1.
 
 ### Time line (from 2026-12-04, 16:00 UTC)

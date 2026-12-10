@@ -69,8 +69,8 @@ case by case.
   stage-4 log for these tables. Investigated in `wrong_cert_s86.md`: one meter (28, a single home on the cabinet
   bus) placed in the side-by-side cabinet line by the meter noise, by 4.88 against m = 4.6, about 3 sd out on
   redrawn noise. Decided (the user, 2026-12-10: "Report as measured"): report the certificate as a margin rule, as
-  measured: 1 wrong of 332 development certificates, 0 of 31 on E7, with this case as the failure mode. It cannot say
-  "no wrong certificate".
+  measured: 1 wrong of 332 development certificates, 0 of 31 on E7, the rate only, without showing the case (the
+  user, 2026-12-10). It cannot say "no wrong certificate".
 - **On the M set the probing day is never worse.** At every rung x + 1 beats (x + 1) + 0 on 9 to 21 cases with none
   worse, on development and confirmation seeds alike. On the A set the passive days already reach 96-100%, so the day
   changes 1 to 6 cases. It is worse on two: A2p_1 s83 at 4 + 1 (65 meters against 5 + 0's 67) and A2p_1 s86 at
