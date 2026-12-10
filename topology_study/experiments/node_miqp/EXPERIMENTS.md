@@ -2000,6 +2000,17 @@ time. They are copied into `phaseH/`, beside E7's. The printed tables, their com
   (`paper/tables_frozen.tex`) and one sentence in section IV's "Limits" (`paper/procedure.tex`): 1 of 332 certified
   cabinet lines false over the development trees, 0 of 31 in the confirmation. The paper gives the rate only and does
   not show the case (the user, 2026-12-10: "Do not need to express this detailly, just do not show the case").
+- *Table III, where the remaining errors come from (2026-12-10; the user: "Yes, add it", after asking about the
+  search).* `diagnostics/error_census.py` on the development rows of Tables I-II (seeds 81-86: 8 + 0, 6 + 0, the
+  5-day starts and 5 + 1 ends, 384 trees; rows `phaseH/dev_error_census.jsonl`, table `dev_error_census.txt`), beside
+  E7's census of 2026-12-07. Each tree's meters lost go to data (dH <= 0), margin (0 < dH < m, or every missing line
+  that pays alone dropped by the decided step) or search (dH >= m otherwise, an upper bound). Development 8 + 0: 119
+  meters lost, 30 / 39 / 50; 6 + 0: 187, 76 / 60 / 51; starts: 375, 123 / 86 / 166; 5 + 1 ends: 75, 32 / 8 / 35. E7:
+  8 + 0 20, 11 / 9 / 0; 6 + 0 103, 16 / 34 / 53; starts 97, 65 / 12 / 20; ends 19, 9 / 10 / 0. In all 239 trees with
+  an error the truth wins without the meters' noise (never the model or the gains). The search failures at 8 + 0 (2
+  trees) and after the probing day (4 trees) are all in the side-by-side layouts A2p and M2p; A2p_1 s84 keeps the
+  compromise line across both cabinets through its probing day. Notes and the table: `phaseH/PAPER_TABLES.md`;
+  LaTeX Table III `tab:errors` in `paper/tables_frozen.tex`.
 - *Not yet tabled:* E2 (0.95 data only), E3 and N1, E4b, E5, E10, E12, E13, E14 and F1.
 
 ### Time line (from 2026-12-04, 16:00 UTC)

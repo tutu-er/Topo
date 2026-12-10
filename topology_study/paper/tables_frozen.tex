@@ -72,3 +72,26 @@ M & 81--83, $x$=4 & 87.1\% & 92.5\% & 99.0\% & 21/0/3 & $4.8\times10^{-7}$ & 2 $
 \end{tabular}
 \par\smallskip\footnotesize One-sided paired sign test over the cases that differ. CNY a day: the mean committed payment per probing day.
 \end{table}
+
+\begin{table}[t]
+\centering
+\caption{Where the remaining errors come from. Meters lost: the meters to delete before the tree and the true network agree (MAST), as a share of all meters. Each tree with an error is scored against the true tree on the data it was made from, $\Delta H = H(\text{tree}) - H(\text{true tree})$, and its meters lost are counted under one cause, with the trees in brackets.}\label{tab:errors}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrr}
+\toprule
+Trees & With an error & Meters lost & Data & Margin & Search \\
+\midrule
+\multicolumn{6}{l}{\emph{Development, seeds 81--86 (48 A and 48 M cases)}} \\
+\quad 8\,+\,0 & 34 of 96 & 119 (2.0\%) & 30 (18) & 39 (14) & 50 (2) \\
+\quad 6\,+\,0 & 51 of 96 & 187 (3.1\%) & 76 (25) & 60 (20) & 51 (6) \\
+\quad 5 days (start) & 72 of 96 & 375 (6.3\%) & 123 (31) & 86 (25) & 166 (16) \\
+\quad 5\,+\,1 (end) & 26 of 96 & 75 (1.3\%) & 32 (17) & 8 (5) & 35 (4) \\
+\multicolumn{6}{l}{\emph{Confirmation, seeds 91--92, test customers (8 A and 16 M cases)}} \\
+\quad 8\,+\,0 & 12 of 24 & 20 (1.3\%) & 11 (6) & 9 (6) & 0 (0) \\
+\quad 6\,+\,0 & 17 of 24 & 103 (6.9\%) & 16 (6) & 34 (7) & 53 (4) \\
+\quad 5 days (start) & 17 of 24 & 97 (6.5\%) & 65 (11) & 12 (2) & 20 (4) \\
+\quad 5\,+\,1 (end) & 10 of 24 & 19 (1.3\%) & 9 (4) & 10 (6) & 0 (0) \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Data: $\Delta H \le 0$, the data prefer the tree found; on the same readings without the meters' noise the true tree scores better in every tree with an error. Margin: the true tree scores better, but by less than $m$, or only through lines that the decided step drops for gaining less than $m$ each. Search: the true tree scores better by $m$ or more and the search did not reach it; an upper bound on the search's share, since in some of these trees the true tree is better only through several lines that each gain less than $m$, which the decided step would drop as well.
+\end{table}

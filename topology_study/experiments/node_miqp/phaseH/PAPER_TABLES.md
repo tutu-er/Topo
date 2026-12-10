@@ -25,6 +25,8 @@ Run from `topology_study` with `python -B experiments/node_miqp/diagnostics/...`
 | II, x = 5 | `../phaseG/g1_x5_s81`, `x5_s82`, `x5_s83` with `--passive ../phaseG/g1_6d_s81 d_6d_s82 d_6d_s83` | the same, `--days 6` | `paper_e4_x5.txt` |
 | II, E11 at x = 5 | `e11_x5_s84-86` with `--passive e11_6d` | the same, `--days 6` | `paper_e11_x5.txt` (and `paper_e11_6d.txt`, `arm_compare.py e11_6d --builders`) |
 | II, E7 at x = 5 | `e7_*_x5` with `--passive e7_*_6d` | as read on 2026-12-07 | `e7_ladder.txt` |
+| III, development seeds 81-86 | the rows of Tables I-II: `d_8d_s81-83`, `e11_8d`; `../phaseG/g1_6d_s81`, `d_6d_s82-83`, `e11_6d`; `../phaseG/g1_x5_s81`, `x5_s82-83`, `e11_x5_s84-86` (start and end) | `error_census.py H/dev_error_census.jsonl 2 ROWS`, then `--summary` | `dev_error_census.txt` (rows `dev_error_census.jsonl`, log `.log`) |
+| III, confirmation (E7) | `e7_*_8d`, `e7_*_6d`, `e7_*_x5` | the same, 2026-12-07 | `e7_error_census.txt` |
 
 ## Table I: identification from 8 passive days (8 + 0)
 
@@ -60,7 +62,49 @@ case by case.
 | M | 84-86, x = 5 | 89.8% | 94.8% | 98.4% | 15 / 0 / 9 | 3.0e-5 | 5 -> 11 | 588 |
 | M | 91-92, x = 5 (E7) | 91.0% | 90.3% | 98.6% | 10 / 0 / 6 | 9.8e-4 | 0 -> 5 of 20 | 594 |
 
+## Table III: where the remaining errors come from
+
+The user, 2026-12-10: "Yes, add it" (a table of where the errors come from, after the question "what about the
+search?"). `error_census.py` scores every tree of the frozen method that is not exactly right against the true tree,
+on the data the tree was made from: dH = H(tree) - H(true tree). Each tree's meters lost (MAST deletions) go to one
+cause, trees in brackets:
+
+- **data**: dH <= 0, the data prefer the tree found (no search and no margin recovers the truth on these data);
+- **margin**: 0 < dH < m, or the census's class "margin" (every missing true line that would pay alone was dropped
+  by the decided step or prune, each below m). 40 development meters (9 trees) and 2 E7 meters (1 tree) with dH >= m
+  are margin by this second rule;
+- **search**: dH >= m otherwise: the true tree is better by m or more and the search did not reach it. An upper bound:
+  E7's search check found trees whose truth is better only through several lines below m each, which the decided
+  step drops again (M0_1 s91 6 + 0, +9.8 from four 3-home lines, is the decided truth itself).
+
+| set | trees | with an error | meters lost | data | margin | search |
+|---|---|---:|---:|---:|---:|---:|
+| development 81-86 | 8 + 0 | 34 of 96 | 119 (2.0%) | 30 (18) | 39 (14) | 50 (2) |
+| | 6 + 0 | 51 of 96 | 187 (3.1%) | 76 (25) | 60 (20) | 51 (6) |
+| | 5 days, start | 72 of 96 | 375 (6.3%) | 123 (31) | 86 (25) | 166 (16) |
+| | 5 + 1, end | 26 of 96 | 75 (1.3%) | 32 (17) | 8 (5) | 35 (4) |
+| confirmation 91-92 (E7) | 8 + 0 | 12 of 24 | 20 (1.3%) | 11 (6) | 9 (6) | 0 (0) |
+| | 6 + 0 | 17 of 24 | 103 (6.9%) | 16 (6) | 34 (7) | 53 (4) |
+| | 5 days, start | 17 of 24 | 97 (6.5%) | 65 (11) | 12 (2) | 20 (4) |
+| | 5 + 1, end | 10 of 24 | 19 (1.3%) | 9 (4) | 10 (6) | 0 (0) |
+
+The shares of meters lost agree with Tables I and II (for example the development 8 + 0, 98.0% MAST accuracy). The E7
+paragraph in EXPERIMENTS.md splits by dH alone (8 + 0: 11 / 7 / 2); here M0_1 s91's 2 meters (dH +4.7, its line
+dropped by the decided step) are margin.
+
 ## What to know when reading them
+
+- **Table III: never the model, mostly not the search.** In every one of the 239 trees with an error (183
+  development, 56 E7), the true tree scores better on the same readings without the meters' noise, and no error is
+  the model's or the meter gains'. At 8 + 0 and after the probing day, E7 has no search failure. On the development
+  seeds the search fails in 2 trees at 8 + 0 (50 meters) and 4 after the probing day (35 meters), all in the
+  side-by-side cabinet layouts (A2p, M2p). Both 8 + 0 trees hold one compromise line across both cabinets, the trap
+  that one-line moves cannot leave (M2p_1 s81 and A2p_1 s84: a 51- and a 53-meter line for the true 22 and 31). After
+  the probing day, A2p_1 s84 keeps its 53-meter line (it holds it in all four of its trees, 22 meters each: its day
+  did not break the trap); the other three end with near misses of the cabinet lines (A2p_1 s83 and M2p_0 s86: an 18-
+  and a 19-meter line for the true 22, 7 and 4 meters; A2p_1 s85: 23 and 30 for 22 and 31, 2 meters). So the earlier
+  finding (no search failure after one probing day, `search_analysis.md`, from the local branch audit on seeds 81-83)
+  does not hold on these rows, A2p_1 s83 included. The search's share grows with fewer days (166 of 375 development meters in the 5-day starts).
 
 - **A wrong certificate on a development seed (new).** E11's 8 + 0 tree of M2p_1 seed 86 certifies a false 21-meter
   cabinet line, meters 16-23, 29-31, 45-48, 58-60 and 71-73 (node decided, gaps 9.05 and 4.88; `s4_wrong.log`). It is
