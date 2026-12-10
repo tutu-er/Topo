@@ -619,6 +619,47 @@ with orders capped at 25% of demand: the levers are more probing days, more orde
 each priced. On the method side, only the wide-node search (3 time-limited misses, one past m) can be fixed without
 new evidence.
 
+The 8-day ladder (2026-12-10; the frozen day, a3d5c58; rows `e15_lad_d8_81.jsonl`, `e15_lad_x_81.jsonl`): MAST kept
+meters, all 14 cases, the same 8 days split into passive + probing days.
+
+| case | n | best builder 8 | SB 8 | 8+0 | 7+0 start | 7+1 | 6+0 start | 6+2 | 5+0 start | 5+3 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| F397_0 | 68 | 7 | 38 | 46 | 47 | 57 | 46 | 58 | 60 | 60 |
+| F397_1 | 68 | 10 | 38 | 49 | 44 | 51 | 46 | 52 | 45 | 51 |
+| F34_0 | 78 | 11 | 39 | 54 | 52 | 52 | 41 | 52 | 43 | 54 |
+| F34_1 | 78 | 11 | 32 | 43 | 43 | 53 | 42 | 42 | 41 | 65 |
+| F95_0 | 74 | 10 | 21 | 24 | 24 | 24 | 24 | 36 | 24 | 24 |
+| F95_1 | 74 | 9 | 20 | 37 | 37 | 37 | 37 | 37 | 24 | 45 |
+| F83_0 | 51 | 5 | 34 | 51 | 51 | 51 | 51 | 51 | 51 | 51 |
+| F83_1 | 51 | 8 | 34 | 51 | 51 | 51 | 50 | 51 | 48 | 51 |
+| F36_0 | 52 | 10 | 39 | 29 | 28 | 30 | 25 | 30 | 24 | 30 |
+| F36_1 | 52 | 10 | 29 | 29 | 28 | 29 | 29 | 29 | 29 | 29 |
+| F100_0 | 49 | 8 | 18 | 44 | 45 | 45 | 44 | 45 | 39 | 46 |
+| F100_1 | 49 | 7 | 18 | 47 | 46 | 46 | 47 | 47 | 46 | 46 |
+| F101_0 | 50 | 7 | 22 | 28 | 27 | 46 | 26 | 49 | 27 | 48 |
+| F101_1 | 50 | 9 | 16 | 19 | 18 | 18 | 18 | 23 | 18 | 24 |
+| pooled (844) | | 14.5% | 47.2% | 65.3% | 64.1% | **69.9%** | 62.3% | **71.3%** | 61.5% | **73.9%** |
+
+Against 8 + 0, case by case: 7 + 1 6 better, 5 equal, 3 worse (F34_0 -2, F100_1 -1, F101_1 -1); 6 + 2 7 better, 5
+equal, 2 worse (F34_0 -2, F34_1 -1); 5 + 3 8 better, 5 equal,
+1 worse (F100_1 -1). Each probing day adds: 8 + 0 65.3% -> 7 + 1 69.9% -> 6 + 2 71.3% -> 5 + 3 73.9%, while the
+passive starts fall (64.1, 62.3, 61.5%). So "more time" does work, as more probing days with the frozen day: three
+probing days in place of three passive days gain 8.6 points (big gains: F34_1 +22, F101_0 +20, F397_0 +14, F95_1 +8,
+F101_1 +5). It also shows 7 + 1 (+4.6 over 8 + 0) gaining more than 5 + 1 did (+1.0 over 6 + 0): the day helps more
+from a 7-day start than a 5-day one.
+
+`--short` (30dc7c6, the K-best short list; rows `e15_short_x5_81.jsonl`, stopped by hand after 5 of 14 cases):
+F36_1 29, F100_0 39, F100_1 46, F101_0 27, F101_1 18: each equal to its 5 + 0 start; the logged 5 + 1 has 28, 42, 46,
+27, 19 (pooled over these 5: start 63.6%, logged 5 + 1 64.8%, short 63.6%). No true line was accepted. Why:
+- (A) the pool holds the true lines on 4 of 5 (2 each on F100_0, F100_1, F101_0, F101_1), but not on F36_1, even with
+  (B) 300 s at its 28-child node (the 27-meter line at -5.19 is still not found).
+- (D) the ranking puts the true lines 6th-24th, and the predicted hours (1-6 h for the top questions) are about 10
+  times too optimistic: the top 3's gaps moved 0-3 units in 24 h. They never reach SHORT_AIM = 4m, so none closes and
+  the list never moves on: the same 3 false lines took every order of the day (4 of 5 cases had no rebuild).
+So the switch as built fails on its own design (an aim of 4m that the day cannot reach, and a ranking that favours
+easy false rivals). Not run further; a fixed version would need a closing rule the day can reach, and would still face
+the one-day evidence limit the ceiling test measured. The ladder shows the lever that works: more probing days.
+
 What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
 these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
 - The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
