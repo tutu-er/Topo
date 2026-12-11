@@ -2275,6 +2275,34 @@ another session's clone) started 04:42 UTC; the three seed-81 groups ended 05:30
   costs less than m. Without the wide-node price the passes add more false lines (12, 14, 28 against 9, 11, 20) and
   the later steps remove most of them; at 5 days XS keeps 2 more extra lines.
 
+#### Phase K, all 144 trees: XS fails part 2 at 6 days, X240 stays (2026-12-11; `phaseK/xs_*d_all_compare.md`)
+
+Seeds 82-83 ended 07:12 UTC (exit 0, 32 rows at each day count), `wrong_cert_check.py` found 0 wrong certificates
+(07:18), `phaseK: all done` 07:18. XS against X240 on the same 48 cases at each day count (`arm_compare.py`; X240's
+rows are the baselines named above):
+
+| days | X240 MAST accuracy | XS MAST accuracy | XS better / worse / equal (p) | cabinet lines found X240 / XS (of 60) | extra lines X240 / XS | mean minutes X240 / XS (ratio) | decided step drops in X240 (true / false) | false lines the passes added X240 / XS |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 8 | 98.5% | 99.1% | 3 / 1 / 44 (0.31) | 56 / 58 | 5 / 6 | 12.1 / 11.9 (0.99) | 1 / 1 | 27 / 37 |
+| 6 | 97.6% | 98.4% | 14 / 1 / 33 (0.0005) | **49 / 48** | 14 / 16 | 14.3 / 15.6 (1.09) | 12 / 1 | 38 / 47 |
+| 5 | 94.3% | 96.7% | 22 / 1 / 25 (3e-6) | 40 / 40 | 29 / 31 | 21.9 / 18.9 (0.87) | 26 / 2 | 61 / 77 |
+
+- **The rule.** Parts 1 (worse on no more cases than better), 3 (no wrong certificate) and 4 (minutes at most 1.25
+  times) hold at all three day counts. Part 2 fails at 6 days: XS finds 48 cabinet lines against X240's 49. By the
+  rule recorded before any XS row, X240 stays.
+- **The one case.** M2p_1 s83 at 6 days: XS's tree holds the second cabinet line (22 meters) with 18 of its meters
+  (45-48 left out), so the line counts as an extra line, not found; MAST 66 / 74 against 70. The same case is XS's
+  only loss at 8 days (63 against 72; both cabinet lines found, one extra line). At 5 days XS's one loss is A2p_1 s83
+  (65 against 67, the same cabinet line found by both).
+- **Beside the rule (reported, not deciding).** MAST accuracy favours XS at every day count, most at fewer days (14 / 1
+  at 6, 22 / 1 at 5). At 6 and 5 days the decided step in X240 drops 12 and 26 true lines against 1 and 2 false ones.
+  Without the wide-node price the passes add 10-16 more false lines, and the later steps remove most of them: XS ends
+  with 1-2 more extra lines (6 / 16 / 31 against 5 / 14 / 29). Minutes: about the same.
+- **What follows (as written above).** X240 stays; the 6 + 0 and 5 + 0 rows go beside Table IV as the measured result:
+  the two parts keep one cabinet line on one case at 6 days and cost MAST accuracy at 6 and 5 days. Which of the two
+  parts keeps that line is not settled by this run (X0 and XD alone at 6 and 5 days would settle it, only on the user's
+  word).
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
