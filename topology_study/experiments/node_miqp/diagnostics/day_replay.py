@@ -119,10 +119,12 @@ def start_job(row, k, hours):
 
 
 def case_rows(spec, k):
-    """Stub rows for cases:POOL:LAYOUTS:SEEDS:PER_SEED: the registered budget and arm, no logged start."""
-    _, pool, layouts, seeds, per_seed = spec.split(":")
+    """Stub rows for cases:POOL:LAYOUTS:SEEDS:PER_SEED[:ARM]: the registered budget and arm (X240; ARM: Algorithm 1's
+    arm in the start and the day, e.g. XSF of phase L; as the study branch's day_replay since 2026-12-08), no logged
+    start."""
+    _, pool, layouts, seeds, per_seed, *arm = spec.split(":")
     return [dict(feeder=f.name, budget=dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.),
-                 refit_arm="X240", switches=[], splits={str(k): dict(start={})})
+                 refit_arm=arm[0] if arm else "X240", switches=[], splits={str(k): dict(start={})})
             for f in mc.main_instances([int(s) for s in seeds.split(",")], layouts.split(","), int(per_seed), pool)]
 
 

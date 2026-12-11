@@ -104,7 +104,12 @@ class Settings:
     select: bool = True          # False (ablation, 2026-12-02): line generation's lines stay without the selection (the
                                  # tree MIQP over the pass's lines and the added ones)
     end_steps: bool = True       # False (ablation): main_cases.one skips the end steps (root swap, polish, prune)
-    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step
+    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step; since 2026-12-11 (XSF) the
+                                 # probing day's Algorithm 1 too (node_probe2.refit, probe_cert.head), so no attached
+                                 # questions (they are the lines the decided step drops)
+    prune_gamma: float = .5      # the wide-node price in prune (main_cases.prune's gamma), in Algorithm 1's end steps,
+                                 # S2's passes and the probing day's end (2026-12-11, XSF: 0; until then always 0.5,
+                                 # so XS and X0 of phases J and K kept the price in prune)
     node_pairs: bool = False     # True (2026-12-02, M2p_1): line generation at a wide node also solves for the best two
                                  # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
                                  # when it gains more than every single line. Two cabinets side by side pay more together,
@@ -339,7 +344,7 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             from ptid.runs.main_cases import prune
             from ptid.runs.node_probe2 import polish
             T, moves = polish(model, canonical(tree), model.n)
-            T, removed = prune(model, T)
+            T, removed = prune(model, T, gamma=st.prune_gamma)
             tree = lines_of(T, model.leaves)
             record.update(polish=len(moves), pruned=[list(C) for C in removed])
             snap["prune"] = [list(C) for C in tree]

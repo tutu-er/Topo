@@ -990,6 +990,11 @@ def arm_settings(st):
                  "X0": replace(X, node_gamma=0.),              # no wide-node price
                  # XS (2026-12-11, phase K; the user: "Yes, set the rule"): the simpler candidate, X0 and XD together
                  "XS": replace(X, node_gamma=0., decided_step=False),
+                 # XSF (2026-12-11, phase L; the user: "Test the XS, and check the Phase K's setting"): XS kept the price
+                 # in prune (main_cases.prune's fixed gamma 0.5) and the probing day's decided step and attached
+                 # questions (node_probe2.DECIDED); XSF has neither part anywhere: no wide-node price in line
+                 # generation, pair swap and prune, no decided step in Algorithm 1 or at a probing day's end
+                 "XSF": replace(X, node_gamma=0., prune_gamma=0., decided_step=False),
                  "X15": replace(X, node_seconds=15.),          # node MIQP limit (60 s is S)
                  "X2": replace(X, loop_prune=True),            # the polish and prune inside every pass
                  # the user (2026-12-03): give every node MIQP time to converge. Gurobi stops when it proves the optimum,
@@ -1071,7 +1076,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
         t_prune = time.perf_counter()
         if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
-            lines, pruned = prune(m, lines)
+            lines, pruned = prune(m, lines, gamma=st.prune_gamma)     # XSF (2026-12-11): the arm's price in prune
         if DECIDED and st.decided_step and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided

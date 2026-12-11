@@ -450,15 +450,15 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None):
     tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds)
     if PRUNE_DAYS:
         from ptid.runs.main_cases import prune
-        tree = prune(model, tree)[0]
-    tree, dropped = decided(model, tree) if DECIDED else (tree, [])
+        tree = prune(model, tree, gamma=ST.prune_gamma)[0]       # XSF (2026-12-11): the arm's price in prune and
+    tree, dropped = decided(model, tree) if DECIDED and ST.decided_step else (tree, [])    # its decided step
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     if KEEP_BETTER and prev is not None and laminar(prev):
         old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)
         if PRUNE_DAYS:
-            old = prune(model, old)[0]
-        old, old_dropped = decided(model, old) if DECIDED else (old, [])
+            old = prune(model, old, gamma=ST.prune_gamma)[0]
+        old, old_dropped = decided(model, old) if DECIDED and ST.decided_step else (old, [])
         if score(model, old) <= score(model, tree)+KEEP_MARGIN:
             if undecided is not None:
                 undecided.extend(old_dropped)
