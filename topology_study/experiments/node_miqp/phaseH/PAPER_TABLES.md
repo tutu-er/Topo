@@ -5,7 +5,7 @@ The user, 2026-12-09: "Start the paper tables from X240's results". Every row is
 (server `~/runs/H`, copied here), stage 1's for seed 81 at 6 + 0 and 5 + 1 (`../phaseG/`), and E7's (here, `e7_*`).
 MAST accuracy is the accuracy: the share of meters kept in the maximum agreement subtree with the true network.
 
-The LaTeX is `paper/tables_frozen.tex` (Table I `tab:identification`, Table II `tab:probing`). It only formats the
+The LaTeX is `paper/tables_frozen.tex` (Table I `tab:identification`, Table II `tab:probing`, Table III `tab:errors`, Table IV `tab:ablations`). It only formats the
 printed files below; no number in it is computed anew, except the median of the nine builders and the mean CNY a day
 (the probing rows' `splits.1.days[-1].cost`, the field `ladder_accuracy.py` prints, here unrounded). It is not yet
 `\input` in `paper/procedure.tex`, whose section IV still holds the earlier development evidence.
@@ -27,6 +27,10 @@ Run from `topology_study` with `python -B experiments/node_miqp/diagnostics/...`
 | II, E7 at x = 5 | `e7_*_x5` with `--passive e7_*_6d` | as read on 2026-12-07 | `e7_ladder.txt` |
 | III, development seeds 81-86 | the rows of Tables I-II: `d_8d_s81-83`, `e11_8d`; `../phaseG/g1_6d_s81`, `d_6d_s82-83`, `e11_6d`; `../phaseG/g1_x5_s81`, `x5_s82-83`, `e11_x5_s84-86` (start and end) | `error_census.py H/dev_error_census.jsonl 2 ROWS`, then `--summary` | `dev_error_census.txt` (rows `dev_error_census.jsonl`, log `.log`) |
 | III, confirmation (E7) | `e7_*_8d`, `e7_*_6d`, `e7_*_x5` | the same, 2026-12-07 | `e7_error_census.txt` |
+| IV, development seeds 81-83 (E2) | `d_8d_s81-83` and `../phaseJ/e2_XD`, `e2_XG`, `e2_X1`, `e2_XN`, `e2_XW`, `e2_XE`, `e2_X0` | `arm_compare.py ROWS` | `../phaseJ/e2_compare.md` (0.95 sensitivity: `e2_compare_095.md`) |
+| IV, wrong certificates | every new phase J row | `wrong_cert_check.py` (on the server) | `../phaseJ/j_wrong.log` |
+| (text) E6's cables, seed 81 | `d_8d_s81`, `../phaseJ/e6_cable05:_c05`, `e6_cable2:_c2` | `arm_compare.py ROWS` | `../phaseJ/e6_cables_compare.md` (`_095.md`) |
+| (text) E3's reference XC | `d_8d_s81-83`'s A2p and M2p rows, `../phaseJ/e3_xc` | `arm_compare.py ROWS` | `../phaseJ/e3_xc_compare.md` (`_095.md`) |
 
 ## Table I: identification from 8 passive days (8 + 0)
 
@@ -92,6 +96,50 @@ The shares of meters lost agree with Tables I and II (for example the developmen
 paragraph in EXPERIMENTS.md splits by dH alone (8 + 0: 11 / 7 / 2); here M0_1 s91's 2 meters (dH +4.7, its line
 dropped by the decided step) are margin.
 
+## Table IV: the ablations (E2, on the main data)
+
+Phase J (the user, 2026-12-10: "Yes, rerun them"): each part of Algorithm 1 off at a time, on the 48 development
+cases of seeds 81-83 at 8 + 0, against Table I's X240 rows on the same cases, days, noise and seeds. Last two columns:
+X240 against the arm, case by case on MAST accuracy, and the one-sided sign test p that the part helps. No arm has a
+wrong certificate.
+
+| arm | part off | MAST accuracy | right path | behind cabinets | cabinet lines found / certified (of 60) | mean F1 | extra lines | minutes | X240 better / worse / equal | p |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| X240 | none (proposed) | 98.5% | 95.3% | 92.3% | 56 / 27 | 0.991 | 5 | 12 | - | - |
+| XD | the decided step | 98.6% | 95.4% | 92.5% | 56 / 27 | 0.991 | 6 | 15 | 0 / 2 / 46 | 1 |
+| XG | the node MIQP (greedy union) | 98.5% | 93.7% | 89.3% | 54 / 27 | 0.989 | 7 | 8 | 1 / 1 / 46 | 0.75 |
+| X1 | the vote pool (1 vote) | 99.2% | 96.0% | 93.4% | 57 / 26 | 0.990 | 6 | 30 | 1 / 1 / 46 | 0.75 |
+| XN | selection | 98.4% | 94.3% | 90.4% | 55 / 27 | 0.990 | 6 | 16 | 1 / 0 / 47 | 0.5 |
+| XW | swaps | 98.4% | 94.6% | 90.9% | 55 / 27 | 0.990 | 6 | 9 | 1 / 0 / 47 | 0.5 |
+| XE | the end steps | 98.5% | 87.3% | 77.8% | 48 / 26 | 0.982 | 17 | 14 | 5 / 2 / 41 | 0.227 |
+| X0 | the wide-node price | 99.3% | 96.9% | 95.0% | 58 / 27 | 0.992 | 4 | 14 | 0 / 1 / 47 | 1 |
+
+How to read it (cases and the 0.95 sensitivity: EXPERIMENTS.md, "Phase J results"):
+- **The end steps are the part that clearly matters.** Without them 8 fewer cabinet lines are found (cabinet lines
+  5 / 0 / 43, p = 0.031), right paths are 8 points lower and extra lines 17 against 5. MAST accuracy hardly moves,
+  because a lost cabinet line costs one meter of MAST but up to 53 right paths.
+- **Every other part changes one or two cases.** The node MIQP, selection and swaps each lose a cabinet line on
+  one or two cases. One vote is as accurate but takes 2.5 times as long. The decided step gains no MAST accuracy
+  but drops lines that gain less than m (5 extra lines against 6).
+- **M2p_1 s81 decides the pooled differences.** It is Table III's development search failure at 8 + 0 (46 of 74).
+  X0 (69), X1 (69), XG (65) and XE (48) leave the trap; XC, with an hour per solve, keeps X240's tree. A different
+  search path can leave the trap, more time on the same path does not, and one fragile case decides nothing. On the
+  0.95 rows of the same cases X0's tree equals X240's on all 48.
+
+E6's cables (seed 81, 16 cases; for the robustness table with E10):
+
+| cables | X240 MAST accuracy | right path | cabinet lines found / certified (of 20) | extra lines | SB MAST accuracy |
+|---|---:|---:|---:|---:|---:|
+| 0.5 times | 77.2% | 56.6% | 5 / 0 | 5 | 51.9% |
+| 1 time | 96.6% | 93.5% | 18 / 8 | 1 | 58.9% |
+| 2 times | 99.1% | 98.4% | 20 / 20 | 0 | 68.1% |
+
+X240 at 1 time is better than at 0.5 times on 9 cases (9 / 0 / 7, p = 0.002) and better than SB at each scale. The
+0.95 rows agree (75.1%, 98.8%, 99.1%).
+
+E3's reference: XC (up to an hour per node MIQP and flip test) gives X240's tree on all 12 side-by-side cases (MAST
+accuracy 96.3% for both, at 48 minutes a case against 21; at 0.95 98.3% for both). The time limits change no tree.
+
 ## What to know when reading them
 
 - **Table III: never the model, mostly not the search.** In every one of the 239 trees with an error (183
@@ -128,7 +176,6 @@ dropped by the decided step) are margin.
 
 ## Not in these tables yet
 
-E2 (the ablations ran on the 0.95 data before the second freeze: a labelled sensitivity unless rerun), E3 and N1 (the
-node MIQP's solve times), E4b reduced (`e4b_w_none`, `e4b_attach0`, `e4b_flat`), E5 (`e5_day/`), E10 (days 3-4 and
+E3 and N1 (the node MIQP's solve times; XC's equal trees are above), E4b reduced (`e4b_w_none`, `e4b_attach0`, `e4b_flat`), E5 (`e5_day/`), E10 (with E6's cables above; days 3-4 and
 noise), E12 (the typical day), E13 (`e13_x4`-`e13_x7`), E14 (value, share, price, 6 + 2 and 5 + 3) and F1 (`f1_*`).
 Their rows are in the server mirror (`runs_mirror/runs_final.tgz`, `runs/H/`).

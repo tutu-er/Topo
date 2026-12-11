@@ -95,3 +95,24 @@ Trees & With an error & Meters lost & Data & Margin & Search \\
 \end{tabular}
 \par\smallskip\footnotesize Data: $\Delta H \le 0$, the data prefer the tree found; on the same readings without the meters' noise the true tree scores better in every tree with an error. Margin: the true tree scores better, but by less than $m$, or only through lines that the decided step drops for gaining less than $m$ each. Search: the true tree scores better by $m$ or more and the search did not reach it; an upper bound on the search's share, since in some of these trees the true tree is better only through several lines that each gain less than $m$, which the decided step would drop as well.
 \end{table}
+
+\begin{table}[t]
+\centering
+\caption{Ablations: each part of Algorithm~\ref{alg:identify} off at a time, on the 48 development cases of seeds 81--83 at 8\,+\,0 (the cases of Table~\ref{tab:identification}). Last two columns: the proposed method against the arm, case by case on MAST accuracy, and the one-sided sign test $p$ that the part helps.}\label{tab:ablations}
+\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrrrrrrr}
+\toprule
+Arm & Part off & MAST acc. & Right path & Behind cab. & Cab. lines & F1 & Extra lines & Min. & Better/worse/equal & $p$ \\
+\midrule
+X240 & none (proposed) & 98.5\% & 95.3\% & 92.3\% & 56/27 of 60 & 0.991 & 5 & 12 & -- & -- \\
+XD & decided step & 98.6\% & 95.4\% & 92.5\% & 56/27 of 60 & 0.991 & 6 & 15 & 0/2/46 & 1 \\
+XG & node MIQP$^a$ & 98.5\% & 93.7\% & 89.3\% & 54/27 of 60 & 0.989 & 7 & 8 & 1/1/46 & 0.75 \\
+X1 & vote pool$^b$ & 99.2\% & 96.0\% & 93.4\% & 57/26 of 60 & 0.990 & 6 & 30 & 1/1/46 & 0.75 \\
+XN & selection & 98.4\% & 94.3\% & 90.4\% & 55/27 of 60 & 0.990 & 6 & 16 & 1/0/47 & 0.5 \\
+XW & swaps & 98.4\% & 94.6\% & 90.9\% & 55/27 of 60 & 0.990 & 6 & 9 & 1/0/47 & 0.5 \\
+XE & end steps & 98.5\% & 87.3\% & 77.8\% & 48/26 of 60 & 0.982 & 17 & 14 & 5/2/41 & 0.227 \\
+X0 & wide-node price & 99.3\% & 96.9\% & 95.0\% & 58/27 of 60 & 0.992 & 4 & 14 & 0/1/47 & 1 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize $^a$ A greedy union search in place of the node MIQP at wide nodes. $^b$ One vote instead of three. No arm has a wrong certificate. Without the end steps the proposed method finds more cabinet lines on 5 cases and fewer on none ($p$ = 0.031). The pooled differences of X0, X1 and XG come from one case, M2p\_1 s81, Table~\ref{tab:errors}'s development search failure at 8\,+\,0 (46 of 74 meters kept), which these arms leave by another search path (69, 69 and 65 kept); with an hour per node MIQP the proposed method keeps its tree there and on all 12 side-by-side cases.
+\end{table}

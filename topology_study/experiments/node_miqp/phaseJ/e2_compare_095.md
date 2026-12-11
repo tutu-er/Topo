@@ -1,0 +1,137 @@
+| case | SB | X0 | X1 | X240 | XD | XE | XG | XN | XW |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A1_0_n52_s81 | MAST 40/52, path 4, cab 0/1, x1, 2m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 5m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 21m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 5m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 5m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 4m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 3m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 5m stable | MAST 51/52, path 49, cab 1/1 c1, x0, 3m stable |
+| A1_0_n52_s82 | MAST 42/52, path 5, cab 0/1, x1, 2m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 21m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable |
+| A1_0_n52_s83 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 16m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable |
+| A1_1_n52_s81 | MAST 42/52, path 5, cab 0/1, x1, 2m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 20m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable |
+| A1_1_n52_s82 | MAST 42/52, path 5, cab 0/1, x1, 2m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 20m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable |
+| A1_1_n52_s83 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 21m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c1, x0, 3m stable |
+| A2p_0_n74_s81 | MAST 31/74, path 21, cab 0/2, x0, 8m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 13m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 30m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 14m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 16m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 13m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 14m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 10m stable |
+| A2p_0_n74_s82 | MAST 31/74, path 21, cab 0/2, x0, 6m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 29m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 11m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 10m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c2, x0, 8m stable |
+| A2p_0_n74_s83 | MAST 31/74, path 21, cab 0/2, x0, 8m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 32m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 13m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 12m stable | MAST 73/74, path 21, cab 0/2 c0, x2, 10m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 10m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 14m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 9m stable |
+| A2p_1_n74_s81 | MAST 31/74, path 21, cab 0/2, x0, 8m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 18m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 32m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 19m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 18m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 17m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 12m stable | MAST 71/74, path 43, cab 1/2 c0, x1, 21m stable | MAST 71/74, path 52, cab 1/2 c0, x1, 12m stable |
+| A2p_1_n74_s82 | MAST 31/74, path 21, cab 0/2, x0, 8m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 31m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 13m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 11m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 10m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 7m stable |
+| A2p_1_n74_s83 | MAST 31/74, path 21, cab 0/2, x0, 8m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 14m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 32m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 16m stable | MAST 62/74, path 21, cab 0/2 c0, x3, 14m stable | MAST 70/74, path 21, cab 0/2 c0, x2, 13m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 12m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 14m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 10m stable |
+| A2s2_0_n68_s81 | MAST 25/68, path 20, cab 0/2, x1, 6m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 28m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 6m stable |
+| A2s2_0_n68_s82 | MAST 25/68, path 20, cab 0/2, x0, 6m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 27m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 7m stable |
+| A2s2_0_n68_s83 | MAST 33/68, path 20, cab 0/2, x1, 7m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 27m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 6m stable |
+| A2s2_1_n68_s81 | MAST 25/68, path 20, cab 0/2, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 28m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 13m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 6m stable |
+| A2s2_1_n68_s82 | MAST 28/68, path 20, cab 0/2, x1, 6m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 27m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 6m stable |
+| A2s2_1_n68_s83 | MAST 25/68, path 20, cab 0/2, x0, 6m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 27m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 12m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 11m stable | MAST 67/68, path 15, cab 1/2 c1, x2, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 12m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 6m stable |
+| M0_0_n55_s81 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 20m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 34m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 22m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 20m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 19m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 4m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 24m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 12m stable |
+| M0_0_n55_s82 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 24m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 34m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 24m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 21m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 20m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 21m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 4m stable |
+| M0_0_n55_s83 | MAST 53/55, path 52, cab 0/0, x0, 3m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 12m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 26m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 19m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 16m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 16m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 3m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 18m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 8m stable |
+| M0_1_n55_s81 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 9m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 23m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 9m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 4m stable |
+| M0_1_n55_s82 | MAST 53/55, path 52, cab 0/0, x0, 3m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 19m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 27m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 22m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 18m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 18m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 4m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 24m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 11m stable |
+| M0_1_n55_s83 | MAST 54/55, path 50, cab 0/0, x1, 3m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 8m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 24m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 10m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 8m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 8m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 3m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 8m stable | MAST 54/55, path 50, cab 0/0 c0, x1, 5m stable |
+| M1_0_n52_s81 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 6m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 22m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 6m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 7m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 6m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 3m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 7m stable | MAST 51/52, path 49, cab 1/1 c0, x0, 4m stable |
+| M1_0_n52_s82 | MAST 42/52, path 5, cab 0/1, x1, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 22m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 7m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable |
+| M1_0_n52_s83 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 22m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable |
+| M1_1_n52_s81 | MAST 43/52, path 5, cab 0/1, x1, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 8m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 23m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 8m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 8m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 7m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 8m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable |
+| M1_1_n52_s82 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 4m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 21m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 6m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable |
+| M1_1_n52_s83 | MAST 19/52, path 15, cab 0/1, x0, 2m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 22m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 5m stable | MAST 52/52, path 52, cab 1/1 c0, x0, 3m stable |
+| M2p_0_n74_s81 | MAST 30/74, path 17, cab 0/2, x0, 9m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 16m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 33m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 16m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 16m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 13m stable | MAST 71/74, path 21, cab 0/2 c0, x2, 17m stable | MAST 71/74, path 52, cab 1/2 c0, x1, 9m stable |
+| M2p_0_n74_s82 | MAST 31/74, path 21, cab 0/2, x0, 7m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 33m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 14m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 12m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 15m stable | MAST 74/74, path 74, cab 2/2 c1, x0, 9m stable |
+| M2p_0_n74_s83 | MAST 31/74, path 21, cab 0/2, x0, 10m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 16m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 33m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 17m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 16m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 16m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 10m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 19m stable | MAST 72/74, path 21, cab 0/2 c0, x3, 12m stable |
+| M2p_1_n74_s81 | MAST 31/74, path 21, cab 0/2, x0, 9m stable | MAST 68/74, path 43, cab 1/2 c0, x2, 22m stable | MAST 68/74, path 43, cab 1/2 c0, x2, 35m stable | MAST 68/74, path 43, cab 1/2 c0, x2, 24m stable | MAST 68/74, path 43, cab 1/2 c0, x2, 22m stable | MAST 68/74, path 21, cab 0/2 c0, x3, 20m stable | MAST 67/74, path 21, cab 0/2 c0, x2, 11m stable | MAST 71/74, path 70, cab 2/2 c0, x0, 26m stable | MAST 68/74, path 43, cab 1/2 c0, x2, 18m stable |
+| M2p_1_n74_s82 | MAST 31/74, path 21, cab 0/2, x0, 6m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 15m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 32m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 14m stable | MAST 74/74, path 74, cab 2/2 c0, x0, 14m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 12m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 10m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 13m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 9m stable |
+| M2p_1_n74_s83 | MAST 31/74, path 17, cab 0/2, x1, 9m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 27m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 37m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 29m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 29m stable | MAST 70/74, path 21, cab 0/2 c0, x3, 24m stable | MAST 53/74, path 21, cab 0/2 c0, x1, 12m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 34m stable | MAST 72/74, path 71, cab 2/2 c0, x0, 20m stable |
+| M2s_0_n68_s81 | MAST 25/68, path 20, cab 0/2, x1, 5m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 12m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 27m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 12m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 12m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 11m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 8m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 11m stable | MAST 66/68, path 65, cab 2/2 c1, x0, 7m stable |
+| M2s_0_n68_s82 | MAST 25/68, path 20, cab 0/2, x0, 6m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 28m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 12m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 14m stable | MAST 68/68, path 68, cab 2/2 c1, x0, 7m stable |
+| M2s_0_n68_s83 | MAST 25/68, path 20, cab 0/2, x0, 5m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 28m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 10m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 8m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 6m stable |
+| M2s_1_n68_s81 | MAST 25/68, path 20, cab 0/2, x0, 4m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 9m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 26m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 10m stable | MAST 67/68, path 65, cab 2/2 c2, x1, 9m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 8m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 6m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 9m stable | MAST 66/68, path 65, cab 2/2 c2, x0, 6m stable |
+| M2s_1_n68_s82 | MAST 27/68, path 20, cab 0/2, x2, 5m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 11m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 27m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 11m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 11m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 10m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 10m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 12m stable | MAST 67/68, path 64, cab 2/2 c1, x1, 7m stable |
+| M2s_1_n68_s83 | MAST 25/68, path 20, cab 0/2, x0, 5m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 26m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 11m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 7m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 9m stable | MAST 68/68, path 68, cab 2/2 c2, x0, 6m stable |
+| N0_0_n55_s81 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 12m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 5m stable |
+| N0_0_n55_s82 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 15m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 4m stable |
+| N0_0_n55_s83 | MAST 53/55, path 52, cab 0/0, x0, 3m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 7m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 22m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 7m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 3m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 6m stable | MAST 53/55, path 52, cab 0/0 c0, x0, 3m stable |
+| N0_1_n55_s81 | MAST 55/55, path 55, cab 0/0, x0, 2m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 22m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable |
+| N0_1_n55_s82 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 24m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 9m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 8m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 5m stable |
+| N0_1_n55_s83 | MAST 55/55, path 55, cab 0/0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 22m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 6m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 3m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 7m stable | MAST 55/55, path 55, cab 0/0 c0, x0, 4m stable |
+
+A: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | extra lines | mean minutes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SB | 58.8% | 41.6% | 0.0% | 0 / - of 30 | 0.962 | 7 | 5 |
+| X0 | 99.6% | 96.1% | 93.2% | 28 / 18 of 30 | 0.994 | 2 | 9 |
+| X1 | 99.8% | 99.6% | 99.6% | 30 / 18 of 30 | 0.998 | 0 | 24 |
+| X240 | 99.6% | 96.1% | 93.2% | 28 / 18 of 30 | 0.994 | 2 | 9 |
+| XD | 99.0% | 96.1% | 93.2% | 28 / 18 of 30 | 0.994 | 3 | 9 |
+| XE | 99.5% | 89.2% | 81.0% | 25 / 17 of 30 | 0.989 | 6 | 8 |
+| XG | 99.6% | 96.1% | 93.2% | 28 / 18 of 30 | 0.994 | 2 | 6 |
+| XN | 99.4% | 94.0% | 89.5% | 27 / 18 of 30 | 0.992 | 3 | 9 |
+| XW | 99.4% | 94.6% | 90.6% | 27 / 18 of 30 | 0.992 | 3 | 6 |
+
+M: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | extra lines | mean minutes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SB | 55.1% | 42.0% | 0.0% | 0 / - of 30 | 0.951 | 7 | 5 |
+| X0 | 98.5% | 92.4% | 87.6% | 27 / 10 of 30 | 0.981 | 7 | 12 |
+| X1 | 98.5% | 92.4% | 87.6% | 27 / 10 of 30 | 0.981 | 7 | 28 |
+| X240 | 98.5% | 92.4% | 87.6% | 27 / 10 of 30 | 0.981 | 7 | 13 |
+| XD | 98.8% | 92.8% | 87.9% | 27 / 10 of 30 | 0.982 | 8 | 13 |
+| XE | 98.3% | 87.6% | 78.9% | 24 / 10 of 30 | 0.975 | 11 | 11 |
+| XG | 97.1% | 87.6% | 78.9% | 24 / 10 of 30 | 0.979 | 8 | 6 |
+| XN | 98.5% | 90.6% | 84.4% | 26 / 10 of 30 | 0.981 | 7 | 14 |
+| XW | 98.3% | 90.9% | 84.9% | 26 / 10 of 30 | 0.980 | 8 | 8 |
+
+all: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | extra lines | mean minutes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| SB | 57.0% | 41.8% | 0.0% | 0 / - of 60 | 0.957 | 14 | 5 |
+| X0 | 99.0% | 94.2% | 90.4% | 55 / 28 of 60 | 0.988 | 9 | 11 |
+| X1 | 99.1% | 96.0% | 93.6% | 57 / 28 of 60 | 0.989 | 7 | 26 |
+| X240 | 99.0% | 94.2% | 90.4% | 55 / 28 of 60 | 0.988 | 9 | 11 |
+| XD | 98.9% | 94.4% | 90.6% | 55 / 28 of 60 | 0.988 | 11 | 11 |
+| XE | 98.9% | 88.4% | 80.0% | 49 / 27 of 60 | 0.982 | 17 | 10 |
+| XG | 98.4% | 91.8% | 86.1% | 52 / 28 of 60 | 0.986 | 10 | 6 |
+| XN | 98.9% | 92.3% | 87.0% | 53 / 28 of 60 | 0.987 | 10 | 11 |
+| XW | 98.8% | 92.7% | 87.7% | 53 / 28 of 60 | 0.986 | 11 | 7 |
+
+Steps: | arm | lines added by the passes (true / false) | dropped by the decided step (true / false) | extra lines | mean minutes of the first tree |
+| --- | ---: | ---: | ---: | ---: |
+| SB | 12 / 1 | 1 / 0 | 14 | 2.1 |
+| X0 | 71 / 40 | 3 / 3 | 9 | 2.1 |
+| X1 | 23 / 28 | 2 / 1 | 7 | 18.8 |
+| X240 | 71 / 31 | 3 / 2 | 9 | 2.1 |
+| XD | 71 / 31 | 0 / 0 | 11 | 2.1 |
+| XE | 71 / 31 | 3 / 4 | 17 | 2.1 |
+| XG | 68 / 28 | 3 / 2 | 10 | 2.1 |
+| XN | 71 / 32 | 3 / 3 | 10 | 2.1 |
+| XW | 73 / 31 | 3 / 2 | 11 | 2.1 |
+
+Paired sign tests (wins / losses / ties over the evaluations both arms ran; one-sided p for the first arm):
+| first arm | second arm | MAST accuracy | p | cabinet lines found | p | right paths | p |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| X0 | SB | 36/0/12 | 1.46e-11 | 34/0/14 | 5.82e-11 | 34/0/14 | 5.82e-11 |
+| X0 | XE | 4/1/43 | 0.188 | 4/0/44 | 0.0625 | 4/1/43 | 0.188 |
+| X0 | XG | 2/0/46 | 0.25 | 2/0/46 | 0.25 | 2/0/46 | 0.25 |
+| X0 | XN | 2/1/45 | 0.5 | 2/1/45 | 0.5 | 2/1/45 | 0.5 |
+| X0 | XW | 2/0/46 | 0.25 | 2/0/46 | 0.25 | 2/0/46 | 0.25 |
+| X1 | SB | 36/0/12 | 1.46e-11 | 35/0/13 | 2.91e-11 | 35/0/13 | 2.91e-11 |
+| X1 | X0 | 1/0/47 | 0.5 | 1/0/47 | 0.5 | 1/0/47 | 0.5 |
+| X1 | X240 | 1/0/47 | 0.5 | 1/0/47 | 0.5 | 1/0/47 | 0.5 |
+| X1 | XE | 4/1/43 | 0.188 | 5/0/43 | 0.0312 | 5/1/42 | 0.109 |
+| X1 | XG | 3/0/45 | 0.125 | 3/0/45 | 0.125 | 3/0/45 | 0.125 |
+| X1 | XN | 3/1/44 | 0.312 | 3/1/44 | 0.312 | 3/1/44 | 0.312 |
+| X1 | XW | 3/0/45 | 0.125 | 3/0/45 | 0.125 | 3/0/45 | 0.125 |
+| X240 | SB | 36/0/12 | 1.46e-11 | 34/0/14 | 5.82e-11 | 34/0/14 | 5.82e-11 |
+| X240 | XE | 4/1/43 | 0.188 | 4/0/44 | 0.0625 | 4/1/43 | 0.188 |
+| X240 | XG | 2/0/46 | 0.25 | 2/0/46 | 0.25 | 2/0/46 | 0.25 |
+| X240 | XN | 2/1/45 | 0.5 | 2/1/45 | 0.5 | 2/1/45 | 0.5 |
+| X240 | XW | 2/0/46 | 0.25 | 2/0/46 | 0.25 | 2/0/46 | 0.25 |
+| XD | SB | 37/0/11 | 7.28e-12 | 34/0/14 | 5.82e-11 | 35/0/13 | 2.91e-11 |
+| XD | X0 | 3/1/44 | 0.312 | 0/0/48 | 1 | 2/0/46 | 0.25 |
+| XD | X1 | 3/1/44 | 0.312 | 0/1/47 | 1 | 2/1/45 | 0.5 |
+| XD | X240 | 3/1/44 | 0.312 | 0/0/48 | 1 | 2/0/46 | 0.25 |
+| XD | XE | 6/2/40 | 0.145 | 4/0/44 | 0.0625 | 6/1/41 | 0.0625 |
+| XD | XG | 5/1/42 | 0.109 | 2/0/46 | 0.25 | 4/0/44 | 0.0625 |
+| XD | XN | 5/2/41 | 0.227 | 2/1/45 | 0.5 | 4/1/43 | 0.188 |
+| XD | XW | 5/1/42 | 0.109 | 2/0/46 | 0.25 | 4/0/44 | 0.0625 |
+| XE | SB | 37/0/11 | 7.28e-12 | 31/0/17 | 4.66e-10 | 32/1/15 | 3.96e-09 |
+| XG | SB | 36/0/12 | 1.46e-11 | 32/0/16 | 2.33e-10 | 33/0/15 | 1.16e-10 |
+| XG | XE | 3/3/42 | 0.656 | 2/0/46 | 0.25 | 2/1/45 | 0.5 |
+| XN | SB | 36/0/12 | 1.46e-11 | 33/0/15 | 1.16e-10 | 34/0/14 | 5.82e-11 |
+| XN | XE | 5/3/40 | 0.363 | 4/2/42 | 0.344 | 4/3/41 | 0.5 |
+| XN | XW | 1/0/47 | 0.5 | 1/1/46 | 0.75 | 1/2/45 | 0.875 |
+| XW | SB | 36/0/12 | 1.46e-11 | 34/0/14 | 5.82e-11 | 34/0/14 | 5.82e-11 |
+| XW | XE | 4/3/41 | 0.5 | 4/2/42 | 0.344 | 4/3/41 | 0.5 |
+
+Abandoned (a crossing tree; not a network): none

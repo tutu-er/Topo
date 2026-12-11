@@ -2014,6 +2014,84 @@ first, then right paths, behind cabinets, cabinet lines found / certified, F1, e
 minutes, each arm case by case against X240 (better / worse / equal, sign test). The 0.95 rows (`~/runs/B/e2_*`,
 `e6_cable*`, `e3_xc`) stay as they are, the 0.95 sensitivity. Nothing in the method changes.
 
+#### Phase J results (2026-12-11; rows, logs and printed tables in `phaseJ/`)
+
+The queue ran from 10:59 UTC on 2026-12-10 to 00:28 UTC on 2026-12-11 beside E15. Every group ended "exit 0"; none
+failed or was restarted (380 trees). The tables are `diagnostics/arm_compare.py` against phase H's `d_8d` rows
+(`phaseJ/e2_compare.md`, `e6_cables_compare.md`, `e3_xc_compare.md`), each beside the same comparison on phase B's
+0.95 rows (`*_095.md`, from `runs_mirror/runs_final.tgz`). `wrong_cert_check.py` (`phaseJ/j_wrong.log`): no wrong
+certificate in any of the 380 trees (false cabinet lines XD 3, XG 5, X1 3, XN 4, XW 4, XE 11, X0 2, cables 0.5 times
+5, 2 times 0, XC 3; none certified).
+
+*E2, seeds 81-83, 48 cases, 8 + 0* (X240 is Table I's development rows of seeds 81-83). Last two columns: X240
+against the arm, case by case on MAST accuracy, and the one-sided sign test p that the part helps.
+
+| arm | part off | MAST accuracy | right path | behind cabinets | cabinet lines found / certified (of 60) | mean F1 | extra lines | minutes | X240 better / worse / equal | p |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X240 | none (proposed) | 98.5% | 95.3% | 92.3% | 56 / 27 | 0.991 | 5 | 12 | - | - |
+| XD | the decided step | 98.6% | 95.4% | 92.5% | 56 / 27 | 0.991 | 6 | 15 | 0 / 2 / 46 | 1 |
+| XG | the node MIQP (greedy union) | 98.5% | 93.7% | 89.3% | 54 / 27 | 0.989 | 7 | 8 | 1 / 1 / 46 | 0.75 |
+| X1 | the vote pool (1 vote) | 99.2% | 96.0% | 93.4% | 57 / 26 | 0.990 | 6 | 30 | 1 / 1 / 46 | 0.75 |
+| XN | selection | 98.4% | 94.3% | 90.4% | 55 / 27 | 0.990 | 6 | 16 | 1 / 0 / 47 | 0.5 |
+| XW | swaps | 98.4% | 94.6% | 90.9% | 55 / 27 | 0.990 | 6 | 9 | 1 / 0 / 47 | 0.5 |
+| XE | the end steps | 98.5% | 87.3% | 77.8% | 48 / 26 | 0.982 | 17 | 14 | 5 / 2 / 41 | 0.227 |
+| X0 | the wide-node price | 99.3% | 96.9% | 95.0% | 58 / 27 | 0.992 | 4 | 14 | 0 / 1 / 47 | 1 |
+
+Where the trees differ from X240's (meters kept in the MAST; equal on every other case):
+- XE: X240 better on A2p_0 s83 (74 against 73), A2p_1 s83 (74 / 73), A2s2_1 s83 (68 / 67), M2p_1 s83 (72 / 71) and
+  M2s_1 s82 (67 / 66), each with one or both cabinet lines lost (cabinet lines found 5 / 0 / 43, p = 0.031). XE is
+  better on N0_0 s83 (55 / 53) and M2p_1 s81 (48 / 46). A lost cabinet line costs one meter of MAST but up to 53
+  right paths, so XE's MAST accuracy equals X240's while its right paths are 8 points lower.
+- XN: A2p_1 s81 (71 / 74, one cabinet line lost). XW: M2p_0 s81 (71 / 74, one cabinet line lost). XG: M2p_1 s83 (53 /
+  72, both cabinet lines lost) and M2p_1 s81 (65 / 46). X1: A2p_1 s82 (72 / 74) and M2p_1 s81 (69 / 46). XD: M2p_1 s82
+  (74 / 72; the decided step dropped a true line there) and M2s_1 s81 (67 / 66, with one more extra line). X0: M2p_1
+  s81 only (69 / 46, both cabinet lines found).
+- M2p_1 s81 is Table III's development search failure at 8 + 0 (X240 keeps 46 of 74, both cabinet lines missed).
+  Four arms leave it (X0 69, X1 69, XG 65, XE 48), while XC, with an hour per solve, keeps X240's tree (below). A
+  different search path can leave the trap; more time on the same path does not. One fragile case decides nothing,
+  as in seed 81's 0.95 E2 (M2p_1 varied between runs of X240 itself).
+
+Each part, on the main data and on the 0.95 rows of the same 48 cases:
+- *End steps:* needed for the cabinet lines. Without them 8 fewer cabinet lines are found, right paths are 8 points
+  lower and extra lines 17 against 5. At 0.95: X240 better 4 / 1 / 43, cabinet lines found 55 against 49.
+- *Node MIQP, selection, swaps:* each costs one or two cases a cabinet line, and XG wins only the fragile case; no
+  part is significant alone (p 0.5-0.75; at 0.95 X240 better 2 / 0, 2 / 1, 2 / 0). XG and XW take 8 and 9 minutes a
+  case against 12.
+- *Vote pool of 3:* one vote is equal or better on MAST accuracy on both data (99.2% against 98.5%; at 0.95 99.1%
+  against 99.0%, 1 / 0 / 47) but takes 30 minutes a case against 12 (26 against 11). The pool is there for time, as
+  registered.
+- *Decided step:* no gain in MAST accuracy on either data (XD better 2 / 0 / 46; at 0.95 3 / 1 / 44). Its aim holds:
+  it drops lines that gain less than m (1 true and 1 false here), and leaves 5 extra lines against 6 (9 against 11 at
+  0.95).
+- *Wide-node price:* at 0.95 X0's tree equals X240's on all 48 cases. On the main data the only difference is the
+  fragile M2p_1 s81. Without the price the passes add 38 false lines against 27 (73 true against 72), and the later
+  steps remove them.
+
+*E6, the cabinet cables, seed 81, 16 cases* (1 time is `d_8d_s81`):
+
+| arm | cables | MAST accuracy | right path | behind cabinets | cabinet lines found / certified (of 20) | mean F1 | extra lines | minutes |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| X240 | 0.5 times | 77.2% | 56.6% | 23.0% | 5 / 0 | 0.961 | 5 | 33 |
+| X240 | 1 time | 96.6% | 93.5% | 88.2% | 18 / 8 | 0.988 | 1 | 14 |
+| X240 | 2 times | 99.1% | 98.4% | 97.1% | 20 / 20 | 0.993 | 0 | 13 |
+| SB | 0.5 times | 51.9% | 43.9% | 0.0% | 0 / - | 0.958 | 1 | 5 |
+| SB | 1 time | 58.9% | 41.1% | 0.0% | 0 / - | 0.951 | 5 | 5 |
+| SB | 2 times | 68.1% | 54.1% | 20.3% | 4 / - | 0.956 | 7 | 6 |
+
+X240 at 1 time is better than at 0.5 times on 9 cases, worse on none (7 equal, p = 0.002); 2 times is better than 1
+time on 1 case (1 / 0 / 15). X240 is better than SB at each scale (12 / 0 / 4, 8 / 0 / 8, 10 / 0 / 6). The cabinet
+lines are seen through their cable's resistance: at half of it 5 of 20 are found and none is certified, at twice it
+all 20 are found and certified. The 0.95 rows give the same picture (X240 75.1%, 98.8%, 99.1%; cabinet lines 3 / 0,
+19 / 6, 20 / 20).
+
+*E3's reference XC, the 12 side-by-side cases:* XC's tree equals X240's on all 12 (MAST accuracy 96.3% for both,
+cabinet lines 20 / 4 of 24, 3 extra lines), at 48 minutes a case against 21 (M2p_1 s81: 283 against 51). The 0.95
+rows give the same (98.3% for both, all 12 equal, 27 against 17 minutes). The node MIQPs' time limits change no tree,
+so none of these errors comes from a stopped solve.
+
+Nothing here changes the method: X240 stays frozen (the user, 2026-12-09: "Yes, keep X240"). E2's main-data table is
+paper Table IV (`paper/tables_frozen.tex`). The cables and XC are in `phaseH/PAPER_TABLES.md`.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
@@ -2074,7 +2152,12 @@ time. They are copied into `phaseH/`, beside E7's. The printed tables, their com
   trees) and after the probing day (4 trees) are all in the side-by-side layouts A2p and M2p; A2p_1 s84 keeps the
   compromise line across both cabinets through its probing day. Notes and the table: `phaseH/PAPER_TABLES.md`;
   LaTeX Table III `tab:errors` in `paper/tables_frozen.tex`.
-- *Not yet tabled:* E2 (0.95 data only), E3 and N1, E4b, E5, E10, E12, E13, E14 and F1.
+- *Table IV, the ablations (2026-12-11; phase J, after the user's "Yes, rerun them").* E2 on the main data, seeds
+  81-83, each part off against X240 case by case (phase J results above; printed table `phaseJ/e2_compare.md`).
+  LaTeX Table IV `tab:ablations` in `paper/tables_frozen.tex`. The cables (E6) and E3's XC are in
+  `phaseH/PAPER_TABLES.md`. The cables go into the robustness table with E10.
+- *Not yet tabled:* E3 and N1 (the solve times; XC's equal trees are in `PAPER_TABLES.md`), E4b, E5, E10 (with E6's
+  cables), E12, E13, E14 and F1.
 
 ### Time line (from 2026-12-04, 16:00 UTC)
 
