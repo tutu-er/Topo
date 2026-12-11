@@ -54,7 +54,8 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | X240 | S with 240 s per node MIQP | the proposed version (2026-12-03, the user: "if S or X240 is ideal, use it instead of the full XC"). On the 6 side-by-side cases where both ran, X240's tree equals XC's on every measure (right paths, MAST, cabinet lines, extra lines) in 15-24 min against XC's 15-80; both fix two of S's four failures (M2p_1 s81: 21 -> 43 of 74 right paths; M2p_1 s83: 17 -> 71). Confirmed on all 16 seed-81 cases (`x240_81.jsonl`, this PC, 2026-12-03): the same tree as S on 15; on M2p_1 better (67 against 21 of 74 right paths, both cabinet lines), but the earlier X240 run on the same data gave 43, so that case varies between runs (time-limited solves); 15 min per case against S's 11 |
 | X240S | X240 with the root split step after the end steps (`node_probe2.split_step`, `Settings.root_split`): every root line of 10 or more meters, largest first, is taken out and one two-line node MIQP (`search.split_miqp`: both lines used, their union within 2 root children of the line, 960 s on 4 threads) chooses two lines in its place; when the pair lowers H, the passes and the end steps follow, and the result is kept when its H is lower than before. Inside probing the start's and each day end's Algorithm 1 run it too | a candidate third version (2026-12-08, phase I), development seeds only; failed the phase I gate, not adopted; phase I closed 2026-12-09 (the user: keep X240) |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
-| XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's | a candidate third version (2026-12-11, phase K), development seeds only; adopted only by the rule written in phase K before its first row, then the user's decision on a third freeze |
+| XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's. As run (found 2026-12-11, phase L): prune kept the wide-node price (`main_cases.prune`'s fixed gamma 0.5), as X0 did in E2; a probing day would have kept the decided step and the attached questions | a candidate third version (2026-12-11, phase K), development seeds only; failed phase K's rule (part 2 at 6 days) |
+| XSF | X240 with neither part anywhere: no wide-node price in line generation, the pair swap or prune (`node_gamma = 0`, `prune_gamma = 0`), no decided step in Algorithm 1 or at a probing day's end (`decided_step = False`, which the probing day now follows), so no attached questions; the vote pool, the passes, the other end steps, the probing day and the certificate are X240's. Code: branch `exp/xs_20261211` (b8da5b8), with `Settings.prune_gamma` (default 0.5: X240 unchanged) | the simpler candidate of phase L (2026-12-11), development seeds only; adopted only by phase L's rule, then the user's decision on a third freeze |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
 | A2-RB | the proposed probing day with RB_MAX = 0.1 pu (0.08 ohm) in place of 0.025 pu (`probe.RB_MAX=0.1`): the cap on an order's predicted effect through one line, raised above every cable of the cases (the 0.025 pu cap also cut the real laterals, about 2.3 times; `diagnostics/false_leader_check.md` section 11) (E9) | a fix under test |
@@ -2159,6 +2160,9 @@ Where the trees differ from X240's (meters kept in the MAST; equal on every othe
   (74 / 72; the decided step dropped a true line there) and M2s_1 s81 (67 / 66, with one more extra line). X0: M2p_1
   s81 only (69 / 46, both cabinet lines found).
 - M2p_1 s81 is Table III's development search failure at 8 + 0 (X240 keeps 46 of 74, both cabinet lines missed).
+- *Correction (2026-12-11, phase L).* X0 took the wide-node price out of line generation and the pair swap only:
+  prune (an end step) kept it, since `main_cases.prune` charged a fixed gamma 0.5 whatever the arm's `node_gamma`.
+  So X0 reads "no wide-node price in the search", not "no wide-node price". Phase L's XSF takes it out of prune too.
   Four arms leave it (X0 69, X1 69, XG 65, XE 48), while XC, with an hour per solve, keeps X240's tree (below). A
   different search path can leave the trap; more time on the same path does not. One fragile case decides nothing,
   as in seed 81's 0.95 E2 (M2p_1 varied between runs of X240 itself).
@@ -2334,6 +2338,59 @@ this in its "Solver:" table, so every comparison carries it.
   MIQP proved in both arms, so those come from the method change, not from the solver.
 - A proved node MIQP proves one step, not the whole tree; Algorithm 1 is a search. Whether a better tree exists is
   `error_census.py`'s question (data / margin / search; HA1c did it for X240), and it needs the data, on the server.
+
+### Phase L: the overall test, XSF against X240 (the user, 2026-12-11: "We should do overall test to decide which is the best, otherwise the ablation will be not solid; Test the XS, and check the Phase K's setting")
+
+*Phase K's setting, checked (2026-12-11).*
+- **The cases are the same.** On all 144 trees the XS rows and X240's baselines agree on every field except the
+  commit: feeder, data, noise, start hour, power factors, budget, p_s, builders' trees and cabinet lines
+  (`diagnostics/same_cases.py`, written for this check). The two commits differ only by the arm's two lines.
+- **XS was not the simpler version everywhere.** Prune, an end step, kept the wide-node price: `main_cases.prune`
+  charged a fixed gamma 0.5 whatever the arm's `node_gamma` (X0 in E2 likewise).
+- **The probing day ignored the arm.** Its Algorithm 1 (`node_probe2.refit` at the start and the day's end, and
+  `probe_cert.head`) applied the decided step whenever the module switch `DECIDED` was on, and pruned at 0.5. So XS
+  in a probing day would have kept the decided step and the attached questions.
+- **Phase K's result stands for XS as run** (the price kept in prune). It measured only Algorithm 1 on passive days,
+  while the decided step also feeds the probing day (the attached questions are the lines it drops), and the
+  paper's headline comes after a probing day.
+
+*What runs.* Arm XSF (section 2), from branch `exp/xs_20261211` at b8da5b8. That commit is freeze-20261206 plus XS,
+XSF, `Settings.prune_gamma`, the probing day following the arm's decided step, and `day_replay.py`'s arm field (as on
+this branch since 2026-12-08). X240 is unchanged there: `test_xsf_arm.py`, and 48 existing tests pass. XSF runs on the
+96 development cases (seeds 81-86, the 16 cases each) at the points of Tables I-II:
+- 8 + 0 and 6 + 0: `main_cases.py run` with phase H's command and `--arms XSF`;
+- the 5 + 1 rung: `day_replay.py starts cases:dev:L8:SEEDS:2:XSF ... --days 6` (Algorithm 1 on the 120 passive
+  hours: the 5 + 0 point), then the probing day from each start.
+
+The baselines are X240's rows of Tables I-III at freeze-20261206:
+- 8 + 0: `d_8d_s81-83`, `e11_8d`;
+- 6 + 0: `g1_6d_s81` (phase G), `d_6d_s82-83`, `e11_6d`;
+- 5 + 0 and 5 + 1, the starts and the days: `starts_x5_s81` / `g1_x5_s81` (phase G), `starts_x5_s82-83` / `x5_s82-83`,
+  `starts_e11_x5_s84-86` / `e11_x5_s84-86`.
+
+The queue is `phaseL/phaseL.sh` (on the branch). Seed 81 runs first (64 trees). It stops on a defect: a failed run, a
+missing row, a case that differs from its baseline (`same_cases.py`), an XSF start with an undecided line, or a wrong
+certificate. Then seeds 82-86 run (320 trees), and `wrong_cert_check.py` checks every row. About 175 job-hours, 6-7
+hours of the 64-vCPU server (~$23).
+
+*The rule (recorded 2026-12-11, before any XSF row).* Read at each of the four points (8 + 0, 6 + 0, 5 + 0, 5 + 1)
+on its 96 cases, XSF against X240 case by case, MAST accuracy first. XSF passes when all four hold:
+1. at every point, XSF is worse on MAST accuracy on no more cases than it is better (ties count for XSF);
+2. at every point, XSF finds at least as many cabinet lines as X240;
+3. at every point, XSF holds no more wrong certificates than X240. X240 holds 1 on these 384 trees (M2p_1 s86 at
+   8 + 0), so phase K's "none" would fail X240 itself here;
+4. XSF is not slower: its mean minutes a case at each point are at most 1.25 times X240's (for the rung, the start
+   and the day together).
+
+X240 stays when any of them fails. Reported beside the rule but not deciding: right paths, behind cabinets, F1, extra
+lines, the steps table, and the solver check (`arm_compare.py`'s Solver table, and which differences sit on node
+MIQPs stopped by their limit). At 5 + 1 also: the cost a day, the hours ordered, the questions asked and the leader
+changes (the probing aims), and each arm's 5 + 1 against its own 6 + 0.
+
+*What follows.* If XSF passes, it is a candidate third version, and adopting it is the user's decision: a third freeze
+(at b8da5b8 or its successor), test seeds 93-94, and Tables I-IV, E7 and the probing runs again with XSF (about 1,000
+job-hours). If it fails, X240 stays, and phase L's rows go beside Table IV as the ablation of both parts at every point
+of Tables I-II. Phase K's rows stay as XS's.
 
 ### Phase D: the paper (this PC, during B and C)
 
