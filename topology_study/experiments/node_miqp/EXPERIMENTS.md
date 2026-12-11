@@ -2254,6 +2254,27 @@ and Tables I-IV, E7 and the probing runs again with XS. If XS fails, X240 stays 
 Table IV as the measured reason the two parts stay. Which of the two parts made it fail is not settled by this run
 (X0 and XD alone at 6 and 5 days would settle it, only on the user's word).
 
+#### Phase K, seed 81 (2026-12-11; rows, logs and `arm_compare.py` tables in `phaseK/`)
+
+`phaseK.sh` from `~/Topo_K` (the coordinator's new worktree at `exp/xs_20261211`, 8abd4f5, clean; `~/Topo5` was
+another session's clone) started 04:42 UTC; the three seed-81 groups ended 05:30 (exit 0, 16 rows each),
+`wrong_cert_check.py` found 0 wrong certificates (05:35). Seeds 82-83 run next; the rule is read on all 144 trees.
+
+| days | X240 MAST accuracy | XS MAST accuracy | XS better / worse / equal (p) | cabinet lines found X240 / XS (of 20) | extra lines X240 / XS | minutes X240 / XS | decided step drops in X240 (true / false) |
+| ---: | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 8 | 96.6% | 99.2% | 2 / 0 / 14 (0.25) | 18 / 20 | 1 / 1 | 14 / 12 | 0 / 1 |
+| 6 | 97.6% | 98.2% | 4 / 0 / 12 (0.0625) | 16 / 16 | 4 / 4 | 15 / 16 | 4 / 0 |
+| 5 | 93.5% | 96.8% | 8 / 0 / 8 (0.0039) | 12 / 12 | 8 / 10 | 25 / 20 | 6 / 0 |
+
+- On seed 81 all four parts of the rule hold at every day count: XS worse on no case, as many cabinet lines or more,
+  no wrong certificate, at most 1.07 times X240's minutes.
+- Where it differs: at 8 days M2p_1 (71 / 74 against 46, both cabinet lines; the fragile case) and M2s_1 (67 against
+  66, one more extra line); at 6 days M0_0, M1_1, M2s_0, M2s_1 (one or two meters each); at 5 days A1_1, A2p_1, M0_0,
+  M0_1, M1_0, M1_1, M2p_1 (68 against 48) and M2s_1.
+- Why: at fewer days the decided step drops only true lines (4 at 6 days, 6 at 5, no false one), lines whose removal
+  costs less than m. Without the wide-node price the passes add more false lines (12, 14, 28 against 9, 11, 20) and
+  the later steps remove most of them; at 5 days XS keeps 2 more extra lines.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
