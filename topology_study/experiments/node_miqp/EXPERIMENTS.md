@@ -791,6 +791,37 @@ with the feeders' own loads 1.0. The days' orders are alike (median 218 / 221 / 
 / 10.1 kW, orders in all 24 hours), so the order power does not explain it: the own loads make the same orders less
 informative. Not yet explained (open: the own profiles' hour-to-hour variation and the participants' offers).
 
+Why the own loads' day gained so little (2026-12-11; the user: "Yes, look into why"; offline, on the rows above and
+the 8-day ladders; `diagnostics/e15_day_gain.py`, the A/M candidate check `e15_new_lines_{A,M}.log`). Findings, in
+the order they were tested:
+- The loads are alike. Over each start's 5 passive days the meters' P profiles have median pairwise correlation 0.00-0.10
+  (own), 0.05-0.10 (A), 0.03-0.11 (M); the first component holds 13-18% / 11-17% / 10-25% of the variance; 90% needs
+  28-38 / 29-40 / 23-37 components; no pair above 0.99; the hour-to-hour change is 0.50-0.61 / 0.58-0.67 / 0.60-0.86 of
+  the level. So "less varied own profiles" is ruled out.
+- The days ask the same things. Hour-0 question weight: "add" 74 / 75 / 72%, "L c meter j" 21 / 19 / 24%, "new at" 5 /
+  5 / 4%. The "new at" candidates rebuilt on the A and M starts are true lines 2 of 54 and 1 of 55, as own's 2 of 55.
+  The predicted evidence with the order over the passive (median per open question-hour) is 1.48 / 1.25 / 2.10, so the
+  own days' orders are not predicted weaker.
+- Where the gain is made (start -> the day's T at hour 23 -> the end tree after the day-end Algorithm 1): own 61.4 ->
+  62.4 -> 63.3%, A 59.4 -> 67.1 -> 68.8%, M 57.0 -> 60.7 -> 65.0%. Lines added by the day, true / false: own 1 / 10, A
+  6 / 7, M 2 / 21 (M gains MAST mostly by fragments of true lines).
+- The day's gain comes from a few rebuilds: own 3, A 9, M 9 in 14 days. A whole-line question ("new at") moves 0.02-0.04
+  per hour (median), under 1 unit a day against m = 4.6, so it crosses only when the passive data already put it near
+  -m (A F101_1 new at L2 -4.20 at hour 0: 22 -> 45 kept; A F95_0 -3.34 and -4.11). A single-meter question can move 4-5
+  units in a day, because an order at that meter tests it directly (A F100_0 "L1 meter 15" +0.10 -> -4.37, A F101_0
+  "L0 meter 29" +1.49 -> -4.53; M five such). The A gain of 9.4 points rests on about four cases.
+- The "1 point" was a low draw, not a property of the own loads. The probing days of the 8-day ladders, by the days of
+  data before them (MAST before -> after, pooled): seed 81 after 3 days +5.7, 4 days +4.5 / +5.7, 5 days +2.4 / +2.9 /
+  +5.4, 6 days +3.6 / +5.5 / +1.5 / +2.8, 7 days +5.8 / +5.5 / +4.6 / +4.7 / +0.6; seeds 82-83 after 5 days +4.2, 6
+  days +4.5 / +2.4, 7 days +3.6 / +2.5 / +2.6. The 5 + 1 run's +1.9 (and the ladder's same cell, +2.4) is the low end;
+  seeds 82-83 give +4.2 in that cell. A (+9.5) and M (+8.1) are about twice a typical own day, on one draw of 14 cases,
+  by a handful of rebuilds.
+So the own loads do not make the orders less informative. Every variant meets the same limit: a day's orders move a
+whole-line question well under m, so a day mostly tips over candidates the passive data already favour by nearly m,
+plus single-meter moves. How many such candidates a start holds varies from draw to draw; A/M's lower starts (59.4,
+57.0% against 61.4%) left more of them. The lever left is the whole-line evidence per day, which the oracle test (one
+day told the true lines: +2.2 points) and the ladder's levelling off at 2-3 probing days both bound.
+
 The structural prior on the EDP feeders (the user: "it is probably the line cost do not fit these real cases ... there
 is a lambda with 1.96; We can add some similar prior knowledge here"; `diagnostics/feeder_prior.py`). lambda = ln(1/a),
 a = nodes with 3 or more children over two-child nodes, from 84 reference feeders (a = 0.141). On the 43 EDP feeders
