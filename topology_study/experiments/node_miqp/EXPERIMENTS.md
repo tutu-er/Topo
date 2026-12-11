@@ -2392,6 +2392,56 @@ changes (the probing aims), and each arm's 5 + 1 against its own 6 + 0.
 job-hours). If it fails, X240 stays, and phase L's rows go beside Table IV as the ablation of both parts at every point
 of Tables I-II. Phase K's rows stay as XS's.
 
+#### Phase L result: all 384 trees (2026-12-11; "phaseL: all done" 18:36 UTC)
+
+The run: `~/Topo_L` at b8da5b8, dirty 0. Both stages exited 0 with 16 + 80 rows in each of the eight files
+(`phaseL/xsf_8d_*`, `xsf_6d_*`, `starts_xsf_x5_*`, `xsf_x5_*`). `same_cases.py` found every case the same as its
+baseline, and no XSF start held an undecided line. Comparisons: `phaseL/xsf_8d_all_compare.md`,
+`xsf_6d_all_compare.md` (`arm_compare.py`) and `xsf_x5_all_compare.md` (`diagnostics/rung_compare.py`, new: the start
+and the day of a rung, arm against arm, and each arm's x + 1 against its own (x + 1) + 0).
+
+**XSF fails part 1 of the rule at 5 + 1, so X240 stays.** On the 96 cases of each point (X240 / XSF):
+
+| point | MAST accuracy | XSF better / worse / equal (meters gained / lost) | 1 | cabinet lines found, of 120 | 2 | wrong certificates | 3 | mean minutes | 4 |
+| --- | ---: | ---: | :---: | ---: | :---: | ---: | :---: | ---: | :---: |
+| 8 + 0 | 98.0% / 96.9% | 16 / 10 / 70 (+75 / -139) | pass | 103 / 105 | pass | 1 / 1 | pass | 12 / 12 | pass |
+| 6 + 0 | 96.9% / 96.5% | 24 / 10 / 62 (+68 / -91) | pass | 91 / 94 | pass | 0 / 0 | pass | 16 / 16 | pass |
+| 5 + 0 | 93.7% / 92.6% | 34 / 18 / 44 (+110 / -180) | pass | 75 / 75 | pass | 0 / 0 | pass | 30.8 / 27.2 | pass |
+| 5 + 1 | 98.7% / 98.1% | 6 / 8 / 82 (+26 / -67) | **fail** | 100 / 101 | pass | 0 / 0 | pass | 77.4 / 71.0 | pass |
+
+XSF's one wrong certificate is X240's own case: M2p_1 s86 at 8 + 0, the same 21-meter line with the same gaps (9.05,
+4.88).
+
+Reported beside the rule, not deciding:
+- **X240 leads on mean MAST accuracy at every point**, although XSF is better on more cases at the three passive
+  points. XSF's wins are mostly 1-2 meters; its large wins are M2p_1 s81 at 8 + 0 and A2p_1 s84 at every point
+  (cabinet lines that X240 missed). Its losses are large: at 8 + 0, every one of the 10 is a case where XSF holds one false line more than X240
+  (9-27 meters each).
+- **Without the price, the search keeps more false lines.** The passes added 70 false lines against 55 at 8 + 0, and
+  106 against 81 at 6 + 0. Extra lines in the final trees: 29 against 17 (8 + 0), 44 against 35 (6 + 0), 88 against
+  63 (5 + 0), 25 against 21 (5 + 1).
+  - Many losses fall on the feeders with no cabinet (M0, N0): 4 of 10 at 8 + 0 (-82 meters), 6 of 10 at 6 + 0, 8 of
+    18 at 5 + 0, and 4 of 8 at 5 + 1 (-55 of the -67 meters).
+  - Seed 81 shows the mechanism on M0_1 and N0_1. Line generation without the price adds a false 14-19-meter line.
+    Phase K's XS added the same line, and its prune, which kept the price, removed it (the rows' `pruned`). XSF's prune
+    keeps it.
+- **The probing day.** XSF asks 0.6 questions a case against X240's 1.1 (XSF has no attached questions). Each arm's
+  5 + 1 against its own 6 + 0: X240 39 better / 1 worse, XSF 31 / 7. On M2p_1 s81, X240's day asked 3 times and found
+  both cabinet lines; XSF's asked none and found neither, from a better start (68 against 48 meters). Cost a day 613
+  against 603 CNY; hours ordered 23.2 in both. Leader changes were not counted.
+- **The decided step in passive runs** set aside 13 true and 1 false line at 8 + 0, and 19 true and 1 false at 6 + 0
+  (the steps table). On a probing day these lines become the attached questions.
+- **The solver check.** Node MIQPs proved, X240 / XSF: 99.1% / 99.4% at 8 + 0, 98.3% / 98.6% at 6 + 0. Of the
+  stopped, 23 of 25 / 16 of 16 and 57 of 59 / 45 of 49 stopped with a gap of at least m in H units. First trees:
+  mean 2.1-2.3 minutes, max 14.7 / 15.8 at 8 + 0. No wide search was greedy or skipped. XSF against X240 on cases
+  where every node MIQP proved: 11 / 7 / 62 at 8 + 0, 10 / 8 / 46 at 6 + 0; on cases with a stopped solve: 5 / 3 / 8
+  and 14 / 2 / 16. The rung's rows store no node-MIQP status, so 5 + 0 and 5 + 1 have no solver check.
+
+*What follows.* X240 stays, by the rule recorded before any row: no third freeze. Phase L's rows are the ablation of
+both parts together at every point of Tables I-II. They do not separate the price from the decided step. The nearest
+rows that remove one part are E2's X0 (the price off in the search, kept in prune) and phase K's XS (the price off in
+the search and the decided step off in Algorithm 1, the price kept in prune).
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
