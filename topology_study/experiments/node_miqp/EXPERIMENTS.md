@@ -2303,6 +2303,38 @@ rows are the baselines named above):
   parts keeps that line is not settled by this run (X0 and XD alone at 6 and 5 days would settle it, only on the user's
   word).
 
+*The solver check (2026-12-11; the user: "remember to check how the solver working, whether they find the optimal or
+satisfying results").* From the rows' `node_solves` (each node MIQP's Gurobi status: 2 proved within MIPGap 1e-4,
+9 stopped by its 240 s limit; the gap in H units as CF1: relative gap x hours x meters / 2). `arm_compare.py` now prints
+this in its "Solver:" table, so every comparison carries it.
+
+| days | arm | node MIQPs | proved | stopped (of them gap >= m) | gap of the stopped in H, median / max | trees with a stopped solve | first tree, max minutes (limit 15) | wide searches greedy / skipped |
+| ---: | --- | ---: | ---: | ---: | --- | ---: | ---: | --- |
+| 8 | X240 | 1 450 | 99.2% | 11 (11) | 93 / 331 | 4 | 3.2 | 0 / 0 |
+| 8 | XS | 1 390 | 99.6% | 6 (6) | 93 / 125 | 5 | 3.7 | 0 / 0 |
+| 6 | X240 | 1 790 | 98.8% | 21 (20) | 68 / 230 | 12 | 3.6 | 0 / 0 |
+| 6 | XS | 1 811 | 98.7% | 23 (22) | 72 / 201 | 13 | 3.7 | 0 / 0 |
+| 5 | X240 | 2 094 | 96.8% | 66 (65) | 70 / 929 | 21 | 4.2 | 0 / 0 |
+| 5 | XS | 2 084 | 98.0% | 41 (41) | 86 / 929 | 19 | 4.8 | 0 / 0 |
+
+- **Most solves are proved.** 97-99.6% of node MIQPs prove optimality, which puts them within about 0.5 H of their
+  bound, far inside m. No first-tree MIQP reached its 900 s limit, and no wide-node search fell back to greedy or was
+  skipped. The first tree's status is not in the rows; CF1's census found all tree MIQPs proved.
+- **The stopped ones are unproved.** 165 of the 168 stopped solves are m or more from their bound in H units, and
+  all of them are on nodes with 15 or more children (142 with 20+). They sit on 4-21 of the 48 cases, mostly the
+  side-by-side layouts (M2p, A2p) and M2s, and more at fewer days.
+- **The deciding case rests on unproved solves.** On M2p_1 s83, both arms' root solves (24-26 children) stopped at
+  240 s: at 6 days 157-230 H from their bound in X240 and 130-202 H in XS; at 8 days 131-137 and 90-101 H. CF1 found
+  that such stops make a wide case run-dependent (M2p_0 s83: 7 against 2 meters lost on a rerun). So the one cabinet
+  line that fails part 2 may come from where the time limit cut the search, not from the price or the decided step.
+  This run cannot tell; a rerun of that case could.
+- **MAST split by whether every node MIQP proved in both arms** (XS better / worse / equal): at 8 days 2 / 0 / 41
+  where all proved and 1 / 1 / 3 with a stopped solve; at 6 days 7 / 0 / 28 and 7 / 1 / 5; at 5 days 9 / 0 / 17 and
+  13 / 1 / 8. Every XS loss is on a case with a stopped solve. Many XS wins (18 of 39) are on cases where every node
+  MIQP proved in both arms, so those come from the method change, not from the solver.
+- A proved node MIQP proves one step, not the whole tree; Algorithm 1 is a search. Whether a better tree exists is
+  `error_census.py`'s question (data / margin / search; HA1c did it for X240), and it needs the data, on the server.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |

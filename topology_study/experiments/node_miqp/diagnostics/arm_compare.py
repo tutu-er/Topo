@@ -156,4 +156,56 @@ if builders:                                # prediction 5: cabinet lines found 
             cells.append(f"{sum(map(sum, (x['found'] for x in xs)))} of {sum(len(x['found']) for x in xs)}"
                          if xs else "-")
         print(f"| {a} | " + " | ".join(cells) + " |")
+# The solver (2026-12-11; the user: "remember to check how the solver working, whether they find the optimal or
+# satisfying results"): each node MIQP's Gurobi status in the row's node_solves (2 proved within MIPGap 1e-4, 9 stopped
+# by its time limit), the stopped ones' gap in H units as CF1 (solver_census.py: relative gap x N / 2, N = hours x
+# meters, the objective ~1 crit unit), against m = 4.6 (a stopped solve that far from its bound is unproved at the
+# margin of decision); the wide-node searches (miqp / greedy fallback / skipped); the first tree's minutes (its status
+# is not in the rows; its limit is Settings.first_seconds). A proved node MIQP proves one step, not the tree: Algorithm 1
+# is a search, so whether a better tree exists is error_census.py's question (data / margin / search), on the server.
+M_DECIDE = 4.6
+
+
+def solver_of(name, x):
+    f = feeders[name]
+    N = f.get("hours", 0)*f["n"]
+    ns = x.get("node_solves", [])
+    stopped = [g*N/2 for c, s, st_, g in ns if st_ == 9 and g is not None]
+    return dict(n=len(ns), proved=sum(s[2] == 2 for s in ns), stopped=sum(s[2] == 9 for s in ns),
+                far=sum(g >= M_DECIDE for g in stopped), gaps=stopped, first=x.get("timing", {}).get("first_tree", 0)/60,
+                wide=x.get("wide_searches", {}))
+
+
+solved = [a for a in order if any(arms_of[n].get(a, {}).get("node_solves") for n in feeders)]
+if solved:
+    print("\nSolver: | arm | trees | node MIQPs | proved (status 2) | stopped by the limit (9) | stopped with gap >= m "
+          "in H units | gap of the stopped in H: median / max | trees with a stopped node MIQP | first tree minutes: "
+          "mean / max | wide searches miqp / greedy / skipped |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | --- |")
+    for a in solved:
+        S = [solver_of(n, arms_of[n][a]) for n in feeders if a in arms_of[n]]
+        n_ = sum(s["n"] for s in S)
+        g = sorted(x for s in S for x in s["gaps"])
+        w = {k: sum(s["wide"].get(k, 0) for s in S) for k in ("miqp", "greedy", "skipped")}
+        print(f"| {a} | {len(S)} | {n_} | {sum(s['proved'] for s in S)} ({100*sum(s['proved'] for s in S)/max(n_, 1):.1f}%) | "
+              f"{sum(s['stopped'] for s in S)} | {sum(s['far'] for s in S)} | "
+              + (f"{g[len(g)//2]:.0f} / {g[-1]:.0f}" if g else "-")
+              + f" | {sum(s['stopped'] > 0 for s in S)} | {sum(s['first'] for s in S)/len(S):.1f} / "
+              f"{max(s['first'] for s in S):.1f} | {w['miqp']} / {w['greedy']} / {w['skipped']} |")
+    print("\nMAST accuracy by whether every node MIQP proved (wins / losses / ties of the first arm; 'proved' = no node "
+          "MIQP stopped by its limit in either arm on that case):")
+    print("| first arm | second arm | all proved | a stopped node MIQP in either arm |")
+    print("| --- | --- | ---: | ---: |")
+    for i, a in enumerate(solved):
+        for b in solved[i+1:]:
+            both = [n for n in feeders if a in arms_of[n] and b in arms_of[n]]
+            cnt = {True: [0, 0, 0], False: [0, 0, 0]}
+            for n in both:
+                f = mc.case_of(feeders[n])
+                ka, kb = measures(f, arms_of[n][a])["kept"], measures(f, arms_of[n][b])["kept"]
+                proved = not (solver_of(n, arms_of[n][a])["stopped"] or solver_of(n, arms_of[n][b])["stopped"])
+                cnt[proved][0 if ka > kb else 1 if ka < kb else 2] += 1
+            if both:
+                print(f"| {b} | {a} | " + " | ".join("/".join(map(str, (c[1], c[0], c[2]))) for c in (cnt[True], cnt[False]))
+                      + " |")
 print("\nAbandoned (a crossing tree; not a network): " + (", ".join(abandoned) or "none"))

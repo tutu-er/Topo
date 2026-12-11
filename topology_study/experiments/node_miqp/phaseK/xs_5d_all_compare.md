@@ -80,4 +80,14 @@ Paired sign tests (wins / losses / ties over the evaluations both arms ran; one-
 | XS | SB | 43/1/4 | 2.56e-12 | 27/0/21 | 7.45e-09 | 36/4/8 | 9.29e-08 |
 | XS | X240 | 22/1/25 | 2.86e-06 | 0/0/48 | 1 | 19/1/28 | 2e-05 |
 
+Solver: | arm | trees | node MIQPs | proved (status 2) | stopped by the limit (9) | stopped with gap >= m in H units | gap of the stopped in H: median / max | trees with a stopped node MIQP | first tree minutes: mean / max | wide searches miqp / greedy / skipped |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | --- |
+| X240 | 48 | 2094 | 2028 (96.8%) | 66 | 65 | 70 / 929 | 21 | 2.1 / 4.2 | 299 / 0 / 0 |
+| XS | 48 | 2084 | 2043 (98.0%) | 41 | 41 | 86 / 929 | 19 | 2.3 / 4.8 | 303 / 0 / 0 |
+
+MAST accuracy by whether every node MIQP proved (wins / losses / ties of the first arm; 'proved' = no node MIQP stopped by its limit in either arm on that case):
+| first arm | second arm | all proved | a stopped node MIQP in either arm |
+| --- | --- | ---: | ---: |
+| XS | X240 | 9/0/17 | 13/1/8 |
+
 Abandoned (a crossing tree; not a network): none
