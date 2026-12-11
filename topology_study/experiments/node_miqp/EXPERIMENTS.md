@@ -54,6 +54,7 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | X240 | S with 240 s per node MIQP | the proposed version (2026-12-03, the user: "if S or X240 is ideal, use it instead of the full XC"). On the 6 side-by-side cases where both ran, X240's tree equals XC's on every measure (right paths, MAST, cabinet lines, extra lines) in 15-24 min against XC's 15-80; both fix two of S's four failures (M2p_1 s81: 21 -> 43 of 74 right paths; M2p_1 s83: 17 -> 71). Confirmed on all 16 seed-81 cases (`x240_81.jsonl`, this PC, 2026-12-03): the same tree as S on 15; on M2p_1 better (67 against 21 of 74 right paths, both cabinet lines), but the earlier X240 run on the same data gave 43, so that case varies between runs (time-limited solves); 15 min per case against S's 11 |
 | X240S | X240 with the root split step after the end steps (`node_probe2.split_step`, `Settings.root_split`): every root line of 10 or more meters, largest first, is taken out and one two-line node MIQP (`search.split_miqp`: both lines used, their union within 2 root children of the line, 960 s on 4 threads) chooses two lines in its place; when the pair lowers H, the passes and the end steps follow, and the result is kept when its H is lower than before. Inside probing the start's and each day end's Algorithm 1 run it too | a candidate third version (2026-12-08, phase I), development seeds only; failed the phase I gate, not adopted; phase I closed 2026-12-09 (the user: keep X240) |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
+| XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's | a candidate third version (2026-12-11, phase K), development seeds only; adopted only by the rule written in phase K before its first row, then the user's decision on a third freeze |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
 | A2-RB | the proposed probing day with RB_MAX = 0.1 pu (0.08 ohm) in place of 0.025 pu (`probe.RB_MAX=0.1`): the cap on an order's predicted effect through one line, raised above every cable of the cases (the 0.025 pu cap also cut the real laterals, about 2.3 times; `diagnostics/false_leader_check.md` section 11) (E9) | a fix under test |
@@ -2171,6 +2172,56 @@ so none of these errors comes from a stopped solve.
 
 Nothing here changes the method: X240 stays frozen (the user, 2026-12-09: "Yes, keep X240"). E2's main-data table is
 paper Table IV (`paper/tables_frozen.tex`). The cables and XC are in `phaseH/PAPER_TABLES.md`.
+
+### Phase K: the simpler version XS (the user, 2026-12-11: "Yes, set the rule")
+
+*Why.* Table IV shows two parts of X240 that no longer change the accuracy at 8 days: the wide-node price (X0 better
+0 / worse 1 / equal 47 against X240, MAST accuracy; the same tree on all 48 at 0.95) and the decided step (XD 0 / 2 /
+46). The user: X240 has more heuristics and gains nothing from them; if a simpler version is as good, use it. Both
+parts were added against false lines while one line cost about 2.7 in H:
+- the wide-node price on 2026-11-28 (N2b, the extended BIC: on 240 test feeders wrong additions 66 -> 22, wrong
+  additions in the controls 8 of 48 -> 0, right additions 81 -> 78);
+- the decided step on 2026-12-02 (`ALGORITHM1_REVISED.md`), in place of the whole-tree flip test the user dropped that
+  day; E2 on seed 81 (2026-12-03): without it MAST accuracy 95.3% against 99.0% (10 / 1 / 5, p = 0.006), 18 extra lines
+  against 1.
+
+Since p_s = 2 (frozen 2026-12-04) a line costs about 7.3. E9 saw the decided step drop 1 false line where it had
+dropped 16, and in phase J it drops 1 true and 1 false line over all 48 trees; the false lines the passes add without
+the price (38 against 27) are removed by the later steps. The vote pool stays out of this: it is there for time and
+for the first tree's proof (X1: 30 minutes a case against 12; 46 of X1's 48 first-tree solves ran to the 900 s limit,
+against 95-224 s with 3 votes). E2 took one part off at a time and only at 8 days, so whether both can go, and at
+fewer days, is not measured. Phase K measures it.
+
+*What runs.* Arm XS (section 2): X240 with `node_gamma = 0` and `decided_step = False`. Algorithm 1 only, on passive
+days: seeds 81-83, the 16 cases each, at 8, 6 and 5 days (144 trees), with phase H's command (`main_cases.py run
+--loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --arms XS
+--days 8|6|5`), from a checkout of `freeze-20261206` plus only the arm's line in `main_cases.py` (branch
+`exp/xs_20261211`, one commit), so only the two parts differ from the frozen X240. Seed 81 first (48 trees); if it
+shows a defect (a failed run, a wrong certificate) the run stops and is reported. Otherwise seeds 82-83 follow, then
+`wrong_cert_check.py` on every XS row. The baselines are X240's rows of the same cases, days, noise and seeds at the
+frozen commit: 8 + 0 `phaseH/d_8d_s81-83`, 6 + 0 `phaseG/g1_6d_s81` and `phaseH/d_6d_s82-83`, 5 + 0
+`phaseH/d_5d_s81-83`. The 5-day point is 5 + 0 (Algorithm 1 on 5 passive days, phase H's command), not the 5 + 1
+starts, so that all three points are the same command.
+
+*The rule (recorded 2026-12-11, before any XS row exists).* Read at each day count (8 + 0, 6 + 0, 5 + 0) on its 48
+cases, XS against X240 case by case (`arm_compare.py`), MAST accuracy first. XS passes when all four hold:
+1. at every day count, XS is worse on MAST accuracy on no more cases than it is better (ties count for XS: the simpler
+   version wins a tie);
+2. at every day count, XS finds at least as many cabinet lines as X240;
+3. no XS row holds a wrong certificate;
+4. XS is not slower: its mean minutes a case at each day count at most 1.25 times X240's (wall-clock on the shared
+   server varies with the load: in phase J X0 and XD took 14 and 15 minutes against X240's 12 with nearly the same
+   trees).
+
+X240 stays when any of them fails. Right paths, behind cabinets, F1, extra lines and the steps table are reported
+beside the rule but do not decide it; if XS passes with clearly more extra lines, that is said with the result.
+
+*What follows.* If XS passes, it is a candidate third version, and adopting it is the user's decision: a third
+freeze; Algorithm 2 without the decided step at the day's end and without the attached questions (they are the lines
+the decided step drops), defined and checked on seed 81 before the freeze; test seeds 93-94 (seeds 91-92 are seen);
+and Tables I-IV, E7 and the probing runs again with XS. If XS fails, X240 stays and the 6 + 0 and 5 + 0 rows go beside
+Table IV as the measured reason the two parts stay. Which of the two parts made it fail is not settled by this run
+(X0 and XD alone at 6 and 5 days would settle it, only on the user's word).
 
 ### Phase D: the paper (this PC, during B and C)
 

@@ -992,6 +992,8 @@ def arm_settings(st):
                  "XE": replace(X, end_steps=False),            # no end steps (root swap, polish, prune)
                  "XD": replace(X, decided_step=False),         # no decided step
                  "X0": replace(X, node_gamma=0.),              # no wide-node price
+                 # XS (2026-12-11, phase K; the user: "Yes, set the rule"): the simpler candidate, X0 and XD together
+                 "XS": replace(X, node_gamma=0., decided_step=False),
                  "X15": replace(X, node_seconds=15.),          # node MIQP limit (60 s is S)
                  "X2": replace(X, loop_prune=True),            # the polish and prune inside every pass
                  # the user (2026-12-03): give every node MIQP time to converge. Gurobi stops when it proves the optimum,
