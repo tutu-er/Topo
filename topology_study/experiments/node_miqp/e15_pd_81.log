@@ -1,0 +1,97 @@
+14 evaluations to run (0 done), budget (12.0, 2000.0, 30000.0, 20000.0) -> /home/ubuntu/runs/E15/more/e15_more_d8_81.jsonl, /home/ubuntu/runs/E15/more/e15_more_x_81.jsonl
+proposed arm X240: the ladder starts from its tree, Algorithm 1 inside probing runs its settings
+FAILED main_edp_feeder_F34_1_n78_s81 (split 5): ZeroDivisionError('float division by zero')
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1650, in part
+    return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
+                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/probe_cert.py", line 1035, in split_rung
+    tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/node_probe2.py", line 447, in refit
+    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/identify.py", line 278, in identify
+    model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)                     # line 2
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/model.py", line 113, in saturated_sigma2
+    return sse/dof
+           ~~~^~~~
+ZeroDivisionError: float division by zero
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1221, in finished
+    return job.result()
+           ^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+ZeroDivisionError: float division by zero
+
+FAILED main_edp_feeder_F34_0_n78_s81 (split 5): ZeroDivisionError('float division by zero')
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1650, in part
+    return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
+                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/probe_cert.py", line 1035, in split_rung
+    tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/node_probe2.py", line 447, in refit
+    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/identify.py", line 278, in identify
+    model = Model(P, Q, Y, V0sq, u, st.lam, p_s=st.p_s)                     # line 2
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/model.py", line 130, in __init__
+    self.sigma2 = saturated_sigma2(P, Q, Y, self.gamma, u)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/model.py", line 113, in saturated_sigma2
+    return sse/dof
+           ~~~^~~~
+ZeroDivisionError: float division by zero
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1221, in finished
+    return job.result()
+           ^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+ZeroDivisionError: float division by zero
+
+   ladder main_edp_feeder_F397_0_n68_s81: 8+0 [True, False]/[False, False] w0; 4+4 [True, False]/[False, False] w0 2977CNY; 3+5 [True, False]/[False, False] w0 4454CNY; 1495 min
+   ladder main_edp_feeder_F397_1_n68_s81: 8+0 [True, False]/[False, False] w0; 4+4 [True, False]/[False, False] w0 3924CNY; 3+5 [True, False]/[False, False] w0 5075CNY; 1534 min
+   ladder main_edp_feeder_F36_1_n52_s81: 8+0 [True, False]/[False, False] w0; 4+4 [True, False]/[False, False] w0 2823CNY; 3+5 [True, False]/[False, False] w0 3537CNY; 806 min
+   ladder main_edp_feeder_F36_0_n52_s81: 8+0 [False, False]/[False, False] w0; 4+4 [True, False]/[False, False] w0 2937CNY; 3+5 [False, False]/[False, False] w0 3751CNY; 842 min
+   ladder main_edp_feeder_F100_0_n49_s81: 8+0 [True, False]/[True, False] w0; 4+4 [True, False]/[True, False] w0 3650CNY; 3+5 [True, False]/[True, False] w0 4596CNY; 547 min
+   ladder main_edp_feeder_F100_1_n49_s81: 8+0 [True, False]/[True, False] w0; 4+4 [True, False]/[True, False] w0 3498CNY; 3+5 [True, False]/[True, False] w0 4334CNY; 504 min
+   ladder main_edp_feeder_F101_1_n50_s81: 8+0 [False, True]/[False, True] w0; 4+4 [False, True]/[False, True] w0 3837CNY; 3+5 [False, True]/[False, True] w0 4484CNY; 695 min
+   ladder main_edp_feeder_F83_0_n51_s81: 8+0 [True]/[False] w0; 4+4 [True]/[False] w0 2175CNY; 3+5 [True]/[False] w0 2582CNY; 777 min
+   ladder main_edp_feeder_F101_0_n50_s81: 8+0 [False, True]/[False, True] w0; 4+4 [True, True]/[True, True] w0 4257CNY; 3+5 [True, True]/[True, True] w0 5451CNY; 679 min
+   ladder main_edp_feeder_F95_1_n74_s81: 8+0 [True, True, False]/[False, True, False] w0; 4+4 [True, True, True]/[False, True, False] w0 5118CNY; 3+5 [True, True, True]/[False, True, False] w0 6268CNY; 2083 min
+   ladder main_edp_feeder_F83_1_n51_s81: 8+0 [True]/[False] w0; 4+4 [True]/[False] w0 2428CNY; 3+5 [True]/[False] w0 2888CNY; 919 min
+   ladder main_edp_feeder_F95_0_n74_s81: 8+0 [True, True, True]/[False, False, False] w0; 4+4 [True, True, False]/[False, True, False] w0 4506CNY; 3+5 [True, True, False]/[False, True, False] w0 6223CNY; 2178 min
+exit done

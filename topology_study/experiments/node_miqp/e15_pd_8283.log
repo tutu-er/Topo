@@ -1,0 +1,98 @@
+28 evaluations to run (0 done), budget (12.0, 2000.0, 30000.0, 20000.0) -> /home/ubuntu/runs/E15/more/e15_more_d8_8283.jsonl, /home/ubuntu/runs/E15/more/e15_more_x_8283.jsonl
+proposed arm X240: the ladder starts from its tree, Algorithm 1 inside probing runs its settings
+FAILED main_edp_feeder_F34_1_n78_s82 (split 3): RuntimeError('R-hat QP ended with status 4')
+concurrent.futures.process._RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/process.py", line 261, in _process_worker
+    r = call_item.fn(*call_item.args, **call_item.kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1650, in part
+    return None, probe_cert.passive_rung(f) if what == "passive" else probe_cert.split_rung(f, k)
+                                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/probe_cert.py", line 1035, in split_rung
+    tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/node_probe2.py", line 447, in refit
+    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/identify.py", line 284, in identify
+    trees = builder_trees(P, Q, Y, V0sq, u)                                  # line 3
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/builders.py", line 38, in builder_trees
+    R = r_hat(Pm, Ym, gamma)
+        ^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/method/builders.py", line 100, in r_hat
+    raise RuntimeError(f"R-hat QP ended with status {m.Status}")
+RuntimeError: R-hat QP ended with status 4
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/Topo_e15/topology_study/ptid/runs/main_cases.py", line 1221, in finished
+    return job.result()
+           ^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 449, in result
+    return self.__get_result()
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/miniconda3/envs/Topo311/lib/python3.11/concurrent/futures/_base.py", line 401, in __get_result
+    raise self._exception
+RuntimeError: R-hat QP ended with status 4
+
+main_edp_feeder_F34_1_n78_s82: evidence [1028.4, 859.3, 11626.9]; SB [False, False, True] F1 0.200 extra 2; X240 [True, True, True] F1 0.833 extra 0 certified [False, True, True]
+main_edp_feeder_F34_0_n78_s82: evidence [1069.8, 888.0, 12145.1]; SB [False, False, True] F1 0.400 extra 1; X240 [True, True, True] F1 0.667 extra 1 certified [False, True, False]
+main_edp_feeder_F34_1_n78_s83: evidence [1146.3, 800.3, 11944.4]; SB [False, False, True] F1 0.308 extra 4; X240 [True, True, True] F1 0.833 extra 0 certified [False, True, True]
+main_edp_feeder_F34_0_n78_s83: evidence [1046.8, 779.6, 10826.5]; SB [False, False, True] F1 0.182 extra 3; X240 [True, True, True] F1 0.833 extra 0 certified [False, True, True]
+main_edp_feeder_F397_0_n68_s82: evidence [260.8, 19.6]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]
+main_edp_feeder_F397_0_n68_s83: evidence [285.7, 15.1]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]
+main_edp_feeder_F397_1_n68_s83: evidence [266.9, 15.7]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.400 extra 1 certified [False, False]
+main_edp_feeder_F95_1_n74_s82: evidence [875.8, 42.3, 2.9]; SB [False, False, False] F1 0.000 extra 1; X240 [True, True, False] F1 0.545 extra 1 certified [False, False, False]
+main_edp_feeder_F36_1_n52_s82: evidence [24.0, 1.1]; SB [False, False] F1 0.286 extra 1; X240 [False, False] F1 0.286 extra 1 certified [False, False]
+main_edp_feeder_F95_0_n74_s82: evidence [936.9, 54.1, -0.9]; SB [False, False, False] F1 0.000 extra 1; X240 [True, True, False] F1 0.500 extra 2 certified [False, True, False]
+main_edp_feeder_F36_0_n52_s82: evidence [14.7, 8.8]; SB [False, False] F1 0.333 extra 0; X240 [True, False] F1 0.500 extra 1 certified [False, False]
+main_edp_feeder_F36_1_n52_s83: evidence [28.1, -1.4]; SB [False, False] F1 0.286 extra 1; X240 [False, False] F1 0.250 extra 2 certified [False, False]
+main_edp_feeder_F95_0_n74_s83: evidence [929.0, 22.7, 12.7]; SB [False, True, False] F1 0.444 extra 0; X240 [True, True, True] F1 0.727 extra 0 certified [False, False, True]
+main_edp_feeder_F397_1_n68_s82: evidence [252.1, 33.3]; SB [True, False] F1 0.500 extra 0; X240 [True, False] F1 0.333 extra 2 certified [False, False]
+main_edp_feeder_F83_0_n51_s82: evidence [186.1]; SB [True] F1 1.000 extra 0; X240 [True] F1 1.000 extra 0 certified [False]
+main_edp_feeder_F36_0_n52_s83: evidence [26.7, -1.1]; SB [False, False] F1 0.286 extra 1; X240 [True, False] F1 0.500 extra 1 certified [False, False]
+main_edp_feeder_F83_1_n51_s82: evidence [185.4]; SB [False] F1 0.000 extra 1; X240 [True] F1 1.000 extra 0 certified [False]
+main_edp_feeder_F101_1_n50_s83: evidence [-1.4, 169.2]; SB [False, True] F1 0.222 extra 3; X240 [False, True] F1 0.500 extra 1 certified [False, True]
+main_edp_feeder_F101_1_n50_s82: evidence [5.5, 1277.9]; SB [True, True] F1 0.500 extra 1; X240 [True, True] F1 0.800 extra 1 certified [True, True]
+main_edp_feeder_F83_0_n51_s83: evidence [166.7]; SB [False] F1 0.000 extra 1; X240 [True] F1 1.000 extra 0 certified [False]
+main_edp_feeder_F101_0_n50_s82: evidence [-1.1, 779.2]; SB [False, True] F1 0.500 extra 1; X240 [False, True] F1 0.667 extra 1 certified [False, True]
+main_edp_feeder_F95_1_n74_s83: evidence [906.7, 23.0, 11.8]; SB [False, True, False] F1 0.250 extra 0; X240 [True, True, True] F1 0.727 extra 0 certified [False, False, True]
+   ladder main_edp_feeder_F34_0_n78_s82: 8+0 [True, True, True]/[False, False, False] w0; 7+1 [True, True, True]/[False, True, False] w0 1094CNY; 6+2 [True, True, True]/[False, True, False] w0 2008CNY; 5+3 [True, True, True]/[False, True, True] w0 3499CNY; 1629 min
+   ladder main_edp_feeder_F34_1_n78_s83: 8+0 [True, True, True]/[False, True, True] w0; 7+1 [True, True, True]/[False, True, True] w0 936CNY; 6+2 [True, True, True]/[False, True, True] w0 1838CNY; 5+3 [True, True, True]/[False, True, True] w0 3422CNY; 1428 min
+main_edp_feeder_F101_0_n50_s83: evidence [16.7, 1262.9]; SB [False, True] F1 0.333 extra 0; X240 [True, True] F1 0.600 extra 2 certified [True, True]
+   ladder main_edp_feeder_F34_0_n78_s83: 8+0 [True, True, True]/[False, True, True] w0; 7+1 [True, True, True]/[False, True, True] w0 1166CNY; 6+2 [True, True, True]/[True, True, True] w0 2845CNY; 5+3 [True, True, True]/[True, True, True] w0 4593CNY; 1512 min
+main_edp_feeder_F100_0_n49_s83: evidence [66.1, -4.6]; SB [False, False] F1 0.000 extra 2; X240 [True, False] F1 0.444 extra 2 certified [True, False]
+main_edp_feeder_F100_1_n49_s83: evidence [55.4, -2.9]; SB [False, False] F1 0.000 extra 2; X240 [True, False] F1 0.444 extra 2 certified [True, False]
+main_edp_feeder_F83_1_n51_s83: evidence [177.6]; SB [False] F1 0.500 extra 1; X240 [True] F1 1.000 extra 0 certified [False]
+main_edp_feeder_F100_1_n49_s82: evidence [64.4, -4.2]; SB [True, False] F1 0.571 extra 0; X240 [True, False] F1 0.500 extra 1 certified [True, False]
+main_edp_feeder_F100_0_n49_s82: evidence [58.5, -4.0]; SB [False, False] F1 0.250 extra 2; X240 [True, False] F1 0.500 extra 1 certified [False, False]
+   ladder main_edp_feeder_F36_1_n52_s82: 8+0 [False, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 1045CNY; 6+2 [True, False]/[False, False] w0 1903CNY; 5+3 [True, False]/[False, False] w0 3036CNY; 596 min
+   ladder main_edp_feeder_F36_1_n52_s83: 8+0 [False, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 813CNY; 6+2 [True, False]/[False, False] w0 1598CNY; 5+3 [True, False]/[False, False] w0 2369CNY; 632 min
+   ladder main_edp_feeder_F36_0_n52_s83: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 804CNY; 6+2 [True, False]/[False, False] w0 1666CNY; 5+3 [True, False]/[False, False] w0 2274CNY; 601 min
+   ladder main_edp_feeder_F83_0_n51_s82: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 743CNY; 6+2 [True]/[False] w0 1544CNY; 5+3 [True]/[False] w0 2131CNY; 616 min
+   ladder main_edp_feeder_F100_1_n49_s83: 8+0 [True, False]/[True, False] w0; 7+1 [True, False]/[True, False] w0 735CNY; 6+2 [True, False]/[True, False] w0 1382CNY; 5+3 [True, False]/[True, False] w0 2318CNY; 327 min
+   ladder main_edp_feeder_F100_0_n49_s83: 8+0 [True, False]/[True, False] w0; 7+1 [True, False]/[True, False] w0 616CNY; 6+2 [True, False]/[True, False] w0 1174CNY; 5+3 [True, False]/[True, False] w0 1881CNY; 369 min
+   ladder main_edp_feeder_F397_1_n68_s82: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 836CNY; 6+2 [True, False]/[False, False] w0 1941CNY; 5+3 [True, False]/[False, False] w0 2433CNY; 1170 min
+   ladder main_edp_feeder_F83_1_n51_s82: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 756CNY; 6+2 [True]/[False] w0 1447CNY; 5+3 [True]/[False] w0 1748CNY; 628 min
+   ladder main_edp_feeder_F100_0_n49_s82: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[True, False] w0 906CNY; 6+2 [True, False]/[True, False] w0 1739CNY; 5+3 [True, False]/[False, False] w0 2650CNY; 460 min
+   ladder main_edp_feeder_F100_1_n49_s82: 8+0 [True, False]/[True, False] w0; 7+1 [True, False]/[True, False] w0 800CNY; 6+2 [True, False]/[True, False] w0 1583CNY; 5+3 [True, False]/[True, False] w0 2229CNY; 495 min
+   ladder main_edp_feeder_F101_0_n50_s83: 8+0 [True, True]/[True, True] w0; 7+1 [True, True]/[True, True] w0 945CNY; 6+2 [True, True]/[True, True] w0 2011CNY; 5+3 [True, True]/[True, True] w0 3136CNY; 536 min
+   ladder main_edp_feeder_F101_1_n50_s82: 8+0 [True, True]/[True, True] w0; 7+1 [True, True]/[True, True] w0 798CNY; 6+2 [True, True]/[True, True] w0 1338CNY; 5+3 [True, True]/[True, True] w0 1771CNY; 485 min
+   ladder main_edp_feeder_F36_0_n52_s82: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 624CNY; 6+2 [True, False]/[False, False] w0 1066CNY; 5+3 [True, False]/[False, False] w0 1937CNY; 718 min
+   ladder main_edp_feeder_F101_0_n50_s82: 8+0 [False, True]/[False, True] w0; 7+1 [False, True]/[False, True] w0 712CNY; 6+2 [False, True]/[False, True] w0 1604CNY; 5+3 [False, True]/[False, True] w0 2369CNY; 531 min
+   ladder main_edp_feeder_F83_0_n51_s83: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 693CNY; 6+2 [True]/[False] w0 1388CNY; 5+3 [True]/[False] w0 2197CNY; 677 min
+   ladder main_edp_feeder_F101_1_n50_s83: 8+0 [False, True]/[False, True] w0; 7+1 [False, True]/[False, True] w0 898CNY; 6+2 [False, True]/[False, True] w0 1738CNY; 5+3 [False, True]/[False, True] w0 2530CNY; 569 min
+   ladder main_edp_feeder_F95_0_n74_s83: 8+0 [True, True, True]/[False, False, True] w0; 7+1 [True, True, True]/[False, False, True] w0 1143CNY; 6+2 [True, True, True]/[False, False, True] w0 2375CNY; 5+3 [True, True, True]/[False, False, True] w0 3083CNY; 1565 min
+   ladder main_edp_feeder_F397_0_n68_s83: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 853CNY; 6+2 [True, False]/[False, False] w0 1536CNY; 5+3 [True, False]/[False, False] w0 2727CNY; 1406 min
+   ladder main_edp_feeder_F83_1_n51_s83: 8+0 [True]/[False] w0; 7+1 [True]/[False] w0 761CNY; 6+2 [True]/[False] w0 928CNY; 5+3 [True]/[False] w0 1752CNY; 732 min
+   ladder main_edp_feeder_F397_1_n68_s83: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 933CNY; 6+2 [True, False]/[False, False] w0 1907CNY; 5+3 [True, False]/[False, False] w0 2705CNY; 1158 min
+   ladder main_edp_feeder_F95_1_n74_s83: 8+0 [True, True, True]/[False, False, True] w0; 7+1 [True, True, True]/[False, False, True] w0 801CNY; 6+2 [True, True, True]/[False, False, True] w0 1406CNY; 5+3 [True, True, True]/[False, False, True] w0 2680CNY; 1659 min
+   ladder main_edp_feeder_F95_0_n74_s82: 8+0 [True, True, False]/[False, True, False] w0; 7+1 [True, True, False]/[False, True, False] w0 681CNY; 6+2 [True, True, False]/[False, True, False] w0 1795CNY; 5+3 [True, True, False]/[False, True, False] w0 2201CNY; 1667 min
+   ladder main_edp_feeder_F95_1_n74_s82: 8+0 [True, True, False]/[False, False, False] w0; 7+1 [True, True, False]/[False, True, False] w0 1156CNY; 6+2 [True, True, True]/[False, True, False] w0 2508CNY; 5+3 [True, True, False]/[False, True, False] w0 3007CNY; 1549 min
+   ladder main_edp_feeder_F397_0_n68_s82: 8+0 [True, False]/[False, False] w0; 7+1 [True, False]/[False, False] w0 1164CNY; 6+2 [True, False]/[False, False] w0 2148CNY; 5+3 [True, False]/[False, False] w0 3258CNY; 1126 min
+exit done

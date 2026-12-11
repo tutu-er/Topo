@@ -660,6 +660,86 @@ So the switch as built fails on its own design (an aim of 4m that the day cannot
 easy false rivals). Not run further; a fixed version would need a closing rule the day can reach, and would still face
 the one-day evidence limit the ceiling test measured. The ladder shows the lever that works: more probing days.
 
+More probing days (2026-12-11; the user: "More probing days"; the frozen day, a3d5c58 in `~/Topo_e15`; the server;
+rows `e15_pd_x_81.jsonl.gz` (4 + 4, 3 + 5 on seed 81, 8 + 0 the ladder's `e15_lad_d8_81.jsonl`),
+`e15_pd_d8_8283.jsonl` and `e15_pd_x_8283.jsonl.gz` (seeds 82-83: 8 + 0, 7 + 1, 6 + 2, 5 + 3); logs `e15_pd_81.log`,
+`e15_pd_8283.log`; the probing rows gzipped, 72 and 89 MB as text). MAST kept meters, the end tree of the last day;
+(+d) against 8 + 0 of the same case.
+
+Seed 81, the full ladder:
+
+| case | n | best builder 8 | SB 8 | 8+0 | 7+1 | 6+2 | 5+3 | 4+4 | 3+5 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| F397_0 | 68 | 7 | 38 | 46 | 57 (+11) | 58 (+12) | 60 (+14) | 61 (+15) | 62 (+16) |
+| F397_1 | 68 | 10 | 38 | 49 | 51 (+2) | 52 (+3) | 51 (+2) | 67 (+18) | 62 (+13) |
+| F34_0 | 78 | 11 | 39 | 54 | 52 (-2) | 52 (-2) | 54 (+0) | failed | failed |
+| F34_1 | 78 | 11 | 32 | 43 | 53 (+10) | 42 (-1) | 65 (+22) | failed | failed |
+| F95_0 | 74 | 10 | 21 | 24 | 24 (+0) | 36 (+12) | 24 (+0) | 24 (+0) | 24 (+0) |
+| F95_1 | 74 | 9 | 20 | 37 | 37 (+0) | 37 (+0) | 45 (+8) | 38 (+1) | 44 (+7) |
+| F83_0 | 51 | 5 | 34 | 51 | 51 (+0) | 51 (+0) | 51 (+0) | 51 (+0) | 51 (+0) |
+| F83_1 | 51 | 8 | 34 | 51 | 51 (+0) | 51 (+0) | 51 (+0) | 51 (+0) | 51 (+0) |
+| F36_0 | 52 | 10 | 39 | 29 | 30 (+1) | 30 (+1) | 30 (+1) | 29 (+0) | 29 (+0) |
+| F36_1 | 52 | 10 | 29 | 29 | 29 (+0) | 29 (+0) | 29 (+0) | 29 (+0) | 29 (+0) |
+| F100_0 | 49 | 8 | 18 | 44 | 45 (+1) | 45 (+1) | 46 (+2) | 45 (+1) | 46 (+2) |
+| F100_1 | 49 | 7 | 18 | 47 | 46 (-1) | 47 (+0) | 46 (-1) | 45 (-2) | 46 (-1) |
+| F101_0 | 50 | 7 | 22 | 28 | 46 (+18) | 49 (+21) | 48 (+20) | 47 (+19) | 48 (+20) |
+| F101_1 | 50 | 9 | 16 | 19 | 18 (-1) | 23 (+4) | 24 (+5) | 21 (+2) | 22 (+3) |
+
+Pooled: best builder 14.5%, SB 47.2%, 8 + 0 65.3%; 7 + 1 69.9%, 6 + 2 71.3%, 5 + 3 73.9% (14 cases); 4 + 4 73.8% and
+3 + 5 74.7% on the 12 cases they ran (8 + 0 66.0% on those 12). Against 8 + 0: 4 + 4 and 3 + 5 each 6 better, 5
+equal, 1 worse (F100_1). F34 cannot start from 3 passive days: with 78 meters the saturated noise fit
+(`model.saturated_sigma2`) has no degrees of freedom left (dof = 0, ZeroDivisionError), so F34_0 and F34_1 have no 4 + 4
+or 3 + 5 row (split 5 failed at the start; split 4 is in the same worker part and has no row either). A data limit,
+not rerun.
+
+Seeds 82-83 (28 cases; F34_1 s82 failed: its 5 + 3 start's R-hat QP ended with Gurobi status 4, the known F34_1
+numeric case, and the row with all three splits was lost; the frozen code is not patched, not rerun):
+
+| case | n | best builder 8 | SB 8 | 8+0 | 7+1 | 6+2 | 5+3 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F397_0 s82 | 68 | 8 | 38 | 48 | 65 (+17) | 63 (+15) | 62 (+14) |
+| F397_0 s83 | 68 | 10 | 38 | 47 | 57 (+10) | 56 (+9) | 60 (+13) |
+| F397_1 s82 | 68 | 11 | 38 | 62 | 56 (-6) | 46 (-16) | 60 (-2) |
+| F397_1 s83 | 68 | 9 | 38 | 44 | 60 (+16) | 63 (+19) | 64 (+20) |
+| F34_0 s82 | 78 | 10 | 32 | 42 | 42 (+0) | 51 (+9) | 48 (+6) |
+| F34_0 s83 | 78 | 10 | 31 | 46 | 44 (-2) | 60 (+14) | 58 (+12) |
+| F34_1 s82 | 78 | 11 | 27 | 46 | failed | failed | failed |
+| F34_1 s83 | 78 | 11 | 36 | 46 | 46 (+0) | 46 (+0) | 46 (+0) |
+| F95_0 s82 | 74 | 9 | 19 | 42 | 43 (+1) | 41 (-1) | 43 (+1) |
+| F95_0 s83 | 74 | 9 | 21 | 24 | 24 (+0) | 24 (+0) | 24 (+0) |
+| F95_1 s82 | 74 | 9 | 19 | 31 | 43 (+12) | 45 (+14) | 45 (+14) |
+| F95_1 s83 | 74 | 9 | 20 | 24 | 24 (+0) | 24 (+0) | 24 (+0) |
+| F83_0 s82 | 51 | 8 | 51 | 51 | 51 (+0) | 51 (+0) | 51 (+0) |
+| F83_0 s83 | 51 | 8 | 34 | 51 | 51 (+0) | 51 (+0) | 51 (+0) |
+| F83_1 s82 | 51 | 7 | 34 | 51 | 51 (+0) | 51 (+0) | 51 (+0) |
+| F83_1 s83 | 51 | 8 | 34 | 51 | 51 (+0) | 51 (+0) | 51 (+0) |
+| F36_0 s82 | 52 | 10 | 24 | 26 | 26 (+0) | 26 (+0) | 28 (+2) |
+| F36_0 s83 | 52 | 7 | 29 | 27 | 27 (+0) | 29 (+2) | 27 (+0) |
+| F36_1 s82 | 52 | 10 | 29 | 29 | 30 (+1) | 31 (+2) | 28 (-1) |
+| F36_1 s83 | 52 | 9 | 29 | 38 | 28 (-10) | 28 (-10) | 27 (-11) |
+| F100_0 s82 | 49 | 7 | 18 | 27 | 29 (+2) | 46 (+19) | 28 (+1) |
+| F100_0 s83 | 49 | 7 | 18 | 44 | 46 (+2) | 46 (+2) | 47 (+3) |
+| F100_1 s82 | 49 | 10 | 19 | 29 | 29 (+0) | 30 (+1) | 30 (+1) |
+| F100_1 s83 | 49 | 7 | 18 | 46 | 46 (+0) | 47 (+1) | 46 (+0) |
+| F101_0 s82 | 50 | 7 | 21 | 29 | 29 (+0) | 29 (+0) | 29 (+0) |
+| F101_0 s83 | 50 | 9 | 16 | 46 | 45 (-1) | 47 (+1) | 47 (+1) |
+| F101_1 s82 | 50 | 9 | 24 | 49 | 49 (+0) | 49 (+0) | 49 (+0) |
+| F101_1 s83 | 50 | 9 | 16 | 22 | 22 (+0) | 21 (-1) | 22 (+0) |
+
+Pooled (all 28 for the 8-day arms): best builder 14.7%, SB 45.7%, 8 + 0 66.2%. On the 27 cases with probing rows:
+8 + 0 66.6%, 7 + 1 69.2%, 6 + 2 71.6%, 5 + 3 71.2%. Against 8 + 0: 7 + 1 8 better, 15 equal, 4 worse; 6 + 2 13 / 10
+/ 4; 5 + 3 12 / 12 / 3.
+
+Reading. (1) The gain from probing days holds on new load draws: seeds 82-83 gain 2.6, 5.0 and 4.6 points with one,
+two and three probing days (seed 81: 4.6, 6.0, 8.6), and probing beats 8 + 0 on 12-13 of 27 cases at two or three
+days. (2) It levels off after two or three days: seed 81's 5 + 3, 4 + 4 and 3 + 5 are 73.9, 73.8 and 74.7%, and seeds
+82-83's 6 + 2 and 5 + 3 are 71.6 and 71.2%. Fewer passive days give a weaker start, which more probing days only make
+up. (3) The same cases stay where they are on every split: F83 (already 51 of 51), F36 (26-38 of 52), F95_0 s83 and
+F95_1 s83 (24 of 74), F101_0 s82, F101_1 s82. On seed 81 such cases' missing lines were never asked (the paragraph
+below), so more days of the same questions cannot find them; not yet checked on seeds 82-83. (4) Two cases lose with probing at every split: F397_1 s82 (62 -> 56, 46, 60) and F36_1 s83 (38
+-> 27-28); their 8 + 0 trees are unusually good draws for that feeder, so the shorter passive start loses more than
+the day wins back. Not yet looked at day by day.
+
 What the probing day asks on these feeders (the user, 2026-12-08: "Keep investigating why the probing performance on
 these cases"; the 14 logged days' hourly logs; `diagnostics/e15_new_lines.py`, `e15_new_lines_81.json` / `.log`):
 - The missing true lines are never a question. The 5 + 0 starts miss 37 true lines of 13-39 meters, and 36 of them are
