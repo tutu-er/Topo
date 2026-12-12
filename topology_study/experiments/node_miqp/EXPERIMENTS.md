@@ -56,7 +56,7 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
 | XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's. As run (found 2026-12-11, phase L): prune kept the wide-node price (`main_cases.prune`'s fixed gamma 0.5), as X0 did in E2; a probing day would have kept the decided step and the attached questions | a candidate third version (2026-12-11, phase K), development seeds only; failed phase K's rule (part 2 at 6 days) |
 | XSF | X240 with neither part anywhere: no wide-node price in line generation, the pair swap or prune (`node_gamma = 0`, `prune_gamma = 0`), no decided step in Algorithm 1 or at a probing day's end (`decided_step = False`, which the probing day now follows), so no attached questions; the vote pool, the passes, the other end steps, the probing day and the certificate are X240's. Code: branch `exp/xs_20261211` (b8da5b8), with `Settings.prune_gamma` (default 0.5: X240 unchanged) | the simpler candidate of phase L (2026-12-11), development seeds only; adopted only by phase L's rule, then the user's decision on a third freeze. Failed phase L's rule (part 1 at 5 + 1): X240 stays |
-| X0F | X240 without the wide-node price anywhere (`node_gamma = 0`, `prune_gamma = 0`); the decided step and the attached questions kept. With XD (the decided step off, the price kept; on branch `exp/xs_20261211` its probing day follows `decided_step`, so no attached questions), X240 (both parts) and XSF (neither) it makes the 2 x 2 ablation of phase M | an ablation (2026-12-11, phase M), development seeds only |
+| X0F | X240 without the wide-node price anywhere (`node_gamma = 0`, `prune_gamma = 0`); the decided step and the attached questions kept. With XD (the decided step off, the price kept; on branch `exp/xs_20261211` its probing day follows `decided_step`, so no attached questions), X240 (both parts) and XSF (neither) it makes the 2 x 2 ablation of phase M | an ablation (2026-12-11, phase M), development seeds only. Phase M (2026-12-12): failed phase L's rule at 5 + 1 (better 2, worse 3; cabinet lines 99 against 100); XD failed part 2 at 6 + 0 and 5 + 0 by one cabinet line each: X240 stays |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
 | A2-RB | the proposed probing day with RB_MAX = 0.1 pu (0.08 ohm) in place of 0.025 pu (`probe.RB_MAX=0.1`): the cap on an order's predicted effect through one line, raised above every cable of the cases (the 0.025 pu cap also cut the real laterals, about 2.3 times; `diagnostics/false_leader_check.md` section 11) (E9) | a fix under test |
@@ -2529,6 +2529,76 @@ The contrasts, removing the part (cases better / worse for the arm without it, m
 - Solver: node MIQPs proved at 8 + 0, X240 / XD / X0F / XSF 98.4 / 98.6 / 99.6 / 99.6%; at 6 + 0 98.7 / 98.6 / 98.7 /
   98.7%. XD's wins over X240: at 8 + 0 1 of 1 and at 6 + 0 3 of 4 on cases where every node MIQP proved. The rung rows
   store no solve status.
+
+#### Phase M result: all 768 trees (2026-12-12; "phaseM: all done" 19:23 UTC; rows, logs in `phaseM/`)
+
+Every file: exit 0, `same_cases: SAME` against X240's, the rows complete (16 and 80). XD's starts hold no undecided
+line; X0F's hold 9 + 41 (its attached questions). Wrong certificates: 1 per arm at 8 + 0, on seeds 82-86, the same
+case and line as X240's and XSF's (M2p_1 s86, a 21-meter line, gaps 9.05, 4.88); 0 at the other points.
+
+*The four cells on the 96 cases* (X240 / XD / X0F / XSF; X240's rows are Tables I-III's, XSF's phase L's):
+
+| point | MAST accuracy | cabinet lines found (of 120) | wrong certificates | extra lines | minutes |
+| --- | --- | --- | --- | --- | --- |
+| 8 + 0 | 98.0 / 98.4 / 98.8 / 96.9 | 103 / 103 / 105 / 105 | 1 / 1 / 1 / 1 | 17 / 18 / 17 / 29 | 12 / 12 / 11 / 12 |
+| 6 + 0 | 96.9 / 97.4 / 97.3 / 96.5 | 91 / 90 / 94 / 94 | 0 / 0 / 0 / 0 | 35 / 37 / 32 / 44 | 16 / 15 / 16 / 16 |
+| 5 + 0 | 93.7 / 94.7 / 94.4 / 92.6 | 75 / 74 / 75 / 75 | 0 / 0 / 0 / 0 | 63 / 69 / 64 / 88 | 30.8 / 30.3 / 27.0 / 27.2 |
+| 5 + 1 | 98.7 / 99.1 / 99.0 / 98.1 | 100 / 101 / 99 / 101 | 0 / 0 / 0 / 0 | 21 / 21 / 23 / 25 | 77.4 / 71.9 / 70.6 / 71.0 |
+
+At 5 + 1: questions asked 1.1 / 0.7 / 1.1 / 0.6, CNY a day 603 / 599 / 606 / 613; each arm's 5 + 1 against its own
+6 + 0, better / worse 39 / 1, 33 / 1, 38 / 2, 31 / 7. The steps: the decided step dropped 13 true / 1 false lines in
+X240 at 8 + 0 and 19 / 1 at 6 + 0; in X0F 17 / 12 and 25 / 12. The passes added 55 false lines with the price and 70
+without at 8 + 0, 81-82 and 106-108 at 6 + 0.
+
+*The contrasts* (removing the part: cases better / worse for the arm without it, meters gained / lost):
+
+| point | price, decided on: X240 -> X0F | price, decided off: XD -> XSF | decided, price on: X240 -> XD | decided, price off: X0F -> XSF |
+| --- | --- | --- | --- | --- |
+| 8 + 0 | 3 / 0 (+47 / -0) | 6 / 10 (+54 / -139) | 12 / 0 (+21 / -0), p 0.0002 | 15 / 10 (+30 / -141) |
+| 6 + 0 | 6 / 1 (+30 / -4) | 12 / 11 (+42 / -98) | 20 / 1 (+37 / -4), p 0.00001 | 20 / 9 (+38 / -87) |
+| 5 + 0 | 6 / 3 (+66 / -26) | 15 / 15 (+54 / -181) | 31 / 5 (+91 / -34), p 0.000006 | 31 / 19 (+76 / -186) |
+| 5 + 1 | 2 / 3 (+22 / -5) | 1 / 7 (+1 / -66) | 6 / 1 (+28 / -4), p 0.06 | 5 / 8 (+6 / -64) |
+
+*Reading, by the rule recorded before any row.* Both parts are **mixed at every point**, and in every case because
+their two contrasts disagree: the parts interact.
+- Without the other part, each is needed by meters at every point (XD -> XSF loses 85, 56, 127, 65 meters net;
+  X0F -> XSF 111, 49, 110, 58). The losses are the false lines of phase L: XSF keeps them, mostly on M0, N0, A1_0
+  and M1.
+- With the other part on, removing one costs little or gains. Removing the price with the decided step on gains at
+  8 + 0, 6 + 0 and 5 + 0 (3 / 0, 6 / 1, 6 / 3) and is 2 / 3 at 5 + 1. The decided step drops the false lines the
+  generation adds without the price (12 at 8 + 0 and 6 + 0).
+- Removing the decided step with the price on gains at every point, on cases and on meters (12 / 0, 20 / 1, 31 / 5,
+  6 / 1). On top of the price, the decided step drops mostly true lines (13 true / 1 false at 8 + 0).
+- So the two parts substitute for each other against one error (false lines), and the decided step on top of the
+  price costs MAST accuracy.
+
+*Predictions.* (1) Fails: X0F holds 17 / 32 / 64 / 23 extra lines against X240's 17 / 35 / 63 / 21 (more only at
+5 + 0 and 5 + 1), and 2 of its 7 losses against X240 are on M0 (M0_0 s83). Without the price the decided step
+removes the false lines. (2) Holds in part: XD asks fewer questions (0.7 against 1.1) and gains on fewer cases over
+its own 6 + 0 (33 against 39), but its 5 + 1 ends higher (99.1 against 98.7%, cabinet lines 101 against 100). At
+8 + 0 XD and X240 differ on 12 of 96 cases, all in XD's favour: 2 of 48 on seeds 81-83 (as phase J), 10 of 48 on
+seeds 84-86.
+
+*Phase J repeat.* XD's 8 + 0 trees on seeds 81-83 equal phase J's on all 48 cases (the same 2 cases better than
+X240: M2p_1 s82 +2, M2s_1 s81 +1).
+
+*Phase L's four-part rule against X240, at all four points.*
+- XD: part 1 holds (worse 0, 1, 5, 1 against better 12, 20, 31, 6); part 3 holds (1 / 1, 0, 0, 0); part 4 holds
+  (12 / 12, 15 / 16, 30.3 / 30.8, 71.9 / 77.4 minutes). **Part 2 fails at 6 + 0 (90 against 91) and 5 + 0 (74
+  against 75), one cabinet line each.**
+  - At 6 + 0 it is M2p_1 s86 (-4 meters, XD's one worse case; a node MIQP stopped by its limit on that case).
+  - At 5 + 0 it is A2p_1 s83 (-11 meters; the rung rows store no solve status).
+- X0F: fails parts 1 and 2 at 5 + 1 (better 2, worse 3; cabinet lines 99 against 100). It holds at the other three
+  points.
+
+*Solver.* Node MIQPs proved at 8 + 0, X240 / XD / X0F / XSF 99.1 / 99.2 / 99.5 / 99.4%; at 6 + 0 98.3 / 98.5 / 98.6 /
+98.6%. XD's wins over X240 on cases where every node MIQP proved: 10 of 12 at 8 + 0, 10 of 20 at 6 + 0.
+
+*What follows (as recorded): X240 stays.* Neither one-part arm passes the rule, so neither is a candidate version.
+Phase M's 2 x 2 goes beside Table IV as the ablation of the two parts. It reports, as measured, that the parts
+substitute for each other against false lines, and that the decided step on top of the price costs MAST accuracy
+while finding one more cabinet line at 6 + 0 and at 5 + 0. Choosing XD now would be a decision made after the rows,
+and the user's (a third freeze, test seeds 93-94, the tables again).
 
 ### Phase D: the paper (this PC, during B and C)
 
