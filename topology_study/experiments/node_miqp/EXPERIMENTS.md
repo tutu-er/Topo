@@ -2443,7 +2443,7 @@ both parts together at every point of Tables I-II. They do not separate the pric
 rows that remove one part are E2's X0 (the price off in the search, kept in prune) and phase K's XS (the price off in
 the search and the decided step off in Algorithm 1, the price kept in prune).
 
-### Phase M: one part at a time, the 2 x 2 ablation (planned 2026-12-11; the user, "Ok" to planning it; runs only on the user's yes)
+### Phase M: one part at a time, the 2 x 2 ablation (planned 2026-12-11; the user, "Ok" to planning it; runs only on the user's yes; the user: "Yes, run it"; launched 2026-12-12 05:16 UTC)
 
 *Why.* Phase L removed both parts together, so it cannot say what each part does. A reviewer may ask for each part
 removed alone. The four arms make a 2 x 2:
@@ -2487,6 +2487,48 @@ $40-45.
 *What follows.* X240 stays. Phase M's table goes beside Table IV as the ablation of the two parts. Only if X0F or XD
 passes phase L's four-part rule against X240 at all four points is it a candidate version. Adopting it would be the
 user's decision (a third freeze, test seeds 93-94, the tables again).
+
+#### Phase M, seed 81 (stage 1, 2026-12-12 05:16-10:27 UTC; rows, logs in `phaseM/`)
+
+Seed 81 is 16 of the 96 cases. It is a check that the queue runs, not the verdict: the reading above is applied on
+all 96 cases only. Every file: exit 0, 16 rows, `same_cases: SAME` against X240's. XD's starts hold no undecided line;
+X0F's starts hold 9 (its attached questions). Wrong certificates: 0 for both arms at all four points.
+
+| point | MAST X240 / XD / X0F / XSF | cabinet lines found | extra lines | minutes |
+| --- | --- | --- | --- | --- |
+| 8 + 0 | 96.6 / 96.7 / 98.9 / 97.8 | 18 / 18 / 20 / 20 | 1 / 2 / 0 / 2 | 14 / 14 / 12 / 12 |
+| 6 + 0 | 97.6 / 98.2 / 97.8 / 96.7 | 16 / 16 / 16 / 16 | 4 / 4 / 4 / 6 | 15 / 17 / 15 / 15 |
+| 5 + 0 | 93.5 / 94.5 / 95.9 / 94.8 | 12 / 12 / 12 / 12 | 8 / 8 / 10 / 12 | 26.3 / 28.0 / 26.8 / 26.1 |
+| 5 + 1 | 99.4 / 99.5 / 99.3 / 98.2 | 17 / 18 / 16 / 16 | 3 / 2 / 4 / 5 | 62.9 / 61.8 / 62.1 / 60.5 |
+
+The contrasts, removing the part (cases better / worse for the arm without it, meters gained / lost):
+
+| point | price, decided on: X240 -> X0F | price, decided off: XD -> XSF | decided, price on: X240 -> XD | decided, price off: X0F -> XSF |
+| --- | --- | --- | --- | --- |
+| 8 + 0 | 1 / 0 (+23 / -0) | 1 / 1 (+25 / -14) | 1 / 0 (+1 / -0) | 2 / 1 (+3 / -14) |
+| 6 + 0 | 1 / 0 (+2 / -0) | 2 / 2 (+3 / -18) | 4 / 0 (+6 / -0) | 4 / 2 (+7 / -18) |
+| 5 + 0 | 2 / 0 (+24 / -0) | 4 / 2 (+25 / -22) | 6 / 0 (+10 / -0) | 7 / 3 (+14 / -25) |
+| 5 + 1 | 0 / 1 (+0 / -1) | 0 / 2 (+0 / -13) | 1 / 0 (+1 / -0) | 1 / 2 (+1 / -12) |
+
+- On seed 81 the two parts substitute for each other on one kind of error: the false 9-14-meter line on the feeders
+  with no cabinet (M0_1, N0_1). Either part removes it: the price in generation and prune, or, without the price, the
+  decided step (X0F's decided step dropped 2 false lines at 8 + 0 and at 6 + 0). Only the arm with neither, XSF,
+  keeps it. So each part's contrast with the other part on shows no loss there, and its contrast with the other part
+  off does.
+- With the price on, the decided step cost meters at every point on seed 81 (X240 -> XD: 12 better, 0 worse). At
+  6 + 0 X240's decided step dropped 4 true lines and no false one.
+- X0F's large gain at 8 + 0 and 5 + 0 is one case, M2p_1 (+21 to +23 meters), where X240's and XD's node MIQPs stopped
+  by their limit (51 and 48 minutes against 27).
+- Predictions on seed 81: (1) fails at 8 + 0 (X0F 0 extra lines against X240's 1) and 6 + 0 (4 and 4), holds at
+  5 + 0 (10 against 8) and 5 + 1 (4 against 3); X0F's one loss against X240 (5 + 1, M2p_1, -1) is not on M0 or N0.
+  (2) holds: XD asks 0.8 questions against X240's 1.1, XD's 5 + 1 is better than its own 6 + 0 on 6 cases against
+  X240's 7, and at 8 + 0 XD and X240 differ on 1 case of 16.
+- Phase L's four-part rule on seed 81 alone: XD meets it at all four points (better / worse 1 / 0, 4 / 0, 6 / 0,
+  1 / 0; cabinet lines 18 / 18, 16 / 16, 12 / 12, 18 / 17; wrong certificates 0; minutes at most 1.13 times). X0F does
+  not at 5 + 1 (0 better, 1 worse; cabinet lines 16 against 17). Seeds 82-86 decide; seed 81 is not read as a result.
+- Solver: node MIQPs proved at 8 + 0, X240 / XD / X0F / XSF 98.4 / 98.6 / 99.6 / 99.6%; at 6 + 0 98.7 / 98.6 / 98.7 /
+  98.7%. XD's wins over X240: at 8 + 0 1 of 1 and at 6 + 0 3 of 4 on cases where every node MIQP proved. The rung rows
+  store no solve status.
 
 ### Phase D: the paper (this PC, during B and C)
 
