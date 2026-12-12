@@ -995,6 +995,10 @@ def arm_settings(st):
                  # questions (node_probe2.DECIDED); XSF has neither part anywhere: no wide-node price in line
                  # generation, pair swap and prune, no decided step in Algorithm 1 or at a probing day's end
                  "XSF": replace(X, node_gamma=0., prune_gamma=0., decided_step=False),
+                 # X0F (2026-12-11, phase M, the 2 x 2 ablation with X240, XD and XSF): the wide-node price off
+                 # everywhere (line generation, pair swap, prune), the decided step and attached questions kept. XD
+                 # above is the other one-part arm: on this branch its probing day follows decided_step too
+                 "X0F": replace(X, node_gamma=0., prune_gamma=0.),
                  "X15": replace(X, node_seconds=15.),          # node MIQP limit (60 s is S)
                  "X2": replace(X, loop_prune=True),            # the polish and prune inside every pass
                  # the user (2026-12-03): give every node MIQP time to converge. Gurobi stops when it proves the optimum,
