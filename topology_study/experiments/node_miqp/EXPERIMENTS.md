@@ -55,7 +55,8 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | X240S | X240 with the root split step after the end steps (`node_probe2.split_step`, `Settings.root_split`): every root line of 10 or more meters, largest first, is taken out and one two-line node MIQP (`search.split_miqp`: both lines used, their union within 2 root children of the line, 960 s on 4 threads) chooses two lines in its place; when the pair lowers H, the passes and the end steps follow, and the result is kept when its H is lower than before. Inside probing the start's and each day end's Algorithm 1 run it too | a candidate third version (2026-12-08, phase I), development seeds only; failed the phase I gate, not adopted; phase I closed 2026-12-09 (the user: keep X240) |
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
 | XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's. As run (found 2026-12-11, phase L): prune kept the wide-node price (`main_cases.prune`'s fixed gamma 0.5), as X0 did in E2; a probing day would have kept the decided step and the attached questions | a candidate third version (2026-12-11, phase K), development seeds only; failed phase K's rule (part 2 at 6 days) |
-| XSF | X240 with neither part anywhere: no wide-node price in line generation, the pair swap or prune (`node_gamma = 0`, `prune_gamma = 0`), no decided step in Algorithm 1 or at a probing day's end (`decided_step = False`, which the probing day now follows), so no attached questions; the vote pool, the passes, the other end steps, the probing day and the certificate are X240's. Code: branch `exp/xs_20261211` (b8da5b8), with `Settings.prune_gamma` (default 0.5: X240 unchanged) | the simpler candidate of phase L (2026-12-11), development seeds only; adopted only by phase L's rule, then the user's decision on a third freeze |
+| XSF | X240 with neither part anywhere: no wide-node price in line generation, the pair swap or prune (`node_gamma = 0`, `prune_gamma = 0`), no decided step in Algorithm 1 or at a probing day's end (`decided_step = False`, which the probing day now follows), so no attached questions; the vote pool, the passes, the other end steps, the probing day and the certificate are X240's. Code: branch `exp/xs_20261211` (b8da5b8), with `Settings.prune_gamma` (default 0.5: X240 unchanged) | the simpler candidate of phase L (2026-12-11), development seeds only; adopted only by phase L's rule, then the user's decision on a third freeze. Failed phase L's rule (part 1 at 5 + 1): X240 stays |
+| X0F | X240 without the wide-node price anywhere (`node_gamma = 0`, `prune_gamma = 0`); the decided step and the attached questions kept. With XD (the decided step off, the price kept; on branch `exp/xs_20261211` its probing day follows `decided_step`, so no attached questions), X240 (both parts) and XSF (neither) it makes the 2 x 2 ablation of phase M | an ablation (2026-12-11, phase M), development seeds only |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
 | A2-RB | the proposed probing day with RB_MAX = 0.1 pu (0.08 ohm) in place of 0.025 pu (`probe.RB_MAX=0.1`): the cap on an order's predicted effect through one line, raised above every cable of the cases (the 0.025 pu cap also cut the real laterals, about 2.3 times; `diagnostics/false_leader_check.md` section 11) (E9) | a fix under test |
@@ -2441,6 +2442,51 @@ Reported beside the rule, not deciding:
 both parts together at every point of Tables I-II. They do not separate the price from the decided step. The nearest
 rows that remove one part are E2's X0 (the price off in the search, kept in prune) and phase K's XS (the price off in
 the search and the decided step off in Algorithm 1, the price kept in prune).
+
+### Phase M: one part at a time, the 2 x 2 ablation (planned 2026-12-11; the user, "Ok" to planning it; runs only on the user's yes)
+
+*Why.* Phase L removed both parts together, so it cannot say what each part does. A reviewer may ask for each part
+removed alone. The four arms make a 2 x 2:
+
+| | decided step on | decided step off |
+| --- | --- | --- |
+| **price on** | X240 (rows of Tables I-III) | XD (new rows) |
+| **price off** | X0F (new rows) | XSF (phase L) |
+
+The price means the wide-node price everywhere: line generation, the pair swap and prune. The decided step means
+the step in Algorithm 1 and at a probing day's end, with its attached questions. Phase J's XD (seeds 81-83, 8 + 0)
+and X0 (the price kept in prune) stay in Table IV as run. XD is run again here at the same commit as the other new
+rows, and its 8 + 0 rows on seeds 81-83 double as a repeat of phase J's.
+
+*What runs.* XD and X0F from branch `exp/xs_20261211` at 7eed1a4 (phase L's commit plus arm X0F and
+`ptid/tests/test_ablation_arms.py`: each one-part arm differs from X240 in its own part alone, and the probing day
+follows the arm). The cases, points, commands and baselines are phase L's: the 96 development cases (seeds 81-86) at
+8 + 0, 6 + 0, 5 + 0 (the rung's start) and 5 + 1, against X240's files with `same_cases.py`. The queue is
+`phaseM/phaseM.sh`: seed 81 for XD, then X0F (128 trees), then seeds 82-86 for XD, then X0F (640 trees). It stops on
+phase L's defects; an XD start with an undecided line is a defect, while X0F's starts may hold undecided lines (its
+attached questions), which are counted. 768 trees, about twice phase L: about 12 hours of the 64-vCPU server, about
+$40-45.
+
+*What is read (recorded before any row).* At each of the four points, on its 96 cases:
+- Each cell: MAST accuracy, cabinet lines found, wrong certificates, extra lines, the steps table (false lines the
+  passes added), the solver check; at 5 + 1 also the questions asked, the cost a day, and each arm's 5 + 1 against
+  its own 6 + 0.
+- Each part through its two contrasts, case by case: the price, X240 against X0F (the decided step on) and XD against
+  XSF (off); the decided step, X240 against XD (the price on) and X0F against XSF (off). Better / worse / equal on
+  MAST accuracy with the sign test, and the meters gained and lost.
+- A part is **shown needed at a point** when, in both of its contrasts, removing it is worse on more cases than it is
+  better and loses more meters than it gains; **shown harmful** when both go the other way; otherwise **mixed**. When
+  the two contrasts of a part disagree, the parts interact, and that is reported.
+
+*Predictions from phases J-L (recorded before any row; reported whether they hold or not).*
+1. The price: without it the search keeps more false lines. X0F holds more extra lines than X240 at every point,
+   with losses concentrated on the feeders with no cabinet (M0, N0), as XSF against X240.
+2. The decided step: without it the probing day asks fewer questions. XD asks fewer than X240, and XD's 5 + 1 gains
+   less over its own 6 + 0 than X240's. At 8 + 0, XD and X240 differ on few cases (phase J: 0 / 2 / 46).
+
+*What follows.* X240 stays. Phase M's table goes beside Table IV as the ablation of the two parts. Only if X0F or XD
+passes phase L's four-part rule against X240 at all four points is it a candidate version. Adopting it would be the
+user's decision (a third freeze, test seeds 93-94, the tables again).
 
 ### Phase D: the paper (this PC, during B and C)
 
