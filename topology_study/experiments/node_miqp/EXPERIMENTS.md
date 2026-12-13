@@ -2743,6 +2743,84 @@ equals phase M's on its 48. Every break involves a stopped top-level node MIQP.
 - So the check does not favour XD on every cell, but on all except these two single cases.
 - X240 stays frozen (the user: "keep X240 for now"). A third freeze with XD is the user's decision.
 
+### Phase N: the third freeze, XD (planned 2026-12-13 07:25 UTC; the user: "Plan XD freeze"; nothing tagged or run)
+
+X240 stays the frozen method until the user says "Yes, tag it". This section is the plan; each gate below waits for
+the user's word.
+
+*The method.* XD: X240 with the decided step off in Algorithm 1 and at the probing day's end, so the probing day has
+no attached questions (`decided_step = False`; the probing day follows it since b8da5b8). Everything else is X240's:
+- the vote pool, the passes, the wide-node price in generation, pair swap and prune, the end steps;
+- the margin m = 4.6, which still sets the certificate and probing's answered questions;
+- the HG-W probing day and the participants' world of the second freeze.
+
+*The code.* Branch `exp/xs_20261211` at 7eed1a4: `freeze-20261206` plus three commits that add arms (XS, XSF, X0F)
+and make the probing day follow `decided_step`. Arm XD itself dates from the first freeze (`replace(X,
+decided_step=False)`). The tag `freeze-2026121x` goes on 7eed1a4 unchanged, so phase M's XD rows (seeds 81-86: 8 + 0,
+6 + 0, the 5-day starts and 5 + 1, 384 trees; every row records 7eed1a4) are already rows of the frozen code. Before
+the tag, pytest runs on a server checkout of 7eed1a4.
+
+*Gates, in order.*
+1. The user's yes to this plan.
+2. The tag, on the user's "Yes, tag it".
+3. A registration amendment for test seeds 93-94, recorded after the tag and before any 93-94 row exists (below).
+4. The server queue `phaseN/phaseN.sh`, through the coordinator's board, started only on the user's yes in the
+   coordinator's session. It stops itself when done.
+
+*Stage 1, the confirmation on test seeds 93-94* (the registered extension of `main_cases.CONFIRM`, "seeds 93-94 later
+if it holds"; never used).
+- Cases: E7's 24, on the new seeds. The test pool; M1, M2s, M2p and M0 on seeds 93 and 94, A1, A2s2, A2p and N0 on
+  seed 93; 2 draws each.
+- Runs, E7's commands with `--arms SB,XD` (the builders come with them), `--limits mid --budget 12,2000,30000,20000`:
+  8 + 0 and 6 + 0 (`main_cases.py run`), and 5 + 1 (`day_replay.py starts cases:test:...:XD --days 6`, then the
+  day). 96 trees.
+- X240 on the same cases and points (`--arms X240`, starts `:X240`): 96 trees. This is the decided step's check on
+  data it never saw; it is reported, never used to choose.
+- Before the first job: a case-building check that seeds 93 and 94 give 24 distinct test cases. Then
+  `wrong_cert_check.py` on every row.
+- About 4 h wall time (the M2p starts take up to 3 h), about $15.
+
+*Stage 2, the development rows the paper's tables still lack for XD* (seeds 81-83, the same commands as phase H and
+phase J):
+- Table II and the probing figure: XD at 5 + 0 and 7 + 0 (Algorithm 1), and the rungs 4 + 1, 6 + 1 and 7 + 1
+  (starts and days): 384 trees.
+- Table IV: the five other parts off from XD at 8 + 0, 48 cases each: XG, X1, XN, XW and XE, each with
+  `decided_step = False`, 240 trees. These arms run from a branch at the tag plus only their arm lines in
+  `main_cases.py`, as phase J did. The price off from XD is XSF (phase L); the decided step added to XD is X240
+  (Tables I-III's rows).
+- The cables at 0.5 and 2 times: SB and XD, seed 81, 32 trees.
+- About 8-9 h wall time, about $30. It can share the box with stage 1 to keep the CPU high.
+
+*No new run:*
+- Tables I-III: phase M's XD rows, beside phase H's SB and builder rows of the same cases.
+- E3's solve times: identical in XD, since the decided step runs after the passes.
+- XC's reference: XC's rows plus their dropped lines, labelled as derived.
+- E12 and E13: XD's 5 + 1 days.
+- E4b, E5 and E10 are decided when they are tabled.
+
+*Reading, fixed now (the amendment repeats it).*
+- Stage 1 reads predictions 1-5 (`main_cases.PREDICTIONS`) with XD as "proposed", exactly as E7's amendment reads
+  them: MAST accuracy first; 5 + 1 against 6 + 0 with `ladder_accuracy.py --passive`; `wrong_cert_check.py`; the fuse
+  apart; the baselines beside every x + 0.
+- XD against X240 on the 24 test cases at each point, case by case, is reported as measured. It comes with the solver
+  check and with the derived relation (XD = X240 + X240's dropped lines), which separates the decided step from
+  solver noise.
+- The freeze stands whatever stage 1 shows. Nothing is chosen from a 93-94 row; if XD does worse there, the paper says
+  so.
+- E7 (seeds 91-92) stays X240's confirmation, reported as the second freeze's. Its rows are never used for XD.
+
+*Alignment (this PC, after the tag; no method change).*
+- The paper: section IV's "End steps and the decided tree" and the algorithm listing lose the decided step. The
+  probing day loses its attached questions. m keeps its two other roles.
+- Table IV becomes the ablation of XD, with X240 as "the decided step added". The phase M check goes in as the reason.
+- The standalone `alg1.py` gets the decided step off by default, with `check_equivalence.py` against phase M's XD rows.
+- The arm table marks XD as the proposed version.
+- E15 (another session's) is told of the change only on the user's word.
+
+*Disclosed.* XD was chosen after the development rows. The order was phase M, the solver follow-up (913c436) and the
+check on every development row (93ecaa1, 76b9798), all on seeds 81-86. E7's rows were left out of every step. By
+the check's own rule, the decided step earned its place on two single cases (7 + 0 M2p_1 s83, and the cable rows).
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
