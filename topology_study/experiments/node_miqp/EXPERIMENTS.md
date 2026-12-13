@@ -3055,6 +3055,35 @@ third freeze on data never used.
     rows).
   - E7's M set tested identification under fixed hourly offers. The same holds here.
 
+#### Phase N, part 1 result: the ablation of XD (2026-12-13; "phaseN: all done" 16:17:39 UTC; rows in `phaseN/`)
+
+Launched 11:54 UTC; preflight passed 11:59:36; tag and amendment above; gates passed 12:02:36; 22 groups, all exit
+0; 85 files copied, md5 identical to the box. Full analysis: `phaseN/ABLATION_REPORT.md`; tables:
+`phaseN/n_ablation_tables.md` (scratchpad generator, the reading fixed above) and `phaseN/n_8d_all_compare.md`
+(arm_compare with the builders). No seed-93/94 row exists.
+
+- *Noise floor:* none at 8 + 0. XD's repeat = phase M's XD in 48 of 48 trees. The 14 repeated case-arm pairs x 3
+  runs (84 trees) all equal their first run. Stopped solves reach the same incumbent every run; only the bound moves.
+  At 6 + 0 and 5 + 0, XDP = XSF (phase L) in 47 and 46 of 48; the differing cases are M2p cases with stopped
+  generation MIQPs (as in 913c436).
+- *Per part (8 + 0, against XD's repeat; MAST pooled):*
+  - node search (SBD): necessary; 0 of 60 cabinet lines (the vote pool never holds one), 57.4% vs 98.6%, 0 / 36 / 12.
+  - wide-node price (XDP): necessary; 8 false wide lines (11-32 meters, gains 0.07-4.24 H under the price), 95.4%,
+    1 / 8 / 39, p 0.020 (proved 0 / 7 / 36). At 6 + 0 3 / 6 / 39 (98.3 vs 96.4%); at 5 + 0 9 / 8 / 31 (95.7 vs 93.7%),
+    its 9 gains mostly small true lines (3-5 meters) the price removes in prune. The removal rule is not met: it
+    stays.
+  - polish (XDE): necessary for exact cabinet lines (48 vs 56 exact, right paths 87.4 vs 95.4%, MAST equal). The root
+    swap changed no tree (48 of 48 at 8 + 0 and 6 + 0); prune removed only 2 small true lines.
+  - vote pool (XD1): tractability; first tree MIQP proved 5 of 48 without it, run time x2.1, trees identical in 45.
+  - pass swaps (XDW): trade-off; 1 cabinet line lost in a fully proved case, run time -39%.
+  - exact search at wide nodes (XDG): identical in 46 of 48; the 2 others are M2p_1 on stopped solves (+19, -19
+    meters); run time -45%. Greedy stays a labelled baseline (standing rule).
+  - selection (XDN): redundant for accuracy at 8 + 0 (47 of 48 identical; swaps and end steps remove the same lines).
+  - SBD = SB in all 48 trees (the decided step does nothing in SB); X240 differs from XD in 2.
+  - Wrong certificates: 0 in every arm.
+- *Status:* no method change. XD stays as tagged until the user has reviewed the report and settled the method; then
+  `PART=rest`, or a new version with its own freeze and amendment.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |

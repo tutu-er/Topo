@@ -1,0 +1,22 @@
+RUN|XDG|XDG,XD|main_edp_dev_M2p_1_n74_s81,main_edp_dev_M2p_1_n74_s83|2
+RUN|XD1|XD1,XD|main_edp_dev_A2p_1_n74_s83,main_edp_dev_M2p_1_n74_s81|2
+RUN|XDN|XDN,XD|main_edp_dev_A2p_1_n74_s81|1
+RUN|XDE|XDE,XD|main_edp_dev_M2p_1_n74_s83|1
+RUN|XDP|XDP,XD|main_edp_dev_M2p_1_n74_s81,main_edp_dev_M2p_1_n74_s83|2
+RUN|SBD|SBD,XD|main_edp_dev_A2p_0_n74_s81,main_edp_dev_A2p_1_n74_s81,main_edp_dev_M2p_0_n74_s81,main_edp_dev_M2p_0_n74_s83,main_edp_dev_M2p_1_n74_s81,main_edp_dev_M2p_1_n74_s83|6
+# candidates: (a) 12, (b) 0, (c) 44; picked 12 + 0 + 2
+# (a) SBD main_edp_dev_A2p_1_n74_s81: kept -43, cabinet lines -2, search-stopped arm False XDrep True
+# (a) SBD main_edp_dev_M2p_1_n74_s83: kept -41, cabinet lines -2, search-stopped arm False XDrep True
+# (a) XDP main_edp_dev_M2p_1_n74_s81: kept +25, cabinet lines +2, search-stopped arm True XDrep True
+# (a) XD1 main_edp_dev_M2p_1_n74_s81: kept +23, cabinet lines +1, search-stopped arm True XDrep True
+# (a) XDG main_edp_dev_M2p_1_n74_s83: kept -19, cabinet lines -2, search-stopped arm True XDrep True
+# (a) XDN main_edp_dev_A2p_1_n74_s81: kept -3, cabinet lines -1, search-stopped arm True XDrep True
+# (a) XDE main_edp_dev_M2p_1_n74_s83: kept -1, cabinet lines -2, search-stopped arm True XDrep True
+# (a) SBD main_edp_dev_M2p_0_n74_s83: kept -42, cabinet lines +0, search-stopped arm False XDrep True
+# (a) XDG main_edp_dev_M2p_1_n74_s81: kept +19, cabinet lines +0, search-stopped arm False XDrep True
+# (a) SBD main_edp_dev_M2p_1_n74_s81: kept -15, cabinet lines +0, search-stopped arm False XDrep True
+# (a) XD1 main_edp_dev_A2p_1_n74_s83: kept -9, cabinet lines +0, search-stopped arm True XDrep False
+# (a) XDP main_edp_dev_M2p_1_n74_s83: kept -9, cabinet lines +0, search-stopped arm True XDrep True
+# (c) SBD main_edp_dev_M2p_0_n74_s81: kept -44, cabinet lines -2, no search-stopped tree
+# (c) SBD main_edp_dev_A2p_0_n74_s81: kept -43, cabinet lines -2, no search-stopped tree
+exit 0
