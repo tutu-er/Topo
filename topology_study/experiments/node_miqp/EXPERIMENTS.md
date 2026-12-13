@@ -2919,6 +2919,88 @@ check follows. Beside them, no new run: XD (phase M), X240 (phase H's `d_8d`), X
   then be superseded by a new freeze with its own amendment, and `PART=rest` would run on that code instead. No
   seed-93/94 row exists before the user's word, so the confirmation stays independent of every choice.
 
+*Refinements (the user, 2026-12-13 ~11:15 UTC, "Please proceed with the ablation-first plan, with the following
+refinements"; before any server step, any tag or any new row).* They replace the reading above where they differ.
+
+1. *Solver variability, recorded per kind of solve.* The ablation branch now logs every solve of an arm with the step
+   that asked for it (e61cc54, `ptid/method/solvelog.py`; logging only; tested in `ptid/tests/test_solve_log.py`;
+   pytest on this PC 484 passed, 0 failed). No result changes: a seed-81 case run on this PC (A1_0, XD, 8 + 0) gave
+   phase M's tree, certificate and sequence of 30 node MIQPs exactly. Each row's arm gets:
+   - `solve_log`: one entry per solve with its step and pass, kind, size, seconds, status, and incumbent, bound and
+     absolute gap in H units, plus the relative gap.
+     - Steps: `first_tree` (the initial tree MIQP), `reselect` (the tree re-selection MIQP of each pass),
+       `generation`, `swap`, `root_swap` and `certificate`.
+     - Kinds: `tree` and `node` MIQPs; also `local` (the starts' local searches before a tree MIQP, which have their
+       own time limit) and `bounds` (the per-meter QCQPs that tighten a tree MIQP within a quarter of its limit).
+   - The topology-search steps are first_tree, generation, reselect, swap and root_swap. The certificate's solves read
+     the tree and change nothing, so they are counted apart.
+   - `trace`: the tree after each step as meter groupings.
+     - The candidate pool's size, how many true lines and which cabinet lines are in it, and the first tree with its
+       MIQP's status, score, bound and warm start.
+     - Each pass's start tree, its tree after generation and selection, its tree after the swaps, and the
+       re-selection's record.
+     - The tree before the end steps; the root swap's terms (the line taken out, the union found, its gain, the price
+       it had to beat, the root's children, the node MIQP's status and bound); the polish moves; prune's removals,
+       each with its rise and price.
+   - `wide_nodes`: each wide node scanned in generation, with its children, status, gain and price in H. A line with
+     0 < gain <= price is one the wide-node price kept out.
+2. *The noise control and the repeats.*
+   - The XD repeat (XDrep) now runs from `~/Topo_NA`, so its rows log the same fields as the arms'. Its settings
+     equal the tag's XD; the preflight compares them.
+   - The comparisons are reported twice: on the full sample, and solver-controlled.
+     - Solver-controlled means only the cases where no tree or node MIQP of a topology-search step stopped at its
+       time limit, in either tree.
+     - A start's local search or the bounds out of time do not count, since a proved tree MIQP after them settles
+       the step. Certificate solves do not count either.
+   - The repeats are picked by `experiments/node_miqp/phaseN/repeat_pick.py` on the ablation branch, by this rule,
+     fixed now:
+     - (a) An arm differs substantially from XDrep on a case (3 or more meters of MAST, or a cabinet line), and
+       either tree is search-stopped: at most 14, cabinet differences first.
+     - (b) XDrep's tree differs from phase M's XD tree on the same case: at most 4.
+     - (c) A substantial difference with no search-stopped tree, as a check that fully proved runs reproduce: at
+       most 2.
+     - Each pick runs 3 more times: the arm and XD on the same worker, one after the other. At most 60 runs at once,
+       at the end of `PART=abl`.
+   - A difference that the repeats do not reproduce is read as solver noise, not as the component's effect.
+3. *Each component is judged by its purpose.* Runtime and tractability can justify a component without an accuracy
+   gain. No component is called necessary for one lost cabinet line alone, or redundant only because a sign test is
+   not significant: each verdict rests on the mechanism seen in the trace, the paired outcome columns beyond the noise
+   floor (full and solver-controlled), and minutes and solver status. "Not shown either way" is a valid verdict. The
+   purposes and the evidence that shows each:
+
+| arm (the part off) | the part's purpose | the evidence read first |
+| --- | --- | --- |
+| XDG (greedy at wide nodes) | the best union at a node too wide to enumerate, and the bound that proves no single line improves | lines generation added in XD that the greedy search misses, true or false; wide nodes proved; MAST, cabinet lines; minutes |
+| XD1 (vote pool off) | a smaller, cleaner candidate pool: fewer false candidates and a smaller first tree MIQP | pool size and true lines in it; the first tree's MIQP status, gap and minutes; the first tree's accuracy |
+| XDN (no selection) | after a pass adds lines, drop those that no longer pay | lines the re-selection removed in XD, true or false; false lines; re-selection MIQPs proved |
+| XDW (no pass swaps) | replace a line at its own node by a better union: a way out of add-only local optima | swaps made in XD (a true line in, a false one out, or neither); MAST |
+| XDE (no end steps) | the root swap corrects the largest line; the polish moves single meters; prune drops lines that no longer pay their price | the tree before and after each end step in XD: lines and meters changed, true or false |
+| XDP (no wide-node price) | the extended-BIC price for the many unions at a wide node: fewer false lines from multiple testing, more so with fewer days | lines the price kept out in XD (0 < gain <= price) and prune's price-driven removals, true or false; false lines at 8 + 0, 6 + 0 and 5 + 0 |
+| SBD (no node MIQP at all) | the node MIQP as a whole (SB's comparison isolated from the decided step) | the same columns as XDG; certificates N/A |
+
+4. *SBD and XDG.*
+   - SBD has no node MIQP, hence no root swap and no certificate. Its certificate columns read N/A (not 0).
+   - XDG replaces the node MIQP only in line generation and the pass swaps. Its end steps' root swap still uses the
+     node MIQP, and so does its certificate. The report says so beside its row.
+5. *XDP at 6 + 0 and 5 + 0.*
+   - The wide-node price is not removed on 8 + 0 alone. XDP also runs at 6 + 0 (`main_cases run --days 6`) and at
+     5 + 0 (day_replay's starts from 120 passive hours, as phase M's XD) on seeds 81-83.
+   - It runs in every case, since that is cheaper than a second start of the box. It is compared with phase M's XD at
+     the same points.
+   - A removal of the price needs all three points read.
+6. *The confirmation.* Seeds 93-94 stay untouched until the ablation report has been reviewed and the final method
+   is settled. `PART=rest` runs only on the user's word after that. If the final method is not XD as tagged, the
+   tag's amendment is void, and a new freeze and amendment come first.
+
+*The queue now* (`phaseN.sh PART=abl`, from `~/Topo_NA` but for the preflight's tag checks): 22 groups.
+- The 16 groups at 8 + 0: seed 81 first, then seeds 82-83 (384 trees).
+- XDP at 6 + 0 and 5 + 0 (96 trees).
+- The wrong-certificate check on the 8 + 0 and 6 + 0 files. It runs from `~/Topo_NA`: the tag's checkout has no
+  XDG..SBD, and the check takes an unknown arm's limit as 60 s.
+- The repeats: at most 60 paired runs.
+- From phase M's rows (seeds 81-83, about 10 job-hours per 48 trees at 8 + 0 and 13 at 6 + 0): about 4-5 h of box
+  time after the gates, ~$15-18.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |

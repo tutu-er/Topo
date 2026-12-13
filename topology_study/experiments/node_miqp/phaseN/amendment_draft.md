@@ -26,8 +26,11 @@ third freeze on data never used.
     not new topologies, as E7 did.
   - The case check (this PC, 2026-12-13, and the server preflight before the tag) found exactly this, with no M case
     equal to an E7 case, and no row under `~/runs` holding a seed-93 or seed-94 case.
-- *Runs,* all from `~/Topo_M` at the tag (`phaseN/phaseN.sh`, `PART=rest`, on the user's word after the ablation
-  report):
+- *Runs,* all from `~/Topo_M` at the tag (`phaseN/phaseN.sh`, `PART=rest`), only on the user's word after the
+  ablation report has been reviewed and the final method is settled (the user, 2026-12-13: "Keep the confirmation
+  seeds untouched until the ablation report has been reviewed and the final method is settled"). If the final method
+  is not XD as tagged, this amendment is void: no 93-94 row is made under it, and a new freeze and its own amendment
+  come first.
   - 8 + 0 and 6 + 0: `main_cases.py run --loads edp --pool test ... --limits mid --budget 12,2000,30000,20000
     --arms SB,XD --days 8` (and `--days 6`), which also give the builders' trees.
   - 5 + 1: the start rebuilt from exactly 120 passive hours (`day_replay.py starts cases:test:M1,M2s,M2p,M0:93,94:2:XD
@@ -47,9 +50,9 @@ third freeze on data never used.
     check (node MIQPs proved or stopped) and the derived relation (XD = X240 + X240's dropped lines), which
     separates the decided step from solver noise.
   - The freeze stands whatever these rows show. If XD does worse than X240 there, the paper says so.
-- *Not the confirmation:* the ablation (`PART=abl`, seeds 81-83, run before any 93-94 row), the other development
-  rows (seeds 81-83) and E7's rows, which stay X240's confirmation. No 93-94 outcome is used to choose a method or
-  a component.
+- *Not the confirmation:* the ablation (`PART=abl`: seeds 81-83 at 8 + 0, XDP also at 6 + 0 and 5 + 0, and the
+  repeats; all run, reported and reviewed before any 93-94 row), the other development rows (seeds 81-83) and E7's
+  rows, which stay X240's confirmation. No 93-94 outcome is used to choose a method or a component.
 - *Disclosed:*
   - XD was chosen after the development rows: phase M, the solver follow-up (913c436) and the check on every
     development row (93ecaa1, 76b9798), all on seeds 81-86.
