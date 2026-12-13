@@ -114,6 +114,9 @@ class Settings:
                                  # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
                                  # when it gains more than every single line. Two cabinets side by side pay more together,
                                  # and their best single line can be a compromise across both that blocks both.
+    root_gamma: float = .5       # the wide-node price of the line the end steps' root swap ADDS at a root wider than K
+                                 # (node_ladder.final_tree; until 2026-12-13 fixed at node_ladder.GAMMA = 0.5 for every
+                                 # arm, so XS, XSF and X0F kept it). 0 only in XDP (phase N: the price off everywhere)
 
 
 # ------------------------------------------------------------------ the load as a leaf

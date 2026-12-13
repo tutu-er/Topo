@@ -31,7 +31,7 @@ def test_refit_passes_the_lines_its_decided_step_dropped(monkeypatch):
     monkeypatch.setattr(node_probe2, "identify", lambda *a: {"gate": {"load": False}, "tree": [(0, 1), (2, 3)],
                                                              "lines": []})
     monkeypatch.setattr(node_probe2, "model_of", lambda data, load=False: (SimpleNamespace(n=8, leaves=8), None))
-    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds=0, margin=0: (canonical(tree), []))
+    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds=0, margin=0, gamma=None: (canonical(tree), []))
     monkeypatch.setattr(node_probe2, "score", lambda model, tree: 100.-sum(gain.get(tuple(C), 0.) for C in tree))
     monkeypatch.setattr(node_probe2, "KEEP_BETTER", False)
     monkeypatch.setattr(node_probe2, "PRUNE_DAYS", False)

@@ -1009,12 +1009,23 @@ def arm_settings(st):
                  # the user (2026-12-03): XC with the pair swap (one line out, up to two in, when a pass changes nothing)
                  "XCP": replace(X, node_seconds=3600., cert_seconds=3600., pair_swap=True)})
     # Phase N (2026-12-13, the third freeze's Table IV; the user: "Yes, approve plan"): E2's five other parts off from
-    # XD, the proposed version of the third freeze: XG, X1, XN, XW and XE each with the decided step off. The price off
-    # from XD is XSF; the decided step added to XD is X240
+    # XD, the proposed version of the third freeze: XG, X1, XN, XW and XE each with the decided step off. The decided
+    # step added to XD is X240
     XD = arms["XD"]
     arms.update({"XDG": replace(XD, wide_node_greedy=True, node_pairs=False), "XD1": replace(XD, first_votes=1),
                  "XDN": replace(XD, select=False), "XDW": replace(XD, node_swap=False),
-                 "XDE": replace(XD, end_steps=False)})
+                 "XDE": replace(XD, end_steps=False),
+                 # the user (2026-12-13, phase N): "make sure each ablation disables exactly the intended component".
+                 # XDP: the wide-node price off everywhere (line generation, pair swap, prune and the root swap's added
+                 # line). XSF kept the root swap's price (node_ladder.GAMMA, fixed until 2026-12-13), so it is XDP
+                 # less root_gamma = 0
+                 "XDP": replace(XD, node_gamma=0., prune_gamma=0., root_gamma=0.),
+                 # SBD (development only; the user: "add SB without the decided step as a development-only control to
+                 # isolate the contribution of the node MIQP; keep the registered SB comparison unchanged"): SB with
+                 # the decided step off. Against XD it differs in the node MIQP alone (line generation and swaps skip
+                 # wide nodes, no root swap, no certificate); node_seconds (60 s in SB, 240 s in XD) is read only by
+                 # node MIQPs, so it changes nothing here
+                 "SBD": replace(arms["SB"], decided_step=False)})
     return arms
 
 
@@ -1081,7 +1092,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         t_end = time.perf_counter()
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
             from ptid.runs.node_probe2 import finish
-            lines = [tuple(C) for C in finish(m, lines, st.node_seconds)[0]]    # the root swap's node MIQP limit
+            lines = [tuple(C) for C in finish(m, lines, st.node_seconds, gamma=st.root_gamma)[0]]    # the root swap: its node MIQP limit and price
         elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
             from ptid.runs.node_probe2 import polish
             lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]

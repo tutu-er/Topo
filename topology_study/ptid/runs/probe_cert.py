@@ -988,7 +988,7 @@ def head(f, D_tree, seconds=SECONDS):
     dec = node_probe2.DECIDED and node_probe2.ST.decided_step    # XSF (2026-12-11): the arm's decided step
     if dec:                                     # rows made before Algorithm 1 ended with the decided tree
         D_tree = node_probe2.decided(model, D_tree)[0]
-    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds)
+    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds, gamma=node_probe2.ST.root_gamma)
     if dec:
         ref = node_probe2.decided(model, ref)[0]
     return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),

@@ -76,7 +76,7 @@ def test_the_day_end_never_keeps_a_crossing_start(monkeypatch):
     from types import SimpleNamespace
     monkeypatch.setattr(node_probe2, "identify", lambda *a: {"gate": {"load": False}, "tree": [(0, 1)], "lines": []})
     monkeypatch.setattr(node_probe2, "model_of", lambda data, load=False: (SimpleNamespace(n=8, leaves=8), None))
-    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds=0, margin=0: (canonical(tree), []))
+    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds=0, margin=0, gamma=None: (canonical(tree), []))
     monkeypatch.setattr(node_probe2, "score", lambda model, tree: -100. if not laminar(tree) else 0.)
     monkeypatch.setattr(node_probe2, "KEEP_BETTER", True)
     monkeypatch.setattr(node_probe2, "PRUNE_DAYS", False)

@@ -341,19 +341,20 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     return data, log, dict(moves=len(moves), laterals=len(lats), devices=[int(i) for i in devices])
 
 
-def finish(model, tree, seconds=SECONDS, margin=1e-3):
+def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None):
     """The root swap, then the single-meter polish (moves gaining more than `margin`). Root swap: the largest line
     leaves the tree when it holds another line, and the node MIQP's best union at the root takes its place when it pays
     (final_tree). The tree is kept when the swap does not lower H: a time-limited node MIQP can return a union worse
     than the line taken out (until 2026-12-02 the swap could raise H). The scan needs no runner (flip=False). A
-    crossing tree is refused (ValueError): it is no network, and its polish could only keep it."""
+    crossing tree is refused (ValueError): it is no network, and its polish could only keep it. gamma: the price of an
+    added root line (Settings.root_gamma; None: final_tree's GAMMA, 0.5, as before 2026-12-13)."""
     tree = canonical(tree)
     if not laminar(tree):
         raise ValueError("finish of a crossing tree")
     flat, L = question(tree)
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node, flip=False)
-    swapped = final_tree(model, flat, scan, L is not None)
+    swapped = final_tree(model, flat, scan, L is not None, **({} if gamma is None else dict(gamma=gamma)))
     if score(model, swapped) >= score(model, tree):
         swapped = tree
     return polish(model, swapped, model.n, margin)
@@ -447,7 +448,7 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None):
     out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
-    tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds)
+    tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, gamma=ST.root_gamma)
     if PRUNE_DAYS:
         from ptid.runs.main_cases import prune
         tree = prune(model, tree, gamma=ST.prune_gamma)[0]       # XSF (2026-12-11): the arm's price in prune and
@@ -455,7 +456,7 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None):
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     if KEEP_BETTER and prev is not None and laminar(prev):
-        old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)
+        old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH, gamma=ST.root_gamma)
         if PRUNE_DAYS:
             old = prune(model, old, gamma=ST.prune_gamma)[0]
         old, old_dropped = decided(model, old) if DECIDED and ST.decided_step else (old, [])
