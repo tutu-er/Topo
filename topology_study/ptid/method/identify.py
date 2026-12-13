@@ -28,6 +28,7 @@ import gurobipy as gp
 import numpy as np
 
 from . import search as _search
+from . import solvelog
 from .builders import builder_trees
 from .labels import grouping
 from .miqp import tree_miqp
@@ -160,8 +161,13 @@ def solve(model, pool, starts, seconds, st, require=(), extra=None):
     fitter, crosses = Fitter(model, lines, extra), crossing_map(lines)
     ok = lambda S: all(any(C in S for C in group) for group in require)
     per = st.start_seconds*(1 if model.n <= st.large_n else 2)
-    tried = [local_search(fitter, crosses, s, time.perf_counter()+per, require)
-             for s in [frozenset(), *starts] if ok(s)]
+    tried, stopped, t0 = [], 0, time.perf_counter()
+    for s in [frozenset(), *starts]:          # phase N (logging only): how many starts' searches hit their limit
+        if ok(s):
+            deadline = time.perf_counter()+per
+            tried.append(local_search(fitter, crosses, s, deadline, require))
+            stopped += time.perf_counter() >= deadline
+    solvelog.note("local", 9 if stopped else 2, len(tried), time.perf_counter()-t0, stopped=stopped)
     chosen, value = local_search(fitter, crosses, min(tried, key=lambda x: x[1])[0], math.inf, require)
     warm_tree, warm_crit = lines_of(chosen, model.leaves), value
     r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,
@@ -202,17 +208,19 @@ def price(model, tree, universe, require, seconds, st):
     scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
                                    node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm,
                                    node_pairs=st.node_pairs)
-    best, info = scan(tree)
-    scans = [info]
-    while best is not None and len(added) < st.repairs:
-        new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
-        tree = lines_of([*tree, *new], model.leaves)
-        added += new
+    with solvelog.stage("generation"):
         best, info = scan(tree)
-        scans.append(info)
+        scans = [info]
+        while best is not None and len(added) < st.repairs:
+            new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
+            tree = lines_of([*tree, *new], model.leaves)
+            added += new
+            best, info = scan(tree)
+            scans.append(info)
     if added and st.select:
         t1 = time.perf_counter()
-        again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
+        with solvelog.stage("reselect"):
+            again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
         re_solve["seconds"] = time.perf_counter()-t1
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
@@ -302,7 +310,8 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
 
     timing["builders"] = time.perf_counter()-t0
     t0 = time.perf_counter()
-    tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
+    with solvelog.stage("first_tree"):
+        tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
     timing["first_tree"] = time.perf_counter()-t0
     say(f"  first tree: {len(tree)} lines over {first['pool']} candidates, MIQP status {first['status']}")
 
@@ -316,7 +325,8 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         out["places"] = [(gap, str(D)) for gap, D, _ in place_costs(model, meter_tree)]
         out["path"] = [list(tuple(i for i in C if i < n)) for C in sorted(tree, key=len, reverse=True) if n in C]
         if st.evidence:
-            out["evidence"] = evidence(model, tree, pool, seconds, st)
+            with solvelog.stage("evidence"):
+                out["evidence"] = evidence(model, tree, pool, seconds, st)
     timing["total"] = time.perf_counter()-started
     out["timing"] = timing
     return out
@@ -330,16 +340,18 @@ def passes(model, tree, pool, st, say=lambda *_: None):
     seconds = st.short_seconds if model.n <= st.large_n else st.long_seconds
     rounds, stop = [], "round limit"
     for rnd in range(st.rounds):
+        solvelog.set_pass(rnd)                  # phase N: the pass of every solve logged in it (logging only)
         t0 = time.perf_counter()
         round_start, start_lines = set(canonical(tree)), lines_of(tree, model.leaves)
-        record, snap = dict(round=rnd), {}
+        record, snap = dict(round=rnd), {"start": [list(C) for C in start_lines]}   # start: phase N, for the rows
         tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection
         snap["price"] = [list(C) for C in tree]
         t1 = time.perf_counter()
         sel = (pinfo.get("re_solve") or {}).get("seconds", 0.)
         times = dict(generation=t1-t0-sel, selection=sel)                     # where the pass's time goes
         if st.node_swap:
-            tree, record["swap"] = swaps(model, tree, [], st)
+            with solvelog.stage("swap"):
+                tree, record["swap"] = swaps(model, tree, [], st)
             snap["swap"] = [list(C) for C in tree]
         times["swap"] = time.perf_counter()-t1
         t1 = time.perf_counter()
@@ -362,7 +374,8 @@ def passes(model, tree, pool, st, say=lambda *_: None):
         if st.until_stable and set(canonical(tree)) == round_start:
             if st.pair_swap:                    # stable under one-line moves: one line out, up to two in
                 t1 = time.perf_counter()
-                tree, record["pair_swap"] = pair_swap(model, tree, st.K, st.node_seconds, node_gamma=st.node_gamma)
+                with solvelog.stage("pair_swap"):
+                    tree, record["pair_swap"] = pair_swap(model, tree, st.K, st.node_seconds, node_gamma=st.node_gamma)
                 record["pair_swap"]["seconds"] = round(time.perf_counter()-t1, 1)
                 record["times"]["pair_swap"] = time.perf_counter()-t1
                 if record["pair_swap"]["swap"]:
@@ -372,6 +385,7 @@ def passes(model, tree, pool, st, say=lambda *_: None):
                     continue
             stop = "stable: a pass left the tree unchanged"
             break
+    solvelog.set_pass(None)
     say(f"  stop: {stop}")
     return tree, pool, rounds, stop
 

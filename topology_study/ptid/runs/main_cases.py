@@ -1069,12 +1069,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             src = f.source_lines()
             row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")
     firsts = {}
-    from ptid.method import search
+    from ptid.method import search, solvelog
     for name, st in arm_settings(limits(limit)).items():
         if name not in arms:
             continue
         s0 = time.perf_counter()
         search.SOLVES.clear()                  # this arm's node MIQPs (children, seconds, status, gap) for its row
+        solvelog.LOG.clear()                   # phase N: every MIQP of the arm with its step (solve_log in the row)
+        solvelog.STAGE[:] = ["other", None]
         search.THREADS = st.node_threads
         blind = name.endswith("0") and name in ("B0", "D0")    # E8: the PCC ignored (X0 is an ablation, not blind)
         m = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96) if blind else model
@@ -1090,15 +1092,24 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         revised = st.select_loop               # the revised Algorithm 1 (S and its variants): its end steps
         ends = revised and st.end_steps        # (ALGORITHM1_REVISED.md 4.1), as probing's refit runs them: root swap,
         t_end = time.perf_counter()
+        meters = lambda T: [list(g) for g in canonical(g for g in (grouping(tuple(C), f.n) for C in T) if g)]
+        trace = dict(before_end=meters(lines))  # phase N (logging only): the tree after each step, as meter groupings
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
-            from ptid.runs.node_probe2 import finish
-            lines = [tuple(C) for C in finish(m, lines, st.node_seconds, gamma=st.root_gamma)[0]]    # the root swap: its node MIQP limit and price
+            from ptid.runs import node_probe2
+            with solvelog.stage("root_swap"):  # the root swap: its node MIQP limit and price
+                lines, moves = node_probe2.finish(m, lines, st.node_seconds, gamma=st.root_gamma)
+            lines = [tuple(C) for C in lines]  # (the root swap's and prune's lines are over the model's leaves)
+            trace.update(root_swap=dict(node_probe2.LAST_FINISH), polish=moves, after_end=meters(lines))
         elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
             from ptid.runs.node_probe2 import polish
-            lines = [tuple(C) for C in polish(m, canonical(lines), m.n)[0]]
+            lines, moves = polish(m, canonical(lines), m.n)
+            lines = [tuple(C) for C in lines]
+            trace.update(root_swap=None, polish=moves, after_end=meters(lines))
         t_prune = time.perf_counter()
         if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
-            lines, pruned = prune(m, lines, gamma=st.prune_gamma)     # XSF (2026-12-11): the arm's price in prune
+            pruning = []
+            lines, pruned = prune(m, lines, gamma=st.prune_gamma, trace=pruning)   # XSF (2026-12-11): the arm's price in prune
+            trace.update(prune=pruning, after_prune=meters(lines))
         if DECIDED and st.decided_step and (revised or not with_source):    # basic and proposed alike: the lines decided at m (with a load:
             # the revised Algorithm 1 only; the earlier arms keep their E8 rows)
             from ptid.runs.node_probe2 import decided
@@ -1133,13 +1144,14 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         t_cert = time.perf_counter()
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
             cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)
-            cert = [certify(m, lines, support[rl], f.n, cs) if ok else None
-                    for rl, ok in zip(roots, found)]
-            arm["node_labels"] = [c and c["node"] for c in cert]
-            arm["certified"] = [bool(c and c["decided"]) for c in cert]
-            arm["cert_gaps"] = [c and dict(node=c["node_gap"], meter=c["meter_gap"]) for c in cert]   # m offline
-            big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
-            arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, cs)["decided"] for C in big)
+            with solvelog.stage("certificate"):      # phase N: its solves apart from the topology search's
+                cert = [certify(m, lines, support[rl], f.n, cs) if ok else None
+                        for rl, ok in zip(roots, found)]
+                arm["node_labels"] = [c and c["node"] for c in cert]
+                arm["certified"] = [bool(c and c["decided"]) for c in cert]
+                arm["cert_gaps"] = [c and dict(node=c["node_gap"], meter=c["meter_gap"]) for c in cert]   # m offline
+                big = [C for C in set(tree)-set(true) if len(C) > f.n/2]
+                arm["extra_decided"] = sum(certify(m, lines, support[C], f.n, cs)["decided"] for C in big)
         if with_source:                        # E8: where the method put the source
             arm["gate"] = out["gate"]
             src = source_report(m, lines, tree, out, revised)
@@ -1152,6 +1164,28 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         elif not blind and "gate" in out:
             arm["gate"] = out["gate"]
         arm["node_solves"] = [list(x) for x in search.SOLVES]   # (children, seconds, status, gap) of each node MIQP
+        if revised:                            # phase N (logging only): the search's own record, step by step
+            half = m.N/2
+            H = lambda x: None if x is None else round(float(x)*half, 4)
+            fst = out["first"]
+            pool_g = {grouping(tuple(C), f.n) for C in fst["domain"]["lines"]}-{None}
+            sel = lambda s: None if not s or s.get("status") is None else dict(
+                status=s["status"], crit=H(s.get("crit")), bound=H(s.get("bound")), closed=s.get("gap_closed"),
+                pool=s.get("pool"), seconds=round(s.get("seconds", s.get("miqp_seconds", 0.)), 1))
+            trace.update(pool=len(fst["domain"]["lines"]), true_lines=len(true),
+                         true_in_pool=sum(C in pool_g for C in true), roots_in_pool=[rl in pool_g for rl in roots],
+                         first=dict(sel(fst), tree=meters(fst["tree"]), warm=H(fst.get("warm_crit")),
+                                    solver=H(fst.get("solver_crit"))),
+                         passes=[dict(start=meters(x["trees"].get("start", [])), price=meters(x["trees"]["price"]),
+                                      swap=meters(x["trees"].get("swap", x["trees"]["price"])), reselect=sel(x["solve"]))
+                                 for x in out["rounds"] if "trees" in x])
+            arm["wide_nodes"] = [dict(pass_=x.get("round"), children=w["children"], status=w["status"],
+                                      gain=None if w.get("gain_h") is None else round(float(w["gain_h"]), 3),
+                                      price=None if w.get("price_h") is None else round(float(w["price_h"]), 3))
+                                 for x in rounds for s in x["price"].get("scans", [x["price"]])
+                                 for w in s.get("wide_nodes", [])]
+        arm["trace"] = trace
+        arm["solve_log"] = list(solvelog.LOG)  # every MIQP with its step (ptid/method/solvelog.py)
         arm["timing"] = {**{k: round(v, 1) for k, v in out.get("timing", {}).items()},   # seconds by stage (2026-12-03)
                          "end_steps": round(t_prune-t_end, 1), "prune_decided": round(t_done-t_prune, 1),
                          "certificate": round(time.perf_counter()-t_cert, 1)}
@@ -1206,11 +1240,12 @@ PREDICTIONS = (
     "5. Proposed finds at least as many cabinet lines as basic in each of M1, M2s and M2p.")
 
 
-def prune(model, tree, gamma=.5, K=9):
+def prune(model, tree, gamma=.5, K=9, trace=None):
     """Drop lines that no longer pay their price: while some line's removal raises H by less than the extra price of
     its node (gamma ln(2^c - c - 2) at nodes wider than K children, 0 at narrower ones; the base price is in H), remove
     the one with the smallest margin. Pricing only adds lines, so a line added early can stop paying once a later line
-    explains the same data. Returns (tree, removed lines)."""
+    explains the same data. Returns (tree, removed lines). trace: a list that gets (line, H rise of its removal, the
+    price it had to pay, its node's children) for each line removed (phase N, logging only)."""
     import math
     from ptid.method.sets import basis, children
     from ptid.runs.node_study import score
@@ -1226,11 +1261,14 @@ def prune(model, tree, gamma=.5, K=9):
             price = gamma*math.log(2**c-c-2) if c > K else 0.
             margin = score(model, rest)-h-price
             if margin < 0 and (worst is None or margin < worst[0]):
-                worst = (margin, C)
+                worst = (margin, C, price, c)
         if worst is None:
             return tree, removed
         tree = [D for D in tree if D != worst[1]]
         removed.append(worst[1])
+        if trace is not None:
+            trace.append(dict(line=list(worst[1]), rise=round(worst[0]+worst[2], 4), price=round(worst[2], 4),
+                              children=worst[3]))
 
 
 def failed(f, what, out, e):
@@ -1301,6 +1339,18 @@ def with_settings(cases, args):
     return out
 
 
+def only_names(cases, names):
+    """The cases named in `names` (feeder names; None: all). Every name must be a case of the run (phase N's repeats of
+    single cases, 2026-12-13); otherwise the run stops and says which."""
+    if not names:
+        return list(cases)
+    cases = [f for f in cases if f.name in names]
+    missing = set(names)-{f.name for f in cases}
+    if missing:
+        raise SystemExit(f"--names: not cases of this run: {', '.join(sorted(missing))}")
+    return cases
+
+
 def run(args):
     out = Path(args.out)
     done = {r["feeder"]["name"] for r in read_rows(out)}
@@ -1311,7 +1361,7 @@ def run(args):
         cases = instances(args.seeds, args.widths or WIDTHS, args.r_levels or (MAIN_R if args.layouts else R_LEVELS),
                           mix=args.mixes[0], excitation=args.excitation, loads=args.loads, pool=args.pool,
                           cabinets=args.cabinets, layouts=args.layouts, kinds=args.kinds, per_seed=args.per_seed)
-    cases = with_settings(cases, args)
+    cases = only_names(with_settings(cases, args), getattr(args, "names", None))
     todo = [f for f in cases if f.name not in done][:args.limit or None]
     print(f"{len(todo)} feeders to run ({len(done)} done, limits {args.limits}) -> {out}", flush=True)
     arms_of = (lambda f: args.hidden_arms if f.hidden else ("B", "D")) if args.hidden else (lambda f: args.arms)
@@ -1795,6 +1845,8 @@ def main():
                         "measured rule, the default until then)")
     p.add_argument("--workers", type=int, default=6)
     p.add_argument("--limit", type=int, default=0)
+    p.add_argument("--names", type=lambda s: frozenset(x for x in s.split(",") if x), default=None,
+                   help="run: only these cases (feeder names, comma-separated; phase N's repeats)")
     args = p.parse_args()
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)

@@ -14,6 +14,7 @@ import time
 import gurobipy as gp
 import numpy as np
 
+from . import solvelog
 from .model import BOUND, Fitter, env, factor_scaled
 from .sets import basis, canonical, children, lines_of, unions
 
@@ -140,6 +141,7 @@ def node_miqp(model, tree, kids, seconds, seed=7, *, return_bound=False, exclude
         m.setObjective((res@res+const)/model.N+model.alpha*(lines+1))
         m.optimize()
         _record(m, c)
+        solvelog.record("node", m, c, model.N/2)       # phase N: step, incumbent, bound, gap in H (logging only)
         status = int(m.Status)
         line, value = None, None
         if m.SolCount:
@@ -233,6 +235,7 @@ def node_miqp_multi(model, tree, kids, seconds, lines=2, seed=7, *, gamma=0., ex
         m.setObjective((res@res+const)/model.N+model.alpha*(old+used.sum())+extra*used.sum())
         m.optimize()
         _record(m, c)
+        solvelog.record("node", m, c, model.N/2)       # phase N: step, incumbent, bound, gap in H (logging only)
         status = int(m.Status)
         found, value = [], None
         if m.SolCount:
@@ -306,6 +309,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
     best, gain, pair = None, 0., None
     info = dict(enumerated=0, by_miqp=0, by_greedy=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
                 wide_nodes=[], tree_crit=current, node_gamma=node_gamma)
+    half = getattr(model, "N", None)          # crit -> H for the wide nodes' log (phase N; None in test doubles)
+    half = None if half is None else half/2
     for node, kids in children(family, leaves).items():
         if len(kids) < 3:
             continue
@@ -323,7 +328,9 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                     best, gain, pair = line, current-value-extra, None
             info["unproved"] += not improves
             info["wide_nodes"].append(dict(node=node, children=len(kids), status="greedy", upper=None, bound=None,
-                                           no_improvement=False))
+                                           no_improvement=False,
+                                           gain_h=None if line is None or half is None else (current-value)*half,
+                                           price_h=None if half is None else extra*half))
             continue
         if len(kids) > max_children:                       # too wide to enumerate: the node MIQP
             if not wide_node_miqp:
@@ -361,8 +368,12 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 bound = min(bound, upper)
             ruled_out = bound is not None and bound >= current-extra-PRICING_TOL and not improves
             info["unproved"] += not (improves or ruled_out)
+            # gain_h, price_h (phase N, logging only): the best union's H gain before the wide-node price, and that
+            # price, so the rows show where the price decided (0 < gain_h <= price_h: a line the price kept out)
             info["wide_nodes"].append(dict(node=node, children=len(kids), status=status, upper=upper, bound=bound,
-                                           no_improvement=ruled_out))
+                                           no_improvement=ruled_out,
+                                           gain_h=None if half is None else (current-upper)*half,
+                                           price_h=None if half is None else extra*half))
             continue
         info["enumerated"] += 1
         new = [U for U in unions(kids) if U not in set(family)]

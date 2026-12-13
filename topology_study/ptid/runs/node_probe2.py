@@ -354,10 +354,20 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None):
     flat, L = question(tree)
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node, flip=False)
-    swapped = final_tree(model, flat, scan, L is not None, **({} if gamma is None else dict(gamma=gamma)))
-    if score(model, swapped) >= score(model, tree):
+    info = {}
+    swapped = final_tree(model, flat, scan, L is not None, **({} if gamma is None else dict(gamma=gamma)), info=info)
+    keep = score(model, swapped) >= score(model, tree)
+    if keep:
         swapped = tree
+    LAST_FINISH.clear()                 # phase N (logging only): the root swap's terms for main_cases' rows
+    LAST_FINISH.update(info, taken_out=None if L is None else list(L), status=scan.get("status"),
+                       max_gain=scan.get("max_gain"), kept_old=bool(keep), changed=set(canonical(swapped)) != set(tree))
     return polish(model, swapped, model.n, margin)
+
+
+LAST_FINISH = {}     # finish()'s last root swap: the line taken out, the scan's union, its gain and price (H), the
+                     # root's children, whether the union was added, whether the old tree was kept (H did not fall),
+                     # the node MIQP's status and the most any union could gain (from its bound)
 
 
 AGG_SHARE = None       # main_cases sets it: the hour's orders move at most this share of the feeder's mean hourly load

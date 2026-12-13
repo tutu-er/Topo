@@ -19,6 +19,7 @@ import time
 import gurobipy as gp
 import numpy as np
 
+from . import solvelog
 from .model import BOUND, Fitter, env, factor_scaled
 from .sets import basis, canonical, compatible, lines_of
 
@@ -45,7 +46,8 @@ def response_bounds(model, supports, A, c, const, d, level, seconds):
         # At equality A phi = c may be feasible. Keep the original path bounds.
         return out[0], out[1]
     deadline = time.perf_counter()+seconds
-    with gp.Model(env=env()) as m:
+    t0 = time.perf_counter()      # phase N (logging only): the bounds' QCQPs as one "bounds" entry of solvelog,
+    with gp.Model(env=env()) as m:                    # status 9 when their time ran out before the last meter
         for key, value in dict(Threads=1, OutputFlag=0, NumericFocus=2).items():
             m.setParam(key, value)
         phi = m.addMVar(2*K, lb=0., ub=BOUND*d)
@@ -57,12 +59,14 @@ def response_bounds(model, supports, A, c, const, d, level, seconds):
             for i in range(n):
                 left = deadline-time.perf_counter()
                 if left <= 0:
+                    solvelog.note("bounds", 9, 2*n, time.perf_counter()-t0, reached=block*n+i)
                     return out[0], out[1]
                 m.setParam("TimeLimit", left)
                 ks = [block*K+k for k in np.flatnonzero(member[:, i]) if d[block*K+k] > 0]
                 m.setObjective(gp.quicksum(inv[k]*phi[k] for k in ks), gp.GRB.MAXIMIZE)
                 m.optimize()
                 if m.Status == gp.GRB.INFEASIBLE:
+                    solvelog.note("bounds", 3, 2*n, time.perf_counter()-t0, reached=block*n+i)
                     return None
                 if m.Status == gp.GRB.OPTIMAL:
                     # Maximization: the dual bound is an upper bound on a path sum.
@@ -72,6 +76,7 @@ def response_bounds(model, supports, A, c, const, d, level, seconds):
                         continue
                     if np.isfinite(upper) and upper >= 0.:
                         out[block, i] = min(out[block, i], 1.05*upper+1e-9)
+    solvelog.note("bounds", 2, 2*n, time.perf_counter()-t0, reached=2*n)
     return out[0], out[1]
 
 
@@ -191,6 +196,7 @@ def tree_miqp(model, pool, seconds, *, require=(), warm=None, cutoff=None, tight
             for C, v in on.items():
                 v.Start = float(C in chosen)
         m.optimize()
+        solvelog.record("tree", m, len(lines), model.N/2)     # phase N: step, incumbent, bound, gap in H (logging only)
         found, status = m.SolCount > 0, int(m.Status)
         try:
             bound = float(m.ObjBound)
