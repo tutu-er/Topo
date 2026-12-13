@@ -56,7 +56,7 @@ decisions it needs, one final run of every table from the frozen commit, the con
 | XG, X1, XN, XW, XE, XD, X0 | the proposed version with one part off (E2) | ablations of Algorithm 1 |
 | XS | the simpler version: X240 with neither the wide-node price (`node_gamma = 0`, as X0) nor the decided step (`decided_step = False`, as XD); the vote pool, the passes, the end steps and the certificate are X240's. As run (found 2026-12-11, phase L): prune kept the wide-node price (`main_cases.prune`'s fixed gamma 0.5), as X0 did in E2; a probing day would have kept the decided step and the attached questions | a candidate third version (2026-12-11, phase K), development seeds only; failed phase K's rule (part 2 at 6 days) |
 | XSF | X240 with neither part anywhere: no wide-node price in line generation, the pair swap or prune (`node_gamma = 0`, `prune_gamma = 0`), no decided step in Algorithm 1 or at a probing day's end (`decided_step = False`, which the probing day now follows), so no attached questions; the vote pool, the passes, the other end steps, the probing day and the certificate are X240's. Code: branch `exp/xs_20261211` (b8da5b8), with `Settings.prune_gamma` (default 0.5: X240 unchanged) | the simpler candidate of phase L (2026-12-11), development seeds only; adopted only by phase L's rule, then the user's decision on a third freeze. Failed phase L's rule (part 1 at 5 + 1): X240 stays |
-| X0F | X240 without the wide-node price anywhere (`node_gamma = 0`, `prune_gamma = 0`); the decided step and the attached questions kept. With XD (the decided step off, the price kept; on branch `exp/xs_20261211` its probing day follows `decided_step`, so no attached questions), X240 (both parts) and XSF (neither) it makes the 2 x 2 ablation of phase M | an ablation (2026-12-11, phase M), development seeds only. Phase M (2026-12-12): failed phase L's rule at 5 + 1 (better 2, worse 3; cabinet lines 99 against 100); XD failed part 2 at 6 + 0 and 5 + 0 by one cabinet line each: X240 stays |
+| X0F | X240 without the wide-node price anywhere (`node_gamma = 0`, `prune_gamma = 0`); the decided step and the attached questions kept. With XD (the decided step off, the price kept; on branch `exp/xs_20261211` its probing day follows `decided_step`, so no attached questions), X240 (both parts) and XSF (neither) it makes the 2 x 2 ablation of phase M | an ablation (2026-12-11, phase M), development seeds only. Phase M (2026-12-12): failed phase L's rule at 5 + 1 (better 2, worse 3; cabinet lines 99 against 100); XD failed part 2 at 6 + 0 and 5 + 0 by one cabinet line each: X240 stays. Follow-up (2026-12-13): both lines are solver noise (stopped root-level node MIQPs), not the decided step |
 | A2-W, A2-K, A2-PHI, A2-N, A2-A, A2-S, A2-E | the proposed probing day with one part off (E4b): equal question weights (`STAKES=0`), no feedback, kappa_R = 1 (`KAPPA_MIN=1`), no phi_R (`PHI=0`), no new-line questions (`NEW_LINES=0`), no "add a lateral" questions (`ADDITIONS=0`), not steady (`STEADY=0`), no end climb (`END_CLIMB=0`) | ablations of Algorithm 2 |
 | HG-W | the proposed probing day since the second freeze (2026-12-06; the user: "Fix the g/2 + A2-W as main probing way, give it a new name"): the half-gap weights, every open question weighs w_R = 2 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every hour, and nothing else (`probe_cert.HALF_GAP`; in the replays "g/2 + A2-W", `weight_parts.py` KEEP=phalf). 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R as calibrated against the truth (`diagnostics/p_r_calibration.py`). Until then the day weighed w_R = 2 p_R max(0, phi_R - pi_R) / n * m / delta_R, p_R = 1 / (1 + e^g_R) | the proposed probing day |
 | A2-RB | the proposed probing day with RB_MAX = 0.1 pu (0.08 ohm) in place of 0.025 pu (`probe.RB_MAX=0.1`): the cap on an order's predicted effect through one line, raised above every cable of the cases (the 0.025 pu cap also cut the real laterals, about 2.3 times; `diagnostics/false_leader_check.md` section 11) (E9) | a fix under test |
@@ -2597,8 +2597,50 @@ X240: M2p_1 s82 +2, M2s_1 s81 +1).
 *What follows (as recorded): X240 stays.* Neither one-part arm passes the rule, so neither is a candidate version.
 Phase M's 2 x 2 goes beside Table IV as the ablation of the two parts. It reports, as measured, that the parts
 substitute for each other against false lines, and that the decided step on top of the price costs MAST accuracy
-while finding one more cabinet line at 6 + 0 and at 5 + 0. Choosing XD now would be a decision made after the rows,
-and the user's (a third freeze, test seeds 93-94, the tables again).
+while finding one more cabinet line at 6 + 0 and at 5 + 0 (the follow-up below: both are solver noise, not the
+decided step). Choosing XD now would be a decision made after the rows, and the user's (a third freeze, test seeds
+93-94, the tables again).
+
+#### Phase M follow-up: XD's two lost cabinet lines (2026-12-13 07:00 UTC; the user: "Check XD's lost lines")
+
+*Why XD and X240 should agree.* XD is X240 with `decided_step = False` and nothing else (`test_ablation_arms.py`).
+The decided step runs after `identify()`, the end steps and prune: in `main_cases.one` (8 + 0, 6 + 0) and in
+`node_probe2.refit` (the rung's start). It only removes lines. So with the same solves, XD's tree is X240's tree plus
+the lines X240's decided step dropped, and XD finds every cabinet line X240 finds.
+
+*Check on the rows* (scratchpad scripts, like the table generators):
+- 8 + 0 and 6 + 0, 192 trees. The relation holds on all 146 cases where every node MIQP proved in both arms, and on
+  43 of the 46 with a stopped node MIQP. The 3 breaks are at 6 + 0 on 74-meter layouts, with 2-5 stopped node MIQPs
+  in each arm and nothing dropped by X240: M2p_0 s84 (XD +2 meters), M2p_1 s85 (+3), M2p_1 s86 (-4, the lost
+  cabinet line).
+- 5 + 0 starts, 96 trees (these rows hold no solve status). The relation holds on 92. The 4 breaks are all on
+  A2p_1 and M2p_1: A2p_1 s82 (XD +11), A2p_1 s83 (-11, the lost cabinet line), M2p_1 s84 (+15), M2p_1 s86 (-14).
+  X240's main runs of these four cases at 5 or 6 days each stopped 2-5 top-level node MIQPs (20-26 children, the
+  240 s limit, gaps 17-115 in H against m = 4.6).
+- X240 against itself: phase H's main runs at 5, 6 and 7 days against its starts on the same hours, 144 cases. The
+  same tree on all 101 where every node MIQP proved, and on 42 of 43 with a stopped one (M2p_0 s83 at 6 days
+  differs: 67 against 72 meters kept).
+
+*The two lost lines.*
+- 6 + 0 M2p_1 s86: X240, X0F and XSF build the same tree (cabinet line 0 exact; cabinet line 1 without meter 28).
+  XD puts meters 53-57 under cabinet line 1 and places meter 28 right (69 against 73 kept). In both arms the root
+  node (22 children) stopped twice at 240 s, with gaps 107-109 in H (X240) and 54-87 (XD). The first pass already
+  added different root-level lines: X240's held meters 53-57 with cabinet line 0, XD's only meter 56.
+- 5 + 0 A2p_1 s83: only X240 of the four arms finds cabinet line 0. XD merges both cabinet lines into one 38-meter
+  line; X0F and XSF make two wrong ones. X240's main run at 5 days stopped 5 top-level node MIQPs (24-26 children,
+  gaps 84-115 in H), and its cabinet line 0 came from swaps on them. X240's decided step dropped one line there,
+  [24, 25, 26], which is not part of a cabinet line.
+- X240 certified neither line (margins 1.27 and 2.58, below m).
+
+*At 5 + 1* the decided step does act (the attached questions), and the cabinet lines go both ways. XD finds one more
+on 4 cases (A2p_1 s84, M1_1 s81, M2p_1 s86, M2s_1 s86) and one fewer on 3 (A2p_1 s86, M2p_0 s83, M2p_1 s83).
+
+*Reading.* The two cabinet lines by which XD fails part 2 are solver noise. They come from stopped top-level node
+MIQPs on the 74-meter layout, where the incumbent at a 240 s limit depends on the server's load. They are not the
+decided step's doing: without stopped solves, XD cannot find fewer cabinet lines than X240 at x + 0. Of the 7 trees
+where the noise moved XD and X240 apart, XD is better on 4 and worse on 3. For this pair, part 2 at x + 0 tests only
+the solver. The verdict stays as recorded (X240 stays). Whether to read part 2 as a tie and take XD as a candidate is
+the user's decision, made after the rows (then a third freeze, test seeds 93-94).
 
 ### Phase D: the paper (this PC, during B and C)
 
