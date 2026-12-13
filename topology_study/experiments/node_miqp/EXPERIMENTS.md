@@ -2642,6 +2642,47 @@ where the noise moved XD and X240 apart, XD is better on 4 and worse on 3. For t
 the solver. The verdict stays as recorded (X240 stays). Whether to read part 2 as a tie and take XD as a candidate is
 the user's decision, made after the rows (then a third freeze, test seeds 93-94).
 
+#### Phase M check of XD on every development row (planned 2026-12-13 07:05 UTC, before any number below)
+
+The user (2026-12-13): "I may prefer XD, but keep X240 for now. And do more comprehensive check". X240 stays the
+frozen method; nothing is adopted here. This PC, existing rows only, no server.
+
+*What is checked.*
+1. Noise-free XD at x + 0. With the same solves, XD's tree is X240's tree plus the lines X240's decided step dropped
+   (the follow-up above). So "derived XD" = X240's tree + its `undecided` lines. It is built on every development
+   row set of X240 at the freeze (92f038f):
+   - Algorithm 1 at 8 days (`d_8d_s81-83`, `e11_8d`), 7 days (`d_7d_s81-83`), 6 days (`g1_6d_s81`, `d_6d_s82-83`,
+     `e11_6d`) and 5 days (`d_5d_s81-83`);
+   - the cable sensitivities (phase J, 0.5 and 2 times);
+   - the probing starts at 4, 5, 6 and 7 days (`starts_x4/x5/x6/x7`, `starts_e11_x5`).
+
+   Measures, as in arm_compare: MAST accuracy first, then right paths, behind cabinets, cabinet lines found, F1 and
+   extra lines. Reported case by case, by layout, with sign tests. Certificates and minutes cannot be derived without
+   the data; phase M's XD runs give them at 8 + 0, 6 + 0, 5 + 0 and 5 + 1.
+2. The dropped lines: how many are true and how many false, at each point and on each layout, and their rises
+   against m.
+3. The probing day, the decided step's other role (the attached questions). In X240's days at 4 + 1, 5 + 1, 6 + 1
+   and 7 + 1 (seeds 81-83; 5 + 1 on 81-86):
+   - what became of each attached question (asked, or a duplicate of a question the day asked anyway);
+   - whether each dropped line, true or false, is in the day's end tree.
+
+   At 5 + 1 this is set against XD's days (phase M), case by case.
+4. Solver: every actual XD tree (phase J at 8 + 0, phase M) against derived XD; the breaks with their stopped node
+   MIQPs.
+
+Left out: E7's test rows (they never choose a method), E15's rows (another session's), and rows made before the
+freeze.
+
+*Reading (fixed now).*
+- The decided step earns its place in Algorithm 1 only if, at some point or on some layout, derived XD is worse than
+  X240 on MAST accuracy (more cases worse than better, or meters lost net), or the dropped lines there are mostly
+  false.
+- It earns its place on the probing day only if the hourly logs show attached questions that the day would not have
+  asked anyway and that changed the end tree toward the truth, more often than the other way round.
+- If neither holds anywhere, the check favours XD.
+- The check alone decides nothing: a third freeze (XD as the method, test seeds 93-94, Tables I-III again) is the
+  user's decision.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
