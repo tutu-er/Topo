@@ -2746,7 +2746,8 @@ equals phase M's on its 48. Every break involves a stopped top-level node MIQP.
 ### Phase N: the third freeze, XD (planned 2026-12-13 07:25 UTC; the user: "Plan XD freeze"; nothing tagged or run)
 
 X240 stays the frozen method until the user says "Yes, tag it". This section is the plan; each gate below waits for
-the user's word.
+the user's word. **Gate 1 passed: the plan approved as written (the user, 2026-12-13 07:26 UTC: "Yes, approve
+plan").**
 
 *The method.* XD: X240 with the decided step off in Algorithm 1 and at the probing day's end, so the probing day has
 no attached questions (`decided_step = False`; the probing day follows it since b8da5b8). Everything else is X240's:
@@ -2820,6 +2821,27 @@ phase J):
 *Disclosed.* XD was chosen after the development rows. The order was phase M, the solver follow-up (913c436) and the
 check on every development row (93ecaa1, 76b9798), all on seeds 81-86. E7's rows were left out of every step. By
 the check's own rule, the decided step earned its place on two single cases (7 + 0 M2p_1 s83, and the cable rows).
+
+*Preparation after gate 1 (2026-12-13 07:26-07:50 UTC; nothing tagged, nothing run on the server).*
+- pytest at 7eed1a4 on this PC (a clean worktree at that commit, env Topo310, with `outputs/` linked and the ignored
+  PV csvs copied, as on a server checkout): 475 passed, 0 failed. The plan asked for a server checkout before the
+  tag, but the box is stopped. `phaseN.sh` runs the full suite in `~/Topo_M` (env Topo311) as its first check and
+  stops before any row if it fails.
+- Table IV's arms: branch `exp/xd_ablation_20261213` = f5e8379. It is 7eed1a4 plus only the arm lines XDG, XD1,
+  XDN, XDW and XDE (E2's five other parts, each with `decided_step = False`) and their test
+  (`ptid/tests/test_xd_ablation_arms.py`). Each arm differs from XD in its own part alone, and from E2's arm of the
+  same part in the decided step alone. The branch is pushed, not tagged.
+- The queue: `phaseN/phaseN.sh`, 37 groups, not launched. Stage 1 has priority; stage 2 fills the slots. It runs
+  from `~/Topo_M` (7eed1a4, read only) and from a new worktree `~/Topo_NA` at f5e8379. Before any group it checks
+  both commits and that both checkouts are clean, runs pytest in both, checks that no row under `~/runs` holds a
+  seed-93 or seed-94 test case, and checks the cases (next item).
+- The case check, run on this PC before any row: seeds 93-94 give 24 case names and 16 distinct M cases, none equal
+  to an E7 case. The 8 A cases are the seed-93 M cases' twins (`main_cases.CONFIRM`'s `twins`), with the same trees
+  and profiles. So the plan's "24 distinct test cases" means 24 cases with 16 distinct M feeders, as in E7.
+- The registration amendment: drafted in `phaseN/amendment_draft.md`. It is recorded here only after the tag, with
+  the tag object filled in.
+- The board: a request marked NOT READY, waiting for the tag and the amendment. Then the coordinator needs the user's
+  yes in its session.
 
 ### Phase D: the paper (this PC, during B and C)
 
