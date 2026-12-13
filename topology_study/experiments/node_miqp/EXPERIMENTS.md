@@ -2683,6 +2683,66 @@ freeze.
 - The check alone decides nothing: a third freeze (XD as the method, test seeds 93-94, Tables I-III again) is the
   user's decision.
 
+#### Phase M check of XD: result (2026-12-13 07:10 UTC; scratchpad derived_xd.py, attached_check.py)
+
+*1. Noise-free XD at x + 0* (derived XD against X240; better / worse / equal on MAST accuracy, meters gained / lost):
+
+| row set | cases | MAST accuracy X240 / XD | XD better / worse / equal | p | meters | cabinet lines | extra lines X240 / XD |
+| --- | ---: | --- | --- | ---: | --- | --- | --- |
+| 8 + 0 (Tables I-III) | 96 | 98.0 / 98.4% | 12 / 0 / 84 | 0.0002 | +21 / -0 | 103 / 103 | 17 / 18 |
+| 7 + 0 | 48 | 98.7 / 98.7% | 6 / 1 / 41 | 0.06 | +11 / -12 | 51 / 51 | 11 / 13 |
+| 6 + 0 (Tables I-III) | 96 | 96.9 / 97.4% | 18 / 0 / 78 | 4e-6 | +32 / -0 | 91 / 91 | 35 / 36 |
+| 5 days, Algorithm 1 | 48 | 94.3 / 95.7% | 20 / 0 / 28 | 1e-6 | +44 / -0 | 40 / 40 | 29 / 31 |
+| cables 0.5 and 2 times, 8 + 0 | 32 | 88.2 / 88.3% | 2 / 0 / 30 | 0.25 | +2 / -0 | 25 / 25 | 5 / 7 |
+| start 7 + 0 | 48 | the same trees as 7 + 0 above | | | | | |
+| start 6 + 0 | 48 | 97.8 / 98.5% | 13 / 0 / 35 | 0.0001 | +21 / -0 | 49 / 49 | 14 / 15 |
+| start 5 + 0 | 96 | 93.7 / 94.7% | 31 / 3 / 62 | 4e-7 | +68 / -9 | 75 / 75 | 63 / 69 |
+| start 4 + 0 | 48 | 90.2 / 91.7% | 23 / 2 / 23 | 1e-5 | +48 / -2 | 34 / 34 | 38 / 40 |
+
+- Without solver noise, XD finds the same cabinet lines as X240 at every point, and keeps 1-6 more false lines.
+- XD's 6 worse cases each lose a big false line that X240's decided step dropped: 20 meters at 7 + 0 (M2p_1 s83,
+  -12 meters), and at the starts 40 (M1_0 s85, -3), 11 (A2s2_0 s86, -5), 8 (M2p_0 s84, -1), plus two 2-meter
+  lines at 4 + 0 (-1 each).
+- Its better cases each keep small true laterals the decided step dropped.
+- Phase M's actual XD rows are these numbers plus the noise of the follow-up above: at 8 + 0 the same 12 / 0; at
+  6 + 0 actual 20 / 1 against derived 18 / 0; at the 5 + 0 starts actual 31 / 5 against derived 31 / 3.
+
+*2. The dropped lines.*
+- True / false: 8 + 0 13 / 1; 7 + 0 6 / 2; 6 + 0 19 / 1; 5 days 26 / 2; cables 0 / 2; start 6 + 0 12 / 1;
+  start 5 + 0 41 / 6; start 4 + 0 30 / 2. So 75-95% of dropped lines are true at every point but the cables.
+- Every dropped true line is a 3- or 4-meter lateral. The dropped false lines are 2-40 meters.
+- The rises do not separate them. True lines run from 0.00 to 4.59 (most of them 2.3-4.6); false lines from 0.42 to
+  4.41. No smaller m keeps the true lines and drops the false ones. (An observation, not a proposal.)
+
+*3. The probing day.* X240's days with attached questions: 5 + 1 36 of 96, 4 + 1 26 of 48, 6 + 1 13 of 48, 7 + 1
+7 of 48. In all, 100 attached questions: 89 on true lines, 11 on false.
+- 95 were duplicates of questions the day asked anyway.
+- The 5 the attachment added:
+  - true lines: back at the day's end on 2 (A2s2_1 s82 at 5 + 1, M2s_1 s82 at 4 + 1), not on 2 (M2p_0 s86 at
+    5 + 1, A2s2_1 s82 at 4 + 1);
+  - one false 20-meter line kept out (M2p_1 s83, 7 + 1).
+- At the day's end X240's trees hold 81 of the 89 dropped true lines and none of the 11 false ones.
+- At 5 + 1, against XD's days on the same cases:
+  - XD's days end with all 41 true lines X240 dropped (X240's 39) and none of the 6 false ones (X240's none).
+  - On the 36 days with attached questions, XD's end is better on 5 cases, worse on 1 (M2p_1 s83, -4, a cabinet
+    line; both arms' end trees hold the dropped lines there), equal on 30.
+
+*4. Solver.* As in the follow-up above: actual XD equals derived XD on every fully proved case, and phase J's XD
+equals phase M's on its 48. Every break involves a stopped top-level node MIQP.
+
+*Reading, by the rule fixed above.*
+- In Algorithm 1 the rule's condition holds in two cells, one case each:
+  - 7 + 0: meters net -1 (+11 / -12), from M2p_1 s83's false 20-meter line.
+  - Cables: both dropped lines are false, though keeping them still gains XD 2 meters.
+
+  Everywhere else derived XD is better or equal, case by case. So by the letter of the rule the decided step earns
+  its place in Algorithm 1 on those two cases, and nowhere else.
+- On the probing day the condition does not hold. Of the 100 attached questions only 5 were not asked anyway, and
+  they moved the end tree toward the truth on 3 and not on 2. At 5 + 1 XD's day removes the same false lines without
+  them and keeps 2 true lines more.
+- So the check does not favour XD on every cell, but on all except these two single cases.
+- X240 stays frozen (the user: "keep X240 for now"). A third freeze with XD is the user's decision.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
