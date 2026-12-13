@@ -1008,6 +1008,13 @@ def arm_settings(st):
                  "XC4": replace(X, node_seconds=3600., cert_seconds=3600., node_threads=4),
                  # the user (2026-12-03): XC with the pair swap (one line out, up to two in, when a pass changes nothing)
                  "XCP": replace(X, node_seconds=3600., cert_seconds=3600., pair_swap=True)})
+    # Phase N (2026-12-13, the third freeze's Table IV; the user: "Yes, approve plan"): E2's five other parts off from
+    # XD, the proposed version of the third freeze: XG, X1, XN, XW and XE each with the decided step off. The price off
+    # from XD is XSF; the decided step added to XD is X240
+    XD = arms["XD"]
+    arms.update({"XDG": replace(XD, wide_node_greedy=True, node_pairs=False), "XD1": replace(XD, first_votes=1),
+                 "XDN": replace(XD, select=False), "XDW": replace(XD, node_swap=False),
+                 "XDE": replace(XD, end_steps=False)})
     return arms
 
 
