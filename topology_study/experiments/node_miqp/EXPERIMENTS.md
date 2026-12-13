@@ -2831,17 +2831,93 @@ the check's own rule, the decided step earned its place on two single cases (7 +
   XDN, XDW and XDE (E2's five other parts, each with `decided_step = False`) and their test
   (`ptid/tests/test_xd_ablation_arms.py`). Each arm differs from XD in its own part alone, and from E2's arm of the
   same part in the decided step alone. The branch is pushed, not tagged.
-- The queue: `phaseN/phaseN.sh`, 37 groups, not launched. Stage 1 has priority; stage 2 fills the slots. It runs
+- The queue: `phaseN/phaseN.sh`, 36 groups (written as 37 here, on the board and to the coordinator by mistake; the
+  dry run listed 36), not launched. Stage 1 has priority; stage 2 fills the slots. It runs
   from `~/Topo_M` (7eed1a4, read only) and from a new worktree `~/Topo_NA` at f5e8379. Before any group it checks
   both commits and that both checkouts are clean, runs pytest in both, checks that no row under `~/runs` holds a
   seed-93 or seed-94 test case, and checks the cases (next item).
 - The case check, run on this PC before any row: seeds 93-94 give 24 case names and 16 distinct M cases, none equal
   to an E7 case. The 8 A cases are the seed-93 M cases' twins (`main_cases.CONFIRM`'s `twins`), with the same trees
-  and profiles. So the plan's "24 distinct test cases" means 24 cases with 16 distinct M feeders, as in E7.
+  and profiles. So the plan's "24 distinct test cases" means 24 cases on four fixed topologies, as in E7 (the
+  revision below).
 - The registration amendment: drafted in `phaseN/amendment_draft.md`. It is recorded here only after the tag, with
   the tag object filled in.
 - The board: a request marked NOT READY, waiting for the tag and the amendment. Then the coordinator needs the user's
   yes in its session.
+
+*Revision after the user's review (2026-12-13 09:03 UTC; before any server step, any tag or any new row).* The
+user: "Proceed with XD, but run the server-side pytest before tagging, as originally planned. Run preflight checks
+only, without generating any seed-93/94 results", then "Please prioritise the ablation experiments in Phase N. I
+would like to understand the contribution of each remaining component before spending resources on the full
+experimental programme."
+
+*The order now.*
+1. The server preflight (`PART=abl`): pytest on both server checkouts and the other checks. No method runs and no
+   seed-93/94 row is made.
+2. On "PREFLIGHT PASSED": the tag `freeze-20261213` on 7eed1a4, then the registration amendment for 93-94, both
+   pushed. The queue waits for both at origin.
+3. The ablation of XD at 8 + 0, seed 81 first, then seeds 82-83 (below). Then the report.
+4. The confirmation and the other development rows (`PART=rest`, 31 groups) wait for the user's word after the
+   report. The 36-group queue (above) is these 31 plus E2's five arms, which moved to `PART=abl`.
+
+*The code audit of each ablation* (Algorithm 1 at 8 + 0, `main_cases.one` and `identify`, on 7eed1a4):
+
+| arm | the switch | what it turns off | still on |
+| --- | --- | --- | --- |
+| XDG | `wide_node_greedy` | the node MIQP at wide nodes in line generation and the swaps: a greedy union search in its place. `node_pairs=False` changes nothing, since it is already off in XD | the node MIQP in the end steps' root swap and in the certificate's flip test (the certificate decides no line) |
+| XD1 | `first_votes` 3 to 1 | the vote pool's threshold: every builder's line enters | - |
+| XDN | `select` | the selection in each pass (the tree MIQP over the pass's starting lines and the added ones; `identify.price`) | - |
+| XDW | `node_swap` | the line swaps after each pass | the end steps' root swap (an end step) |
+| XDE | `end_steps` | the root swap, the one-meter polish and prune | - |
+| XSF (phase L) | `node_gamma`, `prune_gamma` | the wide-node price in line generation, the pair swap and prune | **the price of a line the root swap adds at a root wider than K**: `node_ladder.final_tree` used a fixed `GAMMA = 0.5` for every arm |
+| XDP (new) | the above and `root_gamma` | the wide-node price everywhere | - |
+| SBD (new) | `wide_node_miqp` (SB) | the node MIQP everywhere: wide nodes are skipped in line generation and the swaps; no root swap; no certificate | - |
+
+- *The root price in XSF.* It reaches a tree only when the tree's largest line holds no other line (so the swap adds
+  a root line) and that root has more than K = 9 children. A blocked swap leaves such a tree as it was.
+  - On the final trees, this screen finds none of XSF's 96 trees at 8 + 0 and none of its 96 at 6 + 0, and 1 of its
+    96 five-day starts (M0_0 s86: 16 children, price 5.55). Its day-end trees: none.
+  - X0F: 1 of 96 at 6 + 0 (M0_1 s82) and 2 starts.
+  - The screen reads final trees, after the polish and prune. It is a necessary condition, so phases L and M's
+    readings at 8 + 0 stand. XDP, run beside XD, makes the price row of Table IV exact.
+  - Branch `exp/xd_ablation_20261213` (4b2e0bb) now makes the root swap's price a setting (`Settings.root_gamma`, 0.5 in every
+    arm but XDP, so every other arm is unchanged; tested in `ptid/tests/test_xd_ablation_arms.py`).
+- *SBD.* The development-only control for the node MIQP; the registered SB comparison (predictions 1 and 5) is
+  unchanged. SBD differs from SB in the decided step alone, and from XD in the node MIQP alone: `node_seconds` differs
+  too (60 s in SB, 240 s in XD), but only node MIQPs read it.
+- *The solver-noise control.* XD again, from the tag's checkout, on the same 48 cases in the same batch (`abl_XDrep`).
+  Phase M's XD rows are a second run of the same code under a different load.
+
+*The 24 confirmation cases* (checked on this PC; `phaseN.sh` checks it again on the box).
+- They are four fixed network topologies: M1/A1 with 52 meters, M2s/A2s2 with 68, M2p/A2p with 74, and M0/N0 with
+  55.
+- Each topology has 4 M cases (seeds 93 and 94, 2 load draws each; 16 distinct customer-profile draws in all) and 2
+  A cases on seed 93.
+- An A case has the same tree and profiles as its M twin. Only the DERs differ: households in place of the
+  microgrids. So the A/M pairs are paired scenarios, not new networks.
+- E7 (seeds 91-92) is built the same way. The confirmation therefore speaks for new load realisations on these four
+  networks, not for new topologies; the paper says so.
+
+*The ablation runs* (`PART=abl`, 384 trees, all at 8 + 0 with the registered budget). XDG, XD1, XDN, XDW, XDE, XDP,
+SBD and the XD repeat run on seed 81 (16 cases each) first, then on seeds 82-83 (32 cases each). The wrong-certificate
+check follows. Beside them, no new run: XD (phase M), X240 (phase H's `d_8d`), XSF (phase L), SB (phase H).
+
+*The ablation report, its reading fixed now (before any row).*
+- Each arm against XD on the same 48 cases, case by case. The columns, in order: MAST accuracy (paired wins, losses
+  and ties with the one-sided sign test), right paths %, behind the cabinets % and cabinet lines, F1, false lines,
+  certificates and wrong certificates, minutes, and the solver check (node MIQPs proved or stopped, gaps in H and m).
+- *The noise floor:* XD against its repeat, and against phase M's XD, on the same table. A difference between an arm
+  and XD counts as the component's effect only on cases where every node MIQP of both trees was proved. Elsewhere it
+  is listed as "may be solver noise", with the stopped solves named.
+- *Necessary:* removing the component makes MAST worse (more losses than wins beyond the noise floor, sign test
+  p < 0.05), or loses cabinet lines or certificates. *Redundant:* no difference beyond the noise floor on any column
+  but minutes. Anything between is a trade-off, stated with its columns (for example fewer minutes and more false
+  lines).
+- Every case where removing a component improves the tree, above all a large gain, is traced line by line: which
+  line, whether the truth was a candidate, and which solves stopped.
+- Whether a component is then dropped is the user's call. Dropping one changes the method: `freeze-20261213` would
+  then be superseded by a new freeze with its own amendment, and `PART=rest` would run on that code instead. No
+  seed-93/94 row exists before the user's word, so the confirmation stays independent of every choice.
 
 ### Phase D: the paper (this PC, during B and C)
 
