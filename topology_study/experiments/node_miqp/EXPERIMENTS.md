@@ -3084,6 +3084,156 @@ Launched 11:54 UTC; preflight passed 11:59:36; tag and amendment above; gates pa
 - *Status:* no method change. XD stays as tagged until the user has reviewed the report and settled the method; then
   `PART=rest`, or a new version with its own freeze and amendment.
 
+### Phase O: can XD be simpler? (planned 2026-12-14 ~02:55 UTC, before any row; the user: "Please hold the confirmation experiments for now and investigate whether XD can be simplified further. Keep seeds 93-94 untouched.")
+
+*Why.* Phase N found that at 8 + 0 the root swap never changed XD's tree, prune cut only two small true lines, and the
+pass swaps took 39% of the run time for one proved cabinet line. The user asks for the simplest well-justified
+algorithm that does not materially lose performance. XD stays frozen (freeze-20261213) as the reference. `PART=rest`
+(the 93-94 confirmation) is on hold. No version is adopted and no confirmation starts until the user has reviewed the
+results. Seeds 93-94 stay untouched.
+
+*Terms.* The **final** (end) steps run on a **newly identified tree** after the search. That happens in Algorithm 1's
+8 + 0 and 6 + 0 trees, in a rung's 5 + 0 start, and in the tree that a probing day's end identifies on all data. At a
+probing day's end the **previous leader** (the day's leading tree) is also **refined** on the updated data: root swap,
+polish with moves of at least m, prune. It is kept unless the new tree beats it by m. The user: "distinguish the final
+processing of a newly identified tree from the refinement of the previous leader on updated data."
+- **Root swap**: the largest line leaves, and the node MIQP's best union at the root takes its place when that pays.
+- **Prune**: a line goes when its removal costs less than its node's wide-node price.
+- **Pass swaps**: inside each pass, each line is swapped for the best union at its own node.
+- **Re-selection**: the tree MIQP over the pass's lines and the added ones.
+
+*The variants* (the user's letters, the arm names on branch `exp/xd_simplify_20261214` in brackets):
+
+| variant (arm) | removed from XD | why it is in |
+| --- | --- | --- |
+| R (VR) | the final root swap | the user |
+| P (VP) | the final prune | the user |
+| A (VA) | root swap and prune | the user |
+| B (VB) | pass swaps and prune; root swap kept | the user |
+| C (VC) | pass swaps, root swap and prune | the user |
+| WR (VWR) | pass swaps and root swap; prune kept | the last cell of the 2 x 2 x 2 below; an end-step branch, so almost free |
+| NR (VNR) | re-selection and root swap | the joint ablation the user asked to keep |
+| XDW, XDN | pass swaps; re-selection (phase N's arms, run again) | the searches B, C, WR and NR branch from |
+| XDG | greedy unions in place of the node MIQP at wide nodes | the XDG comparisons the user asked to keep; a labelled baseline, never a candidate |
+
+- *Unchanged in every variant:* node generation with the wide-node price, re-selection (except NR), the single-meter
+  polish, the certificate. There is no decided step, as in XD.
+- *Two forms.* Each V removes its steps where a new tree is finished; the previous leader is refined as in XD. The form
+  VL also removes them from the previous leader's refinement. V and VL differ only at a probing day's end.
+- *Factorial cells.* XD, VR, VP, VA, XDW, VWR, VB, VC are the 2 x 2 x 2 of pass swaps x root swap x prune. XD, VR, XDN,
+  VNR are the 2 x 2 of re-selection x root swap.
+
+*Shared search.* Arms that differ in end steps alone share one search per case (main_cases.one; day_replay's starts
+with arms joined by "+"):
+- XD's search serves XD, VR, VP, VA.
+- XDW's serves XDW, VB, VC, VWR.
+- XDN's serves XDN, VNR.
+
+Within a group the trees differ by the end steps alone. That makes the comparison solver-controlled by construction:
+only the root swap's node MIQP and the certificate solve apart. A variant's run time = the shared search + its own end
+steps and certificate. B, C and WR also differ from XD in the search; XDW is their search-matched reference.
+
+*Code.* Branch `exp/xd_simplify_20261214` at 49e9c13, from e61cc54 (phase N's).
+- Settings `root_swap`, `end_prune` (new tree) and `prev_root_swap`, `prev_prune` (the previous leader) are True in XD
+  and every older arm. XD's calls are the tag's: finish gets no new argument when the root swap is on.
+- The arms above; the search sharing.
+- Logging only: each start and each day end logs both places step by step (`end_trace`) and the day end's solves; each
+  start logs its solves (`solve_log`, the certificate's apart).
+- Tests `ptid/tests/test_xd_simplify_arms.py`; the full suite passes on this PC (490).
+
+*Stages.* One queue, `phaseO/phaseO.sh`, on the server, seed 81 first. The picker `phaseO/phaseO_pick.py` applies the
+screen below and reads nothing else.
+- **O1, seed 81:** 8 + 0 (main_cases run) and 5 + 0 (day_replay's starts from 120 passive hours) for the four searches
+  (XD's, XDW's, XDN's, XDG) and their branches: 128 searches, 224 trees.
+- **O2, seeds 82-83:** 8 + 0 and 5 + 0 of XD's search (XD, VR, VP, VA) and XDG, in every case: XD is the reference and
+  XDG the kept comparison. XDW's and XDN's searches run only when one of their variants is promising on seed 81
+  (`pick1`).
+- **O3, seeds 81-83:** 6 + 0 for XD's search and XDG, and for XDW's and XDN's when one of their variants is promising on
+  seeds 81-83 (`pick2`). Then 5 + 1 (a probing day from each 5 + 0 start; x + 1 is read against (x + 1) + 0, its own
+  6 + 0) for XD, XDG and the promising variants, simplest first, at most 5 as V. At most 2 maximal ones also run as VL
+  (no other promising variant removes a superset of their steps), replayed from V's starts.
+- Then the wrong-certificate check over every file (every false cabinet line).
+
+*The screen (recorded before any row; the picker's rule).* At a point, on the cases both have, V against XD; kept =
+meters in the root-preserving MAST with the truth. V passes when:
+1. its net kept meters are at least -0.5% of all meters, and its worse cases are at most its better cases + 1 (seed 81)
+   or + 2 (seeds 81-83);
+2. it finds at most 1 cabinet line fewer;
+3. it has no more wrong certificates (the rows' own fields);
+4. it has no missing case.
+
+V is **promising** when it passes at 8 + 0 and at 5 + 0.
+
+*The reading after O3 (recorded before any row).* A variant is **comparable** to XD when, at each of 8 + 0, 6 + 0,
+5 + 0 and 5 + 1 on seeds 81-83 (48 cases each), all of these hold:
+- **Accuracy:**
+  - MAST as in the screen, with + 2.
+  - Right paths and the meters behind cabinets each at most 1.0 point below XD.
+  - Exact trees (the whole tree equal to the truth) at most 2 fewer.
+  - False lines at most 3 more.
+- **Cabinets:** at most 1 cabinet line fewer at a point. One lost or gained line alone neither condemns nor clears a step.
+  Each one is traced to the step that made the difference, and to proved or stopped solves.
+- **Reliability:**
+  - Wrong certificates (the full check) no more than XD's; certified cabinet lines at most 1 fewer.
+  - Search-stopped trees at most 2 more; no failed run.
+- **At 5 + 1, also:** its 5 + 1 against its own 6 + 0 (better / worse) at most 2 cases worse than XD's. Questions asked
+  and CNY a day are reported.
+- **Computation:** minutes per tree (mean, max) and node MIQPs, reported.
+
+Among comparable variants the **simplest** is preferred: the most steps removed (C 3; A, B, WR, NR 2; R, P 1), then the
+shorter run time. If none is comparable, XD stays. Either way the choice is the user's. A new version needs its own
+freeze and amendment; until then XD stays frozen as the reference. MAST accuracy comes first in every table. Then:
+exact trees, right paths, behind cabinets, cabinet lines, false lines, certificates, minutes, and the solver check (per
+step and kind, the certificate apart).
+
+*How "why" is read.* For each arm, each step's own record (`trace`; `end_trace` in the rungs):
+- what the root swap took out and added (gain, price, proved or stopped);
+- what prune cut (true or false, size, its node's children, rise against price);
+- polish's moves.
+
+Then the 2 x 2 x 2 and the 2 x 2 case by case. A step **compensates** for another when removing it alone changes
+nothing but removing both loses (or the reverse). At 5 + 1, the new tree's end steps and the previous leader's
+refinement are reported apart: what each changed, and which tree was kept.
+
+*Predictions from phase N's traces* (recorded before any row; offline, scratchpad `phaseO_predict.py`,
+`phaseO_root.py`; exact where the root swap changed nothing):
+1. **8 + 0, seeds 81-83:**
+   - VR = XD in 48 of 48 (XD's root swap changed no tree).
+   - VP = VA = XD + 2 meters on M2p_1 s81 and N0_0 s83: MAST 2950 vs 2946 of 2988, cabinet lines 56 and 56. These are
+     prune's only two cuts in XD, both true 3-meter lines at an 18-child node, removal rise 5.2-5.3 H under the price
+     6.24 H.
+2. **Without pass swaps, the root swap does work.** In XDW it added the cabinet line in 3 seed-81 cases (M1_1, M2s_0,
+   M2p_0), each replacing a false 34-47-meter line, gains 46-55 H, proved.
+   - So VC and VWR are predicted to lose up to 3 cabinet lines on seed 81 at 8 + 0 and to fail the screen there.
+   - VB = XDW + prune's two lines: XDW's one loss (M2p_0 s81, -3, fully proved) stays.
+3. **Without re-selection, the root swap and prune do work.** In XDN the root swap removed a false 31-44-meter line in
+   6 cases (MAST +2 to +14 each), and prune cut 22 lines, 19 of them false. VNR is predicted to lose on those cases
+   unless prune takes over.
+4. **5 + 0:** prune also cuts small true lines there (phase N: XDP's 9 gains at 5 + 0 were mostly 3-5-meter true lines
+   that the price removes in prune). So VP and VA are predicted better than XD at 5 + 0. The root swap's effect at
+   5 + 0 was never logged.
+
+*Cost.*
+- O1: about 50 job-hours.
+- O2: 70-140.
+- O3: 6 + 0 30-60; 5 + 1 150-290 (a probing day is about 40 minutes a tree).
+- In all about 300-550 job-hours: 8-11 h on the 64-vCPU server, about $30-40. The long M2p trees set the stage tails.
+
+*Smoke test on this PC (2026-12-14 ~03:00 UTC, after the plan and predictions above; a code check, not phase O's rows).*
+Seed 81, 8 + 0, uncommitted code equal to the branch's first commit:
+- **A1_0, XD, VR, VP, VA:** XD searched and VR, VP, VA reused its search (10 min for the four). The root swap was
+  skipped in VR and VA, prune in VP and VA. The four trees are identical (cabinet line found and certified).
+- **M1_1, XDW, VB, VC, VWR:** the four trees are identical (cabinet line found). XDW's and VB's root swap added the
+  cabinet line, as in phase N. In VC and VWR, which have no root swap, the polish moved one meter and reached the same
+  tree.
+- **5 + 0 starts, A1_0, XD+VR+VP+VA in one job:** one file per arm; VR, VP and VA reused XD's search; the trees are
+  identical. Each start logs its end steps and its solves (search, root swap, certificate, questions). This check found
+  one logging bug: the end steps' seconds were negative in shared starts. Fixed in 49e9c13 (logging only); full suite
+  490 passed.
+
+So prediction 2 already fails on M1_1: there the polish substitutes for the root swap. The predictions stand as
+recorded.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
