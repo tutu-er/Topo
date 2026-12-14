@@ -481,6 +481,7 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
         solvelog.LOG.extend(dict(x) for x in search[2])
     out = copy.deepcopy(search[0])
     LAST_SEARCH[:] = list(search)
+    t_end = time.perf_counter()                 # the end steps start here (after a search run or reused)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
     lst = lambda T: [list(map(int, C)) for C in canonical(T)]
@@ -498,7 +499,7 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     new.update(final=lst(tree), H=round(float(score(model, tree)), 3), seconds_search=round(search[1], 1),
-               seconds_end=round(time.perf_counter()-t0-search[1], 1))
+               seconds_end=round(time.perf_counter()-t_end, 1))
     if KEEP_BETTER and prev is not None and laminar(prev):
         t1 = time.perf_counter()
         old0 = on_leaves(prev, model)

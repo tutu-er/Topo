@@ -96,6 +96,10 @@ def test_refit_runs_each_place_by_its_own_settings(monkeypatch):
     seen.clear()
     node_probe2.refit(data, search=shared)
     assert "identify" not in seen and node_probe2.LAST_REFIT["new"]["seconds_search"] == round(shared[1], 1)
+    assert node_probe2.LAST_REFIT["new"]["seconds_end"] >= 0       # the end steps' own time, not less the search's
+    big = (shared[0], 1e6, shared[2])                               # a shared search far longer than this call
+    node_probe2.refit(data, search=big)
+    assert node_probe2.LAST_REFIT["new"]["seconds_end"] >= 0 and node_probe2.LAST_REFIT["new"]["seconds_search"] == 1e6
 
 
 def test_the_variants_keep_the_methods_other_parts():
