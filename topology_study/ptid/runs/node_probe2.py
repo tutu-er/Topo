@@ -341,16 +341,21 @@ def probe_day(f, sim, data, tree, arm, first_hour, seconds=SECONDS):
     return data, log, dict(moves=len(moves), laterals=len(lats), devices=[int(i) for i in devices])
 
 
-def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None):
+def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None, root_swap=True):
     """The root swap, then the single-meter polish (moves gaining more than `margin`). Root swap: the largest line
     leaves the tree when it holds another line, and the node MIQP's best union at the root takes its place when it pays
     (final_tree). The tree is kept when the swap does not lower H: a time-limited node MIQP can return a union worse
     than the line taken out (until 2026-12-02 the swap could raise H). The scan needs no runner (flip=False). A
     crossing tree is refused (ValueError): it is no network, and its polish could only keep it. gamma: the price of an
-    added root line (Settings.root_gamma; None: final_tree's GAMMA, 0.5, as before 2026-12-13)."""
+    added root line (Settings.root_gamma; None: final_tree's GAMMA, 0.5, as before 2026-12-13). root_swap=False
+    (phase O, Settings.root_swap / prev_root_swap): no root swap and no node MIQP, the polish alone."""
     tree = canonical(tree)
     if not laminar(tree):
         raise ValueError("finish of a crossing tree")
+    if not root_swap:
+        LAST_FINISH.clear()
+        LAST_FINISH.update(skipped=True, changed=False)
+        return polish(model, tree, model.n, margin)
     flat, L = question(tree)
     node, _ = root_of(model, flat)
     scan = node_scan(model, flat, seconds, node=node, flip=False)
@@ -363,6 +368,12 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None):
     LAST_FINISH.update(info, taken_out=None if L is None else list(L), status=scan.get("status"),
                        max_gain=scan.get("max_gain"), kept_old=bool(keep), changed=set(canonical(swapped)) != set(tree))
     return polish(model, swapped, model.n, margin)
+
+
+def off_root(on):
+    """finish()'s keyword for a root swap setting: nothing when on (the call as before phase O), root_swap=False when
+    off."""
+    return {} if on else dict(root_swap=False)
 
 
 LAST_FINISH = {}     # finish()'s last root swap: the line taken out, the scan's union, its gain and price (H), the
@@ -443,7 +454,7 @@ def on_leaves(tree, model):
     return canonical(C for C in (tuple(i for i in C if i < model.leaves) for C in tree) if 2 <= len(C) < model.leaves)
 
 
-def refit(data, seconds=SECONDS, prev=None, undecided=None):
+def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
     """Algorithm 1 on all data (ST: the proposed arm's settings), then finish(). With the unmetered load modelled (the
     gate), the tree is identify's lines over n + 1 leaves, so the load keeps its place (until 2026-12-02 the meter
     groupings, which put it back at the root). prev: the tree the day started from; with KEEP_BETTER it is finished on
@@ -454,29 +465,69 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None):
     tree); `seconds` is kept for the callers and no longer used here. Returns (tree, model, moves, whether the starting
     tree was kept). `undecided`: a list that receives [(line, rise), ...], the lines the decided step dropped from the
     returned tree (their removal cost less than m): the questions Algorithm 1 leaves open, which the next probing day
-    attaches (probe_cert.ATTACH; 2026-12-06, the user: "when use ALG1 to generate topo, we can pass the questions")."""
-    out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+    attaches (probe_cert.ATTACH; 2026-12-06, the user: "when use ALG1 to generate topo, we can pass the questions").
+    Phase O: ST.root_swap / ST.end_prune finish the new tree, ST.prev_root_swap / ST.prev_prune refine the previous
+    leader; LAST_REFIT logs both places step by step (logging only). `search`: (identify's output, its seconds) of an
+    earlier refit on the same data with the same search settings (identify.END_ONLY apart), reused instead of a new
+    search (day_replay's shared starts); LAST_SEARCH holds this call's."""
+    import copy
+    from ptid.method import solvelog
+    t0 = time.perf_counter()
+    if search is None:
+        n0 = len(solvelog.LOG)
+        out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)
+        search = (out, time.perf_counter()-t0, [dict(x) for x in solvelog.LOG[n0:]])
+    else:                                       # the shared search's solves, as if run here (logging only)
+        solvelog.LOG.extend(dict(x) for x in search[2])
+    out = copy.deepcopy(search[0])
+    LAST_SEARCH[:] = list(search)
     model, _ = model_of(data, load=out["gate"]["load"])
     start = out["lines"] if out["gate"]["load"] else out["tree"]
-    tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, gamma=ST.root_gamma)
-    if PRUNE_DAYS:
+    lst = lambda T: [list(map(int, C)) for C in canonical(T)]
+    LAST_REFIT.clear()
+    new = LAST_REFIT.setdefault("new", dict(before=lst(tuple(g) for g in start)))
+    with solvelog.stage("root_swap"):
+        tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, gamma=ST.root_gamma,
+                             **off_root(ST.root_swap))
+    new.update(root_swap=dict(LAST_FINISH), polish=len(moves), after_finish=lst(tree))
+    if PRUNE_DAYS and ST.end_prune:
         from ptid.runs.main_cases import prune
-        tree = prune(model, tree, gamma=ST.prune_gamma)[0]       # XSF (2026-12-11): the arm's price in prune and
+        tree, cut = prune(model, tree, gamma=ST.prune_gamma)     # XSF (2026-12-11): the arm's price in prune and
+        new.update(pruned=lst(cut), after_prune=lst(tree))
     tree, dropped = decided(model, tree) if DECIDED and ST.decided_step else (tree, [])    # its decided step
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
+    new.update(final=lst(tree), H=round(float(score(model, tree)), 3), seconds_search=round(search[1], 1),
+               seconds_end=round(time.perf_counter()-t0-search[1], 1))
     if KEEP_BETTER and prev is not None and laminar(prev):
-        old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH, gamma=ST.root_gamma)
-        if PRUNE_DAYS:
-            old = prune(model, old, gamma=ST.prune_gamma)[0]
+        t1 = time.perf_counter()
+        old0 = on_leaves(prev, model)
+        pv = LAST_REFIT.setdefault("prev", dict(before=lst(old0)))
+        with solvelog.stage("prev_root_swap"):
+            old, old_moves = finish(model, old0, ST.node_seconds, PREV_POLISH, gamma=ST.root_gamma,
+                                    **off_root(ST.prev_root_swap))
+        pv.update(root_swap=dict(LAST_FINISH), polish=len(old_moves), after_finish=lst(old))
+        if PRUNE_DAYS and ST.prev_prune:
+            from ptid.runs.main_cases import prune
+            old, cut = prune(model, old, gamma=ST.prune_gamma)
+            pv.update(pruned=lst(cut), after_prune=lst(old))
         old, old_dropped = decided(model, old) if DECIDED and ST.decided_step else (old, [])
-        if score(model, old) <= score(model, tree)+KEEP_MARGIN:
+        keep = score(model, old) <= score(model, tree)+KEEP_MARGIN
+        pv.update(final=lst(old), H=round(float(score(model, old)), 3), kept=bool(keep),
+                  seconds=round(time.perf_counter()-t1, 1))
+        if keep:
             if undecided is not None:
                 undecided.extend(old_dropped)
             return old, model, old_moves, True
     if undecided is not None:
         undecided.extend(dropped)
     return tree, model, moves, False
+
+
+LAST_REFIT = {}      # phase O (logging only): refit's last call, "new" (the new tree: before the end steps, the root
+                     # swap's terms, the polish's moves, after them, prune's cuts, the final tree, its H and seconds) and,
+                     # at a probing day's end, "prev" (the previous leader's refinement, the same fields and whether kept)
+LAST_SEARCH = [None, 0., []]   # refit's last search (identify's output, seconds, its solves), for shared starts
 
 
 def one(f, D_tree, splits=SPLITS, seconds=SECONDS):

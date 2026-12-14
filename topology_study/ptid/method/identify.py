@@ -118,6 +118,19 @@ class Settings:
     root_gamma: float = .5       # the wide-node price of the line the end steps' root swap ADDS at a root wider than K
                                  # (node_ladder.final_tree; until 2026-12-13 fixed at node_ladder.GAMMA = 0.5 for every
                                  # arm, so XS, XSF and X0F kept it). 0 only in XDP (phase N: the price off everywhere)
+    # Phase O (2026-12-14, the user: "investigate whether XD can be simplified further"): the end steps' root swap and
+    # prune each as a setting, apart for the two places they run. A NEWLY IDENTIFIED tree is finished after the search
+    # (main_cases.one; node_probe2.refit's new tree: a rung's start and the tree a probing day's end identifies; the
+    # head's log). The PREVIOUS LEADER is refined on the updated data at a probing day's end (node_probe2.refit with
+    # prev, KEEP_BETTER) and kept when the new tree does not beat it by m. True everywhere reproduces XD (the tag's
+    # code path); none of these is read before the search ends, so arms that differ in them alone share one search.
+    root_swap: bool = True       # False: a new tree's end steps skip the root swap (the polish alone)
+    end_prune: bool = True       # False: a new tree's end steps skip prune
+    prev_root_swap: bool = True  # False: the previous leader's refinement skips the root swap (the polish at m alone)
+    prev_prune: bool = True      # False: the previous leader's refinement skips prune
+
+
+END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune")   # Settings read only after the search
 
 
 # ------------------------------------------------------------------ the load as a leaf

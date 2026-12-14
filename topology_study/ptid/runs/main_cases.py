@@ -1026,6 +1026,21 @@ def arm_settings(st):
                  # wide nodes, no root swap, no certificate); node_seconds (60 s in SB, 240 s in XD) is read only by
                  # node MIQPs, so it changes nothing here
                  "SBD": replace(arms["SB"], decided_step=False)})
+    # Phase O (2026-12-14, the user: "investigate whether XD can be simplified further ... Keep XD frozen as the
+    # reference"): XD with end steps or pass swaps off. The user's variants R, P, A, B, C are the arms VR, VP, VA, VB, VC
+    # (P and N are names of older arms that main_cases.one prunes by name). Each removes its steps where a NEW tree is
+    # finished (after the search, in main_cases.one, a rung's start and a probing day's end); the previous leader is
+    # refined at a probing day's end as in XD. The arm with "L" appended also removes them from that refinement of the
+    # PREVIOUS LEADER. Nothing but a probing day's end has a previous leader, so V and VL agree everywhere else. VWR
+    # completes the 2 x 2 x 2 of pass swaps x root swap x prune (XD, VR, VP, VA, XDW, VWR, VB, VC); VNR with XDN, VR
+    # and XD is the 2 x 2 of selection x root swap.
+    off = dict(R=dict(root_swap=False), P=dict(end_prune=False), A=dict(root_swap=False, end_prune=False),
+               B=dict(node_swap=False, end_prune=False), C=dict(node_swap=False, root_swap=False, end_prune=False),
+               WR=dict(node_swap=False, root_swap=False), NR=dict(select=False, root_swap=False))
+    for v, kw in off.items():
+        prev = dict(prev_root_swap=kw.get("root_swap", True), prev_prune=kw.get("end_prune", True))
+        arms["V"+v] = replace(XD, **kw)
+        arms["V"+v+"L"] = replace(XD, **kw, **prev)
     return arms
 
 
@@ -1069,7 +1084,11 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             src = f.source_lines()
             row["source"] = dict(true_path=[list(g) for g in src], true_place=str(src[0]) if src else "None")
     firsts = {}
+    searches = {}                              # phase O: arms that differ in identify.END_ONLY alone share one search
+    import copy
+    from dataclasses import asdict
     from ptid.method import search, solvelog
+    from ptid.method.identify import END_ONLY
     for name, st in arm_settings(limits(limit)).items():
         if name not in arms:
             continue
@@ -1080,8 +1099,19 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         search.THREADS = st.node_threads
         blind = name.endswith("0") and name in ("B0", "D0")    # E8: the PCC ignored (X0 is an ablation, not blind)
         m = Model(data["P"], data["Q"], data["Y"], data["V0sq"], None, 1.96) if blind else model
-        out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else
-                       (data["Ppcc"], data["Qpcc"])), st, paired_first=None if own_first(st) else firsts.get(blind))
+        key = (blind, tuple((k, v) for k, v in sorted(asdict(st).items()) if k not in END_ONLY))
+        shared = None
+        if key in searches:                    # the same search as an earlier arm of this row: its output, solves and
+            shared, out0, secs, log0, solves0 = searches[key]      # seconds (the arm's seconds include them)
+            out = copy.deepcopy(out0)
+            solvelog.LOG[:] = [dict(x) for x in log0]
+            search.SOLVES[:] = list(solves0)
+            s0 = time.perf_counter()-secs
+        else:
+            out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], *((None, None) if blind else
+                           (data["Ppcc"], data["Qpcc"])), st, paired_first=None if own_first(st) else firsts.get(blind))
+            searches[key] = (name, copy.deepcopy(out), time.perf_counter()-s0, [dict(x) for x in solvelog.LOG],
+                             list(search.SOLVES))
         if blind not in firsts and not own_first(st):        # P's and S's first solves are their own: not shared
             firsts[blind] = out["first"]
             if not blind:
@@ -1097,7 +1127,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
             from ptid.runs import node_probe2
             with solvelog.stage("root_swap"):  # the root swap: its node MIQP limit and price
-                lines, moves = node_probe2.finish(m, lines, st.node_seconds, gamma=st.root_gamma)
+                lines, moves = node_probe2.finish(m, lines, st.node_seconds, gamma=st.root_gamma,
+                                                  **node_probe2.off_root(st.root_swap))     # phase O: VR, VA, VC, VWR, VNR skip it
             lines = [tuple(C) for C in lines]  # (the root swap's and prune's lines are over the model's leaves)
             trace.update(root_swap=dict(node_probe2.LAST_FINISH), polish=moves, after_end=meters(lines))
         elif ends:                             # SB, the fair basic: the polish without the root swap (its node MIQP)
@@ -1106,7 +1137,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             lines = [tuple(C) for C in lines]
             trace.update(root_swap=None, polish=moves, after_end=meters(lines))
         t_prune = time.perf_counter()
-        if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE:    # L: the greedy arm ends as D does (only the wide-node search differs)
+        if (name in ("D", "D0", "L", "P", "N") or ends) and PRUNE and st.end_prune:    # L: the greedy arm ends as D does (only the wide-node search differs); phase O: VP, VA, VB, VC skip it
             pruning = []
             lines, pruned = prune(m, lines, gamma=st.prune_gamma, trace=pruning)   # XSF (2026-12-11): the arm's price in prune
             trace.update(prune=pruning, after_prune=meters(lines))
@@ -1185,6 +1216,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                  for x in rounds for s in x["price"].get("scans", [x["price"]])
                                  for w in s.get("wide_nodes", [])]
         arm["trace"] = trace
+        arm["search_shared"] = shared          # phase O: the arm whose search this arm reused (None: its own)
         arm["solve_log"] = list(solvelog.LOG)  # every MIQP with its step (ptid/method/solvelog.py)
         arm["timing"] = {**{k: round(v, 1) for k, v in out.get("timing", {}).items()},   # seconds by stage (2026-12-03)
                          "end_steps": round(t_prune-t_end, 1), "prune_decided": round(t_done-t_prune, 1),

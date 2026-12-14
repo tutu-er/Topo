@@ -24,6 +24,14 @@ Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py starts ROWS OUT WORKERS [K [FEEDER,...|all]] [--days D]
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
 probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it)
+
+Phase O (2026-12-14): a sixth field with several arms joined by "+" (cases:dev:L8:81:2:XD+VR+VP+VA) makes each case's
+starts for every arm in one job, and arms that differ only in their end steps (identify.END_ONLY) share one search:
+the first such arm's identify output, seconds and solves are reused, so their starts differ in the end steps alone
+(`search_shared` names the arm searched; `seconds` includes the shared search's). OUT then holds "{arm}", one file
+per arm. Every start logs its end steps (`end_trace`) and its solves (`solve_log`). --arm NAME replays the days under
+another arm's settings than the start's (the phase O arms Vn from V's starts: they differ only at a day's end); the
+row's refit_arm becomes NAME and start_arm keeps the start's.
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -70,7 +78,9 @@ def case(row, hours, pf=None):
     return f
 
 
-def job(row, k, hours, settings=()):
+def job(row, k, hours, settings=(), arm=None):
+    if arm:                                     # phase O: the day under another arm than the start's
+        row = dict(row, refit_arm=arm, start_arm=row.get("refit_arm", "D"))
     settings_of(row, settings)
     f = case(row, hours, mc.pf_of(row["splits"][str(k)]))  # the start's data (its power factors)
     t0 = time.perf_counter()
@@ -89,9 +99,11 @@ def job(row, k, hours, settings=()):
                                                     f"the logged start")
 
 
-def start_job(row, k, hours):
+def start_job(row, k, hours, search=None, shared=None):
     """The rung's start rebuilt from the passive hours before its K days (split_rung's first step), with its
-    undecided lines and their fates as questions at the day's start."""
+    undecided lines and their fates as questions at the day's start. search, shared: phase O's shared search (the
+    output of an earlier refit on this case, and the arm that ran it)."""
+    from ptid.method import solvelog
     settings_of(row)
     f = case(row, hours)
     t0 = time.perf_counter()
@@ -99,23 +111,47 @@ def start_job(row, k, hours):
     start = f.hours-24*k
     data = sim.hours(0, start)
     undecided = []
-    tree, model, moves, _ = node_probe2.refit(data, P.SECONDS, undecided=undecided)
-    S = dict(**P.outcome(model, tree, f, P.SECONDS), moves=moves, undecided=P.rises(undecided), hours=start)
+    solvelog.LOG.clear()
+    solvelog.STAGE[:] = ["other", None]
+    tree, model, moves, _ = node_probe2.refit(data, P.SECONDS, undecided=undecided, search=search)
+    end_trace = dict(node_probe2.LAST_REFIT)
+    with solvelog.stage("certificate"):         # phase O (logging only): the certificate's solves apart
+        S = dict(**P.outcome(model, tree, f, P.SECONDS), moves=moves, undecided=P.rises(undecided), hours=start,
+                 end_trace=end_trace, search_shared=shared)
     m, load = model_of(data)                            # the day's start as probe_day makes it
     if not load and any(max(C) >= m.n for C in tree):
         m, _ = model_of(data, load=True)
     fates = []
     up = households.world(f, sim, start).rating()[0]
-    trees, _, _ = P.ask(m, node_probe2.on_leaves(tree, m), data, start, 24, P.SECONDS, up=up,
-                        attached=[C for C, _ in undecided], status=fates)
+    with solvelog.stage("questions"):
+        trees, _, _ = P.ask(m, node_probe2.on_leaves(tree, m), data, start, 24, P.SECONDS, up=up,
+                            attached=[C for C, _ in undecided], status=fates)
+    S["solve_log"] = list(solvelog.LOG)         # the start's solves: search (shared or not), end steps, certificate
     S["attached_status"] = fates
     S["questions"] = len(trees)-1
     split = dict(start=S, days=[], switches=P.run_switches(), hours=f.hours, pf=list(f.pf),
-                 seconds=time.perf_counter()-t0)
+                 seconds=time.perf_counter()-t0+(search[1] if search is not None else 0.))
     old = row["splits"][str(k)]["start"]
     keep = dict(old_start=dict(tree=old["tree"], found=old.get("found"), certified=old.get("certified")))         if old.get("tree") else {}
     return dict(row, splits={str(k): split}, **keep,
                 replay=f"start of split {k} rebuilt from the first {start} passive hours (day_replay.py starts)")
+
+
+def start_multi(row, k, hours, arms):
+    """Phase O: the starts of several arms on one case in a row; arms that differ only in identify.END_ONLY share the
+    first one's search. Returns one row per arm, in the order of `arms`."""
+    from dataclasses import asdict
+    from ptid.method.identify import END_ONLY
+    searches, rows = {}, []
+    for a in arms:
+        r = dict(row, refit_arm=a)
+        settings_of(r)                          # node_probe2.ST = arm a's settings (start_job sets them again)
+        key = tuple((n, v) for n, v in sorted(asdict(node_probe2.ST).items()) if n not in END_ONLY)
+        got = searches.get(key)
+        rows.append(start_job(r, k, hours, *((None, None) if got is None else (got[1], got[0]))))
+        if got is None:
+            searches[key] = (a, tuple(node_probe2.LAST_SEARCH))
+    return rows
 
 
 def case_rows(spec, k):
@@ -129,10 +165,14 @@ def case_rows(spec, k):
 
 
 def main(argv):
-    days = 0
+    days, arm = 0, None
     if "--days" in argv:
         i = argv.index("--days")
         days, argv = int(argv[i+1]), argv[:i]+argv[i+2:]
+    if "--arm" in argv:                         # phase O: the days under this arm (the start's own by default)
+        i = argv.index("--arm")
+        arm, argv = argv[i+1], argv[:i]+argv[i+2:]
+        node_probe2.ST = mc.arm_settings(mc.limits(mc.PROBE_LIMITS))[arm]      # an unknown arm fails here, at once
     starts = argv[0] == "starts"
     argv = argv[1:] if starts else argv
     rows_file, out, workers = argv[0], argv[1], int(argv[2])
@@ -143,7 +183,15 @@ def main(argv):
     assert starts or not rows_file.startswith("cases:"), "cases: names starts only (a replay needs logged starts)"
     if settings:                                # the switches as the replay will run them (ATTACH=0 and the like)
         settings_of(source[0], settings)
-    done = {r["feeder"] for r in read_rows(out)}
+    multi = [x for x in (source[0].get("refit_arm") or "").split("+")] if starts and source and \
+        "+" in (source[0].get("refit_arm") or "") else None
+    if multi:                                   # phase O: one file per arm; a case is done when every file has it
+        assert "{arm}" in out, "several arms: OUT must hold {arm}"
+        had = {a: {r["feeder"] for r in read_rows(out.format(arm=a))} for a in multi}
+        done = set.intersection(*had.values())
+    else:
+        assert not starts or "{arm}" not in out
+        done = {r["feeder"] for r in read_rows(out)}
     rows = [r for r in source if r["feeder"] not in done and str(k) in r["splits"]
             and (only is None or any(x in r["feeder"] for x in only))]
     unknown = [r["feeder"] for r in rows if hours_of(r, k, days) is None]
@@ -162,21 +210,33 @@ def main(argv):
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))
     print(f"{len(rows)} {'starts to rebuild' if starts else 'days to replay'} (split {k}) -> {out}", flush=True)
     with ProcessPoolExecutor(workers) as pool:
-        jobs = [pool.submit(start_job, r, k, hours_of(r, k, days)) if starts else
-                pool.submit(job, r, k, hours_of(r, k, days), settings) for r in rows]
+        jobs = [pool.submit(start_multi, r, k, hours_of(r, k, days), multi) if multi else
+                pool.submit(start_job, r, k, hours_of(r, k, days)) if starts else
+                pool.submit(job, r, k, hours_of(r, k, days), settings, arm) for r in rows]
         for job_ in as_completed(jobs):
-            r = job_.result()
-            write_row(Path(out), r)
-            S = r["splits"][str(k)]
-            if starts:
-                s = S["start"]
-                print(f"{r['feeder']}: {s['hours']} h, found {s['found']} certified {sum(map(bool, s['certified']))}, "
-                      f"undecided {[u['line'] for u in s['undecided']]} -> {s['attached_status']}, "
-                      f"{S['seconds']/60:.0f} min", flush=True)
-                continue
-            d = S["days"][0]
-            print(f"{r['feeder']}: found {d['found']} certified {d['certified']} wrong {d['wrong']} "
-                  f"{d['cost']:.0f} CNY, asks {d['targets'].get('asks')}, {S['seconds']/60:.0f} min", flush=True)
+            res = job_.result()
+            for r in res if multi else [res]:
+                if multi:                       # each arm's start in its own file (once: a resumed case keeps a
+                    if r["feeder"] not in had[r["refit_arm"]]:      # file's earlier row)
+                        write_row(Path(out.format(arm=r["refit_arm"])), r)
+                    print(f"[{r['refit_arm']}] ", end="")
+                else:
+                    write_row(Path(out), r)
+                report(r, k, starts)
+
+
+def report(r, k, starts):
+    """A finished row's log line."""
+    S = r["splits"][str(k)]
+    if starts:
+        s = S["start"]
+        print(f"{r['feeder']}: {s['hours']} h, found {s['found']} certified {sum(map(bool, s['certified']))}, "
+              f"undecided {[u['line'] for u in s['undecided']]} -> {s['attached_status']}, "
+              f"{S['seconds']/60:.0f} min", flush=True)
+        return
+    d = S["days"][0]
+    print(f"{r['feeder']}: found {d['found']} certified {d['certified']} wrong {d['wrong']} "
+          f"{d['cost']:.0f} CNY, asks {d['targets'].get('asks')}, {S['seconds']/60:.0f} min", flush=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,109 @@
+"""Phase O (2026-12-14, the user: "investigate whether XD can be simplified further"): XD with end steps or pass swaps
+off. The user's R, P, A, B, C are the arms VR, VP, VA, VB, VC; VWR completes the 2 x 2 x 2 of pass swaps x root swap x
+prune, VNR is selection and root swap off together. Each V arm removes its end steps where a new tree is finished; VL
+also where a probing day's end refines the previous leader. XD and every older
+arm are unchanged (the four new settings True), and arms that differ in the end steps alone share one search."""
+from dataclasses import asdict, fields, replace
+
+from ptid.method.identify import END_ONLY, Settings
+from ptid.runs import main_cases as mc
+from ptid.runs import node_probe2
+
+
+def diff(a, b):
+    return {f.name for f in fields(a) if getattr(a, f.name) != getattr(b, f.name)}
+
+
+ARMS = mc.arm_settings(mc.limits("mid"))
+NEW = {"R": {"root_swap"}, "P": {"end_prune"}, "A": {"root_swap", "end_prune"}, "B": {"node_swap", "end_prune"},
+       "C": {"node_swap", "root_swap", "end_prune"}, "WR": {"node_swap", "root_swap"}, "NR": {"select", "root_swap"}}
+PREV = {"root_swap": "prev_root_swap", "end_prune": "prev_prune"}
+
+
+def test_each_variant_turns_off_its_steps_alone():
+    for v, part in NEW.items():
+        prev = {PREV[x] for x in part if x in PREV}
+        assert diff(ARMS["XD"], ARMS["V"+v]) == part, v                     # the new tree only
+        assert diff(ARMS["XD"], ARMS["V"+v+"L"]) == part | prev, v          # and the previous leader's refinement
+        assert all(getattr(ARMS["V"+v+"L"], x) is False for x in part | prev), v
+
+
+def test_xd_and_older_arms_unchanged():
+    assert diff(ARMS["X240"], ARMS["XD"]) == {"decided_step"}
+    for name, st in ARMS.items():
+        if not name.startswith("V"):
+            assert all(getattr(st, x) is True for x in END_ONLY), name
+    assert all(getattr(Settings(), x) is True for x in END_ONLY)
+
+
+def test_arms_share_a_search_only_when_they_differ_in_end_steps():
+    key = lambda st: tuple((k, v) for k, v in sorted(asdict(st).items()) if k not in END_ONLY)
+    groups = {}
+    for name in ("XD", "VR", "VP", "VA", "XDW", "VB", "VC", "VWR", "XDN", "VNR", "XDG",
+                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL"):
+        groups.setdefault(key(ARMS[name]), set()).add(name)
+    assert sorted(map(sorted, groups.values())) == sorted(map(sorted, [
+        {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
+        {"XDN", "VNR", "VNRL"}, {"XDG"}]))
+    assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune"}
+
+
+def test_finish_without_root_swap_is_the_polish_alone(monkeypatch):
+    calls = []
+    monkeypatch.setattr(node_probe2, "node_scan", lambda *a, **k: (_ for _ in ()).throw(AssertionError("scan")))
+    monkeypatch.setattr(node_probe2, "polish", lambda model, tree, n, margin=1e-3: calls.append((tree, margin)) or
+                        (list(tree), []))
+    model = type("M", (), {"n": 4})()
+    out, moves = node_probe2.finish(model, [(2, 1), (0, 1, 2)], 10., margin=4.6, root_swap=False)
+    assert calls == [(((1, 2), (0, 1, 2)), 4.6)] and out == [(1, 2), (0, 1, 2)] and moves == []
+    assert node_probe2.LAST_FINISH == {"skipped": True, "changed": False}
+
+
+def test_refit_runs_each_place_by_its_own_settings(monkeypatch):
+    """refit with a previous leader: the new tree's root swap and prune follow root_swap / end_prune, the leader's
+    follow prev_root_swap / prev_prune; a shared search is reused without calling identify."""
+    seen = []
+    out = {"gate": {"load": False}, "tree": [(0, 1)], "lines": [(0, 1)]}
+    monkeypatch.setattr(node_probe2, "identify", lambda *a, **k: seen.append("identify") or out)
+    monkeypatch.setattr(node_probe2, "model_of", lambda data, load=False: (type("M", (), {"n": 3, "leaves": 3})(),
+                                                                           False))
+    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds, margin=1e-3, gamma=None, root_swap=True:
+                        seen.append(("finish", margin, root_swap)) or (list(tree), []))
+    monkeypatch.setattr(node_probe2, "score", lambda model, tree: 0.)
+    from ptid.runs import main_cases
+    monkeypatch.setattr(main_cases, "prune", lambda model, tree, gamma=.5: seen.append(("prune", gamma)) or
+                        (list(tree), []))
+    monkeypatch.setattr(node_probe2, "PRUNE_DAYS", True)
+    monkeypatch.setattr(node_probe2, "KEEP_BETTER", True)
+    monkeypatch.setattr(node_probe2, "DECIDED", False)
+    monkeypatch.setattr(node_probe2, "PREV_POLISH", 4.6)
+    data = dict(P=None, Q=None, Y=None, V0sq=None, Ppcc=None, Qpcc=None)
+    for name, want in (("XD", [True, True, True, True]), ("VRL", [False, True, False, True]),
+                       ("VR", [False, True, True, True]), ("VAL", [False, False, False, False]),
+                       ("VA", [False, False, True, True]), ("VPL", [True, False, True, False])):
+        seen.clear()
+        monkeypatch.setattr(node_probe2, "ST", ARMS[name])
+        node_probe2.refit(data, prev=[(0, 1)])
+        fin = [x for x in seen if x[0] == "finish"]
+        assert seen[0] == "identify" and [x[2] for x in fin] == [want[0], want[2]], name
+        assert [x[1] for x in fin] == [1e-3, 4.6], name                # the leader's polish needs m
+        prunes = [i for i, x in enumerate(seen) if x[0] == "prune"]
+        fin_i = [i for i, x in enumerate(seen) if x[0] == "finish"]
+        assert (any(fin_i[0] < i < fin_i[1] for i in prunes), any(i > fin_i[1] for i in prunes)) == \
+            (want[1], want[3]), name
+        assert set(node_probe2.LAST_REFIT) == {"new", "prev"} and "kept" in node_probe2.LAST_REFIT["prev"]
+    shared = tuple(node_probe2.LAST_SEARCH)
+    seen.clear()
+    node_probe2.refit(data, search=shared)
+    assert "identify" not in seen and node_probe2.LAST_REFIT["new"]["seconds_search"] == round(shared[1], 1)
+
+
+def test_the_variants_keep_the_methods_other_parts():
+    """Node generation with the wide-node price, re-selection (but VNR), the polish and the certificate stay: XD's
+    values in every V arm."""
+    for v in NEW:
+        for name in ("V"+v, "V"+v+"L"):
+            st = ARMS[name]
+            assert st.node_gamma == ARMS["XD"].node_gamma > 0 and st.wide_node_miqp and st.end_steps, name
+            assert st.select == (v != "NR") and st.decided_step is False and st.prune_gamma == .5, name
+            assert replace(st, **{x: True for x in END_ONLY}, node_swap=True, select=True) == ARMS["XD"], name

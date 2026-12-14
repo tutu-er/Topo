@@ -988,7 +988,8 @@ def head(f, D_tree, seconds=SECONDS):
     dec = node_probe2.DECIDED and node_probe2.ST.decided_step    # XSF (2026-12-11): the arm's decided step
     if dec:                                     # rows made before Algorithm 1 ended with the decided tree
         D_tree = node_probe2.decided(model, D_tree)[0]
-    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds, gamma=node_probe2.ST.root_gamma)
+    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds, gamma=node_probe2.ST.root_gamma,
+                                    **node_probe2.off_root(node_probe2.ST.root_swap))     # phase O: the arm's root swap
     if dec:
         ref = node_probe2.decided(model, ref)[0]
     return dict(feeder=f.name, rule="cert", proposed=outcome(model, D_tree, f, seconds),
@@ -1022,7 +1023,9 @@ def run_switches():
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
-                           loop_prune=st.loop_prune, node_seconds=st.node_seconds))
+                           loop_prune=st.loop_prune, node_seconds=st.node_seconds, node_swap=st.node_swap,
+                           select=st.select, root_swap=st.root_swap, end_prune=st.end_prune,
+                           prev_root_swap=st.prev_root_swap, prev_prune=st.prev_prune))    # phase O: its end steps
 
 
 def split_rung(f, k, seconds=SECONDS, days=None):
@@ -1034,7 +1037,8 @@ def split_rung(f, k, seconds=SECONDS, days=None):
     data = sim.hours(0, start)
     undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
     tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
-    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided)), days=[],
+    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided),
+                            end_trace=dict(node_probe2.LAST_REFIT)), days=[],      # phase O: its end steps (log)
                  switches=run_switches(), hours=f.hours,     # the case's hours (rows before 2026-12-06: not kept)
                  pf=list(getattr(f, "pf", ())))              # its power factors (main_cases.pf_of; () = 0.95)
     for d in range(k if days is None else min(days, k)):
@@ -1073,9 +1077,13 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(
     day's tree, the day's row)."""
     data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
     undecided = [] if undecided is None else undecided
+    from ptid.method import solvelog
+    solvelog.LOG.clear()                        # phase O (logging only): the day end's solves, apart from the hours'
     tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
+    end_trace = dict(node_probe2.LAST_REFIT, solve_log=list(solvelog.LOG))   # the new tree's and the leader's steps
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
+                            end_trace=end_trace,
                             undecided=rises(undecided),
                             cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
                             settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
