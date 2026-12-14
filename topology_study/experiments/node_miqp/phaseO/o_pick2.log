@@ -1,0 +1,29 @@
+VR 8d: cases 48, net +0 of 2988 meters, better / worse 0 / 0, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VR x5: cases 48, net +0 of 2988 meters, better / worse 0 / 0, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VR: PROMISING
+VP 8d: cases 48, net +4 of 2988 meters, better / worse 2 / 0, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VP x5: cases 48, net +0 of 2988 meters, better / worse 4 / 1, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VP: PROMISING
+VA 8d: cases 48, net +4 of 2988 meters, better / worse 2 / 0, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VA x5: cases 48, net +0 of 2988 meters, better / worse 4 / 1, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VA: PROMISING
+VB 8d: cases 48, net +1 of 2988 meters, better / worse 2 / 1, cabinet lines -1, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VB x5: cases 48, net -21 of 2988 meters, better / worse 6 / 6, cabinet lines -2, wrong certificates +0, missing 0: mast FAIL, cabinets FAIL, certificates pass, complete pass
+VB: not promising
+VC 8d: cases 48, net +1 of 2988 meters, better / worse 2 / 1, cabinet lines -2, wrong certificates +0, missing 0: mast pass, cabinets FAIL, certificates pass, complete pass
+VC x5: cases 48, net -32 of 2988 meters, better / worse 6 / 8, cabinet lines -4, wrong certificates +0, missing 0: mast FAIL, cabinets FAIL, certificates pass, complete pass
+VC: not promising
+VWR 8d: cases 48, net -3 of 2988 meters, better / worse 0 / 1, cabinet lines -2, wrong certificates +0, missing 0: mast pass, cabinets FAIL, certificates pass, complete pass
+VWR x5: cases 48, net -24 of 2988 meters, better / worse 4 / 7, cabinet lines -4, wrong certificates +0, missing 0: mast FAIL, cabinets FAIL, certificates pass, complete pass
+VWR: not promising
+VNR 8d: cases 48, net -9 of 2988 meters, better / worse 0 / 1, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VNR x5: cases 48, net +12 of 2988 meters, better / worse 5 / 0, cabinet lines +0, wrong certificates +0, missing 0: mast pass, cabinets pass, certificates pass, complete pass
+VNR: PROMISING
+RUN|6d|N
+RUN|x5|VNR
+RUN|x5|VA
+RUN|x5|VR
+RUN|x5|VP
+RUN|x5|VNRL
+RUN|x5|VAL
+exit 0

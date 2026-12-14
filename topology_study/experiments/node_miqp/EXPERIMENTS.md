@@ -3234,6 +3234,36 @@ Seed 81, 8 + 0, uncommitted code equal to the branch's first commit:
 So prediction 2 already fails on M1_1: there the polish substitutes for the root swap. The predictions stand as
 recorded.
 
+*Result (2026-12-14, after the last row; report `phaseO/SIMPLIFY_REPORT.md`, rows and logs in `phaseO/`).* Launched
+03:50 UTC on the server (the user: "Yes, start it"); all 58 run groups exit 0. The wrong-certificate check finished
+16:37 UTC: o_wrong was split by file (`wrong_par.sh`, same code and command; the first 13 files in
+`o_wrong_part1.log`). Rows copied, checksums equal; the box stopped.
+- **Picker:** pick1 extended XDW's and XDN's searches to seeds 82-83. pick2: VR, VP, VA and VNR promising; VB, VC
+  and VWR not (5 + 0: -21 to -32 meters, -2 to -4 cabinet lines). 5 + 1 ran for VR, VP, VA, VNR, VAL and VNRL.
+- **The reading (48 cases a point; MAST first):**
+  - **Comparable: VR and VA.** VR gives XD's trees at 8 + 0, 6 + 0 and 5 + 0, and -4 meters at 5 + 1 (one case,
+    noise). VA: +4, +2, +0 and +0 meters at 8 + 0, 6 + 0, 5 + 0 and 5 + 1, cabinet lines equal (+1 at 5 + 1).
+  - **VP** fails one criterion: 3 more search-stopped trees at 5 + 1, in the day-end search it does not change. The
+    variants' days ran later, under heavier load.
+  - **Not comparable:** VAL and VNRL (5 + 1: -6 meters, -2 cabinet lines). VNR (behind cabinets -2.2 pt at 6 + 0,
+    -1.9 pt at 5 + 1). VB, VC and VWR (the screen).
+  - 0 wrong certificates in the full check everywhere.
+  - The simplest comparable variant is **VA**: no final root swap or prune on a new tree; the previous leader still
+    refined as in XD.
+- **Predictions:**
+  1. Held: VR = XD 48 of 48 at 8 + 0; VP = VA = +4 at 8 + 0, as predicted.
+  2. Partly held: VC and VWR lost 2 cabinet lines at 8 + 0, not 3 (the polish reached one).
+  3. Held in mechanism (the root swap and prune removed the false lines), but VNR lost only 9 meters at 8 + 0:
+     prune took over.
+  4. Failed: VP and VA were not better at 5 + 0 (+0 net, 4 better / 1 worse).
+- **Why the steps stay or go:**
+  - Inside each run, the root swap changed none of XD's 144 new trees, and prune on them gave net -6 meters.
+  - In the previous leader's refinement the root swap is needed. VA and VAL enter the day end with the same leader
+    (48 of 48), and their trees differ in 5 cases: 4 cabinet lines found, 1 lost.
+  - Pass swaps and re-selection are needed (B, C, WR and NR fail); the end steps only partly stand in for them.
+- **Status:** nothing adopted. XD stays frozen. The choice, and whether to test "VA with the leader refined by the root
+  swap alone" first, is the user's.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
