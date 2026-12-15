@@ -1,20 +1,29 @@
 % =====================================================================
 %  Low-voltage feeder identification by tree selection and node refinement
-%  Paper-style draft v20, frozen 2026-12-04 (git tag freeze-20261204)
+%  Theory revision of draft v20. Algorithms 1 and 2 give the 4 December
+%  reference. The later X240 runs and the XD, VAL and VAS development
+%  variants are identified separately. No freeze or registration is changed.
 %
-%  Status of the parts (read before quoting anything from this file):
-%   * The method sections state the frozen method: Algorithm 1 (the study's
-%     arm X240) and Algorithm 2 (the default probing day). The runnable copy
-%     is topology_study/standalone (algorithms.tex, CORRESPONDENCE.md);
-%     PROPOSED_METHOD.md explains it with the code; the study's code is
-%     topology_study/ptid (numpy, scipy and gurobipy).
-%   * Section IV still reports development evidence from earlier versions
-%     (v16-v19 code). The frozen method's results come from the final run
-%     registered in experiments/node_miqp/EXPERIMENTS.md, section 6, and
-%     replace that section. Algorithm 2 is not yet evaluated.
-%   * The registered sealed test evaluates the predecessor of Algorithm 1
-%     (identification/final.py at commit 71684ff); its result does not carry
-%     over to this method.
+%  Source map for this revision (topology_study, relative to the repository):
+%   * 63dc71e2: original reference. Model, search and certificate in
+%     ptid/method/{model,search,identify}.py and ptid/runs/node_study.py.
+%   * 92f038f6: second X240 setting. See experiments/node_miqp/phaseH/
+%     PAPER_TABLES.md for the development and E7 denominators.
+%   * 857dd2f3: O4 execution. See ptid/runs/{node_probe2,node_ladder,
+%     probe_cert,main_cases}.py and ptid/method/solvelog.py.
+%   * 5c9e3e5a: experiment archive, including phaseO/LEADER_REPORT.md,
+%     phaseO/SIMPLIFY_REPORT.md and phaseP/LEADER_SWAP_CHECK.md.
+%   * 2e52b990: plan for fixed day-end rules A--D. Computation branch
+%     5c98c385, experiments/node_miqp/diagnostics/leader_fixed.py.
+%     See phaseP/LEADER_SWAP_CHECK.md on this branch for the calculations.
+%     Truth from phaseO/o_6d_XD_s{81,8283}.jsonl via main_cases.Case.truth.
+%     Distances use ptid/method/mast.py at 857dd2f3. The question gaps
+%     and false-line witnesses are from the VAS day records above.
+%   * 1302e23b: direct comparison in phaseP/rules_s8183.json. The run at
+%     5c98c385 rechecked 11 cases. The report at 5adcc024 uses newer checks
+%     when available. Compare A2p_0 s81 with the original VAS day record.
+%   * The refit bounds, margin identities and curvature analysis here are
+%     derivations. They do not add screening or change the solver code.
 %  History: v4 f5299d4, v5 5e36b4c, v6 4881a92, v7 dd8cd4a, v8 52313c3 and
 %  b1c5e4d, v9 7bbe494 (load gate, meter-level labels), v10 91e80a0
 %  (proofs repaired after a review). v11 (user, 2026-11-26): only results
@@ -70,6 +79,8 @@
 %
 %  Compile with pdfLaTeX (e.g. on Overleaf). No external .bib needed.
 % =====================================================================
+\newcommand{\DoNotLoadEpstopdf}{}
+\RequirePackage{fix-cm}
 \documentclass[journal,onecolumn,11pt]{IEEEtran}
 
 \usepackage{amsmath,amssymb}
@@ -78,8 +89,15 @@
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
 \usepackage{url}
+\usepackage{tikz}
+\usepackage{needspace}
 \usepackage[hidelinks]{hyperref}
 
+\hypersetup{
+  pdftitle={Identifying Low-Voltage Feeder Topology with Tree and Node Mixed-Integer Quadratic Programs},
+  pdfsubject={Fit, line certificates and day-end decisions on fixed development records},
+  pdfkeywords={Distribution networks, topology identification, mixed-integer quadratic programming, smart meters}
+}
 \newtheorem{theorem}{Theorem}
 \newtheorem{corollary}{Corollary}
 \newtheorem{lemma}{Lemma}
@@ -104,24 +122,27 @@
 
 \begin{document}
 
-\title{Identifying Low-Voltage Feeder Topology\\ with Tree and Node Mixed-Integer Quadratic Programs}
-\author{Method draft v20, frozen 4~December~2026 (authors to be added)}
+\title{\LARGE Identifying Low-Voltage Feeder Topology\\
+       with Tree and Node Mixed-Integer Quadratic Programs}
+\author{Theory revision of the method draft, December 2026}
 \maketitle
 
 \begin{abstract}
-We identify the topology of a radial low-voltage feeder from smart-meter voltage and power measurements by
-estimating which customers share each line. The combined power flow of customers downstream of a line produces
-a voltage drop common to those customers. We fit this response with two mixed-integer quadratic programs (MIQPs).
-The tree MIQP selects compatible customer groups from an initial pool and estimates their line impedances.
-The node MIQP selects which child subtrees at a junction share an additional upstream line and refits all line
-impedances. This step can propose a line absent from every starting tree. The tree MIQP then evaluates that
-line alongside the other candidates in the round. Each line that feeds other lines receives a certificate when no
-tree that differs at its junction by one line, and no tree with one meter moved across it, fits within a fixed margin.
-Where lines remain open, an optional probing day buys short demand-response orders chosen to answer them.
-In a development comparison on two inputs from one feeder with an
-11-child junction, the node formulation matched exhaustive enumeration: one input favoured adding a line serving 20
-meters and the other admitted no improving addition. The respective node-search times were 13 and 12 seconds,
-compared with 90 and 67 seconds for enumeration.
+A shared line produces a voltage drop at every customer downstream of it. We use this common response to infer
+the branching structure of a radial low-voltage feeder from smart-meter readings. A tree mixed-integer quadratic
+program (MIQP) selects compatible customer groups. A node MIQP searches all unions of child subtrees at a
+junction, including groups absent from every starting tree. Both programs refit line impedances within bounds.
+A line can be easy to detect and hard to place. Deletion removes its entire voltage response. Moving one
+child subtree can preserve both groups' responses to their own power flows, leaving only the voltage
+effects of each group on the other. We bound the change in fit and show how a reverse exchange limits
+the certificate for a new group. At the end of a probing day we distinguish adding a candidate tree from
+giving that tree priority in the final decision. On 48 development days drawn from four meter trees,
+adding the recorded root candidate never changed the choice under a common nonnegative switching margin.
+Giving it priority produced decisions that differ from any such rule on at least five days. Removing
+the final margin of 4.6 changed nine estimates, improving six and worsening three by maximum agreement
+subtree size. The net gain was two meters out of 2,988. Correct meter paths increased by 161.
+An exact formula for the number of deletions needed to reconcile two trees after one local change
+explains how the two measures can move in opposite directions.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -132,10 +153,9 @@ line impedance estimation.
 \section{Introduction}
 Voltage changes shared by several customers carry information about the lines upstream of them. Consider a provisional
 tree with a single junction serving three streets. If two streets share another segment before they separate, changes
-in either street's power contribute to the voltage drop in both. The meter readings let us ask whether the
-improvement in fit justifies adding a segment that carries both streets' power. Applying this principle across
-the feeder gives an estimated tree and identifies the branchings
-for which a different customer grouping fits the readings nearly as well.
+in either street's power contribute to the voltage drop in both. An added line is supported by a reduction in voltage
+residuals large enough to pay for that line. A harder question is which houses share the segment.
+Some assignments can have nearly identical residuals even after all line impedances are refitted.
 
 Existing integer formulations identify branch states from weighted measurement residuals~\cite{tian} or select
 candidate bus-to-bus connections and estimate line resistances from inverter probing~\cite{taheri}.
@@ -149,85 +169,87 @@ line at that junction. Each choice assigns the combined power of the selected su
 The model fits the new and existing line impedances jointly and compares the resulting voltage residuals,
 including the penalty for the extra line.
 
-Lines held by at least three of nine tree constructions form the initial pool, from which a local search and the
-tree MIQP select a first tree. Passes of node refinement then add the best paying line at each junction (by
-enumeration up to nine children and by the node MIQP beyond, with an extra price for choosing among many unions),
-reselect the lines by the tree MIQP and swap each line for a better union at its junction, until a pass changes
-nothing. When the power balance at the point of common coupling (PCC)
-indicates an unmetered load, it enters the tree as a leaf with estimated power and no voltage reading.
-The final tree keeps only lines whose removal costs at least a fixed margin, and a line that feeds other lines is
-certified when no tree that differs at its junction, and no tree with one meter moved across it, comes within that
-margin. For lines with competing explanations, an optional probing day uses the predicted voltage responses to
-select demand-response orders (Section~\ref{sec:probe}).
+Nine builders propose an initial pool. We retain groups with at least three votes and solve the tree MIQP.
+A pass then generates lines, reselects a subset and exchanges lines at their own junctions. Direct enumeration
+covers nodes with up to nine children. The node MIQP handles larger nodes, where a higher entry threshold
+accounts for the number of candidate groups. A balance check at the point of common coupling (PCC) can add one
+leaf with measured net imbalance and no voltage reading.
+
+A line can justify its inclusion while its exact customer group remains uncertain.
+Section~\ref{sec:decision} shows when a second root search can change the estimate at the end of
+a probing day and how that change affects two accuracy measures.
 
 \section*{Nomenclature}
 \begin{tabular}{@{}p{0.27\textwidth}p{0.68\textwidth}@{}}
 \toprule
-$\Nset=\{1,\dots,n\}$, $t$, $N$ & Metered customers, time index, number of readings ($N=n\tau$ for $\tau$ slots)\\
-$s$; $\Nset^+$ & Unmetered load, a leaf with estimated power and no voltage; all leaves ($\Nset\cup\{s\}$ or $\Nset$)\\
-$\varsigma$, $\varsigma_0$ & Unmetered share of the metered power (\ref{eq:gate}); gate threshold (1\%)\\
+$\Nset=\{1,\dots,n\}$, $t$, $\tau$, $N$ & Meters, slot, number of slots, number of readings $N=n\tau$\\
+$s$, $\Nset^+$ & Unmetered leaf if present, set of all leaves\\
+$\varsigma$, $\varsigma_0$ & Signed balance share and gate threshold (1\%)\\
 $y_{i,t}=V_{0,t}^2-V_{i,t}^2$ & Squared-voltage drop at meter $i$\\
-$C\subseteq\Nset^+$; $z_C$, $h_C$; $C\cross D$ & Support of a line; its meters, whether it carries the load; $C$ and $D$ cross\\
-$\pi(C)=C\cap\Nset$; $\Gset(F)$ & Meters of a support; the groupings of a family\\
-$F\supseteq\Bset$, $\Lin(F)$, $k(F)$ & Topology as a laminar family; its lines; their number\\
-$\Omega_0$; $\Omega$ & Initial candidate lines (Appendix~\ref{app:pool}); cumulative candidate pool\\
-$\eta_a$; $P_{a,t},Q_{a,t}$ & Whether child $a$ is selected in a node refinement; its total active and reactive power\\
-$H(F)$ & Score (\ref{eq:score}), half-BIC units\\
-$m=4.6$; $m_s=m+\ln50$ & Margin of decisions and certificates; margin of the load's place\\
-$c(v)$, $U(v)$; $K$; $\pi(v)$ & Children of node $v$, their unions of 2 to $|c(v)|-1$; largest node enumerated; price of a wide node (\ref{eq:nodeprice})\\
-$\mathcal C$ & Certified cabinet lines (\ref{eq:cert})\\
-$\mathcal Q$; $\ell$; $u$, $c(u)$; $\psi$ & Probing questions; the hour's leader; order and its price; value of one score unit\\
+$C\subseteq\Nset^+$, $z_C$, $h_C$ & Line support, meter indicator vector, indicator for $s\in C$\\
+$M(C)$, $\Gset(F)$ & Meters of a support, distinct meter groups of a tree\\
+$F\supseteq\Bset$, $\Lin(F)$, $k(F)$ & Tree, optional lines, number of optional lines\\
+$\Omega_0$, $\Omega$ & Initial pool (Appendix~\ref{app:pool}) and accumulated pool\\
+$\eta_a$, $P_{a,t},Q_{a,t}$ & Child selection and the child's total active and reactive power\\
+$H(F)$, $\beta$ & Penalised residual score and charge per optional line\\
+$m=4.6$, $m_s=m+\ln50$ & Decision margin and margin for the unmetered leaf's location\\
+$c_v$, $U(v)$, $K$, $\pi(v)$ & Child count, eligible unions, enumeration limit, extra entry charge\\
+$\mathcal C$ & Cabinet lines passing both local checks (\ref{eq:cert})\\
+$\mathcal Q$, $\ell$, $u$, $c(u)$, $\psi$ & Probing rivals, leader, order, cost, value per score unit\\
 \bottomrule
 \end{tabular}
 
 % ---------------------------------------------------------------------
 \section{Feeder measurements and line score}\label{sec:model}
 
-A feeder has a root, the point of common coupling (PCC), and $n$ metered customers. Meter $i$ reports $p_{i,t}$,
-$q_{i,t}$, $V_{i,t}$; the PCC reports $V_{0,t}$ and, where metered, $P^{\rm pcc}_t$, $Q^{\rm pcc}_t$. Every line feeds a set
-of leaves, its \emph{support}; the supports of a tree are laminar (any two are nested or disjoint), and a laminar family
-containing $\Bset=\{\{j\}:j\in\Nset^+\}\cup\{\Nset^+\}$ determines the branching tree. Consecutive
-segments with the same downstream leaves have identical flow regressors and enter the fit through their combined impedance. A topology is a laminar family $F\supseteq\Bset$ over $\Nset^+$ with lines $\Lin(F)=F\setminus\Bset$. With the
-linearised DistFlow equations,
+A radial feeder has a root at the PCC and $n$ metered customers. At slot $t$, meter $i$ reports $p_{i,t}$,
+$q_{i,t}$ and $V_{i,t}$. The PCC supplies $V_{0,t}$ and, where metered, $P^{\rm pcc}_t,Q^{\rm pcc}_t$.
+A line's \emph{support} is the set of leaves downstream of it. Any two supports are nested or disjoint, a
+property called laminarity. Conversely, a laminar family $F$ containing
+$\Bset=\{\{j\}:j\in\Nset^+\}\cup\{\Nset^+\}$ defines a tree by joining each proper support to its smallest
+strict superset. Consecutive physical segments with identical downstream leaves enter the fit through their
+combined impedance. We estimate this reduced tree, with optional lines $\Lin(F)=F\setminus\Bset$ and
+$k(F)=|\Lin(F)|$. The linearised DistFlow model for the vector of squared-voltage drops is
 \begin{equation}\label{eq:model}
 y_t=2\sum_{C\in F} z_C\big[r_C\,(z_C\tp p_t+h_C u^P_t)+x_C\,(z_C\tp q_t+h_C u^Q_t)\big]+\varepsilon_{0,t}\one+o+e_t ,
 \end{equation}
 with $z_C\in\{0,1\}^n$ the meters of $C$, $h_C=1$ if $s\in C$, $0\le r_C,x_C\le\bar\theta$ the line's resistance and
 reactance in pu ($\bar\theta=1$, 0.8\,$\Omega$ at 0.4\,kV and 200\,kVA, in the implementation), $\varepsilon_{0,t}$ the PCC voltage error, $o$ fixed meter offsets and $e_t$
-meter noise. One unmetered load is allowed; its power is the PCC balance minus the losses estimated from the meters' own
-voltages,
+meter noise. We allow one unmetered net injection. Its profile is estimated by subtracting the
+metered demand and an approximation to line losses from the PCC power,
 \begin{equation}\label{eq:balance}
 u^P_t=P^{\rm pcc}_t-\sum_i p_{i,t}\Big(1+\frac{V_{0,t}-V_{i,t}}{V_{i,t}}\Big),\qquad u^Q_t\ \text{likewise}.
 \end{equation}
-When the gate of Section~\ref{sec:gate} finds a load, it is one more leaf $s$, with its estimated balance profile held fixed and no voltage reading;
-otherwise there is no leaf $s$. The supports that carry the load all contain $s$, so in a laminar family they are nested:
-they are the load's path (Proposition~\ref{prop:path}). The load can sit below any line, below the trunk, or at the PCC
-(beside the trunk; the meters' trunk is then the line $\Nset$ without $s$). Its own branch $\{s\}$ affects no voltage: its
-columns are zero and it carries no price. A line is supported by how the loads on one side of its branching point move the
-voltages on the other side; a meter's own cable has no such branching evidence, so only lines with at least two leaves are
-topology decisions. The historical feeder simulations use AC power flow; the four-input exhaustive audit in
+When the gate in Section~\ref{sec:gate} detects an imbalance, the search adds a leaf $s$ with this
+fixed power profile and no voltage reading. All supports containing $s$ are nested, so they form its
+path (Proposition~\ref{prop:path}). If $s$ is connected at the PCC beside the meters' trunk, the latter
+can be represented by $\Nset$ without $s$. Its own branch $\{s\}$ has zero voltage columns and carries
+no price. Only groups with at least two leaves are candidates for optional lines.
+
+The historical feeder simulations use alternating-current power flow. The four-input exhaustive audit in
 Section~\ref{sec:tests} uses synthetic readings from the linear model. The balance is an estimate, measured $p,q$
 enter the regressors, and several spatially separated unmetered loads can have distinct voltage effects.
 
 % ---------------------------------------------------------------------
 \subsection{Balance-derived load profile}\label{sec:gate}
 
-Before any topology is fitted, the PCC balance decides whether a load is modelled at all:
+With PCC power measurements and a nonzero metered energy sum, the signed balance share sets the leaf set
+before the topology search.
 \begin{equation}\label{eq:gate}
 \varsigma=\frac{\sum_tu^P_t}{\sum_t\sum_ip_{i,t}},\qquad\text{a load is modelled if and only if }|\varsigma|\ge\varsigma_0=1\%.
 \end{equation}
-A negative share is generation that nobody meters, such as unregistered PV; the leaf takes either sign.
-The gate acts on the measured balance share. A small balance makes the predicted voltages with and without
-the extra leaf similar, so small measurement errors can change its fitted position. On the 288 development cases the statistic separates cleanly (Table~\ref{tab:gate}). The threshold is
-fixed from these cases before any test, and the gate's error rates are reported by load share and kind. The spread without a
-load comes from the meters' gain errors (0.3\%, 0.2\% at the PCC) and the loss estimate, so other meter classes need their
-own calibration.
+If total metered energy is positive, a negative balance represents net generation. With no PCC power
+data the search uses only the metered leaves.
+The gate measures a mean imbalance. Consumption and generation at different hours can cancel in this mean
+even when the voltage effect varies substantially. On the 288 development inputs in Table~\ref{tab:gate}
+the observed ranges are disjoint. The 1\% threshold was set on these inputs. Meter gain errors
+(0.3\% at customers, 0.2\% at the PCC) and the loss approximation affect the balance even without an extra load.
 \begin{table}[htbp]
-\caption{Unmetered share $\varsigma$ on the development cases (no identifier involved)}\label{tab:gate}
+\caption{Signed balance share on the 288 development inputs}\label{tab:gate}
 \centering
 \begin{tabular}{@{}lrr@{}}
 \toprule
-Cases & Number & $\varsigma$: min / median / max\\
+Cases & Number & Minimum, median and maximum of $\varsigma$\\
 \midrule
 No load & 72 & $-0.49\%$ / $0.03\%$ / $0.66\%$\\
 Load of 2\% (three kinds) & 72 & $1.53\%$ / $2.0\%$ / $2.61\%$\\
@@ -240,115 +262,168 @@ Load of 10\% & 72 & $9.51\%$ / $10.2\%$ / $11.68\%$\\
 % ---------------------------------------------------------------------
 \subsection{Voltage fit and line penalty}\label{sec:score}
 
-The meter offsets $o$ are unrestricted constants, removed by $D=I_\tau-\Pi_{[\one]}$ (subtracting each
-meter's time mean). The PCC error is random and shared by all meters in a slot: with variance $\sigma_0^2$ against
-$\sigma_e^2$ for a meter, a slot's error covariance is $\Sigma=\sigma_e^2(I_n+\rho\one\one\tp)$, $\rho=\sigma_0^2/\sigma_e^2$,
-taken as the ratio of the means of $V_0^4$ and $V^4$. The weighting $S_\gamma=I_n-\gamma\one\one\tp/n$ with $\gamma=1-(1+n\rho)^{-1/2}$ satisfies
-$S_\gamma\tp S_\gamma=\sigma_e^2\Sigma^{-1}$ (generalised least squares), and $W=D\otimes S_\gamma$. The score is
+Subtracting each meter's time mean eliminates its unrestricted offset $o_i$. This is the
+projection $D=I_\tau-\one\one\tp/\tau$. Assume that in each slot the shared PCC error has variance
+$\sigma_0^2$ and the independent meter errors have variance $\sigma_e^2$, with zero covariance
+between them. The slot covariance is $\Sigma=\sigma_e^2(I_n+\rho\one\one\tp)$, with
+$\rho=\sigma_0^2/\sigma_e^2$ estimated by the ratio of the means of $V_0^4$ and $V^4$.
+The matrix $S_\gamma=I_n-\gamma\one\one\tp/n$,
+$\gamma=1-(1+n\rho)^{-1/2}$, leaves meter contrasts unchanged and scales the common mode by
+$(1+n\rho)^{-1/2}$. Thus $S_\gamma\tp S_\gamma=\sigma_e^2\Sigma^{-1}$. Stack the $n$ readings of each
+slot consecutively, set $W=D\otimes S_\gamma$, and let $\Phi_F$ collect the two columns per support in
+(\ref{eq:model}). With $\theta$ stacking resistances and reactances, the score is
 \begin{equation}\label{eq:score}
-H(F)=\min_{\theta}\frac{\|W(y-\Phi_F\theta)\|^2}{2\hat\sigma^2}+\beta\,k(F),\qquad\beta=\tfrac12p_s\ln N-\lambda,
+\begin{aligned}
+ \mathrm{RSS}(F)&=\min_{0\le\theta\le\bar\theta}\|W(y-\Phi_F\theta)\|^2,\\
+ H(F)&=\frac{\mathrm{RSS}(F)}{2\hat\sigma^2}+\beta k(F),\qquad
+ \beta=\tfrac12p_s\ln N-\lambda .
+\end{aligned}
 \end{equation}
-The frozen method sets $p_s=2$ on every feeder: each line is priced as its two parameters, $r$ and $x$. (An earlier
-automatic rule set $p_s=1$ where reactive power did not vary apart from active power; a line then cost 2.6--2.8 score
-units, below the margin $m$, so a false added line could never be decided against.)
+The reference setting charges $p_s=2$ parameters per optional line, even if the two flow profiles are
+collinear. We assume $\beta>0$, as required in the implementation. Throughout a comparison the data,
+leaf set, covariance weighting and variance estimate are common. The solver minimises $\mathrm{crit}=2H/N$
+and converts objective values and bounds back to $H$ before applying a decision margin.
+
 \emph{Noise variance.} $\hat\sigma^2$ is the residual variance under $W$ of the saturated model, in which every meter sees
 every leaf's flow with its own coefficient,
 \begin{equation}\label{eq:sat}
 y_{i,t}=\sum_{j\in\Nset}\big(R_{ij}\,p_{j,t}+X_{ij}\,q_{j,t}\big)+R_{is}\,u^P_t+X_{is}\,u^Q_t+\varepsilon_{0,t}+o_i+e_{i,t},
 \qquad R=R\tp,\ X=X\tp\ \text{over the meters},
 \end{equation}
-with every coefficient free and the load's two terms only when a load is modelled. Every tree's prediction has this form, and
-with the load's terms free $\hat\sigma^2$ does not depend on the load's place. Its degrees of freedom are the rank of $W$ minus
-the numerical rank of the saturated design. It is computed once, at set-up, like the starting trees
-(Appendix~\ref{app:pool}). The score and all searches hold the estimated load profile fixed. Measured voltages
-enter both its loss correction and the fitted voltage response, so their errors can be correlated. The working
-covariance accounts for the common PCC voltage error.
+with free coefficients and the last two regressors included only when the gate detects a load.
+Each line in (\ref{eq:model}) contributes symmetric meter blocks $2r_C z_Cz_C\tp$ and $2x_C z_Cz_C\tp$.
+The saturated model therefore contains every tree prediction. To see why its variance estimate is
+independent of the proposed location of $s$, stack the observations as rows of a $\tau\times n$ matrix $Y$.
+Let $P,Q$ stack the metered flows and put $B=[\one,u^P,u^Q]$, dropping the profile columns when the
+leaf is absent. For a fixed symmetric pair $R,X$ set $E=Y-PR-QX$. The offsets and the unrestricted
+load coefficients form a matrix $A$ with one column per meter. Then
+\begin{equation}\label{eq:project-load}
+ \min_A\|(E-BA)S_\gamma\|_F^2
+    =\|D_1 E S_\gamma\|_F^2,\qquad D_1=I_\tau-\Pi_B ,
+\end{equation}
+where $\Pi_B$ projects onto the column span of $B$. Indeed $D_1 E$ is orthogonal in time to every column
+of $BA$. Choosing $BA=\Pi_B E$ removes the remaining component, including when the profiles are dependent.
+The design for the symmetric blocks is the linear map
+$(R,X)\mapsto D_1(PR+QX)S_\gamma$. With numerical rank $r_{\rm sat}$ its residual degrees of freedom are
+$\operatorname{rank}(D_1)\operatorname{rank}(S_\gamma)-r_{\rm sat}$. We divide the minimum squared loss
+in (\ref{eq:project-load}) over $R,X$ by this positive count and assume $\hat\sigma^2>0$.
+
+In the tree fit, the load coefficients must come from its path. Projecting out $u^P,u^Q$ there would erase
+that information. Equation~(\ref{eq:score}) therefore uses $D$ throughout, with $\hat\sigma^2$ fixed
+within a search and recomputed when readings are added.
+The same voltage measurements enter the balance correction and the fitted response, so a working covariance
+for the shared PCC error need not describe every source of error.
 \begin{proposition}[Structural penalty]\label{prop:prior}
 For fixed leaf count, the branching penalty $-\ln(a)\sum_v(c_v-2)$ equals a constant minus $\lambda k(F)$,
 where $c_v$ is the number of children of internal node $v$ and $\lambda=\ln(1/a)$.
 \end{proposition}
 Among the branching points in the 84 reference low-voltage feeders, two-child junctions were common. The reported
 ratio of multifurcations to two-child junctions, $a=0.141$, gives $\lambda=1.96$. Resolving a three-child junction
-into two two-child junctions adds one internal segment. This empirical weight reduces the pure BIC charge for
-that segment by 1.96 score units. The reference feeders also informed the case generator.
-A new segment improves the score if refitting it saves more than $2\beta$ in residual sum of squares measured in
-units of $\hat\sigma^2$. The separate margin $m=4.6$ describes competitive fits. At equal line counts it permits
-an increase of $2m=9.2$ in the same residual units. Two trees within $m$ of each other (a likelihood ratio of about 100)
-are not told apart: $m$ is the margin of the decided tree, of the certificate and of probing's answered questions. One
-choice is made among many and gets more: the load's place, chosen among about 50 rivals, is decided at
-$m_s=m+\ln50\approx8.5$ (Section~\ref{sec:cert}).
+into two two-child junctions adds one internal segment. This empirical weight reduces the charge
+from the Bayesian information criterion (BIC) by 1.96 units of $H$ per segment.
+The reference feeders also informed the case generator.
+At fixed line count an improvement of $m=4.6$ in $H$ requires the residual sum of squares to fall by
+$2m\hat\sigma^2$. Under a common Gaussian working variance the corresponding fitted likelihood ratio is
+$\exp(m)\simeq 99.5$. The margin specifies a decision on the measured data. Its error frequency depends
+on the comparisons made and the data distribution. The separate location threshold
+$m_s=m+\ln50$ accounts heuristically for about 50 alternatives.
 
-\paragraph*{Groupings} With a load, one grouping of meters can appear as two supports, $M$ and $M\cup\{s\}$: the same
-statement about the meters, with the load inside the line or not. Write $\pi(C)=C\cap\Nset$ and call
-$\Gset(F)=\{\pi(C):C\in F,\ 2\le|\pi(C)|\le n-1\}$ the \emph{groupings} of $F$. Certificates and probing questions concern
-groupings; the load's place is reported separately. Without a load, groupings are lines.
+\paragraph*{Meter groups} Write $M(C)=C\cap\Nset$ and
+$\Gset(F)=\{M(C):C\in F,\ 2\le|M(C)|\le n-1\}$. When $s$ is present, $C$ and $C\cup\{s\}$ can
+represent the same group of meters. We report the location of $s$ separately from group membership.
 
 \section{Tree selection and node refinement}\label{sec:id}
 
 \subsection{Initial candidate pool and first tree}
-Nine builders each return a feasible meter tree $T^{(j)}$ (Appendix~\ref{app:pool}). A line's votes are the number of
-builder trees that hold it, and the initial pool $\Omega_0$ keeps the lines with at least $v_{\min}=3$ votes: the first
-tree is only a start, and a pool of lines that several builders agree on carries few wrong lines. With an unmetered
-load, each such meter group enters with and without the extra leaf, together with the supports $\{i,s\}$ (the load
-beside meter $i$) and $\Nset$ (the load at the PCC), and each builder tree starts with the load at its best place.
-Local searches in this pool start from the empty set of optional lines and from each builder tree restricted to the
-pool (5~s per start, 10~s beyond 35 meters). Each step takes the best improving move: remove a line, or add a pool line
-and remove the lines it crosses. The best start is searched to convergence and supplied as the feasible start of the
-tree MIQP below (900~s), whose tree, when better, is searched to convergence again.
+Nine builders each return a feasible meter tree $T^{(j)}$ (Appendix~\ref{app:pool}). We count one vote per
+tree containing a group. The initial pool $\Omega_0$ retains groups with at least $v_{\min}=3$ votes.
+With an unmetered load each retained group enters with and without the extra leaf. The pool also admits
+$\{i,s\}$ for each meter $i$ and $\Nset$ for a load beside the trunk. A builder starts with the load at
+its best tested placement.
+
+Local searches start from the empty set of optional lines and from each builder tree restricted to the
+pool (5~s per start, 10~s beyond 35 meters). A step either removes a line or inserts a pool line and
+removes the lines it crosses. The best start is searched to convergence and supplied as a feasible
+start to the tree MIQP (900~s). A better tree returned by the MIQP is locally refined again.
 
 \subsection{Tree MIQP for a specified pool}
-Let $\Omega_{\rm t}$ denote the optional lines available to this solve. A binary $b_C$ selects line $C$. Any two lines whose leaf sets overlap without
-containment cross, so a tree can include at most one of them. With the voltage model of (\ref{eq:model}), the
-restricted tree problem is
+Let $\Omega_{\rm t}$ denote the optional lines available to this solve, and let $G=\Bset\cup\Omega_{\rm t}$.
+A binary $b_C$ selects line $C$. Two supports $C,D$ cross ($C\cross D$) if they overlap without
+containment. A tree may select at most one of them. Write $\theta=(r,x)$ for all coefficients in $G$.
+The restricted tree problem is
 \begin{equation}\label{eq:master}
 \begin{aligned}
-\min_{b,r,x}\ &\frac{\|W(y-\Phi(r,x))\|^2}{2\hat\sigma^2}+\beta\sum_{C\in\Omega_{\rm t}}b_C\\
-\text{s.t.}\ \ &0\le r_C\le\bar r_Cb_C,\quad0\le x_C\le\bar x_Cb_C\quad(C\in\Omega_{\rm t}),\qquad b_C+b_D\le1\quad(C\cross D),\\
-&\textstyle\sum_{C\in\Omega_{\rm t},\,C\subsetneq B}b_C\le|B|-2\quad(B\in\Omega_{\rm t}\cup\{\Nset^+\}),\\
-&\textstyle\sum_{C\ni i}r_C\le\bar R_i,\quad\sum_{C\ni i}x_C\le\bar X_i\quad(i\in\Nset;\ \text{optional}),
+\min_{b,r,x}\quad &\frac{\|W(y-\Phi_G\theta)\|^2}{2\hat\sigma^2}
+                          +\beta\sum_{C\in\Omega_{\rm t}}b_C\\
+\text{s.t.}\quad &b_C\in\{0,1\},\quad 0\le r_C\le\bar r_Cb_C,\quad
+                    0\le x_C\le\bar x_Cb_C &&(C\in\Omega_{\rm t}),\\
+ &b_C+b_D\le1 &&(C\cross D),\\
+ &\sum_{\substack{C\in\Omega_{\rm t}\\ C\subsetneq B}} b_C\le|B|-2
+                    &&(B\in\Omega_{\rm t}\cup\{\Nset^+\}),\\
+ &\sum_{C\in G:\,i\in C}r_C\le\bar R_i,\quad
+  \sum_{C\in G:\,i\in C}x_C\le\bar X_i &&(i\in\Nset).
 \end{aligned}
 \end{equation}
 The basis lines $\Bset$ are always present with coefficients in $[0,\bar\theta]$.
-The count cut follows because a tree on $|B|$ leaves has at most $|B|-2$ optional lines strictly inside $B$.
-The optimal objective is the best score over the trees whose optional lines lie in $\Omega_{\rm t}$. A time-limited
-solve returns a feasible tree and a lower bound on this same restricted minimum. Its claims are checked against the
-trees known: a bound above a known tree, or an optimum that one local move improves, is a numerical failure.
+For each set $B$, insert $B$ as the root of the hierarchy formed by its strict subsets in the tree.
+There are at most $|B|-1$ internal nodes including that root, proving the count cut even if $B$ itself
+is unselected. The crossing inequalities impose laminarity. Hence the tree MIQP minimises (\ref{eq:score})
+over the specified pool when the coefficient and path limits preserve the incumbent sublevel set.
 
-The optional path limits $\bar R_i,\bar X_i$ are obtained from continuous relaxations at the score level
-$\ell_0=H(T_0)$ of the start $T_0$. For nonnegative line prices they preserve every fit at or below $\ell_0$, so they
-remove no tree that could improve on the start. The corresponding coefficient limits are capped at $\bar\theta$. The
-implementation scales each coefficient by its design-column norm, searches a better solver tree to convergence by
-local search, and keeps the best feasible tree when a solve times out.
+To tighten the path limits $\bar R_i,\bar X_i$, the implementation starts from a feasible tree
+$T_{\rm init}$. Dropping the nonnegative penalty from $H\le H(T_{\rm init})$ gives the necessary condition
+$\|W(y-\Phi_G\theta)\|^2\le 2\hat\sigma^2 H(T_{\rm init})$. Maximising each path sum under this condition
+and the coefficient box, without binary restrictions, gives a valid upper bound.
+If a maximisation stops early, a feasible path sum alone is a lower bound.
+Untightened sums retain their trivial box bounds. Zero columns can be fixed at zero without changing
+any fitted score.
 
-\begin{proposition}[The load's path needs no constraints]\label{prop:path}
-For a set of meters $C$ write $C^1=C\cup\{s\}$. Over $\Nset^+$ the crossing constraints of (\ref{eq:master}) are exactly:
-(i) the crossings of the meter sets; (ii) one place: $b_{C^1}+b_{D^1}\le1$ unless $C\subseteq D$ or $D\subseteq C$; (iii) a
-line above a line that carries the load carries it too: $b_{C^1}+b_D\le1$ for meter sets $C\subsetneq D$. So the load's path
-needs neither extra constraints nor products of binaries and coefficients.
+At a time limit the best feasible tree, including $T_{\rm init}$, supplies an upper bound on the pool
+optimum. If extra restrictions preserve every fit through score $h$, a valid lower bound $l$ for
+the restricted solve gives $\min(l,h)$ for the original pool. Indeed all excluded fits cost more
+than $h$. The implementation checks for conflicts with known feasible trees before using a bound.
+
+\Needspace{6\baselineskip}
+\begin{proposition}[Path of the unmetered leaf]\label{prop:path}
+For nonempty meter sets $C,D$ write $C^1=C\cup\{s\}$. In addition to excluding crossings of meter sets,
+laminarity requires $b_{C^1}+b_{D^1}\le1$ for incomparable meter sets and
+$b_{C^1}+b_D\le1$ when $C\subsetneq D$. These conditions exhaust the crossings over $\Nset^+$.
+Consequently the selected supports carrying $s$ form one path.
 \end{proposition}
 
 \subsection{Node MIQP for generating a missing candidate}\label{sec:node}
-Consider an internal node $v$ of the current tree $T$ with $d=c_v$ children $A_1,\dots,A_d$.
-Selecting two or more, but fewer than all, of its children creates an upstream segment common to precisely those
-subtrees. This operation retains every line of $T$. The following decomposition specifies which candidate
-supports a scan of the nodes can generate.
+Let an internal node $v$ of $T$ have $c_v=d\ge3$ children $A_1,\dots,A_d$. Write $U(v)$ for the
+supports formed by the union of at least two but fewer than all of these children. An insertion at $v$
+retains every line of $T$.
 \begin{lemma}[Node decomposition]\label{lem:node}
 A support $C\notin T$ with at least two leaves is compatible with $T$ if and only if $C=\bigcup_{j\in S}A_j$ for a unique
 internal node $v$ and a set $S$ of its children with $2\le|S|<c_v$.
 \end{lemma}
+For a candidate support $S$ write $T+S=T\cup\{S\}$ and $T-S=T\setminus\{S\}$.
+Measure the benefit of the added voltage response before charging for the line by
 \begin{equation}\label{eq:price}
-g_v(T)=\max_{S:\ 2\le|S|<c_v}H(T)-H\Big(T\cup\Big\{\textstyle\bigcup_{j\in S}A_j\Big\}\Big).
+ I_T(S)=\frac{\mathrm{RSS}(T)-\mathrm{RSS}(T+S)}{2\hat\sigma^2},\qquad
+ g_v(T)=\max_{S\in U(v)} I_T(S)-\beta .
 \end{equation}
+Setting the new coefficients to zero reproduces the old fit, so $I_T(S)\ge0$.
+The best net gain $g_v(T)$ may still be negative. Appendix~\ref{app:separation} bounds $I_T(S)$
+using the two columns of the proposed line and the residual of the current tree.
 For child $a$, write $P_{a,t},Q_{a,t}$ for the total active and reactive power of its leaves at slot $t$,
 including the estimated profile if it contains $s$. Write $z_{A_a}$ for its meter-incidence vector as in
 (\ref{eq:model}). Let $\eta_a$ select the children of the new segment. A meter in a selected child sees the
-voltage drop caused by the summed power of \emph{all} selected children. Thus, for the new segment with
-coefficients $r,x$, the additional squared-voltage drop vector is
+voltage drop caused by the summed power of \emph{all} selected children. Expanding the product of the
+receiving meter indicator and the two total flows in (\ref{eq:model}) gives
 \begin{equation}\label{eq:node-drop}
-\Delta_t=\sum_{a=1}^d z_{A_a}\sum_{b=1}^d
-           \bigl(w^P_{ab}P_{b,t}+w^Q_{ab}Q_{b,t}\bigr).
+\begin{aligned}
+\Delta_t
+ &=2\Big(\sum_{a=1}^d\eta_a z_{A_a}\Big)
+       \Big(\sum_{b=1}^d\eta_b(rP_{b,t}+xQ_{b,t})\Big)\\
+ &=2\sum_{a=1}^d z_{A_a}\sum_{b=1}^d
+              (w^P_{ab}P_{b,t}+w^Q_{ab}Q_{b,t}).
+\end{aligned}
 \end{equation}
-The auxiliary coefficients represent $w^P_{ab}=r\eta_a\eta_b$ and $w^Q_{ab}=x\eta_a\eta_b$.
+The factor two comes from modelling squared voltages. The auxiliary coefficients are
+$w^P_{ab}=r\eta_a\eta_b$ and $w^Q_{ab}=x\eta_a\eta_b$.
 They are symmetric in $a,b$, so only pairs $a\le b$ need variables. For either
 $(w,c)=(w^P,r)$ or $(w^Q,x)$, impose the linear constraints
 \begin{equation}\label{eq:node-product}
@@ -370,152 +445,199 @@ J_v^\star=\min_{\eta,\theta_T,r,x,w^P,w^Q}\quad&
   \text{(\ref{eq:node-drop})--(\ref{eq:node-product})}.
 \end{aligned}
 \end{equation}
-Here (\ref{eq:node-drop}) defines $\Delta$ linearly from the auxiliary variables; (\ref{eq:node-product}) enforces
-their product values. Refitting $\theta_T$ lets the original lines explain as much of the data as their coefficients
-allow. The remaining improvement is attributed to the new segment, after paying for one additional line.
-The $d$ binary variables and $d(d+1)$ continuous product variables represent $2^d-d-2$ eligible unions.
-By Lemma~\ref{lem:node}, $H(T)-J_v^\star$ is exactly the best single-line gain at $v$ under this model.
+For any binary selection the product constraints recover precisely the columns of its union.
+Conversely, each eligible union and each feasible impedance vector give a feasible assignment of
+the auxiliary variables. The node objective therefore equals $\min_{S\in U(v)}H(T+S)$ at its
+optimum and $H(T)-J_v^\star=g_v(T)$. This equivalence concerns a single insertion, with all
+impedances refitted. The model uses $d$ binary and $d(d+1)$ product variables for $2^d-d-2$ choices.
 
-For $3\le d\le K$ the implementation enumerates the unions directly; for $d>K$ it runs the node MIQP ($K=9$),
-warm-started from a union search (the best pair, then one-child moves) and limited to 240~s. Choosing the best of
-$2^d-d-2$ unions is a multiple comparison, so a line found at a node with more than $K$ children pays the
-extended-BIC price~\cite{chen}
+Nodes with $3\le d\le K=9$ are enumerated. At a wider node an MIQP starts from the best pair
+refined by one-child moves and runs for at most 240~s. Following the model-count term of extended
+BIC~\cite{chen}, we charge an extra amount for searching a wide node,
 \begin{equation}\label{eq:nodeprice}
-\pi(v)=\gamma\ln\big(2^{c_v}-c_v-2\big)\quad(c_v>K),\qquad\pi(v)=0\quad(c_v\le K),\qquad\gamma=\tfrac12 ;
+ \pi(v)=
+ \begin{cases}
+ \frac12\ln(2^{c_v}-c_v-2),& c_v>K,\\
+ 0,&c_v\le K .
+ \end{cases}
 \end{equation}
-a line at a 16-child node pays 5.5 score units more. A union $S$ at $v$ is added when $H(T)-H(T\cup\{S\})>\pi(v)$.
-A valid lower bound $L_v$ on $J_v^\star$ gives an upper bound $H(T)-L_v$ on the improvement still possible at that
-node, so a finished node MIQP excludes every paying line there; at a time limit a node can remain unresolved.
-Two new lines can pay together even when each single addition raises the score.
+At 16 children this adds about 5.545 score units. The charge governs entry and pruning. It is separate
+from the score used to compare two trees. The search tests an absolute tolerance
+$\epsilon_N=(N/2)\,10^{-7}$ in score units. A line enters if its refitted benefit exceeds
+$\beta+\pi(v)+\epsilon_N$.
+
+\paragraph*{A bound on an unfinished search}
+Let $L_v\le J_v^\star\le U_v$ be a valid solver lower bound and the score of a feasible insertion.
+A union with zero coefficients always gives $U_v=H(T)+\beta$ as a fallback. Then
+\begin{equation}\label{eq:gain-bounds}
+ H(T)-U_v-\pi(v)\ \le\ g_v(T)-\pi(v)\ \le\ H(T)-L_v-\pi(v).
+\end{equation}
+A feasible improvement above tolerance justifies an insertion. An upper endpoint at most
+$\epsilon_N$ excludes every qualifying insertion at this node. If the interval straddles the
+threshold, the decision remains unresolved even if the relative solver gap is small.
+A joint insertion can still help when both single insertions fail.
 \begin{remark}\label{rem:pairs}
-Four meters, fit term $\tfrac12\|R_{\rm obs}-R\|_F^2$ and price $0.6$; $R_{\rm obs}$ has diagonal $100$ and off-diagonal
-$1$, except $2$ for the pairs $\{1,2\}$ and $\{3,4\}$. The star scores $4/3$, the best single line $1.4$, and the lines
-$\{1,2\}$ and $\{3,4\}$ together $1.2$.
+For a four-meter illustration take fit loss $\frac12\|R_{\rm obs}-R\|_F^2$ on a shared-path
+matrix, with free diagonal entries and charge 0.6 per added group. The six off-diagonal pairs have
+value 1 except for $\{1,2\}$ and $\{3,4\}$, both 2. The star fits their mean $4/3$ and has loss $4/3$.
+Adding one high pair leaves a mean of $6/5$ for the other five and scores $4/5+0.6=1.4$.
+Any triple has one high pair and two low pairs, the same mean as its complement among the six
+entries. A low pair cannot improve the fit with a nonnegative coefficient. Adding both high pairs
+fits every entry and scores 1.2.
 \end{remark}
 
 \subsection{Passes until stable}\label{sec:passes}
-From the first tree, Algorithm~\ref{alg:identify} repeats passes of three steps, at most $R=8$, and stops when a pass
-returns the tree it started from. \emph{Line generation} looks at every node of the current tree with three or more
-children and adds the best union (\ref{eq:price}) that pays its node price (\ref{eq:nodeprice}), found by enumeration
-or by the node MIQP; it repeats on the grown tree while a line pays, at most 10 lines a pass. \emph{Selection} solves
-the tree MIQP (\ref{eq:master}) over the pass's starting lines and the added lines (60~s), started from the grown tree,
-and keeps the better tree; an early line that a later one makes redundant can leave here. \emph{Swaps} take each line
-$X$ of the tree out, largest first, and put in its place the best union of its parent's children (by enumeration up to
-$K$ children and by the node MIQP started at $X$ beyond) when that lowers the score. The number of lines stays the
-same, so no price enters; at most three sweeps a pass. Line generation only adds lines, so without swaps a line one
-lateral too wide would stay whenever adding the right line does not pay.
-\begin{lemma}[Passes]\label{lem:stop}
-The score never rises in a pass. When the passes stop, no node whose search finished offers a single line that pays its
-price, and no swap lowers the score.
+A pass has three steps. First, at each iteration of \emph{generation}, we compare the feasible
+insertions returned by all nodes and add the one with the greatest gain after its entry charge.
+We rescan the resulting tree, up to ten additions. Second, if any line entered, \emph{selection}
+solves (\ref{eq:master}) over the starting lines of the pass and the additions. The expanded tree
+is a feasible start. Only a lower score replaces it. Third, \emph{swaps} visit lines in descending
+order of size. Removing a line $L$ exposes its children at its parent. Any eligible union there
+can replace $L$. Each accepted swap lowers $H$ by more than $\epsilon_N$. The original line
+is a feasible start for the wide-node solve. There are at most three swap sweeps per pass and
+eight passes.
+\begin{lemma}[What an unchanged pass establishes]\label{lem:stop}
+With fixed data and exact comparisons of the refitted scores, each pass that changes the tree
+strictly lowers $H$. An unchanged pass accepted no insertion or exchange. It excludes all
+above-tolerance insertions and exchanges only at the respective nodes where enumeration or
+valid objective bounds rule them out.
 \end{lemma}
-Reaching the pass limit is reported separately. Every node of the current tree is looked at in each pass, so a line can
-leave and enter again as the tree around it changes.
+The test concerns the tree entering the unchanged pass. The pass limit and a later change of tree
+or data require separate treatment. The implementation uses feasible swap proposals. A complete
+set of swap lower bounds is an additional requirement for a claim of local optimality.
 
-\subsection{End steps and the decided tree}
-Four steps end Algorithm~\ref{alg:identify}. The \emph{root swap} takes the tree's largest line out if it holds another
-line, adds at the root node the node MIQP's best union when it gains more than the root's price (no price when it
-replaces the line taken out; 240~s), and keeps the tree when the result does not lower the score. \emph{Polish} moves
-single leaves (a meter, or the load: it leaves every line, then joins a line of the tree and every line holding it, or
-the root), the best move first, while one lowers $H$ by more than $\epsilon=10^{-3}$, at most $n$ moves. \emph{Prune}
-drops, one at a time and the worst first, a line $C$ with $H(T\setminus\{C\})-H(T)<\pi(v_C)$, where $v_C$ is $C$'s node
-once $C$ is removed: line generation can add a line early that stops paying once a later line explains the same data.
-The \emph{decided tree} drops, one at a time, the line whose removal raises $H$ least, while that rise is below $m$: the
-tree then holds only lines whose removal the data reject by $m$.
+\subsection{End steps of the reference method}\label{sec:end}
+The reference method of 4 December, denoted X240, applies a \emph{root swap} before moving
+individual leaves. If a largest line
+$L$ contains another line, the procedure removes $L$ and compares the resulting tree with the
+returned root union, charging no extra entry price for a replacement. Otherwise it considers a
+root insertion with the charge in (\ref{eq:nodeprice}). In both cases it retains the starting tree
+unless $H$ strictly decreases.
+
+\emph{Polish} moves a leaf under a line or the root and updates the containing supports. Duplicates
+and supports with fewer than two or with all leaves disappear from the optional lines. The best
+move is repeated while it gains more than $\epsilon=10^{-3}$, up to $|\Nset^+|$ moves.
+\emph{Pruning} removes the line with the smallest negative value of
+$H(T-C)-H(T)-\pi(v_C)$, where $v_C$ is the parent exposed by deleting $C$. It repeats on the
+new tree. Finally the \emph{decided} step repeatedly removes the line with the smallest deletion
+cost while that cost is below $m$. Every remaining line then costs at least $m$ to remove alone.
+Either deletion rule can increase $H$, so Lemma~\ref{lem:stop} applies to the passes only.
 
 \subsection{The certificate of a cabinet line}\label{sec:cert}
-A \emph{cabinet line} is a line of $T$ that holds two or more lines of $T$: a cable to a street cabinet. For a cabinet
-line $L$ whose node in $T\setminus\{L\}$ is $v$, the \emph{node flip test} compares $T$ with every tree that differs
-from it at $v$ by one line,
+A cabinet line $L$ contains at least two other optional lines. Write $F=T-L$, let $v$ be its
+exposed parent, and put $U_L=\{S\in U(v):M(S)\ne M(L)\}$. The \emph{node flip test} compares the
+reported tree with deletion and with every replacement in $U_L$. The cost of deletion and the
+cost of changing the group have a common expression.
+\begin{proposition}[Detection and membership]\label{prop:membership}
+For fixed data the node gap is
 \begin{equation}\label{eq:nodeflip}
-e^{\rm node}_L(T)=\min\Big\{H\big(T\setminus\{L\}\big),\ \min_{S\in U(v),\ \pi(S)\ne\pi(L)}H\big((T\setminus\{L\})\cup\{S\}\big)\Big\}-H(T),
+\begin{aligned}
+e^{\rm node}_L(T)
+ &=\min\big\{H(F),\min_{S\in U_L}H(F+S)\big\}-H(T)\\
+ &=\min\Big\{\underbrace{I_F(L)-\beta}_{\text{deletion}},
+          \underbrace{I_F(L)-\max_{S\in U_L} I_F(S)}_{\text{replacement}}\Big\}.
+\end{aligned}
 \end{equation}
-by the node MIQP (\ref{eq:node-miqp}) at $v$ with the union of $L$ excluded by a no-good cut (60~s). Its proved bound
-covers every such union, so the lower end $\underline e^{\rm node}_L$ of its interval is valid at a time limit. With a
-load, the union that differs from $L$ only by $s$ has the same meters and is not a rival. The \emph{one-meter check}
+Empty minima are $+\infty$ and empty maxima are $-\infty$.
+\end{proposition}
+\begin{IEEEproof}
+For every eligible $S$, (\ref{eq:price}) gives $H(F+S)=H(F)+\beta-I_F(S)$.
+Subtract the instance for $S=L$. Replacement keeps the line count fixed, so $\beta$ cancels.
+\end{IEEEproof}
+A large cost of deletion supports the presence of a shared segment. Its membership also requires
+a gap to the next group. In particular, if $F+S$ replaces $F+L$ with a different meter group,
+then $L$ is a feasible reverse replacement. Hence
+\begin{equation}\label{eq:reverse}
+ e^{\rm node}_S(F+S)\le H(F+L)-H(F+S).
+\end{equation}
+A gain below $m$ leaves the replacement uncertified whenever the other supports and data are unchanged.
+
+To compute the replacement minimum, we exclude $L$ in the node MIQP and also exclude any
+eligible union differing only by the unmetered leaf. With a valid lower bound $b_L$ on that
+minimum, set $\underline e^{\rm node}_L=\min\{H(F),b_L\}-H(T)$. This bound remains usable at a
+time limit. If the nonempty replacement problem has no valid bound, the line stays open.
+The \emph{one-meter check}
 \begin{equation}\label{eq:onemeter}
 e^{\rm meter}_L(T)=\min\big\{H(T_{i\to D})-H(T):\ \text{the moves that take one meter $i$ into or out of $L$}\big\}
 \end{equation}
-evaluates all such moves; it catches a line certified one meter short. The certified lines are
+covers destinations at the root and at each existing line. Keeping the best move per meter
+suffices to obtain this minimum. The two checks together give
 \begin{equation}\label{eq:cert}
-\mathcal C=\big\{L\in T:\ L\ \text{holds two lines of }T,\ \underline e^{\rm node}_L(T)\ge m,\ e^{\rm meter}_L(T)\ge m\big\}.
+ \mathcal C=\{L\in\Lin(T): L\text{ is a cabinet line},\
+        \min(\underline e^{\rm node}_L,e^{\rm meter}_L)\ge m\}.
 \end{equation}
-\begin{proposition}[What a certificate states]\label{prop:label}
-If $L\in\mathcal C$, every tree that differs from $T$ at $L$'s node by one line, and every tree with one meter moved into
-or out of $L$, scores at least $H(T)+m$.
+\begin{proposition}[Scope of a line certificate]\label{prop:label}
+For $L\in\mathcal C$, every rival in (\ref{eq:nodeflip}) or (\ref{eq:onemeter}) has score at
+least $H(T)+m$. The statement concerns the measured data and these two neighbourhoods.
 \end{proposition}
-A certificate refers to the measured data, the score and these two neighbourhoods of $T$. It does not state that $L$ is
-in the true tree: a tree farther from $T$ is not compared. A cabinet line is certified on its meters; the load's place
-is reported apart.
+Other simultaneous edits can change the preferred group. The unmetered leaf's location has its
+own comparison.
 
-\paragraph*{The load's place and evidence} Whether a load is modelled is decided by the gate (\ref{eq:gate}). With a
-load, the tree's path for $s$ is reported with its \emph{place gap} $\min_DH(T_{s\to D})-H(T)$ over every move of $s$
-(to the root or under any line of $T$). The place is decided when the gap reaches $m_s=m+\ln50$: it is chosen among
-about 50 rivals (the plain places and the copies of the lines with and without $s$), as the node price carries the
-logarithm of the number of unions it chooses among. The fit also reports, as a diagnostic, how strongly the voltages
-show the load: with $H_0$ the score of the same data and $\hat\sigma^2$ with $u\equiv0$, minimised over meter
-topologies, and $H$ minimised with the load,
+\paragraph*{The location and contribution of an unmetered load}
+For a model with $s$, the location gap is the smallest $H(T_{s\to D})-H(T)$ over distinct moves
+of $s$ to the root or under an existing line. The location is decided when the gap reaches $m_s$.
+A separate diagnostic, when requested, measures the contribution of the load profile. Let $h_1$
+be the minimum score over the accumulated search pool and $h_0$ the minimum with zero load profile
+over its projected meter pool, using the same readings and variance estimate. Feasible trees and
+valid solver bounds give $L_i\le h_i\le U_i$, so
 \begin{equation}\label{eq:evidence}
-D^*=\min H_0-\min H,\qquad L_0-U_1\ \le\ D^*\ \le\ U_0-L_1,
+ D^*=h_0-h_1,\qquad L_0-U_1\le D^*\le U_0-L_1 .
 \end{equation}
-where $[L_0,U_0]$ and $[L_1,U_1]$ bracket the two minima (solver bounds and incumbents): $\min H_0\ge L_0$ and
-$\min H\le U_1$ give the lower end, and likewise the upper. Both brackets come from the tree MIQP over the final pool
-(over its meter groupings for $H_0$), started from the final tree; $U_1$ is the better of that solve and the tree's own
-score.
+The lower endpoint compares the most favourable no-load bound with a feasible fit including
+the load. The upper endpoint reverses these roles. The bounds apply to the pools at the
+end of the passes, before the end steps. A missing lower bound leaves the corresponding endpoint
+unavailable.
 
 \begin{algorithm}[t]
 \caption{Topology identification with the node MIQP}\label{alg:identify}
 \begin{algorithmic}[1]
-\Require hourly readings $D$ of $P_i, Q_i, V_i$ at every meter, $V_0$ and the PCC power; $v_{\min}=3$, $R=8$,
-  $t_{\rm first}=900$ s, $t=60$ s, $t_{\rm node}=240$ s
-\Ensure tree $T$, its certified cabinet lines $\mathcal C$ and, with the load, its place
-\State Gate: $u \gets P_{\rm PCC}-\sum_i P_i-\text{losses}$; model the unmetered load as a leaf if
-  $|\bar u| \ge 0.01\,\overline{\sum_i P_i}$
-\State Model: $W$, $\hat\sigma^2$ from the saturated fit, $\beta$; the score $H(\cdot)$
-\State $T^{(1)},\dots,T^{(9)} \gets$ the nine builders; $\nu(C) \gets |\{j: C\in T^{(j)}\}|$
-\State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$; with the load,
-  $\Omega \gets \{M, M\cup\{s\}: M\in\Omega\}\cup\{\{i,s\}\}_i\cup\{N\}$ \Comment{the first tree is a start: few wrong lines}
-\State $T \gets \textsc{LocalSearch}(\Omega;\ \emptyset, T^{(1)}\cap\Omega,\dots,T^{(9)}\cap\Omega)$ \Comment{with the load, each
-  $T^{(j)}$ with $s$ at its best place}
-\State $T \gets$ the better of $T$ and $\textsc{TreeMIQP}(\Omega;\ T, t_{\rm first})$, searched to convergence
+\Require Hourly meter readings $p_i,q_i,V_i$, PCC voltage $V_0$, PCC power if available,
+  $v_{\min}=3$, pass limit $R=8$, $t_{\rm first}=900$ s, $t=60$ s, $t_{\rm node}=240$ s
+\Ensure Tree $T$, its certified cabinet lines $\mathcal C$ and the load location when available
+\State With PCC power, form (\ref{eq:balance}) and include $s$ if (\ref{eq:gate}) holds
+\State Compute $W$, $\hat\sigma^2$, $\beta$ and the score in (\ref{eq:score})
+\State $T^{(1)},\dots,T^{(9)} \gets$ the nine builders on meters, $\nu(C) \gets |\{j: C\in\Lin(T^{(j)})\}|$
+\State $\Omega \gets \{C:\ \nu(C)\ge v_{\min}\}$
+\If{$s$ is included}
+   \State $\Omega \gets \{M,M\cup\{s\}:M\in\Omega\}\cup\{\{i,s\}:i\in\Nset\}\cup\{\Nset\}$
+\EndIf
+\State $T \gets \textsc{LocalSearch}(\Omega)$ \Comment{empty optional set and restricted builder trees}
+\State $T \gets$ the better of $T$ and the locally refined $\textsc{TreeMIQP}(\Omega,T,t_{\rm first})$
 \For{$k=1,\dots,R$}
-  \State $T_k \gets T$;\ \ $N_k\gets\emptyset$
-  \While{$|N_k|<10$ and $\max_{v,\,S\in U(v)} \big[H(T)-H(T\cup\{S\})-\pi(v)\big]>0$}
-    \Comment{line generation: all of $U(v)$ for $|c(v)|\le K$, else $\textsc{NodeMIQP}(T,v;\ t_{\rm node})$}
-    \State add the maximiser $S$:\ $T\gets T\cup\{S\}$,\ $N_k\gets N_k\cup\{S\}$
+  \State $T_k \gets T$, \ $N_k\gets\emptyset$
+  \While{$|N_k|<10$}
+    \State Find the best returned insertion $S$ by net gain $I_T(S)-\beta-\pi(v)$ over the scanned nodes
+    \If{no such gain exceeds $\epsilon_N$} \textbf{break} \EndIf
+    \State $T\gets T+S$, \ $N_k\gets N_k\cup\{S\}$
   \EndWhile
-  \If{$N_k\ne\emptyset$} $T\gets$ the better of $T$ and $\textsc{Solve}(T_k\cup N_k;\ T, t)$ \Comment{selection}
+  \If{$N_k\ne\emptyset$}
+    \State $T\gets$ the better of $T$ and $\textsc{Solve}(\Lin(T_k)\cup N_k,T,t)$
   \EndIf
-  \State $T\gets\textsc{Swaps}(T)$ \Comment{each $X\in T$: the best $S\in U(\text{parent of }X)$ replaces $X$ if $H$ falls}
+  \State $T\gets\textsc{Swaps}(T)$
   \If{$T=T_k$} \textbf{break} \EndIf
 \EndFor
-\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), \epsilon)$
-\State $T \gets \textsc{Prune}(T)$
-\State $T \gets \textsc{Decided}(T, m)$
-\State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
-\State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m_s$; its
-  evidence $D_s=\min H_0-\min H$
-\State \Return $T,\ \mathcal C$, the load's place
+\State If requested, compute the load contribution interval (\ref{eq:evidence}) from the accumulated pool
+\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T),\epsilon)$
+\State $T \gets \textsc{Decided}(\textsc{Prune}(T),m)$
+\State Compute $\mathcal C$ by (\ref{eq:cert}) and, if present, the location and gap for $s$
+\State \Return $T$, $\mathcal C$ and the location result when available
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph*{Components of Algorithm~\ref{alg:identify}} The first tree's best-improvement search is
-\textsc{LocalSearch}. \textsc{TreeMIQP}$(\Lambda;T_0,t)$ is (\ref{eq:master}) over the lines $\Lambda$, started from $T_0$ with
-the per-meter limits at $H(T_0)$; its tree, when better, is searched to convergence. \textsc{Solve} is a local search
-from $T_0$ followed by \textsc{TreeMIQP}. \textsc{NodeMIQP} is (\ref{eq:node-miqp}). \textsc{Swaps}, \textsc{RootSwap},
-\textsc{Polish}, \textsc{Prune} and \textsc{Decided} are the steps above, and \textsc{NodeFlip} and \textsc{OneMeter}
-are (\ref{eq:nodeflip}) and (\ref{eq:onemeter}); $T_{s\to D}$ is $T$ with $s$ moved under $D$. The study's code runs
-these lines as its arm X240, and the standalone copy maps each line to its code statements. The basic method used as a
-baseline is the same algorithm without the node MIQP: nodes wider than $K$ children are skipped in line generation and
-swaps, there is no root swap, and there is no certificate (its flip test is a node MIQP).
+\paragraph*{Implementation} The first pool solve uses the feasible starts described above.
+Within a pass, \textsc{Solve} runs local search and then the restricted tree MIQP.
+For each node generation takes the best union found by enumeration or by (\ref{eq:node-miqp}).
+The basic baseline skips wide nodes in generation and exchange, omits the root swap and reports
+no node certificates.
 
 % ---------------------------------------------------------------------
 \section{Identification results and scope}\label{sec:tests}\label{sec:value}
 
-\emph{Status.} The evidence in this section was obtained with development versions before the freeze (v16--v19 code:
-the pool of all builder clusters, labels and anchors, the automatic $p_s$). It shows what the node MIQP does on fixed
-trees and how the earlier loop behaved; it is not a result of Algorithm~\ref{alg:identify} as frozen. The frozen
-method's results come from the final run registered before it (EXPERIMENTS.md, section 6) and will replace this
-section.
+\paragraph*{Versions} Algorithm~\ref{alg:identify} describes X240. The historical checks below
+use earlier pools, search rules and penalties. We use them to examine fixed subproblems and
+ambiguities. We report certificate counts for the later X240 configuration separately.
+Section~\ref{sec:decision} compares the day-end rules on the same data without pooling their
+outcomes with X240.
 
 \subsection{Computational evidence}
 A historical development comparison replayed the node search on the final trees of ten large inputs. Eight trees
@@ -526,13 +648,13 @@ One input favoured an additional segment serving 20 meters. On the other, both m
 insertion. The machine was shared during these runs.
 
 \begin{table}[htbp]
-\caption{Two 11-child inputs from one feeder: fixed-tree node search}\label{tab:wide}
+\caption{Fixed-tree node search for two 11-child inputs from one feeder}\label{tab:wide}
 \centering
 \begin{tabular}{@{}lrrl@{}}
 \toprule
 Input & Enumerate & Node MIQP at wide node & Best single addition\\
 \midrule
-\texttt{dev\_huge\_004\_head} & 90 s & 13 s & Same 20-meter support; gain $0.00304$ in $\mathrm{crit}$\\
+\texttt{dev\_huge\_004\_head} & 90 s & 13 s & Same 20-meter support, gain $0.00304$ in $\mathrm{crit}$\\
 \texttt{dev\_huge\_004\_none} & 67 s & 12 s & No improving support in either search\\
 \bottomrule
 \end{tabular}
@@ -541,7 +663,7 @@ Input & Enumerate & Node MIQP at wide node & Best single addition\\
 Earlier first-pool tree solves on two 47--60-meter development inputs reached the 240-second MIQP limit.
 The local search supplied the best feasible trees, with lower bounds 177 score units below the incumbent on
 \texttt{dev\_huge\_006\_none} and 525 below on \texttt{dev\_huge\_004\_head} in the scaled formulation. In these cases the tree solve quantified the remaining optimisation gap.
-The timing comparison in Table~\ref{tab:wide} measures a different task: finding or excluding a single insertion
+Table~\ref{tab:wide} measures the time to find or exclude a single insertion
 on an already specified tree.
 
 \paragraph*{Small exhaustive audit} Four paired inputs use four meters, 96 hourly observations, two excitation
@@ -559,13 +681,22 @@ $N=384$ implies $\beta\le\ln(384)-1.96<4.6$. From a star, setting the coefficien
 preserves the fit, so all legal single additions are automatically competitive at this margin.
 
 \paragraph*{Outputs and evaluation}
-The procedure returns the gate's decision, the final tree, its certified cabinet lines with both gaps
-(\ref{eq:nodeflip})--(\ref{eq:onemeter}), the solver statuses and the stopping reason; with a load, its path, place gap
-and evidence interval. Evaluation against known topology reports first the MAST accuracy, $1-D/n$ with $D$ the fewest
-meters to delete so that the found tree and the truth agree on the meters left (the maximum agreement subtree, with one
-extra leaf at the transformer so that a line is never mistaken for the root). Then come the share of meters whose path
-is exactly right, the same share behind cabinets, the cabinet lines found, grouping F1 and the extra lines; then the
-certificates, the wrong certificates and the run time.
+The procedure returns the gate decision, final tree, certified cabinet lines and their two gaps,
+solver statuses and stopping reason. With an unmetered load it also reports the path, location gap
+and, when requested, the interval in (\ref{eq:evidence}).
+
+Our primary measure is the fraction of meters retained in a maximum agreement subtree (MAST).
+We first remove unmetered labels, merge duplicates and keep only proper meter groups of size at least
+two, along with the meter leaves. We attach an auxiliary leaf at the transformer and require that it
+remain. Thus a shared line stays distinct from the root when meters outside that line are removed.
+Restricting a tree to a set of leaves intersects each support with that set, discards empty supports
+and merges duplicates. If $D_{\rm M}(X,Y)$ is the smallest number of meters removed from both trees to make
+their restrictions identical, the agreement fraction is $1-D_{\rm M}(X,Y)/n$. We pool counts over cases
+before dividing by the total number of meters.
+
+A path is correct when the set of meter groups containing that meter equals its true set. We also
+report this proportion behind cabinets, exact cabinet groups, the F1 score of recovered meter
+groups, extra groups, certificate errors and computation time.
 
 The 33 EU-LV development feeders also occur in the 84-feeder sample used for $\lambda$. The two eight-day
 windows per feeder share 48 hours of customer load. On these 66 historical inputs, 4 of 162 decided groups
@@ -573,28 +704,21 @@ disagreed with the prespecified 3~m$\Omega$ reference (2.47\%, above the 2\% tar
 short physical line, giving 0 of 162 against the full topology in a secondary analysis added after inspection.
 Independent assessment requires holding out entire feeders from calibration.
 
-\paragraph*{Scope of certificates}
-The node flip gap measures the extra score needed to replace a cabinet line by any other line at its junction, or to
-remove it, with every other coefficient refitted. Related stability measures include the additional tree length needed
-to lose a branch~\cite{bremer} and the classification loss incurred by flipping one prediction~\cite{marx}. Here a
-certificate refers to the measured feeder data, its score and the two neighbourhoods tested. The sufficient
-signal-separation conditions are in Appendix~\ref{app:separation}.
+\paragraph*{Scope and observed errors}
+The node gap measures the cost of losing a cabinet line at its junction. Comparable
+stability measures use the additional tree length needed to lose a branch~\cite{bremer}
+or the classification loss incurred by flipping one prediction~\cite{marx}. Here a
+certificate covers the two neighbourhoods tested on the observed data.
+For X240 with the 6 December probing configuration, one of 332 certified cabinet lines
+was false in development and zero of 31 were false in the confirmation set.
+Noise can favour a wrong group. A line spanning neighbouring cabinets can also block
+a profitable single edit when two correct groups together score better
+(Remark~\ref{rem:pairs}). Multiple hidden injections and errors in measured power can
+change the fit. The sufficient conditions in Appendix~\ref{app:separation} depend on
+the unknown true signal and disturbance.
 
-\paragraph*{Limits} Certificates depend on the gate, fit, penalty, margin and data, and refer to two neighbourhoods
-of the final tree. The margin does not bound the noise: meter noise can favour a wrong tree by more than $m$. Over
-the development trees, 1 of 332 certified cabinet lines was false; none of the 31 in the confirmation cases.
-Single-line generation can miss two lines that pay only together (Remark~\ref{rem:pairs}); on
-side-by-side cabinets a compromise line across both can block both. A false line that the linear model prefers to the
-truth by more than its price is kept. Multiple unmetered loads and errors in measured regressors can change the fitted
-groups. The gate was calibrated for one meter class. The signal-separation conditions involve the unknown true
-response.
-
-\paragraph*{Relation to the registered test} The registered sealed test evaluates the predecessor (final.py at 71684ff). It
-has no gate, removes the load during the search by projecting out its profiles ($D_1$, Appendix~\ref{app:pool}) and places it at the end, takes blocks from the top-level
-lines of the first tree without flip tests, searches the unions of at most 9 blocks once, prices nodes with an MIQP over the
-meters only, has no labels, and computes the evidence at the load tree's meter topology. Its result does not carry over to
-Algorithm~\ref{alg:identify}, which differs in its pool (votes), its passes with the node MIQP and swaps, its end steps
-and its certificate.
+An earlier sealed test used a predecessor without the gate, iterative refinement or
+the two-part certificate. We keep its results separate.
 
 \paragraph*{Paired node-refinement test}
 With the v18 code (labels, anchors and the automatic $p_s$), a synthetic 11-meter feeder had one true internal group
@@ -603,8 +727,8 @@ and off at two excitation levels and at $p_s=1$ and $2$. Each pair shared the ob
 start, first tree and time limits. All eight runs finished. The true group was in both initial pools.
 With the stronger excitation and $p_s=2$ (then the automatic setting on both inputs), the node MIQP introduced a
 six-meter group outside both the initial and current search domains. The next tree solve retained it.
-The score fell from 515.6148 to 515.5510, but this extra group was absent from the generating tree:
-grouping F1 fell from 1 to $2/3$. Its flip label was open. The other three pairs returned identical trees within
+The score fell from 515.6148 to 515.5510. The extra group was absent from the generating tree,
+so grouping F1 fell from 1 to $2/3$. Its flip label was open. The other three pairs returned identical trees within
 each pair. At $p_s=1$, all four runs retained the true group and three extra groups (F1 $=0.4$).
 
 On the stronger input, removing the initial anchor and testing one crossing line at its parent gave 6 and
@@ -614,38 +738,52 @@ score units above the respective reference trees, beyond $m=4.6$. The weaker inp
 % ---------------------------------------------------------------------
 \section{Extension to cost-aware probing}\label{sec:probe}
 
-\paragraph*{Design} Probing replaces a passive day by a day on which a few participating customers shift power for an
-hour at a time. Every comparison reads the same days. In the rung $x+k$, Algorithm~\ref{alg:identify} runs on the first
-$x$ passive days, then $k$ days are probed, each ended by Algorithm~\ref{alg:identify} on all data; it is compared case
-by case, on MAST accuracy, with Algorithm~\ref{alg:identify} on the same $x+k$ days without orders. Both sides read the
-same simulated days (same loads, same meter noise); only the orders differ. The registered rung is $5+1$ against $6+0$.
+\paragraph*{Design}
+A few participating customers shift power for an hour at a time. We compare two simulated trajectories
+using the same underlying loads and meter noise. The first starts with $x$ passive days, then runs
+Algorithm~\ref{alg:probe} for $k$ days, with all past readings available after each hour. The second
+identifies a tree after $x+k$ passive days. The registered comparison is $5+1$ against $6+0$,
+paired by case and evaluated primarily by MAST accuracy.
 
-\paragraph*{Questions} At the start of the day the working tree $T$ is Algorithm~\ref{alg:identify}'s tree. Its
-\emph{questions} $\mathcal Q$ are the trees one edit from it: for every line $L$, each leaf's best move across $L$, $T$
-without $L$, and $L$ one child bigger or smaller at its node, with, at a cabinet line, the node MIQP's best other union
-there (so the certificate's own alternatives are all asked); a lateral added (2--4 single-meter children of a node, one
-of them flexible); at every node with five or more children the node MIQP's best new line; with a load, its place.
-Before asking, the working tree climbs: if a question scores better by $m$, the questions are asked again from it (at
-most 10 times). Each question has a target, $m_R=m$, and $m_R=m_s$ for the load's place; the questions kept are those
-within their target of the working tree. A question is \emph{answered} when its gap $H(R)-H(\ell)$ to the hour's leader
-$\ell$ reaches its target; otherwise it is \emph{open}, with shortfall $\delta_R=m_R-\big(H(R)-H(\ell)\big)>0$.
+\paragraph*{Questions}
+The working tree $T$ starts from the passive estimate. For each line, candidate rivals include its
+deletion, the best crossing move per leaf, and changes of one child at its exposed parent. For
+a cabinet line we also request the best other union from the node solve. Other candidates include
+laterals of two to four single-meter children with at least one flexible meter, a proposed new
+union at nodes with at least five children, and alternative positions for the unmetered leaf.
+These are selected representatives of the alternatives tested in identification.
+The procedure \textsc{Climb} alternates single-leaf polish at $m$ and a move to the best generated
+rival if its gain is at least $m$, with a limit of ten rounds. We keep rivals within their target
+of the climbed tree, $m_R=m_s$ for a change of load location and $m_R=m$ otherwise.
 
-\paragraph*{Hours} Every hour the working tree and every question are refitted on all data (bounded least squares,
-$\hat\sigma^2$ re-estimated). The leader changes only on decided evidence: to a question $R$ with
-$H(R)<H(\ell)-m$, every hour and at the day's end. The new leader is the working tree: the questions are asked again
-from it, and the earlier working trees stay questions. The leader plans the orders and every gap is measured from it,
-so a question that scores better than it by less than $m$ stays open, with a shortfall above $m$.
+\paragraph*{Hourly decisions}
+All hourly comparisons use a fixed leaf set. It includes $s$ if the initial gate detects a load
+or the starting tree already places one.
+The leader $\ell$ and each retained rival $R$ are refitted on all readings to date. A rival
+replaces the leader in the hourly comparison if $H(R)<H(\ell)-m$. After a change the new tree
+is refined, questions are rebuilt, and earlier leaders can enter as rivals. At the current hour
+write $g_R=H(R)-H(\ell)$. A question is open for $g_R<m_R$, with shortfall
+$\delta_R=m_R-g_R$. Thus a better-scoring rival can stay open at a negative gap. Closing a
+question at one hour does not fix its gap after another reading.
 
-\paragraph*{Values used in probing} For the leader and a question $R$, the predicted whitened voltage signals of the
-next hour differ by $d_R(u)=d_R(0)+G_Ru$, with $u$ the order (pu per meter). The predictions take each line's
-$r+x\tan\varphi$ at most 0.1~pu: a line the data cannot fix sits at the fit's bound, 1~pu, and would predict far too
-much, while 0.1~pu lies above every cable of the cases. Their separation is
+\paragraph*{Predicted voltage separation}
+For an active-power order $u$ in pu at the meters, the next-hour predictions differ by
+$\mathbf d_R(u)=\mathbf d_R(0)+G_Ru$ in the weighted meter coordinates. The flow forecast uses previous
+observations at the same clock hour. The incremental response of line $C$ to an order at
+meter $i$ uses $\min\{r_C+x_C\tan\varphi_i,0.1\}$ pu, limiting sensitivity to poorly determined
+coefficients. This cap applies to the response to the order. The historical fit retains its
+original bounds. Define
 \begin{equation}\label{eq:sep}
-q_R(u)=d_R(u)\tp\Sigma_R^{-1}d_R(u),\qquad \Sigma_R=\hat\sigma^2I+\tfrac12\Phi_{\ell}P_{\ell}\Phi_{\ell}\tp+\tfrac12\Phi_{R}P_{R}\Phi_{R}\tp,
+ q_R(u)=\mathbf d_R(u)\tp\Sigma_R^{-1}\mathbf d_R(u),\qquad
+ \Sigma_R=\hat\sigma^2 I+\tfrac12\Phi_{\ell,h}V_{\ell}\Phi_{\ell,h}\tp
+                       +\tfrac12\Phi_{R,h}V_{R}\Phi_{R,h}\tp .
 \end{equation}
-with $P$ each fit's parameter covariance: with $\tilde\Phi_f$ the weighted training design on the coordinates free of
-their bounds, $P_{ff}=\hat\sigma^2(\tilde\Phi_f\tp\tilde\Phi_f)^\dagger$ (Moore--Penrose inverse), and coordinates at a
-bound held fixed. $\Sigma_R$ is held fixed at the forecast.
+Here $\mathbf d_R=\mu_\ell-\mu_R$ compares the two predicted means and $\Phi_{T,h}$ maps
+impedances to the weighted forecast for tree $T$. The covariance approximation $V_T$ assigns zero
+variance to coefficients at a bound and uses $\hat\sigma^2(X_f\tp X_f)^\dagger$ on the remaining
+coordinates $f$. The columns $X_f$ are those of $W\Phi_T$ on these coordinates and $\dagger$
+denotes the Moore--Penrose inverse. The covariance is held fixed
+across orders in one comparison.
 \begin{lemma}[Expected predictive log-likelihood ratio]\label{lem:evidence}
 With the two fitted predictive means $\mu_\ell(u)$, $\mu_R(u)$ and the covariance $\Sigma_R$ held fixed, let
 \begin{equation}\label{eq:llr}
@@ -653,166 +791,932 @@ With the two fitted predictive means $\mu_\ell(u)$, $\mu_R(u)$ and the covarianc
 \end{equation}
 If the next hour's data are $\mathcal N(\mu_\ell,\Sigma_R)$, then $\Lambda_R\sim\mathcal N(\tfrac12q_R,q_R)$.
 \end{lemma}
-$\tfrac12q_R$ is a forecast of the evidence, not of the refitted score's change: the score refits both trees, its price
-grows with $N$, and refitting can move it either way. The feedback below measures how much of it arrives.
-\begin{lemma}[Reach]\label{lem:reach}
-If $G_Rv=0$ for every feasible order direction $v$, no feasible order changes $q_R$.
+The fitted likelihood comparison is a forecast. To see how it differs from the change
+in the refitted gap, hold the two trees and the leaf set fixed. Let $D_t$ be
+$\mathrm{RSS}_t(R)-\mathrm{RSS}_t(\ell)$ after $t$ slots. Subtracting the two instances of
+(\ref{eq:score}) gives
+\begin{equation}\label{eq:refit-update}
+ g_{R,t+1}-g_{R,t}
+ =\frac{D_{t+1}-D_t}{2\hat\sigma_{t+1}^2}
+ +\frac{D_t}{2}\left(\frac{1}{\hat\sigma_{t+1}^2}-\frac{1}{\hat\sigma_t^2}\right)
+ +(\beta_{t+1}-\beta_t)[k(R)-k(\ell)] .
+\end{equation}
+The first term already refits both trees and updates the weighting. The second records the
+variance update. The last vanishes for a line exchange. Appendix~\ref{app:update} derives
+the exact first term. Refitting discounts a new reading to the extent that changing
+impedances can explain it without spoiling the historical fit. This discount may differ
+between rivals, even when both have the same number of lines.
+
+\Needspace{6\baselineskip}
+\begin{lemma}[Effect of a feasible order]\label{lem:reach}
+Write $\langle x,y\rangle_R=x\tp\Sigma_R^{-1}y$. Relative to no order, the change in
+separation is
+\[
+ q_R(u)-q_R(0)=2\langle \mathbf d_R(0),G_Ru\rangle_R+\langle G_Ru,G_Ru\rangle_R .
+\]
+For a feasible pair $u,-u$, at least one sign increases separation if $G_Ru\ne0$.
+If $G_Ru=0$ for all feasible orders, the separation is constant.
 \end{lemma}
-$G_R$ must be computed from the two fitted trees, not from their structure alone. For example, two trees that differ only
-in whether the line $\{1,2\}$ carries the load can fit the history equally when the load's profile equals $p_1+p_2$ (the
-first with $r=2$ and no load, the second with $r=1$ and the load); an order $a$ at meter 1 then gives $2a$ against $a$,
-so an order does separate them.
+For a one-sided offer, a negative cross term can offset the positive quadratic term. The
+test uses the fitted voltage responses, the actual menu and the voltage constraints.
 
-\paragraph*{Feedback} Under one leader, each open question's hourly gap change $r_h$ is compared with its prediction
-$e_h=\tfrac12q_R(u_h)$ at the order placed. If the leader is right, $r_h\sim\mathcal N(\kappa e_h,2e_h)$; if $R$ is,
-$r_h\sim\mathcal N(-\kappa e_h,2e_h)$. With the two taken as even when the sums begin and the prior
-$\kappa\sim\mathcal N(1,1)$ on $[0,2]$, $\kappa_R$ is the posterior mean, kept within $[0.25,1]$: the share of the
-predicted evidence that arrives, whichever way it goes. $R$'s prediction is moved toward the leader's by
-$\sqrt{\kappa_R}$, so its separation scales by $\kappa_R$.
+\paragraph*{Feedback}
+While the leader is unchanged, let $r_h$ be the observed gap change and $e_h=q_R(u_h)/2$
+its unadjusted forecast. A working model assigns $r_h$ conditional mean
+$\pm\alpha e_h$ and variance $2e_h$, with one common sign across hours, equal prior odds
+and a standard-deviation-one Gaussian prior centred at 1 and restricted to $[0,2]$ for
+$\alpha$. Under conditional Gaussian increments with positive $e_h$, multiplying the densities
+and averaging over the sign gives the weight
+\begin{equation}\label{eq:feedback}
+ p(\alpha\mid r)\ \propto\
+ \exp\!\left[-\tfrac12(\alpha-1)^2-\tfrac{\alpha^2}{4}\sum_h e_h\right]
+ \cosh\!\left(\tfrac{\alpha}{2}\sum_h r_h\right).
+\end{equation}
+The even function of the cumulative gap change credits evidence in either direction.
+The implementation evaluates this expression on 401 equally spaced values and clips the mean
+to $[0.25,1]$, giving $\alpha_R$. Scaling the predicted difference by $\sqrt{\alpha_R}$
+sets $\tilde q_R(u)=\alpha_R q_R(u)$. Voltage feasibility uses the original predictions.
 
-\paragraph*{The order} With $\kappa(\delta,q)=\mathbb E\min(\delta,Z)$ for $Z\sim\mathcal N(q/2,q)$, that is
-$\kappa=\tfrac q2-(\tfrac q2-\delta)\,\mathrm F_0\big(\tfrac{q/2-\delta}{\sqrt q}\big)-\sqrt q\,\mathrm f_0\big(\tfrac{q/2-\delta}{\sqrt q}\big)$
-with $\mathrm F_0$ and $\mathrm f_0$ the standard normal distribution and density, the order for hour $h$ is
+\paragraph*{The hourly objective}
+For a shortfall $\delta>0$ and $Z\sim\mathcal N(q/2,q)$, define
+$\kappa(\delta,q)=\mathbb E\min\{\delta,Z\}$. The cap limits positive progress to the
+remaining shortfall and retains negative increments. With $a=(q/2-\delta)/\sqrt q$,
+and standard normal distribution and density $\mathrm F_0,\mathrm f_0$, integration gives
+\[
+ \kappa(\delta,q)=q/2-\sqrt q\,\big[a\,\mathrm F_0(a)+\mathrm f_0(a)\big]\quad(q>0).
+\]
+The value of an order relative to passive operation is
 \begin{equation}\label{eq:block}
-u^\ast=\arg\max_{u\in\Uset_h}\ J_h(u),\qquad
-J_h(u)=\psi\sum_{R\ \text{open}}w_R\Big[\kappa\big(\delta_R,q_R(u)\big)-\kappa\big(\delta_R,q_R(0)\big)\Big]-c(u),
+ J_h(u)=\psi\sum_{R\ \mathrm{open}}w_R
+  \big[\kappa(\delta_R,\tilde q_R(u))-\kappa(\delta_R,\tilde q_R(0))\big]-c(u),
+ \qquad u\in\Uset_h .
 \end{equation}
-over the orders $\Uset_h$ the offers allow, placed only if $J_h(u^\ast)>0$: the expected evidence gained over passive
-operation, counted up to what each question still needs, against the price. $\psi=20\,000$~CNY$/m$, and the weights,
-recomputed every hour, are
+The rule seeks the largest value over the feasible menu $\Uset_h$ and buys only if the best
+feasible value found is positive. The conversion factor is $\psi=20\,000/m$ CNY per score unit.
+
+\paragraph*{Weights across versions}
+The 4 December reference uses the first weight below. Subsequent runs use the second,
+called the half-gap weight (HG-W).
 \begin{equation}\label{eq:weights}
-w_R=\frac{2p_R\max(0,\varphi_R-\pi_R)}{n}\cdot\frac{m}{\max(\delta_R,0.1)},\qquad p_R=\frac1{1+e^{H(R)-H(\ell)}} .
+ w_R^{\rm ref}=\frac{2\max(0,\varphi_R-\pi_R)}{n(1+\exp(g_R))}
+                  \frac{m}{\max(\delta_R,0.1)},\qquad
+ w_R^{\rm HG}=\frac{2}{1+\exp(g_R/2)} .
 \end{equation}
-$p_R$ is the chance that the leader is wrong on $R$. $\pi_R=\Pr\{H(R)-H(\ell)+\mathcal N(E,2E)\ge m_R\}$ with
-$E=\kappa_R\rho_R(24-h)$, $\rho_R$ the expected passive evidence per hour ($\tfrac12q_R(0)$ over five sample hours), is
-the chance that $R$ is decided for the leader by the day's end with no more orders; $\varphi_R$ is the same with the
-evidence per hour of the best order for $R$ alone. $\varphi_R-\pi_R$ is the chance that probing decides $R$ when passive
-data would not, so a question the orders cannot answer gets no weight (Lemma~\ref{lem:reach}).
+In the first rule, $\pi_R$ is the forecast probability that
+$g_R+\mathcal N(E,2E)\ge m_R$ under passive operation, with $E$ the feedback-adjusted
+passive rate times the remaining hours. The reference estimates the rate at five sample
+hours. The forecast $\varphi_R$ substitutes the rate of an order chosen for this rival alone.
+Their difference compares two marginal probabilities. Interpreting it as the probability
+of closing a question only through probing would require a joint model for the two outcomes.
+The later rule sets the weight to one at a tie, increases it for a rival with a better
+score and decreases it for a worse one. Both rules assign decision weights, with no
+requirement that they sum to one.
 \begin{lemma}[Shape of $\kappa$]\label{lem:kappa}
-$\kappa(\delta,0)=0$ with slope $\tfrac12$, and $\kappa\le\min(\delta,q/2)$. For $\delta\ge\tfrac12$, $\kappa(\delta,\cdot)$
-is concave on $(0,\infty)$. For $0<\delta<\tfrac12$, it is concave on $(0,q_-]$, convex on $[q_-,q_+]$ and concave on
-$[q_+,\infty)$, with $q_\pm=\big(1\pm\sqrt{1-2\delta}\big)^2$.
+For every $\delta>0$, $\kappa(\delta,0)=0$, its right derivative is $1/2$, and
+$\kappa\le\min(\delta,q/2)$. For $\delta\ge1/2$ it is concave and nondecreasing in $q$.
+For $0<\delta<1/2$ it is concave up to $q_-$, convex on $[q_-,q_+]$ and concave thereafter,
+where $q_\pm=(1\pm\sqrt{1-2\delta})^2$. It decreases on some interval exactly for $0<\delta<\delta_*\simeq0.38429$.
 \end{lemma}
 
-\paragraph*{Offers and the order rule} Plain homes take part at 40\% (a fixed draw), each with 3~kW up and 3~kW down;
-microgrids offer their battery's room. Each participant offers $\tfrac14$ to all of the largest size it can take within
-its room, the hour's budget, the transformer rating and the voltage band $[0.96,1.035]$~pu (with a margin of
-$2.33\sigma_V$) under the leader and every question, up or down, at most one offer per customer. An order takes at most
-12 customers, and an hour's orders move at most 25\% of the customers' mean demand. An increase costs 1.2~CNY/kWh and a
-reduction 4~CNY/kWh, within 2000~CNY an hour and 30\,000~CNY a day. Each hour the rule first finds the exact optimum of
-(\ref{eq:block}) over the six customers whose best single offer carries the most evidence value, then solves the
-\emph{order MIQP} over every offer, started from it: a binary per offer, each $q_R$ a quadratic in the binaries, and each
-evidence term bounded above by tangents of $\kappa$ on its concave pieces and chords on its convex piece
-(Lemma~\ref{lem:kappa}), refined at each solution, until 1\% of its bound or 20~s. The better of the two orders is placed;
-the hour runs with it and its readings join the data.
+\paragraph*{Offers and bounds on the hourly optimum}
+The reference draws 40\% of homes to participate, with 3~kW available in either direction,
+and uses the battery room at microgrids. Offers range from a quarter to the full eligible
+size. We enforce the transformer limit and a forecast voltage band of $[0.96,1.035]$~pu
+with a $2.33\sigma_V$ margin under the leader and the open rivals. At most one offer per
+customer, 12 customers and 25\% of mean demand are available per hour. Reference prices
+are 1.2~CNY/kWh up and 4~CNY/kWh down, with 2,000~CNY per hour and 30,000~CNY per day.
+The later development runs use the participants' menus with their own delivery limits.
 
-\paragraph*{End of the day} The day's leader on all data climbs once more, and Algorithm~\ref{alg:identify} runs on all
-data. The climbed leader, finished by the root swap, polish (at $m$), prune and the decided step, is kept unless
-Algorithm~\ref{alg:identify}'s tree scores better by $m$. \textsc{Climb}$(T,D)$ repeats at most 10 times: polish by $m$,
-collect the questions within their targets, and move to the best one when it scores better by $m$.
-\textsc{Ask}$(T,D,h,\mathcal L)$ climbs, keeps the earlier working trees $\mathcal L$ as questions, and computes each
-question's passive evidence per hour.
+The rule first enumerates combinations for up to six customers ranked by single-offer
+value before cost. Its best feasible order starts a mixed-integer model over the entire
+menu. With binary offers $x$ and order $u=Px$, each $\tilde q_R(Px)$ is quadratic.
+For $\delta_R\ge1/2$ the model uses $0\le q\le\tilde q_R(Px)$ and upper tangents to
+$\kappa$. Monotonicity permits this inequality. For smaller shortfalls the model enforces
+equality and joins upper tangents on concave intervals with chords on the convex interval.
+All pieces also use the cap $\delta_R$.
+
+For nonnegative weights, valid upper envelopes give an upper bound on the objective.
+Let $U$ be a valid global upper bound on the envelope problem over the full menu. Write $J_h^\star$
+for the best value including the option to decline an order at zero cost. For any feasible order
+$\hat u$ rescored by (\ref{eq:block}),
+\begin{equation}\label{eq:ordergap}
+ \max\{0,J_h(\hat u)\}\le J_h^\star=
+ \max\left\{0,\sup_{u\in\Uset_h}J_h(u)\right\}\le\max\{0,U\}.
+\end{equation}
+The zero option is available even if the forecast constraints exclude a zero order from $\Uset_h$.
+The solver refines the envelopes at candidate orders, with a target gap of 1\% per solve,
+a nominal 20~s budget and at most 12 rounds. The rule takes the better rescored order from the
+shortlist and the full menu. The difference between the two endpoints of (\ref{eq:ordergap})
+also accounts for envelope error at the returned order.
+
+\paragraph*{End of the reference day}
+After the last reading, the best retained question replaces the leader only for a gain
+strictly above $m$. The leader climbs on all readings with the load if detected or already
+placed. A separate run of Algorithm~\ref{alg:identify} on these data supplies the fresh
+candidate. Its gate determines the final leaf set for both trees. The final test
+uses the score of the refined leader, as specified in Section~\ref{sec:decision}.
+\textsc{Ask} performs the climb, adds earlier leaders to the candidate questions and
+computes the passive rate for each retained question.
 
 \begin{algorithm}[t]
-\caption{One probing day}\label{alg:probe}
+\caption{One probing day with the reference end steps}\label{alg:probe}
 \begin{algorithmic}[1]
-\Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
-  (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
-  $V=20000$ CNY
-\Ensure the day's tree
-\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
+\Require Readings $\mathcal D$, starting tree $T_{\rm start}$, offers, caps and settings in Table~\ref{tab:settings}
+\Ensure Day-end estimate
+\State $\mathcal L\gets\emptyset$, \ $(\ell,\mathcal Q)\gets\textsc{Ask}(T_{\rm start},\mathcal D,24,\mathcal L)$
 \For{$h=0,\dots,23$}
-  \State refit $T$ and every rival $R\in\mathcal Q$ on $D$;\ \ $\ell'\gets\arg\min H$
-  \If{$H(\ell')<H(\ell)-m$} \Comment{the leader changes only by $m$; as $\ell=T$, only on decided evidence}
-    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$
-    \State $\ell\gets T$; restart the calibration \Comment{the leader is the working tree}
-  \Else\ add last hour's realised and predicted gap changes to each rival's calibration
+  \State Refit $\ell$ and $\mathcal Q$ on $\mathcal D$ and choose a lowest-scoring tree $\ell'$ among them
+  \If{$H(\ell')<H(\ell)-m$}
+    \State $\mathcal L\gets\mathcal L\cup\{\ell\}$, \ $(\ell,\mathcal Q)\gets\textsc{Ask}(\ell',\mathcal D,24-h,\mathcal L)$
+    \State Restart the feedback calculation
+  \Else
+    \State Update the sums in (\ref{eq:feedback}) for the preceding hour if available
   \EndIf
-  \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{evidence that arrives, either way}
-  \State $\text{need}_R\gets m_R$ \Comment{answered: gap $\ge m_R$; $m_R=m_s$ for the load's place, else $m$}
-  \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
-  \If{some rival is open and budget is left}
-    \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
-      \Comment{$w_R=2p_R(\varphi_R-\pi_R)\,m/(n\,\delta_R)$}
+  \State Set $u\gets0$ and form $\delta_R=m_R-H(R)+H(\ell)$ for each rival
+  \If{some $\delta_R>0$ and budget remains}
+    \State Compute $\alpha_R$ and $w_R$ for the open questions
+    \State Rescore the feasible shortlist and full-menu proposals by (\ref{eq:block})
+    \State Replace $u$ by the highest-valued feasible order found if its value is positive
   \EndIf
-  \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
+  \State Place $u$ and append the hour's readings to $\mathcal D$
 \EndFor
-\State $\ell'\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$;\ \ $\ell\gets\ell'$ if $H(\ell')<H(\ell)-m$
-\State $\ell\gets\textsc{Climb}(\ell, D)$ \Comment{end climb}
-\State $T_A\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
-  $T_\ell\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
-\State \Return $T_\ell$ if $H(T_\ell)\le H(T_A)+m$, else $T_A$
+\State Refit all remaining trees on $\mathcal D$ and update $\ell$ by the same strict hourly test
+\State $T_0\gets\textsc{Climb}(\ell,\mathcal D)$ mapped to the final leaf set
+\State $T_N\gets$ tree from Algorithm~\ref{alg:identify} on $\mathcal D$
+\State $T_{\rm ref}\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(T_0),m)),m)$
+\State \Return $T_N$ if $H(T_N)<H(T_{\rm ref})-m$, otherwise $T_{\rm ref}$
 \end{algorithmic}
 \end{algorithm}
 
 % ---------------------------------------------------------------------
+\section{Which changes meet the decision margin?}\label{sec:decision}
+
+\subsection{The reference tree and the decision margin}
+The final comparison in Algorithm~\ref{alg:probe} gives priority to a refined leader.
+Retaining that leader can still change the topology that entered the end steps.
+To separate the effect of the search from the effect of this priority, fix the observations,
+fit, leaf set and post-climb tree $T_0$. Consider the following candidates from the later
+development study.
+\begin{itemize}
+\item $T_L$ is obtained by polishing $T_0$ with single-leaf moves gaining strictly more than $m$.
+\item $T_N$ is a fresh search on the same data. This version omits the final root and deletion
+steps on the fresh tree.
+\item $T_R$ is obtained by applying the root step to $T_0$ and then the same polish at $m$.
+\end{itemize}
+Both refinements start at $T_0$. They can lead to different polish moves. Define the gains
+relative to $T_L$ by
+\begin{equation}\label{eq:daygains}
+ d_N=H(T_L)-H(T_N),\qquad d_R=H(T_L)-H(T_R).
+\end{equation}
+Neither gain is assumed positive. The study labels the two priority rules VAS and VAL.
+In the last line of Algorithm~\ref{alg:probe}, VAS uses $T_R$ in place of $T_{\rm ref}$
+and picks $T_N$ exactly when $d_N>d_R+m$. VAL uses $T_L$ and picks $T_N$ when $d_N>m$.
+
+Now let each alternative face the same margin $\xi\ge0$ against $T_L$. The two candidate sets
+are $\{T_L,T_N\}$ (rules A and B) and $\{T_L,T_N,T_R\}$ (C and D). Rules A and C take $\xi=m$.
+Rules B and D take $\xi=0$. Hourly switching, polishing the leader and certifying lines keep $m$.
+For the chosen set, minimise
+\begin{equation}\label{eq:common}
+ H(T)+\xi\,\mathbf 1\{T\ne T_L\},
+\end{equation}
+with ties resolved in the order $T_L,T_N,T_R$. Rule A coincides with VAL.
+
+\begin{proposition}[When another root candidate matters]\label{prop:reference}
+Adding $T_R$ changes the minimiser under this tie rule if and only if
+\begin{equation}\label{eq:win}
+ d_R>\max\{\xi,d_N\}.
+\end{equation}
+The fall in the minimum of (\ref{eq:common}) is $[d_R-\max\{\xi,d_N\}]_+$, where $[x]_+=\max(0,x)$.
+If adding $T_R$ leaves the choice unchanged at zero, it leaves it unchanged at every $\xi\ge0$.
+\end{proposition}
+\begin{IEEEproof}
+The savings relative to keeping $T_L$ are $[d_N-\xi]_+$ without the root candidate and
+$[\max(d_N,d_R)-\xi]_+$ with it. Their difference is the stated positive part. A tie leaves
+the earlier winner in place. The threshold in (\ref{eq:win}) is nondecreasing in $\xi$.
+\end{IEEEproof}
+
+\paragraph*{Sensitivity to the margin}
+For either fixed candidate set, let $\Delta$ be the largest of zero and the available gains.
+The best alternative $W$ wins if $\Delta>\xi$. Otherwise $T_L$ wins. Thus lowering the margin
+from $m$ to zero changes exactly the cases with $0<\Delta\le m$. For any additive measure $M$,
+such as the total number of meters retained in agreement with the truth, the entire curve is
+\begin{equation}\label{eq:sweep}
+ M(\xi)=\sum_i M_i(T_{L,i})
+     +\sum_{i:\Delta_i>\xi}\big[M_i(W_i)-M_i(T_{L,i})\big],
+\end{equation}
+where $i$ indexes cases. Each case has at most one change. Its contribution to accuracy can
+have either sign. The result holds for a fixed trajectory and fixed candidates. Changing an
+hourly switch or a polish threshold can change the candidates themselves.
+
+\begin{proposition}[Smallest disagreement with a given rule]\label{prop:conflict}
+Fix one target tree per case. Count $u_0$ targets unreachable even with a separate
+margin for each case. Set these and all constant cases aside. Each remaining target
+requires either a switch ($\xi<\Delta$) or a keep ($\xi\ge\Delta$). A pair conflicts
+if its switch gain is at most its keep gain. The fewest disagreements attainable by
+one margin equal $u_0$ plus the maximum number of disjoint conflicting pairs.
+\end{proposition}
+
+\subsection{Bounding the value of another root search}
+Suppose the root step removes $L$ from $T_0$. Write $F=T_0-L$, and let $v$ be the exposed
+root. Reinserting $L$ restores $T_0$. To decide whether to search again, we need a bound
+only for \emph{different} unions.
+
+\begin{proposition}[Reusing a node bound]\label{prop:reuse}
+Let $b_-$ lower-bound $H(F+S)$ for all $S\in U(v)\setminus\{L\}$. Put
+$a=\min\{H(F),b_-\}$ to include deletion. With
+$J^\star=\min_{S\in U(v)}H(F+S)$ the best direct gain satisfies
+\begin{equation}\label{eq:root-bound}
+ 0\le\Gamma=H(T_0)-\min\{H(F),J^\star\}\le[H(T_0)-a]_+.
+\end{equation}
+If $a\ge H(T_0)$, a strict root step must keep $T_0$ and identical polishing gives $T_L$.
+Otherwise, let $u$ bound the subsequent improvement from polishing any changed tree.
+Adding the root candidate can reduce the minimum of (\ref{eq:common}) by at most
+\begin{equation}\label{eq:screen}
+ U(\xi)=\big[\min\{H(T_L)-\xi,H(T_N)\}-a+u\big]_+ .
+\end{equation}
+The choice is unchanged if $U(\xi)=0$. A direct edit alone uses $u=0$.
+\end{proposition}
+\begin{IEEEproof}
+Every changed tree costs at least $a$ before polishing. Together with the option to keep
+$T_0$, this gives (\ref{eq:root-bound}). A strict improvement is impossible if $a\ge H(T_0)$.
+For a changed tree the final score is at least $a-u$. Substitution in
+Proposition~\ref{prop:reference} proves (\ref{eq:screen}). An unchanged tree leads to
+$T_L$, and a tie cannot displace an earlier choice.
+\end{IEEEproof}
+
+A flip bound from (\ref{eq:nodeflip}) applies if every other eligible union changes the
+meter group. In this case $\Gamma=[-e^{\rm node}_L(T_0)]_+$. A change affecting only
+the unmetered leaf must be covered separately. A bound from a swap over \emph{all} unions
+also applies, since excluding $L$ only raises the minimum. Take the largest valid bound.
+Check the observations, fit, retained supports and eligible unions before reusing a solve.
+If the root step removes no line, it is an insertion governed by (\ref{eq:nodeprice}).
+
+\subsection{Evidence from fixed development records}\label{sec:fixed}
+% Source: experiments/node_miqp/phaseO/o_{8,6}d_XD_s{81,8283}.jsonl and
+% starts_o_XD_s{81,8283}.jsonl at 5c9e3e5a, code 49e9c13f. In 140 returned
+% identical replacements, max_gain - gain <= 0.53185954. The three other
+% replacement solves stopped. The sole insertion has need = 5.5450401.
+\paragraph*{After a passive search}
+XD omits X240's final deletion test at $m$. Its root step changed none of 144 trees
+on the same 48 cases with five, six and eight passive days. In 140 replacement solves
+the original line returned, with remaining improvement bounded above by 0.532. Three
+timed out with absolute gaps of 41.80, 72.76 and 76.31, leaving the best exchange open.
+The only insertion had a feasible gain of 4.628 and an upper bound of 4.925. Both exceed
+the decision margin of 4.6 but fall below the entry charge of 5.545.
+
+% Source: phaseO/o_x5_VAS_s{81,8283}.jsonl (code 857dd2f3), end_trace.prev,
+% end_trace.new and solve_log[step=prev_root_swap]. Original scores for the
+% five changes are from phaseP/LEADER_SWAP_CHECK.md at 5c9e3e5a.
+\paragraph*{After a probing day}
+Table~\ref{tab:fixed} uses 48 VAS records at $5+1$, two draws for each of eight named
+layouts and three seeds (81--83). Orders and readings are fixed within each case. The
+planner used half-gap weights. No start or end fit included $s$. Neither polish moved,
+so $T_L=T_0$ and the root edit gave $T_R$ directly. VAS-M adopts a changed $T_R$ for
+$H(T_0)-H(T_R)\ge m$ and then compares $T_N$ against the chosen leader as in VAS.
+Its first test accepts equality. Equation~(\ref{eq:common}) keeps $T_L$ on a tie.
+
+The matching six-day feeder definitions give the true supports. They agree with the
+40 exact VAS trees and reproduce grouping F1 at all 48 starts and ends. Recounting
+the archived trees gives the same results as the later fixed-data comparison.
+
+\begin{table}[htbp]
+\caption{Final decisions on the same 48 probing records}\label{tab:fixed}
+\centering
+\small
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Rule & Meters kept & MAST & Right paths & Cabinet lines & Extra groups & Exact trees\\
+\midrule
+A, C and VAS-M & 2,962 & 99.13\% & 2,703 & 51/60 & 10 & 38/48\\
+B and D        & 2,964 & 99.20\% & 2,864 & 57/60 &  5 & 42/48\\
+VAS            & 2,968 & 99.33\% & 2,769 & 53/60 &  8 & 40/48\\
+\bottomrule
+\end{tabular}\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+The two meter counts have denominator 2,988. Among 1,656 meters behind cabinets, the
+right-path counts are 1,378, 1,535 and 1,440 in row order. Extra groups count all sizes.
+Rules sharing a row give identical final trees on these records.
+\end{minipage}
+\end{table}
+
+\paragraph*{Two distinct effects}
+On 43 days the root step returned $T_R=T_L$. Four times it gave $T_R=T_N$ with
+$0<d_R<m$. On the remaining day $d_R=3.521$ while $d_N=4.022$. Hence
+$d_R\le\max(0,d_N)$ in all 48 cases. By (\ref{eq:win}), adding the recorded root
+candidate never changes the choice under a common margin, even at zero. VAS gives
+$T_R$ priority. It retained that leader on 46 days, of which only 41 retained $T_0$
+unchanged. Its five differences from A are precisely the five root changes.
+
+Of the fresh trees, 35 coincided with $T_L$, two scored worse, nine improved by at most $m$
+and two improved by more than $m$. Thus A and C switched twice, B and D eleven times.
+Relative to A, B kept more meters in six cases, fewer in three and the same number in 39.
+The net gains by seed were $+3,+3,-4$. Relative to VAS, B gained 95 correct paths and
+four exact cabinet groups but lost four kept meters in total (three wins and two losses).
+
+\begin{table}[!htbp]
+\caption{All nine changes from A to B, in increasing order of fresh-search gain}\label{tab:breaks}
+\centering
+\small
+\begin{tabular}{@{}lrrr rrr r@{}}
+\toprule
+Case & Seed & $d_N$ & Kept A & Kept B & Change in paths & Change in cabinets & Total on return\\
+\midrule
+M1\_1  & 83 & 0.323222 & 52 & 51 & $-37$ & $-1$ & 2,965\\
+M2p\_1 & 81 & 0.494624 & 73 & 74 & $+31$ & $+1$ & 2,964\\
+M2s\_0 & 82 & 0.884049 & 68 & 67 & $-3$  & 0    & 2,965\\
+A1\_0  & 82 & 1.321707 & 49 & 52 & $+6$  & 0    & 2,962\\
+A2p\_1 & 81 & 3.080945 & 73 & 74 & $+31$ & $+1$ & 2,961\\
+M1\_0  & 82 & 3.092653 & 51 & 52 & $+37$ & $+1$ & 2,960\\
+M2s\_0 & 81 & 3.318449 & 67 & 68 & $+36$ & $+1$ & 2,959\\
+M2p\_1 & 83 & 3.356372 & 70 & 62 & $+3$  & $+1$ & 2,967\\
+M2p\_0 & 83 & 4.022252 & 69 & 74 & $+57$ & $+2$ & 2,962\\
+\bottomrule
+\end{tabular}\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+Gains are stored to six decimals. The two changes count right paths and exact cabinet
+lines under B minus A. The last column starts from 2,964 at zero margin and reports
+the pooled count as each successive breakpoint returns one case to $T_L$.
+\end{minipage}
+\end{table}
+
+Table~\ref{tab:breaks} evaluates (\ref{eq:sweep}) from zero to $m$. The first return to
+$T_L$ gives the most correct paths (2,901), with 2,965 meters kept. The eighth gives
+the most meters kept (2,967), with 2,760 correct paths. VAS exceeds the latter pair in
+both counts. The two remaining gains, 8.687 and 16.507, involve changes outside the
+single-root neighbourhood. Crossing those thresholds reduces the totals to 2,961 and
+2,955 meters. Thus no nonnegative common margin matches VAS's 2,968. Its priority rule
+can select an intermediate tree, whereas a common margin selects only $T_L$ or the best
+alternative. The prespecified choices remain zero and 4.6.
+
+\paragraph*{Why changing the margin cannot reproduce VAS}
+In Table~\ref{tab:breaks}, VAS switches in rows 1, 2, 5 and 6 but keeps the leader in
+rows 3, 4, 7 and 8. This gives four disjoint conflicting pairs $(1,3),(2,4),(5,7),(6,8)$.
+In row 9 VAS selects $T_R$, a distinct tree with an intermediate score. Thus every
+common margin disagrees with VAS in at least five cases by Proposition~\ref{prop:conflict}.
+Both A and B attain five. This conclusion needs no true trees.
+
+\paragraph*{Dependence on the residual variance and line charge}
+Keep the fitted trees and spatial weights fixed. Multiply $\hat\sigma^2$ by $c>0$ and
+change the common line charge to $\beta'$. For a candidate $F$ with $j=k(F)-k(T_L)$,
+the original gain $d$ plus $\beta j$ is its normalised residual saving. The fit on each
+tree is unchanged. Its new gain $d'$ thus satisfies
+\begin{equation}\label{eq:rescale}
+ c\,d'=d+(\beta-c\beta')j.
+\end{equation}
+In 47 records $T_R$ duplicates another candidate. In the remaining case all three line
+counts agree, so the advantage of $T_N$ over $T_R$ stays positive for every $c,\beta'$.
+Adding $T_R$ therefore has no effect under any common margin even after rescoring.
+
+The individual choices of all six rules also remain unchanged for $0.90\le c\le1.12$
+at fixed $\beta$, or for $-1.20\le\beta'-\beta\le0.85$ at $c=1$. We checked the affine
+tests at both endpoints using each rule's reference and allowing 0.002 error per gain.
+At fixed charge the closest crossings are at about 0.896 and 1.122, each for a fresh
+tree with one more line. These bounds concern rescoring, with no change to the search.
+
+\Needspace{9\baselineskip}
+\paragraph*{Bounds available before repeating the root search}
+All 48 root steps considered replacements. The cost of deleting the old line exceeded
+32.43 on every day. The five accepted changes gained only 0.323 to 3.521. In each case
+the reverse exchange in (\ref{eq:reverse}) prevents certification of the new line.
+
+On 36 days the final climb had already tested all different unions. On the other 12
+days a swap in the fresh search had covered every union, including the original one.
+Table~\ref{tab:reuse} uses these earlier lower bounds. Appendix~\ref{app:records}
+describes how we matched the subproblems and allowed for rounding. The conclusions
+assume valid numerical bounds on these same fits.
+
+\begin{table}[!htbp]
+\caption{Bounds from solves on the same day and retained lines}\label{tab:reuse}
+\centering
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Earlier solve and observed outcome & Days & $\Gamma$ & $U(0)$ & $J_1-J^\star$ & Repeat time (s)\\
+\midrule
+Flip, $T_R=T_0$                  &31&0&0&0&323.82\\
+Swap, $T_R=T_0$                  &12&0.18965&0.18965&0.00105&326.41\\
+Flip, $T_R=T_N\ne T_0$           & 4&3.34735&0.25235&0.25235&57.59\\
+Flip, three different trees       & 1&4.04615&0.02015&0.21655&17.43\\
+\bottomrule
+\end{tabular}\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+Each score column gives the largest upper bound in its row. The bounds on direct root
+gain $\Gamma$ and extra gain $U(0)$ use earlier solves alone, with $u=0$. The bound
+for the one-child restriction $J_1$ also uses the repeat solve. Times sum the recorded
+root solver runtimes. The alternative procedure has not been timed.
+\end{minipage}
+\end{table}
+
+The earlier bounds exclude any improvement on 31 days. These include nine of the
+13 repeat solves with a positive absolute gap despite meeting the relative tolerance.
+The largest earlier upper bound on direct gain is 4.04615, below 4.6. Even allowing
+both score changes above simultaneously, a replacement gains at most $4.04615/0.90<4.496$
+because its line count is fixed. A deletion costing $D$ now costs
+$(D+\beta)/c-\beta'>27.3$ since $\beta<7.32$. Individual choices between trees with
+different counts can change under joint perturbations. In M2s\_0 (82), $c=1.12$ and
+$\beta'=\beta+0.85$ change $d_N$ from 0.884 to $-0.835$.
+
+At zero margin the earlier bounds limit the extra gain alongside $T_N$ to 0.25235.
+Combining them with the repeat solves excludes any change from a direct edit for
+$\xi\ge3.34735$, including the interval that keeps the most meters. A further polish
+of an unobserved alternative would require a bound on $u$. Nine fresh searches had a
+time-limited node solve elsewhere.
+
+\paragraph*{Size of the observed changes}
+With $j$ of $c$ children in $L$, one child can be removed in $j$ ways if $j>2$, and
+one can be added in $c-j$ ways if $j<c-1$. Across the 48 nodes these counts sum to
+712, against 4,187,352 eligible unions represented by the node programs. Every returned
+union was either $L$ or one of the 712 changes. If $J_1$ is the minimum over this
+smaller set and $b_-$ uses both solves, then
+\begin{equation}\label{eq:restricted}
+ 0\le J_1-J^\star\le \big[H(T_R)-b_-\big]_+\le0.25235 .
+\end{equation}
+Indeed $J_1\le\min\{H(T_0),H(T_R)\}$ and $J^\star\ge\min\{H(T_0),b_-\}$.
+Small score gaps can still change the selected tree. The 48 repeat solves took
+725.25 solver seconds in total.
+
+\subsection{How a root change affects the accuracy measures}\label{sec:rootdistance}
+For two meter trees $X,Y$, let $D_{\rm M}(X,Y)$ be their root-preserving deletion distance from
+Section~\ref{sec:tests}. If $Z$ is the true tree, the change in the number of meters kept
+is bounded by
+\begin{equation}\label{eq:triangle}
+ |D_{\rm M}(X,Z)-D_{\rm M}(Y,Z)|\le D_{\rm M}(X,Y).
+\end{equation}
+Indeed, deleting the union of two sets of meters that align $X$ with $Y$ and $Y$ with $Z$
+aligns $X$ with $Z$, since restriction commutes with further restriction. Interchanging
+$X,Y$ gives the other direction. Deleting every meter whose path differs between $X$ and $Y$
+also ensures agreement. Thus the number of correct paths never exceeds the number of meters
+kept against the same truth. The changes in the two counts need not have the same sign.
+
+\Needspace{13\baselineskip}
+\begin{proposition}[Distance between two root groupings]\label{prop:rootdistance}
+Suppose that after removing unmetered labels and merging duplicates, the two trees differ
+only in which children of a common flattened root form one proper group. Each group uses
+at least two children. For old and new groups $G,G'$, put $A=G\setminus G'$, $B=G'\setminus G$ and $C=G\cap G'$.
+Write $a=|A|$, $b'=|B|$, $r=|C|$ and let $a_*,b'_*$ be the largest child sizes in $A,B$,
+with zero for an empty part. Then
+\begin{equation}\label{eq:rootdistance}
+ D_{\rm M}(X,Y)=\min\{a+b',\ r+(a-a_*)+(b'-b'_*)\}.
+\end{equation}
+For a single child of size $w$ moved in or out the distance is $\min(w,r)$.
+\end{proposition}
+\begin{IEEEproof}
+If any common meter survives, pairing it with an exclusive meter would put the pair below
+a shared line in just one of the two trees. The auxiliary leaf keeps this line distinct
+from the physical root. Deleting all exclusive meters suffices for agreement. If no common
+meter survives, at most one child in each exclusive part can remain, by the same pair
+argument. Keeping the largest such child on each side suffices, since a group reduced to
+one child merely repeats its support. These two attainable deletion costs give
+(\ref{eq:rootdistance}). For a single moved child only one exclusive part is nonempty.
+\end{IEEEproof}
+
+The five root changes of VAS relative to A gave distances $1,1,1,1,4$ in case order
+A2p\_1 (81), M2p\_1 (81), M1\_1 (83), M1\_0 (82) and M2p\_0 (83). The changes in kept
+meters were $+1,+1,-1,+1,+4$. Each attains (\ref{eq:triangle}) in absolute value.
+The four-meter change contributes four of the net six while leaving both cabinet groups
+inexact. The path description changes for every meter in either group,
+including all shared meters. The counts are 31, 31, 37, 37 and 36, totalling 172.
+
+\Needspace{15\baselineskip}
+\begin{proposition}[Distance at an internal junction]\label{prop:insertion}
+Let $G,G'$ group children of the same non-root parent $P$, allowing an empty group for
+a missing line. Let $D_0$ be the root cost in (\ref{eq:rootdistance}) and $r_*$ the
+size of the largest child in $G\cap G'$, zero if empty. Then
+\begin{equation}\label{eq:internal-dist}
+ D_{\rm M}(X,Y)=\min\{D_0,\ |P|-\max(|G|,|G'|)+r-r_*\}.
+\end{equation}
+For insertion of $G$ alone, writing $w_{\max}$ for its largest child size, this reduces to
+\begin{equation}\label{eq:insert-dist}
+ D_{\rm M}(X,X+G)=\min\{|G|-w_{\max},\,|P\setminus G|\}.
+\end{equation}
+At the physical root the second cost in each minimum is unavailable.
+\end{proposition}
+\begin{IEEEproof}
+The root argument still applies unless a restricted group duplicates its parent. To
+make $G$ duplicate $P$, delete all meters in $P\setminus G$. The part of $G'$ left
+is the common part. It must either duplicate $P$ too, already covered by deleting both
+exclusive parts, or reduce to at most one child. The cheapest latter choice deletes
+$r-r_*$ more meters. Interchanging $G,G'$ gives the other cost. Both are attainable.
+At the root the auxiliary leaf prevents this duplication. Taking $G'=\emptyset$ gives
+(\ref{eq:insert-dist}).
+\end{IEEEproof}
+
+\paragraph*{A loss of eight meters despite three more correct paths}
+Figure~\ref{fig:cabinets} shows the largest decrease in Table~\ref{tab:breaks}.
+In M2p\_1 (83) the old estimate omits four meters from a cabinet serving 22. An hourly
+rival $Q$ restores the four and equals the true tree. The fresh output $T_N=Q+G$ has
+one additional line grouping 19 meters inside a different cabinet of 31. The five
+grouped children have sizes $1,4,4,5,5$. Thus
+\[
+ D_{\rm M}(T_L,Q)=4,\qquad D_{\rm M}(T_N,Q)=\min(19-5,31-19)=12 .
+\]
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+ truth/.style={draw=black,rounded corners=2pt,line width=0.65pt},
+ wrong/.style={draw=black,densely dashed,rounded corners=1.8pt,line width=0.8pt}]
+ \foreach \x/\heading in {0/{Polished leader $T_L$},4.2/{Hourly rival $Q$},8.4/{Fresh tree $T_N$}}{
+  \node[font=\small\bfseries] at (\x,0.55) {\heading};
+  \node at (\x-0.59,-0.25) {18};
+  \node at (\x+0.59,-0.25) {4};
+  \node at (\x-0.59,-1.2) {19};
+  \node at (\x+0.59,-1.2) {12};
+  \draw[truth] (\x-1.2,-1.6) rectangle (\x+1.2,-0.8);
+ }
+ \draw[wrong] (-1.2,-0.58) rectangle (0,0.08);
+ \draw[truth] (3,-0.58) rectangle (5.4,0.08);
+ \draw[truth] (7.2,-0.58) rectangle (9.6,0.08);
+ \draw[wrong] (7.32,-1.49) rectangle (8.35,-0.91);
+ \foreach \y/\labeltext in {-0.25/{First cabinet},-1.2/{Second cabinet},-2.1/{$H-H(T_L)$},
+                      -2.58/{Meters kept},-3.06/{Right paths}}
+    \node[anchor=west] at (-4.45,\y) {\labeltext};
+ \draw[black!50] (-4.4,-1.82) -- (10.35,-1.82);
+ \foreach \x/\score/\kept/\paths in {0/{0}/70/52,4.2/{$-3.99$}/74/74,8.4/{$-3.356$}/62/55}{
+    \node at (\x,-2.1) {\score};
+    \node at (\x,-2.58) {\kept};
+    \node at (\x,-3.06) {\paths};
+ }
+\end{tikzpicture}
+\caption{The two cabinets in M2p\_1 (83). Numbers in the first two rows count meters in fixed
+parts of each cabinet. A solid outline marks a true line. A dashed outline marks an incorrect
+line. The four meters outside the first outline in $T_L$ connect elsewhere. The other 21
+meters have unchanged paths. Both lower counts use all 74 meters.}
+\label{fig:cabinets}
+\end{figure}
+The change corrects 22 paths and spoils 19, a gain of three despite losing eight kept meters.
+The two errors involve disjoint meters. Resolving either leaves the other intact, so
+aligning $T_L$ with $T_N$ requires $4+12=16$ deletions. Across the 48 cases,
+the summed distance from VAS is 8 for A and 22 for B,
+even though each differs from VAS on five days.
+The log gives $H(Q)-H(T_L)\simeq-3.99$, so deleting $G$ improves the fresh tree by about
+$3.99-3.356372\simeq0.63$. The root step on the old tree reconsidered the larger cabinet. It
+left the erroneous smaller cabinet unchanged. Four generation solves in the fresh search
+reached their limits and a later polish moved one leaf. The record does not identify the
+cause of the surviving extra group.
+
+\paragraph*{When the candidate set omits a better tree}
+On 45 days the tree used to build the last hourly question list was also the entering
+leader. Three lists contained a tree scoring below all three day-end candidates.
+Relative to $T_L$ these alternatives gained 0.55, 2.49 and 3.99 score units but changed
+the number of kept meters by $-8,+2,+4$, respectively. The first would have displaced an
+exact tree. Reusing an hourly rival can either correct or introduce a topology error.
+
+\Needspace{12\baselineskip}
+\paragraph*{Cabinet lines passing both checks}
+We checked every extra group containing at least two other optional lines. There were
+nine such false cabinet lines under A, four under B and seven under VAS. For each,
+a logged one-meter move, a replacement or a deletion had a score increase below 4.6.
+The largest of these witness gaps was about 2.775. This rules out certification of
+each false group on these fits. It also covers every margin from zero to $m$ because
+each case returns its A or its B tree throughout that interval.
+
+The fixed-data report certifies the same 25 true cabinet lines under all six rules.
+Equality holds for each line, hence at every intermediate margin as well. In M2p\_0
+(83) the true 31-meter group under B passes the node test. A one-meter move costing
+0.5012 crosses both correct groups, so neither passes the full test.
+
+Of 48 cases, the report uses 37 original and 11 repeated checks. Reusing the original
+results whenever the tree equals the logged VAS tree gives 26 correct certificates per
+rule. The difference is a 22-meter group in A2p\_0 (81), where all rules pick the same
+tree. The one-meter gap remains 4.867332 to six decimals, but the repeated node check
+leaves the line open. The numerical bounds and stopping reasons for these two checks
+are unavailable. Appendix~\ref{app:transfer} gives a condition for reusing a bound.
+
+\Needspace{15\baselineskip}
+\section{Implications for the method}
+Three comparisons have different roles. A new line pays for its additional parameters
+and, at a wide junction, for searching many possible groups. Replacement preserves the
+number of lines. Its score depends on the response that remains after the other lines
+are refitted (Appendix~\ref{app:cross}). A certificate further requires sufficient
+separation from every tested rival. Choosing a point estimate at zero margin can
+therefore coexist with a positive margin for certifying its lines.
+
+Giving the recorded root candidate priority changes five decisions relative to A.
+Under a common margin the candidate changes none. Earlier lower bounds already rule
+out a direct gain of 4.6 on all 48 days. These cases reuse four meter trees, each under
+two layout names with two draws per seed. On the trees of 52, 55, 68 and 74 meters,
+respectively, B minus A gives $+3,0,0,-1$ meters kept and $+6,0,+33,+122$ correct paths.
+Excluding the 52-meter tree reverses the sign of the gain in meters kept. On the first
+48 cases B meets the planned comparison with XD and A does not. The decision requires
+48 more cases. The frozen reference and hourly rule remain unchanged.
+
+% ---------------------------------------------------------------------
 \appendices
-\section{Signal separation and proofs}\label{app:separation}
-\paragraph*{Signal loss on removing a line} Let the data
-follow (\ref{eq:model}) with the true tree $T^0$ and coefficients inside the bounds. After applying $W$, write the data as
-$\tilde y=\mu+\varepsilon$: $\mu$ is the true voltage signal and $\varepsilon$ the noise. For a tree $F$, let $P_F$ project
-onto everything $F$ can predict (the span of its columns), and let $d_F=\|\mu-P_F\mu\|$: the part of the true signal that $F$
-cannot reproduce with any coefficients. $\mathrm{RSS}(F)$ is the residual of $F$'s bounded fit, the numerator of
-(\ref{eq:score}).
-\begin{theorem}[Residual separation]\label{thm:cost}
-(a) If $F$ lacks a line of $T^0$, then, with $\xi_F=\langle\mu-P_F\mu,\ \varepsilon\rangle/d_F$ for $d_F>0$ and $\xi_F=0$ otherwise,
-\[
-\mathrm{RSS}(F)-\mathrm{RSS}(T^0)\ \ge\ d_F^2-2\,d_F\,|\xi_F|-\|P_F\varepsilon\|^2 .
-\]
-(b) If $F$ contains every line of $T^0$ and the unbounded least-squares fit of $T^0$ lies within the bounds, then
-$0\le\mathrm{RSS}(T^0)-\mathrm{RSS}(F)\le\|(P_F-P_{T^0})\varepsilon\|^2$.
+\section{What a change of support can explain}\label{app:separation}
+
+\subsection{Bounds from a fitted tree}
+A new line can reproduce voltage variation already explained by other lines. The useful part of
+its response depends on how far the retained lines can adjust. We first give bounds that use a
+fitted tree and the measured data. We then derive the voltage effect of moving an entire
+child and a sufficient condition for a true tree to survive the end steps.
+
+Write $\tilde y=Wy$ and $X_F=W\Phi_F$. For any family $C$ let $P_C$ project orthogonally onto
+the column space of $X_C$, and set $Q_C=I-P_C$. All coefficient boxes below are those of
+(\ref{eq:score}). Projections are well defined even with dependent columns.
+
+\Needspace{13\baselineskip}
+\begin{theorem}[Refitting the common lines]\label{thm:refit}
+Compare the current tree $T$ with a candidate $F$. Let $C=T\cap F$ and take any optimal
+bounded fit of $T$. Denote the fitted contribution of the supports lost in the edit by $s_T$,
+and the residual by $r_T$, so that
+$\tilde y=X_C\hat a+s_T+r_T$. For coefficients $b$ of the incoming supports define
+$z(b)=s_T-X_{F\setminus T}b$. The change in residual sum of squares satisfies
+\begin{equation}\label{eq:refit}
+\begin{aligned}
+ \min_b\big\{2r_T\tp z(b)+\|Q_C z(b)\|^2\big\}
+ &\ \le\ \mathrm{RSS}(F)-\mathrm{RSS}(T)\\
+ &\ \le\ \min_b\big\{2r_T\tp z(b)+\|z(b)\|^2\big\}.
+\end{aligned}
+\end{equation}
+Each minimum uses only the incoming coefficients. An empty block contributes zero.
+Divide both endpoints by $2\hat\sigma^2$ and add $\beta[k(F)-k(T)]$ for bounds on
+$H(F)-H(T)$.
 \end{theorem}
-The first bound measures the part of the voltage response a rival cannot reproduce. The second bounds the benefit of
-adding redundant lines by the noise projected onto their additional directions. If different branch loads vary together,
-$d_F$ may be small even over a long record. More slots strengthen separation when they add distinguishable signal.
-
-\begin{corollary}[When the end steps keep the true tree]\label{cor:truth}
-Let $\mathcal F$ be a set of trees that holds $T^0$, its one-leaf moves, its one-line removals, the root swap's tree from
-$T^0$ and, for each cabinet line of $T^0$, the trees of its node flip test (\ref{eq:nodeflip}). Suppose the unbounded
-least-squares fit of $T^0$ lies within the bounds, and (A) every $F\in\mathcal F$ that lacks a line of $T^0$ has
-$\big(d_F^2-2d_F|\xi_F|-\|P_F\varepsilon\|^2\big)/(2\hat\sigma^2)>\bar m+\beta\,\big(k(T^0)-k(F)\big)$, with
-$\bar m=m+\max_{C\in\Lin(T^0)}\pi(v_C)$ ($v_C$ the node of $C$ once $C$ is removed), and (B) every $F\in\mathcal F$ with
-$F\supsetneq T^0$ has $\|(P_F-P_{T^0})\varepsilon\|^2<2\hat\sigma^2\beta\,\big(k(F)-k(T^0)\big)$. Then $T^0$ is the
-unique best tree over $\mathcal F$. If the end steps of Algorithm~\ref{alg:identify} start from $T^0$, they return
-$T^0$, and every cabinet line of $T^0$ whose node flip test finishes is certified.
-\end{corollary}
-These sufficient conditions concern the trees of $\mathcal F$ and involve the unknown true signal and disturbance.
-Development checks instead measure errors and coverage against known topology.
-
-
-The signal-separation result is deterministic conditional on the linearised model. The other proofs specify search
-domains, certificate semantics and the forecast used for probing.
-
-\begin{IEEEproof}[Proof of Theorem~\ref{thm:cost}]
-Two facts about least squares. (F1) A tree that contains every line of $T^0$ can use the true coefficients (and zero on its
-other lines), which leave the residual $\tilde y-\mu=\varepsilon$; its best fit is no worse, so its RSS is at most
-$\|\varepsilon\|^2$. (F2) No fit of $F$, bounded or not, beats the unbounded least-squares fit, whose residual is
-$Q_F\tilde y$ with $Q_F=I-P_F$; so $\mathrm{RSS}(F)\ge\|Q_F\tilde y\|^2$.
-(a) By (F1) for $T^0$ and (F2) for $F$, $\mathrm{RSS}(F)-\mathrm{RSS}(T^0)\ge\|Q_F(\mu+\varepsilon)\|^2-\|\varepsilon\|^2$.
-Expanding the square, and using $\|Q_F\varepsilon\|^2=\|\varepsilon\|^2-\|P_F\varepsilon\|^2$ (Pythagoras),
+\begin{IEEEproof}
+For fixed $b$, let $h=X_C(a-\hat a)$ be the change in the common prediction. Optimality on
+the box implies $r_T\tp h\le0$ for every feasible $a$, by differentiating the loss along
+the segment from $\hat a$ to $a$. The new residual is $r_T+z(b)-h$, so the loss difference is
 \[
-\|Q_F(\mu+\varepsilon)\|^2-\|\varepsilon\|^2=\|Q_F\mu\|^2+2\langle Q_F\mu,\varepsilon\rangle-\|P_F\varepsilon\|^2
-=d_F^2+2d_F\xi_F-\|P_F\varepsilon\|^2\ \ge\ d_F^2-2d_F|\xi_F|-\|P_F\varepsilon\|^2 ,
+ 2r_T\tp z(b)-2r_T\tp h+\|Q_C z(b)\|^2+\|P_C z(b)-h\|^2 .
 \]
-since $Q_F$ is symmetric and $Q_F^2=Q_F$, so that $\langle Q_F\mu,Q_F\varepsilon\rangle=\langle Q_F\mu,\varepsilon\rangle$.
-(b) $F$ can reproduce any fit of $T^0$ by setting its extra lines' coefficients to zero, so the difference is at least $0$.
-The unbounded fit of $T^0$ lies within the bounds, so it is also its bounded fit; $\mu$ lies in the span of $T^0$'s columns, so
-$\mathrm{RSS}(T^0)=\|Q_{T^0}\tilde y\|^2=\|Q_{T^0}\varepsilon\|^2$. $\mu$ lies in the span of $F$'s columns too, so (F2) gives
-$\mathrm{RSS}(F)\ge\|Q_F\varepsilon\|^2$. Subtracting, and using Pythagoras twice,
-$\|Q_{T^0}\varepsilon\|^2-\|Q_F\varepsilon\|^2=\|P_F\varepsilon\|^2-\|P_{T^0}\varepsilon\|^2=\|(P_F-P_{T^0})\varepsilon\|^2$:
-the span of $T^0$'s columns lies in that of $F$'s, so $P_F-P_{T^0}$ projects onto the part of $F$'s span orthogonal to
-$T^0$'s.
+Dropping the two nonnegative terms involving $h$ gives the lower bound. Keeping the common
+coefficients fixed ($h=0$) gives a feasible upper bound. Minimise over $b$ in each case.
 \end{IEEEproof}
 
-\begin{IEEEproof}[Proof of Corollary~\ref{cor:truth}]
-The score is $H=\mathrm{RSS}/(2\hat\sigma^2)+\beta k$. Take $F\in\mathcal F$, $F\ne T^0$. If $F$ lacks a line of $T^0$,
-Theorem~\ref{thm:cost}(a) and (A) give $H(F)-H(T^0)>\bar m$. Otherwise $F$ contains every line of $T^0$ and $k(F)-k(T^0)\ge1$ more, and Theorem~\ref{thm:cost}(b) and (B) give
-$H(T^0)-H(F)\le\|(P_F-P_{T^0})\varepsilon\|^2/(2\hat\sigma^2)-\beta\,\big(k(F)-k(T^0)\big)<0$. So $T^0$ is the unique best
-tree over $\mathcal F$. Hence the root swap keeps $T^0$, since its tree does not score lower, and polish finds no move
-that lowers $H$. Removing a line $C$ raises $H$ by more than $\bar m\ge m+\pi(v_C)$, so prune and the decided step drop
-no line. Every tree of a node flip test and every move of the one-meter check lacks the cabinet line $L$, so both gaps
-exceed $m$; a finished node flip test proves its lower end, so $L$ is certified.
+\paragraph*{A single insertion}
+Let $X_S$ denote the two columns for one new support $S$ and $b=(r_S,x_S)\tp$. With $F=T+S$,
+the bounds become two concave quadratic maximisations over a rectangle,
+\begin{equation}\label{eq:insert}
+ \max_b\{2r_T\tp X_S b-\|X_S b\|^2\}
+ \ \le\ 2\hat\sigma^2 I_T(S)
+ \le\ \max_b\{2r_T\tp X_S b-\|Q_T X_S b\|^2\}.
+\end{equation}
+The left side keeps every old line fixed. The right side lets the old lines absorb the parallel
+component. It is exact if, at a maximising $b$, a feasible change of those lines cancels
+$P_T X_S b$ and is orthogonal to the residual. If both entries of $X_S\tp r_T$ are nonpositive,
+even the upper bound is zero. Applying this screen to one proposed group leaves other groups
+untested.
+
+\paragraph*{A deletion or replacement}
+For a deletion, $z=s_T$ and $r_T\tp s_T\ge0$ because setting the deleted coefficients
+to zero was feasible in $T$. Thus $\|Q_C s_T\|^2/(2\hat\sigma^2)-\beta$ already lower-bounds
+the deletion cost. For a replacement, $z$ is the difference of the old contribution and the
+new one. A replacement can make this difference small even if $\|Q_C s_T\|$ is large.
+Only two incoming coefficients enter (\ref{eq:refit}) in either a single insertion or a
+one-for-one exchange. The reported searches refit the lines directly.
+
+\paragraph*{Inexact starting fits}
+For any feasible starting coefficients $\hat\theta$, let $r_T=\tilde y-X_T\hat\theta$ and
+$\omega=\max_{\theta} r_T\tp X_T(\theta-\hat\theta)$ over the box. This linear maximum
+uses one endpoint per coordinate. In (\ref{eq:refit}) subtract $2\omega$ from the lower
+endpoint and add $2\omega$ to the upper endpoint. Indeed $r_T\tp h\le\omega$ and
+$0\le\|r_T\|^2-\mathrm{RSS}(T)\le2\omega$ by expanding the square at any feasible $\theta$.
+This correction assumes feasibility of the starting fit and the same box for the common lines.
+
+\subsection{Which measurements distinguish a moved child?}\label{app:cross}
+The distance in (\ref{eq:rootdistance}) counts meters. The score depends on their power
+variations and the line impedances. A single-child move makes this distinction explicit.
+
+Suppose the two alternative supports are $A$ and $A\cup B$ for disjoint nonempty meter
+sets $A,B$, where $B$ is one entire child of the exposed node. Both alternatives must be
+eligible. Let $L$ be the support in the fitted tree $T$, $L'$ its replacement in $F$,
+and $\nu=1$ if $B$ leaves the group, $\nu=-1$ if it joins. The stem of $B$ belongs to
+both trees, including when it is a service cable. Write $X_A,X_B$ for the two-column
+blocks of these supports. For the fitted impedance $\theta=(\hat r_L,\hat x_L)\tp$ put
+$f_{A,t}=\hat r_L P_{A,t}+\hat x_L Q_{A,t}$, and define $f_{B,t}$ analogously. The weighted
+response of each group to the other group's flow is
+\begin{equation}\label{eq:cross}
+ \zeta=2W\,\operatorname{stack}_t(z_A f_{B,t}+z_B f_{A,t}).
+\end{equation}
+
+\Needspace{14\baselineskip}
+\begin{proposition}[Transferring impedance to a child]\label{prop:transfer}
+Keep $\theta$ on the replacement line and set the impedance of $B$ to
+$\hat\theta_B+\nu\alpha\theta$. Let $I$ contain the $\alpha\in[0,1]$ keeping both coefficients
+in their box. With the other coefficients fixed, the old prediction minus the new one is
+\begin{equation}\label{eq:transfer}
+ z_\alpha=\nu\{\zeta+(1-\alpha)X_B\theta\},\qquad \alpha\in I .
+\end{equation}
+Writing $\hat\mu_T=\tilde y-r_T$, we have
+\begin{align}
+ H(F)-H(T)&\le
+ \frac{\min_{\alpha\in I}\big(2r_T\tp z_\alpha+\|z_\alpha\|^2\big)}
+ {2\hat\sigma^2},\label{eq:transfer-upper}\\
+ Q_F\hat\mu_T&=\nu Q_F\zeta .\label{eq:transfer-span}
+\end{align}
+\end{proposition}
+\begin{IEEEproof}
+Expanding the product of the membership vector $z_A+z_B$ and the flow $f_A+f_B$
+as in (\ref{eq:node-drop}) gives
+$X_{A\cup B}\theta=X_A\theta+X_B\theta+\zeta$.
+The change of the stem of $B$ cancels the fraction $\alpha$ of its own contribution.
+This proves (\ref{eq:transfer}). For every feasible $\alpha$ the new residual is
+$r_T+z_\alpha$. Refitting can only reduce this loss, and both alternatives pay the
+same line penalty. This gives (\ref{eq:transfer-upper}). The interval $I$ contains zero.
+Applying $Q_F$ to the prediction difference at zero kills both the new prediction
+and $X_B\theta$, giving (\ref{eq:transfer-span}) even when a full transfer is infeasible.
 \end{IEEEproof}
+
+The minimum in (\ref{eq:transfer-upper}) requires one scalar projection. For
+$h=\nu X_B\theta\ne0$, project $h\tp(r_T+z_0)/\|h\|^2$ onto $I$, since
+$z_\alpha=z_0-\alpha h$. If $h=0$, all feasible values agree. An upper bound below $m$
+exhibits a rival that prevents a node certificate for $L$. A larger upper bound leaves
+the exact comparison open.
+
+When $1\in I$, only the two cross responses remain after the transfer. Let
+$\tilde f_A=D f_A$, $\tilde f_B=D f_B$ and $p=|A|$, $q=|B|$. Since
+$S_\gamma\tp S_\gamma=I_n-\frac{\rho}{1+n\rho}\one\one\tp$ and $z_A\tp z_B=0$,
+\begin{equation}\label{eq:cross-energy}
+ \|\zeta\|^2=4\left(
+ p\|\tilde f_B\|^2+q\|\tilde f_A\|^2
+ -\frac{\rho}{1+n\rho}\|p\tilde f_B+q\tilde f_A\|^2\right).
+\end{equation}
+When $\tilde f_B\ne0$, even a single moved meter contributes to the voltage drop at all
+$p$ meters of $A$. If both $f_A$ and $f_B$ are constant over time, $\zeta=0$ and a
+feasible full transfer reproduces the fitted prediction. Otherwise
+(\ref{eq:transfer-span}) gives the part of the response outside the rival span.
+Coefficient bounds can increase the discrepancy beyond this projected component.
+
+\subsection{Separation under the linear model}
+Fix the leaf set, profiles, weighting and score scale. Suppose the true reduced tree $T^0$
+generates a signal $\mu=X_{T^0}\theta^0$ with feasible coefficients and
+$\tilde y=\mu+\varepsilon$. For a rival $F$ let $d_F=\|Q_F\mu\|$, the length of the part
+of the signal outside its span. The excess loss caused by coefficient bounds is
+\[
+ b_F=\mathrm{dist}^2(P_F\tilde y,\{X_F\theta:0\le\theta\le\bar\theta\}).
+\]
+It vanishes if any unconstrained least-squares solution is feasible. Define $b_0$ in the
+same way for $T^0$.
+
+\Needspace{13\baselineskip}
+\begin{theorem}[Residual separation with bounded impedances]\label{thm:cost}
+For $C=F\cap T^0$ and $P_0=P_{T^0}$,
+\begin{equation}\label{eq:separation}
+\begin{aligned}
+ \mathrm{RSS}(F)-\mathrm{RSS}(T^0)
+  ={}& d_F^2+2\langle Q_F\mu,\varepsilon\rangle\\
+    &+\|(P_0-P_C)\varepsilon\|^2-\|(P_F-P_C)\varepsilon\|^2+b_F-b_0 .
+\end{aligned}
+\end{equation}
+For $F\supsetneq T^0$ this gives
+\begin{equation}\label{eq:extra}
+ 0\le\mathrm{RSS}(T^0)-\mathrm{RSS}(F)
+ \le \|(P_F-P_0)\varepsilon\|^2+b_0 .
+\end{equation}
+\end{theorem}
+\begin{IEEEproof}
+For any feasible prediction $X_F\theta$, its residual splits orthogonally into $Q_F\tilde y$
+and $P_F\tilde y-X_F\theta$. Therefore $\mathrm{RSS}(F)=\|Q_F\tilde y\|^2+b_F$.
+Subtract the identity for $T^0$, use $Q_{T^0}\mu=0$ and expand. The two projected noise
+energies share $\|P_C\varepsilon\|^2$, which cancels because the common span lies in both
+spaces. For an extension the extra coefficients can be set to zero, so the loss cannot increase.
+Here $C=T^0$ and $d_F=0$. Dropping $-b_F$ in the resulting gain gives (\ref{eq:extra}).
+\end{IEEEproof}
+
+\paragraph*{Sources of separation}
+When $F=T^0-L$, every other signal term lies in the rival span. Hence
+\begin{equation}\label{eq:line-energy}
+ d_F^2=(\theta_L^0)\tp X_L\tp Q_F X_L\theta_L^0,\qquad
+ \theta_L^0=(r_L^0,x_L^0)\tp .
+\end{equation}
+A short line or a load variation reproducible by other lines can yield little separation.
+If $Q_F X_L\theta_L^0=0$, the rival span reproduces the signal. Its coefficient box must
+still allow that prediction for the noiseless fits to agree. For a single-child exchange,
+the algebra of (\ref{eq:transfer-span}) with the true coefficients gives $d_F^2=\|Q_F\zeta\|^2$.
+Thus deletion depends on the entire response of the line, while a boundary change depends
+on the part of the cross response that the rival cannot reproduce. For any one-for-one
+exchange, each difference $P_0-P_C$ and $P_F-P_C$ in (\ref{eq:separation}) has rank at most two.
+The terms $b_F-b_0$ retain the effect of active bounds.
+
+\begin{corollary}[When the end steps preserve the true tree]\label{cor:truth}
+Let $\mathcal F$ contain $T^0$, its single-leaf moves, all single deletions, all possible outputs
+of its root step, and the two certificate neighbourhoods for each cabinet line of $T^0$.
+For each rival $F$ define
+\[
+ \underline g_F=\frac{d_F^2-2|\langle Q_F\mu,\varepsilon\rangle|
+       +\|(P_0-P_C)\varepsilon\|^2-\|(P_F-P_C)\varepsilon\|^2-b_0}
+                {2\hat\sigma^2}+\beta\,[k(F)-k(T^0)],\qquad C=F\cap T^0 .
+\]
+Assume $\underline g_F>0$ for each rival in $\mathcal F$, with the following stronger requirements
+where applicable.
+\begin{itemize}
+\item For $F=T^0-L$, require $\underline g_F\ge\max\{m,\pi(v_L)\}$.
+\item For every tested node or one-meter rival of a cabinet line, require $\underline g_F\ge m$.
+\end{itemize}
+Then $T^0$ uniquely minimises $H$ on $\mathcal F$. Starting at $T^0$, the reference end
+steps preserve it. Both exact gaps of each cabinet line reach $m$. Reporting a certificate
+also requires a computed lower bound on the node gap of at least $m$.
+\end{corollary}
+\begin{IEEEproof}
+Equation~(\ref{eq:separation}), $b_F\ge0$ and the worst sign of the cross term give
+$H(F)-H(T^0)\ge \underline g_F$. No root change or polish improves the score. The deletion cost clears
+both separate thresholds, so neither deletion step acts. Taking minima over the tested
+neighbourhoods proves the gap statements.
+\end{IEEEproof}
+This is a deterministic preservation condition. It requires the correct leaf set and a true
+signal in the fitted model. Finding $T^0$ from the initial pool is a separate search problem.
+The observable bounds in Theorem~\ref{thm:refit} instead compare two specified trees on the data.
+
+\Needspace{14\baselineskip}
+\subsection{Reusing a bound after data reconstruction}\label{app:transfer}
+For identical fits on the same rivals, the largest of several valid lower bounds remains
+valid. A repeat leaving a line open does not invalidate an earlier proof. For changed
+inputs, write the score as the minimum squared norm of the augmented residual
+\[
+ v_F(\theta)=\left(\frac{W(y-\Phi_F\theta)}{\sqrt{2}\hat\sigma},\sqrt{\beta k(F)}\right).
+\]
+Use primes for the reconstruction. Suppose the rival set and coefficient boxes are
+unchanged, and $\|v'_F(\theta)-v_F(\theta)\|\le\eta$ for every rival and feasible
+$\theta$. If $B\ge0$ lower-bounds all original rival scores and $U'$ is a feasible
+upper bound for the new score of $T$, then
+\begin{equation}\label{eq:recheck}
+ \min_{F\ {\rm rival}}H'(F)-H'(T)\ \ge\ [\sqrt B-\eta]_+^2-U'.
+\end{equation}
+Indeed $\|v'_F(\theta)\|\ge\|v_F(\theta)\|-\eta\ge\sqrt B-\eta$. Take the nonnegative
+part, square, minimise and subtract $U'$. If only $y$ changes, keeping $W$, the
+design, variance and charge fixed, take $\eta=\|W(y'-y)\|/(\sqrt{2}\hat\sigma)$.
+To transfer a certificate the bound must reach $m$ for both checks. Agreement
+of the reported trees' scores alone supplies
+no uniform bound on their rivals.
+
+\Needspace{14\baselineskip}
+\section{The change in fit after one more reading}\label{app:update}
+The data fit removes a separate time mean at every meter. Appending a reading therefore
+changes every centred row. This effect can be represented by one additional block of rows,
+which also gives the exact value of refitting under impedance bounds.
+
+For a fixed tree, let $\Phi_j$ be its $n$-row design for slot $j$ before centring or weighting.
+Keep the old raw readings and designs unchanged and use the spatial weight $S$ of slot $t+1$
+for both fits in this comparison. Let $\bar y,\bar\Phi$ be the means over the first $t$
+slots. Stack $S(y_j-\bar y)$ and $S(\Phi_j-\bar\Phi)$ into $y_c$ and $A$, respectively.
+Fit the old data at this weight, with solution $\hat\theta$ in the coefficient box
+$\mathcal B_\theta$, and put $r=y_c-A\hat\theta$. Define
+\begin{equation}\label{eq:newblock}
+ a=\sqrt{\frac{t}{t+1}}\,S(y_{t+1}-\bar y),\qquad
+ Z=\sqrt{\frac{t}{t+1}}\,S(\Phi_{t+1}-\bar\Phi),\qquad
+ e=a-Z\hat\theta .
+\end{equation}
+The vector $e$ is the prediction error after adjusting for the historical means.
+
+\Needspace{13\baselineskip}
+\begin{proposition}[Contribution of the new slot]\label{prop:increment}
+At fixed $S$ the increase $I$ in the minimum residual sum of squares is
+\begin{equation}\label{eq:increment}
+ I=\min_{h:\,\hat\theta+h\in\mathcal B_\theta}
+       \big\{\|Ah\|^2-2r\tp Ah+\|e-Zh\|^2\big\}.
+\end{equation}
+Even at active bounds and with dependent columns,
+\begin{equation}\label{eq:increment-bounds}
+ 0\le\min_{h}\{\|Ah\|^2+\|e-Zh\|^2\}\le I\le\|e\|^2 .
+\end{equation}
+If $A$ has full column rank and both unconstrained fits are feasible, then
+\begin{equation}\label{eq:leverage}
+ I=e\tp K e,\qquad K=\left(I_n+Z(A\tp A)^{-1}Z\tp\right)^{-1}.
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+For any fixed $\theta$, set $v_j=S(y_j-\Phi_j\theta)$. The old centred vectors sum
+to zero. When their mean changes by $(v_{t+1}-\bar v)/(t+1)$, their squared loss grows
+by $t\|v_{t+1}-\bar v\|^2/(t+1)^2$. The last centred vector contributes
+$t^2\|v_{t+1}-\bar v\|^2/(t+1)^2$. Together the two terms give $\|a-Z\theta\|^2$.
+Put $\theta=\hat\theta+h$ and subtract $\|r\|^2$ to obtain (\ref{eq:increment}).
+The optimality inequality $r\tp Ah\le0$ for feasible changes gives the lower bound
+after relaxing the box. The choice $h=0$ gives the upper bound. For feasible unconstrained
+fits, $A\tp r=0$ and the minimiser solves
+$(A\tp A+Z\tp Z)h=Z\tp e$. Substitution gives
+$K=I_n-Z(A\tp A+Z\tp Z)^{-1}Z\tp$, equal to (\ref{eq:leverage}) by multiplication.
+\end{IEEEproof}
+
+Write $D_t(S)$ for the difference of the two old minimum losses when both use $S$.
+With $S_t,S_{t+1}$ the actual weights, the numerator of the first term in
+(\ref{eq:refit-update}) is exactly
+\begin{equation}\label{eq:split-update}
+ D_{t+1}-D_t=I_R-I_\ell+D_t(S_{t+1})-D_t(S_t).
+\end{equation}
+The two $I$ terms use $S_{t+1}$. The last difference isolates reweighting of past data.
+Only the fixed-weight increases in (\ref{eq:increment}) are necessarily nonnegative.
+
+\paragraph*{When the predictive calculation agrees with refitting}
+In the unconstrained case let $e_R=e_\ell+d$ with the two errors formed by
+(\ref{eq:newblock}). Direct expansion gives
+\begin{equation}\label{eq:quadratic-gap}
+ I_R-I_\ell=d\tp K_Rd+2d\tp K_R e_\ell+e_\ell\tp(K_R-K_\ell)e_\ell .
+\end{equation}
+For a fixed design with $K_R=K_\ell=K$, fixed weights and variance $\sigma^2$,
+and equal line counts, the last term vanishes. If $d$ is fixed and
+$e_\ell\sim\mathcal N(0,\sigma^2 K^{-1})$, then the score change is
+$\mathcal N(q/2,q)$ for $q=d\tp Kd/\sigma^2$. This follows by taking the mean and
+variance of the remaining linear noise term and dividing the loss by $2\sigma^2$.
+Different matrices leave a quadratic term. For zero-mean errors with covariance $V$,
+its expectation is $\operatorname{tr}((K_R-K_\ell)V)$ and can have either sign.
+To match the planner's forecast in (\ref{eq:sep}), the predicted
+mean difference and its covariance must also match $d$ and $\sigma^2 K^{-1}$ in the
+centred coordinates. A cap on incremental responses or new active bounds can break this
+agreement.
+
+\Needspace{14\baselineskip}
+\section{Proofs for tree search and probing}\label{app:proofs}
 
 \begin{IEEEproof}[Proof of Proposition~\ref{prop:prior}]
 A tree with $n^+$ leaves (the load counts as one) and $k+1$ internal nodes has $n^++k$ edges, one from each node except the
@@ -821,30 +1725,35 @@ $-\ln(a)\sum_v(c_v-2)=\lambda(n^+-2)-\lambda k$.
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Proposition~\ref{prop:label}]
-The trees named are those of (\ref{eq:nodeflip}) and (\ref{eq:onemeter}). The node flip test's proved lower bound is at
-most the minimum over its domain, so $\underline e^{\rm node}_L\ge m$ bounds every tree there; the one-meter check
-evaluates every move.
+For every node rival the score increase is at least $e^{\rm node}_L(T)$, which is at least
+$\underline e^{\rm node}_L(T)$. Each one-meter rival is compared directly. Both lower limits
+reach $m$ by (\ref{eq:cert}).
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Proposition~\ref{prop:path}]
-$C^1$ and $D^1$ both contain $s$, so they are never disjoint: they are compatible exactly when one contains the other, that
-is when $C\subseteq D$ or $D\subseteq C$. For $C^1$ and $D$ (without $s$): $C^1\subseteq D$ is impossible, $D\subseteq C^1$
-holds exactly when $D\subseteq C$, and they are disjoint exactly when $C\cap D=\emptyset$; so they cross exactly when
-$C\subsetneq D$ or $C$ and $D$ cross. Supports without $s$ cross as meter sets.
+Since $C^1,D^1$ both contain $s$, they are compatible exactly when their meter sets are nested.
+A pair $C^1,D$ can be disjoint or satisfy $D\subseteq C$. The containment $C^1\subseteq D$ is
+impossible because $s\notin D$. Thus $C^1,D$ cross exactly when $C,D$ cross or $C\subsetneq D$.
+Supports without $s$ cross as meter sets. The selected supports containing $s$ are therefore
+nested, with the full leaf set at the top.
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:node}]
-If $C$ is a union of 2 to $c_v-1$ children of $v$, it is nested with or disjoint from every support of $T$, and equals none.
-Conversely, let $v$ be the smallest support of $T$ containing $C$. No child of $v$ contains $C$, so each child is inside $C$
-or disjoint from it; the children partition $v$, so $C$ is a union of children, at least two and not all.
+A union of two to $c_v-1$ children of $v$ is nested with or disjoint from every support of $T$
+and equals none. Conversely, let $v$ be the unique smallest support of $T$ containing a
+compatible $C\notin T$. No child contains $C$. Hence each child lies in $C$ or is disjoint from it.
+The children partition $v$, so the union contains at least two children and omits at least one.
+This choice is unique because the children are disjoint.
 \end{IEEEproof}
 
+\Needspace{7\baselineskip}
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:stop}]
-Line generation adds a union only when $H(T)-H(T\cup\{S\})>\pi(v)\ge0$; the selection keeps the better of the grown tree
-and the solve's tree; a swap is kept only when $H$ falls. So $H$ never rises. If a pass adds a line, $H$ falls strictly
-in it, so the pass cannot return its starting tree; the passes therefore stop only after a pass in which line
-generation found no paying union and no swap lowered $H$. A node whose search finished was enumerated, or its node
-MIQP's lower bound excludes a better union, so no single line there pays its price.
+Generation accepts only a strict reduction of $H$, since $\pi(v)\ge0$. Selection retains
+the expanded tree unless the new tree is better. Every accepted swap strictly improves the
+score. A pass returning to its initial tree therefore accepted no edit. Its insertion scan
+and its first swap sweep refer to this same tree. Enumeration or an upper bound on improvement
+at most $\epsilon_N$ excludes a qualifying edit in the domain covered. The absence of a returned
+improving proposal alone leaves other edits in that domain unresolved.
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:evidence}]
@@ -855,80 +1764,157 @@ and variance $d\tp\Sigma_R^{-1}\Sigma_R\Sigma_R^{-1}d=q_R$.
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:reach}]
-$d_R(u)=d_R(0)+G_Ru$ and $\Sigma_R$ is fixed, so $q_R(u)$ depends on $u$ only through $G_Ru$, which is zero for every
-feasible order.
+Expand the square in (\ref{eq:sep}). Reversing the order changes the sign of the cross
+term and leaves the quadratic term unchanged. Averaging the two increments gives
+$\langle G_Ru,G_Ru\rangle_R$, positive for $G_Ru\ne0$ since $\Sigma_R$ is positive definite.
 \end{IEEEproof}
 
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:kappa}]
-$\min(\delta,Z)$ is at most $\delta$ and at most $Z$, so $\kappa\le\min(\delta,q/2)$; at $q=0$, $Z=0$ and $\kappa=0$.
-With $a=(q/2-\delta)/\sqrt q$ and $g(a)=a\mathrm F_0(a)+\mathrm f_0(a)$, $g'=\mathrm F_0$, the formula reads
-$\kappa=\tfrac q2-\sqrt q\,g(a)$, and $\mathrm da/\mathrm dq=q^{-1/2}\big(\tfrac14+\tfrac{\delta}{2q}\big)$. Then
-$\partial_q\kappa=\tfrac12-g(a)/(2\sqrt q)-\mathrm F_0(a)\big(\tfrac14+\tfrac{\delta}{2q}\big)$, which tends to $\tfrac12$
-as $q\to0$ for $\delta>0$. Differentiating again, the terms in $\mathrm F_0(a)$ cancel and
+The cap gives the two upper bounds and $\kappa(\delta,0)=0$. With
+$a=(q/2-\delta)/\sqrt q$ and $g(a)=a\mathrm F_0(a)+\mathrm f_0(a)$,
+$g'(a)=\mathrm F_0(a)$. Differentiating $\kappa=q/2-\sqrt q\,g(a)$ twice gives
 \[
-\partial_q^2\kappa=\frac{\mathrm f_0(a)}{4\sqrt q}\Big[\frac1q-\Big(\frac{\delta}{q}+\frac12\Big)^2\Big],
+ \partial_q\kappa=\frac{\mathrm F_0(-a)}2-\frac{\mathrm f_0(a)}{2\sqrt q},
+ \qquad
+ \partial_q^2\kappa=\frac{\mathrm f_0(a)}{4\sqrt q}
+      \left[\frac1q-\left(\frac{\delta}{q}+\frac12\right)^2\right].
 \]
-whose sign is that of $\sqrt q-q/2-\delta$. As $\max_q(\sqrt q-q/2)=\tfrac12$, the sign is never positive for
-$\delta\ge\tfrac12$. For $0<\delta<\tfrac12$ the roots in $\sqrt q$ are $1\pm\sqrt{1-2\delta}$, and the sign is positive
-between them.
+The slope tends to $1/2$ at zero and to zero at infinity. The curvature has the sign
+of $\sqrt q-q/2-\delta$. The function $\sqrt q-q/2$ attains its maximum $1/2$ at $q=1$.
+For $\delta\ge1/2$ the slope decreases to zero and stays nonnegative. Otherwise the two
+roots give $q_\pm$ and the sign of the curvature changes from negative to positive and back.
+
+For the precise monotonicity threshold set $s=\sqrt{q_-}$, so $\delta=s-s^2/2$ and
+$a=s-1$ at the local minimum of the slope. Its sign there is that of
+$f(s)=s\mathrm F_0(1-s)-\mathrm f_0(1-s)$. On $[0,1]$,
+$f'(s)=\mathrm F_0(1-s)-\mathrm f_0(1-s)\ge1/2-1/\sqrt{2\pi}>0$ and $f(0)<0<f(1)$.
+The unique root is $s_*\simeq0.51894$. The other local extremum of the slope is a maximum,
+after which the slope decreases to zero. Hence the slope is negative on some interval
+exactly when $0<\delta<\delta_*=s_*-s_*^2/2\simeq0.38429$.
 \end{IEEEproof}
 
+\Needspace{9\baselineskip}
+\begin{IEEEproof}[Proof of Proposition~\ref{prop:conflict}]
+Let $k$ be the number of keeps and $k(x),s(x)$ the numbers of keeps and switches with
+gain at most $x$. The disagreement count at $x$ is $u_0+k-k(x)+s(x)$. Each disjoint pair
+forces at least one error. To attain the bound, scan gains in increasing order, switches first
+on ties. Pair each keep with an unmatched earlier switch if possible. A keep goes
+unmatched exactly when the running excess of keeps over switches reaches a new maximum.
+Indeed this excess equals the number of unmatched keeps minus the number of unmatched
+switches. It can exceed its previous maximum only when no unmatched switch remains.
+A maximum occurs at a complete gain level or the empty prefix, so $\max_{x\ge0}[k(x)-s(x)]$
+keeps are unmatched. The resulting pair count is $k$ minus that maximum, as required.
+\end{IEEEproof}
+
+\Needspace{11\baselineskip}
+\section{Matching day-end subproblems}\label{app:records}
+% Fixed data: 5c9e3e5a, phaseO/o_x5_VAS_s{81,8283}.jsonl. Code 857dd2f3,
+% ptid/runs/{probe_cert,node_probe2,node_ladder,node_study} and ptid/method/{search,identify}.
+% Counts and six-decimal breakpoints checked against phaseP/rules_s8183.json at 1302e23b.
+% Details and all witness labels in phaseP/LEADER_SWAP_CHECK.md.
+\paragraph*{Earlier node tests}
+The final round of the climb builds its questions on the polished tree $T_0$.
+The round tests cabinet lines in increasing order of size, with lexicographic ties.
+It then considers an insertion at each node with at least five children. Rebuilding
+these subproblems from $T_0$ gives the final sequence of node sizes before the fresh
+search on all 48 days. Three records also contain earlier rounds. On 36 days the
+removed line was a cabinet line. The corresponding flip solve has exactly the retained
+supports $F$ and excludes only $L$. On 31 days its lower bound exceeds $H(T_0)$ by at
+least 0.05825 after rounding. On 20 it exceeds $H(T_0)$ by at least 4.6.
+
+\paragraph*{Earlier exchanges}
+In each of the other 12 cases the fresh search returned $T_0$ before polishing, with
+55 meters and 16 root children. The last pass must have logged a solve. Otherwise
+generation saw at most nine children everywhere, no addition triggered selection,
+and every swap exposed at most nine children. Such steps cannot produce a 16-child root.
+The last logged pass was the first or second of eight allowed. It ended unchanged.
+By Lemma~\ref{lem:stop} the swap sweep visited $T_0$ throughout. Sorting the lines in
+decreasing order of size, with lexicographic ties, reproduces the 13 recorded widths
+above nine on each day. The removed line is last among the four largest. Its swap
+is the fourth solve, with 18 exposed children.
+
+\paragraph*{Upper bounds on the original scores}
+The root scan gives $g=H(F)-H(T_R)$, so deletion costs $g-d_R$. For unchanged trees
+$d_R=0$. For each change the last hourly list started at $T_0$ and included $T_R$.
+One question specifies the moved subtree. Four specify a meter. Among the possible
+destinations, exactly one per case matches both logged accuracy changes and gives
+$T_R$. The negative end gap of that question gives $d_R$ within 0.005. This use of
+the true tree identifies saved alternatives retrospectively. At decision time one
+can score $T_0$ and $F$ directly.
+
+Add 0.0005 to each logged score and subtract 0.00005 from a solver lower bound.
+In M2p\_0 (83) $d_R\le3.525$. The earlier gain bound is
+$5362.093+3.525-5361.5724+0.00055=4.04615$. The fresh score of 5361.592 leaves
+at most 0.02015. The repeat bound of 5361.8770 rules out even that gain.
+In M1\_0 (82) $d_R\le3.095$. The earlier bound 3716.8232 exceeds the repeat
+bound 3716.8135. Relative to $T_N=T_R$, at most
+$3717.075-3716.8232+0.00055=0.25235$ remains. Adding 3.095 gives the largest
+remaining gain bound on $T_0$ once cases ruled out by $T_N$ are set aside.
+
+\Needspace{14\baselineskip}
 \section{Initial candidate lines used in this work}\label{app:pool}
-
-Any tree builders can supply $\Omega_0$; this work uses nine. (1) A sensitivity matrix over the meters without tree structure, fitted to the
-active-power part of (\ref{eq:model}) by a convex QP solved with Gurobi. With a load, its terms $R_{is}u^P_t+X_{is}u^Q_t$ are
-free for each meter, as in (\ref{eq:sat}); minimising over them first replaces $D$ by $D_1=I_\tau-\Pi_{[\one,\,u^P,\,u^Q]}$
-(least squares in two steps), and $D_1=D$ without a load. $D_1$ is used only here and in $\hat\sigma^2$:
+The nine builders start from meter data alone. With $Y,P$ in slot-by-meter form as in
+(\ref{eq:project-load}), the shared-path estimate uses the convex quadratic program
 \begin{equation}\label{eq:rhat}
-\hat R=\arg\min_R\ \big\|(D_1\otimes S_\gamma)\,\mathrm{vec}(Y-PR)\big\|^2\quad\text{s.t.}\quad R=R\tp\ge0,\quad
-R_{ii}-R_{ij}\ge\epsilon\ \ (i\ne j),
+ \hat R\in\arg\min_R\ \|D_1(Y-PR)S_\gamma\|_F^2
+ \quad\text{s.t.}\quad R=R\tp,\quad R_{ij}\ge0,\quad
+ R_{ii}-R_{ij}\ge\epsilon_R\quad(i\ne j).
 \end{equation}
-with $\epsilon$ a strict order margin, $10^{-6}$ of the median diagonal of the unconstrained fit.
-(2) Nine hierarchies over the meters: recursive neighbour joining, neighbour joining (with the PCC as an observed leaf) and
-recursive grouping (equalities to $10^{-9}$ of the median depth) on the shared paths $\hat R/\bar d$, $\bar d$ the mean
-positive path distance;
-UPGMA on the path distance $d_{ij}=\hat R_{ii}+\hat R_{jj}-2\hat R_{ij}$ and Ward linkage on $\sqrt d$; average-linkage
-clusterings on the correlation distance between meters of the rows of $\hat R$, the drops $y$, the drops
-$(D_1\otimes S_\gamma)y$, and the residuals after fitting the service cables and the trunk alone. (3) With a load, it is placed in each of
-the nine trees at its lowest-scoring tested placement; these trees start the initial local searches. (4) A cluster's votes are
-the number of hierarchies that hold it. $\Omega_0$ is every cluster with 2 to $n-1$ meters and at least $v_{\min}=3$
-votes, and with a load each such cluster with and without $s$, the supports $\{i,s\}$ and $\Nset$. A hierarchy holds at
-most $n-2$ such clusters, so at most $3(n-2)$ reach three votes and $|\Omega_0|\le6(n-2)+n+1$.
+Here $D_1=D$ in the absence of a load. Otherwise $D_1$ absorbs the two unknown profile coefficients
+of each meter during initialisation. The matrix $\hat R$ has the scale of twice the shared resistance,
+since the observations are squared-voltage differences. The order margin $\epsilon_R$ is $10^{-6}$
+times the median positive diagonal entry of the unrestricted symmetric fit. If none is positive,
+the scale is the largest fitted entry floored at $10^{-12}$.
 
+Set $d_{ij}=\hat R_{ii}+\hat R_{jj}-2\hat R_{ij}$ and let $\bar d$ be the mean positive distance.
+Recursive neighbour joining, neighbour joining with the PCC as an observed leaf and recursive grouping
+use the shared paths $\hat R/\bar d$. Average linkage uses $d$ and Ward linkage uses $\sqrt d$.
+The four remaining average-linkage trees use correlation distances calculated from rows of $\hat R$,
+columns of $Y$, columns of $D_1 Y S_\gamma$, and the residuals of a fit with only service cables
+and the trunk.
+
+Each hierarchy contributes at most $n-2$ proper groups. With nine trees, at most $3(n-2)$ groups
+can have three or more votes, since each costs at least three of the $9(n-2)$ available votes.
+When $s$ is included, two copies per retained group and $n+1$ extra supports give
+$|\Omega_0|\le6(n-2)+n+1$. The subsequent node solves can add supports outside this pool.
+
+\Needspace{38\baselineskip}
 \section{Settings}
 
-\begin{table}[htbp]
-\caption{Settings of the frozen method (2026-12-04): Algorithm~\ref{alg:identify} and Algorithm~\ref{alg:probe}}\label{tab:settings}
+\begin{table}[H]
+\caption{Settings of Algorithms~\ref{alg:identify} and~\ref{alg:probe} on 4 December 2026}\label{tab:settings}
 \centering
-\begin{tabular}{@{}p{0.30\textwidth}p{0.62\textwidth}@{}}
+\begin{tabular}{@{}p{0.28\textwidth}p{0.65\textwidth}@{}}
 \toprule
 Setting & Value\\
 \midrule
-Gate $\varsigma_0$ & 1\% of the metered mean power (Table~\ref{tab:gate})\\
-$p_s$; $\lambda$; $\bar\theta$ & 2 on every feeder; 1.96; 1 pu for $r$ and $x$\\
-$m$; $m_s$ & 4.6 (half-BIC units); $m+\ln50\approx8.5$ for the load's place\\
-Pool & lines held by at least $v_{\min}=3$ of the nine builder trees\\
-Local search & 5 s per start (10 s beyond 35 meters); the best start to convergence\\
-First tree MIQP & 900 s, from the converged local-search tree; per-meter limits at its score; coefficients scaled to
-their columns; Gurobi's default tolerances\\
-Passes & at most $R=8$, until a pass changes nothing; at most 10 lines added a pass\\
-Line generation & enumeration up to $K=9$ children; node MIQP beyond (240 s, warm-started); price $\pi(v)$, $\gamma=\frac12$\\
-Selection; swaps & tree MIQP, 60 s; at most 3 sweeps a pass\\
-End steps & root swap (node MIQP, 240 s); polish ($\epsilon=10^{-3}$); prune ($\gamma=\frac12$, $K=9$); decided ($m$)\\
-Certificate & node flip test (node MIQP, 60 s) and one-meter check, both at $m$\\
-Solver & Gurobi 13, one thread per solve\\
+Gate $\varsigma_0$ & Absolute balance share of 1\% (Table~\ref{tab:gate})\\
+Line score and limits & $p_s=2$, $\lambda=1.96$, $\bar\theta=1$ pu for $r$ and $x$\\
+Margins & $m=4.6$ in units of $H$, $m_s=m+\ln50\approx8.51$ for load location\\
+Pool & At least $v_{\min}=3$ of nine builder trees\\
+Local search & 5 s per start (10 s above 35 meters), best start to convergence\\
+First tree MIQP & 900 s. Start from the best local tree. Tighten path bounds at its score
+and scale nonzero columns to unit norm.\\
+Passes & Up to eight, stopping on an unchanged pass. Up to ten additions per pass.\\
+Line generation & Enumerate through $K=9$ children. Otherwise use the node MIQP (240 s)
+with a feasible start and charge (\ref{eq:nodeprice}).\\
+Selection and swaps & Tree MIQP for 60 s, up to three swap sweeps per pass\\
+End steps & Root swap (240 s), polish at $10^{-3}$, prune at $\pi(v)$, final deletion test at $m$\\
+Certificate & Node flip test (60 s) and one-meter check, both at $m$\\
+Solver & Gurobi 13, one thread per solve, default feasibility tolerances\\
 \midrule
-Probing: design & rung $5+1$ against $6+0$ (registered); questions within their targets; answered at $m$ ($m_s$ for the
-place), checked every hour; the leader (the working tree) changes only to a tree better by $m$; climb at most 10
-moves\\
-Probing: values & predictions with $r+x\tan\varphi\le0.1$ pu per line; $\kappa_R$ with the prior $\mathcal N(1,1)$, even
-when its sums begin, within $[0.25,1]$; weights (\ref{eq:weights})\\
-Probing: offers & 40\% of the homes, 3 kW up and down; microgrids: their battery's room; $\frac14$ to all of the largest
-feasible size, one offer per customer; at most 12 customers an order and 25\% of the customers' mean demand an hour;
-band $[0.96,1.035]$ pu with a margin of $2.33\sigma_V$ for the leader and every question\\
-Probing: prices & 1.2 CNY/kWh up, 4 CNY/kWh down; 2000 CNY an hour, 30\,000 CNY a day; $\psi=20\,000$ CNY$/m$\\
-Probing: order rule & exact over the 6 best customers, then the order MIQP over all offers (20 s or 1\%); the better is
-placed\\
+Probing decisions & $5+1$ against $6+0$. Check gaps hourly at $m_R$. Require a gain strictly above
+$m$ to replace the hourly or refined leader. Climb for up to ten rounds.\\
+Probing values & Incremental response capped at 0.1 pu per line. Feedback from (\ref{eq:feedback})
+with equal sign weights, clipped to $[0.25,1]$. Reference weight in (\ref{eq:weights}).\\
+Offers & 40\% of homes, 3 kW up and down, with battery capacity at microgrids. Offer sizes
+from $1/4$ to the full amount. Up to 12 customers per order, one offer each, with total size
+limited to 25\% of mean demand per hour.\\
+Voltage band & $[0.96,1.035]$ pu with a $2.33\sigma_V$ margin under the leader and each rival\\
+Prices and budget & 1.2 CNY/kWh up, 4 CNY/kWh down. Limits of 2,000 CNY per hour and 30,000 CNY
+per day, $\psi=20\,000/m$ CNY per score unit.\\
+Order search & Enumerate a shortlist of up to six customers. Refine the full-menu bound
+(up to 12 rounds, nominally 20 s, 1\% solver target). Rescore feasible orders.\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -943,13 +1929,13 @@ identification using inverter probing, \emph{2019 IEEE Milan PowerTech}, 2019.
 \bibitem{liang} D.~Liang, L.~Zeng, H.-D.~Chiang and S.~Wang, Power flow matching-based topology identification
 of medium-voltage distribution networks via AMI measurements, \emph{Int. J. Electrical Power \& Energy Systems},
 vol.~130, art.~106938, 2021. \href{https://doi.org/10.1016/j.ijepes.2021.106938}{Publisher record}.
-\bibitem{bremer} K.~Bremer, Branch support and tree stability, \emph{Cladistics}, vol.~10, pp.~295--304, 1994.
-\href{https://doi.org/10.1111/j.1096-0031.1994.tb00179.x}{Publisher record}.
-\bibitem{marx} C.~Marx, F.~Calmon and B.~Ustun, Predictive multiplicity in classification, \emph{Proc. ICML},
-pp.~6765--6774, 2020. \href{https://proceedings.mlr.press/v119/marx20a.html}{Proceedings}.
 \bibitem{pengwah} A.~B.~Pengwah et al., Topology identification of distribution networks with partial smart meter
 coverage, \emph{IEEE Trans. Power Delivery}, 2024. \href{https://doi.org/10.1109/TPWRD.2024.3354292}{Publisher record}.
 \bibitem{chen} J.~Chen and Z.~Chen, Extended Bayesian information criteria for model selection with large model
 spaces, \emph{Biometrika}, vol.~95, no.~3, pp.~759--771, 2008. \href{https://doi.org/10.1093/biomet/asn034}{Publisher record}.
+\bibitem{bremer} K.~Bremer, Branch support and tree stability, \emph{Cladistics}, vol.~10, pp.~295--304, 1994.
+\href{https://doi.org/10.1111/j.1096-0031.1994.tb00179.x}{Publisher record}.
+\bibitem{marx} C.~Marx, F.~Calmon and B.~Ustun, Predictive multiplicity in classification, \emph{Proc. ICML},
+pp.~6765--6774, 2020. \href{https://proceedings.mlr.press/v119/marx20a.html}{Proceedings}.
 \end{thebibliography}
 \end{document}
