@@ -3499,6 +3499,88 @@ Result:
 
 Phase P's run 1 is held until the user decides whether the method keeps the leader's root swap.
 
+*The day-end decision rule (planned 2026-12-15, recorded before any of its results; the user: remove the leader's root
+swap, "but before freezing VAL, I would like to investigate the day-end decision rule more systematically").*
+
+*Why.* The leader's root swap only ever made changes below m, and 4 of its 5 changes gave the new tree. So does the
+final topology at a day's end need m at all? The three uses of m are kept apart:
+- the hourly leader switching of Algorithm 2: m stays;
+- the final topology estimate at the day's end: under test, 0 or m;
+- the certification of lines: m stays. A tree can be the best estimate while some of its lines stay uncertified.
+
+*Candidates* (fixed per case, on VAS's own day data rebuilt from its logged orders):
+- T_L: the previous leader with the existing polish (moves gaining more than m);
+- T_N: the new tree of Algorithm 1;
+- T_R: the previous leader after VAS's root swap and polish (VAS's logged tree; no new solve).
+
+*Rules.* Each takes the lowest-H candidate of its set and switches to it only when it lies more than the margin below
+T_L. A tie keeps T_L.
+
+| rule | candidates | margin |
+| --- | --- | ---: |
+| A (VAL) | T_L, T_N | 4.6 |
+| B (VAL-0) | T_L, T_N | 0 |
+| C | T_L, T_N, T_R | 4.6 |
+| D | T_L, T_N, T_R | 0 |
+| VAS (reference) | as logged: T_R kept unless T_N beats it by m | |
+| VAS-M (reference) | T_R only when at least m below the entering leader; then as VAS | |
+
+T_L is the "same original leader" of the user's rule. A polish move gains more than m, so T_L passes either margin
+against the entering leader, and A equals VAL's sequential rule by construction.
+
+*Comparisons:* A against B (the day-end margin), A against C (the root swap at m), B against D (the root swap at 0), VAS
+against B (can a simpler, consistent rule match VAS?).
+
+*Runs.*
+- Seeds 81-83: O4's 48 VAS day rows on this PC, `leader_fixed.py` with `--certs` (code 5c98c38); no new probing day.
+- Seeds 84-86: run 1 gains one group, `p_rules_s8486`, the same script on VAS's 5 + 1 rows after their day group. The
+  rules differ only at the day's end, and VAS's day holds T_R, so all six share one trajectory and one day's data. XD
+  keeps its own end-to-end 5 + 1 as the reference. The rest of run 1 is unchanged: P1's points, P2's ablation and the
+  wide-node price checks.
+
+*Reported:*
+- Per rule at 5 + 1, seeds 81-83 and 84-86 apart and together: MAST first, then exact trees, right paths, behind
+  cabinets, cabinet lines, false lines, certificates (correct: certified true cabinet lines; wrong: the rows' field and
+  the full check), the day end's minutes (the leader's root swap's node MIQP, which A and B do not run) and that
+  MIQP's solver status. Paired wins, losses and ties for each comparison.
+- Every affected case (where the rules, or a margin in [0, m], pick different trees). On seeds 81-83 these are at
+  least the 9 cases the user listed: A2p_1 s81, M2p_1 s81, M1_1 s83, M1_0 s82, M2p_0 s83 (the swaps) and M2s_0 s81,
+  A1_0 s82, M2s_0 s82, M2p_1 s83 (the new tree less than m below the leader). For each: every candidate's H, MAST and
+  right paths, exact cabinet lines, true and false lines gained or lost by switching, correct and wrong certificates,
+  and the structural reason (the lines that differ between T_L and the lower tree, their size and truth, and the
+  meters whose path changes).
+- The margin sweep from 0 to m, with the observed falls as breakpoints, for {T_L, T_N} and {T_L, T_N, T_R}: MAST,
+  right paths, cabinet lines, false lines and wrong certificates, seeds 81-83 and 84-86 apart. It is read, not tuned:
+  the candidates stay 0 and m.
+- Each rule's 5 + 1 against its own 6 + 0 (VAS's 6 + 0: the day end does not act at x + 0), and against XD.
+
+*Decision criteria* (recorded before any result; on seeds 81-86 together, 96 cases at 5 + 1, also reported per seed
+group):
+1. **The day-end margin (B against A):** margin 0 is chosen when B is at least as accurate as A:
+   - MAST net kept meters at least 0, and paired worse cases at most the better ones;
+   - no fewer cabinet lines;
+   - no more wrong certificates (full check).
+
+   Otherwise m stays at the day's end. A tie goes to B, the user's preferred design.
+2. **The leader's root swap (C against A, D against B, at the margin chosen in 1):** it stays only when it changes a
+   final tree and its rule is better (MAST net kept meters above 0, no more wrong certificates). Otherwise it is
+   dropped; a tie drops it (one step fewer).
+3. **Against XD:** the chosen rule is read by phase O's "comparable" reading, as P1. At 8 + 0, 6 + 0 and 5 + 0 its
+   trees are VAS's; at 5 + 1 they are its own, including its 5 + 1 against its own 6 + 0 (at most 2 cases worse than
+   XD's). VAL failed this at 5 + 1 on seeds 81-83 (-6 meters, -2 cabinet lines). A failure is traced case by case (the
+   rule, or the noise of XD's separate day), and the choice is the user's.
+4. VAS and VAS-M are references only.
+5. Nothing is adopted here. The freeze, its amendment and seeds 93-94 wait for the user's review. XD stays frozen;
+   VASG, HG-W, the hourly switching rule, the line prices and the resource model are unchanged.
+
+*Predictions* (before any result; mechanical, from the first check's H values; the accuracy of the 4 new cases' new
+trees and of M2p_0 s83's new tree has not been looked at):
+1. A = VAL = VAS-M = C in 48 of 48 on seeds 81-83: no T_R lies m below T_L.
+2. B = D in 48 of 48 (the user's expectation). T_R equals T_N in 4 of the 5 swaps, and in M2p_0 s83 T_N lies below T_R.
+3. B differs from A in exactly the 9 cases above (falls 0.32 to 4.02, all below m).
+4. B against VAS: the same tree in A2p_1 s81, M2p_1 s81, M1_1 s83 and M1_0 s82. A different tree in M2p_0 s83 (T_N
+   against T_R) and in the 4 new cases (T_N against T_L). No prediction of the direction.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |

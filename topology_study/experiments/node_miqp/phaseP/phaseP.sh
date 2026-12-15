@@ -9,6 +9,8 @@
 #       5 + 1 = the probing day from each arm's own start, VAS and XD.
 #   P2  seeds 81-83 at 8 + 0: XD,VAS (VAS again: the noise floor against VA's phase O rows), XDG,VASG, XD1,VAS1,
 #       XDN,VASN, XDP,VASP, SBD,VASB; VASP also at 6 + 0 and 5 + 0 (XDP+VASP starts), as XDP in phase N.
+#   The day-end rules (2026-12-15, the user): leader_fixed.py weighs rules A-D, VAS and VAS-M on VAS's 5 + 1 days
+#       (seeds 84-86), the same day data and candidates for every rule, with certificates where they differ.
 #   The wrong-cert check of each new file (every false cabinet line), after its group.
 # The confirmation on 93-94 is NOT here: it comes after the user's review, the tag and the amendment, as its own part.
 # The scheduler is phaseO.sh's (strict priority; a group counts its declared workers for GRACE seconds, then its busy
@@ -16,7 +18,7 @@
 # The long chains go first (the starts, then their days). DRYRUN=1 prints the groups and exits.
 PART=${PART:-dev}
 case $PART in
-    dev) T=/home/ubuntu/Topo_P; P_COMMIT=02c7550; LOGNAME_=phaseP.log ;;
+    dev) T=/home/ubuntu/Topo_P; P_COMMIT=5c98c38; LOGNAME_=phaseP.log ;;
     *) echo "PART must be dev (the confirmation part comes after the tag)" >&2; exit 1 ;;
 esac
 TM=/home/ubuntu/Topo_M; TAG_COMMIT=7eed1a4
@@ -63,6 +65,9 @@ for g in "V XD,VAS" "G XDG,VASG" "N XDN,VASN" "P XDP,VASP" "B SBD,VASB"; do set 
 run P XDP,VASP s8183 6
 # ---- P1: 5 + 1, each arm's probing day from its own start
 day VAS s8486 p_x5_XD_VAS_s8486; day XD s8486 p_x5_XD_VAS_s8486
+# ---- the day-end rules on VAS's 5 + 1 days (fixed data; certificates of every candidate where the rules differ)
+add p_rules_s8486 16 p_x5d_VAS_s8486 "leader_fixed.py $O/rules_s8486.json" \
+    "python -B $D/leader_fixed.py $O/rules_s8486.json $O/p_x5_VAS_s8486.jsonl --certs --workers 16 --rows-out $O --tag s8486"
 # ---- the wrong-cert checks, each after its group
 for a in XD VAS; do wrong $O/starts_p_${a}_s8486.jsonl p_x5_XD_VAS_s8486; wrong $O/p_x5_${a}_s8486.jsonl p_x5d_${a}_s8486; done
 for a in XDP VASP; do wrong $O/starts_p_${a}_s8183.jsonl p_x5_XDP_VASP_s8183; done
