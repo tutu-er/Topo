@@ -589,6 +589,51 @@ Its cause is unresolved. The change cancels in every paired difference between t
 - For comparisons across seed groups, apply one convention to both. The wrong-certificate count,
   the margin decision and the comparison with XD on these seeds agree under both conventions.
 
+### Which true cabinet groups can be required by the data?
+
+Count each group once per case. Of the 60 true cabinet groups, 50 appear under all
+six rules, eight appear under only some rules and two never appear. Those two are the
+22-meter group in A2p_1 s83 and the 37-meter group in M1_0 s81. Among the eight in
+dispute A finds one, B seven and VAS three. All 25 reported certificates lie among
+the common 50. Thus B's net six extra cabinet groups come entirely from the disputed
+set. Each of the eight fails the meter test whenever found.
+
+A stronger question asks for the minimum cost of losing a group $G$ while allowing
+**every** other line to change. On a fixed fit with reported tree $T$ define
+
+$$
+ E_G(T)=\min_{F:\,G\notin\mathcal G(F)}H(F)-H(T).
+$$
+
+Here $\mathcal G(F)$ contains the distinct proper meter groups in $F$. The candidate
+pool imposes no restriction. If an archived tree $V$ omits $G$, then
+$E_G(T)\le H(V)-H(T)$. This test is relative to the score of $T$. It needs no claim
+that a search found the best tree.
+
+- On each of the nine disputed days the scores of the rules' outputs span at most
+  4.023 after rounding. Count the union of all outputs' groups minus their intersection
+  separately for each day. This gives 22 varying groups, 18 meeting the cabinet definition (at least two strict subgroups). Of these 18, eight are true.
+  Every one of the 22 has another reported tree omitting it at cost below 4.6.
+- On these all-meter trees a move crossing $G$ removes it. The moved meter changes
+  side, so the old support changes. A smaller support cannot restore the old group
+  when the meter moves out, and a larger one cannot shrink into it when the meter
+  moves in. This also follows by enumerating `meter_options` on the 12 distinct
+  tree-group pairs with a true line and a sub-margin meter gap. All 10,509 distinct
+  results counted within those pairs omit the group. Thus 24 of A's 51 true lines,
+  29 of B's 57 and 25 of VAS's 53 have direct one-meter witnesses against this
+  stronger claim.
+- One further common line has a node witness. In A2s2_1 s83 the 36-meter group has
+  meter gap 4.713, but the final climb's 15-child flip solve gives an alternative
+  costing at most $4925.0473-4920.986+0.00055=4.06185$. This uses the feasible
+  incumbent as an upper bound. The original score and incumbent are taken to their
+  logged precision, with the same numerical assumptions as for the root comparison.
+
+At most **26, 27 and 27** true cabinet groups under A, B and VAS respectively can
+therefore have $E_G(T)\ge4.6$ on the recorded fits. The actual counts could be lower
+than the 25 local certificates. Appendix B of `procedure.tex` gives a lower bound in
+the other direction, based on the shared responses of triples of meters. It needs
+the measurement matrices. We have not evaluated that bound on these records.
+
 ### All outcomes between the two registered margins
 
 At any common margin $0\le t\le4.6$ each case gives its A or B tree. This follows from the single
