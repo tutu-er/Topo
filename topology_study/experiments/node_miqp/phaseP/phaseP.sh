@@ -18,7 +18,7 @@
 # The long chains go first (the starts, then their days). DRYRUN=1 prints the groups and exits.
 PART=${PART:-dev}
 case $PART in
-    dev) T=/home/ubuntu/Topo_P; P_COMMIT=5c98c38; LOGNAME_=phaseP.log ;;
+    dev) T=/home/ubuntu/Topo_P; P_COMMIT=5adcc02; LOGNAME_=phaseP.log ;;
     *) echo "PART must be dev (the confirmation part comes after the tag)" >&2; exit 1 ;;
 esac
 TM=/home/ubuntu/Topo_M; TAG_COMMIT=7eed1a4

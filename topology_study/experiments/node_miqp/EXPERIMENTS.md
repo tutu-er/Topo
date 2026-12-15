@@ -3581,6 +3581,31 @@ trees and of M2p_0 s83's new tree has not been looked at):
 4. B against VAS: the same tree in A2p_1 s81, M2p_1 s81, M1_1 s83 and M1_0 s82. A different tree in M2p_0 s83 (T_N
    against T_R) and in the 4 new cases (T_N against T_L). No prediction of the direction.
 
+*Result on seeds 81-83 (2026-12-15; report `phaseP/DAY_END_RULES_s8183.md`, plot `phaseP/day_end_rules_s8183.png`,
+data `phaseP/rules_s8183.json`; code 5c98c38 for the run, 5adcc02 for the report).*
+- The rebuild reproduced the logged H and VAS's trees in 48 of 48. T_L equals the entering leader in 48 of 48 (the
+  polish at m moved nothing).
+- All 4 predictions held: A = VAL = VAS-M = C and B = D in 48 of 48, and B differs from A in exactly the 9 cases.
+- Per rule (48 cases; MAST, exact trees, right paths, cabinet lines, false lines; wrong certificates 0 everywhere,
+  25 certified cabinet lines everywhere):
+  - A = C: 99.13%, 38, 90.5%, 51 of 60, 10.
+  - B = D: 99.20%, 42, 95.9%, 57 of 60, 5.
+  - VAS: 99.33%, 40, 92.7%, 53, 8.
+- Criterion 1 (the day-end margin): B against A gains 2 meters (6 better / 3 worse) and 6 cabinet lines, with no more
+  wrong certificates. Margin 0 passes on these seeds.
+- Criterion 2 (the leader's root swap): it changes no final tree under either margin. Dropped.
+- Criterion 3 (against XD): B is comparable (-4 meters, 3 better / 2 worse, cabinet lines +4, false lines -3; its
+  5 + 1 worse than its own 6 + 0 in 3 cases against XD's 1). A and C are not (-6 meters, -2 cabinet lines). XD's day
+  trees equal VAS's in 48 of 48 here.
+- The 9 margin cases:
+  - 6 switches right. In 4 the leader's cabinet line missed one meter: the polish needs a gain above m and could not
+    add it.
+  - 2 wrong, at the two smallest falls (0.323, 0.884).
+  - 1 mixed: M2p_1 s83 gains a cabinet line but adds a false 19-meter line, -8 meters.
+- The sweep is read, not tuned. It is not monotone; MAST alone peaks in [3.356, 4.022) because of M2p_1 s83.
+- The criteria are judged on seeds 81-86 together. Seeds 84-86 come from run 1 (`p_rules_s8486`, code now 5adcc02,
+  script md5 873889e9), still on hold until the user says go.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
