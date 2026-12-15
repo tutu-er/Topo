@@ -96,7 +96,7 @@ def feeder(row):
     return a
 
 
-def pool_limit(pool, truth, v):
+def pool_limit(pool, truth, v, *, return_set=False):
     """Match disjoint subtrees, retaining a witness set and a laminar pool tree."""
     pieces = ordered(pool | singles(v))
     kids = children(truth, v)
@@ -153,7 +153,57 @@ def pool_limit(pool, truth, v):
     assert chosen <= pool and valid(chosen)
     assert {g & keep for g in chosen if len(g & keep) > 1} == {g & keep for g in truth if len(g & keep) > 1}
     value.cache_clear()
-    return len(keep)
+    return keep if return_set else len(keep)
+
+
+def completion(fixed, reference, v):
+    """Try to attain the reversed pool bound. An obstructed witness alone is inconclusive."""
+    retain = pool_limit(reference, fixed, v, return_set=True)
+    kids = children(fixed, v)
+
+    def restrict(groups):
+        return frozenset(g & retain for g in groups if len(g & retain) >= 2)
+
+    have, need = restrict(fixed), restrict(reference)
+    assert have <= need
+    # A proper group covering all retained meters must leave a whole root child outside.
+    if retain in need and all(a & retain for a in kids[v]):
+        return None
+    proposed = set()
+    for c in need - have:
+        parent = min((h for h in kids if c <= h), key=len)
+        group = frozenset.union(*(a for a in kids[parent] if a & c))
+        assert group < parent and group & retain == c
+        proposed.add(group)
+    extended = fixed | proposed
+    assert valid(extended) and restrict(extended) == need
+    assert kept(extended, reference, v) == len(retain)
+    return retain, proposed
+
+
+def check_extensions(days, main, greedy, details):
+    # Two final trees and two inputs to the last generation pass in each paired case.
+    counts = []
+    for name, row in main.items():
+        f = feeder(row)
+        v, y = frozenset(range(f.n)), tree(f.truth()[0])
+        g, a = greedy[name]["arms"]["XDG"], row["arms"]["XD"]
+        results = []
+        for arm in (a, g):
+            last = arm["trace"]["passes"][-1]
+            for groups in (tree(arm["tree"]), tree(last["start"])):
+                proof = completion(groups, y, v)
+                assert proof is not None, (name, "check a different maximum witness")
+                keep, new = proof
+                score = kept(groups, y, v)
+                results.append([score, len(keep), f.n - len(keep), len(keep) - score])
+                if details:
+                    print("extension", days, name, results[-1], sorted(map(len, new)))
+        counts.append(results)
+        if results[0][0] != results[2][0]:
+            print("different endpoints", days, name, results[0], results[2])
+    print("agreement, best by adding, unavoidable deletions, possible gain",
+          days, "XD final and last pass, XDG final and last pass", np.sum(counts, axis=0).tolist())
 
 
 def budgets(pool, truth, v, b=5):
@@ -556,6 +606,7 @@ def greedy_comparison(days, details):
     """Compare the first different insertions, then restore the omitted reference cabinets."""
     main = rows(f"phaseO/o_{days}d_XD")
     greedy = rows(f"phaseO/o_{days}d_G")
+    check_extensions(days, main, greedy, details)
     changed, matching, tied, stopped = 0, [], 0, 0
     errors = []
     for name, row in main.items():

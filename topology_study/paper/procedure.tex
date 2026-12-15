@@ -747,6 +747,59 @@ collapse there. These rules also give a witness tree by retaining the chosen bra
 For a separate upper bound on $V$, drop laminarity in (\ref{eq:pool}). That bound need
 not be exact when two good representatives cross.
 
+\subsection{How far can additions alone go?}\label{sec:extend}
+
+A missing cabinet can enter later. A wrong group already in the tree can
+block the correct cabinet at every subsequent insertion. We can put an
+exact cost on keeping the old groups, using the same calculation in the
+opposite direction.
+
+Write $F|_A$ for the distinct restrictions to $A$ of the proper groups of
+$F$ with at least two surviving meters. This includes $A$ itself when a
+proper group covers it. Let $V_Y^+(F)$ be the maximum agreement with $Y$
+over all trees containing $F$. Here $F$ and $Y$ list only proper meter
+groups. To distinguish the two roles in (\ref{eq:pool}), use $V_F(Y)$
+for the upper limit with \emph{reference} $F$ and \emph{pool} $Y$.
+
+\begin{theorem}[Accuracy attainable without removing a line]\label{thm:extend}
+A tree containing $F$ can agree with $Y$ on $A$ if and only if
+\begin{enumerate}
+\item every group in $F|_A$ occurs in $Y|_A$, and
+\item if $A\in Y|_A$, at least one root child of $F$ contains no meter of $A$.
+\end{enumerate}
+Consequently $V_Y^+(F)\le V_F(Y)$, with equality if some maximising
+agreement set for the reversed pool problem satisfies the second condition.
+\end{theorem}
+\begin{IEEEproof}
+All old groups survive restriction unless they shrink to singletons or
+disappear. Any proper group covering $A$ in an extension must leave a
+whole old root child outside it. Otherwise it meets every child and by
+compatibility contains all of them.
+
+For sufficiency, take any missing $C\in Y|_A\setminus F|_A$. Find the
+smallest old subtree containing $C$, allowing the root. Join the children
+of this subtree that meet $C$. At least two children meet it. Each such
+child has all its surviving meters in $C$, since its restriction must be
+compatible with $C$ and cannot contain $C$. Thus the union restricts to
+$C$. It is proper. Taking every child of a nonroot subtree would repeat
+an old restriction, and taking every root child would contradict the
+second condition. These unions are mutually compatible. At one junction,
+nested targets use nested child sets and disjoint targets use disjoint
+child sets. At different junctions, a union takes the entire branch
+containing a lower junction or none of it. Adding all the unions proves
+sufficiency. Finally the first condition alone is equivalent to matching
+$F$ on $A$ with a subfamily of $Y$, as in Theorem~\ref{thm:pool}.
+\end{IEEEproof}
+
+The second condition matters even on six meters. Let $F$ have just
+$\{1,2,5\}$ and $\{3,4,6\}$, and let $Y$ have $\{1,2\}$, $\{3,4\}$
+and $\{1,2,3,4\}$. The only four-meter set passing the first condition
+is $\{1,2,3,4\}$. Both old root children still have meters, so its
+required common group cannot enter. The maximum is three, attained on
+$\{1,2,6\}$. Exhaustive checks of the two conditions against all
+extensions covered 10,816 and 1,782,272 triples $(F,Y,A)$ on four and
+five meters, respectively.
+
 \subsection{How many new large groups are necessary?}\label{sec:capacity}
 
 Let $b$ bound the size of a lateral and $\Omega_b$ contain the original pool and
@@ -1176,6 +1229,51 @@ attributing each search path to the construction in Theorem~\ref{thm:greedy}.
 Using every pair's signed response instead of picking a winner can recover
 all missing groups at once under the ideal model. Its limitations on the same
 inputs are quantified in Appendix~\ref{sec:signed}.
+
+\paragraph*{What changes between six and eight days}
+Theorem~\ref{thm:extend} splits the errors of an output $F$ into two
+counts. Of the $n$ meters, $n-V_Y^+(F)$ must be lost while the existing
+groups remain. The other errors can be recovered by additions alone, if
+one knows the reference. For all 192 final outputs in Table~\ref{tab:extend},
+and all 192 trees entering their last passes, an optimal reversed-pool
+witness passed the root test. We constructed each extension and verified
+its agreement directly.
+
+\begin{table}[htbp]
+\caption{What the retained groups allow. Each row pools 48 cases with
+2,988 meters. The last two columns sum to the observed number of errors.}\label{tab:extend}
+\centering
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Days & Arm & Kept & Best with additions & Lost if retained & Recoverable\\
+\midrule
+6 & XD  &2,938&2,959&29&21\\
+6 & XDG &2,739&2,963&25&224\\
+8 & XD  &2,946&2,960&28&14\\
+8 & XDG &2,946&2,975&13&29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At six days XD leaves 203 fewer errors recoverable by adding lines but
+locks in four more, giving $203-4=199$. At eight days the two effects are
+15 meters each. The earlier $200-1$ calculation uses only the omitted
+true cabinets in the six differing cases. The extension calculation allows
+all compatible additions, including smaller groups, for both arms on
+every case.
+
+The two eight-day differences occur on M2p\_1. On seed 81 XD retains a
+51-meter group containing all 22 meters of one cabinet and 29 of the
+other 31. Matching it to the second cabinet requires dropping $22+2=24$
+meters. All other representatives cost at least as much. Thus even an
+unlimited insertion search is capped at $74-24=50$ meters. XD keeps 46,
+whereas XDG keeps 65 with a ceiling of 70. On seed 83 XDG retains a
+28-meter group containing one meter of the first cabinet and 27 of the
+second. Its corresponding cost is only $1+4=5$. It keeps 53 with a
+ceiling of 69, and XD keeps 72 with a ceiling of 74. The two observed
+19-meter gaps have quite different remedies. The first requires removing
+or replacing a group to catch the other arm. In the second, 16 of the 19
+meters are still attainable by additions alone.
 
 \subsection{When one missing line changes the value of another}\label{sec:coupling}
 
