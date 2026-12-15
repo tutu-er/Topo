@@ -2381,8 +2381,8 @@ cabinet comparisons lose separation.
 
 We used the 48 archived VAS days in phase O (seeds 81--83) and their own VA
 passive comparison. Each pair shares 120 hours of history and the same
-underlying demands and meter error streams in the last 24 hours. We rebuilt
-only the power inputs. All 1,152 hourly delivery records match, including
+underlying demands and meter error streams in the last 24 hours. For the signal calculation we use
+the reconstructed power inputs. All 1,152 hourly delivery records match, including
 limits on delivered orders and subsequent load adjustments. On all 48 days
 the rank condition in Theorem~\ref{thm:inertia} held. The ranks of $Z$
 ranged from 6 to 24 with median 19. We used a singular value tolerance of
@@ -2483,6 +2483,167 @@ respective readings. This comparison describes the realised choices and
 does not assign 28 meters of improvement to a single cause.
 
 % ---------------------------------------------------------------------
+\subsection{Do the voltage readings support the predicted changes?}\label{sec:paired}
+
+For two fixed trees define the measured advantage of $R$ over $T$ as
+\begin{equation}\label{eq:paired-score}
+ d_j(T,R)=H_j(T)-H_j(R),\qquad j\in\{p,a\}.
+\end{equation}
+For each design we use its own readings, weights and estimated variance.
+We refit both trees on \emph{both} designs, including the same coefficient
+bounds as in (\ref{eq:score}). A difference of scores evaluated on two
+different data sets would also include the change in the unexplained
+variation common to the two trees. The paired contrast
+$d_a(T,R)-d_p(T,R)$ removes that common term within each design.
+
+\paragraph*{Against the five-day estimate}
+Write $S$ for the starting estimate and $Y$ for the true tree.
+Across the 27 starts with $S\ne Y$, the measured change
+$d_a(S,Y)-d_p(S,Y)$ is positive on all 27, with median 12.76 and
+sum 651.34. The prediction in (\ref{eq:order-sum}) gives 666.73.
+The mean absolute error of the individual changes is 4.52 units,
+with correlation 0.972. Predicting the individual score levels on
+the passive and ordered designs gives larger errors of 14.02 and
+14.59 units. The next subsection explains why pairing helps.
+
+The truth beats the start on 19 passive and 26 ordered inputs.
+It beats it by more than 4.6 on 11 and 24, respectively. Of these
+latter sets, the passive search returns the truth in eight cases and
+the ordered search in 20. The passive search also has three recoveries
+with an advantage of at most 4.6 over its start. The final decision
+uses candidates that can differ from both $S$ and $Y$.
+
+\paragraph*{Between the returned trees}
+Table~\ref{tab:order-sign} uses the linear signal and a fixed noise scale.
+For the same 15 pairs, every measured contrast satisfies
+$d_a(T_p,T_a)>\max\{0,d_p(T_p,T_a)\}$. In 11 cases the ranking reverses.
+They account for 18 of the 28 additional meters. In four cases the
+passive readings already favour the ordered estimate, even though
+the passive search returned a different tree. They account for ten.
+A change of candidate or search history is needed to explain the
+latter outcomes.
+
+\begin{table}[htbp]
+\centering
+\caption{Measured rankings on the same 15 pairs as
+Table~\ref{tab:order-sign}. The middle columns count changes in
+agreement of the recorded outputs.}\label{tab:measured-order}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Passive prefers & Ordered prefers & Cases & Better & Equal & Worse & Change in meters\\
+\midrule
+$T_p$ & $T_a$ &11&9&1&1&$+18$\\
+$T_a$ & $T_a$ & 4&4&0&0&$+10$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A2p\_1 (83) is the sole loss in agreement. Its measured advantage for
+$T_a$ moves from $-3.104$ to $+0.447$, the smallest positive ordered
+advantage in this comparison. The predicted advantage stays negative,
+from $-5.957$ to $-3.117$. In five other cases the power model favours
+$T_a$ twice but the measured ranking reverses. Thus the power model
+can track the \emph{change} in separation while missing which of two
+nearby trees has the lower measured score. The delivered orders were
+adaptive and the final trees were selected from the data. These
+comparisons condition on the observed orders and supports.
+
+\subsection{Why shared errors cancel more in changes than in levels}\label{sec:commonnoise}
+
+Keep each design, its weights and its variance fixed. In scaled
+coordinates $z=Wy/\hat\sigma$, let $P_T z$ be the closest response
+in the set of fitted values $X_T[0,\bar\theta]/\hat\sigma$.
+The projection is unique even if the impedance vector is not.
+Write $r_T(z)=z-P_Tz$. We can calculate how a shared disturbance affects
+a comparison even when the active impedance bounds change.
+
+\begin{proposition}[Sensitivity of a refitted score difference]\label{prop:gradient}
+For $f(z)=H(T)-H(R)$,
+\begin{equation}\label{eq:grad}
+ \nabla f(z)=r_T(z)-r_R(z),\qquad
+ |f(z+e)-f(z)-\nabla f(z)\tp e|\le\tfrac12\|e\|^2 .
+\end{equation}
+If $\tilde r_T$ is the residual of a feasible fit with score gap
+at most $\xi_T$, then $\|\tilde r_T-r_T\|\le\sqrt{2\xi_T}$.
+\end{proposition}
+\begin{IEEEproof}
+For a projection $P$, the closest point condition gives
+$(z-Pz)\tp(w-Pz)\le0$ for every feasible response $w$. Apply it in
+both directions to $z,z'$ and add. Then
+$\|Pz-Pz'\|^2\le(Pz-Pz')\tp(z-z')$.
+Expanding the square shows that $2P-I$ is nonexpansive.
+Evaluating each squared distance at the other point's minimiser and
+using continuity of $P$ gives gradient $z-Pz$ for half the squared
+distance. Hence $\nabla f=P_R-P_T$ is half the difference of two
+nonexpansive maps, with Lipschitz constant at most one.
+Integration on the segment gives (\ref{eq:grad}). The closest point
+condition at the approximate response also gives
+$\|\tilde r_T\|^2\ge\|r_T\|^2+\|\tilde r_T-r_T\|^2$.
+\end{IEEEproof}
+
+\paragraph*{A common voltage disturbance}
+Let $v_{it}$ be the physical hourly mean voltage, $v^{\rm read}_{it}$
+the corresponding reading, and $\nu=0.0005$ the fractional noise
+scale. Index 0 refers to the PCC. A unit change in a standardised
+innovation changes its reading by $\nu v_{it}$. Differentiating the
+two squares gives the Jacobian $J$ acting on a perturbation $u$. We obtain
+\[
+ (Ju)_{it}=2\nu\big(
+ v_{0t}v^{\rm read}_{0t}u_{0t}-v_{it}v^{\rm read}_{it}u_{it}\big).
+\]
+For either design $j$, restrict
+$g_j=J_j\tp W_j\tp(r_{T,j}-r_{R,j})/\hat\sigma_j$ to the hours of
+interest. The same innovation changes both designs. Its first-order
+effect on the paired score has gradient $g_a-g_p$. For separate
+perturbations the two gradients occupy distinct coordinates.
+The ratio of the squared worst first-order changes for a unit Euclidean
+budget in these respective spaces is
+\begin{equation}\label{eq:reuse-noise}
+ \frac{\|g_a-g_p\|^2}{\|g_p\|^2+\|g_a\|^2}
+ =1-\frac{2g_p\tp g_a}{\|g_p\|^2+\|g_a\|^2}.
+\end{equation}
+This measures cancellation when the two fitted contrasts are aligned.
+It can exceed one for opposite gradients. The calculation concerns
+the local response to innovations with fixed orders.
+
+\begin{table}[htbp]
+\centering
+\caption{Median squared sensitivity ratios in (\ref{eq:reuse-noise}).
+History refers to the common 120 hours. Day refers to the last 24
+hours with or without orders.}\label{tab:pairing}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Compared trees & Cases & History & Day\\
+\midrule
+Start and truth  &27&0.0258&0.5653\\
+Passive and ordered estimates &15&0.0323&0.7951\\
+Polished leader and fresh search (Section~\ref{sec:decision}) &13&0.0043&0.2421\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Every individual ratio in Table~\ref{tab:pairing} is below one even
+after propagating the fit gaps in Proposition~\ref{prop:gradient}.
+For this check a residual error bound is multiplied by the largest
+Frobenius norm of an hourly Jacobian block divided by $\hat\sigma$,
+since $\|W\|\le1$. The two fit errors add for a contrast. Upper
+bounds on the numerator and lower bounds on the denominator then
+follow by the triangle inequality.
+
+\paragraph*{A finite change in the actual readings}
+To check this local explanation, split the realised drop error into
+the first 120 and last 24 hours. Keep the simulated alternating-current
+voltages, meter gain errors, measured powers, orders, weights and
+variance fixed. Remove the hourly voltage noise of just one block,
+including the common PCC noise, before centring and refitting.
+For the 27 start--truth pairs, removing the history noise changes
+the passive score gap by 11.79 units on average in absolute value,
+versus 2.18 for removing the last day's noise. For the \emph{paired
+change} the order reverses. Removing the history noise costs only
+1.03 units of mean absolute difference, versus 3.81 for removing
+the final day's noise. The common history contributes substantially
+to the level of each score gap but largely cancels in their difference.
+
 \section{Which changes meet the decision margin?}\label{sec:decision}
 
 \subsection{The reference tree and the decision margin}
@@ -2665,6 +2826,51 @@ Rules sharing a row give identical final trees on these records.
 \end{minipage}
 \end{table}
 
+\paragraph*{Where the last 20 lost meters occur}
+Take the actual VAS output $T_a$ on every day, including days with
+a correct five-day start. Eight outputs are wrong. For each, define
+$b_{\rm end}=\max_{T\in\{T_L,T_R,T_N\}} K_Y(T)$.
+Any final rule confined to these three trees loses at least
+$n-b_{\rm end}$ meters, even if told the truth. Subtracting and adding
+$b_{\rm end}$ splits the observed loss into two terms,
+\begin{equation}\label{eq:ends}
+ n-K_Y(T_a)=(n-b_{\rm end})+(b_{\rm end}-K_Y(T_a)).
+\end{equation}
+
+\begin{table}[htbp]
+\centering
+\caption{Every inexact ordered output. Missing counts the unavoidable
+loss among the three returned candidates. Choice counts the further
+loss from selecting the recorded output. Positive score gaps favour
+the truth $Y$ on the ordered data.}\label{tab:ordered-errors}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Case & Seed & $n$ & Kept & Missing & Choice & $H(S)-H(Y)$ & $H(T_a)-H(Y)$\\
+\midrule
+A1\_0  &81&52&51&1&0& $-2.921$ & $-2.921$\\
+A1\_0  &82&52&49&0&3& $ 1.322$ & $ 1.322$\\
+A2p\_1 &83&74&68&6&0& $ 1.770$ & $ 1.770$\\
+M1\_0  &81&52&49&3&0& $62.063$ & $-1.141$\\
+M1\_1  &83&52&51&0&1& $ 0.000$ & $-0.323$\\
+M2p\_0 &83&74&73&0&1& $30.385$ & $ 0.501$\\
+M2p\_1 &83&74&70&4&0& $37.406$ & $ 3.988$\\
+M2s\_0 &81&68&67&0&1& $26.082$ & $ 3.318$\\
+\midrule
+Total &&&&14&6&&\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The best possible case-by-case selection among the three candidates
+keeps 2,974 meters with 44 exact trees, versus 2,968 with 40 for VAS.
+Thus at most six of the 20 lost meters are accessible to a change in
+the last rule alone. A second question is whether offering $Y$ as one
+more candidate against the recorded output would help. On three days
+$Y$ has a worse score, and on the remaining five it wins by less than
+4.6. A further switch requiring a gain above that margin would recover
+none of the eight trees. This last comparison fixes the incumbent at
+$T_a$. It leaves open changes to earlier steps.
+
 \paragraph*{Two distinct effects}
 On 43 days the root step returned $T_R=T_L$. Four times it gave $T_R=T_N$ with
 $0<d_R<m$. On the remaining day $d_R=3.521$ while $d_N=4.022$. Hence
@@ -2740,17 +2946,22 @@ $\sigma_\circ^2(b-r_F)$, the trace of the residual projector times the
 variance. Subtraction cancels $b$.
 
 \begin{table}[htbp]
-\caption{Gain of the fresh tree against the leader on the 13 days with
-different candidates. Columns correspond to keeping the leader under
-both rules, changing only under B, or changing under both.}\label{tab:gap-bins}
+\caption{Fresh-search gain against the leader for the 13 different
+pairs. Noise rows keep the stated blocks of hourly voltage noise,
+with the other inputs fixed as in Section~\ref{sec:commonnoise}.
+The last column gives mean absolute differences from the full fit.}\label{tab:gap-bins}
 \centering
-\begin{tabular}{@{}lrrr@{}}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Gain used & $\le0$ & $(0,4.6]$ & $>4.6$\\
+Gain used & $\le0$ & $(0,4.6]$ & $>4.6$ & Mean absolute difference\\
 \midrule
-Power model, true signal &4&0&9\\
-With the fixed-tree rank correction &4&0&9\\
-Recorded fits &2&9&2\\
+Power model, true signal &4&0&9&8.562\\
+With fixed-tree rank correction &4&0&9&8.562\\
+\midrule
+No hourly voltage noise &4&1&8&8.010\\
+First 120 hours only &4&6&3&2.412\\
+Last 24 hours only &4&2&7&6.616\\
+Both blocks &2&9&2&0\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -2759,10 +2970,16 @@ The nominal calculation puts \emph{none} of the 13 gains in the middle
 interval. It places the five reversible comparisons at $-7.07$, $6.33$,
 $6.60$, $7.01$ and $7.32$ in the order listed above, all outside
 (\ref{eq:stopped}). The stopping conditions explain why these gaps must be
-small when both trees reach the final comparison. Noise, coefficient bounds
-and the data-dependent choice of the trees still affect which pair arrives
-and which member wins. The deletion predictions in Table~\ref{tab:gain-check}
-cannot be used to calibrate a switch probability here.
+small when both trees reach the final comparison.
+
+At M1\_1 (83) the fresh tree drops one correct meter. Its advantage
+is $-6.943$ with neither block of hourly voltage noise, $-5.074$
+with only the first block and $-1.571$ with only the last.
+With both it becomes $+0.323$. The support and all other inputs are
+the same in these four fits. This illustrates how a correct preference
+in the noiseless calculation can change sign inside the small interval
+allowed by the two searches. These fixed-pair comparisons do not
+estimate the probability of a switch under fresh noise.
 
 \paragraph*{Why changing the margin cannot reproduce VAS}
 In Table~\ref{tab:breaks}, VAS switches in rows 1, 2, 5 and 6 but keeps the leader in
@@ -2948,7 +3165,7 @@ grouped children have sizes $1,4,4,5,5$. Thus
                       -2.58/{Meters kept},-3.06/{Right paths}}
     \node[anchor=west] at (-4.45,\y) {\labeltext};
  \draw[black!50] (-4.4,-1.82) -- (10.35,-1.82);
- \foreach \x/\score/\kept/\paths in {0/{0}/70/52,4.2/{$-3.99$}/74/74,8.4/{$-3.356$}/62/55}{
+ \foreach \x/\score/\kept/\paths in {0/{0}/70/52,4.2/{$-3.988$}/74/74,8.4/{$-3.356$}/62/55}{
     \node at (\x,-2.1) {\score};
     \node at (\x,-2.58) {\kept};
     \node at (\x,-3.06) {\paths};
@@ -2965,11 +3182,19 @@ The two errors involve disjoint meters. Resolving either leaves the other intact
 aligning $T_L$ with $T_N$ requires $4+12=16$ deletions. Across the 48 cases,
 the summed distance from VAS is 8 for A and 22 for B,
 even though each differs from VAS on five days.
-The log gives $H(Q)-H(T_L)\simeq-3.99$, so deleting $G$ improves the fresh tree by about
-$3.99-3.356372\simeq0.63$. The root step on the old tree reconsidered the larger cabinet. It
-left the erroneous smaller cabinet unchanged. Four generation solves in the fresh search
-reached their limits and a later polish moved one leaf. The record does not identify the
-cause of the surviving extra group.
+A bounded refit gives $H(T_L)-H(Q)=3.987668$ and
+$H(T_N)-H(Q)=0.631296$. Thus the extra line reverses a part of
+the benefit of restoring the four meters. The two errors can also be separated without using the reference.
+Exposing the 18-meter line of $T_L$ gives 13 children. The best
+replacement adds the four-meter subtree (indices 45--48) and gives
+$Q$, whereas every one-meter move crossing the line costs at least
+2.712716. Exposing $G$ in $T_N$ gives eight children. Deleting $G$
+beats every replacement and again gives $Q$. Thus the two different
+local comparisons agree on the intermediate tree. The root step on
+the old tree reconsidered the larger cabinet and left the smaller
+one unchanged. Four generation solves in the fresh search reached
+their limits and a later polish moved one leaf. The record does not
+identify the cause of the surviving extra group.
 
 Why can the fresh tree win this comparison? For any noiseless design
 $T_N$ contains the true tree and can set its extra line to zero, giving
@@ -2989,27 +3214,92 @@ Relative to $T_L$ these alternatives gained 0.55, 2.49 and 3.99 score units but 
 the number of kept meters by $-8,+2,+4$, respectively. The first would have displaced an
 exact tree. Reusing an hourly rival can either correct or introduce a topology error.
 
-\Needspace{12\baselineskip}
-\paragraph*{Cabinet lines passing both checks}
-We checked every extra group containing at least two other optional lines. There were
-nine such false cabinet lines under A, four under B and seven under VAS. For each,
-a logged one-meter move, a replacement or a deletion had a score increase below 4.6.
-The largest of these witness gaps was about 2.775. This rules out certification of
-each false group on these fits. It also covers every margin from zero to $m$ because
-each case returns its A or its B tree throughout that interval.
+\subsection{What a cabinet certificate checks}\label{sec:rechecked}
 
-Of the 60 true cabinet groups, 50 occur under all six rules, eight occur under some and
-two are always missed. Among the eight, A finds one, B seven and VAS three. Every one
-fails the meter test when found. In M2p\_0 (83), B's true 31-meter group passes the node
-test but a move costing 0.5012 crosses both correct groups. All six rules certify the
-same 25 of the common 50 groups. This also holds at every intermediate margin.
+Deleting a line asks whether the customers share a segment. A node
+replacement asks which child subtrees belong together. Moving one meter
+asks whether its entire path can change. These distinctions matter even
+when all impedances are refitted in the same way.
 
-Of 48 cases, the report uses 37 original and 11 repeated checks. Reusing the original
-results whenever the tree equals the logged VAS tree gives 26 correct certificates per
-rule. The difference is a 22-meter group in A2p\_0 (81), where all rules pick the same
-tree. The one-meter gap remains 4.867332 to six decimals, but the repeated node check
-leaves the line open. The numerical bounds and stopping reasons for these two checks
-are unavailable. Appendix~\ref{app:transfer} gives a condition for reusing a bound.
+\begin{table}[htbp]
+\centering
+\caption{Cabinet groups on 48 ordered days. The first column of counts
+gives the number returned. The remaining counts require a gap of at
+least 4.6 against the indicated alternatives. The node check includes
+deletion. Each row reports one rule, or several rules with the same
+counts. There are 60 true groups.}\label{tab:cert-gaps}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Rule & Group & Found & Deletion & Node & One meter & Both\\
+\midrule
+A, C, VAS-M & True & 51 & 51 & 28 & 27 & 26\\
+B, D        & True & 57 & 57 & 30 & 28 & 26\\
+VAS         & True & 53 & 53 & 29 & 28 & 26\\
+\midrule
+A, C, VAS-M & False & 9 & 9 & 1 & 0 & 0\\
+B, D        & False & 4 & 3 & 0 & 0 & 0\\
+VAS         & False & 7 & 7 & 1 & 0 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Under VAS, deletion alone accepts all 53 true and all seven false
+cabinet groups. The two membership checks together retain the same
+26 true groups on 22 days under each of the six rules
+(Table~\ref{tab:cert-gaps}). Across rules, 50 true groups occur in
+every estimate for their case, eight in some and two in none.
+Each of the eight fails the one-meter test whenever found. The largest
+joint gap among the false groups is below 1.790.
+
+\paragraph*{When the checks agree}
+If a best replacement can be made by a one-meter move, its gap
+upper-bounds the one-meter minimum. If a best move merely deletes
+the line or replaces it by an eligible union, its gap upper-bounds
+the node minimum. Both statements follow by using the same feasible
+rival in the other minimisation. On the 53 true VAS groups the two
+minima agree to $10^{-5}$ in 39 cases. Moving one meter gives a
+smaller gap in nine and replacing a group gives a smaller gap in five.
+
+\paragraph*{Why both checks matter}
+In M2p\_0 (83) VAS places meter 28 in the wrong cabinet. Removing
+the resulting 21-meter line costs 34.960. Even the best exposed
+replacement costs 10.649. Transferring meter 28 from its sibling
+changes two lines at once, restores the true groups and \emph{lowers}
+$H$ by 0.501. A change involving a whole lateral gives the opposite
+ordering in A2p\_1 (81). The true 22-meter line withstands any
+one-meter move by 6.386, but taking out the child containing
+meters 58--60 costs only 3.149. Both examples use zero-based meter
+indices. In A2p\_0 (83), moving meter 61 out of its correct
+31-meter cabinet costs 7.075 if it goes to the parent and only
+3.049 if it goes directly to the sibling.
+
+\paragraph*{Reconstructing the labels}
+The archived summary uses 37 original and 11 repeated checks. It
+reports 25 correct certificates under each rule. In A2p\_0 (81) all
+six rules select the same tree. The original check passed its 22-meter
+line and the repeated node check left it open. Exposing the line gives
+13 children. Among the 8,177 eligible unions, exclude the original and
+compare the other 8,176 with deletion. The best replacement drops
+meter 28 at a cost of 4.867332, also the one-meter minimum. Deletion
+costs 41.580493. This accounts for the additional certificate.
+In M2p\_1 (81) a repeated node check also left a 22-meter line open.
+Its recomputed node gap is 4.618923, but transferring meter 61
+costs only 3.084533. The joint label stays open. The logs do not
+supply the numerical bounds that determined the disputed node flags.
+
+\paragraph*{Numerical coverage}
+\texttt{check\_local\_gaps.py} uses the 58 distinct combinations of
+case and returned tree. For 78 line tests (65 true, 13 false) it covers
+1,937,460 unions including the originals and 62,059 move comparisons.
+Deduplication within each tree leaves 45,229 moved trees. The script
+bounds the fits from their physical gradients and refits the leading
+alternatives directly. The widths of the resulting gap intervals are
+below $7\cdot10^{-9}$ before roundoff allowances. Recomputed meter
+gaps agree with the available logged values to $3.1\cdot10^{-9}$.
+The largest failing minimum is 4.583359 and the smallest passing
+minimum 4.853803. Holding the outputs fixed, every certificate is
+unchanged for a common threshold in $[4.584,4.853]$. This is a
+sensitivity calculation for the checks only.
 
 \Needspace{15\baselineskip}
 \section{Implications for the method}
@@ -3051,12 +3341,13 @@ Excluding the 52-meter tree reverses the sign of the gain in meters kept. On the
 48 cases B meets the planned comparison with XD and A does not. The decision requires
 48 more cases. The frozen reference and hourly rule remain unchanged.
 
-All six rules certify the same 25 lines. To ask whether each survives arbitrary
-changes elsewhere, Appendix~\ref{app:lostcharge} uses recorded rivals to test the
-limits of an all-tree bound. For 19 of these lines, even separating out every
-deletion-only rival is insufficient for this bound to reach 4.6. This motivates a
-joint comparison with one new line and any number of deletions
-(Appendix~\ref{app:extra}).
+The six rules return from 51 to 57 of the 60 true cabinet groups.
+Recomputing both local minima gives the same 26 certificates under
+each rule. Comparing against unrestricted changes is harder. For at
+least 20 of these 26 groups even an exact treatment of every
+deletion-only rival would leave the separate loss bound below
+4.6. Appendix~\ref{app:extra} describes a joint comparison with one
+new line and any number of deletions.
 
 % ---------------------------------------------------------------------
 \appendices
@@ -4092,15 +4383,16 @@ spread within a day is below 4.03. Every such group has $E_G(T)<4.6$ whenever se
 
 In these all-meter trees, moving a meter across $G$ removes $G$. A smaller line
 cannot replace it when the meter leaves, and a larger one cannot shrink into it when
-the meter enters. The one-meter gaps exclude $E_G(T)\ge4.6$ for 24 of A's 51 true
-cabinet groups, 29 of B's 57 and 25 of VAS's 53. A common 36-meter group in
-A2s2\_1 (83) has one-meter gap 4.713. An earlier flip incumbent costs at most
-$4925.0473-4920.986+0.00055=4.06185$ more. Under the same numerical assumptions
-as Table~\ref{tab:reuse}, at most 26, 27 and 27 true groups, respectively, could
-meet the all-tree margin.
+the meter enters. Each failed test in
+Table~\ref{tab:cert-gaps} therefore gives an explicit rival. At most
+the 26 true groups passing both tests can meet the all-tree margin
+under any one rule. For example, a common 36-meter group in
+A2s2\_1 (83) has a one-meter gap of 4.713. A node replacement costs
+less than 4.062. Such a group fails irrespective of how all changes
+outside the exposed node are handled.
 
 \paragraph*{What the proposed bound can establish}
-For the 25 local certificates in 21 cases we computed (\ref{eq:ceiling}) using
+For the 25 \emph{archived} local certificates in 21 cases we computed (\ref{eq:ceiling}) using
 $T_0,T_N,T_R$ and the final climb's flip incumbents. Each flip witnesses only the
 group it excludes. We add 0.001 to a difference of two three-decimal scores and
 0.00055 for a four-decimal incumbent against a three-decimal score. With
@@ -4124,12 +4416,21 @@ the group of 31 is disjoint. The new tree still omits all three. Its count is 28
 giving $c_G\le5559.3927-5540.010+0.00055-3\beta<-2.558$. The largest remaining
 bound is $8.50025-\beta<1.540$ in A1\_0 (83).
 
-Even under the joint changes of score scale in Section~\ref{sec:fixed}, the bound
-stays below 3.684 for all 25 lines with their trees fixed. Indeed for a chosen
-omission set of size $d$ and $t=\max_{C\in\mathcal D}w_C$, the new upper bound is
-$t/c-d\beta'$ because $w_C$ compares residuals alone. Each selected $t$ is positive,
-so the worst corner has $c=0.90$ and $\beta'=\beta-1.20$. Even exact separate
-loss bounds cannot reach 4.6 through (\ref{eq:drop}) in these comparisons.
+The extra line in the reconstructed list is the 22-meter group in
+A2p\_0 (81). The replacement dropping meter 28 gives $w_{22}\le4.867333$,
+where the subscript denotes group size in this case. A different
+replacement drops meter 61 from the 31-meter line, giving
+$w_{31}\le4.161425$. Both leave the line count unchanged. Using both
+omissions gives $c_{22}\le4.867333-2\beta<-9.760$ even though the
+first group passed each local test.
+
+Under the joint changes of score scale in Section~\ref{sec:fixed}, the
+bound stays below 3.684 for all 26 lines with their trees fixed. For a
+chosen omission set of size $d$ and $t=\max_{C\in\mathcal D}w_C$, the
+new upper bound is $t/c-d\beta'$ because $w_C$ compares residuals
+alone. Each selected $t$ is positive, so the worst corner has $c=0.90$
+and $\beta'=\beta-1.20$. Even exact separate loss bounds cannot reach
+4.6 through (\ref{eq:drop}) in these comparisons.
 
 \subsection{Charging for the lines a rival adds}\label{app:extra}
 Let $u(F)=|\Gset(F)\setminus\mathcal T|$ count new groups. If $F$ omits $G$, then
@@ -4145,8 +4446,10 @@ omitting $G$ with $u(F)<q$. The two cases give
  \min_{F:\,G\notin\Gset(F)} H(F)\ge\min\{B_q,L_G+\beta q\}.
 \end{equation}
 For this test to reach $H(T)+m$ we need $c_G+\beta q\ge m$. At the original scale,
-even $c_G+\beta$ is below 3.152 for 19 of the 25 certificates. A test separating pure deletions
-alone therefore falls short. The other six pass this necessary condition at $q=1$.
+even $c_G+\beta$ is below 3.152 for 19 of the 25 archived certificates
+and the additional one just discussed. Separating pure deletions
+alone therefore falls short for at least 20 of the 26. With these
+witnesses the other six pass this necessary condition at $q=1$.
 The actual $L_G$ may require a larger $q$.
 
 \paragraph*{Covering zero or one new group}
