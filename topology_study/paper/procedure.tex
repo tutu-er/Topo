@@ -14,6 +14,10 @@
 %   * e61cc545: phase N's abl_{XDrep,SBD,XD1,XDG}_s{81,8283}.jsonl.
 %     XDrep is the XD arm, with trace.first.tree and the same eight-day
 %     estimates and pools as phase M for seeds 81--83. No duplicate counts.
+%   * check_cabinet_derivations.py uses these records, phaseM/xd_x5,
+%     phaseN/abl_XDP and abl_XDP_6d and phaseO/o_6d_XD. For the separate
+%     20-child example see diagnostics/{m2p1_sibling_check,node_converge_3600,
+%     pair_converge_3600}.txt in experiments/node_miqp/.
 %   * 857dd2f3: O4 execution. See ptid/runs/{node_probe2,node_ladder,
 %     probe_cert,main_cases}.py and ptid/method/solvelog.py.
 %   * 5c9e3e5a: experiment archive, including phaseO/LEADER_REPORT.md,
@@ -139,16 +143,21 @@
 We infer the branching structure of a low-voltage feeder from smart-meter readings.
 A tree mixed-integer quadratic program (MIQP) chooses compatible customer groups.
 A node MIQP searches for missing groups by combining child subtrees directly at a junction.
-We derive the largest agreement with a reference tree attainable by any selection from a
-given pool. On 48 eight-day development inputs from four meter trees, the first estimates
-kept 1,731 of 2,988 meters in maximum agreement subtrees. Even with the reference known,
-the initial pools allowed only 1,793. Granting all groups of up to five meters and one
-arbitrary new large group per input raised this limit to 2,657. After refinement, the XD
-variant kept 2,946. Matching those counts requires at least 59 large groups outside the
-pools. XD used exactly 59, of which 56 had the correct membership. On 48 further inputs
-from the same trees it again used the minimum 59, with 47 exact. We distinguish detecting
-a shared line from assigning its meters, and examine the effect of changing a single
-assignment on line certificates and on decisions after a day of probing.
+We derive the largest agreement with a reference tree attainable from a given pool.
+On 48 eight-day development inputs from four meter trees, the first estimates kept
+1,731 of 2,988 meters in maximum agreement subtrees. Even with the reference known,
+the initial pools allowed only 1,793. The refined estimates kept 2,946.
+We explain how a missing line can be easy to detect but hard to assign to the
+right customers. Under an exchangeable power model with equal child sizes,
+the voltage evidence for a line joining $k$ children can grow quadratically in
+$k$ while the loss from misplacing one child grows linearly and the best pair
+captures a bounded amount. With the recorded power profiles, removing one true
+cabinet line at a time gave 120 predicted gains above the entry threshold in
+two development blocks. Only 25 best pairs cleared it. Refitting other lines
+reduced the mean absolute error in predicting deletion losses from 57.55 to
+11.70 score units in the first block and from 57.14 to 11.25 in the second.
+We also characterise when a single insertion can favour a false group and
+examine the effect of additional readings on local decisions.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -187,8 +196,18 @@ charges a misplaced meter once across all affected groups. For example, two nest
 cabinets become indistinguishable if the meters between them are removed. This gives
 an exact test of when a second large group is necessary. We use it to separate the
 benefit of generating missing groups from that of improving the selection among
-existing ones. Section~\ref{sec:decision} studies a different question, how the decision
-to replace a group changes after a day of probing.
+existing ones.
+
+The voltage calculation in Section~\ref{sec:signal} explains what makes those
+missing groups visible. After the old lines are refitted, the signal of an
+added line consists of shared responses across its children. We derive the
+fraction of this signal retained by a wrong group and identify its strongest
+competitor. The result explains how a greedy search can start with a weak pair
+and grow it into a strong group. With several missing lines, the same calculation
+gives both a recovery condition and examples where exact optimisation selects a
+false group. We compare the predicted gains with recorded fits and ask which
+meter assignments are hardest to distinguish. Section~\ref{sec:decision} examines
+which decisions change after a day of probing.
 
 \section*{Nomenclature}
 \begin{tabular}{@{}p{0.27\textwidth}p{0.68\textwidth}@{}}
@@ -238,7 +257,7 @@ can be represented by $\Nset$ without $s$. Its own branch $\{s\}$ has zero volta
 no price. Only groups with at least two leaves are candidates for optional lines.
 
 The historical feeder simulations use alternating-current power flow. The four-input exhaustive audit in
-Section~\ref{sec:tests} uses synthetic readings from the linear model. The balance is an estimate, measured $p,q$
+Appendix~\ref{app:earlier} uses synthetic readings from the linear model. The balance is an estimate, measured $p,q$
 enter the regressors, and several spatially separated unmetered loads can have distinct voltage effects.
 
 % ---------------------------------------------------------------------
@@ -831,6 +850,458 @@ of the other two. A topology MIQP reached its time limit in five XD cases.
 
 Appendix~\ref{app:earlier} reports the earlier versions, the small exhaustive checks and
 the evaluation on EU-LV feeders separately.
+
+% ---------------------------------------------------------------------
+\section{Why a weak line can be found before its boundary is known}\label{sec:signal}
+
+When a line is missing, a power change in one street produces an unexplained voltage
+change in every other street that shares the line. A pair of streets samples only two
+directions of this response. A union of $k$ streets collects up to $k(k-1)$ directions.
+The central question is how much of this signal survives after refitting all the
+other impedances.
+
+\subsection{A prediction from the power profiles}
+
+Consider metered leaves only. For this calculation take a fixed weight $W$ and
+voltage-drop error scale $\sigma_\circ$. Write $X_G=W\Phi_G$ for the two columns of
+group $G$ and $Q_F$ for the orthogonal projector off all columns of the current tree
+$F$, including its trunk and service lines. Suppose a reference tree $T^0$ generates
+a noiseless linear response with nonnegative impedances $\theta_G^0$. After an unrestricted refit
+on $F$, the residual and the useful columns of a proposal $S$ are
+\begin{equation}\label{eq:projected-signal}
+ b=Q_F\sum_{G\in T^0\setminus F}X_G\theta_G^0,\qquad B_S=Q_F X_S .
+\end{equation}
+The lines common to both trees vanish from this expression. Even a wrong line in
+$F$ can absorb part of the missing signal. With two nonnegative coefficients on the
+proposed line, the predicted reduction in raw loss is
+\begin{equation}\label{eq:signal-gain}
+ {\cal I}_F(S)=
+ \frac{\|b\|^2-\min_{a\ge0}\|b-B_S a\|^2}{2\sigma_\circ^2}
+ =\frac{\|\operatorname{proj}_{B_S\mathbb R_+^2} b\|^2}{2\sigma_\circ^2}.
+\end{equation}
+For fixed $a$, minimising over the common lines gives the projected residual in
+(\ref{eq:signal-gain}). The nearest point in a cone is orthogonal to the remaining
+error, by varying its scale. This proves the second equality. The two-coordinate
+calculation compares the unconstrained solution if feasible and the two nonnegative
+rays, including zero.
+
+This calculation uses the same flows as the line model. With $U_G$ the two centred
+time series of total active and reactive power of $G$ and $c=\rho/(1+n\rho)$,
+\begin{equation}\label{eq:signal-gram}
+ X_G\tp X_H=4\big(|G\cap H|-c|G||H|\big) U_G\tp U_H .
+\end{equation}
+The two factors come from the receiving meters and the sending powers, respectively.
+Projecting out $F$ takes the Schur complement of its Gram block, with a pseudoinverse
+if necessary. When $c>0$ the spatial factor is negative for disjoint groups. The time
+factor and the refit decide whether the two remaining responses reinforce each other.
+
+Equation~(\ref{eq:signal-gain}) is exact for the stated noiseless fit. In the measured
+comparison (\ref{eq:price}), noise, model error, the estimated scale and active
+coefficient bounds can change the result. Appendix~\ref{app:separation} treats the
+bounds. We use the noiseless fit to make quantitative predictions that do not use
+the measured voltage residual.
+
+\subsection{How much of the signal can two children see?}\label{sec:pairlaw}
+
+First suppose that the only missing group $G$ joins $k$ of $d$ children at a
+junction $V$. All other groups are correct. Assume the centred two-column meter
+profiles $U_i$ have the same within-meter covariance and the same covariance
+between any distinct meters, in the form
+\begin{equation}\label{eq:exchange}
+ U_i\tp U_j=({\bf1}\{i=j\}+\omega)\,\Lambda,\qquad
+ 0\le\omega\le c,\qquad \Lambda\succeq0 .
+\end{equation}
+Assume the entries of $\Lambda$ are nonnegative and the missing impedance has positive
+energy under $\Lambda$. This model permits unequal child sizes and collinear active
+and reactive flows. The upper limit on $\omega$ matters for groups that cross.
+The numerical calculations below use the individual profiles directly.
+
+For a union $S$ of children $A_i$, set $w_S=|S|$, $\delta=c-\omega$ and
+\begin{equation}\label{eq:mass}
+ \ell_S=1-\delta w_S,\qquad
+ t_S=\frac{w_S^2}{\ell_S}-\sum_{A_i\subseteq S}\frac{w_{A_i}^2}{\ell_{A_i}},
+ \qquad p_S=t_S/t_V,\qquad o_S=\frac{p_S}{1-p_S}.
+\end{equation}
+When $\delta=0$, $t_S$ counts ordered meter pairs in different children of $S$.
+The subtraction removes the within-child effects already available on the child
+stems. For an eligible union $0<p_S<1$.
+
+\begin{theorem}[Recovery and the nearest competing union]\label{thm:single}
+The full group $G$ uniquely maximises (\ref{eq:signal-gain}). For two nested
+choices, the fraction of the full signal captured by $S$ is
+\begin{equation}\label{eq:odds}
+ \frac{{\cal I}_F(S)}{{\cal I}_F(G)}
+ =\begin{cases}
+ o_S/o_G,& S\subseteq G,\\
+ o_G/o_S,& G\subseteq S.
+ \end{cases}
+\end{equation}
+If a proper one-child edit is possible, the best different union is attained
+by either dropping a smallest child of $G$ or adding a smallest outside child,
+among eligible edits. In particular, starting at a best pair and taking the best
+strictly improving single-child step reaches $G$ when improvements are tested
+before applying the entry threshold and without a numerical tolerance.
+\end{theorem}
+The proof in Appendix~\ref{app:kernel} compares every crossing union with its
+intersection with $G$. The theorem concerns the projected signal with one missing
+line. A small pair gain by itself does not defeat the greedy start, since the
+implementation can enlarge a pair before testing the price.
+
+\paragraph*{Three scales}
+For equal-size children and $\delta=0$, put $p_j=j(j-1)/[d(d-1)]$. For $k\ge3$
+the best pair and the loss from dropping one child obey
+\begin{equation}\label{eq:three-scales}
+ \frac{{\cal I}_{\rm pair}}{{\cal I}_F(G)}
+ =\frac{2[d(d-1)-k(k-1)]}{k(k-1)[d(d-1)-2]},
+ \qquad
+ \frac{{\cal I}_F(G)-{\cal I}_{k-1}}{{\cal I}_F(G)}
+ =\frac{2}{k(1-p_{k-1})}.
+\end{equation}
+Both follow by substituting in (\ref{eq:odds}). At fixed child size, positive impedance energy
+$(\theta_G^0)\tp\Lambda\theta_G^0$ and noise scale, with $k/d$ bounded away from zero and one,
+the full signal is proportional to $k(k-1)(1-p_k)$. Thus the full gain grows
+quadratically, the cost of one wrong child linearly, and the best pair gain remains
+bounded. These orders compare designs with the same energy per meter in (\ref{eq:exchange}).
+
+\paragraph*{A numerical check with unequal loads}
+For each cabinet we removed that line only from the reference tree in the
+calculation, retained all other true lines, and compared its predicted gain
+with every pair at the exposed junction. Over the two eight-day blocks the
+strongest pair was inside the missing group in 120 of 120 comparisons. All
+120 full signals cleared $\beta+\pi(v)+\epsilon_N$. Only 25 strongest pairs
+did, 23 of them for the outer 48-meter cabinet, where the inner 36-meter
+cabinet is already a single child. The median fraction seen by the best pair
+was 7.7\% and 9.2\% in the respective blocks. The corresponding six-day counts
+were 120 full groups and 23 pairs. These are signal calculations on specified
+trees. The generation step often starts with other lines wrong too.
+
+\subsection{When one missing line changes the value of another}\label{sec:coupling}
+
+With two lines $A,B$ missing at the same junction and $F=T^0\setminus\{A,B\}$, compare inserting one
+before the other with inserting it last. For the measured fit let
+\begin{equation}\label{eq:interaction}
+\begin{aligned}
+ \Delta_{AB}
+  &=H(F)-H(F+A)-H(F+B)+H(T^0)\\
+  &=I_F(A)-I_{F+B}(A)=I_F(B)-I_{F+A}(B).
+\end{aligned}
+\end{equation}
+The line charges cancel. Positive $\Delta_{AB}$ means that the first line
+partly explains the other. Negative $\Delta_{AB}$ means that either line
+reveals more of its signal after the other has been fitted.
+
+We can predict the sign from power profiles. In (\ref{eq:projected-signal}), let
+$b=B_A\theta_A^0+B_B\theta_B^0$, set $L(a,d)=\|b-B_Aa-B_Bd\|^2/(2\sigma_\circ^2)$
+and write $\widehat\Delta_{AB}={\cal I}_F(A)+{\cal I}_F(B)-\|b\|^2/(2\sigma_\circ^2)$.
+The last term is the joint gain. Denote separate optimum coefficients by
+$a_s,d_s$ and joint ones by $a_j,d_j$. Then
+\begin{equation}\label{eq:sign}
+ \frac{a_j\tp B_A\tp B_B d_j}{\sigma_\circ^2}
+ \le\widehat\Delta_{AB}\le
+ \frac{a_s\tp B_A\tp B_B d_s}{\sigma_\circ^2}.
+\end{equation}
+Indeed $L(0,0)-L(a,0)-L(0,d)+L(a,d)=a\tp B_A\tp B_Bd/\sigma_\circ^2$.
+Using separate optimisers can only reduce the joint loss when both coefficients
+are subsequently refitted. Starting with the joint optimisers and refitting
+each line alone gives the other inequality.
+
+Under (\ref{eq:exchange}), the common-line projection gives a positive multiple
+of $\Lambda$ for nested $A,B$ and a negative multiple for disjoint $A,B$
+[Eq.~(\ref{eq:kernel})]. The predicted interaction is therefore nonnegative
+in the first case and nonpositive in the second. Appendix~\ref{app:chains}
+also proves that the best union is a true one for disjoint chains of missing
+groups with a common impedance ratio. Outside these conditions even the sign
+can change.
+
+\paragraph*{When a merged line wins}
+Consider two equal-size sibling groups with the same impedance and the same
+$p_A=p_B=p$ from (\ref{eq:mass}). Let $U=A\cup B$ be proper and let $q=p_U$.
+Allow $\omega>c$, retaining the covariance form in (\ref{eq:exchange}).
+For these three comparisons every pair of supports is nested or disjoint,
+so the last term of (\ref{eq:kernel}) vanishes. Up to a common positive factor
+the square roots of the individual and merged gains are
+\[
+ (1-2p)\sqrt{\frac p{1-p}}\quad\text{and}\quad
+ 2p\sqrt{\frac{1-q}q}.
+\]
+Here $q>2p$ by strict convexity of $w^2/(1-\delta w)$. Squaring shows that
+\begin{equation}\label{eq:merge}
+ {\cal I}_F(U)>\max\{{\cal I}_F(A),{\cal I}_F(B)\}
+ \quad\Longleftrightarrow\quad q<4p(1-p).
+\end{equation}
+For example take 12 single-meter children with four on each cabinet,
+$c=0$ and $\omega=1/2$. Then $p=7/33$, $q=98/165$ and the merged line
+wins against either true line. Any common entry charge preserves that ordering.
+The node can reject all three or admit a false winner. Adjusting a single
+charge cannot make a true line the best first move.
+
+\subsection{Comparisons with recorded gains}\label{sec:signalscore}
+
+\paragraph*{Inputs to the calculation}
+We reconstructed the active and reactive power columns of the archived windows
+from their development profiles and recorded random streams, including meter
+errors, local photovoltaic production and batteries where present. We set
+$\rho=1$ at nominal voltage and $\sigma_\circ=2(0.0005)=0.001$ pu for the
+linearised squared-voltage error. For the reference signals we used the
+specified line impedances. Cabinet lines have $r=0.0025\,\Omega$ and
+$x=0.001\,\Omega$ on the $0.8\,\Omega$ base. No score was used to choose these
+constants. The measured fits use alternating-current simulations, estimated
+weights, a residual variance estimate and impedance bounds.
+
+\paragraph*{A check independent of which line entered}
+Every true cabinet has an archived deletion cost, even when the algorithm
+missed it. Add back $\beta$ to obtain the raw fit loss. For a single cabinet,
+(\ref{eq:signal-gain}) predicts this loss directly. With two, subtract the
+gain predicted for the other cabinet alone from the joint gain, allowing
+that cabinet to refit with nonnegative coefficients. The simple comparison
+uses $\|X_G\theta_G^0\|^2/(2\sigma_\circ^2)$ and holds every other coefficient
+fixed. The reduction in prediction error in Table~\ref{tab:gain-check} measures
+how much the common-line refit matters.
+
+\begin{table}[htbp]
+\caption{Predicted versus recorded raw fit loss on deleting one cabinet.
+Each row contains all 60 true cabinets in 48 development cases.
+The errors are absolute differences in score units, averaged over lines.
+The last two columns refer to the prediction with refitting.}\label{tab:gain-check}
+\centering
+\begin{tabular}{@{}ccrrrr@{}}
+\toprule
+Days & Seeds & Fixed others & Refitted & Median relative error & Correlation\\
+\midrule
+8 & 81--83 &57.55&11.70&14.4\%&0.827\\
+8 & 84--86 &57.14&11.25&12.8\%&0.911\\
+6 & 81--83 &42.87& 8.77&14.4\%&0.833\\
+6 & 84--86 &45.59& 9.94&15.4\%&0.869\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{Insertions from the actual intermediate trees}
+Using each recorded starting tree and the support that entered at its wide
+node, (\ref{eq:projected-signal}) includes all missing laterals as well as
+cabinets. On seeds 81--83, predicted and recorded raw gains have median
+absolute relative errors of 13.5\% for 73 eight-day entries and 17.4\% for
+98 six-day entries. The corresponding correlations are 0.991 and 0.988.
+Predicted gains clear the charge in 73 and 95 cases. Five and 21 of the
+respective node solves timed out. The records identify feasible insertions.
+These comparisons use the selected supports, so they test the magnitude
+of an entry gain conditional on the choice. They do not test how often
+the calculation would choose the same support among all unions.
+
+\paragraph*{Comparisons with exactly two missing lines}
+Of the 48 two-cabinet inputs across these two windows (24 per window), seven
+first trees had every lateral correct and only the two cabinets missing.
+In six, the first two insertions were exactly those cabinets. In these
+cases subtracting the recorded deletion cost of the first cabinet in the
+complete tree from its first net gain, before the wide-node price, gives
+(\ref{eq:interaction}). The predictions get all six signs right
+(Table~\ref{tab:joint}). In M2p\_1, seed 82, the projected responses to the
+sibling lines have a small positive correlation. This explains the reversal
+of the sign from the exchangeable example. The seventh input, A2s2\_1
+at six days, seed 83, chose a false 43-meter group first. Its first gain
+does not measure the interaction of the two true cabinets.
+
+\begin{table}[htbp]
+\caption{Change in gain when a line enters first instead of last.
+The cosine compares $B_A\theta_A^0$ and $B_B\theta_B^0$.
+Rows use the same first tree for prediction and measurement.}\label{tab:joint}
+\centering
+\begin{tabular}{@{}lrrlrrr@{}}
+\toprule
+Case & Seed & Days & Relation & Cosine & Predicted & Recorded\\
+\midrule
+A2s2\_0 &81&8&Nested& $+0.623$ & $+304.48$& $+279.80$\\
+M2s\_0  &83&8&Nested& $+0.664$ & $+377.26$& $+373.08$\\
+A2p\_0  &81&8&Siblings&$-0.206$& $-22.12$& $-18.44$\\
+A2p\_0  &82&8&Siblings&$-0.234$& $-26.47$& $-29.91$\\
+M2p\_1  &82&8&Siblings&$+0.0075$& $+1.60$& $+3.24$\\
+A2p\_0  &82&6&Siblings&$-0.209$& $-18.71$& $-24.15$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{When a single group spans both cabinets}
+For the unequal 31- and 22-meter siblings, use (\ref{eq:signal-gain}) directly.
+Compare the gain of their union with the larger individual gain, starting
+from the reference tree without either cabinet. In each eight-day seed block,
+the largest ratio among the 12 sibling cases occurred where XD finished
+with just one large group. The ratios were 0.889 for M2p\_1 (81) and
+1.191 for A2p\_1 (84). The first estimate contained 51 of the 53 meters.
+The second contained all 53. Keeping the larger cabinet and deleting the
+22 meters of the smaller one is then necessary and sufficient for agreement
+with the otherwise correct tree. This accounts for the second case's
+52 of 74. Using a ratio above one as a test for a single reported group misses the first failure and also flags
+M2p\_1 (84), where XD returned two inexact groups. At six days the same
+two cases still ranked first within their blocks, but M2p\_1 (81) ended
+with two groups. This comparison assumes the true candidate sets are
+specified. It measures a failure mechanism, with no fitted cutoff.
+
+\subsection{What the wide-node charge can prevent}\label{sec:charge}
+
+Suppose $F$ already contains every true line. Equation~(\ref{eq:projected-signal})
+then gives zero gain for every insertion in the noiseless fit, even if
+$F$ contains extra lines. Consider a fixed node and fixed flows, with an
+unrestricted refit of $F$, correct scale and Gaussian noise that is white on
+the transformed observation space. For a candidate $S$, let $\alpha_S$ be
+the angle between the two nonzero independent columns of $B_S$.
+With nonnegative coefficients on the new line, the noise-only gain $I$ obeys
+\begin{equation}\label{eq:noise-scan}
+ \Pr\{I>t\}=\frac{\alpha_S}{2\pi}\exp(-t)+\overline\Phi(\sqrt{2t}),
+ \qquad t>0 ,
+\end{equation}
+where $\overline\Phi$ is the standard normal upper tail. In the column plane,
+the noise direction is uniform. Inside the cone the full squared radius divided
+by two is exponential with mean one. Each of the two adjacent right angles
+contributes half the normal upper tail from projection onto its boundary ray.
+All remaining directions project to zero. For collinear columns the cone is
+a ray or a line and the tail is one or two normal upper tails. Zero columns
+give no extra direction.
+
+For $U=2^d-d-2$ choices, an upper bound for the expected number clearing $t$
+and hence for the probability that any does is
+\begin{equation}\label{eq:price-risk}
+ U\left\{\tfrac12\exp(-t)+\overline\Phi(\sqrt{2t})\right\}.
+\end{equation}
+The ray and line cases satisfy the same bound since
+$2\overline\Phi(\sqrt{2t})\le\exp(-t)$ by comparison with the squared radius.
+No independence among unions is required. At 55 meters, 192 slots and 16
+children, (\ref{eq:price-risk}) is 26.36 at $\beta$ and 0.0992 or less at
+$\beta+\pi(v)$. This fixed-node calculation explains the effect of raising
+the threshold. The actual search chooses its trees adaptively and reuses the
+data to estimate the variance. Its error rate must be assessed separately.
+
+\paragraph*{Eight harmful insertions}
+In the eight-day phase N comparison, the arm without the wide-node charge
+(XDP) lost agreement in eight cases. Each retained a false large union.
+At six of the eight insertions the current tree already contained every
+true line. At the other two, (\ref{eq:signal-gain}) gave just 0.007 and
+0.054 units of raw gain. All eight measured net gains before the extra charge
+were positive, from 0.066 to 2.326, below their respective charges of
+3.460--5.545. In seven cases XD recorded the same gain to three decimals at
+the same tree and width, without inserting the line. The other case,
+M0\_0 (82), followed a different sequence.
+
+Each of the eight extra groups was compatible with the reference. For one such
+insertion, agreement requires the new group to reduce to a single child, or
+to coincide with its non-root parent. The cheaper deletion count is given by
+(\ref{eq:insert-dist}) and its root case. The eight costs, in increasing order,
+were 7, 9, 10, 13, 14, 16, 27 and 27. They sum to 123, also the total gain from
+removing these groups alone from the XDP outputs. A difference of two meters
+elsewhere left XD ahead by 121 across those cases. In M2p\_1 (81), the only
+reverse result, XDP found two cabinets while XD kept the 51-meter group after
+a time-limited 25-child solve. The 25-meter loss there reduced the net gain
+to 96. The same charge in pruning also removed two true three-meter groups
+in XD. The comparison covers the full paths, including those later changes.
+
+\paragraph*{A failure no common entry charge can fix}
+An earlier diagnostic on M2p\_1 (81) started at the true laterals, with
+20 children. On that fixed input the recorded $H$ values relative to the
+truth, excluding the extra wide-node charge of 6.93 per insertion,
+were approximately
+\[
+\begin{array}{c|rrrrr}
+ \text{Added} & \text{None} & A\ (31) & B\ (22) & X\ (51) & A,B\\ \hline
+ H-H(T^0) &48.81 &30.35 &33.78 &26.47 &0
+\end{array}
+\]
+Here $X$ crosses both cabinets. It beats the better true single by 3.88 at
+\emph{every} common charge. A search choosing the best single addition can
+therefore neither start with $A$ nor start with $B$. Once $X$ is selected,
+no sequence of compatible additions can introduce either until $X$ is
+removed. Charging each insertion 6.93, the pair improves on $X$ by 19.54.
+The recorded single-line solve ended after 859~s with relative gap
+$7.7\,10^{-5}$. The two-line solve still had a gap of 0.008074 after
+3,600~s. The comparison uses the feasible pair and requires no assertion
+of pair optimality. This diagnostic and the 25-child XD search have
+different starting trees. The latter's 51-meter output contains the
+22-meter group and crosses only the 31-meter group.
+
+\subsection{Which assignment is most vulnerable?}\label{sec:transfers}
+
+The calculations so far use the reference supports. An operator sees only
+the estimate $T$. We now use $T$ as the assumed source of the signal and
+ask which nearby tree $T'$ can reproduce it most closely. Give each
+estimated cabinet the nominal impedance $\theta_\circ$ above. Keep every
+other line in both trees. The squared distance after refitting $T'$ is
+\begin{equation}\label{eq:move-distance}
+ D(T,T')=\frac{1}{2\sigma_\circ^2}
+ \left\|Q_{T'}\sum_{G\in T\setminus T'}X_G\theta_\circ\right\|^2 .
+\end{equation}
+Indeed, all unchanged contributions lie in the span of $T'$. This is a
+directional loss for an unrestricted refit. The ranking uses the estimated
+tree and power readings. It uses neither a new voltage fit nor the reference
+labels. The estimate itself was selected using voltages.
+
+\paragraph*{A transfer between two cabinets}
+Suppose a child $C$ moves from $A\cup C$ to $B$, leaving $A$ and $B\cup C$.
+Let $f_A=U_A\theta_\circ$ and define $f_B,f_C$ in the same way. Before spatial
+weighting, the old response minus the new one, with meters in rows, is
+\begin{equation}\label{eq:two-transfer}
+ 2\{(z_A-z_B) f_C\tp + z_C (f_A-f_B)\tp\}.
+\end{equation}
+Expanding the two line products cancels the term $z_C f_C\tp$ because the two
+impedances are equal. Thus the meters remaining in the two groups see opposite
+signs of the child's flow, while the child sees the difference between the other
+two flows. When the latter are similar, the second contribution is small even
+at a heavily loaded cabinet. Weighting and projecting this difference gives
+(\ref{eq:move-distance}). Appendix~\ref{app:cross} treats a change to just
+one group with bounded impedances.
+
+\paragraph*{Constructing the alternatives}
+Remove the estimated cabinet lines temporarily. Give every remaining root
+child its original vector of cabinet memberships. Move one whole child to
+another occupied membership vector, keeping distinct, proper, compatible
+cabinet supports with at least two meters and no duplicate of an unchanged
+line. For each reported cabinet, rank all moves changing that support by
+increasing $D(T,T')$. This allows a single child transfer to change two
+reported lines at once. The moves need not coincide with those tested in
+the certificate.
+
+\begin{table}[htbp]
+\caption{Ranking transfers on archived XD estimates. A wrong line is
+repairable here if moving a single-meter child could give it a true support.
+First counts how often the least costly transfer does so. Ordered pairs
+compare a certified and an open line by their minimum transfer losses.}
+\label{tab:transfers}
+\centering
+\begin{tabular}{@{}ccrrrrrr@{}}
+\toprule
+Days & Seeds & Reported & Wrong & Repairable & First & Certified & Ordered pairs\\
+\midrule
+8 &81--83&59& 3&2&2&27&748/864\\
+8 &84--86&59&12&7&7&34&748/850\\
+6 &81--83&60&11&5&4&14&572/644\\
+6 &84--86&59&18&7&5&20&678/780\\
+5 &81--83&58&19&8&3&11&459/517\\
+5 &84--86&60&25&9&5&10&393/500\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At eight days, 9 of 15 wrong lines admitted a single-meter repair, and
+the top-ranked move for each of the nine gave a true support. At six days
+this fell to 9 of 12 repairable lines among 29 errors. At five days the
+counts were 8 of 17 among 44. A move can fix one group without fixing the
+whole tree, and two wrong groups can reflect a single misplaced meter.
+We did not change any reported tree.
+
+If an estimated line is hard to replace, its minimum transfer loss should
+be large. In the two eight-day blocks this loss was larger for the certified
+line in 86.6\% and 88.0\% of all certified--open pairs. Ranking by the number
+of meters alone, with half credit for ties, gave 73.3\% and 66.2\%.
+For correct--incorrect pairs the loss ordered just 65 of 168 and 454 of 564
+pairs correctly. The first block in particular shows why finding a plausible
+alternative \emph{given} an error is a different problem from deciding
+whether to change the estimate.
+
+\paragraph*{Reproduction}
+The accompanying \texttt{check\_cabinet\_derivations.py} reads the archived
+trees and traces. With the original demand and photovoltaic profiles it also
+reconstructs the power columns. It removes zero columns, scales the others
+to unit norm and drops eigenvalues at or below $10^{-11}$ times the largest
+in the common-line Gram matrix. The five-day rows use the recorded starting
+estimates before any added readings. All blocks reuse the same four layouts.
+The comparisons describe development data and involve no new topology solves.
 
 % ---------------------------------------------------------------------
 \section{Extension to cost-aware probing}\label{sec:probe}
@@ -1491,6 +1962,15 @@ from the initial pools. The two-cabinet cases also distinguish generating one la
 group from resolving the split between two. Membership remains difficult after the
 number of groups is right.
 
+The distinction has a physical origin. Under the conditions of
+Theorem~\ref{thm:single}, joining children collects their mutual voltage
+responses, while moving a single child changes only the responses involving
+that child. The predicted deletion gains on the measured power profiles
+explain why even a weak initial pair can lead to a detectable cabinet. When
+several lines are missing, a false group can instead explain both. A higher
+entry charge helps when an extra group fits noise. It cannot reverse the
+ordering of two proposed groups at the same node.
+
 A new line pays for its additional parameters
 and, at a wide junction, for searching many possible groups. Replacement preserves the
 number of lines. Its score depends on the response that remains after the other lines
@@ -1517,6 +1997,152 @@ joint comparison with one new line and any number of deletions
 
 % ---------------------------------------------------------------------
 \appendices
+\section{Projected responses at a junction}\label{app:kernel}
+
+\subsection{The response after refitting all other lines}
+
+This appendix proves Theorem~\ref{thm:single} and gives its extension to several
+missing groups. In (\ref{eq:exchange}), for unions $S,T$ write $I=S\cap T$.
+After suppressing the common matrix $4\Lambda$, the block (\ref{eq:signal-gram}) is
+\[
+ K(S,T)=(w_I-cw_Sw_T)(w_I+\omega w_Sw_T)
+       =w_I(w_I-\delta w_Sw_T)-c\omega w_S^2 w_T^2 .
+\]
+Only the support $V$ and its immediate child stems need to be projected out.
+Indeed, for any old support outside $V$ or containing it, its inner product
+with each union is proportional to the squared size of that union. Projection
+off $V$ makes the remaining columns orthogonal to those external supports.
+For an old support $D$ inside $A_i$, its products with all unions, $V$ and all
+stems are those of $A_i$ times $w_D^2/w_{A_i}^2$. Thus removing the stems also
+accounts for every descendant. These arguments apply on the range of $\Lambda$,
+which handles a singular two-column profile.
+
+Projection off $V$ gives the same result if the last term of $K$ is omitted.
+In fact the product with $V$ is $w_S^2$ times a constant, and the subtraction
+$K(S,V)K(V,T)/K(V,V)$ removes exactly the change in this term. Both parent
+diagonals are positive since $c<1/n$. We can therefore use the simpler kernel
+$w_I(w_I-\delta w_Sw_T)$ and remove the stems first. Their mutual products
+are zero. Stem $A_i$ has diagonal $w_{A_i}^2\ell_{A_i}$ and product
+$w_{A_i}^2\ell_S$ with a union containing it. The product after removing the
+stems is
+\[
+ J(S,T)=w_I(w_I-\delta w_Sw_T)
+          -\ell_S\ell_T\sum_{A_i\subseteq I}w_{A_i}^2/\ell_{A_i}.
+\]
+Since $J(S,V)=\ell_S\ell_V t_S$, removing the parent now gives
+\begin{equation}\label{eq:kernel}
+ \begin{aligned}
+ B_S\tp B_T &=4\Lambda\,\ell_S\ell_T t_V\,K_*(S,T),\\
+ K_*(S,T)&=p_I-p_Sp_T-
+ \frac{\delta\, w_I w_{S\setminus T}w_{T\setminus S}}
+      {t_V\ell_I\ell_S\ell_T}.
+ \end{aligned}
+\end{equation}
+Here $t_\emptyset=0$. In particular $K_*(S,S)=p_S(1-p_S)$.
+The function $g(w)=w^2/(1-\delta w)$ has $g(0)=0$ and
+$g''(w)=2/(1-\delta w)^3>0$. Consequently $t_S$ is positive for at least two
+children and strictly increases as further children join a nonempty union.
+
+\subsection{Proof of Theorem~\ref{thm:single}}
+
+The missing signal is $B_G\theta_G^0$. Equation~(\ref{eq:kernel}) makes the
+unrestricted optimal coefficient on $S$ a scalar multiple of $\theta_G^0$.
+If the scalar is negative, all products with nonnegative coefficients are
+nonpositive, so zero is optimal. Thus
+\begin{equation}\label{eq:kernel-ratio}
+ \frac{{\cal I}_F(S)}{{\cal I}_F(G)}
+ =\frac{[K_*(S,G)]_+^2}{p_S(1-p_S)p_G(1-p_G)},\qquad
+ {\cal I}_F(G)=\frac{2(\theta_G^0)\tp\Lambda\theta_G^0}{\sigma_\circ^2}
+          \ell_G^2 t_G(1-p_G).
+\end{equation}
+Nested sets give (\ref{eq:odds}). For other unions put $u=p_{S\cap G}$ and
+$q=p_S$. The numerator before squaring is at most $[u-qp_G]_+$.
+For $q\ge u$, $[u-qp_G]_+/\sqrt{q(1-q)}$ decreases until it reaches zero.
+The derivative on its positive part has the sign of $2uq-u-qp_G<0$, since
+$u\le p_G$ and $q<1$. Thus a crossing union loses to its intersection
+if that intersection has at least two children. Otherwise its gain is zero.
+The best strict subset drops one child, and the best strict superset adds
+one. Convexity of $g$ implies that $g(a+w)-g(w)$ increases in $w$ for $a>0$.
+For fixed common children this selects the smallest child to drop or add.
+Ties in child size are allowed.
+
+Every best pair lies inside $G$. From a proper subset, adding another member
+strictly improves the score. Dropping a member or adding an outsider cannot
+improve it by the same intersection argument. This proves the search claim.
+If $G$ has two children and the node has only three, every different pair has
+zero gain, and no proper single-child edit is available.
+
+\subsection{Several lines missing at once}\label{app:chains}
+
+\begin{theorem}[Disjoint or nested missing lines]\label{thm:chains}
+Suppose that at one junction the missing groups are chains ordered by inclusion
+with disjoint largest groups. All other supports are correct. Under
+(\ref{eq:exchange}), let the missing impedances be positive multiples of
+one nonnegative vector $\theta$ with $\theta\tp\Lambda\theta>0$. Then every union
+maximising the noiseless single-insertion gain is a missing group.
+\end{theorem}
+The assumption includes one nested pair or any number of siblings. It excludes
+two missing siblings below a common missing line.
+\begin{IEEEproof}
+Write $\theta_C^0=\lambda_C\theta$, $a_C=\lambda_C\ell_C$,
+$m_0=\sum_C a_Cp_C$ over the missing groups, and $f(q)=\sqrt{q(1-q)}$.
+By (\ref{eq:kernel}), maximising the gain amounts to maximising the positive
+part of
+\[
+ L(S)=\frac{\sum_C a_C K_*(S,C)}{f(p_S)} .
+\]
+Let $M$ be the maximum of $L$ over the missing groups. Write $D_j$ for the
+largest group in chain $j$ and $u_j=p_{S\cap D_j}$.
+
+For disjoint unions $A,B$, one has
+$\sqrt{t_{A\cup B}}\ge\sqrt{t_A}+\sqrt{t_B}$.
+Indeed $t_{A\cup B}-t_A-t_B$ is at least
+$2w_A w_B/\ell_{A\cup B}\ge2\sqrt{t_A t_B}$ by $\delta\ge0$.
+Hence $\sum_j p_{D_j}<1$, using properness for a single chain.
+Summing the numerators at the $D_j$ gives
+$m_0(1-\sum_j p_{D_j})>0$, proving $M>0$.
+
+Put $q=p_S$, $u=\sum_j u_j$ and
+$H_j(t)=\sum_{C\ {\rm in}\ j}a_C\min(t,p_C)$.
+Since the last term of (\ref{eq:kernel}) is nonpositive,
+\[
+ f(q)L(S)\le \sum_j H_j(u_j)-m_0q .
+\]
+On $[0,p_{D_j}]$ we have $H_j(t)-m_0t\le M f(t)$.
+At the positive knots $p_C$ this is the definition of $M$, since groups in
+one chain are nested. At zero it is equality. Between knots the left side is
+linear and $f$ is strictly concave. Also $\sum_j H_j(u_j)\le m_0$.
+Combining these two bounds with weights $(1-q)/(1-u)$ and $(q-u)/(1-u)$
+respectively eliminates $m_0$, giving
+\[
+ f(q)L(S)\le M\,\frac{1-q}{1-u}\sum_j f(u_j).
+\]
+To finish, put $s=\sum_j\sqrt{u_j}\le\sqrt q$.
+If $s=0$ the claim is immediate. Otherwise, under probabilities
+$\sqrt{u_j}/s$, let $Z$ take the values $\sqrt{u_j}$ and put $z=\mathbb E Z=u/s$.
+Concavity of $\sqrt{1-Z^2}$ and
+$(1-sz)^2-(1-s^2)(1-z^2)=(s-z)^2$ give
+\[
+ \frac{\sum_j f(u_j)}{1-u}
+ \le\frac{s\sqrt{1-z^2}}{1-sz}
+ \le\frac{s}{\sqrt{1-s^2}}
+ \le\sqrt{\frac q{1-q}} .
+\]
+Thus $L(S)\le M$. Equality requires one positive $u_j=q$, since with two
+positive terms $s>z$. Strict growth of $t$ then puts $S$ inside $D_j$.
+Strict concavity requires $q=p_C$ for a group in that chain. If $S\ne C$,
+$p_{S\cap C}<p_C$ makes the first bound strict. This proves the result.
+\end{IEEEproof}
+
+\paragraph*{Why the shape of the missing tree matters}
+Take ten unit children, $\delta=0$ and three missing lines. One covers
+$\{1,2,3,4,5\}$ with multiplier one. Its two children $\{1,2\}$ and $\{3,4\}$
+have multiplier five each. In the notation of the proof, $m_0=4/9$.
+The parent scores $L=0.8315$ and each child scores $0.8375$, whereas the
+false union $\{1,2,3,4\}$ scores $0.8716$. An exact single-insertion search
+must prefer some false group, even without measurement errors. Scaling all
+impedances by the same positive factor preserves the comparison.
+
 \section{What a change of support can explain}\label{app:separation}
 
 \subsection{Bounds from a fitted tree}
