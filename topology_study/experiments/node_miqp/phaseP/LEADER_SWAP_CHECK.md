@@ -8,6 +8,8 @@ MAST and three worsen. The same nine changes include both a gain of five and a l
 The independent tree counts agree with all 48 cases in the subsequent Phase P archive at `1302e23b`.
 Its six rules certify the same 25 true cabinet lines and no false ones. The original logs contain 26
 correct certificates. One repeated node check accounts for the difference, as detailed below.
+The recorded alternatives also limit the proposed comparison over all trees. Combining separate
+residual bounds by line count gives at most 1.881 towards the margin of 4.6 on any of those 25 lines.
 
 VAS gives priority to the refined leader. Relative to VAL it gains six meters, with four improvements
 and one loss. It keeps 2,968 meters, one more than the maximum over **all** nonnegative common margins
@@ -631,8 +633,115 @@ that a search found the best tree.
 At most **26, 27 and 27** true cabinet groups under A, B and VAS respectively can
 therefore have $E_G(T)\ge4.6$ on the recorded fits. The actual counts could be lower
 than the 25 local certificates. Appendix B of `procedure.tex` gives a lower bound in
-the other direction, based on the shared responses of triples of meters. It needs
-the measurement matrices. We have not evaluated that bound on these records.
+the other direction, based on the shared responses of triples of meters. Computing
+those responses needs the measurement matrices. The recorded alternatives already
+give a limit on the value of that calculation.
+
+### What a bound for each group loses when the bounds are combined
+
+**None of the 25 local certificates can reach 4.6 through the line-count bound
+alone on the recorded fits.** This result uses the feasible scores below. It holds
+even if the separate residual bounds in Appendix B of the paper are as tight as
+possible. The obstacle is how those bounds are combined. The true cost $E_G(T)$
+of omitting the group can be higher.
+
+Fix one of these all-meter outputs $T$, with $r$ optional groups. Let $P_C$ be any
+lower bound on the fitted residual term $H(F)-\beta k(F)$ for **every** tree $F$
+omitting $C$. For the paper's triples one uses $P_C=H_{\rm sat}+p_C$.
+The line-count lower bound for omitting $G$ is
+
+$$
+ L_G=\min_{D\subseteq\mathcal G(T),\ G\in D}
+ \left\{\beta(r-|D|)+\max_{C\in D}P_C\right\}.
+$$
+
+Here $D$ is the set of groups removed. A rival must pay for the $r-|D|$ retained
+groups. This expression gives no credit for lines the rival adds. It is the same
+bound as sorting the penalties in the paper. For a fixed number of removals, take
+$G$ and the other groups with the smallest penalties.
+
+For a recorded rival $V$ omitting $C$, let $h_V$ bound its score from above. Then
+
+$$
+ P_C\le h_V-\beta k(V),\qquad
+ w_C=\min_{V\ {\rm recorded,\ omitting}\ C}\{h_V-H(T)+\beta(r-k(V))\}.
+$$
+
+Use $w_C=+\infty$ when the records give no such tree. Substitution gives an upper
+bound on **the lower bound itself**,
+
+$$
+ L_G-H(T)\le c_G=\min_{D\ni G}\left\{\max_{C\in D} w_C-\beta |D|\right\}.
+$$
+
+To evaluate it, scan the finite distinct values $t\ge w_G$ of the $w_C$. At each
+value take all groups with $w_C\le t$. Adding one more group below that cutoff
+reduces the charge without increasing the maximum. Different witnesses may be used
+for different groups. They do not have to omit the groups simultaneously. This is
+why $c_G$ cannot be used as an upper bound on $E_G(T)$.
+
+We used only the three day-end trees $T_0,T_N,T_R$ and the final climb's cabinet
+flip incumbents. A flip contributes a witness only for the specific group it forbids.
+Its count is $k(T_0)$. The numerical comparison assumes valid feasible scores and a
+correct refit of the reported tree, as for the earlier root comparison. The worst
+rounding allowance on a difference is 0.001 for two three-decimal scores or 0.00055
+for a four-decimal incumbent and a three-decimal score. All 48 records use 144 slots,
+$p_s=2$ and $\beta=\ln(144n)-1.96$.
+
+The 25 common certificates occur in 21 cases. The table lists group sizes in meters.
+The two columns headed $D$ give the sizes that attain the minimum for $c_G$. Commas
+separate distinct groups. Both certificates on a two-certificate row give the same
+result. A represents A, C, VAS and VAS-M for these columns, B represents B and D.
+The two upper bounds are rounded **up** to three decimals. The last column gives the
+minimum value of $q$ required by the test below, for either column.
+
+| Case | Certified sizes | $D$ for A | $D$ for B | $c_G$ for A | $c_G$ for B | Minimum $q$ |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A1_0 s81 | 37 | 37 | 37 | -0.774 | -0.774 | 1 |
+| A1_0 s82 | 37 | 6,37 | 3,3,37 | -7.067 | -5.745 | 2 |
+| A1_0 s83 | 37 | 37 | 37 | 1.540 | 1.540 | 1 |
+| A1_1 s82 | 37 | 37 | 37 | 0.980 | 0.980 | 1 |
+| A2p_0 s82 | 22,31 | 22,31 | 22,31 | -5.316 | -5.316 | 2 |
+| A2p_1 s82 | 31 | 3,22,31 | 3,22,31 | 1.881 | 1.881 | 1 |
+| A2s2_0 s81 | 48 | 36,48 | 36,48 | -8.200 | -8.200 | 2 |
+| A2s2_0 s82 | 48 | 36,48 | 36,48 | -8.927 | -8.927 | 2 |
+| A2s2_0 s83 | 48 | 36,48 | 36,48 | -5.150 | -5.150 | 2 |
+| A2s2_1 s81 | 48 | 36,48 | 36,48 | -5.748 | -5.748 | 2 |
+| A2s2_1 s82 | 36,48 | 36,48 | 36,48 | -4.198 | -4.198 | 2 |
+| A2s2_1 s83 | 48 | 36,48 | 36,48 | -7.679 | -7.679 | 2 |
+| M1_1 s82 | 37 | 37 | 37 | -0.488 | -0.488 | 1 |
+| M2p_0 s81 | 22 | 22,31 | 22,31 | -6.068 | -6.068 | 2 |
+| M2p_0 s82 | 22,31 | 22,31 | 22,31 | -4.162 | -4.162 | 2 |
+| M2p_1 s82 | 31 | 22,31 | 22,31 | -7.875 | -7.875 | 2 |
+| M2s_0 s81 | 48 | 35,48 | 36,48 | -9.261 | -5.943 | 2 |
+| M2s_0 s83 | 48 | 36,48 | 36,48 | -8.300 | -8.300 | 2 |
+| M2s_1 s81 | 36 | 36,48 | 36,48 | -9.601 | -9.601 | 2 |
+| M2s_1 s82 | 48 | 36,48 | 36,48 | -1.553 | -1.553 | 1 |
+| M2s_1 s83 | 36,48 | 36,48 | 36,48 | -8.161 | -8.161 | 2 |
+
+For example, in A2p_1 s82 the selected tree has 28 optional lines and the previous leader has
+27. The latter lacks three groups of the selected tree and introduces two. With its
+score higher by at most 16.508, it gives $c_G\le16.508-2\beta<1.881$. In M2p_0 s82
+the two replacements cost at most 5.02795 and 10.46495. Using both yields
+$c_G\le10.46495-2\beta<-4.162$ for either group. A negative entry says the guaranteed
+score can fall below the reported score. It does not exhibit an improving tree.
+
+### A comparison that charges for new lines
+
+If a rival adds $u$ groups outside $\mathcal G(T)$, its score is at least
+$L_G+\beta u$. Let $B_q$ be a valid lower bound on all trees omitting $G$ that add
+fewer than $q$ groups. Combining the two cases gives
+$H(F)\ge\min\{B_q,L_G+\beta q\}$ for every tree omitting $G$.
+Reaching 4.6 therefore requires $c_G+\beta q\ge4.6$. Take the smallest nonnegative
+integer meeting this condition. The counts are six lines requiring at least $q=1$
+and 19 requiring at least $q=2$. On the latter 19 the largest $c_G+\beta$ is below
+3.152. The actual value of $L_G$ could require a larger $q$.
+
+For $q=1$ the restricted solve may delete any subset of the reported lines. For
+$q=2$ one further solve allows one new line and any deletions. Appendix B gives the
+binary selection constraints. This partition and the table are mathematical checks
+of the proposed bound. The additional solves have not been run. The original 25
+local certificates and the upper counts of 26, 27 and 27 concern different tests.
 
 ### All outcomes between the two registered margins
 
