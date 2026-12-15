@@ -336,8 +336,56 @@ def response(row, f, pq):
 
 
 
+def link_counts(f, pq, fixed):
+    """Count known cabinets appearing as components at some signed pair threshold.
+
+    Use the true missing signal at a specified tree. Test the cut directly. The snapshot
+    need not be correct, so exclude targets crossing its lines from the feasible count.
+    """
+    v = frozenset(range(f.n))
+    y = tree(f.truth()[0])
+    ref = cabinets(y)
+    groups = ordered(y - fixed)
+    if not ref:
+        return [0, 0, 0]
+    assert not ref & fixed
+    kids = children(fixed, v)
+    coef = coefficients(f)
+    signal = np.hstack([coef[g] for g in groups])
+    edges = {}
+    feasible = hits = 0
+    for g in ref:
+        if not valid(fixed | {g}):
+            continue
+        feasible += 1
+        parent = min((s for s in kids if g < s), key=len)
+        parts = kids[parent]
+        if parent not in edges:
+            pairs = list(combinations(parts, 2))
+            block = gram(pq, fixed, groups + [a | b for a, b in pairs])
+            d = len(signal)
+            products = ((block[d:, :d] @ signal).reshape(-1, 2) @ THETA) * (SIGMA ** 2 / 4)
+            edges[parent] = [(a, b, x / (len(a) * len(b))) for (a, b), x in zip(pairs, products)]
+        inside = {c for c in parts if c <= g}
+        assert len(inside) >= 2 and frozenset.union(*inside) == g
+        boundary = max(x for a, b, x in edges[parent] if (a in inside) != (b in inside))
+        # Nodes connected using only edges strictly stronger than any edge leaving g.
+        component = {min(inside, key=min)}
+        while True:
+            more = set()
+            for a, b, x in edges[parent]:
+                if x > boundary and (a in component or b in component):
+                    more.update((a, b))
+            assert more <= inside
+            if more <= component:
+                break
+            component |= more
+        hits += int(component == inside)
+    return [len(ref), feasible, hits]
+
+
 def pair_signals(f, pq):
-    """Single missing cabinet. The threshold is applied to signal energies, not to a search path."""
+    """One missing cabinet. Compare signal at the whole group, each pair and every one-child edit."""
     v = frozenset(range(f.n))
     truth = tree(f.truth()[0])
     observations = []
@@ -345,15 +393,16 @@ def pair_signals(f, pq):
         g = frozenset(root)
         fixed = truth - {g}
         kids = children(fixed, v)
-        branches = kids[min((s for s in kids if g < s), key=len)]
+        parent = min((s for s in kids if g < s), key=len)
+        branches = kids[parent]
         d = len(branches)
         pairs = [a | b for a, b in combinations(branches, 2)]
-        assert d > 9 and g not in pairs
-        k = gram(pq, fixed, [g] + pairs)
-        signal = np.zeros(len(k))
-        signal[:2] = THETA
-        total = signal @ k @ signal
-        # Only the target-to-pair blocks and the individual pair diagonals are needed.
+        edits = [g ^ c for c in branches if (g ^ c) not in fixed and 2 <= len(g ^ c) < len(parent)]
+        assert d > 9 and g not in pairs and all(valid(fixed | {h}) for h in edits)
+        assert all(1 < sum(c <= h for c in branches) < d for h in edits)
+        k = gram(pq, fixed, [g] + pairs + edits)
+        total = THETA @ k[:2, :2] @ THETA
+        # Only the target-to-rival blocks and the individual rival diagonals are needed.
         b = (k[2:, :2] @ THETA).reshape(-1, 2)
         indices = np.arange(2, len(k)).reshape(-1, 2)
         a = k[indices[:, :, None], indices[:, None, :]]
@@ -361,11 +410,27 @@ def pair_signals(f, pq):
         interior = np.sum(b * coeff, axis=1)
         edge = np.max(b.clip(min=0) ** 2 / a.diagonal(axis1=1, axis2=2), axis=1)
         gains = np.where(coeff.min(axis=1) >= 0, interior, edge)
-        best = int(gains.argmax())
-        assert 0 <= gains[best] <= total + 1e-7
+        gp, ge = gains[:len(pairs)], gains[len(pairs):]
+        best = int(gp.argmax())
+        assert 0 <= gp[best] <= total + 1e-7 and 0 <= ge.max() <= total + 1e-7
         threshold = math.log(f.hours * f.n) - 1.96 + 0.5 * math.log(2 ** d - d - 2) + f.hours * f.n * 5e-8
-        observations.append((len(g), total, gains[best], pairs[best] < g, total > threshold,
-                             gains[best] > threshold, gains[best] / total))
+
+        def mass(h):
+            return len(h) ** 2 - sum(len(c) ** 2 for c in branches if c <= h)
+
+        def odds(h):
+            return mass(h) / (mass(parent) - mass(h))
+
+        # Compare the nearest one-child alternative with the prediction at delta = 0.
+        capture = np.array([min(odds(h) / odds(g), odds(g) / odds(h)) for h in edits])
+        assert np.sort(ge)[-2] + 1e-8 < ge.max()
+        j = int(ge.argmax())
+        predicted = np.flatnonzero(abs(capture - capture.max()) < 1e-10)
+        assert len({len(edits[i]) for i in predicted}) == 1
+        frac = 1 - ge[j] / total
+        observations.append((len(g), total, gp[best], pairs[best] < g, total > threshold,
+                             gp[best] > threshold, gp[best] / total, frac, 1 - capture.max(),
+                             len(g ^ edits[j]) == 1, j in predicted, total * frac, threshold))
     return observations
 
 
@@ -452,6 +517,56 @@ def scans(a, v):
     assert idx == len(log)
 
 
+def greedy_comparison(days, details):
+    """Compare the first different insertions, then restore the omitted reference cabinets."""
+    main = rows(f"phaseO/o_{days}d_XD")
+    greedy = rows(f"phaseO/o_{days}d_G")
+    changed, matching, tied, stopped = 0, [], 0, 0
+    errors = []
+    for name, row in main.items():
+        f = feeder(row)
+        v, y = frozenset(range(f.n)), tree(f.truth()[0])
+        other = greedy[name]
+        assert row["feeder"] == other["feeder"] and row["load_modelled"] == other["load_modelled"]
+        a, b = row["arms"]["XD"], other["arms"]["XDG"]
+        xa, xb = tree(a["tree"]), tree(b["tree"])
+        left, right = kept(xa, y, v), kept(xb, y, v)
+        book_a, book_b = list(scans(a, v)), list(scans(b, v))
+        different = next(((i, u, w) for i, (u, w) in enumerate(zip(book_a, book_b)) if u[:2] != w[:2]), None)
+        if different:
+            changed += 1
+            index, u, w = different
+            if u[0] == w[0]:
+                assert len(u[2]) == len(w[2]) == 1
+                x, z = u[2][0], w[2][0]
+                assert x["children"] == z["children"] and x["price"] == z["price"]
+                assert x["status"] in (2, 9) and z["status"] == "greedy"
+                gap = x["gain"] - z["gain"]
+                assert gap > 0.001
+                matching.append(gap)
+                stopped += int(x["status"] == 9)
+                tied += int(left == right)
+                if details:
+                    print("common node", days, name, index, x["children"], x["status"], gap, left - right)
+        else:
+            assert len(book_a) == len(book_b)
+        if left == right:
+            continue
+        assert different and different[1][0] == different[2][0]
+        if days == 6:
+            missing = cabinets(y) - xb
+            # This is an agreement calculation on final outputs, not a new candidate search.
+            assert missing and valid(xb | missing)
+            h = kept(xb | missing, y, v)
+            errors.append([right, h, left, len(missing), h - right, left - h])
+            print("restoring cabinets", name, *errors[-1])
+        else:
+            errors.append([right, left, left - right])
+    print("first different scans, matched, stopped, equal final agreement, min/median/max gain difference",
+          days, changed, len(matching), stopped, tied, min(matching), np.median(matching), max(matching))
+    print("final differences", days, len(errors), np.sum(errors, axis=0))
+
+
 def additions(a, v):
     for fixed, g, records, sizes in scans(a, v):
         if not g:
@@ -530,6 +645,7 @@ def check_power(eight, six, details):
             unpriced = rows("phaseN/abl_XDP" if days == 8 else "phaseN/abl_XDP_6d")
         for block in (81, 84):
             recovery, rivals, scores, merges, pairs = [], [], [], [], []
+            skeleton_links, first_links = [], []
             for name, row in (eight if days == 8 else six).items():
                 f = feeder(row)
                 if not block <= f.seed < block + 3:
@@ -553,12 +669,16 @@ def check_power(eight, six, details):
                 losses, pair = response(row, f, pq)
                 recovery.extend(losses)
                 pairs.extend(pair_signals(f, pq))
+                truth = tree(f.truth()[0])
+                skeleton_links.append(link_counts(f, pq, truth - cabinets(truth)))
                 if details:
                     print("conditional", days, name, losses, pair)
                 if "merge" in pair:
                     merges.append((float(pair["merge"]), name, len(cabinets(estimate))))
                 if block == 81:
                     assert xd[name]["feeder"] == row["feeder"]
+                    start = tree(xd[name]["arms"]["XD"]["trace"]["first"]["tree"])
+                    first_links.append(link_counts(f, pq, start))
                     scores.extend(check_trace(xd[name], unpriced[name], f, pq, pair, details))
             print("window", days, block, "lines, certified, errors, singleton repairs, first:",
                   len(rivals), *np.sum([r[2:] for r in rivals], axis=0))
@@ -567,13 +687,20 @@ def check_power(eight, six, details):
                       "correct vs incorrect", concordance(rivals, col, 3, positive=False))
             if recovery:
                 t = np.asarray(pairs)
+                print("signed pairs: all, compatible, separated at true laterals", np.sum(skeleton_links, axis=0))
+                if first_links:
+                    print("signed pairs: all, compatible, separated at first tree", np.sum(first_links, axis=0))
                 print("best pair inside, full above price, pair above price", *t[:, 3:6].sum(0).astype(int))
                 print("median pair fraction", np.median(t[:, 6]))
+                print("nearest one-child loss share, median absolute discrepancy, singleton, size and side",
+                      np.median(t[:, 7]), np.median(abs(t[:, 7] - t[:, 8])), *t[:, 9:11].sum(0).astype(int))
                 if details:
                     for size in sorted(set(t[:, 0])):
                         subset = t[t[:, 0] == size]
                         print("pair", int(size), np.median(subset[:, 1:3], axis=0),
                               int(subset[:, 5].sum()), np.median(subset[:, 6]))
+                        print("nearest", int(size), np.median(subset[:, [7, 8, 11, 12]], axis=0),
+                              *subset[:, 9:11].sum(0).astype(int))
                 actual, raw, adjusted = np.transpose(recovery)
                 print("conditional", len(actual), "raw MAE", np.mean(abs(actual - raw)),
                       "adjusted MAE", np.mean(abs(actual - adjusted)), "median relative error",
@@ -600,6 +727,8 @@ def main():
     eight, six = rows("phaseM/xd_8d"), rows("phaseM/xd_6d")
     if not args.power_only:
         pool_panel(eight, six, args.details)
+        for days in (6, 8):
+            greedy_comparison(days, args.details)
     if not args.pool_only:
         initialise_inputs(args.data_root)
         check_power(eight, six, args.details)

@@ -151,7 +151,8 @@ We explain how a missing line can be easy to detect but hard to assign to the
 right customers. Under an exchangeable power model with equal child sizes,
 the voltage evidence for a line joining $k$ children can grow quadratically in
 $k$ while the loss from misplacing one child grows linearly and the best pair
-captures a bounded amount. With the recorded power profiles, removing one true
+captures a bounded amount. With just two lines missing, the best pair can trap
+a greedy search at this smaller scale. With the recorded power profiles, removing one true
 cabinet line at a time gave 120 predicted gains above the entry threshold in
 two development blocks. Only 25 best pairs cleared it. Refitting other lines
 reduced the mean absolute error in predicting deletion losses from 57.55 to
@@ -203,9 +204,10 @@ missing groups visible. After the old lines are refitted, the signal of an
 added line consists of shared responses across its children. We derive the
 fraction of this signal retained by a wrong group and identify its strongest
 competitor. The result explains how a greedy search can start with a weak pair
-and grow it into a strong group. With several missing lines, the same calculation
-gives both a recovery condition and examples where exact optimisation selects a
-false group. We compare the predicted gains with recorded fits and ask which
+and grow it into a strong group. With a second missing line this search can return
+an arbitrarily small fraction of the best gain. Yet under the same assumptions
+the signed pair responses recover the entire missing hierarchy
+(Appendix~\ref{sec:signed}). We compare the predicted gains with recorded fits and ask which
 meter assignments are hardest to distinguish. Section~\ref{sec:decision} examines
 which decisions change after a day of probing.
 
@@ -974,6 +976,197 @@ cabinet is already a single child. The median fraction seen by the best pair
 was 7.7\% and 9.2\% in the respective blocks. The corresponding six-day counts
 were 120 full groups and 23 pairs. These are signal calculations on specified
 trees. The generation step often starts with other lines wrong too.
+
+The nearest one-child alternatives give another way to check the calculation.
+For each of the 120 targets compare the full gain with the largest gain after
+adding or dropping one child. The median loss as a fraction of the full gain
+was 10.5\% and 10.1\% in the two blocks. Predicting this fraction from the
+child sizes alone by (\ref{eq:odds}) at $\delta=0$ gave median absolute
+errors of 0.97 percentage points in both. In the individual power calculations
+118 of the 120 nearest edits moved a single meter. The size formula got the
+size \emph{and} direction of the move right in 96 cases. In Fig.~\ref{fig:scales}, the outer cabinet stands out because its largest
+child already brings 36 meters into the pair.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\definecolor{deep}{RGB}{13,68,116}
+\definecolor{warm}{RGB}{172,66,13}
+\definecolor{teal}{RGB}{0,113,106}
+\begin{scope}[x=0.426cm,y=0.0345cm]
+ \node[anchor=west,font=\small\bfseries] at (1,119) {(a) One missing line, 12 of 16 children};
+ \foreach \v in {0,25,50,75,100}{
+    \draw[black!17] (2,\v)--(15,\v);
+    \node[left] at (2,\v) {\v\%};
+ }
+ \draw[black!60] (2,100)--(2,0)--(15,0);
+ \foreach \v in {2,4,6,8,10,12,14,15}{
+    \node[below] at (\v,0) {\v};
+ }
+ \draw[deep,very thick] plot[mark=*,mark size=1.55pt] coordinates {
+   (2,0.688) (3,2.098) (4,4.306) (5,7.438) (6,11.688) (7,17.355) (8,24.901) (9,35.065) (10,49.091) (11,69.231) (12,100.000) (13,65.812) (14,38.950) (15,17.460)};
+ \draw[deep,dashed] (12,0)--(12,100);
+ \node[anchor=west,deep] at (2.2,86) {Gain retained};
+ \node[anchor=west,deep] at (2.2,74) {by the best union};
+ \draw[warm,thick,->] (4.2,30)--(2.08,3.5);
+ \node[anchor=west,warm] at (2.4,36) {Best pair, 0.69\%};
+ \node at (8.5,-21) {Number of children in the proposed group};
+\end{scope}
+\begin{scope}[xshift=8.90cm,x=2.95cm,y=0.7cm]
+ \node[anchor=west,font=\small\bfseries] at (-0.55,5.88) {(b) Five cabinets, recorded power profiles};
+ \foreach \v in {1,2,5,10,20,50,100}{
+    \draw[black!17] ({ln(\v)/ln(10)},0)--({ln(\v)/ln(10)},5.15);
+    \node[below] at ({ln(\v)/ln(10)},0) {\v};
+ }
+ \draw[black!60] (0,5.15)--(0,0)--(2.06,0);
+ \foreach \lab/\r/\a/\b/\c/\t in
+   {Single 37/4.65/1.790/6.826/66.994/12.794,
+    Outer 48/3.65/22.730/10.928/91.034/11.327,
+    Inner 36/2.65/2.522/7.258/67.947/12.716,
+    Sibling 31/1.65/6.539/6.760/80.639/12.454,
+    Sibling 22/0.65/4.788/4.160/39.464/12.107}{
+   \node[anchor=east] at (0,\r) {\lab};
+   \draw[black!12] (0,\r)--(2.05,\r);
+   \fill[warm] ({ln(\a)/ln(10)},\r+0.10) circle(2.4pt);
+   \draw[teal,very thick] ({ln(\b)/ln(10)},\r-0.11) ++(-2.1pt,-2.1pt) rectangle ++(4.2pt,4.2pt);
+   \fill[deep] ({ln(\c)/ln(10)},\r) ++(0,3.4pt)--++(-3.2pt,-5.6pt)--++(6.4pt,0)--cycle;
+   \draw[black,thick] ({ln(\t)/ln(10)},\r+0.04)--({ln(\t)/ln(10)},\r+0.39);
+ }
+ \node at (1,-1.035) {Median score units, logarithmic scale};
+\end{scope}
+\begin{scope}[yshift=-1.27cm]
+ \fill[warm] (0.7,0) circle (2.4pt);
+ \node[right] at (0.8,0) {Best pair gain};
+ \draw[teal,very thick] (4.0,0) ++(-2.1pt,-2.1pt) rectangle ++(4.2pt,4.2pt);
+ \node[right] at (4.1,0) {Loss from nearest edit};
+ \fill[deep] (8.37,0) ++(0,3.4pt)--++(-3.2pt,-5.6pt)--++(6.4pt,0)--cycle;
+ \node[right] at (8.47,0) {Full gain};
+ \draw[black,thick] (11,-0.12)--(11,0.12);
+ \node[right] at (11.1,0) {Entry threshold};
+\end{scope}
+\end{tikzpicture}
+\caption{A pair sees only part of the response. Panel (a) uses equal-size children
+and $\delta=0$. Panel (b) uses (\ref{eq:signal-gain}) with a single missing line
+in each of 12 eight-day cases per cabinet, seeds 81--83. Labels give meter
+counts. The outer cabinet has the inner one as a child. The entry threshold
+applies to gains, while the replacement loss is compared with the margin $m$.}
+\label{fig:scales}
+\end{figure}
+
+\subsection{How much can a greedy search miss?}\label{sec:greedy}
+
+The best pair can lead to the entire missing group under
+Theorem~\ref{thm:single}. A second missing line can make that same pair
+fraction the \emph{best guarantee} for the completed greedy search.
+Here the greedy search starts with the best pair and takes improving
+one-child additions and removals. We compare gains before charging for entry.
+
+\begin{theorem}[Sharp loss from starting with a pair]\label{thm:greedy}
+Assume (\ref{eq:exchange}), $\delta=0$ and equal-size children. Let $k$ be the
+number of children in an optimal union of positive gain. For any residual $b$,
+\begin{equation}\label{eq:sharp}
+ \frac{\mathcal I_{\rm greedy}}{\mathcal I_{\rm best}}
+ \ \ge\ \frac{o_2}{o_k}
+ =\frac{2[d(d-1)-k(k-1)]}{k(k-1)[d(d-1)-2]} .
+\end{equation}
+For each $3\le k\le d-2$ this lower bound is sharp even with only two
+disjoint lines missing, a common impedance ratio and no noise.
+\end{theorem}
+\begin{IEEEproof}
+Let $S$ be a best union and $P_{ij}=A_i\cup A_j$ a pair of its children.
+The old tree contains every child stem. Expanding the products of indicators
+and flows, each within-child term occurs $k-1$ times in the sum over pairs
+and each cross term occurs once. Projection removes the within-child terms.
+Thus for \emph{any} power profiles
+\begin{equation}\label{eq:sum-pairs}
+ B_S=\sum_{i<j:\ P_{ij}\subseteq S} B_{P_{ij}} .
+\end{equation}
+Choose $a\ge0$ attaining the nonzero projection $B_Sa$ of $b$.
+Then $b\tp B_Sa=\|B_Sa\|^2$. For every pair, the best nonnegative fit
+dominates a fit on the ray $B_{P_{ij}}a$, so
+\[
+ \|B_Sa\|^2 \le \sqrt{2\sigma_\circ^2\mathcal I_{\rm pair}}\,
+                 \sum_{i<j:\ P_{ij}\subseteq S}\|B_{P_{ij}}a\|.
+\]
+Under the stated assumptions, (\ref{eq:kernel}) makes the squared norm
+for $j$ children proportional to $p_j(1-p_j)$. Using $p_k=\binom{k}{2}p_2$
+in this bound gives (\ref{eq:sharp}) already for the starting pair.
+
+For sharpness, let $G$ contain $k$ children, and let $H$ consist of two
+other children. Take impedances $\theta$ and $\alpha\theta$, respectively,
+with $\theta\ge0$ of positive energy and $\alpha>1$ close to one.
+Write $p=p_k$, $q=p_2$ and $m_0=p+\alpha q<1$. Up to a common factor, the
+square roots of the gains of $G$, $H$ and a pair inside $G$ are
+\[
+ (1-m_0)\sqrt{o_k},\qquad
+ (\alpha-m_0)\sqrt{o_2},\qquad (1-m_0)\sqrt{o_2}.
+\]
+These follow by adding the two inner products in (\ref{eq:kernel}).
+All other pairs have zero gain. The greedy start is uniquely $H$.
+Adding one child raises its mass from $q$ to $p_3$ while the shared mass
+with $G$ stays zero. Its score therefore decreases, by the same derivative
+as in the proof of Theorem~\ref{thm:single} applied to
+$[\alpha q-m_0 x]_+/\sqrt{x(1-x)}$. No removal is eligible.
+By Theorem~\ref{thm:chains} the best choice is $G$ or $H$.
+At $\alpha=1$ the score of $G$ is strictly larger, so it remains larger
+for $\alpha$ sufficiently close to one. Letting $\alpha$ decrease to one
+proves sharpness.
+\end{IEEEproof}
+
+For $d=16$ and $k=12$ the guarantee is only $0.688\%$.
+If the entry charge lies between the two gains, greedy generation stops
+at this node while the larger group pays for entry. For $k=d-2$ the
+guarantee decays as $d^{-3}$. The loss arises with a \emph{true} starting
+pair in the wrong part of the feeder. The obstruction differs from a false
+winner of an exact single-insertion search (Appendix~\ref{app:chains}).
+
+\paragraph*{The six-day deficit of greedy generation}
+In the phase O logs (seeds 81--83), compare XD with the greedy arm XDG.
+At the first difference in their sequences of scans, 26 of 48 six-day cases
+still had the same input tree and a single wide node. Two more first differed
+at the input tree. For the 26 matched nodes, the feasible XD gain exceeded
+the greedy gain by 1.69--309.68 units, with median 15.17. The charge is
+identical, so each difference bounds the greedy shortfall from below, up to
+the rounding of the logged scores. Ten of the 26 XD solves timed out.
+
+Only six of those 26 differences survived as a change in final agreement.
+To isolate their structural cost, add just the missing true cabinets to each
+final XDG tree, leaving all its other lines intact. All nine additions are
+compatible, even in the three cases needing two lines each. This gives a
+direct calculation using the same meter labels and the same root convention.
+
+\begin{table}[htbp]
+\caption{Every six-day case with different final agreement. The middle
+estimate adds the omitted true cabinets to XDG for evaluation only. The
+last column compares XD with this augmented tree.}\label{tab:greedy}
+\centering
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & Seed & Missing cabinets & XDG & With cabinets & XD & Remaining difference\\
+\midrule
+M1\_0  &81&1&19&51&48&$-3$\\
+A1\_0  &81&1&19&51&51&0\\
+M2s\_1 &81&1&55&65&67&$+2$\\
+M2p\_0 &81&2&30&73&73&0\\
+A2p\_0 &83&2&30&73&73&0\\
+M2p\_1 &83&2&30&70&70&0\\
+\midrule
+Total &&9&183&383&382&$-1$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Thus the 199-meter difference consists of 200 meters from the missing
+cabinets and a net $-1$ from the remaining differences. Four of the six
+augmented counts equal XD's even though the groups can differ. With eight
+days, 12 matched nodes had different choices. Ten finished with the same
+agreement and the other two differed by $+19$ and $-19$.
+The logs give the best gain after greedy growth. They do not record the
+starting pair, so Table~\ref{tab:greedy} locates the lost agreement without
+attributing each search path to the construction in Theorem~\ref{thm:greedy}.
+Using every pair's signed response instead of picking a winner can recover
+all missing groups at once under the ideal model. Its limitations on the same
+inputs are quantified in Appendix~\ref{sec:signed}.
 
 \subsection{When one missing line changes the value of another}\label{sec:coupling}
 
@@ -2142,6 +2335,58 @@ The parent scores $L=0.8315$ and each child scores $0.8375$, whereas the
 false union $\{1,2,3,4\}$ scores $0.8716$. An exact single-insertion search
 must prefer some false group, even without measurement errors. Scaling all
 impedances by the same positive factor preserves the comparison.
+
+\subsection{What all the pair responses retain}\label{sec:signed}
+
+Keeping only the largest pair gain loses information. In fact the
+\emph{signed} responses of the pairs determine an entire missing hierarchy
+under a special case of the power model. They can do so even in the example
+in Appendix~\ref{app:chains} where the best single insertion must be false.
+
+\begin{proposition}[Recovering several groups at once]\label{prop:signed}
+Assume (\ref{eq:exchange}) with $\delta=0$, allowing unequal child sizes.
+Suppose every missing line at this node joins a union of its children, the
+missing groups form any laminar family, and all other supports are correct.
+Choose $a$ such that $h_C=a\tp\Lambda\theta_C^0>0$ for each missing line $C$.
+For each pair form the signed score
+\begin{equation}\label{eq:signed}
+ s_{ij}=\frac{(B_{P_{ij}}a)\tp b}{8w_{A_i}w_{A_j}}
+       =\sum_{C\supseteq P_{ij}} h_C-\sum_C p_C h_C .
+\end{equation}
+Join children whose score exceeds a common level and lower the level through
+all distinct scores. The proper connected components with at least two children
+are exactly the missing groups. If each score is perturbed by less than
+$\tfrac12\min_C h_C$, every missing group still appears among at most $d-2$
+distinct proper nontrivial components.
+\end{proposition}
+\begin{IEEEproof}
+The intersection of a pair with $C$ contains two children or at most one.
+Hence its mass is $2w_{A_i}w_{A_j}$ or zero. Substitution in
+(\ref{eq:kernel}) gives (\ref{eq:signed}). Apart from a common offset,
+the scores add the impedances of the lines shared by two children in the
+direction $a\tp\Lambda$. Each pair inside $C$ therefore scores at least
+$h_C$ more than any pair leaving $C$. This difference survives the stated
+perturbations. A level equal to the largest score leaving $C$ isolates
+$C$ and connects all of it. In the unperturbed case a child is joined to
+exactly the other children in the largest group on its path whose cumulative
+score exceeds the level, or to none if there is no such group. The whole
+node is included in this argument with cumulative score zero before the
+offset. For any scores, components can only merge as the level decreases.
+There can be at most $d-1$ mergers, including the last one at the whole node.
+\end{IEEEproof}
+
+\paragraph*{A test under the recorded loads}
+A group appears at some level if and only if its members can be connected
+using edges strictly stronger than every edge leaving the group. We tested
+this condition directly with $a=\theta_\circ$ and the noiseless residual
+(\ref{eq:projected-signal}). Starting from all true laterals with all cabinets
+removed, the test captured 50 and 46 of 60 cabinets in the two eight-day
+blocks. With six days it captured 49 and 48. At the actual XD first trees
+of seeds 81--83, only 48 and 58 cabinets were compatible at eight and six
+days, respectively, and only 32 and 24 passed the test. Thus the pair
+scores alone would miss many groups even before adding voltage errors.
+This test concerns candidate availability. It uses the true signal for an
+analysis of the recorded inputs and does not change the nine builders.
 
 \section{What a change of support can explain}\label{app:separation}
 
