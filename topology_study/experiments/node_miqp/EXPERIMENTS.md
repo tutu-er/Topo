@@ -3306,6 +3306,12 @@ recorded.
      into the day end in 48).
 - **Cost:** 96 probing days, about 86 job-hours (VA's 48 days took 2577 job-minutes, the longest 131); with 62 slots
   about 2.5 h, plus the preflight and the wrong check: about 3 h on the 64-vCPU server, about $11.
+- **Smoke test on this PC** (2026-12-15 09:05 UTC, after the plan above; a code check, not one of O4's rows).
+  A1_1 s81's probing day under VAS from VA's start, at 857dd2f, took 20 min:
+  - the row records refit_arm VAS and start_arm VA;
+  - the new tree had no root swap and no prune;
+  - the leader's root swap ran (proved), and its prune was skipped;
+  - the leader into the day end, the leader after finish, and the final tree all equal VA's phase O row.
 
 ### Phase D: the paper (this PC, during B and C)
 
