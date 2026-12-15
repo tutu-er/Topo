@@ -575,7 +575,8 @@ For $L\in\mathcal C$, every rival in (\ref{eq:nodeflip}) or (\ref{eq:onemeter}) 
 least $H(T)+m$. The statement concerns the measured data and these two neighbourhoods.
 \end{proposition}
 For simultaneous edits, Appendix~\ref{app:global} derives a bound over all trees omitting
-a specified meter group. The unmetered leaf's location has its own comparison.
+a specified meter group. Appendix~\ref{app:unmetered} gives conditions for recovering
+the path of the unmetered leaf when its power profiles are known.
 
 \paragraph*{The location and contribution of an unmetered load}
 For a model with $s$, the location gap is the smallest $H(T_{s\to D})-H(T)$ over distinct moves
@@ -1230,8 +1231,8 @@ time-limited node solve elsewhere.
 With $j$ of $c$ children in $L$, one child can be removed in $j$ ways if $j>2$, and
 one can be added in $c-j$ ways if $j<c-1$. Across the 48 nodes these counts sum to
 712, against 4,187,352 eligible unions represented by the node programs. Every returned
-union was either $L$ or one of the 712 changes. If $J_1$ is the minimum over this
-smaller set and $b_-$ uses both solves, then
+union was either $L$ or one of the 712 changes. If $J_1$ is the minimum over $L$
+and its one-child changes at the given node, and $b_-$ uses both solves, then
 \begin{equation}\label{eq:restricted}
  0\le J_1-J^\star\le \big[H(T_R)-b_-\big]_+\le0.25235 .
 \end{equation}
@@ -1847,6 +1848,7 @@ They already bound the total projected residual of a feasible tree. They need no
 computed projection onto the range of $A$. Numerical evaluation must bound the
 numerator from below and the denominator from above.
 
+\Needspace{9\baselineskip}
 \subsection{When active and reactive profiles are proportional}
 Suppose $S_\gamma$ is nonsingular, $\bar Q_i=\alpha_i\bar P_i$ column by column,
 $\alpha_i\ge0$, and $\bar P$ has independent columns. Diagonal resistance and reactance cannot be
@@ -1903,6 +1905,7 @@ set to zero and its off-diagonal entries centred at their common mean. Only diff
 of shared responses enter the comparison. Take any $\chi\ge0$ satisfying
 \begin{equation}\label{eq:designcontrast}
  \|Az\|\ge\chi\|B_\alpha z\|_F\quad\text{for every }z .
+% The norm is on the off-diagonal entries in both orientations.
 \end{equation}
 A positive choice is possible exactly when $\ker A\subseteq\ker B_\alpha$. Necessity
 follows by taking $Az=0$. For sufficiency, $B_\alpha z=B_\alpha A^\dagger Az$,
@@ -1922,7 +1925,7 @@ decrease the remaining norm.
 Choose a symmetric fit $A\hat z=\hat y_*$ and write $\hat Z=\hat R+\alpha\hat X$.
 For $h=|G|$ define the smallest contrast over ordered pairs inside and one meter outside,
 \[
- g=\left[\min_{i\ne j\in G,\ k\notin G}(\hat Z_{ij}-\hat Z_{ik})\right]_+ .
+ g=\left[\min_{i,j\in G,\ i\ne j,\ k\notin G}(\hat Z_{ij}-\hat Z_{ik})\right]_+ .
 \]
 For $\chi>0$ these contrasts are the same for every such fit.
 \begin{proposition}[Cost of splitting a group]\label{prop:split}
@@ -1987,6 +1990,73 @@ assumptions as Table~\ref{tab:reuse}, at most 26, 27 and 27 true groups, respect
 could meet the all-tree margin. A local certificate is insufficient to count a group
 towards that stronger guarantee.
 
+\subsection{Locating the unmetered leaf}\label{app:unmetered}
+The projection $D_1$ in (\ref{eq:map}) discards the information that can locate $s$.
+For this question keep its two profiles $U=[u^P,u^Q]$ and use $D$. Form
+$P^+=[P,u^P]$, $Q^+=[Q,u^Q]$ and symmetric blocks $R^+,X^+$ over \emph{all} leaves.
+Omit the two entries indexed by $(s,s)$ from the coefficient vector $z^+$. They never
+enter the measured columns. With $S_\gamma$ nonsingular, set
+\begin{equation}\label{eq:augmented}
+ A_+z^+=\operatorname{vec}\!\left(D(P^+R^++Q^+X^+)_{:,\Nset}S_\gamma\right),
+ \qquad y_+=\operatorname{vec}(D Y S_\gamma).
+\end{equation}
+The subscript $:,\Nset$ keeps only the meter columns. The free coefficients of $U$
+span $n\operatorname{rank}(DU)$ dimensions. Orthogonally projecting off them leaves
+exactly $A$ by (\ref{eq:project-load}). Hence
+\[
+ \operatorname{rank} A_+=n\operatorname{rank}(DU)+\operatorname{rank} A .
+\]
+Thus $A_+$ has full column rank exactly when $DU$ has rank two and
+(\ref{eq:pencil}) holds. In particular, $\tau\ge n+4$ is necessary, with one more
+slot needed for positive residual degrees of freedom at full rank.
+With this design and all leaves in the graph, (\ref{eq:alltrees}) applies to an
+omitted support, counting distinct optional supports in (\ref{eq:allcharge}).
+The saturated loss is unchanged by (\ref{eq:project-load}).
+
+\begin{proposition}[Recovery from shared responses]\label{prop:recover}
+Fix the correct profiles and leaf set in the linear model. For $\alpha\ge0$ let
+$Z^+=R^++\alpha X^+$ and compute $g_C$ by the contrast in
+Appendix~\ref{app:split}, with $G=C$ and indices over all leaves.
+For the true response and $2\le |C|<|\Nset^+|$,
+\begin{equation}\label{eq:fullcontrast}
+ g_C(Z^0)=
+ \begin{cases}
+  2(r_C^0+\alpha x_C^0),&C\in\Lin(T^0),\\
+  0,&C\notin\Lin(T^0).
+ \end{cases}
+\end{equation}
+Here $z^0$ and $Z^0$ denote the true $z^+$ and $Z^+$. Suppose (\ref{eq:designcontrast}) holds with
+$A_+$, the corresponding off-diagonal map over all leaves and $\chi>0$. If
+$\|y_+-A_+z^0\|\le\varepsilon$, any least-squares fit to (\ref{eq:augmented}) gives
+$|g_C(\hat Z^+)-g_C(Z^0)|\le\varepsilon/\chi$ simultaneously for all $C$.
+\end{proposition}
+\begin{IEEEproof}
+For a true support all inside pairs share its line. Choose two leaves from different
+children and an outsider in a sibling subtree. This gives exactly the line contribution
+in (\ref{eq:fullcontrast}). For an absent support use the cut of
+Theorem~\ref{thm:alltrees}. For the error bound, projection gives
+$\|A_+(\hat z^+-z^0)\|\le\varepsilon$. Each contrast error is the difference of two
+entries in the centred off-diagonal error matrix. Its magnitude is at most the Frobenius
+norm because both entries occur twice by symmetry. Neither minimisation nor taking
+the positive part increases the maximum error.
+\end{IEEEproof}
+
+Keeping $g_C(\hat Z^+)>\varepsilon/\chi$ therefore excludes every absent support and
+retains each line of effective weight above $2\varepsilon/\chi$. If all optional lines
+clear this level the reduced tree, including the path of $s$, is recovered. Each
+positive contrast separates all members from all outsiders in any member's row. Thus
+it suffices to inspect the sets formed by a leaf and successive upper level sets of
+its off-diagonal row, at most $|\Nset^+|(|\Nset^+|-1)$ candidates.
+This recovery rule needs a noise bound, but no impedance for the private line to $s$.
+
+Full rank of $A_+$ suffices for a positive $\chi$. So does $DQ^+=\alpha DP^+$ with
+$DP^+$ of full column rank. In the latter case the measured columns determine all
+off-diagonal entries of $Z^+$ by symmetry. In contrast, a constant unmetered load may
+pass the balance gate yet have $DU=0$. The line $\{i,s\}$ can then be absorbed into
+the service line of $i$ if the box permits, with its constant drop absorbed by the
+offset. A balance estimate may also distort the profiles assumed in the proposition.
+The 48 probing records contain no $s$.
+
 \Needspace{14\baselineskip}
 \section{The change in fit after one more reading}\label{app:update}
 The data fit removes a separate time mean at every meter. Appending a reading therefore
@@ -2006,7 +2076,7 @@ $\mathcal B_\theta$, and put $r=y_c-A\hat\theta$. Define
 \end{equation}
 The vector $e$ is the prediction error after adjusting for the historical means.
 
-\Needspace{13\baselineskip}
+\Needspace{24\baselineskip}
 \begin{proposition}[Contribution of the new slot]\label{prop:increment}
 At fixed $S$ the increase $I$ in the minimum residual sum of squares is
 \begin{equation}\label{eq:increment}
@@ -2116,6 +2186,7 @@ term and leaves the quadratic term unchanged. Averaging the two increments gives
 $\langle G_Ru,G_Ru\rangle_R$, positive for $G_Ru\ne0$ since $\Sigma_R$ is positive definite.
 \end{IEEEproof}
 
+\Needspace{15\baselineskip}
 \begin{IEEEproof}[Proof of Lemma~\ref{lem:kappa}]
 The cap gives the two upper bounds and $\kappa(\delta,0)=0$. With
 $a=(q/2-\delta)/\sqrt q$ and $g(a)=a\mathrm F_0(a)+\mathrm f_0(a)$,
