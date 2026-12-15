@@ -3480,6 +3480,25 @@ cases at the tail, about 6 h on the 64-vCPU server, about $21.
   - VASN's tree = phase N's XDN tree before prune, as prediction 1 assumes. It holds the two lines XDN's prune cut
     (10 and 15 meters), both false, so it has 2 false lines against 0.
 
+*Run 1 on hold: the previous leader's root swap (2026-12-15, before any phase P row; report
+`phaseP/LEADER_SWAP_CHECK.md`).* The user asked, before the freeze, whether VAS's root swap on the previous leader gets
+around the margin m: the keep rule needs the new tree to beat the leader by m, while the root swap keeps any fall in H.
+Three day-end rules were applied to O4's 48 VAS day ends (5 + 1, seeds 81-83), with the day's data, the previous leader
+and the new tree fixed (rebuilt from VAS's logged orders; logged H reproduced, no new solve):
+- VAL: the leader's polish at m only.
+- VAS: as logged.
+- VAS-M: the swap kept only when H falls by at least m from the original leader.
+
+Result:
+- The swap changed the leader in 5 of 48, every time with a fall below m (0.32 to 3.52 against 4.6). So VAS-M = VAL in
+  48 of 48.
+- In 4 of the 5 the swapped leader is the new tree that the keep rule had refused.
+- VAS's whole lead over VAL comes from these 5 changes, 4 right and 1 wrong (M1_1 s83): +6 meters (99.33 against
+  99.13% MAST), +2 cabinet lines (53 against 51 of 60), -2 false lines.
+- x + 0 is unchanged.
+
+Phase P's run 1 is held until the user decides whether the method keeps the leader's root swap.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
