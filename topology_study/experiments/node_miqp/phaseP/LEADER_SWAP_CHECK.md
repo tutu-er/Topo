@@ -9,7 +9,7 @@ The independent tree counts agree with all 48 cases in the subsequent Phase P ar
 Its six rules certify the same 25 true cabinet lines and no false ones. The original logs contain 26
 correct certificates. One repeated node check accounts for the difference, as detailed below.
 The recorded alternatives also limit the proposed comparison over all trees. Combining separate
-residual bounds by line count gives at most 1.881 towards the margin of 4.6 on any of those 25 lines.
+residual bounds by line count gives less than 1.540 towards the margin of 4.6 on any of those 25 lines.
 
 VAS gives priority to the refined leader. Relative to VAL it gains six meters, with four improvements
 and one loss. It keeps 2,968 meters, one more than the maximum over **all** nonnegative common margins
@@ -680,13 +680,16 @@ reduces the charge without increasing the maximum. Different witnesses may be us
 for different groups. They do not have to omit the groups simultaneously. This is
 why $c_G$ cannot be used as an upper bound on $E_G(T)$.
 
-We used only the three day-end trees $T_0,T_N,T_R$ and the final climb's cabinet
+For the table we used the three day-end trees $T_0,T_N,T_R$ and the final climb's cabinet
 flip incumbents. A flip contributes a witness only for the specific group it forbids.
 Its count is $k(T_0)$. The numerical comparison assumes valid feasible scores and a
 correct refit of the reported tree, as for the earlier root comparison. The worst
 rounding allowance on a difference is 0.001 for two three-decimal scores or 0.00055
 for a four-decimal incumbent and a three-decimal score. All 48 records use 144 slots,
-$p_s=2$ and $\beta=\ln(144n)-1.96$.
+$p_s=2$ and $\beta=\ln(144n)-1.96$. The 25 labels come from the fixed-data report.
+The comparisons here are on the original O4 fits. Three of the labels came from
+repeated checks (A1_0 s82, A2p_1 s82 and M2s_0 s81). If the reconstructed readings
+change the fit, the comparison needs new scores or an error allowance.
 
 The 25 common certificates occur in 21 cases. The table lists group sizes in meters.
 The two columns headed $D$ give the sizes that attain the minimum for $c_G$. Commas
@@ -726,6 +729,33 @@ the two replacements cost at most 5.02795 and 10.46495. Using both yields
 $c_G\le10.46495-2\beta<-4.162$ for either group. A negative entry says the guaranteed
 score can fall below the reported score. It does not exhibit an improving tree.
 
+### One more feasible rival and the effect of changing the score scale
+
+The largest entry in the table can be reduced using one extra record. In A2p_1 s82
+the last climb logged node sizes 13, 15, 8, 10 and 6. The first two are flips. The
+8-child insertion at the 24-meter line gave a feasible score of 5559.3927. Any
+union added at this node is strictly inside the 24-meter line. The selected tree
+has three groups missing from the previous leader. The groups of three and 22 cross
+that line and the group of 31 is disjoint. All $2^8-8-2=246$ legal unions therefore
+leave all three groups out. The resulting tree has 28 optional lines, including
+three absent from the selected tree. Hence the
+upper bound for that row becomes
+
+$$
+ 5559.3927-5540.010+0.00055-3\beta = 19.38325-3\beta < -2.558 .
+$$
+
+The highest remaining bound is A1_0 s83 at $8.50025-\beta<1.540$.
+To test sensitivity, retain the selected trees, witnesses and omissions in each row.
+Multiply the variance by $c$ and use charge $\beta'$. The quantity $w_C$ compares
+residuals alone, so its upper bound scales by $1/c$. With $d$ groups in the row
+and $t$ their largest original $w_C$, the new bound is $t/c-d\beta'$.
+Every row has $t>0$. Over $0.90\le c\le1.12$ and
+$-1.20\le\beta'-\beta\le0.85$ jointly, the maximum occurs at $c=0.90$ and
+$\beta'=\beta-1.20$. It is below 3.684 for all 25 lines under all six rules,
+still below the margin. This checks the bound for fixed trees and scores rescaled
+as specified. Changing both parameters can alter the actual choices.
+
 ### A comparison that charges for new lines
 
 If a rival adds $u$ groups outside $\mathcal G(T)$, its score is at least
@@ -735,7 +765,10 @@ $H(F)\ge\min\{B_q,L_G+\beta q\}$ for every tree omitting $G$.
 Reaching 4.6 therefore requires $c_G+\beta q\ge4.6$. Take the smallest nonnegative
 integer meeting this condition. The counts are six lines requiring at least $q=1$
 and 19 requiring at least $q=2$. On the latter 19 the largest $c_G+\beta$ is below
-3.152. The actual value of $L_G$ could require a larger $q$.
+3.152. With the same fixed trees and joint changes of scale as above, applying
+the test to $t/c-(d-1)\beta'$ still requires at least $q=2$ for 14 of the 25
+lines under B and D and 15 under the other four rules. The actual value of $L_G$
+could require a larger $q$.
 
 For $q=1$ the restricted solve may delete any subset of the reported lines. For
 $q=2$ one further solve allows one new line and any deletions. Appendix B gives the

@@ -22,9 +22,11 @@
 %   * 1302e23b: direct comparison in phaseP/rules_s8183.json. The run at
 %     5c98c385 rechecked 11 cases. The report at 5adcc024 uses newer checks
 %     when available. Compare A2p_0 s81 with the original VAS day record.
-%   * The refit bounds, symmetric-design rank test, all-tree omission bound,
-%     margin identities and curvature analysis are derivations. They do not
-%     add screening to the search or change the solver code.
+%   * The refit bounds, symmetric design rank, all-tree bounds, load path
+%     recovery, margin identities and curvature analysis are derivations.
+%     See the c_G results for 25 local certificates on 21 days in
+%     phaseP/LEADER_SWAP_CHECK.md on this branch. The alternative MIQP
+%     with one new support has not been run.
 %  History: v4 f5299d4, v5 5e36b4c, v6 4881a92, v7 dd8cd4a, v8 52313c3 and
 %  b1c5e4d, v9 7bbe494 (load gate, meter-level labels), v10 91e80a0
 %  (proofs repaired after a review). v11 (user, 2026-11-26): only results
@@ -134,8 +136,9 @@ A tree mixed-integer quadratic program (MIQP) selects compatible customer groups
 MIQP searches unions of child subtrees at each junction. Both refit line impedances within
 bounds. A line can be easy to detect and hard to place. Moving one child can preserve both
 groups' responses to their own power flows, leaving only the effects of each group on the
-other. We bound the cost of such moves and derive a separate score bound for every tree
-omitting a given group, using shared voltage responses among triples of meters.
+other. Shared voltage responses among triples of meters bound the cost of omitting a
+group even when all other lines may change. On the recorded fits, combining separate
+loss bounds by line count cannot extend any of the 25 local line certificates to all trees.
 At the end of a probing day, adding a root candidate and giving it priority have different
 effects. On 48 development days drawn from four meter trees, adding the recorded candidate
 never changed the choice under a common nonnegative switching margin. Giving it priority
@@ -1075,8 +1078,10 @@ the decision margin of 4.6 but fall below the entry charge of 5.545.
 \paragraph*{After a probing day}
 Table~\ref{tab:fixed} uses 48 VAS records at $5+1$, two draws for each of eight named
 layouts and three seeds (81--83). Orders and readings are fixed within each case. The
-planner used half-gap weights. No start or end fit included $s$. Neither polish moved,
-so $T_L=T_0$ and the root edit gave $T_R$ directly. VAS-M adopts a changed $T_R$ for
+planner used half-gap weights. No start or end fit included $s$. Polishing the leader
+made no move with or without a root step, so $T_L=T_0$ and the edit gave $T_R$ directly.
+The separate fresh search recorded one polish move on each of seven days.
+VAS-M adopts a changed $T_R$ for
 $H(T_0)-H(T_R)\ge m$ and then compares $T_N$ against the chosen leader as in VAS.
 Its first test accepts equality. Equation~(\ref{eq:common}) keeps $T_L$ on a tie.
 
@@ -1407,6 +1412,13 @@ respectively, B minus A gives $+3,0,0,-1$ meters kept and $+6,0,+33,+122$ correc
 Excluding the 52-meter tree reverses the sign of the gain in meters kept. On the first
 48 cases B meets the planned comparison with XD and A does not. The decision requires
 48 more cases. The frozen reference and hourly rule remain unchanged.
+
+All six rules certify the same 25 lines. To ask whether each survives arbitrary
+changes elsewhere, Appendix~\ref{app:lostcharge} uses recorded rivals to test the
+limits of an all-tree bound. For 19 of these lines, even separating out every
+deletion-only rival is insufficient for this bound to reach 4.6. This motivates a
+joint comparison with one new line and any number of deletions
+(Appendix~\ref{app:extra}).
 
 % ---------------------------------------------------------------------
 \appendices
@@ -1969,27 +1981,7 @@ $\|Z^0-Z'\|_F^2=2(h-1)(g-u)^2+2hu^2=2h(h-1)g^2/(2h-1)$.
 The coefficient in (\ref{eq:split}) is sharp for the residual. Line charges are
 accounted for separately in (\ref{eq:allcharge}).
 
-\paragraph*{Limits visible in the day records}
-The 25 reported certificates use the local tests in (\ref{eq:cert}). Evaluating
-(\ref{eq:allcharge}) needs the measurement matrices and has not been done on these
-records. We can already bound how many true cabinet lines could satisfy its intended
-conclusion. For each reported tree $T$ write
-$E_G(T)=\min_{F:\,G\notin\Gset(F)}H(F)-H(T)$. Any scored tree omitting $G$ puts an
-upper bound on $E_G(T)$.
-
-On the nine days where the rules differ, 22 groups occur in some outputs and not in
-others, counting each group once per case. The largest score spread within a day is
-below 4.03. Every such group has $E_G(T)<4.6$ whenever selected.
-In these all-meter trees, moving one meter across $G$ removes $G$. A smaller line
-cannot replace it when the meter leaves, and a larger one cannot shrink into it when
-the meter enters. The saved one-meter gaps rule out $E_G(T)\ge4.6$ for 24 of A's
-51 true cabinet groups, 29 of B's 57 and 25 of VAS's 53. A common 36-meter group
-in A2s2\_1 (83) has one-meter gap 4.713. The earlier flip solve provides a feasible
-rival costing at most $4925.0473-4920.986+0.00055=4.06185$. Under the same numerical
-assumptions as Table~\ref{tab:reuse}, at most 26, 27 and 27 true groups, respectively,
-could meet the all-tree margin. A local certificate is insufficient to count a group
-towards that stronger guarantee.
-
+\Needspace{24\baselineskip}
 \subsection{Locating the unmetered leaf}\label{app:unmetered}
 The projection $D_1$ in (\ref{eq:map}) discards the information that can locate $s$.
 For this question keep its two profiles $U=[u^P,u^Q]$ and use $D$. Form
@@ -2030,6 +2022,7 @@ $A_+$, the corresponding off-diagonal map over all leaves and $\chi>0$. If
 $\|y_+-A_+z^0\|\le\varepsilon$, any least-squares fit to (\ref{eq:augmented}) gives
 $|g_C(\hat Z^+)-g_C(Z^0)|\le\varepsilon/\chi$ simultaneously for all $C$.
 \end{proposition}
+\Needspace{6\baselineskip}
 \begin{IEEEproof}
 For a true support all inside pairs share its line. Choose two leaves from different
 children and an outsider in a sibling subtree. This gives exactly the line contribution
@@ -2056,6 +2049,133 @@ pass the balance gate yet have $DU=0$. The line $\{i,s\}$ can then be absorbed i
 the service line of $i$ if the box permits, with its constant drop absorbed by the
 offset. A balance estimate may also distort the profiles assumed in the proposition.
 The 48 probing records contain no $s$.
+
+\subsection{Why separate loss bounds can miss the margin}\label{app:lostcharge}
+Return to the all-meter records. Write $\mathcal T=\Gset(T)$ and $r=|\mathcal T|$.
+Let $P_C$ lower-bound the residual term $H(F)-\beta k(F)$ for every tree omitting
+$C$. Equation~(\ref{eq:alltrees}) gives $P_C=H_{\rm sat}+p_C$.
+Write $L_G$ for the right side of (\ref{eq:allcharge}). We can express it in terms
+of the groups $\mathcal D$ that a rival drops,
+\begin{equation}\label{eq:drop}
+ L_G=\min_{G\in\mathcal D\subseteq\mathcal T}
+ \left\{\beta(r-|\mathcal D|)+\max_{C\in\mathcal D}P_C\right\}.
+\end{equation}
+For a fixed number of omissions, drop $G$ and the other groups with the smallest
+bounds. This recovers (\ref{eq:allcharge}) with $j=r-|\mathcal D|$. The term for
+$j=r$ is dominated by $j=r-1$. The expression pays only for retained groups.
+An alternative that drops one group and adds one still pays for $r$ lines in the
+actual score. Equation~(\ref{eq:drop}) charges it for only $r-1$.
+
+\begin{proposition}[Limits from feasible alternatives]\label{prop:cap}
+For each $C\in\mathcal T$, use any recorded rivals $V$ omitting $C$ and feasible
+scores $h_V\ge H(V)$. Define
+\begin{equation}\label{eq:ceiling}
+ w_C=\min_V\{h_V-H(T)+\beta(r-k(V))\},\qquad
+ c_G=\min_{G\in\mathcal D\subseteq\mathcal T}
+       \left\{\max_{C\in\mathcal D}w_C-\beta|\mathcal D|\right\},
+\end{equation}
+with an empty minimum infinite. Then $L_G-H(T)\le c_G$ even for the tightest possible
+separate residual bounds.
+\end{proposition}
+\begin{IEEEproof}
+Since $P_C\le h_V-\beta k(V)$ for each such rival, $P_C\le H(T)-\beta r+w_C$.
+Substitution in (\ref{eq:drop}) gives the claim. For any prescribed maximum $t\ge w_G$,
+take all groups with $w_C\le t$. This minimises the charge at that maximum. Thus
+sorting the finite $w_C$ suffices when $w_G$ is finite.
+\end{IEEEproof}
+The witnesses may be different trees. The bound $c_G$ limits the guarantee from
+(\ref{eq:drop}). It can be negative even if every actual rival costs more than $T$.
+
+\paragraph*{What the recorded trees exclude}
+Write $E_G(T)=\min_{F:\,G\notin\Gset(F)}H(F)-H(T)$. A tree omitting $G$ bounds this
+actual gap from above. On the nine days where the rules differ, 22 groups occur in
+some outputs and not in others, counting each group once per case. The largest score
+spread within a day is below 4.03. Every such group has $E_G(T)<4.6$ whenever selected.
+
+In these all-meter trees, moving a meter across $G$ removes $G$. A smaller line
+cannot replace it when the meter leaves, and a larger one cannot shrink into it when
+the meter enters. The one-meter gaps exclude $E_G(T)\ge4.6$ for 24 of A's 51 true
+cabinet groups, 29 of B's 57 and 25 of VAS's 53. A common 36-meter group in
+A2s2\_1 (83) has one-meter gap 4.713. An earlier flip incumbent costs at most
+$4925.0473-4920.986+0.00055=4.06185$ more. Under the same numerical assumptions
+as Table~\ref{tab:reuse}, at most 26, 27 and 27 true groups, respectively, could
+meet the all-tree margin.
+
+\paragraph*{What the proposed bound can establish}
+For the 25 local certificates in 21 cases we computed (\ref{eq:ceiling}) using
+$T_0,T_N,T_R$ and the final climb's flip incumbents. Each flip witnesses only the
+group it excludes. We add 0.001 to a difference of two three-decimal scores and
+0.00055 for a four-decimal incumbent against a three-decimal score. With
+$\beta=\ln(144n)-1.96$, the largest $c_G$ under any of the six rules is below
+1.881. This calculation uses the original day fits and assumes feasible incumbents
+and accurate refitted scores. Three of the 25 labels came from repeated checks.
+Transferring a numerical bound to changed data requires an allowance as in
+Appendix~\ref{app:transfer}.
+
+In A2p\_1 (82) the 28-line output and the 27-line previous leader differ by three
+omitted groups and two additions, counting optional lines. The previous leader
+costs at most 16.508 more, giving $c_G\le16.508-2\beta<1.881$ for the 31-meter
+group. In M2p\_0 (82) the 22- and 31-meter groups have replacement costs at most
+5.02795 and 10.46495. Using both yields $c_G\le10.46495-2\beta<-4.162$ for either
+group, even though both passed the local tests.
+
+One more incumbent tightens the largest bound. In A2p\_1 (82) insertion at
+the eight-child node gives a feasible score of 5559.3927. All 246 possible additions lie strictly
+inside its 24-meter line. The missing groups of three and 22 cross that line and
+the group of 31 is disjoint. The new tree still omits all three. Its count is 28,
+giving $c_G\le5559.3927-5540.010+0.00055-3\beta<-2.558$. The largest remaining
+bound is $8.50025-\beta<1.540$ in A1\_0 (83).
+
+Even under the joint changes of score scale in Section~\ref{sec:fixed}, the bound
+stays below 3.684 for all 25 lines with their trees fixed. Indeed for a chosen
+omission set of size $d$ and $t=\max_{C\in\mathcal D}w_C$, the new upper bound is
+$t/c-d\beta'$ because $w_C$ compares residuals alone. Each selected $t$ is positive,
+so the worst corner has $c=0.90$ and $\beta'=\beta-1.20$. Even exact separate
+loss bounds cannot reach 4.6 through (\ref{eq:drop}) in these comparisons.
+
+\subsection{Charging for the lines a rival adds}\label{app:extra}
+Let $u(F)=|\Gset(F)\setminus\mathcal T|$ count new groups. If $F$ omits $G$, then
+\begin{equation}\label{eq:additions}
+ H(F)\ge L_G+\beta u(F).
+\end{equation}
+Indeed, for its omitted set $\mathcal D$, the exact count is
+$r-|\mathcal D|+u(F)$. The first two terms give the count used in (\ref{eq:drop}).
+The last adds $\beta u(F)$ to that lower bound.
+For an integer $q\ge1$ let $B_q$ be a valid score lower bound over all rivals
+omitting $G$ with $u(F)<q$. The two cases give
+\begin{equation}\label{eq:hybrid}
+ \min_{F:\,G\notin\Gset(F)} H(F)\ge\min\{B_q,L_G+\beta q\}.
+\end{equation}
+For this test to reach $H(T)+m$ we need $c_G+\beta q\ge m$. At the original scale,
+even $c_G+\beta$ is below 3.152 for 19 of the 25 certificates. A test separating pure deletions
+alone therefore falls short. The other six pass this necessary condition at $q=1$.
+The actual $L_G$ may require a larger $q$.
+
+\paragraph*{Covering zero or one new group}
+For $q=1$, use the tree MIQP with pool $\mathcal T\setminus\{G\}$, allowing any
+subset. For $q=2$ take the smaller of that bound and a bound for exactly one new
+line. The latter problem can be written with the same old-line variables, using
+the original coefficient boxes. Add a support $S$ with binary membership $\eta_i$
+on the meter leaves. Use (\ref{eq:node-drop})--(\ref{eq:node-product}) with singleton
+children, add its drop to the old prediction and charge $\beta$ for it. Require
+\[
+ 2\le\sum_i\eta_i\le n-1,\qquad
+ \sum_{i\in C}(1-\eta_i)+\sum_{i\notin C}\eta_i\ge1\qquad(C\in\mathcal T).
+\]
+The second inequality makes $S$ distinct from every old group, including $G$. For each remaining
+old group $C$ with selection binary $b_C$, use two continuous variables,
+\begin{equation}\label{eq:compat}
+ 0\le l_C\le\eta_i\le u_C\le1\quad(i\in C),\qquad
+ u_C-l_C+\eta_k+b_C\le2\quad(k\notin C).
+\end{equation}
+If a selected $C$ contains both a member and a nonmember of $S$, its range
+$u_C-l_C$ is one, forcing $S\subset C$. Otherwise $S$ contains $C$ or is disjoint
+from it. Conversely, assigning the minimum and maximum membership on $C$ satisfies
+(\ref{eq:compat}) for every compatible choice. Thus this program allows one new
+group anywhere and simultaneous deletion of any old groups. It uses $n+r-1$ binary
+variables and $n(n+1)$ continuous products in addition to the impedance and range
+variables. These further solves and the numerical triple
+bounds have not been evaluated on the 48 records.
 
 \Needspace{14\baselineskip}
 \section{The change in fit after one more reading}\label{app:update}
