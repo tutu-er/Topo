@@ -5,6 +5,10 @@ $t\ge0$.** Changing the margin from 4.6 to zero changes nine trees. It gains two
 maximum agreement subtree (MAST), 161 correct paths and six exact cabinet lines. Six cases improve in
 MAST and three worsen. The same nine changes include both a gain of five and a loss of eight meters.
 
+The independent tree counts agree with all 48 cases in the subsequent Phase P archive at `1302e23b`.
+Its six rules certify the same 25 true cabinet lines and no false ones. The original logs contain 26
+correct certificates. One repeated node check accounts for the difference, as detailed below.
+
 VAS gives priority to the refined leader. Relative to VAL it gains six meters, with four improvements
 and one loss. It keeps 2,968 meters, one more than the maximum over **all** nonnegative common margins
 on these fixed candidates. This comparison isolates the decision rule. It gives no reason to select a
@@ -106,8 +110,8 @@ $$
 
 The only changes between zero and $m$ occur at gains in $(0,m]$. When a threshold is reached, all cases
 with that gain return to the leader. Individual accuracy differences may have either sign, so this
-identity gives no monotonicity of accuracy. The reported gains are differences of three-decimal scores,
-suitable for locating the affected cases. Use the unrounded fits for equality tests.
+identity gives no monotonicity of accuracy. The nine-case table uses the six-decimal breakpoints from
+the rebuilt fits. The earlier root table uses three-decimal scores. Use unrounded fits for equality tests.
 
 ### Can any common margin reproduce the VAS outputs?
 
@@ -137,7 +141,7 @@ row numbers in the nine-case table below.
 
 $$
  (1,3): 0.323<0.884,\quad (2,4): 0.495<1.322,\quad
- (5,7): 3.081<3.318,\quad (6,8): 3.093<3.357.
+ (5,7): 3.081<3.318,\quad (6,8): 3.093<3.356.
 $$
 
 VAS switches on the left and keeps on the right of every pair. At least five trees must therefore
@@ -181,8 +185,8 @@ inequalities that distinguish different outputs.
 
 For example, at fixed $\beta$ a positive crossing occurs at $c=(d+\beta j)/(t+\beta j)$ when
 the denominator is nonzero. The closest crossings below and above 1 across all six rules are
-about 0.8957 (M2p_1 s83, $t=m$) and 1.1223 (M2s_0 s82, $t=0$), each for $j=1$. At fixed variance
-the closest changes in charge are $-1.243$ and $+0.884$ in those same cases. At equality the
+about 0.8956 (M2p_1 s83, $t=m$) and 1.1223 (M2s_0 s82, $t=0$), each for $j=1$. At fixed variance
+the closest changes in charge are $-1.244$ and $+0.884$ in those same cases. At equality the
 common-margin rule retains $T_L$. The intervals describe fixed-tree comparisons only.
 
 ## What the node bound excludes
@@ -248,9 +252,10 @@ $$
 3720.168-3716.8135+0.00155=3.35605\qquad\text{(M1_0 s82)}.
 $$
 
-Since deletion costs more than 32.43, a common margin **at least 3.357** excludes any gain from adding
-even the best single root edit alongside $T_N$, under the same numerical assumptions. This is a sufficient
-bound on these records. It is distinct from the nearby observed breakpoint for M2p_1 s83.
+Since deletion costs more than 32.43, a common margin **at least 3.35605** excludes any gain from
+adding even the best single root edit alongside $T_N$, under the same numerical assumptions. The
+separate observed breakpoint for M2p_1 s83 is 3.356372. Thus the whole interval with the largest
+pooled meter count in the sweep is already covered by this bound, before any further polish.
 
 For smaller margins an exact solve could in principle change the selection. Since the logged candidate
 never wins under a common margin, $\min\{H(T_L)-t,H(T_N)\}\le H(T_R)$. Here $H(F)>H(T_R)$, so any extra
@@ -355,21 +360,21 @@ and the same full set of true meter groups across 12 records. In this order the 
 $0,+3,-1,0$ in meters kept and $0,+6,+122,+33$ in correct paths. Removing the 52-meter
 tree leaves a net loss of one meter. This dependence on the tree limits the pooled comparison.
 
-Each row below changes from $T_L$ to $T_N$ when the margin is reduced from $m$ to zero. Gains in $H$ are
-approximate. Signed changes are B minus A. The last column is the total kept when the margin **rises**
+Each row below changes from $T_L$ to $T_N$ when the margin is reduced from $m$ to zero. Gains are
+the stored breakpoints. Signed changes are B minus A. The last column is the total kept as the margin **rises**
 from zero to that breakpoint, so the case in that row has just reverted to $T_L$.
 
 | Case | Gain in H | Kept A | Kept B | Change kept | Right paths | Cabinet lines | Extra groups | Total kept after reversion |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| M1_1 s83 | 0.323 | 52 | 51 | -1 | -37 | -1 | +1 | 2965 |
-| M2p_1 s81 | 0.495 | 73 | 74 | +1 | +31 | +1 | -1 | 2964 |
-| M2s_0 s82 | 0.884 | 68 | 67 | -1 | -3 | 0 | +1 | 2965 |
-| A1_0 s82 | 1.322 | 49 | 52 | +3 | +6 | 0 | -1 | 2962 |
-| A2p_1 s81 | 3.081 | 73 | 74 | +1 | +31 | +1 | -1 | 2961 |
-| M1_0 s82 | 3.093 | 51 | 52 | +1 | +37 | +1 | -1 | 2960 |
-| M2s_0 s81 | 3.318 | 67 | 68 | +1 | +36 | +1 | -1 | 2959 |
-| M2p_1 s83 | 3.357 | 70 | 62 | -8 | +3 | +1 | 0 | 2967 |
-| M2p_0 s83 | 4.022 | 69 | 74 | +5 | +57 | +2 | -2 | 2962 |
+| M1_1 s83 | 0.323222 | 52 | 51 | -1 | -37 | -1 | +1 | 2965 |
+| M2p_1 s81 | 0.494624 | 73 | 74 | +1 | +31 | +1 | -1 | 2964 |
+| M2s_0 s82 | 0.884049 | 68 | 67 | -1 | -3 | 0 | +1 | 2965 |
+| A1_0 s82 | 1.321707 | 49 | 52 | +3 | +6 | 0 | -1 | 2962 |
+| A2p_1 s81 | 3.080945 | 73 | 74 | +1 | +31 | +1 | -1 | 2961 |
+| M1_0 s82 | 3.092653 | 51 | 52 | +1 | +37 | +1 | -1 | 2960 |
+| M2s_0 s81 | 3.318449 | 67 | 68 | +1 | +36 | +1 | -1 | 2959 |
+| M2p_1 s83 | 3.356372 | 70 | 62 | -8 | +3 | +1 | 0 | 2967 |
+| M2p_0 s83 | 4.022252 | 69 | 74 | +5 | +57 | +2 | -2 | 2962 |
 
 The two remaining positive gains, 8.687 and 16.507, add one and six kept meters. Crossing those
 breakpoints in increasing order gives totals of 2,961 and 2,955. Together with the initial total of
@@ -404,7 +409,7 @@ $$
 
 B loses eight kept meters (70 to 62). It corrects 22 paths while making 19 others inexact, a net
 gain of three (52 to 55). The story is also visible in the scores. Deleting $G$ gives
-$H(Q)-H(T_N)\simeq-3.99+3.357=-0.633$. The alternative beats every A–D candidate on this day. Its
+$H(Q)-H(T_N)\simeq-3.99+3.356372\simeq-0.63$. The alternative beats every A–D candidate on this day. Its
 deletion directly rules out certification of $G$. The recorded root step reconsidered the larger
 31-meter line, whereas the improving edit corrected the other cabinet. Four generation solves in the
 fresh search reached their time limit, and one polish move followed. The records do not isolate which
@@ -450,52 +455,70 @@ false cabinet lines.
 | M1_0 s82 | 36, -3.093 | — | — | $T_R$ |
 | M2p_0 s83 | 36, -3.521 and 21, 1.79 | — | 32 and 21, -0.501 each | A uses $T_R$ and `L26 meter 28`. VAS uses $T_N$. |
 | A2p_1 s83 | 18, 1.39 | 18, 1.39 | 18, 1.39 | `L25 flip 4` |
-| M2p_1 s83 | 18, -3.99 | 19, -0.633 | 18, -3.99 | `L26 flip 8`, also the deletion of $G$ in B |
+| M2p_1 s83 | 18, -3.99 | 19, -0.63 | 18, -3.99 | `L26 flip 8`, also the deletion of $G$ in B |
 
 There are 9 false cabinet lines under A, 4 under B and 7 under VAS. Every one has a feasible rival
 with a rise below 4.6. Hence **none can pass both certificate tests** on these fixed fits. This uses
 the witness gaps, including those for lines too small to appear in `extra_big`. It does not infer a
 full check from the row's `wrong` field, which only covers extra groups larger than half the feeder.
 
-### How many correct certificates follow from these records?
+### Correct certificates in the fixed-data report
 
-Reuse a certificate only on an identical tree with the same fitted model and readings. The 43 outputs
-coinciding with VAS under A account for all 26 of VAS's correct certificates. On the five other trees
-A has three correct cabinet lines. All three fail a local check. In A2p_1 s81, `L26 flip 4` changes
-the correct 22-meter group at a gap of 2.55. In M2p_1 s81, `L26 meter 61` crosses the 22-meter group
-at 2.59. In M1_1 s83, `L17 meter 27` crosses the 37-meter group at about $-0.32$. Thus A retains 26.
+The later Phase P archive supplies the decisions missing from the first calculation. Using the
+report's rule for selecting outcomes, **A, B, C, D, VAS and VAS-M certify the same 25 true cabinet
+lines**. This holds case by case, including the identities of the lines. Of these 25 certificates,
+22 come from 37 cases whose earlier results were reused, one from the two cases where all rules
+switched, and two from the nine cases where the rules differ. No wrong certificate is reported.
 
-The 43 outputs coinciding with VAS under B are a different set and account for 24 correct certificates.
-The other five B trees contain nine correct cabinet lines. For three of them, going back to VAS gives
-a one-meter rival within the margin. In M2s_0 s81 moving meter 53 out of the group of 36 to its parent
-costs 3.318. In M2p_0 s83 moving meter 28 from the group of 22 to the group of 31 costs 0.501 and
-crosses both groups. This leaves **24 to 30 correct certificates under B**. The six lines still to check
-are the 48-meter group in M2s_0 s81, the 37-meter group in A1_0 s82, both groups (36 and 48)
-in M2s_0 s82 and both groups (22 and 31) in M2p_1 s83. These bounds reuse saved decisions. A fresh
-time-limited certificate solve can give a different lower bound even on an identical tree.
+The small gaps explain why a more accurate tree can leave the set of certificates unchanged.
+On M2p_0 s83 both true cabinet lines appear under B. The 31-meter line passes the node check.
+Moving meter 28 from the 22-meter group to the 31-meter group costs 0.5012. Both fail
+the one-meter test. In M2s_0 s81, the 36-meter line has a reverse move costing at most 3.318
+and its best one-meter rival costs only 2.701. The 48-meter group passes both tests.
+The other correct certificate among the five B outputs different from VAS is the 37-meter
+group in A1_0 s82. The remaining lines in M2s_0 s82 and M2p_1 s83 fail the one-meter test.
+
+**Why the original logs give 26.** O4 has 26 correct VAS certificates. In A2p_0 s81 every
+rule picks the same fresh tree, with a gain of about 8.687. Its 22-meter group passed both tests
+in the original record. On the same tree in the Phase P reconstruction its one-meter gap is
+still 4.867332 to six decimals, but the node decision changes from true to false. In `probe_cert.py`
+at `857dd2f3`, `end_trace.solve_log` is captured before `outcome` runs. The recheck saves only the
+node flags for these true lines. Neither record gives this check's numerical bound and stop reason.
+Its cause is unresolved. The change cancels in every paired difference between the six rules.
+
+- The calculation at `5c98c385` saved new certificate outcomes for 11 cases, including both
+  unanimous switches. The report's `certs_of` uses those outcomes whenever present. This gives 25.
+- `rule_rows` keeps the old result when the selected tree equals the logged VAS tree. With the
+  same saved outcomes on the changed trees, this convention gives 26 for each rule. Restricting
+  rechecks to the nine cases of genuine choice, as in `leader_fixed.py` at `5adcc024`, would also
+  give 26 **if the other nine outcomes were held fixed**. This is an accounting calculation.
+  A new run can return different lower bounds. The statement in the report that the two extra
+  cases change no number misses this one-certificate difference.
+- For comparisons across seed groups, apply one convention to both. The wrong-certificate count,
+  the margin decision and the comparison with XD on these seeds agree under both conventions.
 
 ### All outcomes between the two registered margins
 
 At any common margin $0\le t\le4.6$ each case gives its A or B tree. This follows from the single
 breakpoint per case. Every false cabinet line therefore has a witness in the table above and the
-wrong-certificate count is zero throughout. A correct-certificate interval counts the inherited
-decisions at its lower end and also includes every remaining unresolved line at its upper end.
+wrong-certificate count is zero throughout. The case-by-case equality of the true certificates
+under A and B proves that the same 25 survive across this whole interval under the report's convention.
 
 | Returns to the leader | Kept | Right paths | Right behind cabinets | Exact cabinet lines | Extra groups | Exact trees | Correct certificates |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 0 | 2964 | 2864 | 1535 | 57 | 5 | 42 | 24–30 |
-| 1 | 2965 | 2901 | 1572 | 58 | 4 | 43 | 24–30 |
-| 2 | 2964 | 2870 | 1541 | 57 | 5 | 42 | 24–30 |
-| 3 | 2965 | 2873 | 1544 | 57 | 4 | 43 | 24–28 |
-| 4 | 2962 | 2867 | 1538 | 57 | 5 | 42 | 25–28 |
-| 5 | 2961 | 2836 | 1507 | 56 | 6 | 41 | 25–28 |
-| 6 | 2960 | 2799 | 1470 | 55 | 7 | 40 | 25–28 |
-| 7 | 2959 | 2763 | 1434 | 54 | 8 | 39 | 26–28 |
-| 8 | 2967 | 2760 | 1431 | 53 | 8 | 39 | 26 |
-| 9 | 2962 | 2703 | 1378 | 51 | 10 | 38 | 26 |
+| 0 | 2964 | 2864 | 1535 | 57 | 5 | 42 | 25 |
+| 1 | 2965 | 2901 | 1572 | 58 | 4 | 43 | 25 |
+| 2 | 2964 | 2870 | 1541 | 57 | 5 | 42 | 25 |
+| 3 | 2965 | 2873 | 1544 | 57 | 4 | 43 | 25 |
+| 4 | 2962 | 2867 | 1538 | 57 | 5 | 42 | 25 |
+| 5 | 2961 | 2836 | 1507 | 56 | 6 | 41 | 25 |
+| 6 | 2960 | 2799 | 1470 | 55 | 7 | 40 | 25 |
+| 7 | 2959 | 2763 | 1434 | 54 | 8 | 39 | 25 |
+| 8 | 2967 | 2760 | 1431 | 53 | 8 | 39 | 25 |
+| 9 | 2962 | 2703 | 1378 | 51 | 10 | 38 | 25 |
 
 The first column counts breakpoints already reached in the nine-case table, including equality.
-This convention avoids treating the displayed three-decimal gains as unrounded switch points. Only
+The 2,967 maximum lies between the eighth and ninth breakpoints, about $[3.356372,4.022252)$. Only
 two rows survive comparison by meters kept and right paths together. The first return gives
 2,965 and 2,901, the eighth gives 2,967 and 2,760. Every other row is at least matched in both
 counts and strictly exceeded in one. VAS at 2,968 and 2,769 exceeds the eighth row in both. Its
@@ -508,6 +531,7 @@ XD at $5+1$ has the same 48 final meter trees as VAS in these archives, on separ
 Against its own $6+0$ (VA), B has 14 better, 3 worse and 31 tied cases, a net 24 meters. XD against
 its own $6+0$ has 14 better, 1 worse and 33 ties, a net 30 meters. The difference in losses is already
 two cases, the full allowance in the recorded comparison.
+On these 48 cases the archived comparison with XD passes for B and D and fails for A and C.
 
 For the pooled 96-case decision, the first 48 contribute $+2$ meters, $+3$ wins minus losses,
 $+6$ cabinet lines and zero difference in wrong certificates for B against A. Therefore seeds 84–86
@@ -528,6 +552,12 @@ gain on 84–86 without increasing wrong certificates at the chosen margin. Comp
   The scripts `diagnostics/leader_fixed.py` and `diagnostics/leader_report.py` were archived at `96795f0d`
   on the computation branch. The A–D plan is in `EXPERIMENTS.md` at `2e52b990` and its rule implementation
   at `5c98c385`. The accuracy and full certificate criteria use both 81–83 and 84–86, 96 cases together.
+- The direct check uses `phaseP/rules_s8183.json` and `phaseP/DAY_END_RULES_s8183.md` at
+  `1302e23b`. Match by feeder name, compare `trees`, `final`, `meas`, `outcomes`, `logged_certs`
+  and `breakpoints`. The run used `5c98c385`. The report used `5adcc024`. The largest displayed
+  `err_new` and `err_prev` are each 0.0005. All 48 entries have `load=false` and `polish_L=0`.
+  For the closest crossings under rescoring use the six-decimal gains. In M2p_1 s83 subtracting
+  the two rounded scores gives 3.357, while rounding the actual difference to three decimals gives 3.356.
 - True supports come from the same 48 feeder names in `phaseO/o_6d_XD_s81.jsonl` and
   `phaseO/o_6d_XD_s8283.jsonl`. Match `feeder.name` to the VAS row. Following `main_cases.Case.truth`,
   number the children in `feeder.kids` consecutively from meter zero. A child with entries $(a,b)$
