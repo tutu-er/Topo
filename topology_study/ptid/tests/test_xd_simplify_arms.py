@@ -35,6 +35,27 @@ def test_vas_is_va_without_the_leaders_prune():
     assert ARMS["VAS"].prev_root_swap is True and ARMS["VAS"].prev_prune is False
 
 
+def test_vas_ablation_turns_off_one_part_each():
+    """Phase P (2026-12-15): each ablation arm of VAS is phase N's arm with VAS's end steps; it differs from VAS in its
+    one part alone and shares phase N's arm's search. VAS without the polish is XDE at x + 0, without pass swaps VC."""
+    vas = ARMS["VAS"]
+    end = {"root_swap", "end_prune", "prev_prune"}
+    for name, base, part in (("VASG", "XDG", {"wide_node_greedy"}), ("VAS1", "XD1", {"first_votes"}),
+                             ("VASN", "XDN", {"select"}), ("VASP", "XDP", {"node_gamma", "prune_gamma", "root_gamma"}),
+                             ("VASB", "SBD", diff(ARMS["XD"], ARMS["SBD"]))):
+        assert diff(vas, ARMS[name]) == part, name
+        assert diff(ARMS[base], ARMS[name]) == end, name
+        assert ARMS[name].root_swap is False and ARMS[name].end_prune is False and ARMS[name].prev_prune is False
+        assert ARMS[name].prev_root_swap is True and ARMS[name].decided_step is False, name
+    assert ARMS["VASB"].wide_node_miqp is False and vas.wide_node_miqp is True
+    assert ARMS["VASP"].node_gamma == ARMS["VASP"].root_gamma == 0. and vas.node_gamma == vas.root_gamma == .5
+    # VAS less the polish: XDE (end_steps off, so no root swap, polish or prune in either) shares VAS's search
+    assert diff(vas, ARMS["XDE"]) - set(END_ONLY) == {"end_steps"} and ARMS["XDE"].end_steps is False
+    # VAS less the pass swaps at x + 0 (no previous leader there): VC
+    assert diff(vas, ARMS["VC"]) - set(END_ONLY) == {"node_swap"}
+    assert all(getattr(ARMS["VC"], x) == getattr(vas, x) for x in ("root_swap", "end_prune"))
+
+
 def test_xd_and_older_arms_unchanged():
     assert diff(ARMS["X240"], ARMS["XD"]) == {"decided_step"}
     for name, st in ARMS.items():
@@ -47,11 +68,12 @@ def test_arms_share_a_search_only_when_they_differ_in_end_steps():
     key = lambda st: tuple((k, v) for k, v in sorted(asdict(st).items()) if k not in END_ONLY)
     groups = {}
     for name in ("XD", "VR", "VP", "VA", "XDW", "VB", "VC", "VWR", "XDN", "VNR", "XDG",
-                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL", "VAS"):
+                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL", "VAS",
+                 "VASG", "VAS1", "VASN", "VASP", "VASB", "XD1", "XDP", "SBD"):
         groups.setdefault(key(ARMS[name]), set()).add(name)
     assert sorted(map(sorted, groups.values())) == sorted(map(sorted, [
         {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL", "VAS"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
-        {"XDN", "VNR", "VNRL"}, {"XDG"}]))
+        {"XDN", "VNR", "VNRL", "VASN"}, {"XDG", "VASG"}, {"XD1", "VAS1"}, {"XDP", "VASP"}, {"SBD", "VASB"}]))
     assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune"}
 
 

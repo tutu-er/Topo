@@ -1045,6 +1045,16 @@ def arm_settings(st):
     # the root swap and the polish alone (its prune off; VAL also turns the root swap off). It differs from VA only at
     # a probing day's end, so it runs only at x + 1, from VA's starts (day_replay --arm VAS)
     arms["VAS"] = replace(arms["VA"], prev_prune=False)
+    # Phase P (2026-12-15, the user: "Yes, go with VAS"): the ablation of VAS, the fourth freeze's candidate. Each arm is
+    # phase N's ablation arm with VAS's end steps (a new tree: the polish alone; the previous leader: the root swap and
+    # the polish), so it shares that arm's search (identify.END_ONLY) and differs from VAS in its one part alone:
+    # VASG the greedy union at wide nodes (a labelled baseline), VAS1 the vote pool off, VASN no re-selection, VASP no
+    # wide-node price anywhere, VASB no node MIQP at all (SB's search). At x + 0 VAS without the polish is XDE (end_steps
+    # off skips every end step) and VAS without pass swaps is VC (phase O), so they get no new arm
+    vas_end = dict(root_swap=False, end_prune=False, prev_prune=False)
+    arms.update({"VASG": replace(arms["XDG"], **vas_end), "VAS1": replace(arms["XD1"], **vas_end),
+                 "VASN": replace(arms["XDN"], **vas_end), "VASP": replace(arms["XDP"], **vas_end),
+                 "VASB": replace(arms["SBD"], **vas_end)})
     return arms
 
 
