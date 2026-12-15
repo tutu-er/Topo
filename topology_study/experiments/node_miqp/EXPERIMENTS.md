@@ -3355,6 +3355,131 @@ recorded.
 - **Status:** nothing adopted. XD stays frozen. The choice between VAS, VA and XD is the user's; a new version needs
   its own freeze and amendment. `PART=rest` stays on hold; seeds 93-94 stay untouched.
 
+### Phase P: VAS, the fourth freeze's candidate (planned 2026-12-15, before any row; the user: "Yes, go with VAS")
+
+*Why.* VAS is the simplest comparable variant (phase O and its follow-up). Before the freeze, two gaps are closed on
+development seeds:
+- VA and VAS ran only on seeds 81-83. XD also ran on 84-86 (phase M), where its one known wrong certificate is
+  (M2p_1 s86 at 8 + 0, a 21-meter line, gaps 9.05 and 4.88).
+- Phase N's ablation removed one part at a time from XD, not from VAS. The paper's ablation table should remove each
+  part from the method it describes.
+
+XD stays frozen (freeze-20261213) until a new tag. `PART=rest` of phase N stays on hold; seeds 93-94 stay untouched.
+
+*VAS* (Algorithm 1 as proposed now): the vote pool and the first tree MIQP; passes of line generation (node MIQP,
+240 s, wide-node price gamma 0.5 at nodes wider than K = 9), re-selection and pass swaps, until stable (at most 8). A
+new tree then gets the polish alone (no root swap, no prune), then the certificate. At a probing day's end, the
+previous leader is refined by the root swap and the polish at m (no prune) and kept unless the new tree beats it by m.
+No decided step.
+
+*The order.*
+1. **Run 1 (`phaseP.sh`, `PART=dev`; development seeds only, no tag):** the preflight, then P1 and P2 below, then the
+   wrong-certificate check of every new file. Then a report for the user's review.
+2. **The freeze, on the user's word after that review:** the tag `freeze-2026121x` on the commit run 1 ran (below),
+   the server preflight at the tag, then the registration amendment for 93-94 (drafted in
+   `phaseP/amendment_draft.md`), recorded after the tag and before any 93-94 row.
+3. **Run 2 (the confirmation on 93-94),** only on the user's word after the amendment. Like phase N's `PART=rest`, it
+   also holds the development rows the paper's tables lack for VAS (seeds 81-83: 7 + 0, the rungs 4 + 1, 6 + 1,
+   7 + 1, the cables). They are listed in run 2's own plan, recorded before it.
+
+If run 1 shows that VAS is not comparable to XD on seeds 84-86, or the user drops a part after the ablation, there is
+no tag on this commit: the result is reported and the user decides.
+
+*Code.* Branch `exp/xd_simplify_20261214` at 02c7550 (from 857dd2f: arms only). The ablation arms are phase N's arms
+with VAS's end steps, so each shares phase N's arm's search (`identify.END_ONLY`) and differs from VAS in one part
+alone. Tests in `ptid/tests/test_xd_simplify_arms.py`; full suite 492 passed on this PC.
+
+| arm (the part off) | the switch, from VAS | shares the search of | what it turns off |
+| --- | --- | --- | --- |
+| VASG (greedy at wide nodes; a labelled baseline) | `wide_node_greedy` | XDG | the node MIQP at wide nodes in line generation and the swaps; the leader's root swap and the certificate keep it |
+| VAS1 (vote pool off) | `first_votes` 3 to 1 | XD1 | the vote pool's threshold: every builder's line enters |
+| VASN (no re-selection) | `select` | XDN | the tree MIQP over each pass's lines and the added ones |
+| VASP (no wide-node price) | `node_gamma`, `prune_gamma`, `root_gamma` 0 | XDP | the price everywhere: generation, swaps and the leader's root swap |
+| VASB (no node MIQP at all) | SB's settings | SBD | the node MIQP: wide nodes skipped; no root swap, no certificate (N/A) |
+| XDE (no polish; phase N's rows) | `end_steps` | VAS | the polish; at x + 0 XDE and VAS less the polish run the same steps |
+| VC (no pass swaps; phase O's rows) | `node_swap` | XDW | the swaps after each pass; at x + 0 VC = VAS less them |
+
+*Run 1, the groups* (`phaseP/phaseP.sh PART=dev`; the registered budget; 16 workers a group; phaseO.sh's scheduler):
+- **P1, seeds 84-86 (48 cases a point):**
+  - 8 + 0 and 6 + 0: `main_cases run --arms SB,XD,VAS`. XD and VAS share one search per case, so their trees
+    differ by the end steps alone. SB and the builders come in the same rows.
+  - 5 + 0: day_replay's starts from 120 passive hours, `XD+VAS` (one search).
+  - 5 + 1: the probing day from each arm's own start, VAS and XD.
+- **P2, seeds 81-83 at 8 + 0 (48 cases each):** `XD,VAS` (VAS again, the noise floor against VA's phase O rows),
+  `XDG,VASG`, `XD1,VAS1`, `XDN,VASN`, `XDP,VASP`, `SBD,VASB`. Phase N's arm comes free with each search, as a check that
+  it reproduces. VASP also at 6 + 0 (`XDP,VASP`) and at 5 + 0 (starts `XDP+VASP`), as XDP in phase N.
+- **The wrong-certificate check** of each new file (every false cabinet line), after its group.
+- No repeats: at 8 + 0 phase N's 84 repeated trees all equalled their first runs.
+
+*The reading of P1 (recorded before any row).* VAS against XD from this run, case by case, by phase O's reading
+("comparable") at each of 8 + 0, 6 + 0, 5 + 0 and 5 + 1:
+- MAST net kept meters at least -0.5% of all meters, worse cases at most better + 2.
+- Right paths and behind cabinets at most 1.0 point lower; exact trees at most 2 fewer; false lines at most 3 more;
+  cabinet lines at most 1 fewer.
+- Wrong certificates (full check) no more than XD's; certified cabinet lines at most 1 fewer; search-stopped trees at
+  most 2 more; no failed run or missing case.
+- At 5 + 1, also against its own 6 + 0: at most 2 cases worse than XD's.
+
+XD here against phase M's XD on the same cases is the noise floor, reported. Each lost or gained cabinet line is
+traced to the step and to proved or stopped solves. If VAS is comparable at all four points, the freeze goes ahead on
+the user's word; if not, no tag.
+
+*The reading of P2 (recorded before any row).* Phase N's reading with its refinements, with VAS (this run) in XD's
+place:
+- Each arm against VAS on the same 48 cases, case by case. The columns, in order: MAST accuracy (paired wins, losses
+  and ties with the one-sided sign test), right paths, behind cabinets and cabinet lines, F1, false lines,
+  certificates and wrong certificates, minutes, and the solver check. Reported on all cases and solver-controlled (no
+  topology-search MIQP stopped in either tree).
+- *Noise floor:* VAS here against VA's phase O rows (= VAS at x + 0), and each phase N arm here against its phase N
+  rows.
+- *Each part is judged by its purpose* (phase N's table): necessary, redundant, a trade-off, or not shown either way.
+  The verdict rests on the mechanism in the trace and the paired columns, not on a sign test alone or a single
+  cabinet line.
+- Whether a part is dropped is the user's call. Dropping one changes the method: no tag on this commit, and a new
+  candidate first.
+
+*Predictions (offline from phase N's, phase O's and phase M's rows; scratchpad `p_predict.py`).*
+1. The ablation at 8 + 0 (seeds 81-83). Each VAS arm's tree is its phase N arm's tree before prune, where the root swap
+   changed nothing (every case but 6 of XDN's). Against VAS (VA's phase O rows, 98.7% MAST, 56 of 60 cabinet lines,
+   6 false lines, 38 exact):
+
+   | arm | net meters (better / worse) | cabinet lines | false lines | exact |
+   | --- | --- | --- | --- | --- |
+   | VASG | +0 (1 / 1) | 54 | 8 | 38 |
+   | VAS1 | -2 (1 / 4) | 57 | 10 | 34 |
+   | VASN (42 cases) | -120 (1 / 14) | 50 vs 50 of 54 | 24 vs 6 | 22 vs 32 |
+   | VASP | -100 (1 / 8) | 58 | 13 | 32 |
+   | VASB | -1196 (0 / 36) | 0 | 21 | 10 |
+   | XDE (no polish) | -5 (0 / 5) | 48 | 19 | 35 |
+   | VASP at 6 + 0 | -82 (2 / 7) | 48 vs 49 | 22 vs 15 | 28 vs 30 |
+
+   So: the node MIQP, the price, the polish and re-selection are necessary. Without prune, re-selection matters far
+   more than in XD (XDN: -7). The vote pool and the greedy search are trade-offs (minutes, as in phase N).
+2. VAS here = VA's phase O trees at 8 + 0 in at least 47 of 48. Each phase N arm here = its phase N trees in at least
+   46 of 48.
+3. Seeds 84-86, 8 + 0 and 6 + 0: VAS = XD's tree plus the lines XD's prune cut. From phase M's XD that is -5 meters
+   at 8 + 0 (2 better, 1 worse; prune cut in A1_0 s85, a 13-meter line, M2s_1 s84 and M2s_0 s86), and -1 at 6 + 0
+   (3 / 1); cabinet lines equal. VAS is comparable at both points.
+4. Seeds 84-86, 5 + 0 and 5 + 1: comparable, as on seeds 81-83 (phase O and its follow-up).
+5. M2p_1 s86 at 8 + 0: XD and VAS both repeat the known wrong certificate (the same search and line; prune does not
+   touch it). No other wrong certificate.
+
+*Cost.* About 220 job-hours: P2 about 90 (phase N: 10 job-hours per 48 trees at 8 + 0, 13 at 6 + 0; VAS1 about twice
+as long), P1 about 125 (5 + 1 days about 43 job-hours per 48), the checks about 5. With 62 slots and the long M2p
+cases at the tail, about 6 h on the 64-vCPU server, about $21.
+
+*Queue and smoke test (2026-12-15, after the plan above; a code check, not one of phase P's rows).*
+- `phaseP/phaseP.sh` (`PART=dev`, from `~/Topo_P` at 02c7550): `DRYRUN=1` lists 28 groups. They are the two start
+  groups first, then VAS1, P1's 8 + 0 and 6 + 0, the other ablation groups, the two 5 + 1 day groups, and 15
+  wrong-certificate checks, one per file. The preflight checks: the commits and clean checkouts, the full pytest, XD's
+  settings equal to the tag's, VAS and each ablation arm built as stated, and no seed-93/94 row.
+- On this PC, A1_0 s81 at 8 + 0 with `XDN,VASN` (6 min):
+  - XDN gave phase N's XDN tree.
+  - VASN shared XDN's search: the same tree before the end steps and the same solves.
+  - VASN's root swap was skipped and its prune did not run; the polish moved 1 meter, and the certificate ran.
+  - VASN's tree = phase N's XDN tree before prune, as prediction 1 assumes. It holds the two lines XDN's prune cut
+    (10 and 15 meters), both false, so it has 2 false lines against 0.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
