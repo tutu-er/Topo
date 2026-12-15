@@ -82,6 +82,46 @@ def fractions(d, k, r, eta):
     return len(raw)
 
 
+def heterogeneous(kids, outside, eta, theta, coupling):
+    """Exhaust arbitrary cabinet sizes, 2D impedances and a rank-one direction."""
+    d = sum(kids)+outside
+
+    def ell(s):
+        return 1+eta*s
+
+    def t(s):
+        return Q(s*(s-1), ell(1)*ell(s))
+
+    mass = [t(u)/t(d) for u in range(d+1)]
+
+    def dot(x, y):
+        return x[0]*y[0]+x[1]*y[1]+coupling*(x[0]*y[1]+x[1]*y[0])
+
+    def score(part):
+        s = sum(part)
+        x = [Q(0), Q(0)]
+        for w, k, a in zip(part[:-1], kids, theta):
+            h = mass[w]+eta*w*(s-w)*(k-w)/(t(d)*ell(s)*ell(k)*ell(w))
+            f = (w*(w-1)+eta*w*(s-1)*(k-1)/ell(1))/(t(d)*ell(s)*ell(k))
+            assert f == h
+            z = (f-mass[k]*mass[s])*ell(k)
+            for j in (0, 1):
+                x[j] += z*a[j]
+        # Interior if feasible. The nonnegative axes also cover rank one.
+        val = max(dot(x, [1, 0]), dot(x, [0, 1]), 0)**2
+        if min(x) >= 0:
+            val = max(val, dot(x, x))
+        return val/(mass[s]*(1-mass[s]))
+
+    rows = itertools.product(*(range(k+1) for k in (*kids, outside)))
+    raw = {z:score(z) for z in rows if 2 <= sum(z) < d}
+    best = max(raw.values())
+    winners = [z for z,g in raw.items() if g == best]
+    assert best > 0 and all(z[-1]==0 for z in winners)
+    assert all(u in (0,k) for z in winners for u,k in zip(z,kids))
+    return len(raw)
+
+
 def measured_check():
     n, hours = 11, 192
     v = frozenset(range(n))
@@ -179,6 +219,12 @@ def main():
               for r in (2,3,4) for k in (2,3,4) for d in (k*r, k*r+1, k*r+3, k*r+7)
               for eta in (Q(0), Q(1,10), Q(1,4), Q(1), Q(3))]
     print(len(checks), "designs", sum(checks), "composition classes")
+    varied = [heterogeneous(kids, outside, eta, theta, coupling)
+              for kids in [(2,3), (2,4,3), (4,2,3,2)] for outside in (0, 2, 5)
+              for eta in (Q(0), Q(1,7), Q(2))
+              for theta in ([(1,0),(0,1),(1,2),(0,3)], [(2,1),(4,3),(1,0),(1,1)])
+              for coupling in (Q(0), Q(2,5), Q(1))]
+    print(len(varied), "heterogeneous designs", sum(varied), "composition classes")
     measured_check()
 
 
