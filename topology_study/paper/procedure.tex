@@ -1192,43 +1192,321 @@ identical, so each difference bounds the greedy shortfall from below, up to
 the rounding of the logged scores. Ten of the 26 XD solves timed out.
 
 Only six of those 26 differences survived as a change in final agreement.
-To isolate their structural cost, add just the missing true cabinets to each
-final XDG tree, leaving all its other lines intact. All nine additions are
-compatible, even in the three cases needing two lines each. This gives a
-direct calculation using the same meter labels and the same root convention.
+Can one locate the costly stops without inspecting the reference tree?
+A large missed gain at an early step need not matter if another pass
+or a swap eventually finds the line. We therefore test the tree entering
+the \emph{last unchanged pass}, before the root step or polish.
+
+\subsection{A test for a missed insertion on the recorded voltages}\label{sec:stoptest}
+
+At a junction $v$ let $q_v=\beta+\pi(v)+\epsilon_N$ be the total price,
+in raw gain units. A proposed union $S$ pays if $I_F(S)>q_v$.
+Unlike the signal calculation, this test uses the recorded meter errors,
+the estimated scale and all coefficient bounds. We give the details
+because a candidate that scores poorly on its own can be profitable
+after other lines have been refitted.
+
+Set $A=X_F/\hat\sigma$, $B=X_S/\hat\sigma$ and take a feasible old
+fit $a$ with residual $r=Wy/\hat\sigma-Aa$. For any feasible change $h$
+and new coefficients $b$ write
+\begin{equation}\label{eq:trial}
+ J(h,b)=r\tp(Ah+Bb)-\tfrac12\|Ah+Bb\|^2,\qquad
+ \xi=\max_{a'}r\tp A(a'-a),
+\end{equation}
+where $a'$ ranges over the old box. Each coordinate of the last maximum
+chooses one endpoint. The score of the old fit exceeds its minimum by
+at most $\xi$. Thus $J(h,b)-\xi$ is a lower bound on the gain.
+For an upper bound, $r\tp Ah\le\xi$ and
+$\|Ah+Bb\|\ge\|Q_F Bb\|$. In particular
+\begin{equation}\label{eq:entry-window}
+ \underbrace{\max_b J(0,b)-\xi}_{\text{old impedances fixed}}
+ \ \le I_F(S)\le\
+ \underbrace{\xi+\max_b\{r\tp Bb-\tfrac12\|Q_F Bb\|^2\}}_{\text{old span available for refitting}} .
+\end{equation}
+Both maxima are over a two-dimensional rectangle. Checking the four edges
+and any interior maximum covers collinear or zero columns. These are the
+insertion bounds of Appendix~\ref{app:separation} in score units.
+
+We tighten the lower bound by projecting the new response off old columns
+with interior coefficients and clipping the resulting changes to the box.
+For a close comparison, let $z=(a+h,b)$ be any trial, $Z=[A,B]$ and
+$r'=r-Ah-Bb$. The same expansion on the enlarged box gives
+\begin{equation}\label{eq:entry-face}
+ J(h,b)-\xi\ \le I_F(S)\le\
+ J(h,b)+\max_{z'}(r')\tp Z(z'-z).
+\end{equation}
+The linear maximum bounds the loss still removable from the trial. The numerical check uses up to
+three projections on box faces. It fixes coordinates whose gradients
+point out of the box, solves least squares on the other coordinates and
+clips again. The inequalities are evaluated in the original coordinates.
+
+\paragraph*{Checking the last pass}
+We examined every junction of the 48 six-day and 48 eight-day inputs
+for each arm. At a node we took unions in order of increasing child
+count, stopping after the first size $k_*$ with a lower bound above
+$q_v$. For every smaller size, or every size at a negative node, the
+largest upper bound was below $q_v$. No test was left undecided.
+This check uses the tree, the readings and the entry rule alone.
+For the voltage reconstruction and numerical checks see
+Appendix~\ref{app:scale}.
 
 \begin{table}[htbp]
-\caption{Every six-day case with different final agreement. The middle
-estimate adds the omitted true cabinets to XDG for evaluation only. The
-last column compares XD with this augmented tree.}\label{tab:greedy}
 \centering
+\caption{Single-line opportunities at the last unchanged pass. Each
+row covers 48 inputs. Wide nodes have at least ten children. The last
+column gives the smallest price minus upper bound among wide nodes
+where no union pays.}\label{tab:closed}
 \begin{tabular}{@{}lrrrrrr@{}}
 \toprule
-Case & Seed & Missing cabinets & XDG & With cabinets & XD & Remaining difference\\
+Days & Arm & Wide nodes & Timeouts & Positive nodes &
+Unions checked & Min.\ slack\\
 \midrule
-M1\_0  &81&1&19&51&48&$-3$\\
-A1\_0  &81&1&19&51&51&0\\
-M2s\_1 &81&1&55&65&67&$+2$\\
-M2p\_0 &81&2&30&73&73&0\\
-A2p\_0 &83&2&30&73&73&0\\
-M2p\_1 &83&2&30&70&70&0\\
-\midrule
-Total &&9&183&383&382&$-1$\\
+6 & XDG & 40 & --- & 6 & 1,027,543 & 3.101\\
+6 & XD  & 41 & 2   & 0 & 1,110,741 & 0.683\\
+8 & XDG & 38 & --- & 1 &   834,804 & 3.171\\
+8 & XD  & 38 & 1   & 0 &   896,410 & 2.173\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Thus the 199-meter difference consists of 200 meters from the missing
-cabinets and a net $-1$ from the remaining differences. Four of the six
-augmented counts equal XD's even though the groups can differ. With eight
-days, 12 matched nodes had different choices. Ten finished with the same
-agreement and the other two differed by $+19$ and $-19$.
-The logs give the best gain after greedy growth. They do not record the
-starting pair, so Table~\ref{tab:greedy} locates the lost agreement without
-attributing each search path to the construction in Theorem~\ref{thm:greedy}.
-Using every pair's signed response instead of picking a winner can recover
-all missing groups at once under the ideal model. Its limitations on the same
-inputs are quantified in Appendix~\ref{sec:signed}.
+The seven positive tests pick out exactly the seven inputs where XD
+kept more meters than XDG. On the other 89 inputs the two estimates
+tied 88 times and XDG kept more once. No narrow node admitted a line.
+The check also excludes a single paying insertion at all XD stops,
+including three with a wide-node time limit on that last pass.
+Counts include narrow nodes and count a shared test for each arm.
+The wider search can cost exponentially many checks.
+These are conditional results for repeated observations of four layouts.
+They concern additions to the recorded tree. Exchanges and simultaneous
+additions can change the conclusion.
+
+\subsection{How far must the gain fall before a line can enter?}\label{sec:barrier}
+
+The greedy routine first chooses a best pair. It then takes a best
+one-child addition or removal whenever the raw gain increases by more
+than $\epsilon_N$. Only the returned union faces the price test. Thus
+a low initial gain need not be fatal. An intervening decrease in gain
+can be fatal even if the best pair lies inside the missing group.
+
+For fixed $F$ and $v$, connect two eligible unions when they differ by
+one child. Write $I(S)=I_F(S)$. Starting from the terminal union $S_*$,
+consider all paths to any union with $I>q_v$. A path can temporarily lose
+gain while retaining the same old tree. The smallest possible drop below
+the starting gain is
+\begin{equation}\label{eq:escape}
+ E=I(S_*)-\max_{P}\min_{S\in P} I(S).
+\end{equation}
+The minimum includes the initial vertex. We consider cases with at least
+one such path.
+
+\begin{theorem}[A path and a cut determine the required drop]\label{thm:escape}
+Suppose $S_*$ is a nonpaying local maximum, so none of its neighbours
+has larger gain. Let $C$ contain $S_*$ and no paying union. Let
+$\partial C$ be the unions outside it at one child move from $C$. Then
+\begin{equation}\label{eq:cut}
+ \max_P\min_{S\in P}I(S)
+   =\min_C\max_{S\in\partial C}I(S).
+\end{equation}
+For any one feasible path and any one such cut, the verified gain bounds
+$L(S)\le I(S)\le U(S)$ give
+\begin{equation}\label{eq:cutsandwich}
+ L(S_*)-\max_{\partial C} U\ \le E\le\
+ U(S_*)-\min_{S\in P} L(S) .
+\end{equation}
+\end{theorem}
+\begin{IEEEproof}
+Every path exits $C$, proving the upper bound on the best minimum.
+Call that best minimum $b$. If $I(S_*)>b$, take as $C$ the vertices
+reachable from $S_*$ using only gains strictly above $b$. No paying
+union belongs to $C$, and its entire boundary has gain at most $b$.
+If $S_*$ is a local maximum with $I(S_*)=b$, use $C=\{S_*\}$.
+This proves equality. Substituting intervals on a particular path and
+boundary gives (\ref{eq:cutsandwich}).
+\end{IEEEproof}
+
+\paragraph*{What happened at the seven stops}
+The logs give the returned gain, rounded to three decimals after
+subtracting $\beta$. For each positive node we compare a proposed
+starting pair with every other pair, then a proposed step with every
+other neighbour. At every choice the lower bound of the winner exceeds
+all competing upper bounds. Every step taken also clears the improvement
+tolerance. At the last union even the best neighbour loses gain.
+The resulting terminal gains agree with the logs to within 0.00045.
+This reconstructs what the specified greedy rule selects without assuming
+that the intermediate steps were saved.
+
+\begin{table}[htbp]
+\caption{All seven greedy stops admitting a profitable insertion.
+$k_*$ is the minimum number of children for any paying union. $k$ and
+$I_*$ refer to the returned union. The first loss is the least drop on
+leaving it. $E$ measures the fall needed to reach any paying
+union. $|C|$ counts vertices on the starting side of the cut used in
+(\ref{eq:cutsandwich}).}\label{tab:drop}
+\centering
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Case & Seed & Days & $d$ & $k_*$ & $k$ & $I_*$ & $q_v$ &
+First loss & $E$ & $|C|$\\
+\midrule
+M1\_0  &81&6&16&6&3& 8.328&12.506&0.5083&0.5083&1\\
+A1\_0  &81&6&16&5&3& 8.839&12.506&0.0135&0.0135&1\\
+M2s\_1 &81&6&16&4&2&11.687&12.775&2.8846&2.8846&1\\
+M2p\_0 &81&6&21&4&2& 8.381&14.592&4.7748&4.7748&1\\
+A2p\_0 &83&6&21&3&2& 9.157&14.592&6.0913&7.2163&3\\
+M2p\_1 &83&6&21&3&6&13.906&14.592&0.2052&2.1634&7\\
+\midrule
+M2p\_1 &83&8&15&4&2& 6.916&12.801&1.5475&1.5475&1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three six-day searches stop at a \emph{true} four-meter lateral.
+In M2s\_1 the lateral lies inside the missing 36-meter group. Every
+triple has gain at most 9.436, below the best pair's 11.687, yet a
+four-child union gives at least 13.421. In M2p\_0 and A2p\_0 the lateral
+lies outside both cabinets. All three stop before testing the price because no one-child
+move improves the fit.
+
+In M2p\_1 at six days, every greedy step stays inside the smaller,
+22-meter cabinet. The six-child terminal union covers 14 meters.
+The least costly first step would undo the last addition. Six other
+nearby unions and the terminal union form a set with 127 neighbours
+outside it. Even the largest upper bound on that boundary is only
+11.7424. A path towards the other, 31-meter cabinet attains that value
+to four decimals (Fig.~\ref{fig:path}). In all seven cases the two ends
+of (\ref{eq:cutsandwich}) differ by less than $10^{-6}$ in the numerical
+calculation. The drop is measured from the terminal gain, not accumulated
+over moves.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1.39cm,y=0.34cm,font=\small]
+\definecolor{pathblue}{RGB}{23,76,111}
+\definecolor{pathrust}{RGB}{159,66,22}
+\foreach \y in {6,9,12,15,18}{
+  \draw[black!14] (0,\y)--(8.12,\y);
+  \node[left] at (0,\y) {\y};
+}
+\draw[black!60] (0,18.25)--(0,5.4)--(8.12,5.4);
+\foreach \x in {0,...,8}{
+ \draw (\x,5.4)--++(0,-0.19);
+ \node[below] at (\x,5.17) {\x};
+}
+\node at (4,3.23) {One-child changes since the starting pair};
+\node[rotate=90] at (-0.79,11.9) {Raw gain};
+\draw[dashed,black!70] (0,14.59245)--(8.12,14.59245);
+\node[anchor=south west,inner sep=1.5pt] at (0.03,14.71) {Entry price 14.592};
+\draw[very thick,pathblue] (0,6.74772)--(1,10.90089)--(2,13.2231)--(3,13.70066)--(4,13.90583);
+\foreach \x/\y in {0/6.74772,1/10.90089,2/13.2231,3/13.70066,4/13.90583}
+ \fill[pathblue] (\x,\y) circle (2.1pt);
+\draw[thick,pathrust] (4,13.90583)--(5,11.74239)--(6,12.11934)--(7,14.08422)--(8,16.75468);
+\foreach \x/\y in {5/11.74239,6/12.11934,7/14.08422,8/16.75468}
+ \draw[pathrust,fill=white,thick] (\x,\y) circle (2.2pt);
+\node[pathblue,anchor=west] at (0.11,6.95) {Best pair};
+\node[pathblue,anchor=east] at (3.94,11.36) {Greedy stop};
+\draw[pathblue] (3.88,11.91)--(4,13.52);
+\node[pathrust,anchor=north] at (5,11.21) {Cut at 11.742};
+\node[pathrust,anchor=east] at (7.9,16.94) {First gain above price};
+\end{tikzpicture}
+\caption{M2p\_1, seed 83, six days. Filled points show the forced greedy
+choices. Open points show a path attaining the smallest necessary drop,
+truncated when it first pays. The old tree stays fixed throughout.}
+\label{fig:path}
+\end{figure}
+
+\subsection{How much of the deficit can these lines explain?}\label{sec:remedy}
+
+Two questions have different answers. How much does it help merely to
+accept the line already returned by the greedy rule? How much can be
+recovered with compatible large groups? Start both comparisons at the
+same stopped tree $F$. For the second, take the constructive extension
+from Theorem~\ref{thm:extend} and retain just its groups larger than
+five meters. The reference determines these groups. The readings
+determine whether each would qualify for entry.
+
+\begin{table}[htbp]
+\centering
+\caption{Agreement starting at the last greedy pass. The middle two
+alternatives add either the returned union ($S_*$) or the listed large
+groups. $L_1$ lower-bounds the first large group's gain with all old
+impedances fixed. An asterisk marks a group differing from a true
+cabinet by one meter. XD is the recorded final estimate.}\label{tab:greedy}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Case & Seed & Days & Large groups & $L_1$ & $F$ & $F+S_*$ & With large groups & XD\\
+\midrule
+M1\_0  &81&6&37&23.91&19&24&51&48\\
+A1\_0  &81&6&$36^*$&29.59&19&24&50&51\\
+M2s\_1 &81&6&36&24.81&55&56&67&67\\
+M2p\_0 &81&6&31, 22&23.98&30&31&73&73\\
+A2p\_0 &83&6&31, 22&36.83&30&31&73&73\\
+M2p\_1 &83&6&31, 22&23.85&30&37&69&70\\
+\midrule
+Six days &&&9 groups&&183&203&383&382\\
+\midrule
+M2p\_1 &83&8&$21^*$&16.72&53&53&68&72\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All six returned unions clear $\beta$ on the six-day inputs, so
+removing the extra charge at these stops would admit them. This
+immediate change recovers 20 meters. The nine large groups recover
+200, within one meter in total of the observed improvement of 199.
+The eight-day proposal falls below $\beta$ itself. Each first large group pays even
+without adjusting the old impedances. Its lower bound is rounded down.
+The three second groups require a separate argument.
+
+\paragraph*{When fitting one cabinet reveals its sibling}
+For any two eligible sibling lines $A,B$ write $I_F(A,B)$ for the
+joint raw gain. Let $L_{AB}$ be any feasible joint improvement corrected
+by $\xi$ and $U_A,U_B$ upper bounds from (\ref{eq:entry-window}). By
+subtracting successive residual losses,
+\begin{equation}\label{eq:after-sibling}
+\begin{split}
+ I_{F+A}(B)&=I_F(A,B)-I_F(A)\ge L_{AB}-U_A,\\
+ I_{F+A}(B)-I_F(B)&\ge L_{AB}-U_A-U_B.
+\end{split}
+\end{equation}
+The second inequality tests whether refitting changes the value of
+$B$, independently of any reduction in its price. We evaluate $J$
+with the two new impedances fixed at the nominal cabinet values. The
+old interior coefficients absorb the least-squares projection of their
+combined response, clipped to the feasible box.
+
+\begin{table}[htbp]
+\centering
+\caption{Inserting the 31-meter line $A$ before the 22-meter line $B$.
+Bounds use unrounded inputs. Lower bounds are rounded down and upper bounds up. The last column
+bounds the increase in the second line's gain.}\label{tab:sibling-bound}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Case & Seed & $L_{AB}$ & $U_A$ & $U_B$ &
+$L_{AB}-U_A$ & $L_{AB}-U_A-U_B$\\
+\midrule
+M2p\_0 &81&70.108&30.343&29.517&39.766&10.249\\
+A2p\_0 &83&99.726&52.083&40.444&47.644& 7.200\\
+M2p\_1 &83&50.126&32.476& 9.332&17.650& 8.319\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Before adding $A$ at M2p\_1, $B$ can gain at most 9.332, below both
+the 21-child price of 14.592 and the later 14-child price of 12.166.
+After adding $A$, $B$ gains at least 17.650, enough even at the
+\emph{old} price. The sibling enables a line that a price reduction
+alone would still reject. The argument uses one feasible joint fit
+and two upper bounds, without requiring an optimal joint solution.
+
+The tests have some tolerance to misspecifying the common variance.
+Replacing $\hat\sigma^2$ by $c\hat\sigma^2$ divides each raw gain by
+$c$. Among all excluded nodes in Table~\ref{tab:closed} and the seven
+greedy terminal proposals, the largest upper bound divided by price
+is below 0.967. Among the first and subsequent additions above the
+smallest lower bound divided by its own price exceeds 1.306.
+Thus the same exclusions and witnesses work for $0.97\le c\le1.30$,
+holding the old trees, weights and proposals fixed. Reselecting earlier
+trees can lead to different tests.
 
 \paragraph*{What changes between six and eight days}
 Theorem~\ref{thm:extend} splits the errors of an output $F$ into two
@@ -1257,10 +1535,12 @@ Days & Arm & Kept & Best with additions & Lost if retained & Recoverable\\
 
 At six days XD leaves 203 fewer errors recoverable by adding lines but
 locks in four more, giving $203-4=199$. At eight days the two effects are
-15 meters each. The earlier $200-1$ calculation uses only the omitted
-true cabinets in the six differing cases. The extension calculation allows
-all compatible additions, including smaller groups, for both arms on
-every case.
+15 meters each. The $200-1$ calculation uses selected large groups
+at the six greedy stops with different final counts. The extension
+calculation allows all compatible additions, including smaller groups,
+for both final outputs on every input. In three of those six cases
+the subsequent end steps change the greedy tree without changing its
+agreement.
 
 The two eight-day differences occur on M2p\_1. On seed 81 XD retains a
 51-meter group containing all 22 meters of one cabinet and 29 of the
@@ -1274,6 +1554,191 @@ ceiling of 69, and XD keeps 72 with a ceiling of 74. The two observed
 19-meter gaps have quite different remedies. The first requires removing
 or replacing a group to catch the other arm. In the second, 16 of the 19
 meters are still attainable by additions alone.
+
+\subsection{Which high-scoring choices still permit recovery?}\label{sec:envelope}
+
+A successful explanation must account for a reversal. At six days
+better optimisation of the next insertion could have helped XDG. At
+eight days XD lost 19 meters to XDG on a case whose first 25-child
+solve timed out. To separate time limits from the objective itself,
+we compare \emph{every} high-scoring first move at these nodes.
+
+Fix an input tree $F$ and a junction $v$. Write $K_Y(F)$ for the
+number of retained meters and $I^\star=\max_{S\in U(v)}I_F(S)$.
+Two quantities describe the consequences of a local score tolerance $a$:
+\begin{equation}\label{eq:frontier}
+ \begin{aligned}
+ K_{\min}(a)&=\min_{S:\ I_F(S)\ge I^\star-a} K_Y(F+S),\\
+ V_{\max}(a)&=\max_{S:\ I_F(S)\ge I^\star-a} V_Y^+(F+S).
+ \end{aligned}
+\end{equation}
+The first measures immediate agreement in the least favourable case.
+The second allows the most favourable choice and any future additions.
+Both extrema range over eligible unions at the specified node.
+We will use $a=4.6$ to express differences on the same scale as the
+paper's decision margin. The node solver does not use this margin.
+
+\begin{proposition}[Score sacrificed to keep a target attainable]\label{prop:regret}
+The smallest score concession at the first move that permits agreement
+on at least $b$ meters by additions alone is
+\begin{equation}\label{eq:regret}
+ a_b= I^\star-\max_{S:\ V_Y^+(F+S)\ge b} I_F(S),
+\end{equation}
+with $a_b=+\infty$ if no such union exists. A necessary condition for
+a union to enter this second maximum is
+\begin{equation}\label{eq:cost}
+ c_Y(S)=\min\left\{|S|-1,\ \min_{C\in Y}|S\mathbin{\triangle}C|\right\}\le n-b .
+\end{equation}
+In fact $K_Y(F+S)\le V_Y^+(F+S)\le n-c_Y(S)$, and the last
+bound applies even if every old group can be removed while $S$ stays.
+\end{proposition}
+\begin{IEEEproof}
+The first $a$ at which $V_{\max}(a)\ge b$ includes a highest-gain
+union compatible with the target. All unions pay the same charge at
+this node, giving (\ref{eq:regret}). If $S$ has at most one retained
+meter it has lost at least $|S|-1$. Otherwise its restriction must
+coincide with that of a group $C$ of the reference tree. Every meter
+of their symmetric difference must then have been lost. The root
+cannot represent a proper group because the transformer label stays.
+\end{IEEEproof}
+
+For small $c_Y(S)$ we still have to test compatibility with the old
+lines. In (\ref{eq:cost}) each candidate cost is a constant plus a
+sum of child contributions. For instance a child $A_i$ included in $S$
+adds $|A_i|-2|A_i\cap C|$ to $|C|$. We can thus screen whole sets of
+unions by this condition and use Theorem~\ref{thm:extend} only for
+the remaining high-scoring ones.
+
+\paragraph*{Proving a maximum without a refit for each union}
+The gain bounds allow an exhaustive comparison even when the archive
+has only a time-limited feasible solution. The key simplification is
+that a shared voltage response is a quadratic function of the selected
+children. In a bound on its score, no term involves more than four
+different children. Appendix~\ref{app:quartic} gives the construction.
+The reference tree enters only after bounding the gains, except when
+calculating the restricted maximum in (\ref{eq:regret}).
+
+\paragraph*{What the voltage score alone selects}
+Table~\ref{tab:allnear} replaces the reference-informed additions of
+Table~\ref{tab:greedy} by the best single line according to the measured
+fit. We bound the best gain, its runner-up, and the agreement of every
+choice within 4.6 of the best. All such choices clear the entry price.
+We also ask how much a second insertion can contribute conditional on
+the first winner. For this column only, we compare gains less their own
+prices across all nodes of the enlarged tree, keeping the tree if none
+qualifies. There are no exchanges or deletions.
+
+\begin{table}[htbp]
+\caption{Agreement under score-based choices at the seven stops.
+Size counts meters of the winning line. Gap is its lead over the
+runner-up. Range covers every first union within 4.6. The last two
+columns count meters kept after the best first insertion and after
+allowing one further insertion.}\label{tab:allnear}
+\centering
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+Case & Seed & Days & Size & $I^\star$ & Gap & Count & Range & Start & First & Second\\
+\midrule
+M1\_0  &81&6&40&31.391&1.261&4&47--51&19&48&48\\
+A1\_0  &81&6&40&50.307&7.149&1&47&19&47&47\\
+M2s\_1 &81&6&36&48.935&4.732&1&67&55&67&67\\
+M2p\_0 &81&6&23&32.672&2.201&13&42--56&30&47&73\\
+A2p\_0 &83&6&32&53.760&2.118&3&56&30&56&72\\
+M2p\_1 &83&6&32&32.186&0.011&28&51--55&30&55&65\\
+\midrule
+Six days &&&&&&50&310--332&183&320&372\\
+\midrule
+M2p\_1 &83&8&21&22.115&1.413&9&64--68&53&68&68\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the six-day cases, even the least favourable choice within this
+band at every node recovers $310-183=127$ meters. Choosing the best
+score recovers 137. A second line pays only at the three sibling cases
+and recovers another 52. Thus the first two conditional best moves
+recover 189 of the observed 199-meter deficit on these fixed trees.
+Only one of the seven first winners is an exact reference group.
+A group with a few misplaced meters still separates much of a cabinet
+from its neighbours. This is why a large increase in agreement can
+coexist with few exact group recoveries.
+
+The 0.011 gap illustrates what remains difficult. In M2p\_1 (83)
+the first winner adds meter 73 to the correct 31. Its advantage is
+only 0.01148 units. The error changes what the second cabinet can
+contain. The best next insertion covers 17 meters and the resulting
+agreement is 65. The reference-informed pair in Table~\ref{tab:greedy}
+keeps 69. The recorded XD path ultimately keeps 70. The conditional
+calculation starts at the greedy stop and need not retrace the XD run.
+
+\paragraph*{When a near-optimal first move guarantees a shortfall}
+Consider the opposite outcome at eight days on M2p\_1, seed 81.
+The two arms started from the same 25-child junction. XD timed out
+and proposed a 51-meter line. The greedy search proposed a three-meter
+lateral. For the first node, bounding all $2^{25}-27=33{,}554{,}405$
+unions gives $I^\star=37.92339$. The winning group contains 50 meters.
+It omits meter 28 from the recorded XD proposal, which is second at
+37.88339. The effect of the time limit on this particular score is only
+0.04000.
+
+\begin{table}[htbp]
+\centering
+\caption{The first move on M2p\_1, seed 81, eight days. The ceilings
+allow all future additions. The first ceiling also allows
+removing every old group.}\label{tab:reverse}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+First group & Size & Gain & Concession & Keep chosen group & Keep old groups too\\
+\midrule
+Best score & 50 &37.92339&0&51&50\\
+Recorded XD &51&37.88339&0.04000&50&49\\
+Best with $c_Y(S)\le9$ &29&33.49998&4.42341&67&64\\
+Best permitting 65 &33&33.27162&4.65177&66&66\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To match the greedy result of 65 out of 74, a new group can cost at
+most nine meters. Of the 49 groups within 4.6 of the maximum, 48 fail
+(\ref{eq:cost}). The only survivor, a 29-meter group, costs seven in
+isolation. Keeping the old groups raises the cost to ten. Repeating the
+upper-bound comparison restricted to $c_Y(S)\le9$ gives a runner-up
+of 33 meters. It allows 66 meters by explicit completion. Thus the
+sharp concession required by (\ref{eq:regret}) is
+\begin{equation}\label{eq:adverse}
+ a_{65}=37.92339005-33.27162426\simeq4.65177 .
+\end{equation}
+Here $V_{\max}(4.6)=64$ even though $V_Y^+(F)=71$ before the first
+choice. The conclusion holds while retaining the old lines. In
+contrast, the two leading choices preclude 65 even if all other
+lines can change. The orders of the gains do not depend on any
+common line charge. The numerical comparison with 4.6 does depend on
+scale. Raising the common variance by about $1.13\%$ puts $a_{65}$
+at that margin.
+
+\paragraph*{A score reversal without using the reference}
+A second insertion can already reverse the preference of the voltage
+fit. After either leading choice, the best further raw gain among
+\emph{all} compatible lines comes from the same three-meter lateral.
+The two possible totals are at most 62.507 and 62.587. Now take just
+the 32- and 18-meter groups that entered later in the recorded greedy
+pass. They are disjoint unions of the original children. Their
+individual gains at the original tree are 30.721 and 25.934, but
+jointly they give 71.672. Thus a feasible sibling pair beats every
+two-line extension starting with either leading group by more than
+9.08 raw units. The comparison also holds for $H$, since the two-line
+charge is common. The second insertion after the 32-meter group
+faces a 15-child price, lower than the price at the 17- or 18-child
+node of the best lateral. Together the two siblings alone keep 63 meters from this starting
+tree. The recorded 65 also includes other changes. The score comparison
+requires no optimality of the sibling pair.
+
+This separates two effects of improving the node solve. On the six-day
+stops many good single moves remain available despite poor greedy
+choices. At the 25-child node, closing the single-line score gap
+selects another merged group and forecloses a better pair. Any sequence
+of additions retaining this optimal first choice falls short of 65
+meters. A later exchange could release that restriction.
 
 \subsection{When one missing line changes the value of another}\label{sec:coupling}
 
@@ -1512,9 +1977,18 @@ removed. Charging each insertion 6.93, the pair improves on $X$ by 19.54.
 The recorded single-line solve ended after 859~s with relative gap
 $7.7\,10^{-5}$. The two-line solve still had a gap of 0.008074 after
 3,600~s. The comparison uses the feasible pair and requires no assertion
-of pair optimality. This diagnostic and the 25-child XD search have
-different starting trees. The latter's 51-meter output contains the
-22-meter group and crosses only the 31-meter group.
+of pair optimality.
+The check with 20 children used a constant load power factor of 0.95.
+It also permits a direct test of the bound in Appendix~\ref{app:quartic}.
+All 1,048,554 eligible unions are covered. The best single insertion has
+gain 29.93730 and the runner-up 29.82575. The relative scores in the
+display agree with direct refits to two decimals. With the later
+phase O power factors drawn per meter and hour in $[0.90,0.99]$ and
+the same true laterals, the winning line has 52 meters and its gain is
+32.48717. Both single winners mix the two cabinets. The actual phase O
+run starts with different laterals and 25 children, giving the separate
+comparison in Table~\ref{tab:reverse}. Its recorded 51-meter line
+contains the 22-meter cabinet and crosses only the 31-meter one.
 
 \subsection{Which assignment is most vulnerable?}\label{sec:transfers}
 
@@ -2855,6 +3329,87 @@ endpoint and add $2\omega$ to the upper endpoint. Indeed $r_T\tp h\le\omega$ and
 $0\le\|r_T\|^2-\mathrm{RSS}(T)\le2\omega$ by expanding the square at any feasible $\theta$.
 This correction assumes feasibility of the starting fit and the same box for the common lines.
 
+\subsection{A fourth-degree bound for all unions at a node}\label{app:quartic}
+
+Keep the scaled notation in (\ref{eq:trial}). A child $i$ contributes
+its own two-column response $B_i$. A pair $i,j$ contributes the two
+cross terms $C_{ij}=B_{i\cup j}-B_i-B_j$. Here $i\cup j$ abbreviates
+the union of the two child subtrees. With $x_i=1$ when the union $S$
+includes child $i$, the unprojected new design satisfies
+\begin{equation}\label{eq:decomposeB}
+ B_S=\sum_i x_i B_i+\sum_{i<j}x_i x_j C_{ij}.
+\end{equation}
+This is (\ref{eq:node-drop}) after scaling and weighting. The first sum
+is in the old span. Its correlation with the residual must be kept
+when a fitted impedance is at a bound.
+
+\begin{theorem}[Upper bound from pair responses]\label{thm:quartic}
+For each pair $e=\{i,j\}$ choose any two-column matrix $D_e$ and define
+the two numbers (with the common coefficient box $[0,u]$)
+\[
+ \ell_{ek}=\max_{-a\le z\le 2u\one-a} -d_{ek}\tp Az,\quad k=1,2,
+\]
+where $d_{ek}$ is column $k$ of $D_e$. Use $x_e=x_i x_j$, $C_S=\sum_e x_e C_e$ and put
+\begin{equation}\label{eq:quartic-forms}
+ \begin{aligned}
+ D_S&=\sum_e x_eD_e,&
+ g_S&=B_S\tp r+\sum_e x_e\ell_e,\\
+ K_S&=D_S\tp C_S+C_S\tp D_S-D_S\tp D_S .
+ \end{aligned}
+\end{equation}
+Then the two entries of $g_S$ have degree at most two in $x$ and the
+three distinct entries of $K_S$ have degree at most four. They give
+the simultaneous bounds
+\begin{equation}\label{eq:quartic}
+ I_F(S)\le \xi+\max_{0\le b\le u\one}
+              \left(g_S\tp b-\tfrac12 b\tp K_S b\right).
+\end{equation}
+With $D_e=Q_F C_e$ the bound reduces to (\ref{eq:entry-window}).
+\end{theorem}
+\begin{IEEEproof}
+Write $B_S=C_S+AE_S$, where $E_S b$ places one copy of $b$ on
+each included old child stem. Since both old and new coefficients
+belong to $[0,u]$, $z=h+E_S b$ satisfies $-a\le z\le 2u\one-a$.
+For $w=Ah+B_S b=Az+C_S b$, expanding $\|w-D_S b\|^2\ge0$ gives
+\[
+ -\tfrac12\|w\|^2
+ \le -(D_S b)\tp Az-\tfrac12 b\tp K_S b.
+\]
+The first term is bounded above by $\sum_e x_e\ell_e\tp b$ because
+the new coefficients are nonnegative. Use $r\tp Ah\le\xi$ in
+(\ref{eq:trial}). The degrees follow by multiplying the two quadratic
+designs and using $x_i^2=x_i$. For the stated projection $D_S=Q_FB_S$,
+$D_S\tp A=0$, so every $\ell_e=0$ and $K_S=D_S\tp D_S$.
+\end{IEEEproof}
+
+The implementation forms the pair matrices with a thin QR
+factorisation of the old design. The box maximum in $\ell_{ek}$
+is a sum of coordinate maxima. If $K_S$ has a negative eigenvalue,
+adding $\eta I$ with $\eta=\max\{0,-\lambda_{\min}(K_S)\}$ makes it
+positive semidefinite. We then add $\eta u^2$ to the bound since
+$\|b\|^2\le2u^2$. A linear first-order bound covers any residual
+error in maximising the two-variable concave quadratic.
+
+\paragraph*{Evaluating the bound}
+Each scalar polynomial can be stored as coefficients $a_J$, indexed
+by at most four children. Its value for $S$ is
+$\sum_{J\subseteq S} a_J$. To evaluate all sums, initialise the
+array with these coefficients and zeros elsewhere. For each child $i$
+add the entry of $S\setminus\{i\}$ to that of $S$ whenever $i\in S$.
+After processing a set $P$ of children, the entry sums exactly the
+terms $S\setminus P\subseteq J\subseteq S$, by induction on $P$.
+The full sum therefore costs $O(d\,2^d)$ additions after forming the
+coefficients. To bound memory we fix a prefix of the indicators in turn
+and sum over at most 17 remaining indicators per block.
+
+\texttt{check\_insertion\_envelopes.py} retains the largest upper
+bounds in each comparison. It applies (\ref{eq:entry-face}) and,
+where needed, a direct bounded refit to separate the leading gains.
+The highest omitted bound must exclude every claim made about the
+winner, runner-up or tolerance band. For (\ref{eq:regret}) the
+restricted list first applies (\ref{eq:cost}) and is checked separately.
+The computation remains exponential in the number of children.
+
 \subsection{Which measurements distinguish a moved child?}\label{app:cross}
 The distance in (\ref{eq:rootdistance}) counts meters. The score depends on their power
 variations and the line impedances. A single-child move makes this distinction explicit.
@@ -3106,10 +3661,91 @@ $\bar P=[e_1,e_2,e_3]$, $\bar Q=[e_2,-e_1,e_4]$ in four time directions.
 For real $a,b$ the combination has Gram matrix $(a^2+b^2)I_3$. Yet
 $X=\operatorname{diag}(1,-1,0)$ and $R=-e_1e_2\tp-e_2e_1\tp$ in three coefficient
 coordinates give a nonzero symmetric pair in the kernel.
-At full rank, estimating the variance also requires $n(d-n-1)>0$ residual degrees
-of freedom. On the 74-meter, 144-slot records without an extra leaf, $d=143<148$.
-Full rank of $A$ is possible, leaving 5,032 residual degrees of freedom if attained.
-This count alone establishes neither the rank nor the conditioning of the measured design.
+At full rank, estimation of the variance also requires $n(d-n-1)>0$
+residual degrees of freedom. For 74 meters observed over 144 hours without
+an extra leaf, $d=143<148$. The two flow blocks together necessarily have a
+null space, but symmetry may still leave all 5,550 parameters identifiable.
+
+\subsection{A small rank check and a bound on the variance}\label{app:scale}
+
+To verify the recorded scores, it helps to know how much of a nearly
+invisible change in the flow coefficients can be symmetric. The following
+calculation uses only the flow null space and the way an off-diagonal
+coefficient appears at two meters.
+
+Write $Z=[\bar P,\bar Q]$ and let $s_i$ be its column norms. Delete
+the zero columns and divide the others by their norms to obtain $Z_1$.
+For each upper-triangle coefficient $j$ of $R$ or $X$, its unit change
+puts a one at one or two entries of the stacked matrix $[R^\top,X^\top]^\top$.
+Multiply each row $i$ by $s_i$ and discard zero rows. Let $d_j$ be the
+Frobenius norm of this scaled change. For example an off-diagonal
+coefficient of $R$ has $d_j^2=s_i^2+s_k^2$ for its two meters $i,k$.
+Delete coefficients with $d_j=0$, which have zero response. Vectorise the
+remaining changes and normalise each by $d_j$ to form a matrix $E$.
+Their entries are disjoint, so $E\tp E=I$.
+
+Let $N_0$ have orthonormal columns spanning $\ker Z_1$, and set
+$\kappa_0=\|(I_n\otimes N_0\tp)E\|_2$, zero for a trivial kernel.
+The design $A_1$ formed by dividing the remaining columns of $A$ by
+$d_j$ is
+\[
+ A_1=(S_\gamma\tp\otimes Z_1)E .
+\]
+\begin{proposition}[Separation from the flow null space]\label{prop:scale}
+For $0\le\gamma<1$ and at least one nonzero column, $A_1$ has full column rank exactly when
+$\kappa_0<1$. If $s_-,s_+$ are the smallest positive and largest
+singular values of $Z_1$, respectively, then
+\begin{equation}\label{eq:angle}
+ a_- \|z\|\le \|A_1z\|\le s_+\|z\|,\qquad
+ a_-=(1-\gamma)s_-\sqrt{1-\kappa_0^2}.
+\end{equation}
+For $a_->0$, given any iterate with residual $r=y_*-A_1z$, the squared
+loss above optimum is at most $\|A_1\tp r\|^2/a_-^2$.
+\end{proposition}
+\begin{IEEEproof}
+At most $\kappa_0^2\|z\|^2$ of the energy of $Ez$ lies in the
+flow null space across the meters. Its orthogonal complement is scaled
+by at least $(1-\gamma)s_-$. This proves the lower bound, and the
+operator norms give the upper bound. If $\kappa_0=1$, some unit vector
+maps entirely into the null space, giving necessity. For the last claim,
+the removable component of $r$ lies in $\operatorname{range} A_1$.
+The transpose expands that component by at least $a_-$ and annihilates
+the rest. Squaring proves the assertion.
+\end{IEEEproof}
+
+Thus we can check the rank cutoff on the \emph{unscaled} design with
+$a_-\min_j d_j/(s_+\max_j d_j)$. We need only the largest eigenvalue of
+a matrix of order $n\dim\ker Z_1$ to get $\kappa_0^2$. For the six- and
+eight-day data used here this order never exceeds 370. Matrix products
+use the two symmetric blocks, with no need to store all the columns of
+(\ref{eq:map}). We used iterative least squares from zero and checked its
+residual and normal equations directly. The numerical checks use double precision.
+
+The 144 reconstructed inputs comprise 48 passive six-day records,
+48 ordered six-day records and 48 passive eight-day records, all from
+phase O. We used the original load and generation profiles, physical
+power flows and meter streams. For the ordered day we applied the
+logged deliveries, preserving the simulator's time blocks. The first
+120 hours differed by at most $2.1\,10^{-12}$ across the paired arrays.
+The explicit columns of every tested tree also reproduce the criterion
+from the implementation's smaller Gram matrix to within $10^{-6}$.
+
+On 37 inputs at least one centred power column vanishes. After removing
+the corresponding zero parameters, the smallest lower bound on the
+singular-value ratio was $6.92\,10^{-9}$. The upper bound on the
+fraction of residual energy still removable at termination was below
+$1.2\,10^{-13}$ on all 144 inputs. On 77 of the six-day inputs
+(all 48 passive and 29 ordered) we also formed the original dense
+regression. The largest relative difference in the variance estimates
+was $5.6\,10^{-16}$.
+
+The script \texttt{check\_fixed\_scores.py} checks 96 first-tree scores,
+120 cabinet deletion costs and 144 day-end scores against the archived
+numbers. The largest absolute difference is below 0.00050, within the
+precision of the logs. The largest box gap for these and the other
+fixed tree fits is below $2.8\,10^{-9}$. These gaps bound optimisation
+error in the mathematical objectives. The numerical evaluations use
+ordinary floating-point arithmetic without outward rounding.
 
 \subsection{A lower bound for every tree omitting a group}
 Let $\hat y_*$ be the orthogonal projection of $y_*$ onto the range of $A$ and put
