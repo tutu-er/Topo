@@ -15,18 +15,29 @@
 #       one of their variants promising; 5 + 1 (a probing day from each 5 + 0 start) for XD, XDG and pick2's variants
 #       (at most 5 as V, at most 2 also as VL, replayed from V's starts with --arm VL).
 #   Last, the wrong-cert check over every file.
+#   (O1-O3 and the check ran 2026-12-14 with PART=all, the default, from ~/Topo_O at 49e9c13; done and copied.)
+#   O4  PART=leader (2026-12-15, the user: "Test leader step first"; EXPERIMENTS.md, phase O's follow-up): VAS (VA with
+#       the previous leader's prune off) at 5 + 1 on seeds 81-83 from VA's 5 + 0 starts (--arm VAS), and VA again from
+#       the same starts at the same time (VA2: the same-load reference), then the wrong-cert check of those 4 files.
+#       From a new worktree ~/Topo_O4 at $O_COMMIT, so ~/Topo_O stays as phase O's record; rows in ~/runs/O beside VA's
+#       starts; log phaseO_leader.log.
 # Conditional groups run their command only when the plan file holds their line; otherwise they print "skipped" and
 # end at once. The scheduler is phaseN.sh's (strict priority; a group counts its declared workers for GRACE seconds,
 # then its busy processes; a failed group is started once more, rows resume by case; every other busy python process
 # counts too). DRYRUN=1 prints the groups and exits.
-T=/home/ubuntu/Topo_O; TM=/home/ubuntu/Topo_M
-O_COMMIT=49e9c13; TAG_COMMIT=7eed1a4
+PART=${PART:-all}
+case $PART in
+    all) T=/home/ubuntu/Topo_O; O_COMMIT=49e9c13; LOGNAME_=phaseO.log ;;
+    leader) T=/home/ubuntu/Topo_O4; O_COMMIT=857dd2f; LOGNAME_=phaseO_leader.log ;;
+    *) echo "PART must be all or leader" >&2; exit 1 ;;
+esac
+TM=/home/ubuntu/Topo_M; TAG_COMMIT=7eed1a4
 cd $T/topology_study || exit 1
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=$T/topology_study
 source ~/miniconda3/etc/profile.d/conda.sh; conda activate Topo311
 SLOTS=62; GRACE=600
 O=/home/ubuntu/runs/O; mkdir -p $O
-LOG=$O/phaseO.log
+LOG=$O/$LOGNAME_
 D=experiments/node_miqp/diagnostics
 mc="python ptid/runs/main_cases.py"
 dr="python -B $D/day_replay.py"
@@ -60,6 +71,7 @@ day() {     # arm start-arm seeds-label [condition plan deps]: the probing day f
     [ -n "$4" ] && c=$(when "$4" "$5" "$c")
     add o_x5d_${a}_$s 16 "$6" "$O/o_x5_$1_$3.jsonl" "$c"
 }
+if [ $PART = all ]; then
 o1=""; o2=""
 # ---- O1: seed 81, 8 + 0 and 5 + 0, the four searches
 for g in XD W N G; do grp8 $g s81 8; o1="$o1 o_8d_${g}_s81"; done
@@ -89,6 +101,23 @@ done
 add o_wrong 16 "$o1$o2$o3" "wrong_cert_check.py $O/" \
     "python -B $D/wrong_cert_check.py \$(ls $O/o_8d_*.jsonl $O/o_6d_*.jsonl $O/starts_o_*.jsonl $O/o_x5_*.jsonl 2>/dev/null | grep -v failed) --workers 16"
 multi
+fi
+if [ $PART = leader ]; then
+# ---- O4: the leader's prune. VAS and VA2 (VA again) from VA's starts, the same cases at the same time; 22 + 22
+# workers for seeds 82-83 (32 days each), 9 + 9 for seed 81 (16 days each): 62 slots, longest days first in each
+lead() {    # label arm seeds-label workers: the probing day from each of VA's 5 + 0 starts (5 + 1), rows o_x5_LABEL
+    local c="$dr $O/starts_o_VA_$3.jsonl $O/o_x5_$1_$3.jsonl $4 1 all"
+    [ $2 != VA ] && c="$c --arm $2"
+    add o_x5d_$1_$3 $4 "" "$O/o_x5_$1_$3.jsonl" "$c"
+}
+lead VAS VAS s8283 22; lead VA2 VA s8283 22; lead VAS VAS s81 9; lead VA2 VA s81 9
+for s in s8283 s81; do      # the wrong-cert check of each new file (every false cabinet line), after its day group
+    for a in VAS VA2; do
+        add wrong_o_x5_${a}_$s 8 "o_x5d_${a}_$s" "wrong_cert_check.py $O/o_x5_${a}_$s.jsonl" \
+            "python -B $D/wrong_cert_check.py $O/o_x5_${a}_$s.jsonl --workers 8"
+    done
+done
+fi
 
 n=${#names[@]}
 if [ -n "$DRYRUN" ]; then
@@ -97,14 +126,15 @@ if [ -n "$DRYRUN" ]; then
 fi
 say() { echo "$(date -u '+%F %T') $*" >> $LOG; }
 if pgrep -f "^python.*$O/" > /dev/null; then echo "workers of phase O still run" >&2; exit 1; fi
-say "phaseO.sh: the preflight starts"
+SUF=O; [ $PART = leader ] && SUF=O4      # PART=leader writes its own preflight files (phase O's stay as they are)
+say "phaseO.sh (PART=$PART): the preflight starts"
 # ---- the preflight
 [ "$(git -C $T rev-parse --short=7 HEAD)" = $O_COMMIT ] && [ -z "$(git -C $T status --porcelain --untracked-files=no)" ] \
-    || { say "STOP: ~/Topo_O is not at $O_COMMIT or not clean"; exit 1; }
+    || { say "STOP: $T is not at $O_COMMIT or not clean"; exit 1; }
 [ "$(git -C $TM rev-parse --short=7 HEAD)" = $TAG_COMMIT ] || { say "STOP: ~/Topo_M is not at $TAG_COMMIT"; exit 1; }
-PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider ptid/tests > $O/pytest_O.log 2>&1 \
-    || { say "STOP: pytest fails in ~/Topo_O (log $O/pytest_O.log)"; exit 1; }
-say "pytest ~/Topo_O: $(tail -n 1 $O/pytest_O.log)"
+PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider ptid/tests > $O/pytest_$SUF.log 2>&1 \
+    || { say "STOP: pytest fails in $T (log $O/pytest_$SUF.log)"; exit 1; }
+say "pytest $T: $(tail -n 1 $O/pytest_$SUF.log)"
 used=$(grep -rlE 'main_edp_test_[A-Za-z0-9]+_[0-9]+_n[0-9]+_s9[34]' /home/ubuntu/runs --include='*.jsonl' 2>/dev/null | head -3)
 [ -z "$used" ] || { say "STOP: seed-93/94 test rows exist: $used"; exit 1; }
 # XD here = XD at the tag (freeze-20261213): the same settings but root_gamma (phase N's setting, 0.5 = the tag's fixed
@@ -113,8 +143,9 @@ xd='from dataclasses import asdict; from ptid.runs import main_cases as m
 d = asdict(m.arm_settings(m.limits("mid"))["XD"])
 for k in ("root_gamma", "root_swap", "end_prune", "prev_root_swap", "prev_prune"): d.pop(k, None)
 print(sorted(d.items()))'
-(cd $TM/topology_study && PYTHONPATH=$TM/topology_study python -c "$xd") > $O/xd_settings_tag.txt && python -c "$xd" \
-    > $O/xd_settings_O.txt && cmp -s $O/xd_settings_tag.txt $O/xd_settings_O.txt \
+tagf=$O/xd_settings_tag.txt; [ $PART = leader ] && tagf=$O/xd_settings_tag_O4.txt
+(cd $TM/topology_study && PYTHONPATH=$TM/topology_study python -c "$xd") > $tagf && python -c "$xd" \
+    > $O/xd_settings_$SUF.txt && cmp -s $tagf $O/xd_settings_$SUF.txt \
     || { say "STOP: XD's settings differ from the tag's ($O/xd_settings_*.txt)"; exit 1; }
 python -c "
 from ptid.runs import main_cases as m
@@ -124,7 +155,17 @@ assert x.root_swap and x.end_prune and x.prev_root_swap and x.prev_prune and x.r
 assert not a['VR'].root_swap and a['VR'].prev_root_swap and not a['VRL'].prev_root_swap
 assert not a['VC'].node_swap and not a['VC'].root_swap and not a['VC'].end_prune and a['VC'].select
 assert not a['VNR'].select and not a['VNR'].root_swap and a['XDG'].wide_node_greedy" \
-    || { say "STOP: the phase O arms are wrong in ~/Topo_O"; exit 1; }
+    || { say "STOP: the phase O arms are wrong in $T"; exit 1; }
+if [ $PART = leader ]; then     # VAS = VA less the leader's prune; VA's starts all there (16 and 32 cases)
+    python -c "
+from dataclasses import replace
+from ptid.runs import main_cases as m
+a = m.arm_settings(m.limits('mid'))
+assert a['VAS'] == replace(a['VA'], prev_prune=False) and a['VAS'].prev_root_swap and not a['VA'].root_swap" \
+        || { say "STOP: the arm VAS is wrong in $T"; exit 1; }
+    [ "$(wc -l < $O/starts_o_VA_s81.jsonl)" = 16 ] && [ "$(wc -l < $O/starts_o_VA_s8283.jsonl)" = 32 ] \
+        || { say "STOP: VA's starts are not all in $O"; exit 1; }
+fi
 say "PREFLIGHT PASSED"
 
 HZ=$(getconf CLK_TCK)
@@ -135,7 +176,7 @@ for ((i = 0; i < n; i++)); do
     if [ -f "$f" ] && tail -n 1 "$f" | grep -q '^exit 0'; then state[i]=done
     else state[i]=pending; [ -f "$f" ] && mv "$f" "$f.before_$(date +%s)"; fi
 done
-say "phaseO.sh from ~/Topo_O at $(git -C $T rev-parse --short HEAD); $n groups, $SLOTS slots shared with every other busy python process"
+say "phaseO.sh (PART=$PART) from $T at $(git -C $T rev-parse --short HEAD); $n groups, $SLOTS slots shared with every other busy python process"
 t_prev=$(date +%s); t_prev0=$t_prev
 while :; do
     t_now=$(date +%s); dt=$((t_now - t_prev)); [ $dt -lt 1 ] && dt=1; t_prev=$t_now
@@ -200,4 +241,4 @@ while :; do
     [ $left = 0 ] && break
     sleep 60
 done
-say "phaseO: all done ($(for ((i = 0; i < n; i++)); do [ "${state[i]}" = failed ] && printf '%s ' ${names[i]}; done)failed)"
+say "phaseO: all done (PART=$PART; $(for ((i = 0; i < n; i++)); do [ "${state[i]}" = failed ] && printf '%s ' ${names[i]}; done)failed)"

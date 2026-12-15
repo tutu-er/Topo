@@ -3264,6 +3264,49 @@ recorded.
 - **Status:** nothing adopted. XD stays frozen. The choice, and whether to test "VA with the leader refined by the root
   swap alone" first, is the user's.
 
+*Follow-up: the leader's prune, VAS (planned 2026-12-15, before any row; the user: "Test leader step first").*
+- **Why.** In phase O's 5 + 1 days only the root swap did work in the previous leader's refinement. The leader's prune
+  cut 1 line in VA's 48 days (N0_0 s83, where the leader was then not kept), and the leader's polish moved no meter.
+  The polish stays (the user: polish unchanged). So the open step is the leader's prune.
+- **The arm.** VAS = VA with the previous leader's prune off:
+  - a new tree gets no root swap and no prune (as VA);
+  - the previous leader gets the root swap and the polish at m (VAL turned the root swap off too);
+  - 3 steps removed from XD.
+  - VAS = VA at 8 + 0, 6 + 0 and 5 + 0 by construction (nothing there has a previous leader), so VA's rows stand for
+    it there. Branch `exp/xd_simplify_20261214` at 857dd2f; tests in `test_xd_simplify_arms.py` (full suite 491
+    passed on this PC).
+- **Runs (O4, `phaseO.sh` with `PART=leader`):**
+  - VAS at 5 + 1 on seeds 81-83 (48 cases), from VA's 5 + 0 starts (`starts_o_VA_*`, `day_replay --arm VAS`).
+  - At the same time, VA's 5 + 1 again from the same starts (**VA2**, files `o_x5_VA2_*`). In phase O the variants'
+    days ran later than XD's, under heavier load: generation MIQPs stopped 15-18 times against XD's 10, so stopped
+    counts and minutes could not be compared. VA2 is the same-load reference for them, and VA2 against VA measures
+    the run-to-run noise.
+  - Then the wrong-certificate check on the 4 new files.
+- **The reading (recorded before any row):**
+  1. *VAS against XD at 5 + 1:* phase O's reading ("comparable"), with one change. Search-stopped trees and minutes
+     are judged against VA2 (same load) and only reported against XD.
+  2. *VAS against VA2, case by case (the step's own effect):*
+     - MAST: net kept meters at least -0.5% of all meters, and worse cases at most better + 2.
+     - Right paths and meters behind cabinets at most 1.0 point lower; exact trees at most 2 fewer; false lines at
+       most 3 more; cabinet lines at most 1 fewer.
+     - Wrong certificates (full check) no more; search-stopped trees at most 2 more; no missing case.
+     - Each case whose final tree differs is traced: the same leader into the day end, the same leader after the root
+       swap and polish, then either the leader's prune or noise (with its stopped solves).
+  3. If VAS passes 1 and 2, it is the simplest comparable variant (3 steps removed), and the choice between VAS, VA
+     and XD is the user's. Otherwise VA stays the simplest. Nothing is adopted here: a new version needs its own
+     freeze and amendment. `PART=rest` stays on hold; seeds 93-94 stay untouched.
+- **Predictions** (from VA's phase O rows, offline; scratchpad `o_leader_case.py`, `o_leader_time.py`):
+  1. VAS = VA2 in the final tree in every case where VA2's leader prune cuts nothing (VA: 47 of 48).
+  2. N0_0 s83: VA's leader prune cut a true 3-meter line, (18, 19, 20). The leader was then not kept (H 4070.4
+     against the new tree's 4064.3). Without the prune the leader keeps 55 of 55 meters and may be kept. Either way
+     the final tree has 55 of 55 (the new tree has too). So VAS's kept meters = VA's in 48 of 48, cabinet lines equal.
+  3. Time: the leader's whole refinement took 54 s a day in VA (2594 s over 48 days), against 18-131 minutes a day.
+     The saving is under 1% of a day.
+  4. VA2 against VA: the same final tree in at least 46 of 48 (phase O: XD and VA 47 of 48, with the same leader
+     into the day end in 48).
+- **Cost:** 96 probing days, about 86 job-hours (VA's 48 days took 2577 job-minutes, the longest 131); with 62 slots
+  about 2.5 h, plus the preflight and the wrong check: about 3 h on the 64-vCPU server, about $11.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
