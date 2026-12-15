@@ -158,9 +158,10 @@ def job(row, with_certs):
                    keep_val=final["VAL"] == "L")
     for r, k in (("VAL", "final_val"), ("VAS", "final_vas"), ("VAS-M", "final_vasm")):
         rec[k] = meters(trees[final[r]], f.n)
-    # every candidate a rule or a margin in [0, m] can pick: T_L, and each family's lowest when it lies below T_L
-    can = {final[r] for r in RULES} | {"L"} | {min(fam, key=lambda k: (H[k], k != "L")) for fam in FAMILIES.values()}
-    rec["affected"] = len({key(trees[k]) for k in can}) > 1
+    # every candidate a rule or a margin in [0, m] can pick (affected: they are not all one tree), and T_L
+    picks = {final[r] for r in RULES} | {choose(H, fam, mu) for fam in FAMILIES.values() for mu in (0., m)}
+    rec["affected"] = len({key(trees[k]) for k in picks}) > 1
+    can = picks | {"L"}
     rec["meas"] = {k: meas(row["feeder"], meters(trees[k], f.n)) for k in sorted(can | {"N", "R"})}
     rec["meas"].update({r: rec["meas"][final[r]] for r in RULES})
     rec["outcomes"] = {}
@@ -169,7 +170,7 @@ def job(row, with_certs):
         rec["logged_certs"] = logged
         if rec["affected"]:
             done = {}
-            for k in sorted(can):
+            for k in sorted(picks):
                 kk = key(trees[k])
                 if kk not in done:
                     done[kk] = certs(model, trees[k], f)
