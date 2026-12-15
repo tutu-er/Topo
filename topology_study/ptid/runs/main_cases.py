@@ -1041,6 +1041,10 @@ def arm_settings(st):
         prev = dict(prev_root_swap=kw.get("root_swap", True), prev_prune=kw.get("end_prune", True))
         arms["V"+v] = replace(XD, **kw)
         arms["V"+v+"L"] = replace(XD, **kw, **prev)
+    # Phase O follow-up (2026-12-15, the user: "Test leader step first"): VAS is VA with the previous leader refined by
+    # the root swap and the polish alone (its prune off; VAL also turns the root swap off). It differs from VA only at
+    # a probing day's end, so it runs only at x + 1, from VA's starts (day_replay --arm VAS)
+    arms["VAS"] = replace(arms["VA"], prev_prune=False)
     return arms
 
 

@@ -28,6 +28,13 @@ def test_each_variant_turns_off_its_steps_alone():
         assert all(getattr(ARMS["V"+v+"L"], x) is False for x in part | prev), v
 
 
+def test_vas_is_va_without_the_leaders_prune():
+    """Phase O follow-up (2026-12-15): VAS = VA with the previous leader's prune off; the leader's root swap stays."""
+    assert diff(ARMS["VA"], ARMS["VAS"]) == {"prev_prune"}
+    assert diff(ARMS["XD"], ARMS["VAS"]) == {"root_swap", "end_prune", "prev_prune"}
+    assert ARMS["VAS"].prev_root_swap is True and ARMS["VAS"].prev_prune is False
+
+
 def test_xd_and_older_arms_unchanged():
     assert diff(ARMS["X240"], ARMS["XD"]) == {"decided_step"}
     for name, st in ARMS.items():
@@ -40,10 +47,10 @@ def test_arms_share_a_search_only_when_they_differ_in_end_steps():
     key = lambda st: tuple((k, v) for k, v in sorted(asdict(st).items()) if k not in END_ONLY)
     groups = {}
     for name in ("XD", "VR", "VP", "VA", "XDW", "VB", "VC", "VWR", "XDN", "VNR", "XDG",
-                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL"):
+                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL", "VAS"):
         groups.setdefault(key(ARMS[name]), set()).add(name)
     assert sorted(map(sorted, groups.values())) == sorted(map(sorted, [
-        {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
+        {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL", "VAS"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
         {"XDN", "VNR", "VNRL"}, {"XDG"}]))
     assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune"}
 
@@ -80,7 +87,8 @@ def test_refit_runs_each_place_by_its_own_settings(monkeypatch):
     data = dict(P=None, Q=None, Y=None, V0sq=None, Ppcc=None, Qpcc=None)
     for name, want in (("XD", [True, True, True, True]), ("VRL", [False, True, False, True]),
                        ("VR", [False, True, True, True]), ("VAL", [False, False, False, False]),
-                       ("VA", [False, False, True, True]), ("VPL", [True, False, True, False])):
+                       ("VA", [False, False, True, True]), ("VPL", [True, False, True, False]),
+                       ("VAS", [False, False, True, False])):
         seen.clear()
         monkeypatch.setattr(node_probe2, "ST", ARMS[name])
         node_probe2.refit(data, prev=[(0, 1)])
