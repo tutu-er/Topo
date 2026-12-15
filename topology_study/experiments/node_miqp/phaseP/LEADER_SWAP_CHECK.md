@@ -273,6 +273,12 @@ counts for A and VAS reproduce the first three tables. MAST accuracy is 99.13% f
 on seeds 81, 82 and 83. B against VAS gives 3 better, 2 worse and 43 ties. B loses four meters in total
 against VAS but gains 95 correct paths and four exact cabinet lines.
 
+The eight layout names describe four distinct meter trees. The pairs N0 and M0, A1 and M1, A2p and
+M2p, A2s2 and M2s have 55, 52, 74 and 68 meters, respectively. Each pair shares a `feeder.topo` value
+and the same full set of true meter groups across 12 records. In this order the changes from A to B are
+$0,+3,-1,0$ in meters kept and $0,+6,+122,+33$ in correct paths. Removing the 52-meter
+tree leaves a net loss of one meter. This dependence on the tree limits the pooled comparison.
+
 Each row below changes from $T_L$ to $T_N$ when the margin is reduced from $m$ to zero. Gains in $H$ are
 approximate. Signed changes are B minus A. The last column is the total kept when the margin **rises**
 from zero to that breakpoint, so the case in that row has just reverted to $T_L$.
@@ -374,8 +380,51 @@ There are 9 false cabinet lines under A, 4 under B and 7 under VAS. Every one ha
 with a rise below 4.6. Hence **none can pass both certificate tests** on these fixed fits. This uses
 the witness gaps, including those for lines too small to appear in `extra_big`. It does not infer a
 full check from the row's `wrong` field, which only covers extra groups larger than half the feeder.
-For B the 43 trees identical to VAS already carry 24 correct certificates. The exact number after
-certifying the five different trees requires their own checks.
+
+### How many correct certificates follow from these records?
+
+Reuse a certificate only on an identical tree with the same fitted model and readings. The 43 outputs
+coinciding with VAS under A account for all 26 of VAS's correct certificates. On the five other trees
+A has three correct cabinet lines. All three fail a local check. In A2p_1 s81, `L26 flip 4` changes
+the correct 22-meter group at a gap of 2.55. In M2p_1 s81, `L26 meter 61` crosses the 22-meter group
+at 2.59. In M1_1 s83, `L17 meter 27` crosses the 37-meter group at about $-0.32$. Thus A retains 26.
+
+The 43 outputs coinciding with VAS under B are a different set and account for 24 correct certificates.
+The other five B trees contain nine correct cabinet lines. For three of them, going back to VAS gives
+a one-meter rival within the margin. In M2s_0 s81 moving meter 53 out of the group of 36 to its parent
+costs 3.318. In M2p_0 s83 moving meter 28 from the group of 22 to the group of 31 costs 0.501 and
+crosses both groups. This leaves **24 to 30 correct certificates under B**. The six lines still to check
+are the 48-meter group in M2s_0 s81, the 37-meter group in A1_0 s82, both groups (36 and 48)
+in M2s_0 s82 and both groups (22 and 31) in M2p_1 s83. These bounds reuse saved decisions. A fresh
+time-limited certificate solve can give a different lower bound even on an identical tree.
+
+### All outcomes between the two registered margins
+
+At any common margin $0\le t\le4.6$ each case gives its A or B tree. This follows from the single
+breakpoint per case. Every false cabinet line therefore has a witness in the table above and the
+wrong-certificate count is zero throughout. A correct-certificate interval counts the inherited
+decisions at its lower end and also includes every remaining unresolved line at its upper end.
+
+| Returns to the leader | Kept | Right paths | Right behind cabinets | Exact cabinet lines | Extra groups | Exact trees | Correct certificates |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0 | 2964 | 2864 | 1535 | 57 | 5 | 42 | 24–30 |
+| 1 | 2965 | 2901 | 1572 | 58 | 4 | 43 | 24–30 |
+| 2 | 2964 | 2870 | 1541 | 57 | 5 | 42 | 24–30 |
+| 3 | 2965 | 2873 | 1544 | 57 | 4 | 43 | 24–28 |
+| 4 | 2962 | 2867 | 1538 | 57 | 5 | 42 | 25–28 |
+| 5 | 2961 | 2836 | 1507 | 56 | 6 | 41 | 25–28 |
+| 6 | 2960 | 2799 | 1470 | 55 | 7 | 40 | 25–28 |
+| 7 | 2959 | 2763 | 1434 | 54 | 8 | 39 | 26–28 |
+| 8 | 2967 | 2760 | 1431 | 53 | 8 | 39 | 26 |
+| 9 | 2962 | 2703 | 1378 | 51 | 10 | 38 | 26 |
+
+The first column counts breakpoints already reached in the nine-case table, including equality.
+This convention avoids treating the displayed three-decimal gains as unrounded switch points. Only
+two rows survive comparison by meters kept and right paths together. The first return gives
+2,965 and 2,901, the eighth gives 2,967 and 2,760. Every other row is at least matched in both
+counts and strictly exceeded in one. VAS at 2,968 and 2,769 exceeds the eighth row in both. Its
+trade-off with the first row is three additional meters kept for 132 fewer correct paths. This is
+a description of these data. The planned choice remains between zero and 4.6.
 
 ### Consequences for the registered comparisons
 
