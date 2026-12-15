@@ -109,6 +109,82 @@ with that gain return to the leader. Individual accuracy differences may have ei
 identity gives no monotonicity of accuracy. The reported gains are differences of three-decimal scores,
 suitable for locating the affected cases. Use the unrounded fits for equality tests.
 
+### Can any common margin reproduce the VAS outputs?
+
+The answer can be checked without the true trees. In each case mark the desired output, here the
+logged VAS tree. Count an unreachable output once in $u$. For example, $T_L$ is the only reachable
+tree when $\Delta=0$. Set aside these constant cases. For each remaining reachable target, write
+**keep** if it requires $t\ge\Delta$ and **switch** if it requires $t<\Delta$. Let $K(t),S(t)$ count
+those two types up to and including gain $t$, and $K$ count all keep cases. The minimum number of
+disagreements is
+
+$$
+\min_{t\ge0} N(t)=u+K-\max_{t\ge0}\big[K(t)-S(t)\big].
+$$
+
+Indeed the failed switches number $S(t)$ and the failed keeps number $K-K(t)$. There is a second way
+to read the same minimum. A switch with a smaller or equal gain than a keep conflicts with it. One
+member must disagree, so disjoint pairs give a lower bound. Sort by increasing gain, switches first
+on ties. Match each keep to an unmatched earlier switch if available. A keep goes unmatched precisely
+when the running excess of keeps over switches reaches a new maximum. The count of unmatched keeps
+is thus the maximum above, including zero for the empty prefix. The tie convention ensures a maximum
+occurs at a complete gain level. This proves that $u$ plus the largest number of disjoint conflicting
+pairs attains the minimum.
+
+On these 48 records the VAS choice in M2p_0 s83 is unreachable. The root tree is distinct from both
+$T_L$ and the best alternative $T_N$. Four conflicting pairs use eight different cases, shown by their
+row numbers in the nine-case table below.
+
+$$
+ (1,3): 0.323<0.884,\quad (2,4): 0.495<1.322,\quad
+ (5,7): 3.081<3.318,\quad (6,8): 3.093<3.357.
+$$
+
+VAS switches on the left and keeps on the right of every pair. At least five trees must therefore
+differ for any common margin, with or without $T_R$. Both A and B attain five, in different cases.
+Each mismatch costs at least one deletion when aligning the output to VAS. After the eighth return
+to $T_L$ and before the ninth, all five differences are one-meter moves, attaining that lower bound
+of five deletions as well. The corresponding distances summed over all cases are 8 for A and 22 for
+B. These compare two estimates directly. Their distances to the true trees are different quantities.
+
+### Which conclusions depend on the score scale?
+
+Keep the candidate trees, readings, leaf set, spatial weights and coefficient boxes fixed. Rescore
+them with a positive variance multiplier $c$ and a common charge $\beta'$ per optional line. Let
+$d=H(T_L)-H(F)$ and $j=k(F)-k(T_L)$ for an alternative $F$. The same coefficients minimise each
+tree's residual loss. The original normalised residual saving is $d+\beta j$. Therefore the gain
+$d'$ after rescaling and its switch test are
+
+$$
+c\,d'=d+(\beta-c\beta')j,\qquad
+d'>t\quad\Longleftrightarrow\quad d+\beta j>c\beta'j+ct.
+$$
+
+The effects of pricing and of the residual scale can thus be separated exactly.
+
+- **The extra root candidate still cannot change the answer, at any nonnegative margin.** In 47
+  records it duplicates another candidate. In M2p_0 s83 all three trees have the same line count.
+  The fresh tree's advantage over the root candidate stays $0.501/c>0$ up to the original score
+  rounding. This covers every positive $c$ and every common line charge on these fixed trees.
+- **The 48 choices of each of A–D, VAS and VAS-M are locally constant under rescoring.** Two
+  separate sufficient intervals are $0.90\le c\le1.12$ at the original charge, and
+  $-1.20\le\beta'-\beta\le0.85$ at the original variance. These intervals apply one change at a
+  time. They do not concern the certificates or a new search with changed parameters.
+
+To verify the second claim, use $\beta=\ln(144n)-1.96$ and count the optional supports in each
+candidate. Of the 13 fresh trees different from $T_L$, six preserve the count, six add one and
+one adds two. For a switch at $t$, check the affine inequality above at each endpoint. For VAS use
+$d_N-d_R$ in place of $d_N$ since $k(T_R)=k(T_L)$. A root change passes VAS-M's first test only
+when $d_R\ge cm$, which fails on both intervals. Duplicate trees need no score comparison. Allowing
+0.002 uncertainty in each displayed score difference leaves at least 0.014 slack in the scaled
+inequalities that distinguish different outputs.
+
+For example, at fixed $\beta$ a positive crossing occurs at $c=(d+\beta j)/(t+\beta j)$ when
+the denominator is nonzero. The closest crossings below and above 1 across all six rules are
+about 0.8957 (M2p_1 s83, $t=m$) and 1.1223 (M2s_0 s82, $t=0$), each for $j=1$. At fixed variance
+the closest changes in charge are $-1.243$ and $+0.884$ in those same cases. At equality the
+common-margin rule retains $T_L$. The intervals describe fixed-tree comparisons only.
+
 ## What the node bound excludes
 
 In all 48 rows the procedure removed an existing root line $L$ and proposed a union on the resulting tree
