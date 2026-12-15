@@ -2,7 +2,8 @@
 
 From topology_study, run python -B paper/check_cabinet_derivations.py in the project
 environment. If using a separate data checkout, pass --data-root <checkout root>.
---pool-only skips the original power profiles. --details prints the individual scores.
+--pool-only skips the original power profiles. --power-only and --days-only check the
+passive and ordered profiles separately. --details prints the individual scores.
 No power flow, model fit to voltages, identification, solver call or output file.
 """
 from __future__ import annotations
@@ -17,6 +18,7 @@ from dataclasses import fields, replace
 from functools import lru_cache
 from itertools import combinations, product
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.linalg import eigh
@@ -26,7 +28,8 @@ ARCHIVE = STUDY / "experiments" / "node_miqp"
 sys.path.insert(0, str(STUDY))
 from ptid.cases import edp, physics
 from ptid.method.mast import agreement
-from ptid.runs import main_cases as mc, node_study as ns
+from ptid.runs import households, main_cases as mc, node_study as ns
+from ptid.runs.node_probe2 import meter_options
 
 # Nominal constants are fixed by the generator. No measured voltages enter the predictor.
 SIGMA = 0.001
@@ -231,9 +234,36 @@ def initialise_inputs(root):
     mc.pool_profiles = profiles
 
 
-def power(f):
+def delivered(f, p, q, split):
+    """Follow the archived hourly orders and verify each delivery, including load rebound."""
+    start = split["start"]["hours"]
+    log = split["days"][0]["hourly"]
+    assert start == 120 and split["hours"] == f.hours == start + len(log) == 144
+    world = households.world(f, SimpleNamespace(p=p), start, households.kind_of(split["switches"]))
+    active_p, active_q = p.copy(), q.copy()
+    for h, entry in enumerate(log):
+        assert h == entry["hour"]
+        orders = entry.get("order") or {}
+        u = np.zeros(f.n) if orders else None
+        for i, value in orders.items():
+            u[int(i)] = value / households.BASE_KW
+        world.menu(h)
+        dp, dq, record = world.deliver(h, world.snap(u))
+        # JSON object keys, including meter labels, are strings in the archive.
+        assert json.loads(json.dumps(record)) == entry.get("delivery", {}), (f.name, h)
+        block = slice(4 * (start + h), 4 * (start + h + 1))
+        if dp is not None:
+            active_p[block] += dp
+        if dq is not None:
+            active_q[block] += dq
+    return active_p, active_q
+
+
+def power(f, split=None):
     """Reconstruct just P and Q with the archived streams, following node_study.Meters.read."""
     p, q, _ = f.loads()
+    if split is not None:
+        p, q = delivered(f, p, q, split)
     p, q = (physics.hourly(a)[:f.hours] for a in (p, q))
     m = ns.Meters(f).base
     for i in range(f.hours):
@@ -261,7 +291,7 @@ def coefficients(f):
     return out
 
 
-def gram(pq, fixed, groups):
+def gram(pq, fixed, groups, *, projection=False):
     """Gram of the remaining two-column responses after projecting out common lines.
 
     Include the full trunk and service lines. The normalization makes a squared norm
@@ -286,7 +316,12 @@ def gram(pq, fixed, groups):
     positive = ev > 1e-11 * ev[-1]
     comp = (u[:, positive].T @ c) / np.sqrt(ev[positive, None])
     result = k[d:, d:] - comp.T @ comp
-    return (result + result.T) / 2
+    result = (result + result.T) / 2
+    if projection:
+        coef = np.zeros((d, len(groups) * 2))
+        coef[live] = (u[:, positive] @ (comp / np.sqrt(ev[positive, None]))) / scale[live, None]
+        return result, z, coef
+    return result
 
 
 def gain(k, signal, i=0):
@@ -468,7 +503,7 @@ def transfers(pq, estimate):
         cost = old - b @ np.linalg.solve(k[np.ix_(cols, cols)], b)
         for i, g in enumerate(moved):
             if g != lines[i]:
-                ranks[i].append((cost, child, g))
+                ranks[i].append((cost, child, g, frozenset(moved)))
     for r in ranks:
         r.sort(key=lambda a: a[0])
         assert r[0][0] >= -1e-7 and r[1][0] - r[0][0] > 1e-7
@@ -480,10 +515,10 @@ def check_ranks(ranked, ref, arm):
     assert arm.get("extra_decided", arm.get("wrong")) == 0
     out = []
     for g, order in ranked:
-        cost, child, picked = order[0]
+        cost, child, picked, _ = order[0]
         cert = g in ref and arm["certified"][ref.index(g)]
         wrong = g not in ref
-        repairable = wrong and any(s in ref and len(c) == 1 for _, c, s in order)
+        repairable = wrong and any(s in ref and len(c) == 1 for _, c, s, _ in order)
         first = repairable and len(child) == 1 and picked in ref
         out.append((cost, len(g), cert, wrong, repairable, first))
     return out
@@ -713,17 +748,243 @@ def check_power(eight, six, details):
                       "timeouts", int(stopped.sum()), "above charge", int(pays.sum()))
 
 
+def separation(pq, target, rival, coefficients):
+    missing = ordered(target - rival)
+    if not missing:
+        return 0.
+    a = np.hstack([coefficients[c] for c in missing])
+    k = gram(pq, rival, missing)
+    return a @ k @ a
+
+
+def block_weight(d, history):
+    """Square root of I - 11'/(history+d), including the spatial case history=1."""
+    return np.eye(d) - (1 - math.sqrt(history / (history + d))) / d
+
+
+def day_design(profiles):
+    history, passive, active = (np.hstack(pq) for pq in profiles)
+    t, h = len(history), len(passive) - len(history)
+    assert np.array_equal(history, active[:t]) and np.array_equal(history, passive[:t])
+    weight = block_weight(h, t)
+    x = weight @ (passive[t:] - history.mean(0))
+    z = weight @ (active[t:] - passive[t:])
+    # Check the exact block identity on both power matrices.
+    def scatter(a):
+        b = a - a.mean(0)
+        return b.T @ b
+
+    for day, new in ((passive, x), (active, x + z)):
+        assert np.allclose(scatter(day), scatter(history) + new.T @ new, atol=1e-12, rtol=1e-9)
+    r = np.linalg.matrix_rank(z, tol=1e-10)
+    assert np.linalg.matrix_rank(np.vstack((x, z)), tol=1e-10) == h + r
+    ev = eigh((x + z).T @ (x + z) - x.T @ x, eigvals_only=True)
+    tol = max(abs(ev)) * 1e-9
+    assert r == np.sum(ev > tol) == np.sum(ev < -tol)
+    return x, z, r
+
+
+def day_change(profiles, design, target, rival, coef, child=frozenset()):
+    """Noiseless separation. Independently check the passive/ordered difference after refitting."""
+    history, passive, active = profiles
+    x, z, _ = design
+    missing = ordered(target - rival)
+    k, indicators, coeff = gram(history, rival, missing, projection=True)
+    a = np.hstack([coef[g] for g in missing])
+    weights = np.r_[-coeff @ a, a]
+    n = indicators.shape[1]
+    response = 2 * np.vstack([(indicators.T * weights[j::2]) @ indicators for j in (0, 1)])
+    response = response @ block_weight(n, 1) / (SIGMA * math.sqrt(2))
+    old = np.hstack(history)
+    base = a @ k @ a
+    assert abs(np.sum(((old - old.mean(0)) @ response) ** 2) - base) < 1e-6
+    p = separation(passive, target, rival, coef)
+    u = separation(active, target, rival, coef)
+    e, v = x @ response, z @ response
+    saved_p = np.sum(e ** 2) - (p - base)
+    saved_u = np.sum((e + v) ** 2) - (u - base)
+    assert min(saved_p, saved_u) >= -1e-6
+    energy, alignment, absorbed = np.sum(v ** 2), 2 * np.sum(e * v), saved_u - saved_p
+    assert abs(u - p - energy - alignment + absorbed) < 1e-6
+    moved = list(child) + [n + i for i in child]
+    return dict(base=base, passive=p, active=u, gain=u - p, relative=(u - p) / p,
+                energy=energy, alignment=alignment, absorbed=absorbed,
+                direct=np.linalg.norm(z[:, moved]) > 1e-12)
+
+
+def one_move(f, old, new):
+    t = tuple(tuple(sorted(g)) for g in ordered(old))
+    return {i for i in range(f.n) if any(tree(z) == new for _, z in meter_options(t, i, f.n))}
+
+
+def old_scores():
+    """On five days the root exchange changed the tree before its score was logged."""
+    path = ARCHIVE / "phaseP" / "LEADER_SWAP_CHECK.md"
+    table = path.read_text(encoding="utf8").split("| case | H original leader", 1)[1]
+    out = {}
+    for line in table.splitlines()[2:]:
+        if not line.startswith("|"):
+            break
+        row = [c.strip() for c in line.strip("|").split("|")]
+        out[row[0]] = tuple(float(row[j]) for j in (1, 2, 5))
+    assert len(out) == 5
+    return out
+
+
+def day_pair(profiles, target, old, new, coef, beta):
+    """Noiseless H(old) - H(new) for the same pair under both power designs."""
+    return np.array([separation(pq, target, old, coef) - separation(pq, target, new, coef)
+                     + beta * (len(old) - len(new)) for pq in profiles[1:]])
+
+
+def noise_adjustment(pq, old, new):
+    """One half of the difference in residualised design ranks."""
+    common = old & new
+    ranks = []
+    for t in (new, old):
+        if not t - common:
+            ranks.append(0)
+            continue
+        k = gram(pq, common, ordered(t - common))
+        d = np.sqrt(k.diagonal())
+        ev = eigh(k / np.outer(d, d), eigvals_only=True)
+        assert ev[0] > 1e-11 * ev[-1]
+        ranks.append(len(k))
+    return (ranks[0] - ranks[1]) / 2
+
+
+def summarize_day(label, records):
+    if not records:
+        return
+    keys = ("base", "passive", "active", "gain", "relative", "energy", "alignment", "absorbed")
+    data = np.array([[r[k] for k in keys] for r in records])
+    print(label, "count, positive, directly affected, minimum change", len(records), sum(data[:, 3] > 0),
+          sum(r["direct"] for r in records), min(data[:, 3]))
+    print("  median (5 days, passive, active, change, relative)", np.median(data[:, :5], axis=0))
+    print("  total (energy, alignment, refit, change)", np.sum(data[:, [5, 6, 7, 3]], axis=0))
+    if "after" in records[0]:
+        print("  present with passive, active days", np.sum([r["after"] for r in records], axis=0))
+
+
+def check_days(details):
+    """Use VAS orders and starts, VA passive endpoints, and the two fixed candidates of phase P."""
+    vas = rows("phaseO/o_x5_VAS")
+    six = rows("phaseO/o_6d_XD")
+    changes = old_scores()
+    ranks, initial, levels, selected, estimates, reversible = [], [], [], [], [], []
+    labels = defaultdict(list)
+    for name, archive in vas.items():
+        f = feeder(six[name])
+        split = archive["splits"]["1"]
+        case = f.name.split("_dev_")[1].split("_n")[0] + f" s{f.seed}"
+        observations = power(f), power(f, split)
+        profiles = (tuple(a[:120] for a in observations[0]), *observations)
+        design = day_design(profiles)
+        ranks.append(design[2])
+        coef = coefficients(f)
+        v = frozenset(range(f.n))
+        target = tree(f.truth()[0])
+        day = split["days"][0]
+        start = tree(split["start"]["tree"])
+        passive = tree(six[name]["arms"]["VA"]["tree"])
+        active = tree(day["tree"])
+        beta = math.log(f.hours * f.n) - 1.96
+        for t, row in ((start, split["start"]), (active, day)):
+            assert abs(row["f1"] - 2 * len(target & t) / (len(target) + len(t))) < 1e-10
+        states = start, passive, active
+        levels.append([kept(t, target, v) for t in states] + [t == target for t in states]
+                      + [len(t & cabinets(target)) for t in states])
+        if start != target:
+            assert target - start
+            st = day_change(profiles, design, target, start, coef)
+            st["after"] = (passive == target, active == target)
+            initial.append(st)
+            if details:
+                print("initial", case, st)
+        for mode, t in (("reference", target), ("estimate", start)):
+            fixed = t - cabinets(t)
+            # The whole rival is carried forward unchanged. A transfer can change two lines.
+            for g, order in transfers(profiles[0], t):
+                cost, child, _, moved = order[0]
+                b = day_change(profiles, design, t, fixed | moved, {g0: THETA for g0 in cabinets(t)}, child)
+                assert abs(cost - b["base"]) < 1e-6
+                b["after"] = (g in passive, g in active)
+                key = mode, "common" if g in start & target else "different"
+                labels[key].append(b)
+                if details or b["gain"] < 0:
+                    print("transfer", case, key, len(g), b)
+
+        if passive != active:
+            d0, d1 = day_pair(profiles, target, passive, active, coef, beta)
+            change = levels[-1][2] - levels[-1][1]
+            selected.append([change, d0, d1])
+            if details:
+                print("passive vs ordered", case, change, d0, d1)
+
+        trace = day["end_trace"]
+        prev, fresh = trace["prev"], trace["new"]
+        left, right = tree(prev["before"]), tree(fresh["final"])
+        assert fresh["polish"] < f.n and tree(fresh["after_finish"]) == right
+        if prev["root_swap"]["changed"]:
+            h, hr, hn = changes.pop(case)
+            assert abs(hr - prev["H"]) < 0.0006 and abs(hn - fresh["H"]) < 0.0006
+        else:
+            assert tree(prev["final"]) == left
+            h = prev["H"]
+        if left == right:
+            continue
+        d0, d1 = day_pair(profiles, target, left, right, coef, beta)
+        obs = h - fresh["H"]
+        adj = noise_adjustment(profiles[2], left, right)
+        estimates.append([obs, d1, d1 + adj])
+        forward, backward = one_move(f, left, right), one_move(f, right, left)
+        if forward:
+            assert obs <= 4.6 + 0.001
+        if backward:
+            assert obs >= -0.001 - 0.001
+        if forward and backward:
+            assert forward == backward and 0 < obs < 4.6
+            kept_gain = kept(right, target, v) - kept(left, target, v)
+            cabinet_gain = len(cabinets(target) & right) - len(cabinets(target) & left)
+
+            def paths(t):
+                return f.n - len(frozenset.union(*(target ^ t))) if t != target else f.n
+
+            reversible.append([kept_gain, cabinet_gain, paths(right) - paths(left)])
+        print("leader H minus fresh H", case, "measured, passive model, ordered model, rank change / 2, moves",
+              *np.round([obs, d0, d1, adj], 4), sorted(forward), sorted(backward))
+    assert not changes and len(levels) == 48
+    print("verified hours", len(levels) * 24, "orders rank min median max", min(ranks), np.median(ranks), max(ranks))
+    print("kept, exact, cabinets for start/passive/active", np.sum(levels, axis=0))
+    print("exact tree transitions", Counter(tuple(a[3:6]) for a in levels))
+    summarize_day("wrong starting trees", initial)
+    for label, records in labels.items():
+        summarize_day(label, records)
+    print("MAST sign and predicted signs, passive then ordered", Counter(tuple(map(int, np.sign(x))) for x in selected))
+    print("MAST changes by predicted signs, passive then ordered",
+          {key: sum(x[0] for x in selected if tuple(np.sign(x[1:])) == key)
+           for key in sorted({tuple(int(v) for v in np.sign(x[1:])) for x in selected})})
+    print("two-way single moves, kept, cabinets, paths", len(reversible), np.sum(reversible, axis=0))
+    print("gain bins, measured vs power vs rank-adjusted",
+          [tuple(map(int, (sum(x <= 0), sum((x > 0) & (x <= 4.6)), sum(x > 4.6))))
+           for x in np.array(estimates).T])
+
+
 def main():
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--pool-only", action="store_true")
-    parser.add_argument("--power-only", action="store_true")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--pool-only", action="store_true")
+    scope.add_argument("--power-only", action="store_true")
+    scope.add_argument("--days-only", action="store_true")
     parser.add_argument("--details", action="store_true")
     parser.add_argument("--data-root", type=Path, default=STUDY.parent)
     args = parser.parse_args()
-    if args.pool_only and args.power_only:
-        parser.error("Choose at most one restriction")
+    if args.days_only:
+        initialise_inputs(args.data_root)
+        check_days(args.details)
+        return
     eight, six = rows("phaseM/xd_8d"), rows("phaseM/xd_6d")
     if not args.power_only:
         pool_panel(eight, six, args.details)
@@ -732,6 +993,8 @@ def main():
     if not args.pool_only:
         initialise_inputs(args.data_root)
         check_power(eight, six, args.details)
+        if not args.power_only:
+            check_days(args.details)
 
 
 if __name__ == "__main__":

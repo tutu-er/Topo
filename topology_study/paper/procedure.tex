@@ -15,7 +15,10 @@
 %     XDrep is the XD arm, with trace.first.tree and the same eight-day
 %     estimates and pools as phase M for seeds 81--83. No duplicate counts.
 %   * check_cabinet_derivations.py uses these records, phaseM/xd_x5,
-%     phaseN/abl_XDP and abl_XDP_6d and phaseO/o_6d_XD. For the separate
+%     phaseN/abl_XDP and abl_XDP_6d, phaseO/o_{6,8}d_{XD,G} and o_x5_VAS.
+%     The archived VA arm in phaseO/o_6d_XD is VAS's passive comparison.
+%     Deliveries use households.world as in probe_cert.rebuild_day.
+%     For the separate
 %     20-child example see diagnostics/{m2p1_sibling_check,node_converge_3600,
 %     pair_converge_3600}.txt in experiments/node_miqp/.
 %   * 857dd2f3: O4 execution. See ptid/runs/{node_probe2,node_ladder,
@@ -157,8 +160,10 @@ cabinet line at a time gave 120 predicted gains above the entry threshold in
 two development blocks. Only 25 best pairs cleared it. Refitting other lines
 reduced the mean absolute error in predicting deletion losses from 57.55 to
 11.70 score units in the first block and from 57.14 to 11.25 in the second.
-We also characterise when a single insertion can favour a false group and
-examine the effect of additional readings on local decisions.
+For an ordered day we separate the change in the response into order energy,
+alignment with passive demand and the part absorbed by refitting. A second
+effect at the final decision is that two local searches with different stopping
+tolerances force small score gaps between reversible one-meter alternatives.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -208,8 +213,12 @@ and grow it into a strong group. With a second missing line this search can retu
 an arbitrarily small fraction of the best gain. Yet under the same assumptions
 the signed pair responses recover the entire missing hierarchy
 (Appendix~\ref{sec:signed}). We compare the predicted gains with recorded fits and ask which
-meter assignments are hardest to distinguish. Section~\ref{sec:decision} examines
-which decisions change after a day of probing.
+meter assignments are hardest to distinguish.
+
+More variation in power need not help every decision. Section~\ref{sec:orders}
+compares delivered orders with a passive day on the same underlying demands.
+Section~\ref{sec:decision} separates the effect on voltage scores from the
+restrictions imposed by the two searches that return the final candidates.
 
 \section*{Nomenclature}
 \begin{tabular}{@{}p{0.27\textwidth}p{0.68\textwidth}@{}}
@@ -1710,6 +1719,198 @@ computes the passive rate for each retained question.
 \end{algorithm}
 
 % ---------------------------------------------------------------------
+\section{What do the delivered orders add to a passive day?}\label{sec:orders}
+
+More observations help distinguish two noiseless responses when all past
+readings are retained. Replacing a passive day with a day of orders is a different
+comparison. Both designs have the same length. An order can reinforce or
+partly cancel the power change that would have occurred on its own.
+
+\subsection{A comparison at fixed trees}
+Fix a source tree with specified impedances and a rival tree. As in
+(\ref{eq:move-distance}), allow the rival to refit all impedances.
+Write $U=[P,Q]$ for the power matrix, one row per hour. Its $2n$ columns
+are the inputs to the voltage response. For the source tree stack the
+two symmetric sensitivity matrices in (\ref{eq:sat}) vertically into
+$M_0\in\mathbb R^{2n\times n}$. Let $M_\eta$ denote the corresponding
+matrix of the rival at coefficient vector $\eta$. Absorb the spatial weight
+and score scale in the response difference
+\[
+ R_\eta=(M_0-M_\eta)S_\gamma/(\sqrt{2}\,\sigma_\circ).
+\]
+For a fixed design the squared distance in score units is then
+$\min_\eta\|D U R_\eta\|_F^2$, with $D$ removing the time mean.
+
+Let $\tau$ be the number of past rows, $h$ the number of new ones,
+$\bar U$ the past row mean, and $U_p,U_a$ the passive and ordered new
+blocks. Define
+\begin{equation}\label{eq:block-order}
+ L^2=I_h-\frac{\one\one\tp}{\tau+h},\qquad
+ X=L(U_p-\one\bar U),\qquad Z=L(U_a-U_p),
+\end{equation}
+with $L$ the symmetric positive square root. $X$ captures departures from
+the past mean, and $Z$ uses \emph{delivered} power changes, including
+later adjustments of flexible loads. The common factor $L$ accounts for
+recentering the data.
+
+\begin{proposition}[Energy, alignment and refitting]\label{prop:block}
+Let $D_0,D_p,D_a$ be the minimum squared distances for the history, history
+plus passive day, and history plus ordered day, respectively. Choose any
+historical minimiser $\eta_0$ and put $E=XR_{\eta_0}$, $V=ZR_{\eta_0}$.
+If $A_p,A_a$ are the reductions in total squared distance from refitting
+the rival after each new block, relative to keeping $\eta_0$, then
+\begin{equation}\label{eq:order-diff}
+ D_a-D_p
+ = \underbrace{\|V\|_F^2}_{\text{order energy}}
+  +\underbrace{2\langle E,V\rangle_F}_{\text{alignment}}
+  -\underbrace{(A_a-A_p)}_{\text{additional reduction by refitting}} .
+\end{equation}
+Each $A$ is nonnegative. Either sign is possible for their difference.
+\end{proposition}
+\begin{IEEEproof}
+At any fixed coefficients let $B$ collect the new rows after subtracting
+the historical mean. Changing the mean on all $\tau+h$ rows subtracts
+$\|\one\tp B\|^2/(\tau+h)$ from the sum of squared residuals, since the
+historical deviations sum to zero. The increase from the new rows is
+therefore $\|LB\|_F^2$. At $\eta_0$ the two enlarged losses are
+$D_0+\|E\|_F^2$ and $D_0+\|E+V\|_F^2$. Subtract the two refitting gains
+and expand. The same proof works with any fixed coefficient bounds.
+\end{IEEEproof}
+
+\paragraph*{Why a useful day can weaken some contrasts}
+The power matrix affects every fixed linear response through its centred
+Gram matrix. The change in that matrix on replacing the passive block is
+\begin{equation}\label{eq:inertia}
+ K=(X+Z)\tp(X+Z)-X\tp X.
+\end{equation}
+If $K\succeq0$, every fixed rival response has at least as much error under
+the new design. Taking the minimum over the same rival coefficients preserves
+that inequality. There is a simple obstruction to such a universal guarantee.
+
+\begin{theorem}[Directions strengthened and weakened]\label{thm:inertia}
+If $Z$ has rank $r$ and the vertical stack of $X,Z$ has rank $h+r$, then
+$K$ has exactly $r$ positive and $r$ negative eigenvalues, with all others
+zero.
+\end{theorem}
+\begin{IEEEproof}
+The map $a\mapsto(Xa,Za)$ is onto $\mathbb R^h\times\operatorname{range}(Z)$
+by the rank condition. With $x=Xa,z=Za$ its quadratic form is
+$\|x+z\|^2-\|x\|^2$. The part of $x$ perpendicular to the range of $Z$
+cancels. On that range the change of coordinates $(x,z)\mapsto(x+z,x)$
+is invertible and gives a positive and a negative squared norm, each on
+$r$ coordinates. The kernel of the map contributes only zeros.
+\end{IEEEproof}
+The theorem concerns all linear combinations of the power columns.
+A particular pair of feeder trees has a restricted response of its own,
+so the count of negative directions alone says nothing about how many
+cabinet comparisons lose separation.
+
+\subsection{Separating stronger excitation from better estimates}
+
+We used the 48 archived VAS days in phase O (seeds 81--83) and their own VA
+passive comparison. Each pair shares 120 hours of history and the same
+underlying demands and meter error streams in the last 24 hours. We rebuilt
+only the power inputs. All 1,152 hourly delivery records match, including
+limits on delivered orders and subsequent load adjustments. On all 48 days
+the rank condition in Theorem~\ref{thm:inertia} held. The ranks of $Z$
+ranged from 6 to 24 with median 19. We used a singular value tolerance of
+$10^{-10}$ on the power blocks and confirmed both counts in (\ref{eq:inertia})
+at $10^{-9}$ of the largest absolute eigenvalue.
+
+\paragraph*{Trees fixed before the sixth day}
+On 27 cases the five-day estimate differed from the true tree. Take the
+truth as source and this estimate as rival. The historical coefficients
+of the rival minimise the noiseless distance, using the scaled pseudoinverse
+of Section~\ref{sec:transfers}. Summed over these cases, (\ref{eq:order-diff})
+gives
+\begin{equation}\label{eq:order-sum}
+ \sum(D_a-D_p)=970.27+72.31-375.85=666.73 .
+\end{equation}
+Allowing the rival to adapt its impedances absorbs 38.7\% of the order energy
+in this sum. All 27 changes were positive, but one was only $0.000033$.
+An extra passive day recovered the exact tree on 11 of the 27 cases.
+The ordered day did so on those 11 and nine more. The other seven remained
+wrong under both designs.
+
+\begin{table}[htbp]
+\caption{Response to the recorded orders. Each alternative was fixed
+using the first five days. Entries for distances and changes are separate
+medians in score units. Relative changes divide by the passive distance
+in each comparison.}\label{tab:order}
+\centering
+\small
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Source and comparison & Count & Five days & Passive & Ordered & Change & Relative & Increased\\
+\midrule
+Truth versus starting tree &27&18.15&22.36&38.30&12.95&51.6\%&27\\
+\midrule
+True cabinet missing at start &20&2.96&3.69&4.90&1.35&31.5\%&20\\
+True cabinet present at start &40&4.76&5.97&6.96&0.62&11.3\%&37\\
+\midrule
+Wrong estimated cabinet &20&3.06&3.87&5.63&1.40&37.9\%&19\\
+Correct estimated cabinet &40&4.76&5.97&6.96&0.62&11.3\%&37\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{What happened at the cabinet boundaries}
+For each true cabinet we fixed the nearest transfer in the true tree using
+only the five-day powers as in Section~\ref{sec:transfers}. We then evaluated
+the same two trees under each sixth day. The 20 groups missing from the
+five-day estimate had the smaller historical separation and the larger
+median increase (Table~\ref{tab:order}). Ten were present after a passive
+sixth day and 14 after the ordered day. Of the 40 initially correct groups,
+39 were present in each final set. Only five of the 20 missing groups
+had a change in power on the transferred child itself. Orders on other
+children can still change the voltage difference seen at that child, as
+in (\ref{eq:two-transfer}).
+
+The last two rows instead fix the nearest transfer in the \emph{estimated}
+tree, without reference labels in the choice of rival. Labels are used
+only to group the results. Both analyses include the cases where separation
+decreased. For example, on A1\_1 (81) the nearest transfer for the true
+37-meter cabinet had order energy $0.0463$, alignment $-0.1257$ and
+additional refitting gain $0.0105$. Separation fell by $0.0899$ and both
+final estimates kept the correct group.
+
+\paragraph*{Accounting for the 28 additional meters}
+The five-day, passive six-day and ordered six-day results kept 2,868, 2,940
+and 2,968 of 2,988 meters, with 21, 30 and 40 exact trees. To compare the
+two \emph{final} trees $T_p,T_a$ on a common design $j\in\{p,a\}$, write
+$D_j(T)$ for the distance of rival $T$ from the true response and define
+\begin{equation}\label{eq:compare-power}
+ d_j^\circ=D_j(T_p)-D_j(T_a)+\beta\{k(T_p)-k(T_a)\}.
+\end{equation}
+Positive values favour $T_a$. We use the same six-day charge for both.
+The trees are equal in 33 cases. The other 15 give the following breakdown.
+
+\begin{table}[htbp]
+\caption{Which final estimate fits the noiseless response better?
+Both trees are evaluated on both designs. The last three columns use
+observed agreement of the two final outputs.}\label{tab:order-sign}
+\centering
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Passive design & Ordered design & Cases & Better with orders & Worse & Change in meters\\
+\midrule
+$T_a$ & $T_a$ &9&9&0&$+23$\\
+$T_p$ & $T_a$ &5&4&0&$+6$\\
+$T_p$ & $T_p$ &1&0&1&$-1$\\
+\midrule
+Total &&15&13&1&$+28$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+One case in the second row tied in agreement. Thus 23 of the 29 additional
+meters in the improving cases came from pairs already ordered the same way
+by the passive signal calculation. Stronger separation can help a noisy search
+without reversing that ranking. The two final trees were chosen on their
+respective readings. This comparison describes the realised choices and
+does not assign 28 meters of improvement to a single cause.
+
+% ---------------------------------------------------------------------
 \section{Which changes meet the decision margin?}\label{sec:decision}
 
 \subsection{The reference tree and the decision margin}
@@ -1776,6 +1977,36 @@ requires either a switch ($\xi<\Delta$) or a keep ($\xi\ge\Delta$). A pair confl
 if its switch gain is at most its keep gain. The fewest disagreements attainable by
 one margin equal $u_0$ plus the maximum number of disjoint conflicting pairs.
 \end{proposition}
+
+\subsection{Why close decisions survive two searches}\label{sec:censor}
+
+A noiseless comparison predicts which groups should be distinguishable.
+It misses a selection effect at the day end. Each candidate has already
+survived a search, and the two searches stop at different thresholds.
+
+\begin{proposition}[Two-way meter moves]\label{prop:interval}
+Suppose a single-meter improvement step tests every allowed move on
+the same final data. It stops at $T_L$ with tolerance $m$ and at $T_N$
+with tolerance $\epsilon$, in both cases before the move limit and with
+no subsequent changes. If $T_N$ is among the moves from $T_L$, then
+$d_N\le m$. If $T_L$ is among the moves from $T_N$, then $d_N\ge-\epsilon$.
+When both moves exist,
+\begin{equation}\label{eq:stopped}
+             -\epsilon\le d_N\le m .
+\end{equation}
+A group changed by a reversible crossing of this meter has a one-meter
+gap at most $-d_N$ on the leader side and at most $d_N$ on the fresh side,
+wherever that group is tested.
+\end{proposition}
+\begin{IEEEproof}
+The final move scan at $T_L$ would have taken an improvement greater than
+$m$, and the scan at $T_N$ one greater than $\epsilon$. The two improvements
+are $d_N$ and $-d_N$. Equation~(\ref{eq:onemeter}) takes a minimum over
+moves that include the specified crossing.
+\end{IEEEproof}
+The two directions have to be checked separately. Removing a leaf can
+collapse a group onto another one. Returning the leaf then need not
+restore that group.
 
 \subsection{Bounding the value of another root search}
 Suppose the root step removes $L$ from $T_0$. Write $F=T_0-L$, and let $v$ be the exposed
@@ -1910,6 +2141,56 @@ single-root neighbourhood. Crossing those thresholds reduces the totals to 2,961
 2,955 meters. Thus no nonnegative common margin matches VAS's 2,968. Its priority rule
 can select an intermediate tree, whereas a common margin selects only $T_L$ or the best
 alternative. The prespecified choices remain zero and 4.6.
+
+\paragraph*{Five changes already constrained by the two searches}
+We enumerated the destinations of each meter in both directions on the
+13 days with $T_L\ne T_N$, using the recorded end trees and the same
+move routine. The leader had no polish moves and the fresh search had
+at most one, with $\epsilon=10^{-3}$. In five cases one meter could take
+either tree to the other. All five were in the decision interval of
+(\ref{eq:stopped}), with strictly positive $d_N<m$. They are M1\_1 (83),
+M2p\_1 (81), A2p\_1 (81), M1\_0 (82) and M2s\_0 (81).
+Four changes added the missing meter and one removed a correct meter.
+Together they account for $+3$ kept meters, $+3$ cabinets and $+98$
+correct paths under B relative to A. The four remaining changes contributed
+$-1$, $+3$ and $+63$, respectively. Two other days had only the reverse
+move, including A2p\_0 (81) with a gain of 8.687. Only the lower
+bound in Proposition~\ref{prop:interval} applies to that case.
+
+\paragraph*{The power model misses the decision interval}
+For these 13 pairs, replace $T_p,T_a$ in (\ref{eq:compare-power}) by
+$T_L,T_N$ and use the delivered profiles. A simple noise correction adds
+$(r_N-r_L)/2$, where $r_F$ is the rank of $X_F$. For two trees fixed
+independently of white noise and unrestricted least squares with known
+variance, this gives the mean gain. Indeed the expected squared residual
+on an observation space of dimension $b$ increases by
+$\sigma_\circ^2(b-r_F)$, the trace of the residual projector times the
+variance. Subtraction cancels $b$.
+
+\begin{table}[htbp]
+\caption{Gain of the fresh tree against the leader on the 13 days with
+different candidates. Columns correspond to keeping the leader under
+both rules, changing only under B, or changing under both.}\label{tab:gap-bins}
+\centering
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Gain used & $\le0$ & $(0,4.6]$ & $>4.6$\\
+\midrule
+Power model, true signal &4&0&9\\
+With the fixed-tree rank correction &4&0&9\\
+Recorded fits &2&9&2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The nominal calculation puts \emph{none} of the 13 gains in the middle
+interval. It places the five reversible comparisons at $-7.07$, $6.33$,
+$6.60$, $7.01$ and $7.32$ in the order listed above, all outside
+(\ref{eq:stopped}). The stopping conditions explain why these gaps must be
+small when both trees reach the final comparison. Noise, coefficient bounds
+and the data-dependent choice of the trees still affect which pair arrives
+and which member wins. The deletion predictions in Table~\ref{tab:gain-check}
+cannot be used to calibrate a switch probability here.
 
 \paragraph*{Why changing the margin cannot reproduce VAS}
 In Table~\ref{tab:breaks}, VAS switches in rows 1, 2, 5 and 6 but keeps the leader in
@@ -2118,6 +2399,17 @@ left the erroneous smaller cabinet unchanged. Four generation solves in the fres
 reached their limits and a later polish moved one leaf. The record does not identify the
 cause of the surviving extra group.
 
+Why can the fresh tree win this comparison? For any noiseless design
+$T_N$ contains the true tree and can set its extra line to zero, giving
+$D_j(T_N)=0$. The leader omits a real voltage response. Thus the fresh
+tree's nominal advantage is exactly $D_j(T_L)-\beta$. On the passive
+sixth day this is $5.55-7.31\simeq-1.77$. With the recorded orders it
+is $12.83-7.31\simeq5.51$ (differences before rounding). The additional
+information favours restoring the four meters. Restricting the choice to
+$T_L,T_N$ couples that restoration to accepting the false 19-meter group.
+The measured advantage of 3.356 is smaller and stays below $m$.
+The intermediate tree $Q$ would separate the two decisions.
+
 \paragraph*{When the candidate set omits a better tree}
 On 45 days the tree used to build the last hourly question list was also the entering
 leader. Three lists contained a tree scoring below all three day-end candidates.
@@ -2170,6 +2462,12 @@ number of lines. Its score depends on the response that remains after the other 
 are refitted (Appendix~\ref{app:cross}). A certificate further requires sufficient
 separation from every tested rival. Choosing a point estimate at zero margin can
 therefore coexist with a positive margin for certifying its lines.
+
+After five days, the 20 missed cabinets gained more separation from a fixed
+nearby alternative than the 40 recovered ones, in median relative terms.
+In a day-end comparison the residual gap also depends on how the two trees
+were selected. A reversible one-meter change must have a small gap when
+both searches stop in their respective neighbourhoods.
 
 Giving the recorded root candidate priority changes five decisions relative to A.
 Under a common margin the candidate changes none. Subject to the numerical checks in
