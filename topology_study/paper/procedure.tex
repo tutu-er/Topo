@@ -22,8 +22,9 @@
 %   * 1302e23b: direct comparison in phaseP/rules_s8183.json. The run at
 %     5c98c385 rechecked 11 cases. The report at 5adcc024 uses newer checks
 %     when available. Compare A2p_0 s81 with the original VAS day record.
-%   * The refit bounds, margin identities and curvature analysis here are
-%     derivations. They do not add screening or change the solver code.
+%   * The refit bounds, symmetric-design rank test, all-tree omission bound,
+%     margin identities and curvature analysis are derivations. They do not
+%     add screening to the search or change the solver code.
 %  History: v4 f5299d4, v5 5e36b4c, v6 4881a92, v7 dd8cd4a, v8 52313c3 and
 %  b1c5e4d, v9 7bbe494 (load gate, meter-level labels), v10 91e80a0
 %  (proofs repaired after a review). v11 (user, 2026-11-26): only results
@@ -128,21 +129,22 @@
 \maketitle
 
 \begin{abstract}
-A shared line produces a voltage drop at every customer downstream of it. We use this common response to infer
-the branching structure of a radial low-voltage feeder from smart-meter readings. A tree mixed-integer quadratic
-program (MIQP) selects compatible customer groups. A node MIQP searches all unions of child subtrees at a
-junction, including groups absent from every starting tree. Both programs refit line impedances within bounds.
-A line can be easy to detect and hard to place. Deletion removes its entire voltage response. Moving one
-child subtree can preserve both groups' responses to their own power flows, leaving only the voltage
-effects of each group on the other. We bound the change in fit and show how a reverse exchange limits
-the certificate for a new group. At the end of a probing day we distinguish adding a candidate tree from
-giving that tree priority in the final decision. On 48 development days drawn from four meter trees,
-adding the recorded root candidate never changed the choice under a common nonnegative switching margin.
-Giving it priority produced decisions that differ from any such rule on at least five days. Removing
-the final margin of 4.6 changed nine estimates, improving six and worsening three by maximum agreement
-subtree size. The net gain was two meters out of 2,988. Correct meter paths increased by 161.
-An exact formula for the number of deletions needed to reconcile two trees after one local change
-explains how the two measures can move in opposite directions.
+We infer the branching structure of a radial low-voltage feeder from smart-meter readings.
+A tree mixed-integer quadratic program (MIQP) selects compatible customer groups. A node
+MIQP searches unions of child subtrees at each junction. Both refit line impedances within
+bounds. A line can be easy to detect and hard to place. Moving one child can preserve both
+groups' responses to their own power flows, leaving only the effects of each group on the
+other. We bound the cost of such moves and derive a separate score bound for every tree
+omitting a given group, using shared voltage responses among triples of meters.
+At the end of a probing day, adding a root candidate and giving it priority have different
+effects. On 48 development days drawn from four meter trees, adding the recorded candidate
+never changed the choice under a common nonnegative switching margin. Giving it priority
+led to at least five different decisions from any such rule. The earlier solver bounds,
+if valid for the original scores, exclude a direct gain of 4.6 on all 48 days. Removing the final margin
+of 4.6 changed nine estimates, improving six and worsening three by maximum agreement
+subtree size. The net gain was two meters out of 2,988. Correct paths increased by 161.
+An exact formula for the number of deletions needed to reconcile two trees after a local
+edit explains how the measures can move in opposite directions.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -175,9 +177,11 @@ covers nodes with up to nine children. The node MIQP handles larger nodes, where
 accounts for the number of candidate groups. A balance check at the point of common coupling (PCC) can add one
 leaf with measured net imbalance and no voltage reading.
 
-A line can justify its inclusion while its exact customer group remains uncertain.
-Section~\ref{sec:decision} shows when a second root search can change the estimate at the end of
-a probing day and how that change affects two accuracy measures.
+Two questions motivate the analysis. Can voltage readings force a group to appear in
+every competitive tree? Appendix~\ref{app:global} gives a sufficient test using shared paths
+among three meters. Can another root search improve the final estimate?
+Section~\ref{sec:decision} separates its value from the choice of switching margin and
+examines how a local edit changes the accuracy measures.
 
 \section*{Nomenclature}
 \begin{tabular}{@{}p{0.27\textwidth}p{0.68\textwidth}@{}}
@@ -296,13 +300,13 @@ The saturated model therefore contains every tree prediction. To see why its var
 independent of the proposed location of $s$, stack the observations as rows of a $\tau\times n$ matrix $Y$.
 Let $P,Q$ stack the metered flows and put $B=[\one,u^P,u^Q]$, dropping the profile columns when the
 leaf is absent. For a fixed symmetric pair $R,X$ set $E=Y-PR-QX$. The offsets and the unrestricted
-load coefficients form a matrix $A$ with one column per meter. Then
+load coefficients form a matrix $\Xi$ with one column per meter. Then
 \begin{equation}\label{eq:project-load}
- \min_A\|(E-BA)S_\gamma\|_F^2
+ \min_{\Xi}\|(E-B\Xi)S_\gamma\|_F^2
     =\|D_1 E S_\gamma\|_F^2,\qquad D_1=I_\tau-\Pi_B ,
 \end{equation}
 where $\Pi_B$ projects onto the column span of $B$. Indeed $D_1 E$ is orthogonal in time to every column
-of $BA$. Choosing $BA=\Pi_B E$ removes the remaining component, including when the profiles are dependent.
+of $B\Xi$. Choosing $B\Xi=\Pi_B E$ removes the remaining component, including when the profiles are dependent.
 The design for the symmetric blocks is the linear map
 $(R,X)\mapsto D_1(PR+QX)S_\gamma$. With numerical rank $r_{\rm sat}$ its residual degrees of freedom are
 $\operatorname{rank}(D_1)\operatorname{rank}(S_\gamma)-r_{\rm sat}$. We divide the minimum squared loss
@@ -570,8 +574,8 @@ suffices to obtain this minimum. The two checks together give
 For $L\in\mathcal C$, every rival in (\ref{eq:nodeflip}) or (\ref{eq:onemeter}) has score at
 least $H(T)+m$. The statement concerns the measured data and these two neighbourhoods.
 \end{proposition}
-Other simultaneous edits can change the preferred group. The unmetered leaf's location has its
-own comparison.
+For simultaneous edits, Appendix~\ref{app:global} derives a bound over all trees omitting
+a specified meter group. The unmetered leaf's location has its own comparison.
 
 \paragraph*{The location and contribution of an unmetered load}
 For a model with $s$, the location gap is the smallest $H(T_{s\to D})-H(T)$ over distinct moves
@@ -1371,10 +1375,11 @@ The largest of these witness gaps was about 2.775. This rules out certification 
 each false group on these fits. It also covers every margin from zero to $m$ because
 each case returns its A or its B tree throughout that interval.
 
-The fixed-data report certifies the same 25 true cabinet lines under all six rules.
-Equality holds for each line, hence at every intermediate margin as well. In M2p\_0
-(83) the true 31-meter group under B passes the node test. A one-meter move costing
-0.5012 crosses both correct groups, so neither passes the full test.
+Of the 60 true cabinet groups, 50 occur under all six rules, eight occur under some and
+two are always missed. Among the eight, A finds one, B seven and VAS three. Every one
+fails the meter test when found. In M2p\_0 (83), B's true 31-meter group passes the node
+test but a move costing 0.5012 crosses both correct groups. All six rules certify the
+same 25 of the common 50 groups. This also holds at every intermediate margin.
 
 Of 48 cases, the report uses 37 original and 11 repeated checks. Reusing the original
 results whenever the tree equals the logged VAS tree gives 26 correct certificates per
@@ -1393,8 +1398,9 @@ separation from every tested rival. Choosing a point estimate at zero margin can
 therefore coexist with a positive margin for certifying its lines.
 
 Giving the recorded root candidate priority changes five decisions relative to A.
-Under a common margin the candidate changes none. Earlier lower bounds already rule
-out a direct gain of 4.6 on all 48 days. These cases reuse four meter trees, each under
+Under a common margin the candidate changes none. Subject to the numerical checks in
+Appendix~\ref{app:numeric}, earlier bounds rule out a direct gain of 4.6 on all 48 days.
+These cases reuse four meter trees, each under
 two layout names with two draws per seed. On the trees of 52, 55, 68 and 74 meters,
 respectively, B minus A gives $+3,0,0,-1$ meters kept and $+6,0,+33,+122$ correct paths.
 Excluding the 52-meter tree reverses the sign of the gain in meters kept. On the first
@@ -1639,6 +1645,347 @@ design, variance and charge fixed, take $\eta=\|W(y'-y)\|/(\sqrt{2}\hat\sigma)$.
 To transfer a certificate the bound must reach $m$ for both checks. Agreement
 of the reported trees' scores alone supplies
 no uniform bound on their rivals.
+
+\subsection{Numerical error in a score bound}\label{app:numeric}
+A solver bound refers to the quadratic objective supplied to the solver. The implementation
+factors a Gram matrix and drops small directions. To check what transfers to the
+original score, write both objectives in the same physical coefficients $x$, including
+the products in (\ref{eq:node-product}) when present. Suppose $0\le x\le M$ and
+\[
+ H_{\rm raw}(x)-H_{\rm solver}(x)=
+       \tfrac12 x\tp E x-e\tp x+\Delta_0 .
+\]
+Here the scores are evaluated before minimisation, in units of $H$. The matrix $E$ is the
+difference of the two symmetric quadratic matrices, $e$ the difference of their
+response products and $\Delta_0$ the change in the constant. If $\lambda_{\min}(E)\ge-\nu$
+with $\nu\ge0$, a valid solver lower bound $b$ gives the original lower bound
+\begin{equation}\label{eq:gramguard}
+ b+\Delta_0-M\tp[e]_+-\tfrac{\nu}{2}\|M\|^2 .
+\end{equation}
+Indeed $e\tp x\le M\tp[e]_+$ componentwise and $x\tp E x\ge-\nu\|x\|^2$.
+This requires a feasible solver representation for every original candidate covered by
+$b$. If only nonnegative eigenmodes were discarded in exact arithmetic, $\nu=0$ suffices.
+The linear correction can still matter. With additional column truncation or roundoff,
+one must bound the whole difference after undoing the scaling. A feasible upper bound
+can instead be checked directly on the unfactored residual.
+
+The records contain solver objectives and bounds, without the matrices required by
+(\ref{eq:gramguard}). In Table~\ref{tab:reuse} the smallest slack to 4.6 before the
+repeat solve is $4.6-4.04615=0.55385$. The exclusion of a gain of 4.6 survives if the
+combined adverse errors in the starting score and the matched bound stay strictly below
+that slack, beyond the rounding already allowed. The stronger exclusion of any gain on
+31 days has only 0.05825 slack at its closest case.
+
+\Needspace{13\baselineskip}
+\section{When voltage data require a meter group}\label{app:global}
+The checks in (\ref{eq:cert}) hold most of a tree fixed. Here we ask a different question.
+Can \emph{any} tree near the fitted score omit a given meter group? The bound below allows
+all other lines to change, even outside the candidate pool. It uses nonnegative line impedances
+and the same data, leaf set and score as (\ref{eq:score}). Its strength depends on which
+power variations the observations can distinguish.
+
+\subsection{What symmetry adds to the fit}
+Write $\bar P=D_1P$, $\bar Q=D_1Q$ and let $z$ stack the upper triangles of the two
+symmetric matrices $R,X$ in (\ref{eq:sat}). Define
+\begin{equation}\label{eq:map}
+ Az=\operatorname{vec}\big((\bar P R+\bar Q X)S_\gamma\big),\qquad
+ y_*=\operatorname{vec}(D_1 Y S_\gamma).
+\end{equation}
+Here $\operatorname{vec}$ stacks the columns. Each off-diagonal coefficient enters two
+meters' responses. Requiring $[\bar P,\bar Q]$ to have $2n$ independent columns overlooks
+this symmetry.
+
+\begin{proposition}[Rank of the symmetric fit]\label{prop:rank}
+Suppose $S_\gamma$ is nonsingular. The matrix $A$ has full column rank if and only if
+\begin{equation}\label{eq:pencil}
+ \operatorname{rank}_{\mathbb C}(a\bar P+b\bar Q)=n
+ \quad\text{for every }(a,b)\in\mathbb C^2\setminus\{(0,0)\}.
+\end{equation}
+Such profiles exist exactly when $d=\operatorname{rank}(D_1)\ge n+1$.
+\end{proposition}
+\begin{IEEEproof}
+If $(a\bar P+b\bar Q)v=0$ for $v\ne0$, the symmetric pair
+$(avv\tp,bvv\tp)$ is in the kernel. Transpose here involves no conjugation.
+Either its real or its imaginary part is a nonzero real pair.
+
+Conversely, suppose $\bar P R+\bar Q X=0$ for a nonzero symmetric pair. If $\bar P$
+lacks full rank, take $(a,b)=(1,0)$. Otherwise $X\ne0$. Set $K=\bar P^\dagger\bar Q$,
+so $R=-KX$ and $\bar Q X=\bar P KX$. Symmetry gives $KX=XK\tp$. Thus the range of
+$X$ is invariant under $K$. Over the complex numbers the restriction to this nonzero
+space has an eigenvector $v=Xw\ne0$, say $Kv=\xi v$. Then
+$\bar Qv=\xi\bar P v$, violating (\ref{eq:pencil}).
+
+There are $n(n+1)$ real coefficients and at most $dn$ independent observations.
+For sufficiency use $n+1$ orthonormal time directions in the range of $D_1$. In these
+coordinates set
+\[
+ \bar P=\begin{bmatrix} I_n\\0\end{bmatrix},\qquad
+ \bar Q=\begin{bmatrix}\operatorname{diag}(t_1,\ldots,t_n)\\\one\tp\end{bmatrix}
+\]
+with distinct real $t_i$. For $b\ne0$ at most one diagonal of the combination vanishes
+and the last row supplies its missing pivot. For $b=0$ the first block suffices.
+\end{IEEEproof}
+
+The complex test cannot in general be replaced by the real one. Take
+$\bar P=[e_1,e_2,e_3]$, $\bar Q=[e_2,-e_1,e_4]$ in four time directions.
+For real $a,b$ the combination has Gram matrix $(a^2+b^2)I_3$. Yet
+$X=\operatorname{diag}(1,-1,0)$ and $R=-e_1e_2\tp-e_2e_1\tp$ in three coefficient
+coordinates give a nonzero symmetric pair in the kernel.
+At full rank, estimating the variance also requires $n(d-n-1)>0$ residual degrees
+of freedom. On the 74-meter, 144-slot records without an extra leaf, $d=143<148$.
+Full rank of $A$ is possible, leaving 5,032 residual degrees of freedom if attained.
+This count alone establishes neither the rank nor the conditioning of the measured design.
+
+\subsection{A lower bound for every tree omitting a group}
+Let $\hat y_*$ be the orthogonal projection of $y_*$ onto the range of $A$ and put
+$H_{\rm sat}=\|y_*-\hat y_*\|^2/(2\hat\sigma^2)$. For a tree $F$ with feasible
+coefficients the symmetric blocks are
+$R=2\sum_{C\in F}r_C z_Cz_C\tp$ and $X=2\sum_{C\in F}x_C z_Cz_C\tp$.
+Denote their vector by $z(F,\theta)$. Applying $D_1$ can only decrease loss and
+removes the free load profiles in (\ref{eq:project-load}). Orthogonality then gives
+\begin{equation}\label{eq:satlb}
+ H(F)\ge H_{\rm sat}+\beta k(F)+
+    \frac{1}{2\hat\sigma^2}\min_{\theta\ {\rm feasible}}\|A z(F,\theta)-\hat y_*\|^2 .
+\end{equation}
+The score still uses $D$. With the exact projection in the variance estimate,
+$H_{\rm sat}$ is half the residual degrees of freedom. The implementation uses a
+relative singular value cutoff of $10^{-10}$. Dropping a nonzero direction can
+raise the projected loss. A lower bound needs the full range of $A$ or a separate
+error allowance, even when $\hat\sigma^2$ is kept at its computed value.
+
+Consider two meters $i,j$ and an outsider $k$. If every line carrying $i,j$ also
+carries $k$, the shared path of $i,j$ is contained in that of $i,k$. Nonnegative
+impedances give two inequalities. Define their linear map and the cost in residual norm
+of imposing them on the symmetric fit by
+\begin{equation}\label{eq:triple}
+ C_{ij|k}z=\begin{bmatrix} R_{ij}-R_{ik}\\ X_{ij}-X_{ik}\end{bmatrix},
+ \qquad d_{ij|k}=\min_{z:\,C_{ij|k}z\le0}\|Az-\hat y_*\|.
+\end{equation}
+The same path argument holds with $i$ and $j$ interchanged, so either orientation
+can give the stronger bound. Use $w_{ij|k}=\max\{d_{ij|k},d_{ji|k}\}$.
+
+For a proper group $G$ of at least two meters, draw a graph on $G$ for each $k\notin G$.
+At level $b$ join $i,j$ when $w_{ij|k}\ge b$. Let $b_G$ be the largest level where
+\emph{every} such graph is connected. At zero they are complete. For each outsider one
+can insert edges in decreasing order of weight until the graph connects, then take
+the smallest of these last weights over outsiders.
+
+\Needspace{12\baselineskip}
+\begin{theorem}[Excluding a meter group]\label{thm:alltrees}
+Every tree $F$ omitting $G$ from $\Gset(F)$ satisfies
+\begin{equation}\label{eq:alltrees}
+ H(F)\ge H_{\rm sat}+\beta k(F)+p_G,\qquad p_G=\frac{b_G^2}{2\hat\sigma^2}.
+\end{equation}
+This holds for any rank of $A$.
+\end{theorem}
+\begin{IEEEproof}
+Take the smallest support in $F$ containing all of $G$. Its children split $G$ into at
+least two parts. Since the meter group $G$ is absent, this support contains an outside
+meter $k$. For this $k$, connectivity at level $b_G$ supplies an edge $i,j$ crossing
+two parts. Every line carrying both endpoints contains $k$. The vector $z(F,\theta)$
+therefore satisfies both orientations of (\ref{eq:triple}) for any feasible impedances.
+Its distance in prediction space to $\hat y_*$ is at least $w_{ij|k}\ge b_G$.
+Apply (\ref{eq:satlb}).
+\end{IEEEproof}
+For fixed $A$, changing $y_*$ by at most $\varepsilon$ in norm changes $b_G$ by at
+most $\varepsilon$. Orthogonal projection cannot increase this perturbation. By the
+triangle inequality, neither can taking the distance to each fixed set. Every graph
+connected at level $b$ remains connected at $[b-\varepsilon]_+$. Interchanging the
+two data sets gives the other direction.
+
+\paragraph*{Accounting for the line charge}
+For a fitted tree $T$ sort the penalties of its $r$ distinct groups as
+$p_{(1)}\ge\cdots\ge p_{(r)}$ and set $p_{(r+1)}=0$. Any tree with $j<r$ optional
+lines omits at least one of the first $j+1$ groups. For $G\in\Gset(T)$ it follows that
+\begin{equation}\label{eq:allcharge}
+ \min_{F:\ G\notin\Gset(F)}H(F)
+ \ge H_{\rm sat}+\min_{0\le j\le r}
+       \left\{\beta j+\max\{p_G,p_{(j+1)}\}\right\}.
+\end{equation}
+Counts above $r$ cannot lower the right side. We take the larger of two loss bounds
+because the same voltage residual may explain several omissions.
+If this lower bound reaches $U_T+m$ for a feasible score $U_T$ of $T$, every tree
+scoring strictly below $U_T+m$ contains $G$. With no unmetered leaf, strict separation
+above $U_T$ for every group of $T$ leaves only strict extensions as rivals. They too
+are excluded if $H_{\rm sat}+\beta(r+1)>U_T$. These tests can be weak when the
+symmetric fit absorbs much more noise than a tree.
+
+\paragraph*{Computing a valid distance bound}
+For $C=C_{ij|k}$ the following dual form needs only two nonnegative multipliers,
+\begin{equation}\label{eq:tripledual}
+ d_{ij|k}=\max_{v,\omega}
+  \{v\tp\hat y_*:\ \|v\|\le1,\ A\tp v=C\tp\omega,\ \omega\in\mathbb R_+^2\}.
+\end{equation}
+Every feasible pair gives a lower bound, since for $Cz\le0$,
+$v\tp\hat y_*\le v\tp(\hat y_*-Az)\le\|\hat y_*-Az\|$. To see equality take a closest
+$Az$ in the polyhedron in (\ref{eq:triple}) and write $e=\hat y_*-Az$. If $e=0$
+use zero multipliers. Otherwise $A\tp e=C\tp\omega_0$ for some $\omega_0\ge0$
+with $\omega_0\tp Cz=0$. Indeed, at a minimum the residual is orthogonal to
+$Ah$ when $Ch=0$. A change in either constraint alone is possible since $C$ has
+two independent rows. Decreasing that coordinate shows its multiplier is nonnegative,
+and for a slack constraint increasing it gives the opposite inequality. Taking
+$v=e/\|e\|$ and $\omega=\omega_0/\|e\|$ attains the distance.
+For a given $\omega$ with $C\tp\omega$ in the range of $A\tp$, it suffices to use
+$v=(A^\dagger)\tp C\tp\omega$. The other solutions add a vector perpendicular to
+$\hat y_*$. A feasible fit in (\ref{eq:triple}) gives an \emph{upper} bound on the
+distance. The exclusion test needs the lower side.
+
+\paragraph*{Allowance for an inexact dual equation}
+A small nonzero error in $A\tp v=C\tp\omega$ can matter if the symmetric fit is
+ill-conditioned. There is a direct check using the original observations.
+Every entry of $z(F,\theta)$ lies between zero and $M=2|\Nset^+|\bar\theta$ because
+a nested path has at most $|\Nset^+|$ supports. For any $v\ne0$, $\omega\ge0$ and
+$Cz(F,\theta)\le0$,
+\begin{equation}\label{eq:dualguard}
+ \|y_*-Az(F,\theta)\|\ge
+ \frac{\big[v\tp y_*-M\|[A\tp v-C\tp\omega]_+\|_1\big]_+}{\|v\|}.
+\end{equation}
+This follows by bounding $v\tp A z(F,\theta)$ by the correction in the numerator
+and applying Cauchy--Schwarz. One may use these lower bounds as edge distances
+in the same graph argument with $H_{\rm sat}$ replaced by zero throughout.
+They already bound the total projected residual of a feasible tree. They need no
+computed projection onto the range of $A$. Numerical evaluation must bound the
+numerator from below and the denominator from above.
+
+\subsection{When active and reactive profiles are proportional}
+Suppose $S_\gamma$ is nonsingular, $\bar Q_i=\alpha_i\bar P_i$ column by column,
+$\alpha_i\ge0$, and $\bar P$ has independent columns. Diagonal resistance and reactance cannot be
+separated in (\ref{eq:map}). The responses determine $R+\operatorname{diag}(\alpha_i)X$.
+Each diagonal contributes one independent entry. Each off-diagonal pair contributes
+one if the two ratios agree and two otherwise. Thus the rank of $A$ is $n(n+1)/2$
+plus the number of pairs with different ratios.
+
+For meter $i$ project $\bar P_i$ off the other active profiles and let $\ell_i>0$ be
+the length of the remaining vector and $h_i$ its unit direction. For each $j,k$
+take $v=\operatorname{vec}(h_i(e_j-e_k)\tp)/\sqrt2$, where $e_j$ is a coordinate vector.
+Since $S_\gamma(e_j-e_k)=e_j-e_k$, this unit vector is feasible in
+(\ref{eq:tripledual}) with multipliers $\ell_i(1,\alpha_i)\tp/\sqrt2$.
+
+For a noiseless linear signal from $T^0$, let $G$ be a true group. When $i,j\in G$
+are distinct and $k\notin G$, every line representing $G$ contributes to the response
+of $j$ to meter $i$ and none to that of $k$. No other line can reverse the contrast,
+by nesting. The edges from $i$ to all other members already connect $G$, so
+\begin{equation}\label{eq:pfcontrast}
+ b_G\ge\sqrt2\max_{i\in G}\left\{\ell_i
+         \sum_{C\in T^0:\,M(C)=G}(r_C^0+\alpha_i x_C^0)\right\}.
+\end{equation}
+This statement concerns residual norms and needs no variance estimate. If the right
+side is positive for every true group, every exact fit contains all those groups.
+Without $s$, the true tree is then the unique exact tree with the fewest lines.
+Extra lines with zero impedance can still give exact fits. With $s$, the groups alone
+do not determine its path. A common power factor can therefore leave individual
+impedances ambiguous while the meter tree is determined.
+
+\paragraph*{An exact special case}
+Take $\bar P\tp\bar P=I_n$, $S_\gamma=I_n$ and a common ratio $\alpha_i=\alpha\ge0$.
+For a noiseless signal put $Z=R+\alpha X$. The residual norm in (\ref{eq:triple}) is
+then the Frobenius distance between symmetric response matrices. The two inequalities
+reduce to $Z_{ij}\le Z_{ik}$ in the relaxed fit, since any such matrix can be realised
+with $X=0$. If violated, replacing both entries by their average and reflecting the
+changes across the diagonal gives $d_{ij|k}=[Z_{ij}-Z_{ik}]_+$. Thus
+\begin{equation}\label{eq:orthogonal}
+ b_G=2\sum_{C\in T^0:\,M(C)=G}(r_C^0+\alpha x_C^0).
+\end{equation}
+For a true group, every edge has at least this contrast. Take an outsider directly
+under the group's parent in the reduced meter tree, allowing any meter of a sibling
+subtree. Between different children of $G$ the contrast is exactly this value, so a
+higher level disconnects the graph. For an absent group the cut in
+Theorem~\ref{thm:alltrees} has zero weight. In this example $b_G$ measures the line's
+effective impedance, regardless of how many meters are below it.
+
+\subsection{Using all pairs separated by a split}\label{app:split}
+A missing group forces a whole cut of the graph to change. The following bound counts
+its effect without counting each shared observation as an independent error. We return
+to arbitrary $\bar P,\bar Q$ and allow noise.
+
+Choose $\alpha\ge0$ and set $Z=R+\alpha X$. Let $B_\alpha z$ be $Z$ with its diagonal
+set to zero and its off-diagonal entries centred at their common mean. Only differences
+of shared responses enter the comparison. Take any $\chi\ge0$ satisfying
+\begin{equation}\label{eq:designcontrast}
+ \|Az\|\ge\chi\|B_\alpha z\|_F\quad\text{for every }z .
+\end{equation}
+A positive choice is possible exactly when $\ker A\subseteq\ker B_\alpha$. Necessity
+follows by taking $Az=0$. For sufficiency, $B_\alpha z=B_\alpha A^\dagger Az$,
+so one can take the reciprocal of the operator norm of $B_\alpha A^\dagger$ from
+Euclidean to Frobenius norm. This factor depends only on the design and $\alpha$.
+
+For example, if $\bar Q=\alpha\bar P$, a direct choice is
+$\chi=\sigma_{\min}(\bar P)\sqrt{(1+(1-\gamma)^2)/2}$, where the singular value is
+the minimum gain on unit input vectors. Indeed $\|Az\|=\|\bar P Z S_\gamma\|_F$.
+In an orthonormal basis starting with $\one/\sqrt n$, multiplication on the right by
+$S_\gamma$ scales the first column by $1-\gamma$. Except for the first diagonal entry,
+each affected entry has an unscaled symmetric partner. Removing that diagonal entry
+subtracts a multiple of $\one\one\tp$ in the original coordinates. It leaves
+$B_\alpha z$ unchanged, and deleting the original diagonal and centring can only
+decrease the remaining norm.
+
+Choose a symmetric fit $A\hat z=\hat y_*$ and write $\hat Z=\hat R+\alpha\hat X$.
+For $h=|G|$ define the smallest contrast over ordered pairs inside and one meter outside,
+\[
+ g=\left[\min_{i\ne j\in G,\ k\notin G}(\hat Z_{ij}-\hat Z_{ik})\right]_+ .
+\]
+For $\chi>0$ these contrasts are the same for every such fit.
+\begin{proposition}[Cost of splitting a group]\label{prop:split}
+For any tree $F$ omitting $G$ and any feasible $\theta$,
+\begin{equation}\label{eq:split}
+ \|A z(F,\theta)-\hat y_*\|^2\ge
+ \chi^2\,\frac{2h(h-1)}{2h-1}\,g^2 .
+\end{equation}
+Thus $b_G^2$ in (\ref{eq:alltrees}) can be increased to the larger of its original
+value and the right side of (\ref{eq:split}).
+\end{proposition}
+\begin{IEEEproof}
+Assume $g>0$. At the smallest support containing $G$, separate the meters of $G$ in
+one child from the rest. Call these sets $U,V$ of sizes $a,b$ and take $k$ as in
+Theorem~\ref{thm:alltrees}. For $E=B_\alpha(\hat z-z(F,\theta))$ and any $i\in U,j\in V$,
+both $E_{ij}-E_{ik}$ and $E_{ij}-E_{jk}$ are at least $g$. Indeed, in the rival both
+contrasts are nonpositive, and centring cancels in differences. Weight the first by
+$a/h$ and the second by $b/h$. Summing gives
+\[
+ abg\le \sum_{i\in U,j\in V}E_{ij}-\frac{ab}{h}\sum_{i\in G}E_{ik}
+       \le \sqrt{ab+(ab)^2/h}\,\|E\|_F/\sqrt2 .
+\]
+The last step uses Cauchy--Schwarz on distinct unordered pairs. Each appears twice in
+the squared Frobenius norm. Hence $\|E\|_F^2\ge 2habg^2/(h+ab)$. Since $ab\ge h-1$,
+(\ref{eq:designcontrast}) gives (\ref{eq:split}).
+\end{IEEEproof}
+
+\paragraph*{When the bound is sharp}
+In the orthonormal case of (\ref{eq:orthogonal}), $\|Az\|=\|Z\|_F$, so take $\chi=1$.
+Let the leaves be $G$ and one outsider $k$, with no unmetered load. Choose $0<g\le2\bar\theta$,
+$i\in G$, $V=G\setminus\{i\}$ and $u=(h-1)g/(2h-1)$. Consider the two responses
+\[
+ Z^0=g z_G z_G\tp+u e_k e_k\tp,\qquad
+ Z'=u\one\one\tp+(g-u)(z_V z_V\tp+e_i e_i\tp).
+\]
+Both are feasible with zero reactance and resistances equal to half the displayed
+weights. For noiseless data from $Z^0$ the group contrast and $b_G$ both equal $g$.
+The second tree omits $G$ and matches every diagonal. Only the $h-1$ pairs from
+$i$ to $V$ and the $h$ pairs from $k$ to $G$ differ. Thus
+$\|Z^0-Z'\|_F^2=2(h-1)(g-u)^2+2hu^2=2h(h-1)g^2/(2h-1)$.
+The coefficient in (\ref{eq:split}) is sharp for the residual. Line charges are
+accounted for separately in (\ref{eq:allcharge}).
+
+\paragraph*{Limits visible in the day records}
+The 25 reported certificates use the local tests in (\ref{eq:cert}). Evaluating
+(\ref{eq:allcharge}) needs the measurement matrices and has not been done on these
+records. We can already bound how many true cabinet lines could satisfy its intended
+conclusion. For each reported tree $T$ write
+$E_G(T)=\min_{F:\,G\notin\Gset(F)}H(F)-H(T)$. Any scored tree omitting $G$ puts an
+upper bound on $E_G(T)$.
+
+On the nine days where the rules differ, 22 groups occur in some outputs and not in
+others, counting each group once per case. The largest score spread within a day is
+below 4.03. Every such group has $E_G(T)<4.6$ whenever selected.
+In these all-meter trees, moving one meter across $G$ removes $G$. A smaller line
+cannot replace it when the meter leaves, and a larger one cannot shrink into it when
+the meter enters. The saved one-meter gaps rule out $E_G(T)\ge4.6$ for 24 of A's
+51 true cabinet groups, 29 of B's 57 and 25 of VAS's 53. A common 36-meter group
+in A2s2\_1 (83) has one-meter gap 4.713. The earlier flip solve provides a feasible
+rival costing at most $4925.0473-4920.986+0.00055=4.06185$. Under the same numerical
+assumptions as Table~\ref{tab:reuse}, at most 26, 27 and 27 true groups, respectively,
+could meet the all-tree margin. A local certificate is insufficient to count a group
+towards that stronger guarantee.
 
 \Needspace{14\baselineskip}
 \section{The change in fit after one more reading}\label{app:update}
