@@ -3313,6 +3313,48 @@ recorded.
   - the leader's root swap ran (proved), and its prune was skipped;
   - the leader into the day end, the leader after finish, and the final tree all equal VA's phase O row.
 
+*Result of the follow-up (O4, 2026-12-15; report `phaseO/LEADER_REPORT.md`).*
+- **Run:** `PART=leader`, launched 09:06 UTC from `~/Topo_O4` at 857dd2f. Preflight passed 09:09: pytest 491 passed
+  there, and XD's settings equal the tag's. All 8 groups exited 0, and "phaseO: all done" was logged at 11:23:58 with no
+  failed group.
+  - The box's auto-stop powered it off after the last process, before the final copy. It was started again at
+    13:22 UTC for the copy only (the user: "Yes, start it").
+  - All 16 O4 files were copied with checksums equal: 96 rows, 4 day-group logs, 4 wrong-check logs, `pytest_O4.log`,
+    the 2 settings files, `phaseO_leader.log`. The box was then stopped.
+- **The reading (48 cases at 5 + 1; MAST first):**
+  - **VAS against VA2 (the leader's prune alone): COMPARABLE.** The same final tree in 48 of 48 cases, so every
+    measure is equal: MAST 99.3%, right paths 92.7%, behind cabinets 87.0%, 40 exact trees, 53 of 60 cabinet lines,
+    8 false lines. Search-stopped trees: 9 against 10.
+  - **VAS against XD (phase O's reading): COMPARABLE.**
+    - MAST: +0 meters (0 better, 0 worse). Right paths, behind cabinets, exact trees, false lines and cabinet lines are
+      all equal; certified +1.
+    - Search-stopped trees: 9 against VA2's 10 (same load), against XD's 8 (reported).
+    - 5 + 1 against its own 6 + 0: 1 case worse, as for XD.
+  - **Wrong certificates, full check:** 0 for VAS and for VA2: 0 of 20 false cabinet lines at the 5 + 0 start, 0 of
+    7 at 5 + 1.
+  - **VA2 against VA (run-to-run noise):** the same final tree in 47 of 48 cases. In M2p_0 s83 the hourly orders and
+    fits differed and both day-end searches had stopped solves; VA2 has 73 of 74 meters like VA, but 1 cabinet line
+    fewer.
+  - **So VAS is the simplest comparable variant:** 3 steps removed from XD (the root swap and prune on a new tree, and
+    the previous leader's prune). The leader is refined by the root swap and the polish at m alone.
+- **Solver check (same load, VAS against VA2):**
+  - Generation node MIQPs stopped 13 against 16, other node MIQPs 12 and 12; root swaps all proved (48 each).
+  - VAS had 1 pass-swap node MIQP stopped (gap 10.6 in H, at least m). No difference between VAS and VA2 rests on
+    it, since the final trees are equal.
+  - Day minutes: mean 60.7 against 60.0, max 128.7 against 128.5. XD's phase O days (43.8 mean) ran under lighter load.
+- **Predictions (all held):**
+  1. VAS = VA2 in the final tree in 47 of 47 cases where VA2's leader prune cut nothing (48 of 48 in all).
+  2. N0_0 s83: VA2's leader prune again cut the true line (18, 19, 20), and its leader was not kept. VAS's unpruned
+     leader was kept, so VAS keeps the leader in 46 days against 45. The final tree has 55 of 55 meters in both, and
+     VAS's kept meters equal VA's in 48 of 48.
+  3. Time: the leader's refinement took 2179 s over 48 days in VAS against 2248 s in VA2. That is about 1.4 s a day
+     less, against about 60 minutes a day.
+  4. VA2 = VA in 47 of 48 cases (at least 46 predicted).
+- **Caveat:** the leader's prune acted once in 96 VA-type days (VA and VA2, the same case both times) and cut a true
+  line both times. Its removal changed nothing here. The test covers one probing day (5 + 1) on seeds 81-83.
+- **Status:** nothing adopted. XD stays frozen. The choice between VAS, VA and XD is the user's; a new version needs
+  its own freeze and amendment. `PART=rest` stays on hold; seeds 93-94 stay untouched.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
