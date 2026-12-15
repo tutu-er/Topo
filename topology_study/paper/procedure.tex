@@ -9,6 +9,11 @@
 %     ptid/method/{model,search,identify}.py and ptid/runs/node_study.py.
 %   * 92f038f6: second X240 setting. See experiments/node_miqp/phaseH/
 %     PAPER_TABLES.md for the development and E7 denominators.
+%   * 7eed1a44: phase M's xd_{6,8}d_s{81,8286}.jsonl. Use the recorded
+%     builder trees, feeder.kids, feeder.roots and the XD estimate.
+%   * e61cc545: phase N's abl_{XDrep,SBD,XD1,XDG}_s{81,8283}.jsonl.
+%     XDrep is the XD arm, with trace.first.tree and the same eight-day
+%     estimates and pools as phase M for seeds 81--83. No duplicate counts.
 %   * 857dd2f3: O4 execution. See ptid/runs/{node_probe2,node_ladder,
 %     probe_cert,main_cases}.py and ptid/method/solvelog.py.
 %   * 5c9e3e5a: experiment archive, including phaseO/LEADER_REPORT.md,
@@ -98,7 +103,7 @@
 
 \hypersetup{
   pdftitle={Identifying Low-Voltage Feeder Topology with Tree and Node Mixed-Integer Quadratic Programs},
-  pdfsubject={Fit, line certificates and day-end decisions on fixed development records},
+  pdfsubject={Limits of candidate pools, line recovery and decisions on fixed development records},
   pdfkeywords={Distribution networks, topology identification, mixed-integer quadratic programming, smart meters}
 }
 \newtheorem{theorem}{Theorem}
@@ -131,23 +136,19 @@
 \maketitle
 
 \begin{abstract}
-We infer the branching structure of a radial low-voltage feeder from smart-meter readings.
-A tree mixed-integer quadratic program (MIQP) selects compatible customer groups. A node
-MIQP searches unions of child subtrees at each junction. Both refit line impedances within
-bounds. A line can be easy to detect and hard to place. Moving one child can preserve both
-groups' responses to their own power flows, leaving only the effects of each group on the
-other. Shared voltage responses among triples of meters bound the cost of omitting a
-group even when all other lines may change. On the recorded fits, combining separate
-loss bounds by line count cannot extend any of the 25 local line certificates to all trees.
-At the end of a probing day, adding a root candidate and giving it priority have different
-effects. On 48 development days drawn from four meter trees, adding the recorded candidate
-never changed the choice under a common nonnegative switching margin. Giving it priority
-led to at least five different decisions from any such rule. The earlier solver bounds,
-if valid for the original scores, exclude a direct gain of 4.6 on all 48 days. Removing the final margin
-of 4.6 changed nine estimates, improving six and worsening three by maximum agreement
-subtree size. The net gain was two meters out of 2,988. Correct paths increased by 161.
-An exact formula for the number of deletions needed to reconcile two trees after a local
-edit explains how the measures can move in opposite directions.
+We infer the branching structure of a low-voltage feeder from smart-meter readings.
+A tree mixed-integer quadratic program (MIQP) chooses compatible customer groups.
+A node MIQP searches for missing groups by combining child subtrees directly at a junction.
+We derive the largest agreement with a reference tree attainable by any selection from a
+given pool. On 48 eight-day development inputs from four meter trees, the first estimates
+kept 1,731 of 2,988 meters in maximum agreement subtrees. Even with the reference known,
+the initial pools allowed only 1,793. Granting all groups of up to five meters and one
+arbitrary new large group per input raised this limit to 2,657. After refinement, the XD
+variant kept 2,946. Matching those counts requires at least 59 large groups outside the
+pools. XD used exactly 59, of which 56 had the correct membership. On 48 further inputs
+from the same trees it again used the minimum 59, with 47 exact. We distinguish detecting
+a shared line from assigning its meters, and examine the effect of changing a single
+assignment on line certificates and on decisions after a day of probing.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -180,11 +181,14 @@ covers nodes with up to nine children. The node MIQP handles larger nodes, where
 accounts for the number of candidate groups. A balance check at the point of common coupling (PCC) can add one
 leaf with measured net imbalance and no voltage reading.
 
-Two questions motivate the analysis. Can voltage readings force a group to appear in
-every competitive tree? Appendix~\ref{app:global} gives a sufficient test using shared paths
-among three meters. Can another root search improve the final estimate?
-Section~\ref{sec:decision} separates its value from the choice of switching margin and
-examines how a local edit changes the accuracy measures.
+How much can better optimisation of the initial pool achieve? Theorem~\ref{thm:pool}
+answers this question even for an estimator that knows the reference tree. Its proof
+charges a misplaced meter once across all affected groups. For example, two nested
+cabinets become indistinguishable if the meters between them are removed. This gives
+an exact test of when a second large group is necessary. We use it to separate the
+benefit of generating missing groups from that of improving the selection among
+existing ones. Section~\ref{sec:decision} studies a different question, how the decision
+to replace a group changes after a day of probing.
 
 \section*{Nomenclature}
 \begin{tabular}{@{}p{0.27\textwidth}p{0.68\textwidth}@{}}
@@ -639,54 +643,13 @@ The basic baseline skips wide nodes in generation and exchange, omits the root s
 no node certificates.
 
 % ---------------------------------------------------------------------
-\section{Identification results and scope}\label{sec:tests}\label{sec:value}
+\section{How much accuracy can the initial pool deliver?}\label{sec:tests}\label{sec:value}
 
-\paragraph*{Versions} Algorithm~\ref{alg:identify} describes X240. The historical checks below
-use earlier pools, search rules and penalties. We use them to examine fixed subproblems and
-ambiguities. We report certificate counts for the later X240 configuration separately.
-Section~\ref{sec:decision} compares the day-end rules on the same data without pooling their
-outcomes with X240.
-
-\subsection{Computational evidence}
-A historical development comparison replayed the node search on the final trees of ten large inputs. Eight trees
-had no node wider than nine children. The other two were different load conditions on the same feeder, each
-with an 11-child junction. Direct enumeration compared 2,035 possible insertions at that junction.
-Table~\ref{tab:wide} gives the wall time for the \emph{whole node-search stage} on each fixed tree.
-One input favoured an additional segment serving 20 meters. On the other, both methods ruled out an improving
-insertion. The machine was shared during these runs.
-
-\begin{table}[htbp]
-\caption{Fixed-tree node search for two 11-child inputs from one feeder}\label{tab:wide}
-\centering
-\begin{tabular}{@{}lrrl@{}}
-\toprule
-Input & Enumerate & Node MIQP at wide node & Best single addition\\
-\midrule
-\texttt{dev\_huge\_004\_head} & 90 s & 13 s & Same 20-meter support, gain $0.00304$ in $\mathrm{crit}$\\
-\texttt{dev\_huge\_004\_none} & 67 s & 12 s & No improving support in either search\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Earlier first-pool tree solves on two 47--60-meter development inputs reached the 240-second MIQP limit.
-The local search supplied the best feasible trees, with lower bounds 177 score units below the incumbent on
-\texttt{dev\_huge\_006\_none} and 525 below on \texttt{dev\_huge\_004\_head} in the scaled formulation. In these cases the tree solve quantified the remaining optimisation gap.
-Table~\ref{tab:wide} measures the time to find or exclude a single insertion
-on an already specified tree.
-
-\paragraph*{Small exhaustive audit} Four paired inputs use four meters, 96 hourly observations, two excitation
-levels and either zero or one extra leaf. The complete domains contain 26 and 236 trees, respectively. Using the same
-reference and score threshold within each input, the two strongly excited cases retained all four initially decided
-groupings across them. In the weakly excited cases the full domains admitted competitive trees for four and five
-meter groups respectively that had no support in the initial pools. The full-domain optimum in each weak case was
-the star. The strong input with the extra leaf illustrates the distinction between an identified group and a load location.
-Five of the 236 trees lay within 4.6 of the full-domain optimum. All five had exactly the meter groups
-$\{0,1\}$ and $\{2,3\}$ (zero-based indices), with four distinct sets of internal lines carrying the extra leaf.
-Two such trees place it below group $\{2,3\}$ and outside both groups, with respective score increments 0
-and 2.83. Across all four inputs, 24 of 24 reported final labels agreed with independent enumeration in their
-respective pools. All nodes here fell within the default enumeration limit. In interpreting the weak cases,
-$N=384$ implies $\beta\le\ln(384)-1.96<4.6$. From a star, setting the coefficients of any one new line to zero
-preserves the fit, so all legal single additions are automatically competitive at this margin.
+A pool can miss a cabinet and still represent it after a few meters are removed. A
+37-meter group and a candidate that also includes ten neighbours agree after those ten
+neighbours are set aside. Counting exact groups alone therefore leaves open how well
+\emph{any} tree over the pool could do. We answer this question before using voltage
+scores to explain which groups enter.
 
 \paragraph*{Outputs and evaluation}
 The procedure returns the gate decision, final tree, certified cabinet lines and their two gaps,
@@ -706,42 +669,168 @@ A path is correct when the set of meter groups containing that meter equals its 
 report this proportion behind cabinets, exact cabinet groups, the F1 score of recovered meter
 groups, extra groups, certificate errors and computation time.
 
-The 33 EU-LV development feeders also occur in the 84-feeder sample used for $\lambda$. The two eight-day
-windows per feeder share 48 hours of customer load. On these 66 historical inputs, 4 of 162 decided groups
-disagreed with the prespecified 3~m$\Omega$ reference (2.47\%, above the 2\% target). Each of the four was a
-short physical line, giving 0 of 162 against the full topology in a secondary analysis added after inspection.
-Independent assessment requires holding out entire feeders from calibration.
+\subsection{An exact limit for a given pool}\label{sec:poollimit}
 
-\paragraph*{Scope and observed errors}
-The node gap measures the cost of losing a cabinet line at its junction. Comparable
-stability measures use the additional tree length needed to lose a branch~\cite{bremer}
-or the classification loss incurred by flipping one prediction~\cite{marx}. Here a
-certificate covers the two neighbourhoods tested on the observed data.
-For X240 with the 6 December probing configuration, one of 332 certified cabinet lines
-was false in development and zero of 31 were false in the confirmation set.
-Noise can favour a wrong group. A line spanning neighbouring cabinets can also block
-a profitable single edit when two correct groups together score better
-(Remark~\ref{rem:pairs}). Multiple hidden injections and errors in measured power can
-change the fit. The sufficient conditions in Appendix~\ref{app:separation} depend on
-the unknown true signal and disturbance.
+Write $Y$ for the proper non-singleton meter groups of the reference tree, $\Omega$ for a
+pool of such groups, and $V(\Omega)$ for the largest number of meters that \emph{any}
+laminar subfamily of $\Omega$ can keep against $Y$. This is a measurement of representation
+on a known reference tree. The estimator has access to the pool and readings only.
 
-An earlier sealed test used a predecessor without the gate, iterative refinement or
-the two-part certificate. We keep its results separate.
+\Needspace{14\baselineskip}
+\begin{theorem}[Agreement attainable from a pool]\label{thm:pool}
+Assign each $C\in Y$ a representative $P_C$ in $\Omega$, a singleton, or the empty set.
+The same representative may serve several groups. Then
+\begin{equation}\label{eq:pool}
+ n-V(\Omega)=
+ \min_{\{P_C\}\ {\rm laminar}}
+ \left|\bigcup_{C\in Y}(C\mathbin{\triangle}P_C)\right|.
+\end{equation}
+Here $\triangle$ is symmetric difference. Each meter costs at most one deletion,
+regardless of how many groups disagree about it.
+\end{theorem}
+\begin{IEEEproof}
+Let $A$ be an agreement set. Each $C\cap A$ of size at least two must equal $P_C\cap A$
+for some selected pool group. This includes $C\cap A=A$ because the transformer leaf
+survives. For a smaller intersection use the intersection itself. The representatives
+are laminar and every difference lies outside $A$. Conversely, delete the union of the
+differences and select just the distinct nontrivial representatives. Each reference
+restriction now occurs in the selected tree and each selected restriction occurs in the
+reference. Repetitions disappear. The two optima coincide.
+\end{IEEEproof}
 
-\paragraph*{Paired node-refinement test}
-With the v18 code (labels, anchors and the automatic $p_s$), a synthetic 11-meter feeder had one true internal group
-and a ten-child junction. We compared refinement on
-and off at two excitation levels and at $p_s=1$ and $2$. Each pair shared the observations, builder pool, warm
-start, first tree and time limits. All eight runs finished. The true group was in both initial pools.
-With the stronger excitation and $p_s=2$ (then the automatic setting on both inputs), the node MIQP introduced a
-six-meter group outside both the initial and current search domains. The next tree solve retained it.
-The score fell from 515.6148 to 515.5510. The extra group was absent from the generating tree,
-so grouping F1 fell from 1 to $2/3$. Its flip label was open. The other three pairs returned identical trees within
-each pair. At $p_s=1$, all four runs retained the true group and three extra groups (F1 $=0.4$).
+One can compute (\ref{eq:pool}) by matching branches, without listing all trees.
+For a reference subtree $C$ and candidate subtree $P$, write $v(C,P)$ for the largest
+agreement inside them. If they intersect in at most one meter, use $|C\cap P|$.
+Otherwise, let $C_i$ be the children of $C$. Match any subset of these children to
+pairwise disjoint proper subsets $Q_i\subsetneq P$ drawn from the pool and the
+singletons. Then
+\begin{equation}\label{eq:pack}
+ v(C,P)=\max\left\{\max_i v(C_i,P),\
+       \max_{\rm matches}\sum_{i\ {\rm matched}} v(C_i,Q_i)\right\}.
+\end{equation}
+The first term lets the reference root of this subtree collapse to a single child.
+If several reference children survive, the corresponding candidate branches are
+disjoint. They may lie below a chain that collapses, which is why any proper subset is
+eligible. Conversely, joining the matched subtrees realises the sum. At the physical
+root take only the matching term, with $C=P=\Nset$. The transformer leaf prevents a
+collapse there. These rules also give a witness tree by retaining the chosen branches.
+For a separate upper bound on $V$, drop laminarity in (\ref{eq:pool}). That bound need
+not be exact when two good representatives cross.
 
-On the stronger input, removing the initial anchor and testing one crossing line at its parent gave 6 and
-1,022 alternatives under the two penalty settings. The best pool-external alternatives were 108.44 and 132.06
-score units above the respective reference trees, beyond $m=4.6$. The weaker input had no initial anchor.
+\subsection{How many new large groups are necessary?}\label{sec:capacity}
+
+Let $b$ bound the size of a lateral and $\Omega_b$ contain the original pool and
+\emph{all} proper groups of at most $b$ meters. Give the estimator unrestricted choice
+among these groups. Write $V_j$ for the maximum agreement if it may also use at most
+$j$ groups outside $\Omega_b$. This counts groups in the output, independently of
+which search step produced them. A large group has more than $b$ meters. A wide node
+has more than nine children. These properties refer to different objects.
+
+\begin{proposition}[One new group for two cabinets]\label{prop:two}
+Suppose $G,H$ are the only reference groups larger than $b$. Put
+\[
+ d_G=\min\left\{|G|-b,\ \min_{P\in\Omega}|G\triangle P|\right\}
+\]
+and similarly for $H$. Then
+\begin{equation}\label{eq:two}
+ n-V_1\ \ge\ \min\{d_G,d_H,|G\triangle H|\}.
+\end{equation}
+If $G\subset H$ and $|H\setminus G|$ is the minimum, equality holds.
+\end{proposition}
+\begin{IEEEproof}
+With fewer than $d_G$ deletions, $G$ requires a new large representative by
+(\ref{eq:pool}). The same holds for $H$. One representative can serve both only if all
+meters in $G\triangle H$ disappear. In the stated nested case, add $G$, retain every
+true small group and delete $H\setminus G$. Both cabinets now have the same restriction.
+\end{IEEEproof}
+
+For $V_0$, assign each large reference group either a large pool representative or a
+requirement that it shrink to at most $b$ meters. For each laminar choice, first delete
+the union of differences for the assigned representatives. For each maximal group
+required to shrink, delete its remaining excess over $b$. These maximal groups are
+disjoint and their smaller descendants then fit too. This cost is attainable. Keep
+the assigned representatives whose restrictions still exceed $b$, and use the
+surviving intersections themselves for every smaller group. A small intersection lies
+inside or outside each retained large representative, so this yields a tree.
+Minimising over the choices gives $n-V_0$.
+
+\subsection{Where the improvement comes from}\label{sec:pooldata}
+
+We used the archived eight-day XD runs with development seeds 81--83 (phase N).
+XD omits the final \textsc{Decided} deletion in Algorithm~\ref{alg:identify}.
+The 48 inputs use four meter trees, each under two layout names, two draws and three
+seeds. No extra leaf entered. Every true lateral has at most $b=5$ meters. The 60
+cabinet groups have 22--48 meters. Each row in Table~\ref{tab:capacity} sums separate
+case optima, so an unused group in one case cannot be spent in another.
+
+\begin{table}[htbp]
+\caption{Meters kept in eight days. The three middle limits allow selection with the
+reference tree known. First and XD are recorded estimates.}\label{tab:capacity}
+\centering
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Reference & Meters & First & $V(\Omega_0)$ & $V_0$ & $V_1$ & XD & New large groups\\
+\midrule
+One cabinet, 52    & 624 & 378 & 398 & 403 & 624 & 622 & 12\\
+None, 55           & 660 & 649 & 652 & 660 & 660 & 655 & 0\\
+Nested, 68         & 816 & 307 & 320 & 323 & 672 & 812 & 24\\
+Side by side, 74   & 888 & 397 & 423 & 424 & 701 & 857 & 23\\
+\midrule
+Total & 2,988 & 1,731 & 1,793 & 1,810 & 2,657 & 2,946 & 59\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The initial pool contained 975 of 1,020 true lateral groups and none of the 60 cabinets.
+The first estimates were only 62 meters below the best simultaneous agreement attainable
+over their respective pools. Even perfect choice from those pools leaves a deficit of
+1,153 meters relative to XD, out of an observed gain of 1,215. The relaxed calculation
+after (\ref{eq:pack}) and the constructed trees agreed on all 48 initial pools.
+Allowing every group proposed by even one builder raises the limit to 2,667. Those
+larger pools contain three true cabinets. Their first estimates kept 2,433 meters,
+with 43 of 48 first tree MIQPs reaching the time limit.
+
+The 68-meter tree gives a simple prediction. Its 36 inner meters also belong to the
+outer group of 48. Even with perfect laterals, one new large group costs at least the
+12 meters between the cabinets. Equation~(\ref{eq:two}) gives exactly 56 of 68 in each
+case. XD kept 66--68. Across both two-cabinet layouts, the bound is attained by a tree
+over the pool, all true laterals and just one true cabinet in each of the 24 cases.
+For the 74-meter tree, one new group leaves 12--17 deletions even with the better
+cabinet chosen.
+
+Let $h$ denote a reported number kept in one case. The minimum number of new large
+groups required to attain at least $h$ is
+\begin{equation}\label{eq:needed}
+ {\bf1}\{h>V_0\}+{\bf1}\{h>V_1\}.
+\end{equation}
+Indeed at most two such groups suffice here. The 36 cabinet cases all exceeded
+$V_0$, and 23 exceeded $V_1$. The resulting minimum of 59 is exactly the number
+XD used, case by case. Only 56 of the 59 matched a true cabinet. The 74-meter case
+M2p\_1, seed 81, kept 46 meters between its limits of 31 and 57. It used one
+51-meter group where the reference has two. Thus even the minimum number for a given
+agreement can leave the cabinet boundaries wrong.
+
+\paragraph*{Other recorded windows}
+On the same four trees with seeds 84--86, the eight-day limits
+$(V(\Omega_0),V_0,V_1)$ were $(1788,1799,2657)$. XD kept 2,932 meters.
+It again used the minimum 59 large groups, but only 47 were exact cabinets.
+On the six-day windows, XD used 60 in each seed block. The minima were 60 and 58
+respectively, with 49 and 41 exact cabinets. In the second block a 37-meter group
+on M1\_0 and a six-meter group on M0\_0 (both seed 84) were unnecessary to attain
+the recorded agreement counts. These comparisons use archived development rows
+(phase M) with repeated trees and overlapping data.
+
+\paragraph*{Which stage matters?}
+The baseline SBD skips wide nodes but still enumerates small nodes and moves individual
+meters. Its final tree included a group outside the vote pool in 27 of 48 eight-day
+cases. It kept 1,716 meters and recovered no cabinet exactly. Its later edits take
+it outside the scope of the initial pool limit. Wide nodes can also be searched
+without proving the optimum. In particular,
+the greedy wide-node variant tied XD in 46 of 48 cases by agreement count and won one
+of the other two. A topology MIQP reached its time limit in five XD cases.
+
+Appendix~\ref{app:earlier} reports the earlier versions, the small exhaustive checks and
+the evaluation on EU-LV feeders separately.
 
 % ---------------------------------------------------------------------
 \section{Extension to cost-aware probing}\label{sec:probe}
@@ -1396,7 +1485,13 @@ are unavailable. Appendix~\ref{app:transfer} gives a condition for reusing a bou
 
 \Needspace{15\baselineskip}
 \section{Implications for the method}
-Three comparisons have different roles. A new line pays for its additional parameters
+The first decision is which groups to make available. Even a selector given the
+reference tree could recover only 62 of the 1,215 additional agreements by reselecting
+from the initial pools. The two-cabinet cases also distinguish generating one large
+group from resolving the split between two. Membership remains difficult after the
+number of groups is right.
+
+A new line pays for its additional parameters
 and, at a wide junction, for searching many possible groups. Replacement preserves the
 number of lines. Its score depends on the response that remains after the other lines
 are refitted (Appendix~\ref{app:cross}). A certificate further requires sufficient
@@ -2345,6 +2440,91 @@ keeps are unmatched. The resulting pair count is $k$ minus that maximum, as requ
 \end{IEEEproof}
 
 \Needspace{11\baselineskip}
+\section{Other evaluation settings and their scope}\label{app:earlier}
+\paragraph*{Versions} Algorithm~\ref{alg:identify} describes X240. The historical checks here
+use earlier pools, search rules and penalties. We use them to examine fixed subproblems and
+ambiguities. We report certificate counts for the later X240 configuration separately.
+Section~\ref{sec:decision} compares the day-end rules on the same data without pooling their
+outcomes with X240.
+
+\subsection{Computational evidence}
+A historical development comparison replayed the node search on the final trees of ten large inputs. Eight trees
+had no node wider than nine children. The other two were different load conditions on the same feeder, each
+with an 11-child junction. Direct enumeration compared 2,035 possible insertions at that junction.
+Table~\ref{tab:wide} gives the wall time for the \emph{whole node-search stage} on each fixed tree.
+One input favoured an additional segment serving 20 meters. On the other, both methods ruled out an improving
+insertion. The machine was shared during these runs.
+
+\begin{table}[htbp]
+\caption{Fixed-tree node search for two 11-child inputs from one feeder}\label{tab:wide}
+\centering
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Input & Enumerate & Node MIQP at wide node & Best single addition\\
+\midrule
+\texttt{dev\_huge\_004\_head} & 90 s & 13 s & Same 20-meter support, gain $0.00304$ in $\mathrm{crit}$\\
+\texttt{dev\_huge\_004\_none} & 67 s & 12 s & No improving support in either search\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Earlier first-pool tree solves on two 47--60-meter development inputs reached the 240-second MIQP limit.
+The local search supplied the best feasible trees, with lower bounds 177 score units below the incumbent on
+\texttt{dev\_huge\_006\_none} and 525 below on \texttt{dev\_huge\_004\_head} in the scaled formulation. In these cases the tree solve quantified the remaining optimisation gap.
+Table~\ref{tab:wide} measures the time to find or exclude a single insertion
+on an already specified tree.
+
+\paragraph*{Small exhaustive audit} Four paired inputs use four meters, 96 hourly observations, two excitation
+levels and either zero or one extra leaf. The complete domains contain 26 and 236 trees, respectively. Using the same
+reference and score threshold within each input, the two strongly excited cases retained all four initially decided
+groupings across them. In the weakly excited cases the full domains admitted competitive trees for four and five
+meter groups respectively that had no support in the initial pools. The full-domain optimum in each weak case was
+the star. The strong input with the extra leaf illustrates the distinction between an identified group and a load location.
+Five of the 236 trees lay within 4.6 of the full-domain optimum. All five had exactly the meter groups
+$\{0,1\}$ and $\{2,3\}$ (zero-based indices), with four distinct sets of internal lines carrying the extra leaf.
+Two such trees place it below group $\{2,3\}$ and outside both groups, with respective score increments 0
+and 2.83. Across all four inputs, 24 of 24 reported final labels agreed with independent enumeration in their
+respective pools. All nodes here fell within the default enumeration limit. In interpreting the weak cases,
+$N=384$ implies $\beta\le\ln(384)-1.96<4.6$. From a star, setting the coefficients of any one new line to zero
+preserves the fit, so all legal single additions are automatically competitive at this margin.
+
+The 33 EU-LV development feeders also occur in the 84-feeder sample used for $\lambda$. The two eight-day
+windows per feeder share 48 hours of customer load. On these 66 historical inputs, 4 of 162 decided groups
+disagreed with the prespecified 3~m$\Omega$ reference (2.47\%, above the 2\% target). Each of the four was a
+short physical line, giving 0 of 162 against the full topology in a secondary analysis added after inspection.
+Independent assessment requires holding out entire feeders from calibration.
+
+\paragraph*{Scope and observed errors}
+The node gap measures the cost of losing a cabinet line at its junction. Comparable
+stability measures use the additional tree length needed to lose a branch~\cite{bremer}
+or the classification loss incurred by flipping one prediction~\cite{marx}. Here a
+certificate covers the two neighbourhoods tested on the observed data.
+For X240 with the 6 December probing configuration, one of 332 certified cabinet lines
+was false in development and zero of 31 were false in the confirmation set.
+Noise can favour a wrong group. A line spanning neighbouring cabinets can also block
+a profitable single edit when two correct groups together score better
+(Remark~\ref{rem:pairs}). Multiple hidden injections and errors in measured power can
+change the fit. The sufficient conditions in Appendix~\ref{app:separation} depend on
+the unknown true signal and disturbance.
+
+An earlier sealed test used a predecessor without the gate, iterative refinement or
+the two-part certificate. We keep its results separate.
+
+\paragraph*{Paired node-refinement test}
+With the v18 code (labels, anchors and the automatic $p_s$), a synthetic 11-meter feeder had one true internal group
+and a ten-child junction. We compared refinement on
+and off at two excitation levels and at $p_s=1$ and $2$. Each pair shared the observations, builder pool, warm
+start, first tree and time limits. All eight runs finished. The true group was in both initial pools.
+With the stronger excitation and $p_s=2$ (then the automatic setting on both inputs), the node MIQP introduced a
+six-meter group outside both the initial and current search domains. The next tree solve retained it.
+The score fell from 515.6148 to 515.5510. The extra group was absent from the generating tree,
+so grouping F1 fell from 1 to $2/3$. Its flip label was open. The other three pairs returned identical trees within
+each pair. At $p_s=1$, all four runs retained the true group and three extra groups (F1 $=0.4$).
+
+On the stronger input, removing the initial anchor and testing one crossing line at its parent gave 6 and
+1,022 alternatives under the two penalty settings. The best pool-external alternatives were 108.44 and 132.06
+score units above the respective reference trees, beyond $m=4.6$. The weaker input had no initial anchor.
+
 \section{Matching day-end subproblems}\label{app:records}
 % Fixed data: 5c9e3e5a, phaseO/o_x5_VAS_s{81,8283}.jsonl. Code 857dd2f3,
 % ptid/runs/{probe_cert,node_probe2,node_ladder,node_study} and ptid/method/{search,identify}.
