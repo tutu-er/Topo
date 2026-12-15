@@ -1,9 +1,14 @@
 # Does the previous leader need another root search?
 
-**On the 48 development days, adding the recorded root candidate changes no final tree at any common
-margin $t\ge0$.** Changing the day-end margin from 4.6 to zero changes nine trees. These two effects can be
-separated because the four rules in the Phase P plan use the same reference tree. VAS uses a different
-reference. Its five changes relative to VAL gain six meters in total, with four improvements and one loss.
+**On 48 development days, adding the recorded root candidate changes no tree at any common margin
+$t\ge0$.** Changing the margin from 4.6 to zero changes nine trees. It gains two meters in the pooled
+maximum agreement subtree (MAST), 161 correct paths and six exact cabinet lines. Six cases improve in
+MAST and three worsen. The same nine changes include both a gain of five and a loss of eight meters.
+
+VAS gives priority to the refined leader. Relative to VAL it gains six meters, with four improvements
+and one loss. It keeps 2,968 meters, one more than the maximum over **all** nonnegative common margins
+on these fixed candidates. This comparison isolates the decision rule. It gives no reason to select a
+new threshold from these 48 days.
 
 Even an exact search over the same single root edit could not improve the entering leader by 4.6 on
 these inputs, conditional on the recorded lower bounds. The largest upper bound is below 3.74. At zero
@@ -160,11 +165,20 @@ unrefined root candidate cannot win, including ties. A known upper bound on any 
 must be subtracted from the root score bound before applying this test to a longer procedure.
 
 At $t=0$, seven fresh trees already beat the lower bound on the single edit even with the rounding
-allowance. For instance M2p_0 s83 gives $5361.592<5361.8770$. On this case the new search improves on
-the best possible single replacement. For the other cases, zero observed gain from adding $T_R$ does
-not settle all possible zero-margin comparisons. Since the logged candidate never wins under a
-common margin, $\min\{H(T_L)-t,H(T_N)\}\le H(T_R)$. Here $H(F)>H(T_R)$, so the extra improvement from
-a more accurate root solve is at most $H(T_R)-b$, below 0.547 with logged-score rounding.
+allowance. In particular, M2p_0 s83 gives $5361.592<5361.8770$. This removes the case responsible for
+the largest bound on $\Gamma$. Among the other 41, the largest $H(T_L)-b$ including the allowance is
+
+$$
+3720.168-3716.8135+0.00155=3.35605\qquad\text{(M1_0 s82)}.
+$$
+
+Since deletion costs more than 32.43, a common margin **at least 3.357** excludes any gain from adding
+even the best single root edit alongside $T_N$, under the same numerical assumptions. This is a sufficient
+bound on these records. It is distinct from the nearby observed breakpoint for M2p_1 s83.
+
+For smaller margins an exact solve could in principle change the selection. Since the logged candidate
+never wins under a common margin, $\min\{H(T_L)-t,H(T_N)\}\le H(T_R)$. Here $H(F)>H(T_R)$, so any extra
+improvement is at most $H(T_R)-b$, below 0.547 with logged-score rounding.
 
 ### A reverse comparison limits the certificate
 
@@ -238,18 +252,145 @@ descriptions, irrespective of whether either path agrees with the truth.
 
 Of 48 fresh trees, 35 equal $T_L$, two score worse, nine improve by at most $m$, and two improve by more
 than $m$ (8.687 and 16.507). Those last two differ outside the single-root neighbourhood. A and C select
-two fresh trees. B and D select eleven. The nine approximate breakpoints, in increasing order, are
+two fresh trees. B and D select eleven. VAS retains the refined leader 46 times, but the incoming tree
+is unchanged only 41 times. VAS differs from both A and B in five cases each.
+
+### Accuracy on the fixed trees
+
+All entries below are counts. The denominators are 2,988 meters, 1,656 meters behind cabinets, 60 true
+cabinet lines and 48 trees. The first column counts the meters retained after the minimum deletions
+needed to agree with the true tree. Extra groups include all sizes.
+
+| Rule | Meters kept | Right paths | Right behind cabinets | Exact cabinet lines | Extra groups | Exact trees |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A = C = VAS-M | 2962 | 2703 | 1378 | 51 | 10 | 38 |
+| B = D | 2964 | 2864 | 1535 | 57 | 5 | 42 |
+| VAS | 2968 | 2769 | 1440 | 53 | 8 | 40 |
+
+The B row is a direct calculation from the archived candidates and feeder definitions. The independent
+counts for A and VAS reproduce the first three tables. MAST accuracy is 99.13% for A, 99.20% for B and
+99.33% for VAS. In MAST, B against A gives 6 better, 3 worse and 39 ties, with net changes of $+3,+3,-4$
+on seeds 81, 82 and 83. B against VAS gives 3 better, 2 worse and 43 ties. B loses four meters in total
+against VAS but gains 95 correct paths and four exact cabinet lines.
+
+Each row below changes from $T_L$ to $T_N$ when the margin is reduced from $m$ to zero. Gains in $H$ are
+approximate. Signed changes are B minus A. The last column is the total kept when the margin **rises**
+from zero to that breakpoint, so the case in that row has just reverted to $T_L$.
+
+| Case | Gain in H | Kept A | Kept B | Change kept | Right paths | Cabinet lines | Extra groups | Total kept after reversion |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| M1_1 s83 | 0.323 | 52 | 51 | -1 | -37 | -1 | +1 | 2965 |
+| M2p_1 s81 | 0.495 | 73 | 74 | +1 | +31 | +1 | -1 | 2964 |
+| M2s_0 s82 | 0.884 | 68 | 67 | -1 | -3 | 0 | +1 | 2965 |
+| A1_0 s82 | 1.322 | 49 | 52 | +3 | +6 | 0 | -1 | 2962 |
+| A2p_1 s81 | 3.081 | 73 | 74 | +1 | +31 | +1 | -1 | 2961 |
+| M1_0 s82 | 3.093 | 51 | 52 | +1 | +37 | +1 | -1 | 2960 |
+| M2s_0 s81 | 3.318 | 67 | 68 | +1 | +36 | +1 | -1 | 2959 |
+| M2p_1 s83 | 3.357 | 70 | 62 | -8 | +3 | +1 | 0 | 2967 |
+| M2p_0 s83 | 4.022 | 69 | 74 | +5 | +57 | +2 | -2 | 2962 |
+
+The two remaining positive gains, 8.687 and 16.507, add one and six kept meters. Crossing those
+breakpoints in increasing order gives totals of 2,961 and 2,955. Together with the initial total of
+2,964 and the nine rows, these exhaust every nonnegative margin. The best attainable total of 2,967
+on this list falls short of VAS's 2,968. VAS can return a middle-scoring tree, as in M2p_0 s83. A single
+charge for leaving $T_L$ can select only $T_L$ or the best alternative.
+
+### Why one case loses eight meters while correcting three paths
+
+**A useful distance formula.** Let $X$ be a tree and insert one line $G$ formed by grouping children
+of its parent $P$. If $w_{\max}$ is the size of the largest child grouped in $G$, then
 
 $$
-0.323,\quad 0.495,\quad 0.884,\quad 1.322,\quad 3.081,\quad
-3.093,\quad 3.318,\quad 3.357,\quad 4.022 .
+D(X,X+G)=\min\{|G|-w_{\max},\ |P\setminus G|\}.
 $$
 
-VAS retains the refined leader 46 times, but the incoming tree is unchanged only 41 times. VAS differs
-from A in five cases and from B in five cases. The five changes relative to A add $1+1-1+1+4=6$ meters
-overall, a gain of 0.20 percentage points in pooled MAST accuracy. The four-meter move accounts for four
-of the six and leaves both cabinet lines inexact. This gain belongs to the sequential rule. The switch
-counts for B alone do not establish its accuracy or its certificate errors.
+The second cost is infinite if $P$ is the physical root, since its auxiliary leaf must survive.
+Indeed, after restricting both trees the new group must disappear or duplicate an existing support.
+This happens if only one grouped child survives, or if no ungrouped child survives at $P$. If at least
+two grouped children and one ungrouped child survive, the new line is still distinct. The formula
+uses the smallest cost of the two ways to remove this distinction.
+
+**M2p_1 s83.** The entering tree omits a four-meter subtree from an 18-meter group that should have
+22 meters. The archived question `L26 flip 8` adds meters 45–48 (zero-based) and produces the true
+tree $Q$. Its logged end gap is about $-3.99$ from $T_L$. The fresh result is exactly $T_N=Q+G$,
+with an extra group $G$ of 19 inside a different, correct group of 31. Its five children have sizes
+1, 4, 4, 5 and 5. Thus
+
+$$
+D(T_L,Q)=4,\qquad D(T_N,Q)=\min(19-5,31-19)=12 .
+$$
+
+B loses eight kept meters (70 to 62). It corrects 22 paths while making 19 others inexact, a net
+gain of three (52 to 55). The story is also visible in the scores. Deleting $G$ gives
+$H(Q)-H(T_N)\simeq-3.99+3.357=-0.633$. The alternative beats every A–D candidate on this day. Its
+deletion directly rules out certification of $G$. The recorded root step reconsidered the larger
+31-meter line, whereas the improving edit corrected the other cabinet. Four generation solves in the
+fresh search reached their time limit, and one polish move followed. The records do not isolate which
+step led to $G$ surviving.
+
+**The other cases.** M2p_0 s83 moves back the four-meter subtree and corrects meter 28's assignment,
+giving five more kept meters. In A1_0 s82 two correct groups of three replace their union. Deleting
+either three-meter group aligns the trees, while fewer than three deletions leave both groups and
+an outside sibling represented. In M2s_0 s82 the extra group of three lies inside one of four and
+costs one kept meter. The remaining five differences move one meter each.
+
+### Already scored alternatives outside the final candidate list
+
+The last question list is comparable directly on the 45 days with `targets.lead` equal to `T` and
+`targets.lead_tree` equal to $T_0$. The other three are left out of this comparison. In three of
+the 45, a retained question scores strictly below the best of $T_L,T_N,T_R$ by more than rounding
+can explain. The logged `toward` values are changes against $T_L$ on those days.
+
+| Case | Last retained question | H relative to leader | Change kept | Change right paths |
+| --- | --- | ---: | ---: | ---: |
+| N0_1 s81 | new at root | -0.55 | -8 | -13 |
+| A2p_1 s83 | add 71 72 73 | -2.49 | +2 | 0 |
+| M2p_1 s83 | L26 flip 8 | -3.99 | +4 | +22 |
+
+These are examples of omitted alternatives. Taking a lower score from the question list can also
+hurt accuracy, as in N0_1 s81. The comparison leaves the prespecified rules unchanged.
+
+### Checking every false cabinet line by an explicit rival
+
+A cabinet line contains at least two other optional lines. To exclude a wrong certificate it suffices
+to find a single eligible rival within $m$ for every false cabinet line. The table gives **upper**
+bounds on the exact minimum gap, in score units rounded for display. A negative value is a better
+rival. The sizes refer to the assessed tree. A dash means the support is absent from that rule's
+false cabinet lines.
+
+| Case | A (size, gap) | B (size, gap) | VAS (size, gap) | Witness |
+| --- | --- | --- | --- | --- |
+| M2s_0 s81 | 35, -3.318 | — | 35, -3.318 | Recorded one-meter gap |
+| A2p_1 s81 | 30, -3.081 | — | — | $T_R$ |
+| M2p_1 s81 | 30, -0.495 | — | — | $T_R$ |
+| M1_0 s81 | 40, 2.775 | 40, 2.775 | 40, 2.775 | Recorded one-meter gap |
+| M1_1 s83 | — | 36, 0.323 | 36, 0.323 | Recorded one-meter gap |
+| M1_0 s82 | 36, -3.093 | — | — | $T_R$ |
+| M2p_0 s83 | 36, -3.521 and 21, 1.79 | — | 32 and 21, -0.501 each | A uses $T_R$ and `L26 meter 28`. VAS uses $T_N$. |
+| A2p_1 s83 | 18, 1.39 | 18, 1.39 | 18, 1.39 | `L25 flip 4` |
+| M2p_1 s83 | 18, -3.99 | 19, -0.633 | 18, -3.99 | `L26 flip 8`, also the deletion of $G$ in B |
+
+There are 9 false cabinet lines under A, 4 under B and 7 under VAS. Every one has a feasible rival
+with a rise below 4.6. Hence **none can pass both certificate tests** on these fixed fits. This uses
+the witness gaps, including those for lines too small to appear in `extra_big`. It does not infer a
+full check from the row's `wrong` field, which only covers extra groups larger than half the feeder.
+For B the 43 trees identical to VAS already carry 24 correct certificates. The exact number after
+certifying the five different trees requires their own checks.
+
+### Consequences for the registered comparisons
+
+XD at $5+1$ has the same 48 final meter trees as VAS in these archives, on separately generated days.
+Against its own $6+0$ (VA), B has 14 better, 3 worse and 31 tied cases, a net 24 meters. XD against
+its own $6+0$ has 14 better, 1 worse and 33 ties, a net 30 meters. The difference in losses is already
+two cases, the full allowance in the recorded comparison.
+
+For the pooled 96-case decision, the first 48 contribute $+2$ meters, $+3$ wins minus losses,
+$+6$ cabinet lines and zero difference in wrong certificates for B against A. Therefore seeds 84–86
+must contribute at least $-2$ meters, at least $-3$ wins minus losses, at least $-6$ cabinet lines
+and no increase in wrong certificates. These conditions are jointly necessary and sufficient for the
+first decision in the recorded plan, conditional on the first counts. The root candidate contributes
+zero in both A versus C and B versus D on 81–83. It must therefore earn a strictly positive net meter
+gain on 84–86 without increasing wrong certificates at the chosen margin. Comparison with XD is separate.
 
 ## Evidence and checks
 
@@ -262,6 +403,21 @@ counts for B alone do not establish its accuracy or its certificate errors.
   The scripts `diagnostics/leader_fixed.py` and `diagnostics/leader_report.py` were archived at `96795f0d`
   on the computation branch. The A–D plan is in `EXPERIMENTS.md` at `2e52b990` and its rule implementation
   at `5c98c385`. The accuracy and full certificate criteria use both 81–83 and 84–86, 96 cases together.
+- True supports come from the same 48 feeder names in `phaseO/o_6d_XD_s81.jsonl` and
+  `phaseO/o_6d_XD_s8283.jsonl`. Match `feeder.name` to the VAS row. Following `main_cases.Case.truth`,
+  number the children in `feeder.kids` consecutively from meter zero. A child with entries $(a,b)$
+  has $a+b$ meters and a nested group of its first $a$ meters. Include all such groups of size at
+  least two, the children of size at least two and each `roots[].line`. No row has a hidden load
+  or a separate cabinet partition. The true set so obtained agrees with all 40 logged exact VAS
+  trees across the eight layouts. It reproduces the F1 score at each of the 48 starts and ends.
+  For the passive comparison take `arms.VA.tree` and `arms.XD.tree` in the same files. XD at
+  $5+1$ comes from `phaseO/o_x5_XD_s81.jsonl` and `phaseO/o_x5_XD_s8283.jsonl`.
+- The day-end questions use `targets.end` and the last nonempty `hourly[].toward`, with indices
+  from `probe_cert.questions` and `alternatives` at `857dd2f3`. Sort supports and children by
+  size, breaking ties lexicographically. A `flip j` toggles child $j$ after flattening the line.
+  The saved starts at `49e9c13f` and day outcomes carry no `load` result. Both use $p_s=2$.
+  For the direct comparison check that the saved question leader, climbed tree and $T_0$ agree.
+  The 0.01 rounding of a question gap is too small to affect any of the listed strict comparisons.
 - This derivation uses only existing trees, scores, statuses and bounds. To check it, use each row's
   `splits.1.days[0].end_trace`. Take $T_0,T_R,T_N$ from `prev.before`, `prev.after_finish` and `new.final`.
   Here `prev.after_finish` agrees with `prev.final` and $T_L=T_0$. Use `prev.H` for the unchanged leaders
