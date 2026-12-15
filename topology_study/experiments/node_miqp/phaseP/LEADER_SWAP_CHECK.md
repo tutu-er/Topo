@@ -14,9 +14,10 @@ and one loss. It keeps 2,968 meters, one more than the maximum over **all** nonn
 on these fixed candidates. This comparison isolates the decision rule. It gives no reason to select a
 new threshold from these 48 days.
 
-Even an exact search over the same single root edit could not improve the entering leader by 4.6 on
-these inputs, conditional on the recorded lower bounds. The largest upper bound is below 3.74. At zero
-margin the remaining gaps can matter. All five observed replacements leave the changed line uncertified.
+Earlier node solves already exclude a direct root improvement of 4.6 on all 48 days, assuming
+valid numerical bounds. On 31 days they exclude **any** improvement, even before the fresh
+tree is considered. The repeat solves on those days used 323.82 of the 725.25 root solver seconds.
+The five actual replacements all leave the changed line uncertified.
 
 This comparison fixes the 5 + 1 data from VAS (five passive days and one probing day, seeds 81–83), the leader
 after the final climb, and the tree from a fresh search on the same readings. The five changes are listed
@@ -229,7 +230,9 @@ for these roundings and 0.001 for the reported reconstruction agreement, then ro
 The maximum before allowances is $5365.614-5361.8770=3.7370$. The five pre-swap scores are from the first
 table. The largest bound among the other 43 rows is 0.5463 before these allowances. All 48 root solves
 returned status 2 at the configured relative tolerance of $10^{-4}$. Thirteen logged a positive absolute
-gap, at most 0.5463. The numerical validity of the lower bounds and score reconstruction is assumed.
+gap, at most 0.5463. This calculation assumes the displayed starting scores approximate the
+original fits within the stated allowance and the lower bounds are numerically valid on those
+fits. The original log alone also suffices to rule out 4.6, as shown below.
 
 ### When would a more accurate solve matter?
 
@@ -261,6 +264,92 @@ For smaller margins an exact solve could in principle change the selection. Sinc
 never wins under a common margin, $\min\{H(T_L)-t,H(T_N)\}\le H(T_R)$. Here $H(F)>H(T_R)$, so any extra
 improvement is at most $H(T_R)-b$, below 0.547 with logged-score rounding.
 
+### What was already known before solving the root again?
+
+The root edit compares the original tree with deletion and with **different** unions.
+Let $b_-$ be a lower bound for the latter, with $L$ excluded. Any lower bound for all
+unions also works. Keep the largest applicable bound. An earlier flip test covers these
+unions if no permitted change is missing. This holds here because all leaves are metered.
+Define $a=\min\{H(F),b_-\}$. Then
+
+$$
+ \Gamma\le[H(T_0)-a]_+,\qquad
+ U_-(t)=\left[\min\{H(T_L)-t,H(T_N)\}-a\right]_+ .
+$$
+
+Every changed tree before polishing costs at least $a$. The unchanged option has gain
+zero and leads to the same $T_L$ after the same polish. This proves both bounds, with
+$U_-(t)$ bounding the extra improvement of a direct root edit under the common rule.
+If $a\ge H(T_0)$, the strict root step must return $T_0$. The same polish then gives
+the same output even under VAS. Otherwise a later polish could improve a changed tree.
+An upper bound $u$ on that gain would replace $a$ by $a-u$ in $U_-(t)$.
+
+**Which earlier solves match?** A score bound applies to its retained supports, data,
+coefficient box and admissible unions. A match in the number of children is insufficient.
+
+- On 36 days the removed line was a cabinet line. The last round of the climb had
+  already tested every union except that line, on the same full-day data. Use that
+  flip bound. On 31 of these days it exceeds $H(T_0)$ by at least 0.05825 after
+  rounding. Deletion also loses. This rules out any improvement in 31 of 48, including
+  nine repeat solves with positive reported gaps. Of the 31 bounds, 20 reach the
+  stronger node margin of 4.6. A line certificate still requires the meter check.
+- The other 12 days all have 55 meters. Here the largest line contains just one other
+  line, and there is no cabinet flip for it. On each day the fresh search ended on
+  $T_0$ before polishing. Its last pass was unchanged. The swap of $L$ in that pass
+  already searched the full set of eligible unions. The worst remaining gain from this
+  bound is 0.18965 in N0_1 s83. On the other 11 days it is at most 0.00105.
+
+**Numerical checks on the original records.** Use $h_R,h_N$ for the logged scores of
+$T_R,T_N$. Round a three-decimal score up by 0.0005 and a four-decimal lower bound down
+by 0.00005. On the 43 unchanged days $H(T_0)=H(T_R)$. In the five changed cases the
+last question list used $T_0$ and contained the returned $T_R$. Thus $d=H(T_0)-H(T_R)$
+is minus its stored end gap, within 0.005. In the order of the first table these upper
+bounds on $d$ are 3.085, 0.495, 0.325, 3.095 and 3.525. They also give
+$H(F)-H(T_0)=g-d>32.43$ on every day. An implementation can score $F$ and $T_0$
+directly before the repeat solve. The reconstruction here uses the saved scores to
+audit which previous lower bounds suffice.
+
+| Earlier solve and observed trees | Days | Upper bound on $\Gamma$ | Upper bound $U_-(0)$ | Bound on $J_{\rm small}-J_{\rm all}$ after combining solves | Repeat solver s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Flip, unchanged | 31 | 0 | 0 | 0 | 323.82 |
+| Last swap, unchanged | 12 | 0.18965 | 0.18965 | 0.00105 | 326.41 |
+| Flip, changed to $T_N$ | 4 | 3.34735 | 0.25235 | 0.25235 | 57.59 |
+| Flip, changed to a third tree | 1 | 4.04615 | 0.02015 | 0.21655 | 17.43 |
+
+The first two bounds are maxima using only lower bounds available before the repeat.
+The third uses the stronger bound for different unions after adding the repeat. It
+compares the one-child set defined below with all unions. Times are sums of recorded
+solver runtimes. They exclude refitting, checking and other searches. No faster
+algorithm was timed.
+
+In M2p_0 s83 the earlier bound is 5361.5724. The largest possible gain on the leader
+is at most $5362.093+3.525-5361.5724+0.00055=4.04615$. Against the fresh tree it is
+at most $5361.592-5361.5724+0.00055=0.02015$. The repeat's lower bound of 5361.8770
+closes this last comparison. In M1_0 s82 the earlier bound of 3716.8232 is stronger
+than the repeat's 3716.8135. This gives
+
+$$
+ 3717.075+3.095-3716.8232+0.00055=3.34735,\qquad
+ 3717.075-3716.8232+0.00055=0.25235 .
+$$
+
+Consequently the earlier solves alone exclude a direct gain of 4.6 on all 48 days.
+Adding the repeat bounds excludes any extra improvement alongside $T_N$ at **every
+common margin of at least 3.34735**. The result uses original observations throughout.
+For comparison, using the repeat alone with the two-decimal question gaps gives
+$\Gamma\le3.525+0.216395<3.742$ from $d+g^{\rm up}-g$. The tighter 3.74 above uses
+the reconstructed leader scores. None of these bounds applies to reoptimising the
+other supports or to unrestricted polishing after a different edit.
+
+**Joint changes in the variance and charge.** For exchanges the number of lines is
+unchanged, so every gain divides by $c$. Even allowing $0.90\le c\le1.12$ and
+$-1.20\le\beta'-\beta\le0.85$ simultaneously, $4.04615/0.90<4.496$. A deletion
+costing $D$ now costs $(D+\beta)/c-\beta'>27.3$ since $D>32.43$ and $\beta<7.32$.
+Thus the direct gain still falls below 4.6. Individual choices across line counts can
+change under joint perturbations. With $c=1.12$ and $\beta'-\beta=0.85$ the fresh
+gain in M2s_0 s82 goes from 0.884049 to about $-0.835$, changing B. The two
+one-parameter intervals above apply separately.
+
 ### A reverse comparison limits the certificate
 
 Suppose $T_R=F\cup\{S\}$ changes the meters of $L$ and the other lines stay fixed. Removing $S$ from
@@ -284,10 +373,13 @@ change on the other five. In each of those five, the day-end question log alread
 about the moved meter or subtree, with the same gap to the displayed precision.
 
 For the restricted set consisting of $L$ and its legal one-child changes, let $J_{\rm small}$ be its minimum
-score and $J_{\rm all}$ the full union minimum. Since the recorded union belongs to the smaller set,
+score and $J_{\rm all}$ the full union minimum. Take $b_-$ to be the strongest matched lower bound
+for unions other than $L$. Since $L$ and the recorded union both belong to the smaller set,
 
 $$
-0\le J_{\rm small}-J_{\rm all}\le H(T_R)-b .
+0\le J_{\rm small}-J_{\rm all}
+\le \min\{H(T_0),H(T_R)\}-\min\{H(T_0),b_-\}
+\le [H(T_R)-b_-]_+\le0.25235 .
 $$
 
 The bound controls the score loss on these inputs. Ties or small positive gaps could still change
@@ -579,6 +671,32 @@ gain on 84–86 without increasing wrong certificates at the chosen margin. Comp
   and the first table for the five changed leaders. Use `new.H` for the fresh tree, `prev.root_swap.gain`
   and `max_gain` for $g$ and $g^{\rm up}$. Read $b$ and the absolute gap from the unique `prev_root_swap`
   node in `solve_log`. The direct check $H(T_0)-b$ and $d+g^{\rm up}-g$ agree within 0.001.
+- To recover the earlier solves, use the code at `857dd2f3`. In `probe_cert.probing_day`
+  the log starts afresh before `day_end`. In the last `climb` round, `questions` calls
+  `node_label` for each cabinet line in canonical order, then `new_lines` for nodes with
+  at least five children. Reconstruct these child counts from `targets.climbed`. Match
+  this **suffix** of the `other` solves just before `first_tree`. All 48 size sequences
+  agree. Three logs include earlier rounds. On each of the 36 matches, removing the
+  selected line reproduces the retained family of `prev_root_swap`. The only excluded
+  union in `node_label` is $L$.
+- For the 12 other days, `new.before` equals $T_0$ with 16 root children. The final
+  pass must have a log entry. An unlogged pass would start with at most nine children
+  at every node, or generation would log a solve. An addition would trigger a logged
+  reselection. A swap at a junction with at most nine exposed children cannot create a
+  16-child node. The last pass index is 0 on seven days and 1 on five, below the last
+  allowed index 7. The stop is therefore an unchanged pass. All accepted edits within
+  it strictly decrease $H$, so none occurred. As in `search.node_swap` sort lines by
+  decreasing cardinality and then lexicographically. Keep exposed widths above nine.
+  All 13 widths match the log on each day. The root line chosen by `node_ladder.question`
+  is the lexicographically last among the largest. Its solve is fourth, with 18 children.
+- For the five original score differences match `targets.end` to $T_R$. In table order
+  the labels are `L27 meter 61` twice, `L17 meter 27` twice and `L27 flip 9`. The first
+  four labels specify the meter. Enumerating destinations across the indicated line as
+  in `node_probe2.meter_options` gives 11, 11, 6 and 13 distinct trees. Exactly one per
+  case reproduces the logged changes in meters kept and right paths, and it equals $T_R$.
+  The flip directly specifies the returned four-meter change. The truth is used only to
+  identify these archived questions. Computing a bound online requires just the fitted
+  scores and a matching lower bound.
 - To count legal changes, if $L$ uses $j$ of $c$ children, its one-child changes number
   $j\,\mathbf 1\{j>2\}+(c-j)\,\mathbf 1\{j<c-1\}$. For the meter counts use the union and symmetric
   difference of `prev.root_swap.taken_out` and `prev.root_swap.line`. The restriction convention is
