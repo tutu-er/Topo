@@ -69,7 +69,7 @@ def verify_trace(d, row):
     require(row["iterations"] == len(row["trace"]), "Trace length")
     require(row["lower"] == lower and row["upper"] == upper, "Wrong returned interval")
     best = row["trace"][row["best_iteration"]-1]
-    require(best["counts"] == row["robust"]["numerators"] and best["oracle_lower"] == lower,
+    require(np.array_equal(best["counts"], row["robust"]["numerators"]) and best["oracle_lower"] == lower,
             "Wrong incumbent")
     ref = row["reference"]
     cut = oracle.values(np.array(ref["x"]))[0]

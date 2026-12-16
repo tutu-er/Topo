@@ -64,3 +64,18 @@ over 1,000 paths per setting. This checks reproducibility under the model,
 not independence across settings. A single feeder supplies all those
 paths, layouts and budgets for its history. The evaluation does not infer
 population success from the number of noise draws.
+
+## 3. History sensitivity
+
+    python -B stress.py --out runs/stress.json
+    python -B stress.py --out runs/stress-repeat.json --compare runs/stress.json
+
+The first validation attempt encountered an array comparison in the
+certificate reader. Using elementwise equality for stored lists and
+in-memory arrays fixed the check. Both complete runs then agreed on all
+eight settings, plans, bounds and decisions. Thirteen tests passed after
+adding a check of the historical prefixes, supported trunk range and
+coverage. The two 3,072-hour cases are a counterexample to extrapolating
+the equal split. Their physical parameters exceed the score caps by
+27.61 and 30.54 units even though both topologies pass the historical
+fit gate. No rule was retuned to fix this.
