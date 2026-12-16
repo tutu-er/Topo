@@ -3926,7 +3926,7 @@ about if it is reasonable"; "what I am more concerning is the accuracy of output
 - Proposal, untested, nothing adopted: the day's end at margin 0 throughout, testable offline on the 96 fixed day
   ends.
 
-#### Phase R, second part: R4, R5, R6 (pre-registered 2026-12-16 ~08:40 UTC, before any of their rows)
+#### Phase R, second part: R4, R5, R6 (pre-registered 2026-12-16 08:10 UTC in notes 30323f5, before any of their rows; the time first written here, ~08:40, was wrong)
 
 **The request.** The user's recommendations of 2026-12-16 (pasted): "We should establish a consistent principle for
 when to use m = ln 100 and when to use a threshold close to zero ... Please pre-register the following experiments
@@ -4071,6 +4071,25 @@ and its commit is recorded here.
 Expected: about 150-250 job-hours in all, most of it R5a (864 day ends), S0 and R6's trees. On the server this is
 roughly $15-25 when queued right after phase R, through the coordinator's board as usual. R1 continues
 independently. Nothing here touches seeds 93-94.
+
+*Code, committed before any row (2026-12-16 09:10 UTC):* **d8cae77** on exp/val0_variants_20261216
+(`leader_fixed.py --r4`, `--arms R4C` for R5a; `place_criteria.py` for R6; 11 new tests, 521 passed on the PC).
+Two implementation points the entry left open:
+- The day's last question set is rebuilt from the leader on the data of the last hour that logged `asked` (the
+  hour's rebuild used the data before it; hour 0 when none), with `probe_cert.ask`'s attached rivals
+  ("undecided j"). The trees that led earlier in the day ("led j") are not logged, so such a rival below the
+  leader fails check (b).
+- Certificates: an arm's tree other than the logged one gets `node_probe2.outcome` and the full wrong-cert check;
+  the logged tree keeps the row's own outcome (its full check is the rows' wrong-cert log).
+PC smokes on seed 81 (not rows of the experiment; the same cases run again on the server):
+- R4 on M0_1, N0_1 and M2s_0 (about 12-34 min per day end). Checks (a)-(c) pass on M0_1 and M2s_0. On N0_1 the
+  logged rival "new at root" (-0.55) comes back at -0.28, since a time-limited node MIQP found another new line,
+  so (b) fails there, as designed.
+- R6 part 1 on 2 twins x 2 draws.
+Revised estimate from the smokes: R4 about 40 job-hours, R5a about 190 (each re-end redoes the logged end climb
+for check (c) and R4-C's own climb), S0's days about 70, R6's trees about 18: about 320 job-hours in all, about
+$19 of box time if the box ran them alone. Server script `phaseR/phaseR2.sh` (35 groups; R5a's groups wait for
+phase R's own R3 groups).
 
 ### Phase D: the paper (this PC, during B and C)
 
