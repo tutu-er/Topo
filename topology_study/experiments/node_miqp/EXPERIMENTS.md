@@ -3688,9 +3688,16 @@ No further internal simplification or parameter tuning is needed at this stage."
   fourth freeze.
 - Full suite on this PC: 498 passed.
 - Standalone, quick checks 5 of 5. Full check: checks 1-6 ok. Check 7 differed only in the recorded code version
-  (the commit was made while it ran: f3c58cf dirty against 452c6be clean) and is rerun on the clean commit.
-- The seed-81 smoke replay of VAL0's day (two cases) is running on this PC. The server preflight runs the full suite
-  and the full standalone check again at the commit to be tagged.
+  (the commit was made while it ran: f3c58cf dirty against 452c6be clean). Rerun on the clean commit 452c6be: 7 of 7
+  passed (Algorithm 2 as tested: the same day with and without the load).
+- The seed-81 smoke replay of VAL0's day from VA's starts on this PC:
+  - A1_0 s81 matches: the same hours and new tree as VAS's day, margin 0 logged, a tie (equal H) keeps the leader, and
+    the final tree is rule B's.
+  - M2s_0 s81, where B switches, is still running.
+- The random day's smoke (A1_1 s81, repetition 1, branch 8859faa) ran as designed: 88.5 CNY committed against the
+  plan's 88.9, no hour over its plan and no order outside it, at most 7 homes an hour, the same leader as VAS's day,
+  margin 0 at the end.
+- The server preflight runs the full suite and the full standalone check again at the commit to be tagged.
 
 *The freeze.* The tag `freeze-20261216` goes on 452c6be after the server preflight passes. The 93-94 amendment
 (`phaseQ/amendment_draft.md`; its mark "Registration amendment for test seeds 93-94, fourth freeze (recorded") is
