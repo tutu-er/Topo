@@ -34,6 +34,19 @@ statements in the report. They do not establish a priority claim.
   The two-sided risk bound counts both errors and abstentions as
   failures. We tabulate them separately on nonlinear AC data.
 
+* Y. Polyanskiy, H. V. Poor and S. Verdú,
+  [Channel coding rate in the finite blocklength regime](https://doi.org/10.1109/TIT.2010.2043769),
+  IEEE Transactions on Information Theory 56(5), 2307–2359, 2010.
+  [Published paper](https://www.mit.edu/~medard/Itpaperaward/Channel%20Coding%20Rate.pdf),
+  p. 2319, and [author manuscript](https://people.lids.mit.edu/yp/homepage/data/finite_block.pdf),
+  pp. 29–30, Theorems 30–31, especially (149)–(152). A decoder output
+  is a binary test against an auxiliary law, including randomized
+  decisions. We apply the test to every declaration with one common
+  flat-tree law and retain their individual Gaussian probabilities.
+  Feasible trunk shifts, convexity in the design, size averaging and
+  integer incidence counts use the present feeder model. Publication
+  details match the [Princeton record](https://collaborate.princeton.edu/en/publications/channel-coding-rate-in-the-finite-blocklength-regime/).
+
 The literature comparison concerns statistical design, network
 identification and pairwise decisions. The reduction by feeder paths,
 the classification by actuator availability, the exact reading counts
