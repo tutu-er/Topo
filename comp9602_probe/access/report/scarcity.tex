@@ -1,0 +1,71 @@
+\section{When Does Threshold Choice Matter?}
+\subsection{An exact test for a fixed plan}
+Let $K_m$ be the least sample count for midpoint thresholds on
+a fixed separable plan. Write $R_i=\sum_{j\ne i}Q(d_{ij}/2)$ at
+$K_m$. \emph{Moving thresholds strictly improves $K_m$ if and
+only if the $R_i$ are unequal.} If every row is tight, convexity
+gives $Q(a_{ij})+Q(a_{ji})\ge 2Q(d_{ij}/2)$. Reducing $K$
+would increase this lower bound summed over all pairs beyond
+$H\epsilon$. If one row has slack, move its boundary with
+every tight row slightly toward the slack tree. This helps
+all tight rows while preserving slack in the others. Continuity
+then permits a smaller $K$. This argument uses the complete
+comparison graph.
+
+For a quantitative version, fix the mix and minimize
+$z=\sqrt{EK}$ with $a_{ij}+a_{ji}\le z\sqrt{F_p(w)}$.
+Let $\pi_i$ be the risk multipliers. Strict feasibility follows
+by taking large margins and then large $z$. Stationarity gives
+$\pi_i\phi(a_{ij})=\pi_j\phi(a_{ji})$ equal to the pair
+multiplier. One positive pair multiplier is necessary by
+stationarity in $z$, so all are positive by connectivity. Taking
+logs and using complementary slackness yields
+\begin{equation}
+ a_{ij}=d_{ij}/2+\log(\pi_i/\pi_j)/d_{ij}.
+\label{eq:kkt}
+\end{equation}
+The row with the larger shadow price obtains more protection.
+
+\subsection{What survives a change of feeder?}
+Call an action ordinary if $\ell_a=0$ and restricted otherwise.
+Let $\mathcal P_0$ contain the pairs that coincide on the
+ordinary menu. For $p\in\mathcal P_0$, let $Z_p$ contain the
+impedance pairs matching \emph{all} ordinary actions. Define
+\begin{equation}
+ H_p(y)=\min_{\theta\in Z_p}
+              \sum_{a:\ell_a>0} y_a g_{pa}(\theta).
+\label{eq:reduced}
+\end{equation}
+Form a smaller copy of~\eqref{eq:main} using only these
+comparisons and restricted actions. Replace $F_p$ by $H_p$,
+drop the resource constraints and minimize $\ell\T y$.
+Call its value $J$. Unrelated rivals drop out of each risk sum.
+
+\emph{Access law.} Suppose the finite full menu separates
+every pair, with compact parameter sets and continuous
+responses. The other budgets are positive and idle is available.
+For the continuous sample requirement,
+\begin{equation}
+ \rho K^\star(\rho)\ge J,\qquad
+ \lim_{\rho\downarrow0}\rho K^\star(\rho)=J.
+\label{eq:law}
+\end{equation}
+This holds separately for midpoint and optimized thresholds.
+
+\emph{Proof.} Restricting any feasible $x$ to its charged
+coordinates gives $y$. Then $F_p(x)\le H_p(y)$ by restricting
+the minimum to $Z_p$, and $\ell\T y\le\rho K$. This proves the
+bound. If there are no such pairs, an ordinary plan already
+suffices. Otherwise take a reduced optimum and multiply its
+exposures by $1+\delta$ for any $\delta>0$. Slightly enlarge
+its margins to leave slack in both distance and risk. Set the
+total exposure to $(1+\delta)J/\rho$. Assign the remainder to a
+fixed strictly affordable mix giving every ordinary action
+positive mass. As $\rho$ decreases this meets both other budgets.
+For a pair outside $\mathcal P_0$ the ordinary contribution tends
+to infinity. For a pair in $\mathcal P_0$ the minimizing
+parameters must approach $Z_p$, since an ordinary mismatch would
+have unbounded cost while a match is available. By compactness
+the distance score tends to $H_p$ at the enlarged exposures.
+The omitted comparisons can now use midpoints with arbitrarily
+small risk. Letting $\delta$ decrease to zero proves the limit.

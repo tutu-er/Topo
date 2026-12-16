@@ -1,0 +1,78 @@
+\begin{abstract}
+A feeder operator can perturb demand to tell which customers
+share an unrecorded line. Reading the right meter may matter
+more than increasing precision everywhere. I minimize a sufficient
+sample count by choosing perturbations, reporting meters and
+decision thresholds subject to cost, reading and per-topology
+error limits. A scaling removes the product of sample count and
+trial fractions. One linear program per round then bounds the
+convex optimum. I show how to predict the effect of scarce meter
+access from just the alternatives that coincide without it. On
+a 36-home example, two meters should report together when
+both alternatives add a lateral, but separately when one removes
+a lateral. Across \Solves{} designs on two simulated feeders the algorithm took
+\Least--\Most{} rounds with checked relative gaps below $10^{-6}$.
+\end{abstract}
+
+\section{Introduction}
+Suppose a customer on lateral A adds 3~kW. A voltage drop on
+lateral B could reflect a large resistance on the common trunk
+or a second line shared by A and B. A simultaneous reading at C
+helps separate these explanations. In Fig.~\ref{fig:trees} the
+sign of one voltage contrast distinguishes two of the four trees.
+The remaining two give the same contrast, even with perfect meters.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/paths.pdf}
+\caption{Each lateral serves two homes. The thick segment is the
+disputed line. For a pulse at A, the labels give the change in
+squared voltage drop at B minus that at C, with $\Delta>0$.}
+\label{fig:trees}
+\end{figure}
+
+The operator must decide which trials to buy and how to use
+their observations. A rule that splits every pairwise distance
+equally can expose one tree to several close rivals while each
+rival faces just one. A decision boundary can be moved to protect
+that tree. The price is a smaller margin on the opposite side.
+
+I study one additional line at a known junction. The decision
+must protect each plausible membership, including absence of the
+line. I couple the cost of acquiring a distance to how its two
+margins are shared. An observability test first detects impossible
+requests. A small auxiliary problem then predicts the leading
+sample cost of a scarce reporting right. Both results apply beyond
+the three-lateral illustration.
+
+\section{Related Work}
+\emph{Power networks.}
+Cavraro and Kekatos~\cite{cavraro} study inverter selection and
+topology recovery. Probing all leaves with full voltage data gives
+a noiseless recovery condition. Their graph algorithms~\cite{partial}
+also recover a reduced grid with partial observations and relate
+the duration of a probe to estimation error. These results explain
+the value of access. Here the actuators and reporting meters of
+a trial are disjoint, and the utility can buy a limited number
+of readings at a particular meter. Bhela et al.~\cite{bhela}
+screen inverter inputs and diversify voltage responses to learn
+loads. Diverse responses on one grid can still agree across two
+different grids.
+
+\emph{Discrimination and risk.}
+Harman and M\"uller~\cite{harman} obtain a concave experiment
+criterion from the closest responses of two models. Skanda and
+Lebiedz~\cite{skanda} generate adverse parameters for robust
+discrimination of nonlinear dynamics. Their inner search can be
+difficult. Here a shared nuisance resistance admits a scalar
+projection. Controlled sensing~\cite{controlled} optimizes a
+worst-pair error exponent for fixed action frequencies, which
+leaves the sample cost of a prescribed finite risk open.
+
+Goldenshluger et al.~\cite{gold} separate convex Gaussian mean
+sets and shift pairwise tests using exponential risk bounds.
+Ono and Williams~\cite{ono} allocate a failure budget among
+chance constraints in control. This project uses Gaussian tails
+with a separate budget for each topology. A measurement buys
+distance for many pairs at once. I ask which pairs determine the
+required precision when access to specific meters vanishes.

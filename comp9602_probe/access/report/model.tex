@@ -1,0 +1,145 @@
+\section{Model}
+\subsection{Trials and uncertainty}
+Let $S_i$ be the laterals supplied by an additional line in
+tree $i$. Each nonempty group includes at least two but fewer
+than all laterals. $S_0=\varnothing$ denotes the flat tree.
+The short list contains the flat tree, a proposed group and its
+valid one-lateral additions and deletions. For three laterals
+I include all four trees. For each tree, the historical
+fit in Topo~\cite{topo} gives the compact convex set
+\begin{equation}
+\Theta_i=\{\theta\in\mathcal B_i:
+\tfrac12\|D_i\theta-y\|_2^2+\beta n_i\le J_{\max}\}.
+\label{eq:set}
+\end{equation}
+Here $\mathcal B_i$ is an impedance box, $D_i,y$ are the
+noise-normalized regression data, $n_i$ counts lines serving
+some but not all homes, excluding single-home lines, and $\beta$
+is their penalty. Retain $H$ trees with nonempty sets. The guarantee
+conditions on the true tree and parameters being retained.
+
+Each of $N=48$ trials pairs baseline and intervention windows
+at a fixed operating point. An action $a$ specifies a 3~kW
+demand increase on an eligible lateral (pulse), optionally offset
+by a 3~kW decrease on another (transfer). One or two unchanged
+laterals report one meter each. One reading slot covers both
+windows. The source reports separately. Let $w_a$ denote the
+fraction assigned to action $a$, including idle. Let $c_a$ be
+its price, $m_a$ its number of reports and $\ell_a$ the number
+at restricted meters. With average limits $b,k,\rho$,
+\begin{equation}
+ w\ge0,\quad \one\T w=1,\quad c\T w\le b,\quad
+                 m\T w\le k,\quad \ell\T w\le\rho .
+\label{eq:budget}
+\end{equation}
+The last constraint can be omitted. Prices are 3.6 and 15.6 CNY
+for one-hour pulses and transfers. Idle uses no resources.
+
+\subsection{What distance does a trial buy?}
+Use positive load and lossless squared voltage drops. A line's
+drop is linear in downstream active and reactive loads, with
+coefficients twice its resistance and reactance divided by the
+base impedance $0.8\,\Omega$. Only active power changes. At a
+remote meter, its own lateral flow is fixed. For a 200~kVA base,
+a 3~kW change through $4\,\mm$ produces
+$\eta=(3/200)(2\cdot0.004/0.8)=0.00015$ per unit.
+In these units the mean change in tree $i$ is
+\begin{equation}
+ f_{ia}=t_i v_a+z_i h_{ia},\quad
+ h_{ia,j}=\mathbf1_{j\in S_i}
+      (\mathbf1_{e\in S_i}-\mathbf1_{e'\in S_i}).
+\label{eq:bits}
+\end{equation}
+$t_i,z_i$ are trunk and disputed resistances in units of
+$4\,\mm$, with $z_i\ge1$ when present. $e,e'$ are the increasing
+and decreasing laterals. For a pulse the second indicator is
+zero and $v_a=\one$. For a transfer $v_a=0$ since the two changes
+cancel on the trunk. Allowing zero disputed resistance could
+make a tree identical to the flat tree.
+
+Suppose each meter averages $K$ independent Gaussian samples
+per window, with independent windows and trials. In original
+per-unit coordinates the paired covariance is
+$2\sigma^2(I+\one\one\T)/K$, where $\sigma=2(1.02)^2(0.0005)$.
+The off-diagonal terms reflect the common source meter.
+Write $W_a=2(I-\one\one\T/(m_a+1))$ and $E=N\eta^2/(4\sigma^2)$.
+For $p=\{i,j\}$ put $g_{pa}=\|f_{ia}-f_{ja}\|_{W_a}^2$,
+where $\|v\|_W^2=v\T Wv$. The shortest squared distance between
+the stacked whitened means is $d_p^2=EKF_p(w)$, with
+\begin{equation}
+ F_p(w)=\min_{\theta_i\in\Theta_i,\theta_j\in\Theta_j}
+                     \sum_a w_a g_{pa}(\theta_i,\theta_j).
+\label{eq:min}
+\end{equation}
+One impedance pair applies to the entire plan. As a minimum of
+linear functions $F_p$ is concave and positively homogeneous.
+
+\emph{Computing the minimum.}
+All tested sets allow trunk resistances from 14 to 18~$\mm$
+at the disputed-line floor. Convexity makes two endpoint checks
+sufficient. With $h=h_{ia}-h_{ja}$ set
+$A_{pa}=\|h\|_{W_a}^2$, $B_{pa}=v_a\T W_a h$, $C_a=\|v_a\|_{W_a}^2$.
+For idle these are zero. Then
+\begin{align}
+ F_p(w)&=\min_{|\delta|\le1}(A_p+2\delta B_p+\delta^2 C)w
+ \nonumber\\
+ &= A_pw-(B_pw)^2/(Cw).
+\label{eq:closed}
+\end{align}
+Take zero for the quotient at $Cw=0$. To see why, expand
+\[
+ \|y\|_W^2=\tfrac2{m+1}
+ \left(\sum_j y_j^2+\sum_{j<l}(y_j-y_l)^2\right).
+\]
+Freeing the trunk difference subtracts the common weighted
+mean from all pulse readings in the first sum. The residual
+variance is a nonnegative sum of pairwise squared differences.
+Within each action a tree's nonzero entries have one sign, so
+the remaining squares have the form $(z_i r-z_j s)^2$ for
+$r,s\in\{-1,0,1\}$. They all attain their minima at unit
+resistances. Subtract each tree's weighted mean pulse bit from
+4.5 to set its trunk. These values are feasible and give
+$\delta=-B_pw/(Cw)$ simultaneously for all pairs.
+If the endpoints fail, use~\eqref{eq:min} directly as a convex
+quadratic subproblem. The closed form then gives a lower bound.
+
+\subsection{Choosing both experiments and thresholds}
+For each pair project onto the line through its closest means.
+A threshold $a_{ij}$ standard deviations from $i$ toward $j$
+leaves at least $a_{ji}$ in the other direction if
+$a_{ij}+a_{ji}\le d_p$. The closest-point inequality for convex
+sets~\cite{gold} gives at least this margin at every admissible
+mean of $i$. Losing to $j$ then has probability at most
+$Q(a_{ij})$, the standard normal upper tail. Declare a tree if
+it beats all rivals. Count a wrong or missing declaration as
+failure. A union bound protects each tree without assuming
+independent comparisons.
+
+I relax both trial counts $Nw_a$ and sample count $K$ to
+continuous values. To minimize the latter, define
+$x=Kw$ and let $R$ have rows $(c-b\one)\T,(m-k\one)\T$
+and $(\ell-\rho\one)\T$. The product $K F_p(w)$ becomes $F_p(x)$.
+With $\epsilon=0.05$, the program is
+\begin{align}
+ \min_{x,a\ge0}\quad &\one\T x \label{eq:main}\\
+ \mathrm{s.t.}\quad &Rx\le0,\nonumber\\
+ &(a_{ij}+a_{ji})^2\le E F_p(x) &&(i<j),\nonumber\\
+ &\sum_{j\ne i} Q(a_{ij})\le\epsilon &&(\text{each }i).\nonumber
+\end{align}
+Recover $K=\one\T x$ and $w=x/K$. The square is convex,
+the right side concave and $Q''(a)=a\phi(a)\ge0$ for the
+normal density $\phi$ and $a\ge0$. Equation~\eqref{eq:closed}
+uses a quadratic perspective~\cite{bv,course}. The full program
+retains the normal tails. Overlapping events can make this
+sufficient sample count conservative.
+
+\emph{Two-tree check.} For $H=2$ both margins equal
+$Q^{-1}(\epsilon)$ at the optimum. Minimizing $K$ then maximizes
+$F_p(w)$. With only the price limit, minimax~\cite{sion} and
+LP duality give this independent reference for the score,
+\[
+\min_{\theta,\lambda\ge0,\nu}\{\nu+b\lambda:
+     g_{pa}(\theta)\le\nu+\lambda c_a\ \forall a\}.
+\]
+Here $\theta$ ranges over the two sets in~\eqref{eq:set}
+and $\nu$ is free. Each $g_{pa}$ is convex in $\theta$.

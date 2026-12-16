@@ -1,0 +1,193 @@
+\section{Evaluation}
+\subsection{Numerical checks}
+I used two simulated 192-hour histories, with six homes (seed
+21) and 36 homes (N6, seed 61). Both simulated trees were flat.
+The historical score cap adds one line penalty and half a 95th
+percentile chi-square quantile with the proposed parameter count
+to the better initial fit. This screening rule retained four
+and fourteen candidates, respectively. The extra resistance
+range was 4--16~$\mm$. I checked both trunk endpoints in
+every set and screened the 3~kW controls for headroom, 200~kVA
+capacity and $[0.96,1.035]$ per-unit terminal voltages at mean
+noon load over the impedance boxes.
+
+\begin{table}[!t]
+\centering
+\caption{Sufficient continuous samples per window at 5\% risk}
+\label{tab:results}
+\small\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}rcrrrrr@{}}
+\toprule
+Homes & $(b,k)$ & Mid & Retune & Dist & Joint & LPs\\
+\midrule
+\MainRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/bounds.pdf}
+\caption{Sample estimates at $(b,k)=(8,1)$. Circles give the
+best feasible cost and triangles the LP relaxation. Final
+verified widths are in parts per million.}
+\label{fig:lp}
+\end{figure}
+
+Table~\ref{tab:results} omits the extra access cap.
+Mid optimizes probes with midpoint thresholds. Retune then
+adjusts only their thresholds. Dist adjusts thresholds on a
+maximin distance plan. Joint optimizes both. The final
+column counts Joint rounds. In the six-home second row I use
+the scalar stationary midpoint mix for Retune to avoid sensitivity
+to LP tolerances. The remaining controls use the returned plans.
+
+Figure~\ref{fig:lp} shows convergence in Python with SciPy
+and HiGHS. N6 has 12 laterals and seven actuators.
+Averaging over permutations that preserve actuation, proposed
+membership and reporting constraints preserves feasibility by
+convexity. This reduces 1,618 actions to 70 and 91 comparisons
+to 19 without the extra limit. I retained all multiplicities
+and rechecked the expanded plans. The four Joint intervals
+overlap independent bounds from optimizing margins at fixed
+plans and cutting in the action variables. All \Solves{} midpoint
+and joint solves, including the capped cases, achieved relative
+widths below $10^{-6}$. One dual simplex call returned an
+unknown status. An interior point solve of the same LP succeeded.
+I also solved six pair problems using the full historical
+quadratic constraints. All six intervals contained the projected
+scores with widths below $6\cdot10^{-6}$, including three
+solves that reported reduced accuracy.
+
+\subsection{Six homes and a counterexample}
+With only A and C active, let $h$ be the combined fraction of
+equal-frequency pulses at these two laterals read at both other
+meters, and $t$ the fraction of transfers read at B. Put
+$l=7h/12+t$. Substitution in~\eqref{eq:closed} gives scores
+$(l,h,l)$ from the flat tree to AB, AC and BC, and
+$(l+2h,4l-h,l+2h)$ between the latter three in that order.
+For example the trunk shift of $1/4$ for the flat versus AB
+pair leaves vectors $(-3/4,1/4)$ and $(1/4,1/4)$. Their squared
+norms average to $7/12$. At $(8,1)$ the distance design
+equalizes $h$ and $l$ on $2h+t=1$.
+Hence $(h,t)=(12,5)/29$. The three distances from the flat
+tree equal $d$ and the other three equal $\sqrt3d$.
+At $K=138.6654$, midpoint risk sums are $\Flat\%$ at the
+center and $\Rival\%$ at each tip. Retuning reduces the
+required $K$ from 175.50 to 138.67 on this same plan.
+Joint moves $t$ from 17.24\% to 25.46\%, reducing the minimum
+score from 0.4138 to 0.3727. Its extra saving over the stronger
+Retune control is only \MixGain\%.
+
+At $h=l$ symmetry gives equal marginal weights within each triple.
+The sums of score derivatives in $h$ are $13/6,13/2$ for the
+two triples, against $2,6$ in $t$. Both ratios are $13/12$.
+Mid also has this local ratio because only its center row binds.
+An extra double reading displaces two transfers when readings
+bind but one when time binds. Thus Joint buys more transfers
+in the former case and fewer in the latter, relative to Dist.
+The direction switches at $k=29/17$,
+from twelve double and five single readings in seventeen trials,
+assuming price slack. Give B hypothetical actuator
+access as well. Under uniform relabeling, a one-meter pulse,
+two-meter pulse and transfer score $2/9,20/27,2/3$ respectively
+against each flat comparison. Each other comparison scores
+three times as much. Both criteria therefore maximize the
+same scalar. With ample cash both choose
+$t=\min(k,2-k)$ for $0<k\le2$. The reversal disappears.
+
+\subsection{Which meters should report together?}
+On N6 restrict reports at $r$ non-actuating laterals to a combined
+$q=48\rho$ slots, retaining $(b,k)=(8,1)$. When $q=0$ the
+proposal $S$ coincides with the $r$ alternatives changing just
+one of those memberships. All other pairs separate. I verified
+this for one, two and three additions, and for one addition
+and one deletion.
+
+Let $s_i=+1$ for adding lateral $i$ and $-1$ for deleting it.
+In~\eqref{eq:reduced} let $\omega_i$ count its reporting exposure
+and $\omega_{ij}$ the exposure reading $i$ and $j$ together. At equal
+trunks and unit extra resistances the only signal changes are
+at the edited meters. Label each rival by its edited lateral. Then
+\begin{equation}
+ H_{Si}\le\tfrac43 \omega_i,\quad
+ H_{ij}\le\tfrac43(\omega_i+\omega_j+s_i s_j \omega_{ij}).
+ \label{eq:pair}
+\end{equation}
+Indeed, $(1,0),(1,-1),(1,1)$ have squared norms $4/3,4,4/3$
+under $W_a$. A transfer between actuators inside and outside
+$S$ attains these bounds, using an ordinary second meter
+for a lone restricted reading. The transfer cancels the trunk
+and the resistance floors minimize all squared contrasts.
+
+For one restricted meter $J=3u^2/E=\Single$ under either rule.
+For $r\ge2$ additions, symmetry allows equal $\omega_i=\omega$ and
+equal $\omega_{ij}$. Each reading can have at most one partner,
+so $\omega_{ij}\le\omega/(r-1)$. Pair uniformly to attain equality.
+For opposite edits with $r=2$, separate the readings instead.
+The ratio $\alpha$ of rival-to-rival distance to center distance
+$d$ is thus $\sqrt{2+1/(r-1)}$ and $\sqrt2$, respectively.
+The center requires $v=Q^{-1}(\epsilon/r)$ and each rival
+has $r-1$ symmetric peer comparisons, giving
+\begin{equation}
+ Q(d-v)+(r-1)Q(\alpha d/2)=\epsilon,\quad
+ J=\frac{3r d^2}{4E}.
+ \label{eq:triangle}
+\end{equation}
+Midpoints require $d=2v$. For two additions this gives
+$J=\Double$ versus $\DoubleMid$ at midpoints, explaining the
+limiting \Gain\% saving in Fig.~\ref{fig:access}. With opposite
+edits the saving falls to \MixedGain\%.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/access.pdf}
+\caption{Reduction in continuous $K$ over optimal midpoint
+designs for additions. With two restricted meters, $q=1$
+requires fractional trials.}
+\label{fig:access}
+\end{figure}
+
+\emph{Whole trials.} Each restricted meter must report at
+least once. At $q=r$ every one reports exactly once. For one
+and two additions the continuous lower bounds round up to
+\OneK{} and \TwoK{}. Explicit 48-trial plans costing 98.4
+and 91.2 CNY attain these counts on all 14 trees.
+
+For opposite edits, separate trials give squared distances
+proportional to $(1,1,2)$ versus $(1,1,1)$ if forced together.
+The three-tree lower bounds round up to \MixedInt{} and
+\Forced{} samples. Both are attained on the full list.
+With three additions the continuous plan uses half a trial
+on each of three pairs and
+needs \ThreeK{} samples. A whole plan can form only one pair.
+Equation~\eqref{eq:pair} then gives an upper bound on all six
+scores of the four affected trees, up to relabeling. The three
+rival distances relative to $d$ are $\sqrt3,\sqrt2,\sqrt2$.
+Optimizing thresholds on these four trees alone requires at
+least 2108.95 samples. A 99.6 CNY plan passes every risk constraint at
+\ThreeInt{}. This proves integer optimality for the sufficient
+program and shows why rounding $K$ alone fails.
+
+\emph{Scope.} Expanding N6 to arbitrary memberships exposes a
+different limit. All 26 groups of at least two among the five
+passive laterals pass the endpoint checks and can mimic the
+flat tree. Even perfect meters cannot resolve that class.
+In a separate two-tree AC replay at 60 samples, both plans
+cost 172.8 CNY. With a 6~$\mm$ line in the history,
+the robust plan retained worst-case total Gaussian KL divergence
+7.48, compared with zero to numerical precision for the
+point fit. Across 2,000 paired paths the robust and
+point-fit plans had \ACOK{} and \PointOK{} correct declarations,
+respectively. The rest were undecided under a separate guarded
+rule. The stated 5\% bounds use the linear Gaussian model.
+
+\section{Conclusion}
+For two scarce meters, matching edit signs favor joint readings.
+On the six-home case at $(8,1)$, changing the probe mix saved
+only \MixGain\% beyond retuning the midpoint plan. A useful
+next step is to include correlated time samples and the cost of
+equipping an additional lateral.
+
+\emph{AI assistance.} OpenAI Codex assisted with derivations,
+implementation, calculations, writing and typesetting.

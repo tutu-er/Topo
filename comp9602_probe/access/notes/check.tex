@@ -1,0 +1,33 @@
+\parttitle{9}{哪些收益有证据，哪些不能外推}
+\sub{固定方案，比较判别方法}
+六户在 $(b,k)=(8,1)$ 下有三种配比。每行都把阈值重调一次，便能把测量设计和判别策略的收益拆开。
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+动作如何选 & 双表扰动（\%） & 转移（\%） & 中点 $K$ & 重调 $K$\\
+\midrule
+\FixedRows
+\bottomrule
+\end{tabular}\end{center}
+固定距离最优动作，仅改阈值就节省 $\RuleGain\%$。若对中点法最优的动作重新调阈值，已能达到 $136.21$，联合优化再节省 $\MixGain\%$。联合方案也会牺牲某些树对的距离，若坚持取中点，反而比中点法自己的最优方案多用样本。
+
+\sub{换一个规模，重新检查}
+\begin{center}\small
+\begin{tabular}{@{}rcrrrrr@{}}
+\toprule
+户数 & $(b,k)$ & 中点法 & 中点后重调 & 距离后重调 & 联合设计 & 迭代轮数\\
+\midrule
+\MainRows
+\bottomrule
+\end{tabular}\end{center}
+表内均为未指定受限表的连续结果。36 户第二种预算下，从 378.65 降到 377.19，重选动作额外节省约 $0.39\%$。先选动作再调阈值是可用的简化方案，联合模型能衡量这样做的代价。
+\begin{center}
+\includegraphics[width=.49\linewidth]{figures/bounds.pdf}\hfill
+\includegraphics[width=.49\linewidth]{figures/access.pdf}
+\end{center}
+左图是两种规模下的上下界估计，右图是对指定组外表放宽次数后，相对最优中点方案的采样节省。两表仅给一次读数的点只在连续问题中有意义。
+
+\sub{证据的适用范围}
+$\Solves$ 个连续设计用了 $\Least$ 到 $\Most$ 轮线性规划，独立复核的最大相对间隙小于 $10^{-6}$。一次线性规划改用内点法重解。六次原阻抗集合的对照有三次报告精度降低，所得区间都包含解析分数。
+
+风险保证依赖候选包含真值、线性模型和独立高斯样本。另做的两树交流回放使用带拒判的规则。各 2000 条路径中，鲁棒方案正确 1769 条，点估计方案正确 770 条，两者均无错判，其余未决。多树的 $5\%$ 保证来自模型推导。

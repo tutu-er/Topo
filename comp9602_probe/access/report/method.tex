@@ -1,0 +1,85 @@
+\section{Algorithm}
+\subsection{A visibility test before optimization}
+After removing forbidden actions, suppose idle makes all
+remaining budgets strictly feasible. Assign positive mass to
+every remaining action and put the rest on idle. Equation~\eqref{eq:min}
+is zero for a pair exactly when one admissible parameter pair
+matches every response. Such a pair cannot be separated by any
+plan. Otherwise this experiment gives positive distance to every
+pair, and a finite $K$ suffices.
+
+For~\eqref{eq:closed}, concatenate the entries of $h_{ia}$
+over all actions. Subtract the first pulse entry from every
+pulse entry, leaving transfers unchanged. Without pulses, skip
+the subtraction. Two equal vectors identify exactly a pair with
+zero distance, since a single trunk shift then matches all
+observations. With all remote pulse readings available, a group
+containing an actuator reveals its membership by pulsing that
+actuator. Its binary row contains both zero and one because
+the group is proper. A group with no actuator always looks flat.
+
+\subsection{One linear program per round}
+Introduce error allowances $p_{ij}\ge Q(a_{ij})$ with
+$\sum_{j\ne i}p_{ij}\le\epsilon$, and set $u=Q^{-1}(\epsilon)$.
+Every margin is at least $u$. Let $t=a_{ij}+a_{ji}$. At a previous
+margin $v$, sum $s$ and adverse row $g_p$ from~\eqref{eq:min},
+add the two types of linear inequalities
+\begin{align}
+ p_{ij}&\ge Q(v)+\phi(v)(v-a_{ij}), \label{eq:tail}\\
+ 2st-s^2&\le E g_p\T x. \label{eq:linear}
+\end{align}
+The first is a supporting line of $Q$. The second follows
+from $2st-s^2\le t^2$ and $F_p(x)\le g_p\T x$. Any admissible
+impedance pair gives a valid row. Using the minimizing pair
+makes that part tight at the trial point.
+
+\emph{Initialize.} Use the uniform action mix for the first
+adverse rows and $v=Q^{-1}(\epsilon/(H-1))$ in both directions.
+Seed~\eqref{eq:tail} also at $u$ and $2,2.5,\ldots,6$.
+
+\emph{Solve and check.} Minimize $\one\T x$ over all accumulated
+rows, the resource and allowance constraints and $a_{ij}\ge u$.
+This LP relaxes~\eqref{eq:main}. Normalize its exposures to a
+plan $w$. For each pair, split its actual distance in the LP
+margin ratio, obtaining $\bar a_{ij}=d_p a_{ij}/t$. Normalize
+any excessive risk by setting
+\begin{equation}
+ b_{ij}=Q^{-1}\!\left(\frac{Q(\bar a_{ij})}
+ {\max\{1,\sum_{l\ne i}Q(\bar a_{il})/\epsilon\}}\right).
+\label{eq:repair}
+\end{equation}
+All risk sums now pass. For a fixed midpoint use the larger
+of the two repaired margins on both sides. The feasible cost is
+\begin{equation}
+ U(w)=\max_{i<j}\frac{(b_{ij}+b_{ji})^2}{E F_{\{i,j\}}(w)}.
+\label{eq:upper}
+\end{equation}
+If any distance vanishes, skip this candidate. Keep the smallest
+feasible $U$. Add new rows at the \emph{unrepaired} LP point
+using its actual worst shifts and repeat.
+
+\emph{Stop.} An LP dual bound $L$ and a checked plan give
+$L\le K^\star\le U$. Stop at the desired relative gap
+$(U-L)/L$. In code a numerical gap of $10^{-6}$ triggers a
+separate check. The checker recomputes distances and encloses
+the normal tails with rational bounds. It adds tangents with
+nonnegative LP weights, charging any remaining margin
+coefficient at its worst endpoint in
+$[u,\sqrt{EU\max_{pa}A_{pa}}]$. This interval contains every
+optimal margin. The resulting bound covers solver residuals.
+
+\emph{Convergence and size.} In exact arithmetic the LP values
+increase monotonically and are bounded by any feasible cost.
+The first distance cuts bound the margins and the allowances
+are bounded by $\epsilon$. Any convergent subsequence of LP
+points satisfies the nonlinear constraints in the limit. Indeed,
+each later point satisfies the cuts at all earlier ones. Pass to
+the limit along successive members of the subsequence, extracting
+convergent adverse parameters by compactness. The limiting rows
+are tight tangents to the true functions. At such a feasible
+limit the distance split can only increase the original margins,
+so the repair has zero extra cost. The gap thus closes to any
+positive tolerance. For $M$ actions and $P=\binom H2$ pairs,
+the LP has $M+4P$ variables and adds $3P$ rows per round.
+Projection costs $O(MP)$ under~\eqref{eq:closed}. LP time
+depends on the growing constraint matrix.
