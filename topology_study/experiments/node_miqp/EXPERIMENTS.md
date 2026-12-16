@@ -4243,6 +4243,10 @@ The server's scheduler is `phaseR/phaseR2b.sh`. It replaces phaseR2.sh for the g
 paused scheduler and its resume watcher are stopped by PID first, and its running S0 groups go on. Its groups:
 r4w_s8186 (B, B3, R4C, R4W on the 96 day ends; may start at once), then R6 part 2, R5a (`--arms B,B3,R4C`) and S0's
 wrong-cert check, all gated on phase R starting its last day group, as before.
+*Launch (coordinator, 2026-12-16):* phaseR2.sh's paused scheduler and its resume watcher stopped by PID 13:55 UTC; ~/Topo_R2b
+at 576d7e3; `phaseR2b.sh` (md5 2164d577) launched 14:06:55 UTC, PREFLIGHT PASSED 14:11:24 (527 passed). S0's three
+day groups ended with exit 0 (the last, seeds 84-86, at 14:06, 48 rows). The script's start check also matched the
+old scheduler's forked group shell, so the launch waited for that group's end (the check was too broad; no edit).
 
 ### Phase D: the paper (this PC, during B and C)
 
