@@ -1,4 +1,7 @@
 % Algorithms 1 and 2 as run by the standalone code (alg1.py, alg2.py); CORRESPONDENCE.md maps every line to its code.
+% The proposed version is VAL0, the fourth freeze (2026-12-16): Algorithm 1 ends with the polish alone (no root swap,
+% prune or decided step), and a probing day's end keeps the lower-H tree of the polished leader and Algorithm 1's new
+% tree (margin 0, a tie keeps the leader). m keeps its two other roles: the hourly leader change and the certificate.
 % Needs \usepackage{algorithm,amsmath,amssymb} and \usepackage[noend]{algpseudocode} (the line numbers below and
 % in CORRESPONDENCE.md count without end lines).
 %
@@ -42,9 +45,7 @@
   \State $T\gets\textsc{Swaps}(T)$ \Comment{each $X\in T$: the best $S\in U(\text{parent of }X)$ replaces $X$ if $H$ falls}
   \If{$T=T_k$} \textbf{break} \EndIf
 \EndFor
-\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T), \epsilon)$
-\State $T \gets \textsc{Prune}(T)$
-\State $(T,\mathcal U) \gets \textsc{Decided}(T, m)$ \Comment{$\mathcal U$: the lines dropped, questions for Algorithm~\ref{alg:probe}}
+\State $T \gets \textsc{Polish}(T, \epsilon)$;\ \ $\mathcal U\gets\emptyset$ \Comment{the end step; no root swap, prune or decided step}
 \State $\mathcal C \gets \{L\in T:\ L \text{ holds two lines of } T,\ \textsc{NodeFlip}(T,L)\ge m,\ \textsc{OneMeter}(T,L)\ge m\}$
 \State \textbf{with the load:} its path $\{C\in T: s\in C\}$, decided when $\min_D H(T_{s\to D})-H(T)\ge m_s$; its
   evidence $D_s=\min H_0-\min H$
@@ -69,14 +70,15 @@
 %    delta (at most n moves).
 %  Prune(T): drop, one at a time, the line C with the most negative H(T \ {C}) - H(T) - pi(node of C), while one is
 %    negative.
-%  Decided(T, m): drop, one at a time, the line whose removal raises H least, while that rise is below m. Returns the
-%    tree and U, the lines dropped (each with its rise): Algorithm 1's open questions, which Algorithm 2 asks.
-%  RootSwap(T): take out T's largest line if it holds another line; at the root node add NodeMIQP's best union S* when
-%    it gains more than pi(root) (0 when it replaces the line taken out); keep T when the result does not lower H.
+%  (Until the fourth freeze, 2026-12-16, the end steps were Polish(RootSwap(T), epsilon), Prune(T) and, before the
+%    third freeze, Decided(T, m). RootSwap took out T's largest line and added NodeMIQP's best union at the root; Prune
+%    dropped lines with a negative H(T \ {C}) - H(T) - pi(node of C); Decided dropped lines whose removal raised H by
+%    less than m and returned them as U, questions for Algorithm 2. Phase O and P on seeds 81-86: the root swap on a new
+%    tree changed no tree, prune cut small true lines, and the leader's root swap changed no final tree.)
 %  NodeFlip(T, L): min over the trees that differ from T at L's node by one line (no line there, or any other union of
 %    its children) of H - H(T), from NodeMIQP with L's union excluded and its proved bound.
 %  OneMeter(T, L): min of H - H(T) over the moves that take one meter into or out of L (all of them). A cabinet
-%    line is certified on its meters; the load's place is certified apart (line 18), and NodeFlip does not count
+%    line is certified on its meters; the load's place is certified apart (line 16), and NodeFlip does not count
 %    the union that differs from L only by s as a rival.
 %  T_{s->D}: T with s moved under D (a line of T, or the root); H_0: the score without the load (u = 0, same sigma^2).
 
@@ -108,8 +110,8 @@
 \State $\ell'\gets\arg\min_{R\in\mathcal Q\cup\{T\}} H(R)$ on $D$;\ \ $\ell\gets\ell'$ if $H(\ell')<H(\ell)-m$
 \State $\ell\gets\textsc{Climb}(\ell, D)$ \Comment{end climb}
 \State $(T_A,\mathcal U_A)\gets$ Algorithm~\ref{alg:identify} on $D$;\ \
-  $(T_\ell,\mathcal U_\ell)\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(\ell), m)), m)$
-\State \Return $(T_\ell,\mathcal U_\ell)$ if $H(T_\ell)\le H(T_A)+m$, else $(T_A,\mathcal U_A)$ \Comment{the next day's $T_0, \mathcal U_0$}
+  $T_\ell\gets\textsc{Polish}(\ell, m)$
+\State \Return $(T_\ell,\emptyset)$ if $H(T_\ell)\le H(T_A)$, else $(T_A,\mathcal U_A)$ \Comment{the lower $H$, a tie keeps $T_\ell$; the next day's $T_0, \mathcal U_0$}
 \end{algorithmic}
 \end{algorithm}
 

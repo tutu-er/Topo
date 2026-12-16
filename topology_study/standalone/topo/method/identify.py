@@ -29,6 +29,7 @@ import gurobipy as gp
 import numpy as np
 
 from . import search as _search
+from . import solvelog
 from .builders import builder_trees
 from .labels import grouping
 from .miqp import tree_miqp
@@ -105,11 +106,34 @@ class Settings:
     select: bool = True          # False (ablation, 2026-12-02): line generation's lines stay without the selection (the
                                  # tree MIQP over the pass's lines and the added ones)
     end_steps: bool = True       # False (ablation): main_cases.one skips the end steps (root swap, polish, prune)
-    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step
+    decided_step: bool = True    # False (ablation): main_cases.one skips the decided step; since 2026-12-11 (XSF) the
+                                 # probing day's Algorithm 1 too (node_probe2.refit, probe_cert.head), so no attached
+                                 # questions (they are the lines the decided step drops)
+    prune_gamma: float = .5      # the wide-node price in prune (main_cases.prune's gamma), in Algorithm 1's end steps,
+                                 # S2's passes and the probing day's end (2026-12-11, XSF: 0; until then always 0.5,
+                                 # so XS and X0 of phases J and K kept the price in prune)
     node_pairs: bool = False     # True (2026-12-02, M2p_1): line generation at a wide node also solves for the best two
                                  # sibling lines at once (search.node_miqp_multi), each at its price; the pair is added
                                  # when it gains more than every single line. Two cabinets side by side pay more together,
                                  # and their best single line can be a compromise across both that blocks both.
+    root_gamma: float = .5       # the wide-node price of the line the end steps' root swap ADDS at a root wider than K
+                                 # (node_ladder.final_tree; until 2026-12-13 fixed at node_ladder.GAMMA = 0.5 for every
+                                 # arm, so XS, XSF and X0F kept it). 0 only in XDP (phase N: the price off everywhere)
+    # Phase O (2026-12-14, the user: "investigate whether XD can be simplified further"): the end steps' root swap and
+    # prune each as a setting, apart for the two places they run. A NEWLY IDENTIFIED tree is finished after the search
+    # (main_cases.one; node_probe2.refit's new tree: a rung's start and the tree a probing day's end identifies; the
+    # head's log). The PREVIOUS LEADER is refined on the updated data at a probing day's end (node_probe2.refit with
+    # prev, KEEP_BETTER) and kept when the new tree does not beat it by m. True everywhere reproduces XD (the tag's
+    # code path); none of these is read before the search ends, so arms that differ in them alone share one search.
+    root_swap: bool = True       # False: a new tree's end steps skip the root swap (the polish alone)
+    end_prune: bool = True       # False: a new tree's end steps skip prune
+    prev_root_swap: bool = True  # False: the previous leader's refinement skips the root swap (the polish at m alone)
+    prev_prune: bool = True      # False: the previous leader's refinement skips prune
+    # Phase P (2026-12-16, the user: "Use B (margin 0)", after the day-end rule study on seeds 81-86): the day's end
+    # weighs the refined previous leader against the new tree with margin 0, apart from the two other uses of m (the
+    # hourly leader switching of Algorithm 2 and the certificates keep m). True reproduces every earlier arm.
+    prev_margin: bool = True     # False: the new tree replaces the previous leader when its H is lower at all (a tie
+                                 # keeps the leader); True: only when lower by node_probe2.KEEP_MARGIN (m)
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -153,8 +177,13 @@ def solve(model, pool, starts, seconds, st, require=(), extra=None):
     fitter, crosses = Fitter(model, lines, extra), crossing_map(lines)
     ok = lambda S: all(any(C in S for C in group) for group in require)
     per = st.start_seconds*(1 if model.n <= st.large_n else 2)
-    tried = [local_search(fitter, crosses, s, time.perf_counter()+per, require)
-             for s in [frozenset(), *starts] if ok(s)]
+    tried, stopped, t0 = [], 0, time.perf_counter()
+    for s in [frozenset(), *starts]:          # phase N (logging only): how many starts' searches hit their limit
+        if ok(s):
+            deadline = time.perf_counter()+per
+            tried.append(local_search(fitter, crosses, s, deadline, require))
+            stopped += time.perf_counter() >= deadline
+    solvelog.note("local", 9 if stopped else 2, len(tried), time.perf_counter()-t0, stopped=stopped)
     chosen, value = local_search(fitter, crosses, min(tried, key=lambda x: x[1])[0], math.inf, require)
     warm_tree, warm_crit = lines_of(chosen, model.leaves), value
     r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,
@@ -192,17 +221,19 @@ def price(model, tree, universe, require, seconds, st):
     scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
                                    node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm,
                                    node_pairs=st.node_pairs)
-    best, info = scan(tree)
-    scans = [info]
-    while best is not None and len(added) < st.repairs:
-        new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
-        tree = lines_of([*tree, *new], model.leaves)
-        added += new
+    with solvelog.stage("generation"):
         best, info = scan(tree)
-        scans.append(info)
+        scans = [info]
+        while best is not None and len(added) < st.repairs:
+            new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
+            tree = lines_of([*tree, *new], model.leaves)
+            added += new
+            best, info = scan(tree)
+            scans.append(info)
     if added:
         t1 = time.perf_counter()
-        again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
+        with solvelog.stage("reselect"):
+            again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
         re_solve["seconds"] = time.perf_counter()-t1
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
@@ -289,7 +320,8 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
 
     timing["builders"] = time.perf_counter()-t0
     t0 = time.perf_counter()
-    tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
+    with solvelog.stage("first_tree"):
+        tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
     timing["first_tree"] = time.perf_counter()-t0
     say(f"  first tree: {len(tree)} lines over {first['pool']} candidates, MIQP status {first['status']}")
 
@@ -315,15 +347,17 @@ def passes(model, tree, pool, st, say=lambda *_: None):
     seconds = st.short_seconds if model.n <= st.large_n else st.long_seconds
     rounds, stop = [], "round limit"
     for rnd in range(st.rounds):
+        solvelog.set_pass(rnd)                  # phase N: the pass of every solve logged in it (logging only)
         t0 = time.perf_counter()
         round_start, start_lines = set(canonical(tree)), lines_of(tree, model.leaves)
-        record, snap = dict(round=rnd), {}
+        record, snap = dict(round=rnd), {"start": [list(C) for C in start_lines]}   # start: phase N, for the rows
         tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection
         snap["price"] = [list(C) for C in tree]
         t1 = time.perf_counter()
         sel = (pinfo.get("re_solve") or {}).get("seconds", 0.)
         times = dict(generation=t1-t0-sel, selection=sel)                     # where the pass's time goes
-        tree, record["swap"] = swaps(model, tree, [], st)
+        with solvelog.stage("swap"):
+            tree, record["swap"] = swaps(model, tree, [], st)
         snap["swap"] = [list(C) for C in tree]
         times["swap"] = time.perf_counter()-t1
         t1 = time.perf_counter()
@@ -338,6 +372,7 @@ def passes(model, tree, pool, st, say=lambda *_: None):
         if set(canonical(tree)) == round_start:
             stop = "stable: a pass left the tree unchanged"
             break
+    solvelog.set_pass(None)
     say(f"  stop: {stop}")
     return tree, pool, rounds, stop
 

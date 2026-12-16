@@ -6,7 +6,8 @@ gate) the same lines run with the load as leaf n of every tree (UNMETERED_LOAD.m
 
 The pool keeps the lines held by at least 3 of the nine builders' trees; the first tree MIQP gets 900 s; then passes of
 line generation (the node MIQP, 240 s each), selection (the tree MIQP over the pass's lines and the lines it added,
-60 s) and swaps, until a pass leaves the tree unchanged (at most 8); then the end steps and the certificate.
+60 s) and swaps, until a pass leaves the tree unchanged (at most 8); then the polish (the end step) and the certificate.
+The proposed version is VAL0 (the fourth freeze, 2026-12-16): no root swap, no prune and no decided step at the end.
 
 Run one case:  python run_case.py --layout M2p --draw 0 --seed 81
 """
@@ -21,16 +22,20 @@ from topo.method.identify import Settings, evidence, place_load, price, solve, s
 from topo.method.model import Model, balance, load_share
 from topo.method.sets import canonical, lines_of
 from topo.runs.main_cases import prune
-from topo.runs.node_probe2 import certify, decided, finish, load_place, meter_lines
+from topo.runs.node_probe2 import certify, decided, finish, load_place, meter_lines, off_root
 from topo.runs.probe_cert import cabinet_lines
 from topo.runs.node_study import score
 
-# The proposed settings, where they differ from identify.Settings' defaults. In the study they are the arm "X240"
-# (main_cases.arm_settings(limits("mid"))["X240"]; check_equivalence.py compares them field by field); make_topo.py
-# folds their on/off settings into topo/
+# The proposed settings, where they differ from identify.Settings' defaults. In the study they are the arm "VAL0"
+# (main_cases.arm_settings(limits("mid"))["VAL0"], the fourth freeze; until 2026-12-16 the arm X240, which also had the
+# root swap, prune and the decided step at the end; check_equivalence.py compares them field by field); make_topo.py
+# folds their on/off settings into topo/. The last six are the end steps: a new tree gets the polish alone (no root
+# swap, no prune, no decided step), and a probing day's end refines the previous leader by the polish at m alone and
+# replaces it by the new tree when the new tree's H is lower (prev_margin False: margin 0; a tie keeps the leader)
 PROPOSED = dict(first_votes=3, first_seconds=900., rounds=8, until_stable=True, select_loop=True, labels=False,
             evidence=False, node_gamma=.5, node_swap=True, node_warm=True, node_seconds=240., short_seconds=60,
-            long_seconds=60, flip_seconds=30, start_seconds=5)
+            long_seconds=60, flip_seconds=30, start_seconds=5, decided_step=False, root_swap=False, end_prune=False,
+            prev_root_swap=False, prev_prune=False, prev_margin=False)
 
 
 def settings():
@@ -44,8 +49,8 @@ def algorithm1(data, certificate_seconds=60., log=None):
     without it, the node MIQP's unions may hold it, polish moves it as it moves a meter, cabinet lines are certified on
     their meters, and the load's place is reported and certified by its own moves (UNMETERED_LOAD.md).
     Returns dict(tree (the meter groupings), lines (over n + 1 leaves with the load; else the tree), certified (cabinet
-    line -> certificate), undecided (the lines the decided step dropped, with the rise in H each one's removal cost:
-    the questions Algorithm 1 leaves open, which Algorithm 2 asks), first (the first tree and its MIQP), passes, stop,
+    line -> certificate), undecided (the lines a decided step would drop; VAL0 has none, so it is empty: the field is
+    kept for the study's row format), first (the first tree and its MIQP), passes, stop,
     load (None, or the load's share, path, place, place gap, evidence), score, seconds)."""
     say = log or (lambda *_: None)
     st = settings()
@@ -96,24 +101,26 @@ def algorithm1(data, certificate_seconds=60., log=None):
         if set(canonical(T)) == Tk:                   # Alg. 1, line 13: a pass that changes nothing ends the loop
             stop = "stable: a pass left the tree unchanged"
             break
-    # Alg. 1, lines 14-16: the end steps: root swap and polish (finish: leaf moves, the load's place among them; the
-    # root swap's node MIQP has the node MIQP's limit, 240 s, as main_cases.one gives it; until 2026-12-04 this line
-    # gave it the pass solve's 60 s), prune, the decided tree; the lines it drops (each removal cost less than m) are
-    # the undecided lines U, the questions Algorithm 1 leaves open (Algorithm 2 asks T + L for each; 2026-12-06)
-    T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]
-    T = [tuple(C) for C in prune(model, T)[0]]
-    T, undecided = decided(model, T)
+    # Alg. 1, line 14: the end step, the polish (finish without the root swap: leaf moves that lower H, the load's
+    # place among them), as main_cases.one runs it for VAL0. The fourth freeze (2026-12-16) has no root swap, no prune
+    # and no decided step (identify.Settings root_swap, end_prune, decided_step: False), so U, the undecided lines, is
+    # empty; the branches below are the study's, folded by these settings
+    T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds, gamma=st.root_gamma,
+                                  **off_root(st.root_swap))[0]]
+    if st.end_prune:
+        T = [tuple(C) for C in prune(model, T, gamma=st.prune_gamma)[0]]
+    T, undecided = decided(model, T) if st.decided_step else (T, [])
     T = [tuple(C) for C in T]
-    # Alg. 1, line 17: the certificate of every cabinet line, on its meters (the node flip test without the union that
+    # Alg. 1, line 15: the certificate of every cabinet line, on its meters (the node flip test without the union that
     # differs only by the load, and the one-meter check, both by m)
     certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}
-    # Alg. 1, line 18 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
+    # Alg. 1, line 16 (with the load): its place: its path (the lines that hold it), the place gap (every move of the
     # load scores at least this much worse; decided at m + ln 50 = 8.5, node_probe2.PLACE_MARGIN: the place is chosen
     # among about 50 rivals) and its evidence (the no-load model against the load's, identify.evidence)
     place = None if not load else dict(share=share, **load_place(model, T),
                                        evidence=evidence(model, T, lines_of([*pool, *T], model.leaves), seconds, st))
     return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],
-                certified=certified,                  # Alg. 1, line 19: the tree, its certified lines, the load,
+                certified=certified,                  # Alg. 1, line 17: the tree, its certified lines, the load,
                 undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided],   # and the undecided lines
                 first=dict(tree=[list(C) for C in first["tree"]], status=first["status"], bound=first["bound"],
                            pool=len(pool)),

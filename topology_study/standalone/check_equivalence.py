@@ -11,15 +11,17 @@ the exit code is 2 (0 with --allow-skip); the last line counts passed, skipped a
    statement is a statement of the folded module, in the same order; an import may keep only some of its names.
 2. Every name resolves: no topo/ module uses a global name it does not define or import, and every topo module that
    an import names is in topo/.
-3. Algorithm 1's settings: alg1.settings(), the proposed settings, are the study's in every field (its arm X240,
-   main_cases.arm_settings(limits("mid"))["X240"]), and so are the on/off settings make_topo.py folds in (SETTINGS).
+3. Algorithm 1's settings: alg1.settings(), the proposed settings, are the study's in every field (its arm VAL0, the
+   fourth freeze, main_cases.arm_settings(limits("mid"))["VAL0"]; X240 until 2026-12-16), and so are the on/off
+   settings make_topo.py folds in (SETTINGS).
 4. Algorithm 2's settings: after alg2.configure() the day's inputs (homes per order, CNY caps, psi and the order's
    limits, the power cap, the keep margin, the end polish, Algorithm 1 inside) and the switches the day records
    (probe_cert.run_switches) are the study's after main_cases.probe_settings(BUDGET, (), STUDY_ARM), and every folded
    switch (make_topo.SWITCHES) has the study's value there (AIM_LOG aside: log only, the day never reads it).
 5. Independence: nothing from the repository (ptid) is imported.
 6. Algorithm 1 as written: alg1.algorithm1 gives the same tree and passes as the study's path in topo/ (identify with
-   the proposed settings, then finish, prune and the decided tree, as main_cases.one runs them) on three small simulated
+   the proposed settings, then the end steps as main_cases.one runs them for the arm: finish with or without the root
+   swap, prune when end_prune, the decided tree when decided_step; VAL0: the polish alone) on three small simulated
    feeders where every solve finishes (so the runs are deterministic), one of them with an unmetered load.
 7. Algorithm 2 as tested: alg2_smoke.py's fingerprint (trees, cost, every hour's order, kept, the recorded switches) is
    the study's own day's on the same feeder, without and with the unmetered load (about 3 min per run).
@@ -31,7 +33,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parent/"ptid"
 LOG_ONLY = {("runs/probe_cert.py", "AIM_LOG")}     # folded off; the study logs with it, the day never reads it
-STUDY_ARM = "X240"                                  # the study's name for the proposed settings (main_cases' arms)
+STUDY_ARM = "VAL0"                                  # the study's name for the proposed settings (main_cases' arms;
+                                                    # X240 until the fourth freeze, 2026-12-16)
 
 
 def as_json(x):
@@ -214,7 +217,7 @@ def check_alg1_as_written():
     from topo.method.identify import identify
     from topo.method.sets import canonical
     from topo.runs.main_cases import prune
-    from topo.runs.node_probe2 import decided, finish
+    from topo.runs.node_probe2 import decided, finish, off_root
     from topo.runs.node_study import Feeder, LoadFeeder, Simulator, model_of
     out = []
     feeders = (Feeder(**alg2_smoke.FEEDER),
@@ -229,8 +232,10 @@ def check_alg1_as_written():
         if r["gate"]["load"] != load or (a["load"] is not None) != load:
             raise AssertionError(f"the gate differs (alg1 {a['load'] is not None}, identify {r['gate']['load']})")
         start = r["lines"] if load else r["tree"]          # with the load, its lines over n + 1 leaves
-        T = [tuple(C) for C in finish(model, [tuple(g) for g in start], st.node_seconds)[0]]   # main_cases.one's limit
-        T = decided(model, prune(model, T)[0])[0]
+        T = [tuple(C) for C in finish(model, [tuple(g) for g in start], st.node_seconds, gamma=st.root_gamma,
+                                      **off_root(st.root_swap))[0]]     # main_cases.one's limit and end steps
+        T = prune(model, T, gamma=st.prune_gamma)[0] if st.end_prune else T
+        T = decided(model, T)[0] if st.decided_step else T
         same = set(canonical(map(tuple, a["lines"]))) == set(canonical(T))
         passes = len([x for x in r["rounds"] if "trees" in x])
         if not same or passes != len(a["passes"]):

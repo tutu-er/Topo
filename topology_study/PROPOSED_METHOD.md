@@ -1,8 +1,10 @@
-# The proposed method, as frozen (2026-12-04)
+# The proposed method, as frozen (fourth freeze, 2026-12-16: VAL0)
 
-This is the method that the paper's final run uses: Algorithm 1 (identification; the study's arm X240) and Algorithm
-2 (one probing day; the default day), with the decisions of 2026-12-04. It is frozen at the git tag
-`freeze-20261204`. The runnable copy is [standalone/](standalone/README.md): `algorithms.tex` states both algorithms,
+This is the method that the paper's final run uses: Algorithm 1 (identification; the study's arm VAL0) and Algorithm
+2 (one probing day; the default day). It was first frozen at the git tag `freeze-20261204` (arm X240), then at
+`freeze-20261206` (HG-W weights, the participants' world), `freeze-20261213` (XD: no decided step) and the fourth
+freeze (VAL0: Algorithm 1 ends with the polish alone, and a probing day's end keeps the lower-H tree, margin 0;
+section 13 lists each change and `experiments/node_miqp/EXPERIMENTS.md` the evidence). The runnable copy is [standalone/](standalone/README.md): `algorithms.tex` states both algorithms,
 `CORRESPONDENCE.md` maps every line to the code statements that do it (checked by `correspondence.py`), and
 `check_equivalence.py` checks that the copy is the study's code. Code is named here by function and file; the line
 numbers are in `standalone/CORRESPONDENCE.md`. [METHOD.md](METHOD.md) explains the draft's algorithms in plain
@@ -18,7 +20,7 @@ transformer's voltage and power. The method scores every candidate topology (a l
 penalised fit of a linearised voltage-drop model, and searches for the best tree (Algorithm 1): a pool from nine
 builders, a first tree by local search and a tree MIQP, then passes of line generation, selection and swaps until a
 pass changes nothing. At junctions with more than 9 children the best new line is found exactly by a **node MIQP** and
-pays an extended-BIC price. The end steps swap the root line, polish, prune and keep only decided lines. Each cabinet
+pays an extended-BIC price. The end step polishes (meter moves while one lowers the score). Each cabinet
 line gets a **certificate**: no tree that differs at the line's node, and no tree with one meter moved across it,
 scores within m = 4.6. When the data leave lines open, **probing** (Algorithm 2) replaces a passive day by a day on
 which a few customers shift power for an hour; each hour's order is chosen to answer the open questions at the least
@@ -104,7 +106,7 @@ own, answered at the same 8.5.
 ## 3. Algorithm 1: identification
 
 `alg1.algorithm1` (standalone) writes Algorithm 1 out line by line; the study runs the same steps as
-`main_cases.one` with the arm X240 (`identify` with its settings, then the end steps and the certificate).
+`main_cases.one` with the arm VAL0 (`identify` with its settings, then the end step and the certificate).
 
 ```
  1  gate: model the unmetered load as leaf n when |its share| >= 1%
@@ -121,12 +123,10 @@ own, answered at the same 8.5.
 11    selection: the tree MIQP over T_k and the added lines (60 s)
 12    swaps: each line replaced by the best other union at its node (at most 3 sweeps)
 13    stop when the pass changed nothing
-14  root swap (the node MIQP at the root, 240 s), then polish (meter moves while one lowers H)
-15  prune: drop the lines that no longer pay their node's price
-16  the decided tree: drop the lines whose removal costs less than m
-17  the certificate of every cabinet line (section 6)
-18  with the load: its path, its place gap (decided at m + ln 50) and its evidence
-19  return the tree, its certified lines and the load's place
+14  the end step: polish (meter moves while one lowers H); no root swap, prune or decided tree (section 5)
+15  the certificate of every cabinet line (section 6)
+16  with the load: its path, its place gap (decided at m + ln 50) and its evidence
+17  return the tree, its certified lines and the load's place
 ```
 
 A **cabinet line** is a line that holds two or more lines of the tree (a cable to a street cabinet). The first tree
@@ -193,6 +193,12 @@ MIQP started at L beyond. The number of lines stays the same, so no price enters
 swap, two lines in at once, was tested on the side-by-side cabinets, E3's XCP, and dropped: equal on all 12 cases.)
 
 ## 5. The end steps
+
+The fourth freeze (VAL0, 2026-12-16) keeps the **polish** alone. The root swap, prune and the decided tree below were
+end steps of earlier freezes and are kept here for the record and the ablation arms (Table IV): on seeds 81-86 the
+root swap on a new tree changed no tree (144 of 144), prune cut small true lines (net -6 meters at 8 + 0), the
+decided step earned its place on two single cases, and the previous leader's root swap at a probing day's end changed
+no final tree (96 of 96 in accuracy; `experiments/node_miqp/phaseP/DAY_END_RULES_s8186.md`).
 
 - **Root swap** (`node_probe2.finish`): the tree's largest line is taken out if it holds another line; at the root
   node the node MIQP's best union is added when it gains more than the root's node price (0 when it replaces the line
@@ -280,9 +286,13 @@ sides (same loads, same meter noise); only the orders differ. The registered run
    predicted evidence arrives, whichever way.
 5. **The order** (section 8), for the open questions R (gap below target, shortfall δ_R = target − gap), within the
    budget; then the hour is simulated with it (AC power flow at quarter hours) and its readings join the data.
-6. **End of the day**: the day's leader on all data (it changes there too only by m) climbs once more (`climb`); Algorithm 1 runs on all data; the
-   climbed leader, finished (root swap, polish by m, prune, decided), is kept unless Algorithm 1's tree scores better
-   by m (`node_probe2.refit`, `KEEP_MARGIN = m`).
+6. **End of the day**: the day's leader on all data (it changes there too only by m) climbs once more (`climb`);
+   Algorithm 1 runs on all data; the climbed leader is polished by m (no root swap, no prune), and the tree with the
+   lower H is kept, a tie keeping the leader (`node_probe2.refit` with `Settings.prev_margin` False: margin 0). Until
+   the fourth freeze the leader was also root-swapped and pruned (decided too, before the third) and kept unless
+   Algorithm 1's tree scored better by m (`KEEP_MARGIN`). On 96 day ends of seeds 81-86 margin 0 gained 14 meters
+   (12 better, 5 worse) and 11 cabinet lines against m, with no wrong certificate; m keeps its other two roles, the
+   hourly leader change and the certificate.
 
 ## 8. The hourly order
 
@@ -302,8 +312,11 @@ by √κ_R. R still needs δ_R, and evidence beyond it is worth nothing. The ord
 
 ```
 J(u) = ψ Σ_R w_R [ κ(δ_R, q_R(u)) − κ(δ_R, q_R(0)) ] − cost(u),        κ(δ, q) = E min(δ, Z)
-w_R  = 2 p_R max(0, φ_R − π_R) m / (n max(δ_R, 0.1))
+w_R  = 2 / (1 + e^{gap_R / 2})        (HG-W, the half-gap weights, since the second freeze, 2026-12-06)
 ```
+
+The weights below are the first freeze's (`HALF_GAP` off), kept for the record: w_R = 2 p_R max(0, φ_R − π_R) m /
+(n max(δ_R, 0.1)), with
 
 - p_R = 1/(1 + e^{gap_R}): the chance that the leader is wrong on R.
 - π_R = P(gap_R + N(E, 2E) ≥ target_R), E = κ_R ρ_R (24 − h), ρ_R the passive evidence per hour: R decided by the day's
@@ -312,7 +325,10 @@ w_R  = 2 p_R max(0, φ_R − π_R) m / (n max(δ_R, 0.1))
   R when passive data would not: a question that orders cannot answer gets no weight.
 - ψ = 20 000 CNY / m. The order is placed only when J > 0.
 
-**The offers.** Plain homes: 40% of the homes take part (a fixed draw), each with 3 kW up and 3 kW down; microgrids:
+**The offers.** Since the second freeze the participants are those of `experiments/node_miqp/FLEX_MODEL.md`
+(`ptid/runs/households.py`): plain homes bid from their own menus (a home battery or a deferrable load, priced by
+their state) and deliver on the actual load; microgrids offer their battery's room and keep their contracted import.
+Until then: 40% of the homes took part (a fixed draw), each with 3 kW up and 3 kW down; microgrids:
 their battery's room. Each participant offers 1/4 to 4/4 of the largest size it can take within its room, the hour's
 budget, the transformer and every tree's voltage band (0.96–1.035 pu with a margin of 2.33 σ_V), up or down, at most
 one per customer; at most 12 customers an order, and the hour's orders move at most 25% of the customers' mean demand
@@ -360,7 +376,7 @@ finite, the rounds end at a proven optimum or at the time limit. See
 
 ## 9. All settings
 
-**Algorithm 1** (the arm X240: `main_cases.arm_settings(limits("mid"))["X240"]`, the standalone's `alg1.PROPOSED`;
+**Algorithm 1** (the arm VAL0: `main_cases.arm_settings(limits("mid"))["VAL0"]`, the standalone's `alg1.PROPOSED`;
 `check_equivalence.py` compares them field by field):
 
 | setting | value | meaning |
@@ -376,10 +392,10 @@ finite, the rounds end at a proven optimum or at the time limit. See
 | rounds | 8, until stable | passes |
 | K, repairs | 9, 10 | enumeration up to 9 children; lines added per pass |
 | short / long_seconds | 60 s | the selection's tree MIQP |
-| node_seconds | 240 s | each node MIQP (line generation, swaps, root swap) |
+| node_seconds | 240 s | each node MIQP (line generation, swaps) |
 | node_gamma γ | 0.5 | extended-BIC price at wide nodes |
 | node_swap, node_warm | on (3 sweeps), on | swaps at nodes; node MIQP warm start |
-| end steps | root swap, polish (10⁻³), prune (γ 0.5, K 9), decided (m) | |
+| end steps | polish (10⁻³) alone: `root_swap`, `end_prune`, `decided_step` off | (X240: root swap, polish, prune, decided) |
 | certificate | 60 s per node flip test | node flip test and one-meter check, both at m |
 
 **Algorithm 2** (the default day; `main_cases.probe_settings`, the standalone's `alg2.configure`; `--budget
@@ -392,15 +408,15 @@ finite, the rounds end at a proven optimum or at the time limit. See
 | answered | gap ≥ m (the load's place: m + ln 50), every hour |
 | leader | changes only to a question better than it by m (`LEAD_MARGIN`), every hour and at the day's end; it is the working tree (steady); climb at most 10 moves |
 | feedback | κ_R, prior N(1, 1), p0 = 1/2, within [0.25, 1] |
-| weights | w_R = 2 p_R max(0, φ_R − π_R) m / (n max(δ_R, 0.1)) |
+| weights | HG-W: w_R = 2 / (1 + e^{gap_R / 2}) (since the second freeze) |
 | predictions | r + x tan φ at most 0.1 pu per line |
-| participants | 40% of the homes, 3 kW up and down; microgrids: their battery's room |
+| participants | the participants' world of `FLEX_MODEL.md`: homes' menus (40% take part), microgrids' battery room |
 | prices | 1.2 CNY/kWh up, 4 CNY/kWh down |
 | budget | 12 customers an order, 2000 CNY an hour, 30 000 CNY a day; ψ = 20 000 CNY / m |
 | cap | an hour's orders move at most 25% of the customers' mean demand |
 | voltage band | 0.96–1.035 pu, margin 2.33 σ_V, for the leader and every question |
 | order rule | the order MIQP (20 s or 1%) started from the exact optimum over 6 customers |
-| end of day | climb, then Algorithm 1 on all data replaces the climbed leader only when better by m |
+| end of day | climb, polish the leader by m (`prev_root_swap`, `prev_prune` off), then the lower H of it and Algorithm 1's tree on all data (`prev_margin` off: margin 0; a tie keeps the leader) |
 
 ## 10. The baselines
 
@@ -408,7 +424,7 @@ finite, the rounds end at a proven optimum or at the time limit. See
 | --- | --- |
 | builders | the nine starting trees (NJ, RNJ, RG, volt_m and the others), each as it is (`builders.builder_trees`) |
 | basic (SB) | Algorithm 1 without the node MIQP: nodes wider than 9 children are skipped in line generation and swaps; the end steps are polish, prune and the decided step (no root swap); no certificate (its flip test is a node MIQP) |
-| proposed (X240) | everything above |
+| proposed (VAL0) | everything above |
 
 The greedy union search at wide nodes (XG) exists as a labelled ablation only (E2), not as a baseline.
 
@@ -433,7 +449,7 @@ The greedy union search at wide nodes (XG) exists as a labelled ablation only (E
 | balance, gate, model, score | `balance`, `load_share`, `Model`, `Fitter`, `crit`, `P_S`, `BOUND` | `ptid/method/model.py` |
 | the load as a leaf | `with_load`, `load_options`, `place_load`, `evidence`, `place_costs` | `ptid/method/identify.py` |
 | Algorithm 1 | `identify`, `passes`, `solve`, `price`, `swaps`, `Settings` | `ptid/method/identify.py` |
-| the proposed settings | `arm_settings` (X240), `limits` | `ptid/runs/main_cases.py` |
+| the proposed settings | `arm_settings` (VAL0), `limits` | `ptid/runs/main_cases.py` |
 | builders | `builder_trees` | `ptid/method/builders.py` |
 | tree MIQP | `tree_miqp` | `ptid/method/miqp.py` |
 | line generation, node MIQP, price, swaps | `best_addition`, `node_miqp`, `node_price`, `node_swap`, `greedy_union` | `ptid/method/search.py` |
@@ -441,7 +457,7 @@ The greedy union search at wide nodes (XG) exists as a labelled ablation only (E
 | certificate | `certify`, `meter_moves` (`node_probe2.py`); `node_label` (`node_study.py`) | `ptid/runs/` |
 | the load's place | `load_place`, `PLACE_MARGIN` | `ptid/runs/node_probe2.py` |
 | the probing day | `probe_day`, `ask`, `questions`, `climb`, `target`, `margin`, `kappa_of`, `question_weights`, `order`, `day_end`, `split_rung` | `ptid/runs/probe_cert.py` |
-| the day's end | `refit`, `KEEP_MARGIN` | `ptid/runs/node_probe2.py` |
+| the day's end | `refit`, `Settings.prev_margin` (VAL0: 0), `KEEP_MARGIN` (m, earlier arms) | `ptid/runs/node_probe2.py` |
 | separation, prediction, offers | `separation`, `prediction`, `RB_MAX`, `ProbeSettings` | `ptid/method/probe.py` |
 | order rules | `shortlist_exact`, `exact`, `order_miqp`, `kappa_bends` | `ptid/runs/probe_order_exact.py` |
 | the cases | `MAIN`, `make_main`, `Case.hidden`, `CONFIRM`, `PREDICTIONS` | `ptid/runs/main_cases.py` |
@@ -460,3 +476,12 @@ The greedy union search at wide nodes (XG) exists as a labelled ablation only (E
   registered (D7, `main_cases.CONFIRM` and `PREDICTIONS`); at the freeze, the leader changes only by m (D9,
   `probe_cert.LEAD_MARGIN`).
 - **The unmetered load**: the gate two-sided (2026-12-02); probing models the load (its place a question).
+- **The second freeze** (`freeze-20261206`): HG-W, the half-gap weights; the participants' world (`FLEX_MODEL.md`);
+  Algorithm 1's undecided lines attached to the next day as questions; the power factor per meter and hour, 0.90-0.99.
+- **The third freeze** (`freeze-20261213`, XD): the decided step dropped (Algorithm 1 and the day's end); with it the
+  attached questions are empty.
+- **The fourth freeze** (2026-12-16, VAL0; phases O and P on seeds 81-86): Algorithm 1 ends with the polish alone
+  (no root swap, no prune); a probing day's end polishes the leader by m alone and keeps the lower H of it and
+  Algorithm 1's tree (margin 0). Disclosed: against XD, VAL0's day end failed one registered development criterion,
+  "5 + 1 worse than its own 6 + 0" in 5 of 96 cases against XD's 2 (the limit 4; each seed group alone passed); the
+  user adopted it after that report (EXPERIMENTS.md, phase P).

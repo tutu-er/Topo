@@ -1,7 +1,9 @@
 # Topology identification with the node MIQP: standalone code
 
 The proposed method: Algorithm 1 (identification) and Algorithm 2 (one probing day), with the case studies and every
-component, in one directory that runs on its own. Nothing else in the repository is imported (`check_equivalence.py`
+component, in one directory that runs on its own. The version is VAL0, the fourth freeze (2026-12-16): Algorithm 1
+ends with the polish alone, and a probing day's end keeps the lower-H tree of the polished leader and Algorithm 1's
+new tree. Nothing else in the repository is imported (`check_equivalence.py`
 verifies it).
 
 | file | what it is |
@@ -19,7 +21,7 @@ verifies it).
 | `setup_data.py` | puts the two data sets into `data/` |
 | `make_topo.py` | makes `topo/` from the study's `ptid/` |
 | `FOLDS.md` | what `make_topo.py` fixed to the proposed method (generated) |
-| `topo/` | the components: the study's `ptid` package, fixed to the proposed method and trimmed to what it runs (23 modules, about 4,300 of the study's 8,500 lines) |
+| `topo/` | the components: the study's `ptid` package, fixed to the proposed method and trimmed to what it runs (25 modules, about 5,000 of the study's 9,500 lines) |
 
 ## How `topo/` is made
 
@@ -97,7 +99,7 @@ Algorithm 1:
 | pool | the lines held by at least 3 of the 9 builders' trees |
 | first tree | local search over the pool, then the tree MIQP (900 s) |
 | passes | line generation (every union up to 9 children; the node MIQP, 240 s, at wider nodes), selection (the tree MIQP over the pass's lines and the added ones, 60 s), swaps; until a pass changes nothing (at most 8) |
-| end | root swap and polish, prune, the decided tree at m = 4.6; the lines it drops are the undecided lines, Algorithm 2's attached questions |
+| end | the polish alone: meter moves while one lowers H (no root swap, no prune, no decided tree since the fourth freeze, 2026-12-16; phases O and P: the root swap on a new tree changed no tree, prune cut small true lines, the decided step earned its place on two single cases). So Algorithm 1 leaves no undecided lines and Algorithm 2 gets no attached questions |
 | certificate | each cabinet line: the node flip test and the one-meter check, both at m |
 | unmetered load | when the PCC sees 1% or more beyond the meters: one more leaf; its place is decided at m + ln 50 = 8.5, as it is chosen among about 50 rivals (`UNMETERED_LOAD.md`) |
 
@@ -105,9 +107,8 @@ Algorithm 2, one probing day:
 - The leader changes only on decided evidence: a rival must beat it by m (H(new) < H(leader) - m, every hour and at
   the day's end; the user, 2026-12-04). The leader is thus the working tree; a rival better by less than m stays open.
 - The questions are the trees one edit from it, a lateral added, the node MIQP's best new line at every node with
-  5 or more children, with an unmetered load its place, and T + L for each line L that Algorithm 1 left undecided
-  (its decided step dropped L at less than m; Algorithm 1 at the rung's start passes them to the day, each day's end to
-  the next day), unless T holds L or T + L would cross.
+  5 or more children, with an unmetered load its place, and T + L for each line L that Algorithm 1 left undecided,
+  unless T holds L or T + L would cross (VAL0 has no decided step, so there are none; the code path stays).
 - A question is answered when its gap reaches m (the load's place: m + ln 50, as in Algorithm 1), checked every hour;
   the questions kept are the rivals within that gap.
 - Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
@@ -116,7 +117,11 @@ Algorithm 2, one probing day:
   H(leader), and nothing else. 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R, calibrated against the
   truth (until the second freeze, 2026-12-06: 2 p_R max(0, phi_R - pi_R) m / (n max(delta_R, 0.1)), p_R = 1 / (1 +
   e^g_R)).
-- At the day's end the leader climbs on all data, and Algorithm 1 on all data replaces it only when better by m.
+- At the day's end the leader climbs on all data and is polished at m (no root swap, no prune). Algorithm 1 on all
+  data replaces it when its H is lower (margin 0; a tie keeps the leader). Until the fourth freeze it replaced the
+  leader only when better by m; on seeds 81-86 margin 0 gained 14 meters and 11 cabinet lines over 96 day ends
+  (`experiments/node_miqp/phaseP/DAY_END_RULES_s8186.md`). m keeps its other roles: the hourly leader change and the
+  certificate.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
   an hour's orders move at most 25% of the customers' mean demand.
 - An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line, above every cable of the cases (a line
@@ -130,7 +135,7 @@ Algorithm 2, one probing day:
 
 1. same code: every statement of `topo/` is the study's, as folded;
 2. every name resolves;
-3. Algorithm 1's settings are the study's (its arm X240), and so are the folded settings;
+3. Algorithm 1's settings are the study's (its arm VAL0; X240 until 2026-12-16), and so are the folded settings;
 4. Algorithm 2's inputs and the folded switches are the study's for the proposed day;
 5. nothing from the repository is imported;
 6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;

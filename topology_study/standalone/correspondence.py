@@ -30,7 +30,7 @@ ALG1 = [
         (ID, r"groupings = canonical(C for C in groupings if votes[C] >= st.first_votes)")]),
     (5, "Local search from the empty tree and each builder tree", [
         (A1, r"T, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)"),
-        (ID, r"tried = [local_search(fitter, crosses, s, time.perf_counter()+per, require)"),
+        (ID, r"tried.append(local_search(fitter, crosses, s, deadline, require))"),
         (SE, r"def local_search(fitter, crosses, start, deadline, require=()):")]),
     (6, "Tree MIQP over the pool from it (900 s), the better kept", [
         (ID, r"r = tree_miqp(model, lines, seconds, require=require, seed=st.seed, warm=chosen, known=value,"),
@@ -54,31 +54,29 @@ ALG1 = [
     (13, "A pass that changes nothing ends the loop", [
         (A1, r"if set(canonical(T)) == Tk:"), (ID, r"if set(canonical(tree)) == round_start:"),
         (ID, 'stop = "stable: a pass left the tree unchanged"')]),
-    (14, "Root swap, then polish", [(A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds)[0]]"),
-                                    (NP2, r"def finish(model, tree, seconds=SECONDS, margin=1e-3):"),
-                                    (NL, r"def question(tree):"), (NL, r"def final_tree(model, flat, scan, replaces, K=9):"),
-                                    (NP2, r"if score(model, swapped) >= score(model, tree):"),
-                                    (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, leaves):"),
-                                    (NP2, r"def meter_options(tree, i, leaves, cross=None):")]),
-    (15, "Prune", [(A1, r"T = [tuple(C) for C in prune(model, T)[0]]"), (MC, r"def prune(model, tree, gamma=.5, K=9):")]),
-    (16, "The decided tree at m; the lines it drops are the undecided lines U", [
-        (A1, r"T, undecided = decided(model, T)"), (NP2, r"def decided(model, tree, margin=M):")]),
-    (17, "Certificate of every cabinet line", [
+    (14, "The end step: the polish alone (VAL0: no root swap, prune or decided step; U is empty)", [
+        (A1, r"T = [tuple(C) for C in finish(model, [tuple(C) for C in canonical(T)], st.node_seconds, gamma=st.root_gamma,"),
+        (A1, r"**off_root(st.root_swap))[0]]"), (A1, r"T, undecided = decided(model, T) if st.decided_step else (T, [])"),
+        (NP2, r"def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None, root_swap=True):"),
+        (NP2, r"def off_root(on):"),
+        (NP2, r"def polish(model, tree, n, margin=1e-3):"), (NP2, r"def move(tree, i, dest, leaves):"),
+        (NP2, r"def meter_options(tree, i, leaves, cross=None):")]),
+    (15, "Certificate of every cabinet line", [
         (A1, r"certified = {str(list(L)): certify(model, T, L, n, certificate_seconds) for L in cabinet_lines(T)}"),
         (NP2, r"def certify(model, tree, line, n, seconds=SECONDS):"), (NS, r"def node_label(model, tree, line, seconds, seed=7, warm=True):"),
         (NP2, r"def meter_moves(model, tree, n, cross=None, which=None):")]),
-    (18, "With the load: its place, decided by its moves; its evidence", [
+    (16, "With the load: its place, decided by its moves; its evidence", [
         (A1, r"place = None if not load else dict(share=share, **load_place(model, T),"),
         (NP2, r"def load_place(model, tree):"), (ID, r"def evidence(model, tree, pool, seconds, st):")]),
-    (19, "Return T, the certified lines, the undecided lines and the load's place", [
+    (17, "Return T, the certified lines, the undecided lines (none in VAL0) and the load's place", [
         (A1, r"return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],"),
         (A1, r"undecided=[dict(line=list(C), rise=round(r, 2)) for C, r in undecided],")]),
 ]
 ALG2 = [
     (1, "Ask from T0 (climb and one-edit rivals; T + L for each undecided line L of U0); leader T", [
-        (PC, r"trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached)"),
+        (PC, r"trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates)"),
         (PC, 'lead, log, spent, led, asks = "T", [], 0., [], 0'),
-        (PC, r"def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=()):"),
+        (PC, r"def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None):"),
         (PC, r'trees[f"undecided {j}"] = T'),
         (PC, r"tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)"),
         (PC, r"attached, undecided = [C for C, _ in undecided], []"),
@@ -105,24 +103,26 @@ ALG2 = [
         (PC, r"weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)"),
         (PC, r"def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):"),
         (PC, r"out = {k: 2./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}"),
-        (PC, r"u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight)"),
-        (PC, r"def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None):"),
+        (PC, r"u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)"),
+        (PC, r"def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):"),
         (POE, r"def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):"),
         (POE, r"def shortlist_exact(case, budget, K=6):")]),
     (13, "Place the order; the hour's readings join the data", [
-        (PC, r"data = join(data, sim.hours(first_hour+h, 1, u, None if u is None else ORDER_TAN*u))")]),
+        (PC, r"data = join(data, sim.hours(first_hour+h, 1, dp, dq))")]),
     (14, "The day's leader on all data: the best-scored tree only if better by m", [
         (PC, r"top = min(H, key=H.get)"), (PC, r"lead = top if H[top] < H[lead]-LEAD_MARGIN else lead")]),
     (15, "End climb", [(PC, 'climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]')]),
-    (16, "Algorithm 1 on all data; the climbed leader finished; each with its undecided lines", [
+    (16, "Algorithm 1 on all data (its polish alone); the climbed leader polished at m alone", [
         (PC, r"tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead, undecided=undecided)"),
-        (NP2, r"tree, dropped = decided(model, tree)"), (NP2, r"old, old_dropped = decided(model, old)"),
         (NP2, 'out = identify(data["P"], data["Q"], data["Y"], data["V0sq"], data["Ppcc"], data["Qpcc"], ST)'),
         (NP2, r'start = out["lines"] if out["gate"]["load"] else out["tree"]'),
-        (NP2, r"old, old_moves = finish(model, on_leaves(prev, model), ST.node_seconds, PREV_POLISH)")]),
-    (17, "Keep the climbed leader unless Algorithm 1 is better by m; the kept tree's undecided lines go on", [
-        (NP2, r"if score(model, old) <= score(model, tree)+KEEP_MARGIN:"), (NP2, r"undecided.extend(old_dropped)"),
-        (NP2, r"undecided.extend(dropped)")]),
+        (NP2, r"tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, gamma=ST.root_gamma,"),
+        (NP2, r"old, old_moves = finish(model, old0, ST.node_seconds, PREV_POLISH, gamma=ST.root_gamma,"),
+        (NP2, r"**off_root(ST.prev_root_swap))")]),
+    (17, "The lower H of the two, a tie keeping the climbed leader (VAL0: margin 0; m before the fourth freeze)", [
+        (NP2, r"margin = KEEP_MARGIN if ST.prev_margin else 0."),
+        (NP2, r"keep = score(model, old) <= score(model, tree)+margin"),
+        (NP2, r"return old, model, old_moves, True"), (NP2, r"return tree, model, moves, False")]),
 ]
 
 

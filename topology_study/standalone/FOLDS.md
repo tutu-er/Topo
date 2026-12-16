@@ -19,11 +19,11 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/households.py | world | `WORLD -> 'menus'` |
 | runs/households.py | order_tan | `test 'WORLD == "flat" or flat_only(f)' -> 'flat_only(f)'` |
 | runs/households.py | rating | `test 'WORLD == "flat" or flat_only(f)' -> 'flat_only(f)'` |
-| runs/node_probe2.py | refit | `'DECIDED' ? -> 'decided(model, old)'` |
-| runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
+| runs/node_probe2.py | refit | `DECIDED -> True` |
+| runs/node_probe2.py | refit | `test 'PRUNE_DAYS and ST.prev_prune' -> 'ST.prev_prune'` |
 | runs/node_probe2.py | refit | `test 'KEEP_BETTER and prev is not None and laminar(prev)' -> 'prev is not None and laminar(prev)'` |
-| runs/node_probe2.py | refit | `'DECIDED' ? -> 'decided(model, tree)'` |
-| runs/node_probe2.py | refit | `if 'PRUNE_DAYS': kept` |
+| runs/node_probe2.py | refit | `DECIDED -> True` |
+| runs/node_probe2.py | refit | `test 'PRUNE_DAYS and ST.end_prune' -> 'ST.end_prune'` |
 | runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
 | runs/probe_cert.py | run_switches | `households.WORLD -> 'menus'` |
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |

@@ -20,10 +20,12 @@ by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
     feedback        kappa_R, the share of the predicted evidence that arrives, either way (posterior mean, prior N(1, 1),
                     the rival and the leader taken as even when its sums begin, p0 = 1/2,
                     within [0.25, 1])
-    end climb       at the end of the day the leader climbs on all data before Algorithm 1's rerun is weighed against it
-                    (kept unless the rerun scores better by m)
+    end climb       at the end of the day the leader climbs on all data and is polished at m (no root swap, no prune)
+                    before Algorithm 1's rerun is weighed against it: the lower H is kept, a tie keeping the leader
+                    (VAL0, the fourth freeze, 2026-12-16: margin 0; until then the rerun had to be better by m)
     attached        Algorithm 1's undecided lines (the lines its decided step dropped, each removal costing less than m)
-                    are questions of the day: T + L at every build, unless T holds L or T + L would cross. Algorithm 1
+                    are questions of the day: T + L at every build, unless T holds L or T + L would cross. VAL0 has no
+                    decided step, so there are none (the code path stays as the study's). Algorithm 1
                     at the rung's start passes its lines to day 1, each day's end to the next day (2026-12-06, the
                     user: "when the probing day receiving a topo, we can attach questions; and when use ALG1 to
                     generate topo, we can pass the questions")
@@ -42,8 +44,9 @@ BUDGET = (12, 2000., 30000., 20000.)   # homes per order, CNY per hour, CNY per 
 
 def configure(budget=BUDGET):
     """Alg. 2, inputs, as the study's main_cases.probe_settings sets them for the proposed day (check_equivalence.py
-    compares): the homes per order, the CNY caps, psi, keep the day's tree unless Algorithm 1's rerun beats it by m,
-    the day's end polish by m, and Algorithm 1 with the proposed settings inside the day. The order's power cap is probe_cert.AGG_SHARE
+    compares): the homes per order, the CNY caps, psi, KEEP_MARGIN = m (read only by arms with prev_margin, which
+    VAL0 turns off: its day end keeps the lower H), the day's end polish by m, and Algorithm 1 with the proposed
+    settings inside the day. The order's power cap is probe_cert.AGG_SHARE
     (25% of the customers' mean demand)."""
     from topo.method import probe
     from topo.runs import node_probe, node_probe2, probe_cert, probe_order_exact
