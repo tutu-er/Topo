@@ -3916,6 +3916,16 @@ lines, 104 false).*
   The rule does not consider a larger K. As a fact only: K = 300 would remove the one wrong certificate and lose 40
   true ones (35.2% → 26.9%).
 
+*Every m in VAL0 (2026-12-16, the user: "there are several different 'm's in the alg 1&2 now, identify and think
+about if it is reasonable"; "what I am more concerning is the accuracy of output topo rather than certification").*
+`phaseR/M_THEORY.md` section 5 lists 16 uses.
+- m never touches Algorithm 1's passive trees.
+- A probing day's output passes three m steps on the leader's side before the margin-0 choice: the hours' last
+  leader check, the end climb, and the leader's polish (B3 fixes the polish).
+- The day's controls (switching, closure) are control margins, not estimates. R3's day arms measure them.
+- Proposal, untested, nothing adopted: the day's end at margin 0 throughout, testable offline on the 96 fixed day
+  ends.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
