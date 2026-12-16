@@ -3916,6 +3916,23 @@ lines, 104 false).*
   The rule does not consider a larger K. As a fact only: K = 300 would remove the one wrong certificate and lose 40
   true ones (35.2% → 26.9%).
 
+*R1 seed 81, VLP against VAL0 (16 cases at each of 8 + 0, 6 + 0, 5 + 0, 5 + 1; rows copied 2026-12-16 10:30 UTC,
+md5 equal; report `phaseR/REPORT_R1_s81.md`). Seeds 82-86 still run; the full wrong-cert check runs at the end of
+phase R.*
+- MAST: VAL0 and VLP identical at every point: 96.9% (8 + 0), 98.4% (6 + 0), 94.7% (5 + 0), 99.6% (5 + 1). Net 0,
+  better 0, worse 0, equal 16 at each point. The trees themselves are identical in all 64 cases.
+- Every other measure is equal too (exact trees 11 / 10 / 6 / 14, right paths, behind cabinets, cabinet lines,
+  false lines, certified, wrong certificates in the rows 0).
+- The loop polish moved meters (1 / 7 / 17 / 3 moves, H gains 6.5 / 88.3 / 158.7 / 19.5) and enabled a later line
+  or swap in 6 cases (A2p_1; A1_0; A1_1, M2s_0, M2p_1; A1_0). Each ended with VAL0's tree.
+- Time: 8 + 0 search 248 min against 226 (1.10 x, limit 1.5 x); 5 + 0 661 against 530 min (VAL0's from phase O's
+  run), 5 + 1 976 against 755 (both this run).
+- Solver: search-stopped trees 2/2, 4/6, 8/8, 4/3 (VLP/VAL0). At 5 + 0 VLP's swap step stopped 40 node MIQPs
+  against VAL0's 12 (gaps up to 569 in H), with the same trees. No MAST difference rests on an unproved solve,
+  since there is none.
+- Verdict (recorded rule, seed 81 only): comparable at all four points, better at none, time within the limit:
+  **not recommended; VAL0 stays** (a recommendation; seeds 82-86 complete the reading).
+
 *Every m in VAL0 (2026-12-16, the user: "there are several different 'm's in the alg 1&2 now, identify and think
 about if it is reasonable"; "what I am more concerning is the accuracy of output topo rather than certification").*
 `phaseR/M_THEORY.md` section 5 lists 16 uses.
