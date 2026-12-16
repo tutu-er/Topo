@@ -1,17 +1,19 @@
-# Phase P: the registration amendment for test seeds 93-94 (DRAFT, 2026-12-15; revised 2026-12-16 for VAL0)
+# Phase Q: the registration amendment for test seeds 93-94 (DRAFT, 2026-12-15; revised 2026-12-16 for VAL0)
 
 This is a draft, written before any phase P row and revised after the user's choice of the day-end rule (2026-12-16:
-"Use B (margin 0)"), so the candidate is VAL0, not VAS. It is recorded in EXPERIMENTS.md only after three things: the user has
-reviewed run 1's report, the tag is made (with the server preflight at the tag passed), and before any seed-93 or
-seed-94 row exists. The text below is what will be recorded, with the tag and its checks filled in. Nothing in it was
+"Use B (margin 0)"; then "Proceed with B (VAL-0) as the final method ... Freeze the verified version, register the
+amendment and launch the formal confirmation experiments on seeds 93-94"), so the method is VAL0, not VAS. It is
+recorded in EXPERIMENTS.md after the tag is made (with the server preflight at the tag's commit passed) and before any
+seed-93 or seed-94 row exists. The text below is what will be recorded, with the tag and its checks filled in. Nothing in it was
 chosen from a test row: no seed-93 or seed-94 row exists, and E7's rows (seeds 91-92) were left out of every step
 that chose VAL0.
 
-**Registration amendment for test seeds 93-94 (recorded YYYY-MM-DD HH:MM UTC, after the tag and before any 93-94 row
-exists).** Test seeds 93-94 confirm the fourth freeze on data never used. The third freeze's amendment (2026-12-13,
+**Registration amendment for test seeds 93-94, fourth freeze (recorded YYYY-MM-DD HH:MM UTC, after the tag and before
+any 93-94 row exists).** Test seeds 93-94 confirm the fourth freeze on data never used. The third freeze's amendment (2026-12-13,
 XD) is void: no 93-94 row was made under it.
 
-- *Method:* `freeze-2026121x` (commit ...; tag object ...). The server preflight passed first (pytest ..., log ...).
+- *Method:* `freeze-20261216` (commit 452c6be; tag object ...). The server preflight passed first (pytest ...;
+  the standalone's full check ...; log `~/runs/Q/phaseQ.log`).
   - Algorithm 1 is VAL0's (the same as VAS's): the vote pool and the first tree MIQP; passes of line generation (node MIQP, wide-node price
     gamma 0.5 at nodes wider than K = 9), re-selection and pass swaps, until stable (at most 8). A new tree gets the
     polish alone (no root swap, no prune), then the certificate. No decided step. p_s = 2. The margin m = 4.6 sets the
@@ -28,8 +30,8 @@ XD) is void: no 93-94 row was made under it.
     2 load draws each) and 2 A cases (seed 93), whose trees and profiles are their M twins'; only the DERs differ.
     So the confirmation tests new load realisations on these four networks, not new topologies, as E7 did.
   - The server preflight checks again that no row under `~/runs` holds a seed-93 or seed-94 case.
-- *Runs,* all from the tag's checkout (`phaseP/phaseP.sh`, its confirmation part), only on the user's word after this
-  amendment:
+- *Runs,* all from the tag's checkout (`phaseQ/phaseQ.sh`, which starts them when the tag and this amendment are at
+  origin; the user's word: "launch the formal confirmation experiments on seeds 93-94"):
   - 8 + 0 and 6 + 0: `main_cases.py run --loads edp --pool test ... --limits mid --budget 12,2000,30000,20000
     --arms SB,XD,VAL0 --days 8` (and `--days 6`), which also give the builders' trees. XD and VAL0 share one search
     per case.
@@ -51,7 +53,7 @@ XD) is void: no 93-94 row was made under it.
     x + 0 the two trees share one search, so they differ by the end steps alone.
   - The freeze stands whatever these rows show. If VAL0 does worse than XD there, the paper says so.
 - *Not the confirmation:* phase P's run 1 (seeds 84-86 and the ablation of VAS on seeds 81-83), the day-end rule
-  study on fixed day data (seeds 81-86), phase N's ablation,
+  study on fixed day data (seeds 81-86), phase Q's random probing baseline (seeds 81-86), phase N's ablation,
   the development rows of the paper's tables, and E7's rows, which stay X240's confirmation. No 93-94 outcome is used
   to choose a method or a component.
 - *Disclosed:*

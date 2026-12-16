@@ -3652,6 +3652,94 @@ f3c58cf on exp/xd_simplify_20261214).
 - `phaseP/amendment_draft.md` is revised for VAL0. It stays a draft: it is recorded only after the user says to freeze,
   the tag is made and the server preflight at the tag passes. No seed-93/94 row exists.
 
+### Phase Q: the fourth freeze (VAL0), its confirmation on seeds 93-94, and the random probing baseline
+
+*Recorded 2026-12-16, before any phase Q row and before the tag.* The user: "Proceed with B (VAL-0) as the final
+method. Remove the previous leader's root swap, select the lowest-H tree at the end of the probing day, and retain
+m = 4.6 for hourly leader switching and certification. ... Freeze the verified version, register the amendment and
+launch the formal confirmation experiments on seeds 93-94. ... Check whether we have previously conducted a
+budget-matched random probing baseline ... Otherwise, add one on development seeds 81-86 at 5+1 ... The random probing
+comparison can run alongside confirmation without changing the frozen method or delaying the registered experiments.
+No further internal simplification or parameter tuning is needed at this stage."
+
+*Why VAL0 (the adoption rationale).* Each step rests on development rows of seeds 81-86 only:
+- A new tree's root swap changed no tree (phase O, 144 of 144), and prune on a new tree cut small true lines (net -6
+  meters at 8 + 0). So Algorithm 1 ends with the polish alone (VA).
+- The previous leader's prune acted once in 96 days and cut a true line (phase O4), so it is dropped (VAS).
+- At the day's end, margin 0 (B) beat VAL's m on 96 day ends: +14 meters (12 better / 5 worse), +11 cabinet lines (107
+  against 96 of 120), -12 false lines, wrong certificates 0 against 0.
+- The leader's root swap changed no final tree under either margin (C = A in 96 of 96; D = B in accuracy in 96 of
+  96), so it is dropped. VAL0 = VAL with `prev_margin` off.
+- Phase P's ablation found every remaining part of Algorithm 1 necessary (node MIQP, re-selection, wide-node price,
+  polish), the vote pool needed for tractability, and the pass swaps and exact wide nodes trade-offs.
+
+*The one unmet development criterion (disclosed).*
+- Against XD, B passed every registered comparability criterion but one, on the 96 pooled day ends:
+  - its 5 + 1 was worse than its own 6 + 0 in 5 cases, against XD's 2 (limit: XD's + 2 = 4);
+  - each seed group alone passed (3 against 1; 2 against 1);
+  - the limit was set for 48 cases and was applied to 96 unchanged.
+- Of the 5 cases, A2p_1 s83 is the probing day itself (every rule and XD alike). The other 4 are B's own switches,
+  where the new tree's H was lower by 0.215, 0.268, 0.884 and 3.357 (M2p_1 s83, a false 19-meter line).
+- The user adopted VAL0 after that report. The paper reports the criterion as failed.
+
+*Implementation and verification (code branch exp/xd_simplify_20261214).*
+- f3c58cf: the arm VAL0 (`Settings.prev_margin`, read only after the search; tests: VAL0 = VAL less the margin; the
+  margin decides keep or switch). 452c6be: the standalone synced to VAL0 and `PROPOSED_METHOD.md` brought to the
+  fourth freeze.
+- Full suite on this PC: 498 passed.
+- Standalone, quick checks 5 of 5. Full check: checks 1-6 ok. Check 7 differed only in the recorded code version
+  (the commit was made while it ran: f3c58cf dirty against 452c6be clean) and is rerun on the clean commit.
+- The seed-81 smoke replay of VAL0's day (two cases) is running on this PC. The server preflight runs the full suite
+  and the full standalone check again at the commit to be tagged.
+
+*The freeze.* The tag `freeze-20261216` goes on 452c6be after the server preflight passes. The 93-94 amendment
+(`phaseQ/amendment_draft.md`; its mark "Registration amendment for test seeds 93-94, fourth freeze (recorded") is
+recorded here after the tag and before any 93-94 row. XD stays as the third freeze, run beside VAL0 and never used to
+choose.
+
+*The runs (`phaseQ/phaseQ.sh`, one server run, strict priority, the confirmation first).*
+- The confirmation, from `~/Topo_Q` at the tag: as the amendment.
+- The random baseline, from `~/Topo_QR`, branch exp/val0_random_20261216 at 8859faa: the tag's commit plus
+  `probe_cert.RANDOM`, off by default, `day_replay --random` and 6 tests. With RANDOM off, the standalone's quick check
+  on that branch finds the frozen code statement for statement.
+
+*The random probing baseline.*
+- **Earlier work.** The only earlier random arm is N4's `random3` (`ptid/runs/node_probe.py`; README section N4, TABLES.md):
+  - one node question on a tree known around the junction, on simulated feeders;
+  - old caps (20 CNY an hour, 100 a day) and greedy eq. 15 against random offers in the greedy arm's hours;
+  - it found greedy3 better than random3 (verdict 9 to 0, p = 0.004).
+  - It does not test the frozen day: not the 5 + 1 rung, the EDP cases, the HG-W questions, the participants'
+    world or Algorithm 1 at the day's end. So a new baseline is added.
+- **The random day (`RANDOM`).** Everything is the proposed day's except the orders:
+  - the same start tree (VA's 5 + 0 starts from 120 passive hours; VAS's own at 84-86, the same end steps);
+  - the same exogenous data: loads, source voltage and meter noise are fixed per case and hour, whatever the orders;
+  - the same participants and menus, delivered on the actual load;
+  - the same hourly questions, leader, feedback, end climb and VAL0's day end.
+- **The random orders.**
+  - Random orders are placed only in the proposed day's order hours. Each hour's spend is capped at the CNY that hour's
+    proposed order committed (VAS's day on the same start: VAL0's day, since the day before its end does not depend on
+    the day-end rule), and at the hour's and day's caps.
+  - Candidate offers: those the proposed order may choose from (`probe_order_exact.menu`: within the budget, the
+    transformer and every tree's voltage band, for the leader and the open questions).
+  - Participants come in a random order. Each takes one random offer that keeps the order within the CNY, the 25%
+    power cap, 12 homes and every tree's voltage band.
+  - 5 repetitions per case, each with its own stream per hour. 96 cases (seeds 81-86, 16 per seed), 480 days.
+- **The comparison** (a report script written before the rows are read; table generators stay off the repo), case by case:
+  - the random day (each repetition, and the mean of the 5) against the proposed 5 + 1 (rule B of
+    `phaseP/DAY_END_RULES_s8186.md`, VAL0's day end on the same day data) and against 6 + 0 (VA's rows at 81-83,
+    VAS's at 84-86: VAL0's own 6 + 0).
+  - Measures, in order: MAST accuracy (meters kept; right paths, behind cabinets); cabinet lines found and certified;
+    wrong certificates (the rows', then `wrong_cert_check.py` on every false cabinet line); false lines; exact
+    trees; the actual cost (CNY committed and settled as delivered, kWh, homes, order hours); the leader changes.
+  - Tests: paired one-sided sign tests over the 96 cases, proposed against the random mean, and the random mean against
+    6 + 0, each repetition apart as a check; the share of (case, repetition) pairs where the random day beats the
+    proposed one.
+- **Expected (recorded before any row; not a confirmation criterion).** The proposed day keeps more meters and finds
+  more cabinet lines than the random day at the same CNY. The random day is not worse than 6 + 0 on average: its orders
+  still excite the network.
+- **Not used to choose or tune anything.** The freeze stands whatever the random rows show; they go into the paper as
+  the probing baseline.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
