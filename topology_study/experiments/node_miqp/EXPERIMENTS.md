@@ -4088,8 +4088,12 @@ PC smokes on seed 81 (not rows of the experiment; the same cases run again on th
 - R6 part 1 on 2 twins x 2 draws.
 Revised estimate from the smokes: R4 about 40 job-hours, R5a about 190 (each re-end redoes the logged end climb
 for check (c) and R4-C's own climb), S0's days about 70, R6's trees about 18: about 320 job-hours in all, about
-$19 of box time if the box ran them alone. Server script `phaseR/phaseR2.sh` (35 groups; R5a's groups wait for
+$19 of box time if the box ran them alone. Server script `phaseR/phaseR2.sh` (36 groups, first written here as 35, a miscount; R5a's groups wait for
 phase R's own R3 groups).
+
+*Launched* 2026-12-16 09:24:39 UTC by the coordinator (the user: "Yes, launch it", asked "Launch R4, R5 and R6 on the
+server alongside phase R?"): `~/Topo_R2` at d8cae77, `~/runs/R2/phaseR2.sh` from 550e068 (md5 9e1afa3e), 36 groups.
+PREFLIGHT PASSED 09:28:39 UTC (pytest 521 passed). Rows go to `~/runs/R2`; phase R runs on beside it, unchanged.
 
 ### Phase D: the paper (this PC, during B and C)
 
