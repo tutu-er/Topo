@@ -261,8 +261,23 @@ def covariance(sensors, samples):
     return variance * (np.eye(n) + np.ones((n, n)))
 
 
+def common_pair(trees, domains):
+    """Extend the fitted contracted tree by a line of exactly zero R and X."""
+    t0, t1 = trees
+    added = next(iter(set(t1.family) - set(t0.family)))
+    if t1.lo[t1.family.index(added)] != 0.:
+        return None
+    x = np.zeros_like(t1.lo)
+    for j, group in enumerate(t0.family):
+        k = t1.family.index(group)
+        x[k] = t0.fit[j]
+        x[k + len(t1.family)] = t0.fit[j + len(t0.family)]
+    return np.r_[t0.fit, x] if domains[1].violation(x) == 0 else None
+
+
 def make_design(trees, domains, menu, sensors, budget, samples):
     L = np.linalg.cholesky(covariance(sensors, samples))
     obs = [np.array([t.response(u)[list(sensors)] for u in menu]) for t in trees]
     F = np.linalg.solve(L, np.concatenate((-obs[0], obs[1]), axis=2))
-    return Design(domains, F, np.zeros(F.shape[:2]), costs(menu), budget)
+    return Design(domains, F, np.zeros(F.shape[:2]), costs(menu), budget,
+                  common_pair(trees, domains))

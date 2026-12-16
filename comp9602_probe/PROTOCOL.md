@@ -99,3 +99,27 @@ Keep any amendments and numerical failures alongside the results.
    certificate intervals, raw counts and statuses. Re-run the recorded
    commands before delivery. Validate report numbers from the retained
    run, compile and inspect all PDF pages.
+
+### Diagnostic addendum before the grid run
+
+The first six-home pair showed an overlap under a single fitted-optimal
+action. The primary closest-pair rule then abstains for every path. To
+separate the effect of the allocation from the choice of decision rule,
+also score both plans at their two historical fits on the **same** AC
+observations. This is an exploratory check, never used to select plans,
+budgets, meters or thresholds. Keep the original closest-pair analysis
+primary. The numerical tie rule abstains for total separation below 1e-8.
+Check a proposed analytical upper witness against each actual history
+constraint. A failed witness test does not rule out other witnesses.
+
+### Numerical addendum after the first small grid
+
+On seed 21 with a 6 milliohm simulation and a zero design floor, three
+Clarabel-only separation runs reached 150 iterations even though the model
+audit had already exhibited identical responses. The remaining gaps were
+1.013e-6, 2.030e-6 and 2.793e-6. The development runs remain archived.
+Use that explicit common pair when it passes the exact box, history and
+all-action zero tests. Its zero vector of cone multipliers certifies zero
+for every design. The initial fitted cut and the independent reference are
+unchanged. In an exact tie on the best lower bound, keep the cheaper plan.
+The stopping tolerance and iteration limit are unchanged.

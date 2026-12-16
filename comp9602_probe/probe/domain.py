@@ -64,6 +64,7 @@ class Design:
     shift: np.ndarray
     costs: np.ndarray
     budget: float
+    overlap: np.ndarray | None = None
 
     def __post_init__(self):
         if (self.F.shape[:2] != self.shift.shape or self.F.shape[0] != len(self.costs)

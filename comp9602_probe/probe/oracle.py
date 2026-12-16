@@ -74,6 +74,14 @@ class Separator:
     def __call__(self, counts):
         start = perf_counter()
         d = self.design
+        if d.overlap is not None:
+            # This is an exact certificate only after both domain and
+            # all-action checks, even if the lower resistance bound is zero.
+            zero = tuple(np.zeros_like(dom.c) for dom in d.domains)
+            lo, hi, cut = self.check.interval(counts, d.overlap, zero)
+            if not np.any(cut):
+                return Witness(d.overlap, zero, lo, hi, cut, "coincident_witness", 0.,
+                               perf_counter()-start)
         w = counts / counts.sum()
         # P and q of the convex quadratic, omitting only its constant term.
         H = d.F.reshape(-1, d.F.shape[-1])

@@ -34,3 +34,33 @@ The enclosing band across these six settings was [1.00425, 1.02144] pu.
 The tight 4.6 gate rejected the positive-floor small pair. The archive's
 N6 seed 61 positive starting union missed the simulated group. Neither
 category is counted as a successful discrimination.
+
+## 2. Solver, schedules and replay
+
+    python -B -m probe.run --suite pair --legacy --out runs/pair
+    python -B -m probe.run --suite all --legacy --out runs/grid
+    python -B verify.py runs/grid
+    python -B -m pytest -q
+
+All 12 unit tests passed on the stage-two implementation. The scalar game
+enclosed 0.25 in [0.2499999395, 0.2500004760] after 11 iterations.
+Both pure actions had upper bounds below 3e-11. The overlap control had
+upper bound 2.97e-11 or less. The first small grid's three stalled
+zero-floor runs and resolution are documented in PROTOCOL.md.
+
+The corrected grid covered 24 histories, 54 history/floor checks and
+260 designs. Fourteen checks excluded one candidate by score, two lacked
+one participating device and 38 passed. All 1,414 LP/separation iterations
+were checked from stored witnesses. The maximum terminal game gap was
+9.957e-7 or less. The separately formulated reference had 227 optimal
+and 33 optimal_inaccurate statuses. The raw reference values missed the
+cutting intervals by at most 2.92e-10. The upper bound obtained by
+repairing its scenario and intercept exceeded the constructive formula
+by at most 8.97e-10. No reference status was used to stop cutting.
+
+The recorded checks cover all 14,688 terminal extrema and 152 AC states.
+All saved scores were regenerated from the two policies and two detectors
+over 1,000 paths per setting. This checks reproducibility under the model,
+not independence across settings. A single feeder supplies all those
+paths, layouts and budgets for its history. The evaluation does not infer
+population success from the number of noise draws.

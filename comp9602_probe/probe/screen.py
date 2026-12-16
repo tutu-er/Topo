@@ -4,7 +4,7 @@ import math
 import numpy as np
 
 from .certificates import Checker, down, up
-from .model import PS, actions, coefficients, costs, make_design, roles
+from .model import PS, actions, coefficients, common_pair, costs, make_design, roles
 from .oracle import LinearOracle
 
 
@@ -70,17 +70,10 @@ def structural_test(h, domains, menu, samples, budget):
         records[f"tree{i}_max_row_error"] = np.max(abs(err))
     # If the additional segment can collapse, exhibit the *same* pair
     # for all actions and all terminal voltage channels.
-    t0, t1 = h.trees
     if h.floor == 0:
-        x = np.zeros_like(t1.lo)
-        for j, group in enumerate(t0.family):
-            k = t1.family.index(group)
-            x[k] = t0.fit[j]
-            x[k + len(t1.family)] = t0.fit[j + len(t0.family)]
-        records["common_violation"] = domains[1].violation(x)
-        if records["common_violation"] == 0.:
+        pair = common_pair(h.trees, domains)
+        if pair is not None:
             design = make_design(h.trees, domains, menu, range(h.model.n), budget, samples)
-            pair = np.r_[t0.fit, x]
             cut, _, _ = Checker(design).values(pair)
             records["common_witness"] = pair
             records["max_common_q"] = cut.max()
