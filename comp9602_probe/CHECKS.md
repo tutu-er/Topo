@@ -101,3 +101,20 @@ two. All 268 eventually reported optimal. The largest distance outside
 the cutting interval was below 1.55e-8. The primary interval check is
 independent of these numerical statuses. Both preliminary result files
 and all final retries are retained in the local experiment archive.
+
+## 5. Matched power-flow control
+
+    python -B -m pytest -q
+    python -B stress.py --linear --out runs/control.json
+    python -B independent.py runs/grid --stress runs/stress.json --control runs/control.json --out runs/check276.json
+
+All 15 tests passed. The linear controls reproduce the meter streams and
+the expected gain-free shared drop at the four inside terminals. Both
+short and long controls contain their physical impedance. The lower
+endpoint of the trunk difference moves from about -4.99 to -1.28
+milliohms for either simulated topology. At a floor of 4 milliohms that
+crosses the sufficient threshold -2 for buying only the A step with a
+B-only readout. The same change of plan occurs with AC and linear
+historical voltages. All eight new reference solves agree to within
+the original tolerance. The maximum Gurobi distance outside the
+intervals over all 276 settings remains below 1.55e-8.

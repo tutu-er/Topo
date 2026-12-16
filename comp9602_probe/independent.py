@@ -88,7 +88,7 @@ def direct_game(env, h, mode, layout, budget, samples):
         return dict(row, retries=attempts[:2])
 
 
-def inputs(folder, stress):
+def inputs(folder, stress, control=None):
     gates = {g["id"]: g for g in lines(folder / "gates.jsonl")}
     old_key = None
     for row in lines(folder / "designs.jsonl.gz"):
@@ -101,9 +101,14 @@ def inputs(folder, stress):
         require(len(gate["screen"]) == 4 and all(x["accepted"] for x in gate["screen"]),
                 "This optional comparison assumes the four planned bids")
         yield row, h, gate["mode"]
-    if stress:
-        for rec in read(stress)["rows"]:
-            h = build(stress_case(rec["hours"], rec["r"]).inputs, CFG["r_min_mohm"])
+    for path, linear in ((stress, False), (control, True)):
+        if path is None:
+            continue
+        output = read(path)
+        require(output["status"] == "completed" and output.get("linear", False) == linear,
+                "Mismatched historical source")
+        for rec in output["rows"]:
+            h = build(stress_case(rec["hours"], rec["r"], linear).inputs, CFG["r_min_mohm"])
             for row in rec["designs"]:
                 yield row, h, "broad"
 
@@ -112,6 +117,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run", type=Path)
     ap.add_argument("--stress", type=Path)
+    ap.add_argument("--control", type=Path, help="optional matched linear history")
     ap.add_argument("--out", type=Path, required=True)
     args = ap.parse_args()
     if args.out.exists():
@@ -122,7 +128,7 @@ def main():
     with threadpool_limits(limits=1), gp.Env(empty=True) as env:
         env.setParam("OutputFlag", 0)
         env.start()
-        for result, h, mode in inputs(args.run, args.stress):
+        for result, h, mode in inputs(args.run, args.stress, args.control):
             try:
                 chk = direct_game(env, h, mode, result["layout"], result["budget_per_pair"],
                                   result["samples"])

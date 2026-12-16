@@ -9,7 +9,7 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from prepare import HERE, CONFIG as CFG, digest
-from probe.model import BASE, EFF, Case, build, make_case, make_design, roles, topo
+from probe.model import BASE, EFF, ZBASE, Case, build, make_case, make_design, physics, roles, topo
 from probe.geometry import matching_witness
 from probe.oracle import LinearOracle, Separator
 from probe.replay import draw_factors, physical, truth_audit
@@ -19,7 +19,26 @@ from probe.screen import screen
 from verify import read, require, verify_trace
 
 
-def stress_case(hours, r):
+def linear_history(sim):
+    """Lossless backward/forward pass. Only the historical simulator changes."""
+    end = 4 * sim.f.hours
+    p, q, source = sim.p[:end], sim.q[:end], sim.v0[:end]
+    order, parent, incoming = physics.radial_order(sim.net)
+    flows = {b: np.zeros(end, complex) for b in order}
+    for i, leaf in enumerate(sim.labels):
+        flows[leaf] = p[:, i] + 1j*q[:, i]
+    for bus in reversed(order[1:]):
+        flows[parent[bus]] += flows[bus]
+    voltage2 = {order[0]: source**2}
+    for b in order[1:]:
+        z = complex(incoming[b]["r_ohm"], incoming[b]["x_ohm"]) / ZBASE
+        voltage2[b] = voltage2[parent[b]] - 2 * (z.conjugate() * flows[b]).real
+    v = np.sqrt(np.column_stack([voltage2[b] for b in sim.labels]))
+    avg = physics.hourly
+    return sim.meters.read(0, avg(p), avg(q), avg(v), avg(source), avg(flows[order[0]]))
+
+
+def stress_case(hours, r, linear=False):
     base = make_case("small", 21, r)
     f = replace(base.simulator.f, hours=hours)
     sim = topo.Simulator(f)
@@ -29,8 +48,15 @@ def stress_case(hours, r):
     sim.p[:4*hours, 4:] = (1 + 16*state[:, None]) / BASE
     sim.q[:4*hours] = .45 / BASE
     sim.v0[:4*hours] = 1.02
-    data = replace(base.inputs, history=sim.history())
-    return Case(f"outside-{hours}-{r}", data, sim, None)
+    obs = sim.history()
+    if linear:
+        other = linear_history(sim)
+        for key in ("P", "Q", "V0sq"):
+            np.testing.assert_array_equal(obs[key], other[key])
+        obs = other
+    data = replace(base.inputs, history=obs)
+    name = "linear" if linear else "outside"
+    return Case(f"{name}-{hours}-{r}", data, sim, None)
 
 
 def difference_range(h, domains):
@@ -49,8 +75,8 @@ def difference_range(h, domains):
     return dict(lo_mohm=lower, hi_mohm=upper, gap=error, records=records)
 
 
-def study(hours, r):
-    case = stress_case(hours, r)
+def study(hours, r, linear=False):
+    case = stress_case(hours, r, linear)
     h = build(case.inputs, CFG["r_min_mohm"])
     cap, ds = h.gate("broad")
     inp = case.inputs
@@ -98,25 +124,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--compare", type=Path)
+    parser.add_argument("--linear", action="store_true",
+                        help="matched control with linear historical power flow and AC replay")
     args = parser.parse_args()
     args.out.parent.mkdir(exist_ok=True, parents=True)
     if args.out.exists():
         parser.error("The output file already exists")
     t0 = perf_counter()
     hashes = source_files()
-    for name in ("stress.py", "HISTORY_STRESS.md", "verify.py"):
+    for name in ("stress.py", "HISTORY_STRESS.md", "HISTORY_CONTROL.md", "verify.py"):
         hashes[name] = digest((HERE / name).read_bytes().replace(b"\r\n", b"\n"))
-    results = dict(start=stamp(), hashes=hashes, rows=[], status="partial")
+    results = dict(start=stamp(), hashes=hashes, linear=args.linear, rows=[], status="partial")
     with threadpool_limits(limits=1):
         for r in (0, 6):
             for hours in (192, 3072):
-                results["rows"].append(study(hours, r))
+                results["rows"].append(study(hours, r, args.linear))
                 write_json(args.out, results)
             require(results["rows"][-2]["inputs_sha"] == results["rows"][-1]["prefix_sha"],
                     "The long series does not contain the short history")
     if args.compare:
         old = read(args.compare)
         require(hashes == old["hashes"], "Code changed")
+        require(args.linear == old["linear"], "Different simulation types")
         for a, b in zip(results["rows"], old["rows"], strict=True):
             require(a["inputs_sha"] == b["inputs_sha"], "Different histories")
             for x, y in zip(a["designs"], b["designs"], strict=True):
