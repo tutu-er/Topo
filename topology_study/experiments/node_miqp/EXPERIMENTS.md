@@ -4111,6 +4111,7 @@ phase R's own R3 groups).
 *Launched* 2026-12-16 09:24:39 UTC by the coordinator (the user: "Yes, launch it", asked "Launch R4, R5 and R6 on the
 server alongside phase R?"): `~/Topo_R2` at d8cae77, `~/runs/R2/phaseR2.sh` from 550e068 (md5 9e1afa3e), 36 groups.
 PREFLIGHT PASSED 09:28:39 UTC (pytest 521 passed). Rows go to `~/runs/R2`; phase R runs on beside it, unchanged.
+*Scheduling (2026-12-16 11:27 UTC; no change to any method or row):* the two schedulers raced for freed slots, so R2's four groups held phase R back from 09:44 (R1 seeds 82-86, 24 workers, ready since 10:25). phaseR2's scheduler was paused (`kill -STOP`; its running R4 and S0-day groups go on) and resumes by a watcher once phase R starts its last day group (`r3_C1000_s8486`) or ends, so phase R goes first as approved and R2's remaining groups (R6 part 2, R5a) fill phase R's tail.
 
 **R6 part 1 result (2026-12-16, PC, 09:08-11:15 UTC; rows `phaseR/r6_part1.jsonl`, report `phaseR/REPORT_R6_part1.md`).**
 288 evaluations (72 twins x 4 noise draws, true trees), 0 failed.
