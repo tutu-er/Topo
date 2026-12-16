@@ -1,0 +1,170 @@
+\section{Algorithm and Optimality}
+Primal decomposition~\cite{course} separates margin selection
+at a fixed mix from updating the mix using comparison prices.
+
+\subsection{Thresholds from the optimality conditions}
+Let $r_p=\sqrt{F_p(w)}>0$. At fixed $w$, minimize $z=\sqrt{EK}$
+over the margins subject to the risk rows of~\eqref{eq:p} and
+$a_{ij}+a_{ji}\le z r_p$. Write $\pi_i$ and $\mu_p$ for the
+respective Lagrange multipliers. Since all margins are positive,
+the Karush--Kuhn--Tucker (KKT) conditions give
+\begin{equation}
+ \pi_i\phi(a_{ij})=\mu_p=\pi_j\phi(a_{ji}),\qquad
+ \sum_p\mu_p r_p=1.
+ \label{eq:kkt}
+\end{equation}
+One positive edge forces positive multipliers throughout the
+complete comparison graph. Thus \emph{every} risk budget is used.
+Taking logs and using tight pair constraints gives
+\begin{equation}
+ a_{ij}=\frac{zr_p}{2}+\frac{\log\pi_i-\log\pi_j}{zr_p}.
+ \label{eq:a}
+\end{equation}
+High-priced trees receive more margin. In particular, pairwise
+adjustments are differences of only $H$ numbers.
+
+\emph{Inner Newton step.} Set $s=1/z$ and $y_i=s^2\log(\pi_i/\pi_{H-1})$.
+Start at $y=0$ and $s=\min r_p/[2Q^{-1}(\epsilon/(H-1))]$.
+For each row find the
+least replacement $T_i$ for $y_i$ that gives risk $\epsilon$
+with neighbors fixed. This scalar root is unique because the
+sum decreases strictly. At its margins form
+\begin{align}
+ P_{ij}&=\frac{\phi(a_{ij})/r_p}
+                  {\sum_{l\ne i}\phi(a_{il})/r_{\{i,l\}}},\quad P_{ii}=0,\nonumber\\
+ b_i'&=\sum_{j\ne i} P_{ij}r_p a_{ij},\qquad
+ h_i'=\tfrac12\sum_{j\ne i}P_{ij}r_p^2.\nonumber
+\end{align}
+Implicit differentiation of the row gives derivatives $P_{ij}$
+and $b_i'$ in $y_j$ and $s$. Linearize $T=y$ and solve
+\begin{equation}
+ (I-P)y^+ - b's^+=-h',\qquad y^+_{H-1}=0 .
+ \label{eq:newton}
+\end{equation}
+The perspective $sQ((r_p/2+(y_i-y_j)/r_p)/s)$ makes the
+epigraph of $T_i$ convex. Let $\omega$ be the stationary
+distribution of $P$. Since $P$ is irreducible and $b'>0$,
+\eqref{eq:newton} is nonsingular and convergence is locally
+quadratic. The tangents imply $s^+\ge s^\star$. After one
+step $T-y\ge0$ and $s-s^+=\omega\T(T-y)/(\omega\T b')\ge0$.
+At fixed $y$ we finish just below the largest feasible $s$.
+
+\subsection{Pricing a change of probe}
+Define $V(w)=1/K(w)=Es^2$, and write $\delta_p$ for the shift
+in~\eqref{eq:f}. One vector prices every candidate action,
+\begin{equation}
+ G=\sum_p\frac{\mu_p}{r_p}g_p(\delta_p),\qquad Gw=1 .
+ \label{eq:g}
+\end{equation}
+For any feasible mix $v$, use primes for its optimal decisions
+and distances. By the tangent inequality for $Q$ and~\eqref{eq:kkt},
+\begin{equation}
+ z=\sum_p\mu_p(a_{ij}+a_{ji})
+ \le z'\sum_p\mu_p r'_p
+ \le z'\sqrt{Gv}.
+ \label{eq:cut}
+\end{equation}
+The last step uses Cauchy--Schwarz, $\mu\T r=1$ and
+$(r'_p)^2\le g_p(\delta_p)v$. Hence $V(v)\le V(w)Gv$,
+also valid at a blind design by taking $V(v)=0$ there.
+The bound is tight at $w$.
+
+\emph{Optimality test.} Let $\gamma=\max_{v\in\W}Gv$. Then
+\begin{equation}
+ K(w)/\gamma\le K^\star\le K(w).
+ \label{eq:gap}
+\end{equation}
+\emph{An improving direction or a price certificate.}
+For $Cw>0$, differentiate the tight risk rows, weight by
+$\pi_i$ and sum. By~\eqref{eq:kkt}, $0=\dot z+z\mu\T\dot r$,
+so $\dot z/z=-Gd/2$ in direction $d$. Thus $G$ is the
+gradient of $\log V$ in row form. Let $R_I$ collect just the
+binding resource rows from~\eqref{eq:w}. A profitable feasible
+change exists precisely when
+\begin{equation}
+ \one\T d=0,\quad R_I d\le0,\quad d_a\ge0\ (w_a=0),\quad Gd\ge1
+ \label{eq:direction}
+\end{equation}
+is feasible. Any ascent direction can be scaled to meet the
+last inequality, then taken with a sufficiently small step.
+Conversely a better mix gives such a direction by~\eqref{eq:cut}.
+Farkas' lemma~\cite[Sec.~5.8]{bv} gives the exclusive alternative
+$G=\xi\one\T+\lambda c\T+\nu m\T-q\T$, with
+$\lambda,\nu,q\ge0$, zero prices on slack budgets and $q_aw_a=0$.
+Multiplying by $w$ eliminates $\xi$ and gives
+\begin{equation}
+ G_a\le 1+\lambda(c_a-b)+\nu(m_a-k)\quad\forall a.
+ \label{eq:price}
+\end{equation}
+Every used action attains equality. This proves $\gamma=1$
+is necessary and sufficient for global optimality.
+
+\subsection{A quadratic step and a global check}
+To measure the error of the linear bound, put
+$D_Q(t,a)=Q(t)-Q(a)+\phi(a)(t-a)\ge0$. For two separating
+mixes with tight margins we obtain the identity
+\begin{align}
+ 2(1-s'/s)={}&1-Gv+2s'\sum_i\pi_i\sum_{j\ne i}D_Q(a'_{ij},a_{ij})
+ \nonumber\\
+ &+\sum_p\tfrac{\mu_p}{r_p}
+ [(r'_p-r_p)^2+Cv\,(\delta'_p-\delta_p)^2].
+ \label{eq:loss}
+\end{align}
+Indeed the weighted sum of $D_Q$ equals $z'\mu\T r'-z$
+because both sets of rows are tight. Completing the square
+in~\eqref{eq:f} gives $g_p(\delta_p)v=(r'_p)^2+
+(Cv)(\delta'_p-\delta_p)^2$, proving~\eqref{eq:loss}.
+At a certified optimum all terms on the right are nonnegative.
+Thus if an optimum uses pulses, all optimal mixes share the same pair distances and
+margins even when the action fractions are not unique.
+
+For a step $d=v-w$ use dots for directional derivatives.
+The second-order terms of~\eqref{eq:loss} give
+\begin{align}
+ \mathcal H(d)={}&
+ \sum_p\frac{\mu_p}{r_p}
+ \left[\dot r_p^2+\frac{((B_p+\delta_p C)d)^2}{Cw}\right]
+ \nonumber\\&+s\sum_{i}\sum_{j\ne i}\mu_p a_{ij}\dot a_{ij}^2 .
+ \label{eq:h}
+\end{align}
+Here $\dot r_p=g_p(\delta_p)d/(2r_p)$. Differentiate the tight
+rows with~\eqref{eq:a} to obtain $\dot a$ with the same matrix
+as~\eqref{eq:newton}. The first sum measures physical curvature,
+the second the effect of rebalancing decisions. Maximize
+$Gd-\mathcal H(d)-10^{-9}\|d\|^2$ over $w+d\in\W$ and halve
+the step until $s$ increases sufficiently. This is a convex
+quadratic program (QP). Near zero pulse mass we freeze the
+shifts in this proposal only.
+
+\emph{Bounds and termination.}
+Start with a maximin design
+from linear programming (LP) cuts on~\eqref{eq:f}. Over $\W$,
+maximize the height under all cuts~\eqref{eq:cut}.
+The LP dual bounds $V^\star$ from above. A feasible design bounds it from below.
+Retain the tightest bounds. Visit the LP maximizer every
+twelfth step or if backtracking fails. If $E\min F_p(w)/(4u^2)$
+falls below half the best rate, use the worst pair's cut
+$V(v)\le E g_p(\delta_p)v/(4u^2)$.
+
+With exact arithmetic the LP visits close any positive gap in
+finitely many steps. The support slopes are uniformly bounded
+since $V\le E\min_p r_p^2/(4u^2)$ and
+$\sum_p\mu_p r_p=1$. A gap above a fixed tolerance therefore
+excludes a ball of fixed radius about each LP visit from further
+such visits. Compactness of $\W$ finishes the argument.
+For $P_e=\binom H2$ pairs and $M$ actions a dense curvature calculation
+costs $O(H^3+H^2M+P_e M^2)$ after balancing. Each iteration
+also solves an LP in $M+1$ variables and at most one QP in $M$ variables.
+
+For any nonnegative trial margins and weights set
+$\bar\mu_p=\max\{\pi_i\phi(a_{ij}),\pi_j\phi(a_{ji})\}$ and
+\begin{equation}
+ L=\sum_i\pi_i\left[\sum_{j\ne i}
+ (Q(a_{ij})+a_{ij}\phi(a_{ij}))-\epsilon\right].
+ \label{eq:L}
+\end{equation}
+The same tangent argument gives $L\le z'\bar\mu\T r'$.
+For $L>0$, replace $V(w)G$ by
+$E(\bar\mu\T r)\sum_p(\bar\mu_p/r_p)g_p(\delta_p)/L^2$.
+We check rounded witnesses with outward probability bounds.
+Only verified bounds determine accuracy.

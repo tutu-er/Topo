@@ -1,0 +1,153 @@
+\section{Model}
+\subsection{What can a probe distinguish?}
+Consider sibling branches, called laterals, at a known junction.
+Tree $i$ adds one line supplying group $S_i$ of these laterals.
+$S_0=\varnothing$ denotes the flat tree. To model uncertainty
+in membership we keep the initial proposed group, the flat
+tree and valid one-lateral additions and deletions. Groups other
+than $\varnothing$ have size at least two and omit at least one
+lateral. With three laterals we test all four trees.
+
+\emph{Historical fit.}
+With positive load convention, the lossless squared voltage drop
+on line $l$ is $r_l P_l+x_l Q_l$, where $P_l,Q_l$ are downstream
+active and reactive loads. Use per-unit coefficients twice the
+physical resistance and reactance divided by the base impedance
+$0.8\,\Omega$. Summing drops along paths and stacking the centered,
+noise-normalized historical observations gives a linear fit
+$D_i\theta_i\simeq y$. In Topo~\cite{topo} we retain
+\begin{equation}
+ \Theta_i=\{\theta_i\in\mathcal B_i:
+ \tfrac12\|D_i\theta_i-y\|_2^2+\beta n_i\le J_{\max}\}.
+ \label{eq:history}
+\end{equation}
+Here $\mathcal B_i$ is an impedance box, $n_i$ counts lines
+serving two or more but fewer than all homes and $\beta$ is the
+historical penalty per line. The same cap applies to all trees.
+Let $H$ be the number with nonempty sets. The guarantee assumes
+that the true tree and its parameters are retained.
+
+\emph{Actions and resources.}
+Each of $N=48$ trials pairs a baseline with an intervention at the
+same operating point. Action $a$ increases demand by 3~kW on one
+eligible lateral $e$ for one hour (a pulse), or also reduces demand
+by 3~kW on $e'$ (a transfer). The action selects $m_a=1$ or 2
+other laterals to report one meter each in both windows. The
+source always reports. The respective prices are $c_a=3.6$ and
+15.6~CNY. Idle costs and reads zero. After screening, the $M$
+action fractions satisfy
+\begin{equation}
+ \W=\{w\ge0:\one\T w=1,\ c\T w\le b,\ m\T w\le k\}.
+ \label{eq:w}
+\end{equation}
+Thus $Nb$ caps cost and $Nk$ counts available reading slots.
+
+\emph{Remote response.}
+A reporting lateral's own flow stays fixed. Only the old trunk
+and the disputed line can change its voltage drop. Normalize by
+$\eta=(3/200)(2\cdot0.004/0.8)=0.00015$, the signal of a
+4~$\mm$ line on a 200~kVA base. At reporter $j$, write the response
+in these units as
+\begin{align}
+ f_{ia}&=t_i v_a+\rho_i h_{ia},\label{eq:signal}\\
+ h_{ia,j}&=\one_{\{j\in S_i\}}(\one_{\{e\in S_i\}}-\one_{\{e'\in S_i\}}).
+ \nonumber
+\end{align}
+$t_i,\rho_i$ are the trunk and extra resistance in multiples of
+4~$\mm$. Take $\rho_i\ge1$ on nonflat trees. With a pulse,
+$v_a=\one$ and the last indicator vanishes. With a transfer,
+$v_a=0$ because total load is unchanged. If the extra resistance
+can reach zero with the old impedances unchanged, the trees can
+coincide on every action.
+
+Assume independent Gaussian trial errors and $K$ independent
+samples per meter per window. Local noise and a common source
+give covariance $2\sigma^2(I+\one\one\T)/K$ for the paired drops,
+where $\sigma=2(1.02)^2(0.0005)$ linearizes magnitude noise.
+Thus $W_a=2(I-\one\one\T/(m_a+1))$ is proportional to the inverse.
+For pair $p=\{i,j\}$ let $h=h_{ia}-h_{ja}$ and set
+\begin{equation}
+ A_{pa}=h\T W_a h,\quad B_{pa}=v_a\T W_a h,\quad C_a=v_a\T W_a v_a .
+ \label{eq:abc}
+\end{equation}
+All three vanish for idle.
+
+\subsection{Eliminating uncertain resistances}
+Suppose each retained tree permits $3.5\le t_i\le4.5$ at its
+extra-line floor. We check both endpoints in~\eqref{eq:history}.
+Convexity gives all intermediate values. The minimum squared
+distance between the two stacked, whitened mean sets is
+$d_p^2=EK F_p(w)$ for $Nw_a$ trials per action. Fractional
+counts define the corresponding continuous design. Here
+$E=N\eta^2/(4\sigma^2)$ and
+\begin{align}
+ g_p(\delta)&=A_p+2\delta B_p+\delta^2 C,\nonumber\\
+ F_p(w)&=\min_{|\delta|\le1}g_p(\delta)w
+ =A_pw-\frac{(B_pw)^2}{Cw}.
+ \label{eq:f}
+\end{align}
+Use zero for the quotient at $Cw=0$. The \emph{same} trunk
+difference $\delta$ applies to every trial.
+
+\emph{Proof.} For a vector $z$ of $m$ reports,
+\begin{equation}
+ z\T W z=\frac{2}{m+1}
+ \left(\sum_j z_j^2+\sum_{j<l}(z_j-z_l)^2\right).
+ \label{eq:norm}
+\end{equation}
+First free the trunk difference. Minimizing the first sum across
+pulses subtracts the weighted mean over all pulse readings.
+The residual variance is a nonnegative sum of squared differences.
+The second sum already cancels the trunk. Transfers never use it.
+Each remaining square is of the form
+$(\rho_i l-\rho_j l')^2$ with $l,l'\in\{-1,0,1\}$ since each
+tree's bits within an action have one sign. All squares attain
+their minima at unit resistance. Moreover, set
+\begin{equation}
+ t_i=4.5-\frac{\sum_a w_a v_a\T W_a h_{ia}}{Cw}.
+ \label{eq:rep}
+\end{equation}
+The fraction is a mean of pulse bits, or zero without pulses.
+Hence the choices are feasible and $t_i-t_j=-B_pw/(Cw)$.
+They attain \emph{all} pair minima simultaneously. Without the
+endpoint condition, \eqref{eq:f} still gives a lower bound.
+
+\subsection{Joint design for a target error}
+Let $Q$ and $\phi$ denote the standard normal upper tail and
+density. Project the whitened data onto the line joining the
+closest means. Put the threshold $a_{ij}$ standard deviations
+from tree $i$ toward $j$, leaving at least $a_{ji}$ on the other
+side. For every mean of tree $i$ the projected distance to the
+threshold is at least $a_{ij}$ by the projection inequality for
+closest convex sets~\cite{gold}. Losing this comparison therefore
+has probability at most $Q(a_{ij})$. Declare a tree if it wins
+every comparison. Count both errors and abstentions as failures.
+A union bound over its rivals protects each tree separately.
+
+The product of $K$ and $w$ appears in the squared distances.
+Set $x=Kw$, so $K=\one\T x$ and $KF_p(w)=F_p(x)$.
+For $\epsilon=0.05$ the design becomes
+\begin{align}
+ \min_{x,a\ge0}\quad &\one\T x \label{eq:p}\\
+ \mathrm{s.t.}\quad &(c-b\one)\T x\le0,\quad(m-k\one)\T x\le0,\nonumber\\
+ &\frac{(a_{ij}+a_{ji})^2}{E}+\frac{(B_px)^2}{Cx}
+   \le A_px &&\forall p,\nonumber\\
+ &\sum_{j\ne i}Q(a_{ij})\le\epsilon &&\forall i.\nonumber
+\end{align}
+The first line of constraints recovers~\eqref{eq:w}. The
+second splits a physical distance between two directed margins.
+It is convex by the quadratic perspective and can be represented
+by two rotated cones~\cite{bv,course}. The last line is convex
+since $Q''(a)=a\phi(a)\ge0$ here. The tails make the full problem
+a smooth convex program on $Cx>0$. It minimizes a sufficient
+precision. Overlap among error events may allow fewer samples.
+
+If every pair can be separated by a common feasible mix, large $K$
+makes all risk and distance inequalities strict. Mixing in a
+little of every action and enough idle gives Slater's condition
+for $b,k>0$. If every mix has a coincident pair, the
+target is impossible. For $H=2$ each margin must be at least
+$u=Q^{-1}(\epsilon)$, so the optimum is
+$4u^2/(E\max_{w\in\W}F_{01}(w))$. This recovers the original
+robust two-tree allocation. Indeed $d_p^2/2$ is the worst
+Kullback--Leibler (KL) divergence for equal covariance.

@@ -1,0 +1,78 @@
+\begin{abstract}
+Several feeder trees can explain the same meter history.
+A utility must choose both how to perturb demand and which
+meters to read. We minimize the samples per window sufficient
+to identify a shared line at a given error bound for every
+tree. Scaling the probe fractions by the sample count
+gives a convex program in the scaled fractions and decision
+margins. We derive a test that either finds a better allocation
+or certifies global optimality. For our three-lateral menu with slack cash,
+the joint design uses more load transfers than a maximin
+distance design below $29/17$ readings per trial and fewer
+above it. This threshold is independent of the error target. On a 36-home example, Newton steps reduced
+the outer iteration count from \CaseCuts{} to \CaseNewton{} at
+the same tolerance.
+\end{abstract}
+
+\section{Introduction}
+If customer A increases demand, the voltage at B can fall for two
+reasons. The main supply line may have high resistance, or A and
+B may share an additional piece of line. Reading C simultaneously
+lets us cancel the main line's effect. Even the \emph{sign} of
+the difference between B and C helps identify the group sharing
+the extra line (Fig.~\ref{fig:path}).
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/paths.pdf}
+\caption{A raises demand. Below each candidate tree is the change
+in squared voltage drop at B minus that at C. The extra line
+contributes $\Delta>0$ when it carries A's additional load.}
+\label{fig:path}
+\end{figure}
+
+A common design criterion maximizes the distance between the
+two hardest trees to distinguish. For two trees with Gaussian
+noise this has a direct decision interpretation. For four trees,
+a flat connection can lose to any of three alternatives. Each
+alternative may have only one close rival. Equal distances then
+give the flat tree more ways to fail.
+
+We require at least 95\% correct decisions \emph{for each tree},
+subject to a limit on money and another on remote readings.
+Each comparison has two error probabilities. Moving its threshold
+helps one tree and hurts the other. The probe determines the total
+margin they can share. A costlier transfer of demand between
+two laterals cancels the trunk effect with just one reading.
+When is it worth buying? We derive a price test for every
+action and solve the full budget tradeoff for the feeder in
+Fig.~\ref{fig:path}.
+
+\section{Related Work}
+\emph{Power networks.}
+Cavraro and Kekatos~\cite{cavraro} give conditions for noiseless
+recovery by probing all leaves and observing all buses. The
+rank condition explains why probing works, but participation
+can be sparse. Bhela et al.~\cite{bhela} screen inverter settings
+for voltage limits and select diverse responses for load estimation.
+Diversity across inputs on one network need not separate different
+networks under the same input.
+
+\emph{Model discrimination.}
+Harman and M\"uller~\cite{harman} obtain a concave design criterion
+from the minimum distance between two sets of responses. Skanda
+and Lebiedz~\cite{skanda} add adverse parameters successively
+for robust discrimination of dynamical systems. This accommodates
+nonlinear models at the cost of difficult inner minimizations.
+Nitinawarat et al.~\cite{controlled} optimize an asymptotic error
+exponent over fixed action frequencies for known laws. An exponent
+does not specify the precision needed for a given error target.
+
+\emph{Risk allocation.}
+Goldenshluger et al.~\cite{gold} separate convex Gaussian mean sets
+and adjust pairwise detectors using an eigenvector of exponential
+risk bounds. Ono and Williams~\cite{ono} allocate a failure budget
+across chance constraints in control. Here each possible tree has
+its own budget, the two directions of a comparison share one
+physical distance, and the experiment determines that distance.
+We use the Gaussian tails directly and optimize both allocations.

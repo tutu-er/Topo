@@ -1,0 +1,89 @@
+\section{When Should a Utility Buy Transfers?}
+Consider Fig.~\ref{fig:path} with A and C able to act.
+We can solve~\eqref{eq:p} for \emph{every} $b>0$ and $0<k\le2$
+using only two scalar optimizations per error target.
+
+\subsection{Reducing eight actions to two}
+Swapping A and C preserves the information (the transfer
+merely changes sign). Averaging a design with its swap is
+feasible by convexity. Denote by $D$ an equal mix of pulses at
+A and C, reading both other meters, and by $T$ a transfer
+from C to A read at B. Order pairs as flat--AB, flat--AC, AB--AC
+and AB--BC, omitting symmetric copies. Their scores for $D,T$
+at the trunk centers~\eqref{eq:rep} of $D$ are
+\begin{align}
+ f_D&=(7/12,1,31/12,4/3),\nonumber\\
+ f_T&=(1,0,1,4).\label{eq:vectors}
+\end{align}
+At these same centers, direct substitution gives
+$f_D/4+f_T/6$ for a symmetric pulse read only at B and
+$f_D/4-f_T/12$ for one read at the other actuator.
+These scores bound the respective minima from above.
+Replace the first pulse by masses $1/4$ of $D$ and $1/6$
+of $T$, the second by $1/4$ of $D$, filling with idle.
+Both replacements save money and slots. In the resulting mix
+the centers are exact because transfers have no trunk term.
+All scores are preserved or improved, with room for extra $D$.
+
+Write $h,t$ for the masses of $D,T$. The scores are now
+$h f_D+t f_T$. We require $h+t\le1$, $2h+t\le k$ and
+$3.6h+15.6t\le b$. On a fixed cash budget $D$ gives strictly
+more of every score per CNY. A transfer is valuable only when
+time or readings constrain the pulses.
+
+\subsection{A reversal independent of the error target}
+First omit the cash limit. On the normalized boundary $t=1-\tau h$,
+$\tau=1$ limits time and $\tau=2$ limits slots. The worst
+distance is largest at $h_d=12/(12\tau+5)$, where all
+three flat comparisons score $h_d$ and the other three score
+$3h_d$. Symmetry in~\eqref{eq:kkt} makes $\mu_p/r_p$ constant
+within each triple, say $\alpha,\beta'$. Thus
+$3h_d(\alpha+3\beta')=1$. The derivatives of the two triple
+sums from~\eqref{eq:vectors} are $13/6-2\tau$ and three times
+that quantity. By~\eqref{eq:g},
+\begin{equation}
+ \left.\frac{\dd\log V}{\dd h}\right|_{h_d}
+ =\frac{13/6-2\tau}{3h_d}=
+ \begin{cases}
+  17/216 & \tau=1,\\
+  -319/216 & \tau=2.
+ \end{cases}\label{eq:switch}
+\end{equation}
+In fact $G_D/G_T=(13/6)/2=13/12$ here, for \emph{every}
+$0<\epsilon<1/2$. One $D$ is worth more than the one $T$
+it displaces in time, but less than the two it displaces
+in reading slots. This explains the sign change.
+
+Let $p_1,p_2$ maximize $V$ on these two boundaries.
+The supports~\eqref{eq:cut} imply concavity, and~\eqref{eq:loss}
+gives uniqueness since the flat--AC score equals $h$. Hence
+$p_1>12/17$ and $p_2<12/29$. With both limits, the upper
+boundary is $t=\min(1-h,k-2h)$. Its pieces meet at $h=k-1$.
+Homogeneity scales the slot optimum to $kp_2$. Restricting
+each maximizer to its piece gives
+\begin{equation}
+ h_0=\min\{p_1,\max(kp_2,k-1)\}.
+ \label{eq:hstar}
+\end{equation}
+The distance design uses $\min(12/17,12k/29)$.
+Below $k=29/17$, both $kp_2$ and $k-1$ are below $12k/29$.
+Above it, both $p_1$ and $k-1$ exceed $12/17$. Since $t$
+decreases with $h$, joint design buys \emph{more} transfers
+below the switch and \emph{fewer} above (Fig.~\ref{fig:policy}).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/policy.pdf}
+\caption{Optimal transfer fractions under a slack money budget.
+The two policies agree at $29/17$ slots per trial.}
+\label{fig:policy}
+\end{figure}
+
+With cash restored, if $b\le1.8k$ buy $h=b/3.6$ and $t=0$.
+Otherwise the boundary cost decreases with $h$. Raise $h_0$
+only as far as needed for affordability, giving
+\begin{equation}
+ h^\star=\max\left\{h_0,\min\left(\frac{15.6-b}{12},
+                          \frac{15.6k-b}{27.6}\right)\right\}.
+ \label{eq:cash}
+\end{equation}

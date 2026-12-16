@@ -1,0 +1,101 @@
+\section{Evaluation}
+\subsection{Reading prices and whole trials}
+At 5\% risk, $p_1=\TimeRoot$ and $p_2=\SlotRoot$ in~\eqref{eq:hstar}
+to four decimals. With 48 slots and 384~CNY, the transfer
+share rises from \OldTransfer\% to \NewTransfer\%. The worst score
+falls from $12/29$ to \NewMin{}, yet fewer samples suffice
+(Table~\ref{tab:perf}). Slot stationarity and $Gw=1$ give
+$G_D=2,G_T=1$. Single-meter pulses score $2/3$ or $5/12$,
+so~\eqref{eq:price} holds with $\lambda=0,\nu=1$.
+
+With time and cash to spare, one more slot lets us scale
+all nonidle weights by $49/48$, raising every score by the same
+factor. Scaling back proves optimality. The continuous requirement
+drops from \SixK{} to \ExtraK{}. Extra money alone cannot help.
+
+\emph{Whole trials.}
+Rounding gives nine pulses per actuator
+and twelve transfers for 252~CNY. Rechecking~\eqref{eq:p} gives $K\le\RoundedK{}$,
+so \BoundK{} samples suffice. The rounded distance design uses
+ten pulses each and eight transfers (196.8~CNY). It fails at
+\OldFail{} samples under \emph{any} rule. Its flat comparisons to
+AB, AC and BC score $59/144,5/12,59/144$. To declare
+alternative $i$ with 95\% probability when true, a rule must
+also declare it with probability at least $Q(d_{0i}-u)$ under
+the common flat mean~\eqref{eq:rep} by binary testing~\cite{ppv}.
+The declarations are disjoint, yet these probabilities sum to
+over \OldLower{}.
+
+\begin{table}[!t]
+\centering
+\caption{Sufficient samples and outer iterations at 5\% risk}
+\label{tab:perf}
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& &\multicolumn{3}{c}{Samples per window}&\multicolumn{3}{c}{Iterations}\\
+\cmidrule(lr){3-5}\cmidrule(l){6-8}
+Homes & $(b,k)$ & Equal & Retune & Joint & LP & Phys. & Full\\
+\midrule
+\DesignRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Numerical optimality and convergence}
+We simulated flat trees for six homes (seed 21) and N6
+(seed 61, 36 homes, twelve laterals, seven actuators, fourteen
+candidates). On N6, averaging over permutations preserving
+actuator access and proposed membership reduces 1,618 actions
+to 70 and 91 pairs to 19. Risk sums retain all multiplicities.
+
+We fit 192 hours with old line resistances up to 60~$\mm$
+and an extra 4--16~$\mm$ line. For screening, $J_{\max}$ equals
+the better initial fit plus one line penalty and half the 95th
+percentile of $\chi^2$ with the proposed parameter count as
+degrees of freedom. All 18 trees passed the endpoint test.
+At mean noon load we checked headroom, a 200~kVA limit
+and terminal voltages in $[0.96,1.035]$ pu over the boxes.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/bounds.pdf}
+\caption{N6. Left, bounds on the optimal sample count at
+$(3.6,2)$. Right, relative gaps at $(3.6,2)$
+(solid) and $(8,1)$ (dashed). The dotted line marks the tolerance.
+Counts exclude the shared maximin initialization.}
+\label{fig:bounds}
+\end{figure}
+
+Table~\ref{tab:perf} compares optimized probes with midpoint
+thresholds (Equal), optimized thresholds on maximin probes
+(Retune) and joint design. LP uses cuts alone. Phys.\ drops
+the last sum in~\eqref{eq:h}. Full retains it. In Python with
+HiGHS and Clarabel, all three methods started from the
+same maximin mix per case and reached $(U-L)/L\le2\cdot10^{-6}$
+for running rate bounds $U,L$. Full took at most \MaxSteps{}
+iterations (Fig.~\ref{fig:bounds}) with verified gaps below
+\WorstGap{}. An independent CVXPY model of~\eqref{eq:p} using
+successive tangents to $Q$ agreed within \RefErr{} relatively.
+Two of 21 intermediate solves flagged reduced accuracy.
+
+A separate two-tree AC power-flow check fixes reporters
+B and C even when C acts ($K=60$). The 48 robust pulses at A
+cost 172.8~CNY. For the 6~$\mm$ line history, worst total KL
+was \BinaryKL{} versus less than $10^{-24}$ for the point-fit
+pulses at C. A closest-pair
+log likelihood ratio above 4.6 selects the line, below $-4.6$
+selects flat and otherwise abstains. On 1,000 noise paths each
+for flat and the 6~$\mm$ line, the robust design gave \RobRight{}
+correct and \RobOpen{} undecided. The point design at the same
+cost gave \FitRight{} correct and \FitOpen{} undecided. Neither
+erred. The probability guarantee assumes linear Gaussian data.
+
+\section{Conclusion}
+With slack cash, the preferred change in transfers reverses
+at $29/17$ readings per trial in our three-lateral model.
+The full step took four outer iterations on N6 at both budgets.
+Correlated windows and omitted trees merit further study.
+
+\emph{AI assistance.} OpenAI Codex assisted with derivations,
+implementation, calculations, writing and typesetting.
