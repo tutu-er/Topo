@@ -3916,7 +3916,7 @@ lines, 104 false).*
   The rule does not consider a larger K. As a fact only: K = 300 would remove the one wrong certificate and lose 40
   true ones (35.2% → 26.9%).
 
-*R1 seed 81, VLP against VAL0 (16 cases at each of 8 + 0, 6 + 0, 5 + 0, 5 + 1; rows copied 2026-12-16 10:30 UTC,
+*R1 seed 81, VLP against VAL0 (16 cases at each of 8 + 0, 6 + 0, 5 + 0, 5 + 1; rows copied 2026-12-16 10:25 UTC,
 md5 equal; report `phaseR/REPORT_R1_s81.md`). Seeds 82-86 still run; the full wrong-cert check runs at the end of
 phase R.*
 - MAST: VAL0 and VLP identical at every point: 96.9% (8 + 0), 98.4% (6 + 0), 94.7% (5 + 0), 99.6% (5 + 1). Net 0,
