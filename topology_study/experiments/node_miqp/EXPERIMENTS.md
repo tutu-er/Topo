@@ -3606,6 +3606,39 @@ data `phaseP/rules_s8183.json`; code 5c98c38 for the run, 5adcc02 for the report
 - The criteria are judged on seeds 81-86 together. Seeds 84-86 come from run 1 (`p_rules_s8486`, code now 5adcc02,
   script md5 873889e9), still on hold until the user says go.
 
+*Run 1 result (2026-12-16; reports `phaseP/RUN1_REPORT.md`, `phaseP/DAY_END_RULES_s8486.md`,
+`phaseP/DAY_END_RULES_s8186.md`).* The coordinator launched run 1 on the user's "run" (2026-12-15 19:33 UTC). It ended
+2026-12-16 01:43 UTC: 29 groups, all exit 0. All 55 files were copied here, md5 identical; the box was stopped.
+- **P1 (seeds 84-86): VAS is comparable to XD at all four points.** Net meters against XD: 8 + 0 -5 (2 better / 1
+  worse), 6 + 0 -1 (3 / 1), 5 + 0 +2 (3 / 1), 5 + 1 -6 (1 / 2). Cabinet lines are equal at x + 0 and +1 at 5 + 1.
+  - At 8 + 0 and 6 + 0, VAS's tree is XD's tree plus the lines XD's prune cut, in 48 of 48.
+  - The only wrong certificate is the known one (M2p_1 s86 at 8 + 0), in both.
+  - SB keeps 56.5% of meters at 8 + 0; the best builder (chosen with the truth) keeps 16.9%.
+  - Predictions 3-5 held.
+- **P2 (seeds 81-83, 8 + 0), each part judged by its purpose:**
+  - necessary: the node MIQP (-1196 meters), re-selection (-176; 31 false lines against 6), the wide-node price (-100,
+    p 0.02; also at 6 + 0) and the polish (-8 cabinet lines);
+  - tractability: the vote pool (-11, p 0.11; without it the first tree MIQP stops in 43 of 48, twice the minutes);
+  - trade-offs: the pass swaps and the exact node MIQP at wide nodes (each 2 cabinet lines for more time).
+  - No wrong certificate. Prediction 2 held (VAS = VA's phase O trees in 48 of 48); prediction 1 held except VAS1 (-11
+    against -2: XD1's search changed in one case) and VASN (-176 on 48 cases against -120 on 42).
+- **The day-end rule on seeds 81-86 (96 day ends), by the recorded criteria:**
+  1. Margin 0 (B) passes against A (VAL): +14 meters (12 better / 5 worse), +11 cabinet lines (107 against 96 of 120),
+     -12 false lines, wrong certificates 0 against 0.
+  2. The leader's root swap is dropped. C = A in 96 of 96. D = B in 95 of 96 trees and 96 of 96 in accuracy (M2p_1 s84:
+     an equally wrong line).
+  3. Against XD, B passes every criterion but one:
+     - MAST -3 of 5976 (5 / 4); cabinet lines +7; false lines -7; right paths +2.8 pt; wrong certificates 0 against 0.
+     - It fails "5 + 1 against its own 6 + 0" by one case: worse in 5 against XD's 2 (limit 4). Each seed group alone
+       passes (3 against 1, 2 against 1).
+     - Traced: 1 of the 5 is the day itself (A2p_1 s83, every rule and XD alike). The other 4 are B's own switches
+       (falls 0.215, 0.268, 0.884, 3.357).
+     - A (VAL) fails 7 criteria (-17 meters, -4 cabinet lines).
+  - By the recorded rule the choice is the user's. Nothing is adopted: XD stays frozen; no tag, no seed-93/94 row.
+  - Prediction 2 (B = D) held on 81-83, and on 84-86 in accuracy but not in one tree.
+  - The sweep is read, not tuned: cabinet lines fall from 107 to 96 and false lines rise from 14 to 26 as the margin
+    goes from 0 to m; MAST is 98.63-98.64% up to 1.3 and 98.39% at m.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
