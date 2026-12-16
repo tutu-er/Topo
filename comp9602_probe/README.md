@@ -72,7 +72,7 @@ load and noise data.
     python -B -m probe.run --suite pair --out runs/pair
     python -B verify.py runs/pair
 
-Expect 17 tests in the original checkout (49 with the extension),
+Expect 17 tests in the original checkout (55 with the extension),
 two scalar controls and six designs for
 six-home seed 21 (two topologies and three layouts). The original Topo
 modules import gurobipy. The commands above need the Python package and

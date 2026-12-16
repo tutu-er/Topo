@@ -21,7 +21,8 @@ def check_files(base):
         if name in names or not path.is_relative_to(base) or sha256(path.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Unexpected file or checksum for {name}")
         names.add(name)
-    if not {"multi/results/curve.csv", "runs/multi/audit.json", "runs/frontier/curve.json.gz"} <= names:
+    if not {"multi/results/curve.csv", "runs/multi/audit.json", "runs/frontier/curve.json.gz",
+            "multi/results/reliability_check.json", "multi/results/sampling_primary.csv"} <= names:
         raise ValueError("Incomplete distribution")
     return len(names)
 
@@ -81,7 +82,13 @@ def main(args):
     job("summarize", raw, tables)
     job("examples", tables/"examples.json")
     job("frontier_check", "summarize", ext, tables)
+    job("reliability", ext, raw, tables)
+    job("reliability_check", tables, tables/"reliability_check.json")
     if compare:
+        for name in ("reliability.json", "sampling.csv", "sampling_primary.csv", "reliability_check.json"):
+            recorded = (ROOT/"multi/results"/name).read_bytes().replace(b"\r\n", b"\n")
+            if recorded != (tables/name).read_bytes().replace(b"\r\n", b"\n"):
+                raise ValueError("Finite-sample results differ: "+name)
         job("frontier_check", "compare", hist, ext, dest/"frontier-replication.json")
         job("check_claims", old, dest/"printed-claims.json", "--frontier", hist)
     if args.audit_only:
