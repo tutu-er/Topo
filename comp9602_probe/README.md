@@ -1,0 +1,165 @@
+# Robust Convex Probe Allocation for Distribution Feeder Topology Identification
+
+COMP9602 individual project. The question is local. A and B may share an
+extra upstream line. An operator can change active demand at A and C and
+obtain one or more fast meter readings. How much separation can 48 paired
+trials guarantee when both trees can refit the same hourly history?
+
+## Start here
+
+* [Paper](report/main.tex) and [references](report/references.bib). The
+  local submission and LaTeX archives include the author, vector figures
+  and generated table rows. The Git copy defaults to "Individual Project"
+  and regenerates the figures and tables from [results](results).
+* [Recorded protocol](PROTOCOL.md), [history experiment](HISTORY_STRESS.md),
+  [linear control](HISTORY_CONTROL.md), [validation and earlier failures](CHECKS.md)
+  and [sources read](READING.md).
+* [Full configuration](config.json) and [input hashes](source_lock.json).
+  All loads and histories are simulated. Each of the eight small histories
+  uses 1,000 fresh meter-noise paths. Those 8,000 replays share four feeder
+  seeds with and without the proposed segment.
+
+Run the commands from this directory using Python 3.10.20. Commands are
+shown one per line. Create a fresh environment, then install the pinned
+packages for the experiments. PyMuPDF is optional and used only for
+checking the finished document. The TeX toolchain is separate.
+
+    python -m pip install -r requirements.txt
+    python -m pip install PyMuPDF==1.25.2
+
+### Rebuild the article without running an optimizer
+
+For plots and tables use Matplotlib 3.10.8 with NumPy 2.2.6.
+The LaTeX-only archive starts in the report directory, so run just
+the latexmk command there. The build used TeX Live 2026 with pdfLaTeX, latexmk, BibTeX,
+IEEEtran 1.8b and IEEEtran.bst. Compile in the folder containing main.tex.
+
+    python -B paper.py
+    cd report
+    latexmk -pdf -interaction=nonstopmode -file-line-error -halt-on-error main.tex
+    cd ..
+    python -B check_pdf.py report --render runs/pages
+
+The last command checks this edition's PDF structure, log, numbers,
+citations and table rows. It renders five PNGs for inspection. Add
+--compare followed by the path of the archived PDF to require equal
+RGB images at 144 dpi on the same renderer. PDF byte hashes can change
+with the time of compilation.
+
+### Prepare the inputs and run a small example
+
+The local reproducibility archive already contains all 19 locked inputs.
+In a full Topo clone, prepare.py can read them from Git objects at
+65a72617c7cb2cd28b4e9846888ee585bdc62353, reachable from the original
+exp/node_miqp_20261128 history. An alternate source is
+*python -B prepare.py --study PATH*, where PATH points to the corresponding
+topology_study directory. CRLF is normalized before hashing. Only the
+sixteen selected historical starting proposals, gains and open decisions
+are extracted from probe_roots.jsonl. The experiment generates its own
+load and noise data.
+
+    python -B prepare.py
+    python -B -m pytest -q
+    python -B -m probe.run --suite pair --out runs/pair
+    python -B verify.py runs/pair
+
+Expect 17 passing tests, two scalar controls and six designs for
+six-home seed 21 (two topologies and three layouts). The original Topo
+modules import gurobipy. The commands above need the Python package and
+do not start a licensed Gurobi model. The main cutting planes, conic
+reference, voltage screening, integer mapping, AC replay and follow-ups
+also run without a Gurobi solve. Only --legacy and independent.py require
+a working licence with sufficient model size.
+
+### Reproduce the full study
+
+Use a new output directory for each attempt. For the full audit, the
+following commands repeat the recorded run with new wall times. Without
+a licence, omit both --legacy flags and the independent.py step. The
+ordinary reference and verify.py remain available. The publication
+export below expects both additional checks.
+
+    python -B -m probe.audit --legacy --out runs/fresh/audit.json
+    python -B -m probe.run --suite all --legacy --out runs/fresh/grid
+    python -B verify.py runs/fresh/grid
+    python -B stress.py --out runs/fresh/stress.json
+    python -B stress.py --linear --out runs/fresh/control.json
+    python -B independent.py runs/fresh/grid --stress runs/fresh/stress.json --control runs/fresh/control.json --out runs/fresh/independent.json
+    python -B summarize.py runs/fresh --out runs/checked
+    python -B box_check.py runs/fresh/grid --out runs/checked/box_check.json
+    python -B paper.py --data runs/checked --report runs/regen
+
+The last command exercises the published result checks and generates
+only the figures and rows under runs/regen. It keeps the report and
+its recorded timing table intact. To recheck the archived results
+without a new optimization, run the following in a disposable extraction
+of the reproducibility archive. Verification refreshes a timestamp in
+verification.json. The remaining source data stay unchanged.
+
+    python -B verify.py runs/final/grid
+    python -B summarize.py runs/final --out runs/checked
+    python -B box_check.py runs/final/grid --out runs/checked/box_check.json
+    python -B paper.py --data runs/checked --report runs/regen
+
+For the strict repeat check, add --compare runs/final/grid to the
+verification of runs/fresh/grid. Similarly add --compare runs/final/stress.json
+and --compare runs/final/control.json to the respective fresh stress runs.
+These checks assume identical software and arithmetic. Different BLAS,
+linear-program bases or solver versions can change witnesses, ties,
+iteration counts and replay decisions. The absolute optimization
+tolerance is 1e-6. Timings are never compared for equality.
+
+## How to audit the results
+
+| Question | Evidence |
+|---|---|
+| Which histories support two trees? | [gates.csv](results/gates.csv) records 54 cases with fit scores, caps, resource status and truth coverage. Fourteen tight caps exclude a tree. Two settings of one absent-line history lack C. |
+| What is the plan? | [designs.csv](results/designs.csv) has one row per design, 260 primary and 16 follow-ups. Shares and counts use idle, A, C, transfer in that order. Fees are CNY for all 48 pairs. Score intervals are per pair. |
+| How close is the solution? | [summary.json](results/summary.json) gives statuses, times, input hashes and interval checks. [traces.csv](results/traces.csv) supplies Fig. 2. The raw archive contains all 1,414 primary iterations. |
+| Did the additional voltage test pass? | [box_check.json](results/box_check.json) checks full engineering ranges from raw noon readings. The tighter history-based test determined the published menu. |
+| What changes with history? | [history_effect.csv](results/history_effect.csv) gives support limits in physical milliohms, the score of the equal split, and physical score minus cap. Positive excess flags missed coverage. |
+| Where is the raw evidence? | In the local package, runs/final/grid contains the manifest, toy examples, histories, gate records, optimization traces with primal and dual witnesses, all detector scores, failure log and verification. The parent folder holds model, history and independent audits. |
+
+For example, **small-21-6-4-broad-BC-3.6-60** means seed 21, simulated
+6 milliohms, floor 4 milliohms, broad allowance, meters B and C, a 3.6
+CNY average cap and 60 readings per window. Label 0 means the disputed
+line is absent, 1 means the actual and proposed groups agree, and -1
+means neither candidate is true. For -1 use the H0, H1 and abstention
+counts. Correct and wrong counts are intentionally empty. A missing
+device or incompatible set is a screening outcome, separate from a
+detector abstention. Each replay uses the same noise stream for both
+policies. The closest-pair detector is primary. The fitted detector is
+exploratory.
+
+## What is certified
+
+The new solver starts with both feasible constrained fits. The cut LP
+uses SciPy's HiGHS 1.8.0 dual simplex. Clarabel 0.11.1 separates each
+allocation and CVXPY independently constructs the finite minimax model.
+For every cut and lower bound, [certificates.py](probe/certificates.py)
+checks the binary input matrices with integer arithmetic and treats
+decimal prices exactly. A feasible pair bounds the inner minimum from
+above. A tangent plus cone multipliers gives its lower bound. The best
+such lower bound and repaired master dual upper bound enclose the
+continuous optimum. A common response resolves zero-floor degeneracy.
+See [solve.py](probe/solve.py) for the 150-iteration stopping rule,
+[oracle.py](probe/oracle.py) for the conic settings and
+[independent.py](independent.py) for the second formulation, including
+Gurobi retries. Each master LP and conic solver call has a 30-second limit.
+
+For the main six-home comparison, moving from B to BC raises the robust
+worst score from 0.03897 to 0.15590 at 172.8 CNY. At the higher target
+the required spend drops from 748.8 to 172.8 CNY, before paying for any
+extra meter. With one reading per window every small-case primary
+decision at the default budget is open. Five of eight positive N6
+proposals miss the true group. The certificates cover the linear,
+continuous, fixed-pair model. The integer plans are evaluated separately
+and the AC results describe the specified operating states and noise
+experiment.
+
+The recorded runs used the experiment sources at d616517e. They retain
+per-file hashes, configuration, seeds, solver versions and single-thread
+wall times. [CHECKS.md](CHECKS.md) separates the development failures,
+the corrected runs and the later verification steps. All article plots
+are generated by [plots.py](plots.py). The rendered paper is the only
+course submission file.
