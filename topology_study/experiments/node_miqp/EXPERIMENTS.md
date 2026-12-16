@@ -3747,6 +3747,129 @@ choose.
 - **Not used to choose or tune anything.** The freeze stands whatever the random rows show; they go into the paper as
   the probing baseline.
 
+*Phase Q held (2026-12-16 ~03:55 UTC, before any tag or 93-94 row).* The user asked for three more development
+experiments (phase R) and "Keep confirmation seeds 93-94 untouched". Asked whether phase Q's confirmation of VAL0 on
+seeds 93-94 still runs now, the user answered "Hold 93-94". So there is no tag `freeze-20261216`, no amendment and no
+93-94 row yet. Seeds 93-94 later confirm whichever method is final. `phaseQ/phaseQ.sh` waits unused. The random
+baseline runs unchanged (the same commit 8859faa, commands and reading) inside phase R's script.
+
+### Phase R: three development experiments on VAL0, each apart (seeds 81-86; VAL0 unchanged)
+
+*Recorded 2026-12-16, before any phase R row.* The user: "Please run the following three experiments independently,
+with VAL0 as the unchanged reference.
+1. Priority: move Polish into Algorithm 1's main loop. Execute it after line swaps and before the convergence check.
+   Remove the final out-of-loop Polish. Keep all other settings unchanged, including the removal of Prune. Start with
+   seed 81, then extend to seeds 81-86. Record whether Polish enables further profitable additions or swaps,
+   alongside accuracy, convergence and runtime.
+2. Unify the day-end Polish thresholds. Use the existing 96 development day-end datasets. Apply the same 10^-3 Polish
+   tolerance to both the previous leader and the newly identified tree. Keep the daytime Climb threshold at m=4.6
+   and the final comparison margin at zero.
+3. Reconsider and calibrate m. Examine its theoretical justification and run a sensitivity analysis using evidence
+   ratios of 10, 30, 100, 300 and 1,000 (m=ln K). Distinguish its roles in leader switching, question closure and
+   certification. Assess accuracy, probing expenditure, certificate coverage and wrong certificates.
+Pre-register the evaluation criteria before running. Test each change separately before considering combinations.
+Keep confirmation seeds 93-94 untouched."
+
+**Code.**
+- Branch exp/val0_variants_20261216 at dd6d736, off 8859faa (the random switch) off 452c6be (VAL0). Every new
+  setting is off by default, so VAL0 and every older arm are unchanged:
+  - `Settings.loop_polish` and `Settings.end_polish`, with arm **VLP** = VAL0 + loop_polish − end_polish;
+  - `probe_cert.SWITCH_MARGIN`, separating the switching role from probe_cert's `M` (the closure role);
+  - `leader_fixed.py`'s T_L3 and rule B3; `diagnostics/cert_margin.py`;
+  - `day_replay` records its overrides in the split; `phaseR/M_THEORY.md`.
+- Tests: `test_phase_r.py` (6), plus the arm tests updated.
+- No seed-93/94 case is built or run. The standalone stays the frozen method's (452c6be).
+
+**R1, Polish in Algorithm 1's loop (arm VLP).**
+- *The arm.* Each pass is: line generation and selection, the swaps, the one-meter polish (moves above 10⁻³), then
+  the stability check. There is no polish after the loop. No prune and no root swap, as VAL0. The day's end is
+  VAL0's: its new tree is VLP's Algorithm 1; the leader's polish stays at m with margin 0.
+- *Runs.*
+  - Seed 81 first: 8 + 0, 6 + 0, the 5 + 0 starts from 120 passive hours, and the probing day from each start (5 + 1).
+  - Then seeds 82-86, after seed 81's groups end. 96 cases at each point.
+- *Reference, VAL0.*
+  - At 8 + 0, 6 + 0 and 5 + 0, VAL0 = VA's rows (phase O, 81-83) and VAS's rows (phase P, 84-86): the same search
+    and end steps.
+  - At 5 + 1, R3's arm K100 is VAL0's own day from those starts.
+- *Measures,* at each point, case by case:
+  - MAST accuracy first, then right paths, behind cabinets, exact trees, cabinet lines exact, false lines, certified
+    cabinet lines, and wrong certificates (rows; full check);
+  - convergence: passes; stop reason (stable or the pass limit); the share of stable stops;
+  - runtime: Algorithm 1's seconds, median and total;
+  - the solver check (search-stopped trees).
+- *Whether the loop polish helps.* In VLP's passes, count each pass after one whose polish moved a meter in which line
+  generation added a line or a swap was made. Report each such pass's H fall and how often it changed the final tree.
+- *Criteria* (recorded now; the comparability criteria of phases O and P):
+  - Comparable at a point when all of these hold:
+    - MAST: net ≥ −0.5% of meters, and worse cases ≤ better cases + 2;
+    - right paths and behind cabinets: each ≥ −1 pt;
+    - exact trees ≥ −2; false lines ≤ +3; cabinet lines exact ≥ −1; certified ≥ −1;
+    - wrong certificates (full check) ≤ VAL0's; search-stopped trees ≤ VAL0's + 2; all cases complete.
+  - Better at a point: comparable, a net MAST gain, and more better cases than worse.
+  - Recommended only when comparable at all four points, better at one or more, and with total 8 + 0 search time at
+    most 1.5 × VAL0's. Otherwise VAL0 stays.
+
+**R2, one Polish tolerance at the day's end (rule B3).**
+- *Data:* the 96 fixed day ends of the day-end rule study: VAS's days at 81-86, rebuilt from their logged orders
+  (`leader_fixed.py`, as phase P).
+- *The candidates:* T_L3 = the previous leader polished at 10⁻³ (VAL0: at m), and T_N, Algorithm 1's new tree,
+  already polished at 10⁻³.
+- *Rule B3:* the lower H of {T_L3, T_N}, with a tie keeping T_L3. The daytime climb keeps m; the final margin stays 0.
+- *Reference:* rule B (= VAL0's day end) on the same data, with the certificates of every candidate where the rules
+  differ.
+- *Measures:* as R1's, plus:
+  - the cases where T_L3 ≠ T_L, with the meters moved and the gains;
+  - the switches (B3 picks T_N where B picked T_L, and the reverse).
+- *Criteria:* R1's comparability and "better" criteria, B3 against B, on the 96 day ends. Recommended only when better.
+
+**R3, the margin m (`phaseR/M_THEORY.md`).**
+- *Theory.* The gap H(R) − H(T) is Schwarz's log Bayes factor, so m = ln K with K the evidence ratio; m = 4.6 is
+  K ≈ 100. The note sets out the bound on misleading evidence and its limits (fitted parameters, many comparisons,
+  model error), and the three roles in code.
+- *Grid:* K = 10, 30, 100, 300, 1000: m = 2.303, 3.401, 4.605, 5.704, 6.908. K = 100 is VAL0's 4.6.
+- *Leader switching* (arms S10, S30, S300, S1000): `LEAD_MARGIN` and `SWITCH_MARGIN` = ln K: the hourly and the
+  day's leader, climb's step and the questions' rebuild.
+- *Question closure* (arms C10, C30, C300, C1000): probe_cert's `M` = ln K (the rivals' window, the targets, the
+  stakes) and `PLACE_MARGIN` = ln K + ln 50.
+- *The days:* every arm is VAL0's day (`day_replay --arm VAL0`), from VAL0's 5 + 0 starts (VA's at 81-83, VAS's at
+  84-86: the random baseline's starts), with one role changed. **K100** = VAL0's day unchanged, the reference, run
+  beside them. Seed 81 first, then 82-86. 9 arms x 96 days.
+- *Certification* (offline, `cert_margin.py`):
+  - one certify per line gives its node gap and meter gap; a line is certified at ln K iff both are ≥ ln K;
+  - the trees: every true cabinet line found and every false cabinet line, in VAL0's trees at 8 + 0, 6 + 0, 5 + 0
+    (rule B's start) and 5 + 1 (rule B's day tree, from R2's rule rows);
+  - the rows' own `certified` at m checks the reading at K = 100.
+- *Measures.*
+  - Days: MAST accuracy first, then R1's accuracy measures; the probing spend (CNY committed and settled, kWh,
+    homes, order hours); leader changes, rebuilds and questions asked; questions answered at their target;
+    certified cabinet lines and wrong certificates (rows; full check).
+  - Certification at each K: coverage (certified true cabinet lines / true cabinet lines) and wrong certificates
+    (certified false cabinet lines), each point apart and pooled. Also the observed wrong rate against the bound
+    (false lines tested / K).
+- *Criteria* (recorded now). The role's K stays 100 unless another K is better by these rules:
+  - Leader switching and closure, an arm against K100 on the 96 days: "better" when comparable by R1's criteria
+    and either a net MAST gain with more better cases than worse, or at least 10% less CNY committed with no net
+    MAST loss. Several better arms: the one with the larger net MAST, then the cheaper.
+  - Certification: the smallest K whose wrong certificates (full check, all four points pooled) are no more than
+    K = 100's and whose coverage is higher. With 0 wrong at K = 100, a smaller K qualifies only with 0 wrong too.
+  - Each role is reported apart. Nothing is adopted without the user's word. A changed role would be a new version,
+    combined with another change only after the user has seen each alone.
+
+**The random baseline in this run.** Phase Q's design, commit, commands and reading, unchanged. Its proposed side is
+rule B on VAS's days, as registered. R3's K100 days (VAL0's real days from the same starts) are reported beside it
+as a check.
+
+**Runs (`phaseR/phaseR.sh`, one server run, strict priority; nothing waits for a tag).** In order:
+1. R1 seed 81; R2; R3 certification.
+2. R3 days, seed 81.
+3. R1 seeds 82-86.
+4. The random baseline's 5 repetitions.
+5. R3 days, seeds 82-86.
+6. The wrong-cert checks.
+
+Expected: about 1,450 job-hours, about 24 h on the server (~$80): R1 ~240, R3 days ~720 (864 days), random ~400,
+R2, R3 certification and the checks ~90.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
