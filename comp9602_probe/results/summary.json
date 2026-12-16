@@ -1,0 +1,195 @@
+{
+  "tally": {
+    "voltage_extrema": 14688,
+    "ac_states": 152,
+    "ready": 38,
+    "geometry": 186,
+    "iterations": 1414,
+    "designs": 260,
+    "scored_paths": 1040000,
+    "score_excluded": 14,
+    "histories": 24,
+    "missing_actuator": 2
+  },
+  "sources": {
+    "config.json": "2bbb74d838f99008c5e503697b27faeaa5caaa8d6f58c891ca0d557c64d93724",
+    "source_lock.json": "39ab1ed8f337558aa0aa5b3fa0ecd11650f206492f7d7f081a51137ca5af45d0",
+    "prepare.py": "39af99aa6154524af118a3cfea5cbdcbdcb8489fe9f334dbee6ab68efd7b6ce2",
+    "PROTOCOL.md": "79825dedd3b9db7b9497a6ae397a8a31f17365e56d61f69ddb0b2e45b1bf9035",
+    "requirements.txt": "4220c43bb3d6bdb0bf6bb523f82b468b7e8439a0813aa8cac1dbc2b6590e3494",
+    "probe/__init__.py": "8516430be1f1a41e368885446a335b8ca83bc749e4acf0c7a10254c168d12702",
+    "probe/audit.py": "a922ec1554a775a14655ea2de1ede27c9e6b92d1a85c54238fa1a1949bffd402",
+    "probe/certificates.py": "3821de0e5f5bd808acaed0fe740f4b7e768de90c5d22b3182be2b2f2ec6520c7",
+    "probe/domain.py": "b843d6a3995be01cd5de494929998b642eacf758e4eb94b1d7d0d9e4045bd759",
+    "probe/geometry.py": "71016715f06c216658f1eed969401e1a2abd808b79ec4fe95bb4476eb55af580",
+    "probe/model.py": "6dc4f52937e69228ff275ee53cc01d24fb299ee08bec505b37a8db5f2684f1ce",
+    "probe/oracle.py": "4f72510f2fb7749f75de97293443fbfcc5c12e7ee6965590af5c444414503e10",
+    "probe/replay.py": "e959d2ed32034eecd464016090aa363eac8f2b12196a9a6f0cbd79af8d514d2f",
+    "probe/run.py": "4d114314621d8104f442ff88f9c476c9b2a66d469ac521c2f8be657f9fbe9284",
+    "probe/screen.py": "43eab3eaa1756938d4db67e7560ccbd0eb54106749d2015b56a94f75270cf340",
+    "probe/solve.py": "c4e0bebbd29c2c5b197aa47694569b0cb4c304081dbb7d34b69295d2b8d7b1b6"
+  },
+  "vendor": {
+    "archive": "experiments/node_miqp/probe_roots.jsonl",
+    "archive_sha256_lf": "6576b99e8d18ff84a27076114e00ea832775268990d8f709798abb8bc33fcc1e",
+    "commit": "65a72617c7cb2cd28b4e9846888ee585bdc62353",
+    "inputs": {
+      "ptid/__init__.py": "97156f95dff8bf575381398375a04701f9cd32fad76a697613d07347bce44710",
+      "ptid/cases/__init__.py": "09f52d8c2301faf7e5c7487b459f117247e545ea75b02d05a4fea08bb399efde",
+      "ptid/cases/paths.py": "fc28baa3093ff5fd1e53ff3d00d39bb9e5bed8721db48b694c9cfdd62697ceb2",
+      "ptid/cases/physics.py": "a573f35f75b1f814a0690e59ed53148d1bf208127288482e68a0289ca13d9287",
+      "ptid/method/__init__.py": "28e7fec7627f2b4689d9ceb157ebf4aa389f82c301a4695f37b16afef743ef78",
+      "ptid/method/anchors.py": "f50ef68fea41d7a6be8a4452aae73e2404ad47530af00f026bfced1e5b2facba",
+      "ptid/method/builders.py": "c2d0edc79b7de37515cc942d9dd14beae84142efb64650600aa3a96c7da411ea",
+      "ptid/method/identify.py": "c471f1d7c384b9b67829b49b626fdac16b8cecd7f52b4092cdf54bacd36299fc",
+      "ptid/method/labels.py": "331ca6b48f091e532b762af545a6684bddb8071823ec22364c0ca693837c8316",
+      "ptid/method/miqp.py": "07323353f3115f01a5ca91aa64e3713a0615f9dc0101115c036a3613f700c592",
+      "ptid/method/model.py": "2ee906929d9eba34f1e76276eaf154e0776ecab14708edda58f13129f9c82b24",
+      "ptid/method/probe.py": "0601d6b99b288cedde00061d96aacbdc5e9e59b85d3f203852a24642aed38dd7",
+      "ptid/method/search.py": "8d2f335d6a200f5145a122788bb8ef6ce378f70c1e414f51070a26c2882b4a05",
+      "ptid/method/sets.py": "35ddc1fc9cb048cfcf82ff97ea53bd32c3752e477477dc259a7ed25eb2726266",
+      "ptid/runs/__init__.py": "dc6bee0defe2429f83fcec68f012285ebd9e3ddf12ac972c72392a4587bd9af1",
+      "ptid/runs/node_probe.py": "6ab3c7bebc6521e07851900d1929343c37cdfec9d51b15332ffff915a2e6b270",
+      "ptid/runs/node_probe_roots.py": "c910aa3839893837ecead11c6d3117fad77c20318186f5f0c9517c4a337788d5",
+      "ptid/runs/node_study.py": "878ba577aa5c21ca9db8a09b4a78bd47626f651d4820dfa6c74565bd15f7375a",
+      "starts.json": "f41b318ed9da7c5743a130ef788179796cf7f31bc2895e7405e5e0394d6fbfd9"
+    }
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.20 | packaged by Anaconda, Inc. | (main, Mar 11 2026, 17:42:35) [MSC v.1942 64 bit (AMD64)]",
+    "packages": {
+      "numpy": "2.2.6",
+      "scipy": "1.15.3",
+      "clarabel": "0.11.1",
+      "cvxpy": "1.7.5",
+      "gurobipy": "13.0.1",
+      "matplotlib": "3.10.8",
+      "threadpoolctl": "3.6.0"
+    },
+    "scipy_highs": "1.8.0",
+    "solvers": {
+      "master": "SciPy HiGHS dual simplex",
+      "separation": "Clarabel direct",
+      "reference": "CVXPY epigraph with Clarabel",
+      "history": "SciPy BVLS"
+    },
+    "timing": "Wall seconds. Each method includes model construction and bound checks, excludes shared history, screening, rounding and AC replay. Replay uses common draws.",
+    "blas": [
+      {
+        "internal_api": "openblas",
+        "version": "0.3.29",
+        "num_threads": 1
+      },
+      {
+        "internal_api": "openblas",
+        "version": "0.3.28",
+        "num_threads": 1
+      }
+    ]
+  },
+  "old_box_fits": 48,
+  "max_legacy_delta": 3.5925040720030665e-11,
+  "gain_error": 4.865796654485166e-11,
+  "conditions": {
+    "ready": 38,
+    "score_excluded": 14,
+    "missing_actuator": 2
+  },
+  "histories": 24,
+  "primary": 260,
+  "followup": 16,
+  "voltage_status": {
+    "Solved": 10887,
+    "AlmostSolved": 3801
+  },
+  "max_extremum_width": 5.487878380894262e-12,
+  "max_gap": 9.956157494026919e-07,
+  "oracle_status": {
+    "Solved": 1405,
+    "coincident_witness": 9
+  },
+  "reference_status": {
+    "optimal": 227,
+    "optimal_inaccurate": 33
+  },
+  "reference_outside": 2.9147376179317064e-10,
+  "reference_above_formula": 8.960755989214503e-10,
+  "max_integer_width": 3.8728657325397264e-11,
+  "max_round_loss": {
+    "robust": 0.0014877450283279497,
+    "point": 0.00245486660752681
+  },
+  "direct": {
+    "code_sha": "5ea3321531774064739f1a132b94f2f2ffe15cfef3f84fb54a35590d64d37e66",
+    "optimal": 276,
+    "max_distance": 1.5445545925585336e-08,
+    "max_vs_cvxpy": 1.5449061085970328e-08
+  },
+  "direct_retry_counts": {
+    "0": 260,
+    "1": 15,
+    "2": 1
+  },
+  "direct_initial_status": {
+    "2": 260,
+    "12": 5,
+    "13": 11
+  },
+  "wall_s": 114.73866969998926,
+  "run_utc": "2026-12-16T05:50:10.320426+00:00",
+  "toys": [
+    {
+      "case": "quadratic",
+      "lo": 0.249999939564567,
+      "hi": 0.250000475999112,
+      "pure": [
+        2.963150069076169e-11,
+        2.5923364656712385e-11
+      ],
+      "iterations": 11
+    },
+    {
+      "case": "overlap",
+      "lo": 0.0,
+      "hi": 2.9631500690761694e-11,
+      "pure": [
+        2.963150069076169e-11,
+        2.963150069076169e-11
+      ],
+      "iterations": 2
+    }
+  ],
+  "times": {
+    "small": {
+      "designs": 168,
+      "iterations": [
+        1,
+        4.0,
+        12
+      ],
+      "screen_ms": 36.37889993842691,
+      "cutting_ms": 12.906150019261986,
+      "reference_ms": 14.390199969056994,
+      "point_ms": 1.7782499780878425
+    },
+    "n6": {
+      "designs": 92,
+      "iterations": [
+        2,
+        5.5,
+        12
+      ],
+      "screen_ms": 2968.916300102137,
+      "cutting_ms": 65.45970001025125,
+      "reference_ms": 24.31780000915751,
+      "point_ms": 3.7682499969378114
+    }
+  },
+  "tables": {
+    "designs.csv": "5946841daf1a71d24c03310a85521d451e9c463ae513da70abd241f29dcc4c47",
+    "gates.csv": "e35b402f50d6b2b04b7839672c9a0443b562fa872327a6fa7d723ff108dfbf46",
+    "traces.csv": "705572b077cbeb0976cf7fe2fb88f2849fddb76de6144b5c7a321862ff62f8da",
+    "history_effect.csv": "16fcf103db554b7d35714920be52ad3338ae579e601a4d2b93f3d227225369fa"
+  }
+}
