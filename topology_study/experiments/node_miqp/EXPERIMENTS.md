@@ -4161,6 +4161,72 @@ records `r4_s8186.json` with every arm's trees and measures, the log, R4-C's row
   30 stopped; 6 of its 11 changed trees have a stopped climb solve (MIP gaps 0.09-1.6%).
 - R5a, as registered, re-ends R3's days with R4-C's ending, whatever R4 recommends. Changing it is the user's call.
 
+#### Phase R, second part, amended: R4-W, and R5a's common endings (pre-registered 2026-12-16 13:30 UTC, before any of their rows)
+
+**The request.** The user, 2026-12-16 after R4's report (pasted): "1. R5a: Retain the preregistered R4-C ending and
+add B and B3 as common day-end controls across all R3 arms. 2. Additional experiment: Test a near-zero day-end Climb
+threshold (ε=10^-3) with the same wide-node penalty as Algorithm 1. Use the existing 96 fixed day ends, keeping all
+other settings unchanged. Compare against B, B3 and R4-C, with MAST accuracy as the primary metric. 3. Defer the
+post-hoc +26 strategy. Do not implement or test it for now. Record the additional experiments before running them.
+The objective is to establish a consistent, theoretically interpretable treatment of structural complexity and
+evidence thresholds. Keep the frozen method unchanged pending review."
+
+**R4-W: the end climb at ε with Algorithm 1's wide-node price.**
+- *The arm.* R4-C with one change: in the end climb (②) every one-edit rival is compared at its H plus its
+  structural price. "All other settings unchanged" is read as R4-C's, so that R4-W against R4-C is the price alone.
+
+| arm | ① final leader check | ② end climb | ③ both trees' polish | ④ final choice |
+| --- | ---: | --- | ---: | ---: |
+| R4-W | 0 | 10⁻³, rivals priced | 10⁻³ | 0 |
+
+- *The price, Algorithm 1's* (VAL0: γ = 0.5, K = 9). A line whose node has c > K children (c counted without the
+  line, as prune counts it) costs γ ln(2^c − c − 2) in H.
+  - A rival that adds a line pays its price, as in line generation and the pair swap.
+  - A rival that removes a line is credited its price, as in prune.
+  - A rival that only changes lines (a meter moved, a line one child bigger or smaller, a cabinet's other union, the
+    load moved: as many lines after as before) is unpriced, as the polish and the node swap are in Algorithm 1.
+  - The climb moves to the rival with the lowest priced H when it beats the working tree by ε. The climb's own polish
+    (unpriced), its rival window (m; the load's places m + ln 50), ①, ③ and ④ stay R4-C's.
+- *Why.* R4: ② at 10⁻³ added false lines at wide nodes for H gains below m, because the climb's rivals pay no price.
+  R4-W tests one treatment: zero margin for estimation, Algorithm 1's price for structure, and m kept for evidence
+  decisions (closure, certification). ① at 0 stays unpriced (R4-C's); a false line it adds can be removed by the
+  priced climb, whose removal rival is credited the price. The post-hoc rule (accept by m) is not implemented or
+  tested (deferred by the user).
+- *Data.* The same 96 fixed day ends, rebuilt as in R4, with checks (a)-(c). One server run of B, B3, R4-C and
+  R4-W together, so that all four share the same rebuilt rivals and solver run. R4-C's trees in this run against
+  R4's records measure solver noise; differing cases are reported.
+- *Measures.* R4's, MAST first. Also, for R4-W: the rivals the price kept out (better by ε in plain H, not after the
+  price), the removals it made, and the false lines at wide nodes.
+- *Criteria.* R1's comparability and "better" criteria, R4-W against B, B3 and R4-C each.
+  - **R4-W is recommended in place of B3** (R4's recommendation) when it is comparable to B3 (R4-W against B3) with a
+    net MAST against B3 of at least 0. It then reaches B3's accuracy with one principle in place of m at ① and ②.
+  - Otherwise B3 stands, with R4-W's reading reported beside it.
+- *Cost.* About 40 job-hours (R4's records: 0.35 h per day end; one more climb per case).
+
+**R5a: R4-C's ending kept; B and B3 added as common day-end controls.**
+- R5a runs `--arms B,B3,R4C` on every R3 arm's days (K100, S10, S30, S300, S1000, C10, C30, C300, C1000, and S0).
+  R4-C's reading stays the primary one, as registered. B's and B3's readings are reported beside it, each a common
+  ending: the same day-end steps on every arm's days, with VAL0's window (m; the load's places m + ln 50).
+- ① at m on an arm whose own `LEAD_MARGIN` is not m (S0, S10, S30, S300, S1000):
+  - when the arm's own final check kept the working tree, the check at m is redone from the rebuilt rivals below it,
+    as ① at 0 is;
+  - when it switched, the switch stands at m if its logged gap exceeds m (or is beyond the logged 2m);
+  - when it switched by a gap of m or less, the working tree before the switch is not logged and the day cannot be
+    re-ended at m. New check (d) fails; the day is reported and left out of that arm's comparisons under every ending,
+    as (a)-(c) are. From the logs: 1 of S0's 16 days at seed 81, 2 of its 32 at 82-83, none of the S arms at 81.
+- *Criteria.* R3's rule, as registered for R5a, under each common ending. The primary reading is R4-C's. Where B's or
+  B3's reading differs from R4-C's, the attribution depends on the ending, and that is reported.
+- *Cost.* B's and B3's climb at m is new on every arm but K100 (about 300 s per day end): R5a about 380 job-hours in
+  place of about 300.
+
+**Not changed.** VAL0 (452c6be, the frozen method) stays as it is. The code changes are on the development branch, in
+the day-end tool (`leader_fixed.py`), with the earlier arms' results unchanged. Seeds 93-94 stay held. Nothing is
+adopted before the user's review.
+
+**Runs.** A seed-81 smoke on the PC first (M0_1 and N0_1, R4-C's two seed-81 losses; not rows of the experiment).
+Then on the server: R4-W's run first (16 workers, as soon as slots allow), then R6 part 2 and R5a as before (after
+phase R's last day group starts). The code's commit is recorded here before any row.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
