@@ -4138,6 +4138,29 @@ PREFLIGHT PASSED 09:28:39 UTC (pytest 521 passed). Rows go to `~/runs/R2`; phase
   the case that set m + ln 50). Those days predate the second freeze's world. As recorded, a closed-loop run of the
   12 days under (i) and (ii) on today's code is proposed separately, not part of this entry.
 
+**R4 result (server 2026-12-16 09:30-12:02 UTC, code d8cae77; copied 12:52 UTC, md5 equal; `phaseR/R4/`: the
+records `r4_s8186.json` with every arm's trees and measures, the log, R4-C's rows, `REPORT_R4.md`).**
+- Reproduction: 96 of 96 pass (a)-(c); all 28 logged rivals below the leader rebuilt; none excluded.
+- MAST, against B (VAL0) at 98.6% (5894/5976):
+
+| arm | MAST net vs B | better / worse | exact | false lines | R1's rule |
+| --- | ---: | --- | ---: | ---: | --- |
+| B3 | +1 | 1 / 0 | 74 (=) | 14 (=) | comparable, better |
+| R4-A | -4 | 4 / 3 | 73 | 16 | comparable, not better |
+| R4-B | -25 | 5 / 6 | 70 | 19 | not comparable |
+| R4-C | -25 | 5 / 6 | 70 | 19 | not comparable |
+
+- The recorded rule: R4-C is not better than B, so **B3** (the arm better than B with the largest net MAST) is
+  recommended, as in R2 (the same case, M2p_1 s84, +1 meter). A recommendation only.
+- Reading: zero margin is fine for the polish (③). At ① alone it is neutral. At the end climb (②) it adds false
+  lines at wide nodes (9-13 children) for H gains of 0.16-3.47 < m, because the climb's new-line rivals do not pay
+  the wide-node price (M_THEORY.md 5.2 d). R4-B's trees equal R4-C's in all 96 cases.
+- Post hoc, not pre-registered: R4-C's 2 trees that beat B's by m or more both gained (+26); its 9 below m lost 51
+  net. "Climb at 10^-3, accept only by m" would need its own test on other day ends.
+- Certificates 53 in every arm, 0 wrong (full check of every changed tree). Solver: R4-C 394 node MIQPs proved,
+  30 stopped; 6 of its 11 changed trees have a stopped climb solve (MIP gaps 0.09-1.6%).
+- R5a, as registered, re-ends R3's days with R4-C's ending, whatever R4 recommends. Changing it is the user's call.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
