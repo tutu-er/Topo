@@ -1,8 +1,16 @@
 % =====================================================================
 %  Low-voltage feeder identification by tree selection and node refinement
-%  Theory revision of draft v20. Algorithms 1 and 2 give the 4 December
-%  reference. The later X240 runs and the XD, VAL and VAS development
-%  variants are identified separately. No freeze or registration is changed.
+%  Theory revision of draft v20. Algorithms 1 and 2 give VAL0 at 452c6be6.
+%  Results retain the version actually used, including X240 and XD.
+%  No implementation, protocol or registration is changed here.
+%   * 956ac22d: phase P, s81--86. check_val0_decisions.py reconstructs
+%     both delivery histories and fixed choices. check_val0_passive.py and
+%     check_price_replication.py link the passive stages to the scores.
+%     check_directional_agreement.py uses both directions of the pool test.
+%     check_ablation_repairs.py verifies the cuts, check_day_envelope.py
+%     the two-tree restrictions. check_val0_prices.py pairs the rivals.
+%     check_three_meter_ball.py and check_score_floor.py cover the first
+%     passive block. Use the same observation hashes throughout.
 %
 %  Source map for this revision (topology_study, relative to the repository):
 %   * 63dc71e2: original reference. Model, search and certificate in
@@ -175,27 +183,28 @@
 
 \begin{abstract}
 How much can a better voltage fit improve feeder topology
-identification? We represent each line by its downstream
-meters. A tree mixed-integer quadratic program (MIQP) selects
-compatible lines. A node MIQP generates new ones by joining
-child subtrees. On 48 eight-day development inputs, even an
-optimal selection for agreement from the initial pools could
-retain only 1,793 of 2,988 meters. Refinement retained 2,946.
-Yet minimising the penalised voltage residual over all trees
-would recover at most 60 of 96 six- and eight-day inputs
-exactly, compared with 66 in the recorded search. We bound
-the errors of every minimiser by comparing feasible rivals
-with all trees that agree after a specified number of meter
-deletions. The comparison uses four repeated meter trees.
-Two mechanisms explain why the search matters. One line
-can absorb the responses of two distinct streets. In a
-74-meter case, keeping the best first line limits agreement
-to 50 meters while the best pair retains 68 immediately.
-Conversely, a small shared voltage error can make the same
-false line profitable twice. Correcting two hourly readings
-reverses both preferences. We also separate the effect of
-controlled power changes on the voltage fit from their
-effect on the alternatives considered at the end of a day.
+identification? A tree mixed-integer quadratic program
+(MIQP) selects compatible groups of downstream meters.
+A node MIQP generates missing groups by joining child
+subtrees. We bound the accuracy of both the initial pool
+and a search over all trees. On 48 eight-day development
+inputs, even a selector given the reference trees could
+retain only 1,793 of 2,988 meters in agreement with them.
+Refinement retained 2,950. Yet on these inputs and their
+six-day prefixes, globally minimising the penalised
+voltage residual would lose at least 99 meters and
+recover at most 60 trees, against 86 losses and 68
+recoveries for the selected method. We obtain these
+bounds by comparing feasible rivals with every tree
+that agrees after deleting up to three meters. The
+search can discard spurious lines during re-selection.
+In eight other comparisons, preventing a spurious line
+requires rejecting an improvement in the score.
+We also examine 96 days
+of controlled power changes. Of the 82 meter losses,
+64 persist even if a selector knows the reference and
+can recombine every line in the two final candidates.
+The development inputs reuse four meter trees.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -243,8 +252,10 @@ at a wide junction. We compare the best agreement possible
 under each restriction with the agreement of the recorded
 estimates. Section~\ref{sec:necessary} uses the known
 reference to bound the accuracy of \emph{any} minimiser
-without having to find one. Nine exact estimates would
-each lose at least three meters under global minimisation.
+without having to find one. On 96 passive inputs,
+minimising this score would lose at least 99 meters
+against 86 for the selected method. Ten of its exact
+trees would each lose at least four meters.
 In Section~\ref{sec:retention} we keep the available edits
 fixed and change only the price of an extra line. The sign
 of the total change in agreement reverses.
@@ -292,7 +303,7 @@ $\Omega_0$, $\Omega$ & Initial pool (Appendix~\ref{app:pool}) and accumulated po
 $Y$, $D_{\rm M}(T,Y)$, $K_Y(T)$ & Reference tree, meters lost from agreement and meters retained\\
 $\eta_a$, $P_{a,t},Q_{a,t}$ & Child selection and the child's total active and reactive power\\
 $H(F)$, $\beta$ & Penalised residual score and charge per optional line\\
-$m=4.6$, $m_s=m+\ln50$ & Decision margin and margin for the unmetered leaf's location\\
+$m=4.6$, $m_s=m+\ln50$ & Hourly and certificate margin, and margin for load location\\
 $c_v$, $U(v)$, $K$, $\pi(v)$ & Child count, eligible unions, enumeration limit, extra entry charge\\
 $\mathcal C$ & Cabinet lines passing both local checks (\ref{eq:cert})\\
 $\mathcal Q$, $\ell$, $u$, $c(u)$, $\psi$ & Probing rivals, leader, order, cost, value per score unit\\
@@ -606,22 +617,30 @@ The test concerns the tree entering the unchanged pass. The pass limit and a lat
 or data require separate treatment. The implementation uses feasible swap proposals. A complete
 set of swap lower bounds is an additional requirement for a claim of local optimality.
 
-\subsection{End steps of the reference method}\label{sec:end}
-The reference method of 4 December, denoted X240, applies a \emph{root swap} before moving
-individual leaves. If a largest line
+\subsection{Finishing the search}\label{sec:end}
+The selected procedure, VAL-0 (code name \texttt{VAL0}), ends the search
+by moving individual leaves. This \emph{polish} step places a leaf at the
+root or under an existing line and updates all containing supports.
+Duplicates, singletons and supports covering all leaves disappear from
+the optional lines. The best move is repeated while it gains more
+than $\epsilon=10^{-3}$, up to $|\Nset^+|$ moves. The line checks below
+label the resulting tree and leave its supports in place.
+
+\paragraph*{Earlier versions used for comparison}
+The 4 December method, X240, applies a \emph{root swap} before polish.
+If a largest line
 $L$ contains another line, the procedure removes $L$ and compares the resulting tree with the
 returned root union, charging no extra entry price for a replacement. Otherwise it considers a
 root insertion with the charge in (\ref{eq:nodeprice}). In both cases it retains the starting tree
 unless $H$ strictly decreases.
 
-\emph{Polish} moves a leaf under a line or the root and updates the containing supports. Duplicates
-and supports with fewer than two or with all leaves disappear from the optional lines. The best
-move is repeated while it gains more than $\epsilon=10^{-3}$, up to $|\Nset^+|$ moves.
-\emph{Pruning} removes the line with the smallest negative value of
+After polish, X240 applies two deletion rules. \emph{Pruning} removes the line with the smallest negative value of
 $H(T-C)-H(T)-\pi(v_C)$, where $v_C$ is the parent exposed by deleting $C$. It repeats on the
 new tree. Finally the \emph{decided} step repeatedly removes the line with the smallest deletion
 cost while that cost is below $m$. Every remaining line then costs at least $m$ to remove alone.
-Either deletion rule can increase $H$, so Lemma~\ref{lem:stop} applies to the passes only.
+XD retains the root swap and pruning and omits the decided step.
+Either deletion rule can increase $H$. Results depending on a final
+deletion inequality apply only to versions that enforce it.
 
 \subsection{The certificate of a cabinet line}\label{sec:cert}
 A cabinet line $L$ contains at least two other optional lines. Write $F=T-L$, let $v$ be its
@@ -690,7 +709,7 @@ end of the passes, before the end steps. A missing lower bound leaves the corres
 unavailable.
 
 \begin{algorithm}[t]
-\caption{Topology identification with the node MIQP}\label{alg:identify}
+\caption{VAL-0 identification with the node MIQP}\label{alg:identify}
 \begin{algorithmic}[1]
 \Require Hourly meter readings $p_i,q_i,V_i$, PCC voltage $V_0$, PCC power if available,
   $v_{\min}=3$, pass limit $R=8$, $t_{\rm first}=900$ s, $t=60$ s, $t_{\rm node}=240$ s
@@ -718,8 +737,7 @@ unavailable.
   \If{$T=T_k$} \textbf{break} \EndIf
 \EndFor
 \State If requested, compute the load contribution interval (\ref{eq:evidence}) from the accumulated pool
-\State $T \gets \textsc{Polish}(\textsc{RootSwap}(T),\epsilon)$
-\State $T \gets \textsc{Decided}(\textsc{Prune}(T),m)$
+\State $T \gets \textsc{Polish}(T,\epsilon)$
 \State Compute $\mathcal C$ by (\ref{eq:cert}) and, if present, the location and gap for $s$
 \State \Return $T$, $\mathcal C$ and the location result when available
 \end{algorithmic}
@@ -728,8 +746,7 @@ unavailable.
 \paragraph*{Implementation} The first pool solve uses the feasible starts described above.
 Within a pass, \textsc{Solve} runs local search and then the restricted tree MIQP.
 For each node generation takes the best union found by enumeration or by (\ref{eq:node-miqp}).
-The basic baseline skips wide nodes in generation and exchange, omits the root swap and reports
-no node certificates.
+The basic baseline skips wide nodes in generation and exchange and reports no node certificates.
 
 % ---------------------------------------------------------------------
 \section{How much accuracy can the initial pool deliver?}\label{sec:tests}\label{sec:value}
@@ -915,7 +932,7 @@ Minimising over the choices gives $n-V_0$.
 \subsection{Where the improvement comes from}\label{sec:pooldata}
 
 We used the archived eight-day XD runs with development seeds 81--83 (phase N).
-XD omits the final \textsc{Decided} deletion in Algorithm~\ref{alg:identify}.
+XD uses the earlier end steps specified in Section~\ref{sec:end}.
 The 48 inputs use four meter trees, each under two layout names, two draws and three
 seeds. No extra leaf entered. Every true lateral has at most $b=5$ meters. The 60
 cabinet groups have 22--48 meters. Each row in Table~\ref{tab:capacity} sums separate
@@ -939,12 +956,14 @@ Total & 2,988 & 1,731 & 1,793 & 1,810 & 2,657 & 2,946 & 59\\
 \end{tabular}
 \end{table}
 
-The initial pool contained 975 of 1,020 true lateral groups and none of the 60 cabinets.
+The initial pools contained 975 of 1,020 true lateral groups and none of the 60 cabinets.
 The first estimates were only 62 meters below the best simultaneous agreement attainable
 over their respective pools. Even perfect choice from those pools leaves a deficit of
 1,153 meters relative to XD, out of an observed gain of 1,215. The relaxed calculation
 after (\ref{eq:pack}) and the constructed trees agreed on all 48 initial pools.
-Allowing every group proposed by even one builder raises the limit to 2,667. Those
+The VAL-0 comparison uses identical builder outputs and first trees on all 48 inputs.
+Its final count of 2,950 thus requires at least 1,157 additional agreements beyond
+the best initial selection. Allowing every group proposed by even one builder raises the limit to 2,667. Those
 larger pools contain three true cabinets. Their first estimates kept 2,433 meters,
 with 43 of 48 first tree MIQPs reaching the time limit.
 
@@ -991,6 +1010,255 @@ Appendix~\ref{app:earlier} reports the earlier versions, the small exhaustive ch
 the evaluation on EU-LV feeders separately.
 
 % ---------------------------------------------------------------------
+\section{Why generation and re-selection solve different errors}\label{sec:ablations}
+
+Deleting lines can never recover a single additional meter in the
+48 outputs obtained without wide-node search. Adding lines, even
+with the reference in hand, cannot catch up in any of the 20
+losses caused by omitting re-selection. Both statements concern
+\emph{all} such repairs of the recorded estimates. They can be
+checked using the same agreement problem in two directions.
+
+\subsection{Two restrictions on agreement}
+
+Let $T$ be the estimated groups, $Y$ the reference and $A$ the
+meters retained. As in Theorem~\ref{thm:extend}, a group
+covering all of $A$ still counts. Define
+\begin{equation}\label{eq:directional}
+ e(T,Y)=\min\{n-|A|: T|_A\subseteq Y|_A\},\qquad
+ e_+=e(T,Y),\quad e_-=e(Y,T).
+\end{equation}
+The first cost comes from groups already present. Adding
+groups cannot reduce it. The second comes from groups that
+are missing. Deleting groups cannot reduce it.
+
+\begin{theorem}[Loss that one type of edit cannot repair]\label{thm:directional}
+Write $D=D_{\rm M}(T,Y)$. Then
+\begin{equation}\label{eq:directional-bounds}
+ \max(e_+,e_-)\le D\le e_++e_-,\qquad
+ \min_{Z\subseteq T}D_{\rm M}(Z,Y)=e_-,
+ \qquad \min_{Z\supseteq T}D_{\rm M}(Z,Y)\ge e_+ .
+\end{equation}
+The last minimum is over trees. Equality holds under
+the root condition of Theorem~\ref{thm:extend} at some
+maximiser in (\ref{eq:directional}) for $e_+$.
+If at most $j$ old groups can be removed before arbitrary
+additions, the new loss is bounded below by the smallest
+$e(T\setminus J,Y)$ for $J\subseteq T\setminus Y$,
+$|J|\le j$. This bound too is attained when a minimising
+choice has a witness satisfying the root condition.
+\end{theorem}
+\begin{IEEEproof}
+Agreement requires both inclusions. Each inclusion
+survives any further restriction. Intersect witnesses of
+sizes $n-e_+$ and $n-e_-$ to get the upper bound on $D$.
+For $e_-$, keep only representatives in $T$ of the
+required restrictions of $Y$. They remain compatible.
+For $e_+$, every old restriction survives an extension and
+the construction of Theorem~\ref{thm:extend} supplies any
+missing restrictions when the root permits. Finally a
+group in $T\cap Y$ satisfies its inclusion on every $A$.
+Removing it can never lower $e_+$. This proves the bound
+with $j$ removals and the construction proves attainability.
+\end{IEEEproof}
+
+The two costs may overlap. For instance, assigning one
+meter to the wrong street creates both an extra group
+and a missing one. The same deleted meter can suffice
+in both directions. In general $e_++e_- - D$ is the
+difference between paying separately for the two inclusions
+and paying for a joint solution.
+
+\paragraph*{Checking minima}
+For each $C\in T\setminus Y$, form the masks
+$C\triangle P$ for $P\in Y$ or a singleton in $C$.
+One of these masks must be removed. A singleton suffices
+even if the entire $C$ disappears. Drop masks containing
+a smaller option for the same $C$. Minimise the size of
+the union as in (\ref{eq:pool}). All representatives are
+drawn from a tree so they are automatically compatible.
+Reversing the two trees gives $e_-$. Including both lists
+of requirements gives $D$. We checked the joint answer
+against the rooted agreement calculation for all 293
+distinct recorded stages, counting identical pairs only
+once. A direct construction attains the extension bound
+on all $6\times48$ final trees.
+
+\subsection{Where the missing meters go}
+
+The passive version of VAL-0 is recorded as VAS in the
+eight-day comparison on seeds 81--83. We use its own
+ablations here. Table~\ref{tab:directional} separates losses
+from old groups and missing groups. The first four arms
+have the same initial tree on each input. The columns
+under edits give the loss \emph{remaining} after the best
+possible repair of the indicated type, allowing access
+to the reference.
+
+\begin{table}[htbp]
+\centering
+\caption{Six eight-day arms on the same 2,988 meters.
+All loss columns count meters. Each of the last two
+columns counts lines.}\label{tab:directional}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & &\multicolumn{2}{c}{Best after edits}& &\multicolumn{2}{c}{Reported lines}\\
+\cmidrule(lr){3-4}\cmidrule(l){6-7}
+Arm & $D$ & Add & Delete & Overlap & Cabinets of 60 & False\\
+\midrule
+Full (VAS) &38&28&38&28&56&6\\
+Skip wide nodes (VASB) &1234&116&1234&116&0&21\\
+No re-selection (VASN) &214&206&36&28&56&31\\
+No width price (VASP) &138&127&15&4&58&13\\
+All votes (VAS1) &49&36&19&6&57&11\\
+Greedy wide nodes (VASG) &38&13&38&13&54&8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{Generation}
+Without the wide-node search the deficit relative to the
+full method is 1,196 meters in 36 cases, with no gains in
+the other twelve. Deleting \emph{any} subset of lines
+leaves at least 1,234 errors in total. This equals the
+observed loss, so equality holds case by case. Even
+perfectly informed deletion cannot improve any of these
+outputs. By contrast, 1,118 of the 1,234 errors could
+be repaired by adding groups. The full method itself
+also attains the deletion limit in every case.
+
+\paragraph*{Re-selection}
+Omitting re-selection leaves the count of correct
+cabinets at 56 but increases the loss from 38 to 214.
+In the 20 worse cases the loss increases by 178. In
+each one the best extension still falls short of the
+full method, by 176 meters in total. At least 25 old
+groups must be released across these cases, even with
+unrestricted additions. Sixteen cases need one release,
+three need two and one needs three. Deleting those 25
+groups alone recovers the full method's tree in all
+20 cases. The omitted step also has one gain of two
+meters on M2s\_0 (81), leaving a net deficit of 176.
+
+\paragraph*{Width price}
+Omitting this price recovers two more true cabinets and
+loses 100 meters. There are eight losses totalling 123
+meters. Even arbitrary additions leave a shortfall of
+119 in the same eight cases. One deletion in each case
+recovers the full method's tree. On M2p\_1 (81), a gain
+of 23 meters in the opposite direction offsets part of
+the 123. The corresponding XD comparison in
+Section~\ref{sec:charge} uses a different ending.
+
+\paragraph*{What happens within a pass}
+Across the 48 full searches, the first trees lose 1,257
+meters, with $(e_+,e_-)=(167,1252)$. Sum the changes
+of each kind over the recorded passes before computing
+the final change from polish. The totals are
+\[
+\begin{array}{lrrr}
+  &\Delta e_+&\Delta e_-&\Delta D\\
+  \text{insertions}&+64&-1194&-1022\\
+  \text{re-selection}&-174&+2&-172\\
+  \text{swaps}&-22&-17&-20\\
+  \text{polish}&-7&-5&-5
+\end{array}
+\]
+Re-selection removed 56 false lines and one true line.
+It recovered 172 meters along these paths. The 176-meter
+difference between complete runs also includes changes
+in later steps. Only the sum along a fixed path telescopes.
+
+\subsection{Which errors would a better voltage fit remove?}\label{sec:unique-repairs}
+
+The repairs in the last two comparisons may look
+interchangeable. They have opposite score implications.
+We can rule out other deletion sequences by exploiting
+the required level of agreement.
+
+\begin{proposition}[Necessary deletions and mandatory survivors]\label{prop:necessary-cut}
+To retain at least $n-d$ meters by deleting a set
+$J$ of optional groups from $T$, it is necessary that
+\begin{align*}
+ |J|&\le |T|-|Y|+d,\\
+ C\in J &\ \Longrightarrow\ e(Y,T-C)\le d,\\
+ C\notin J,\ C\in T &\ \Longrightarrow\ e(\{C\},Y)\le d .
+\end{align*}
+These conditions followed by the joint inclusion
+test are sufficient.
+\end{proposition}
+\begin{IEEEproof}
+Deleting one meter from the reference can remove at most
+one distinct group. Only groups on its path change.
+Only the smallest such group can shrink to a singleton.
+A duplicate requires two nested groups differing by
+that meter alone. The larger one then has no smaller
+nonsingleton group containing the deleted meter. Thus
+these events cannot occur together or twice. The anchored
+root keeps a proper group that now covers every surviving
+meter. Hence at least $|Y|-d$ groups must be represented.
+This proves the first inequality. The two others use
+monotonicity in the pool and in the mandatory groups,
+respectively. The final test is equality of restrictions.
+\end{IEEEproof}
+
+Set $n-d$ to the agreement of the full method on the
+same input. The three tests leave just one deletion
+set in each of the $20+8$ comparisons above. In all
+28 comparisons it passes the joint test and yields the
+full tree. The two sets of comparisons overlap in inputs.
+They represent two different changes to the procedure.
+
+\begin{table}[htbp]
+\centering
+\caption{Cost of the unique deletion repair relative
+to the ablated output. A positive cost increases $H$.
+The last column requires every deletion to reduce $H$.}\label{tab:repair-price}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Omitted step & Losses & Lines removed & $\Delta H<0$ & $\Delta H>0$ & Downhill path\\
+\midrule
+Re-selection &20&25&19&1&18\\
+Width price &8&8&0&8&0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In 19 of the 20 losses without re-selection, the
+repair has a lower score. One of these requires two
+deletions together. On M1\_0 (82), the first deletion
+can lower $H$ by 6.51645, but the remaining deletion
+then costs 0.17158. In the other order the first costs
+0.14053 and the second saves 6.48541. The net saving is
+6.34487. No sequence of strictly improving deletions
+attains the agreement of the full method. To check this
+on any unique deletion set $J$, let $b(\emptyset)=0$ and
+use the recursion
+\begin{equation}\label{eq:joint-removal}
+ b(S)=\min_{C\in S}\max\left\{b(S\setminus\{C\}),
+ H(T\setminus S)-H\big(T\setminus(S\setminus\{C\})\big)\right\}.
+\end{equation}
+Conditioning on the last deletion shows that $b(J)$ is
+the least possible largest nonnegative step cost. Here
+$b(J)=0.14053$. We check strict decrease separately
+at zero. On A1\_0 (82), recovering 13 meters requires
+a single deletion costing 0.19334.
+
+In all eight losses without the width price, recovering
+the full result by deletion raises the score. The costs
+range from 0.09054 to 2.32646, totalling 5.98263.
+Thus a more accurate minimisation of $H$ over the
+subfamilies of \emph{any} of these eight returned trees
+would still miss the full method's agreement, since the
+unchanged tree is feasible. Seven of the eight deletions
+cost less than the width price at the exposed junction.
+The eighth costs 0.53427 at width eight, where that price
+is zero. Its earlier junction had eleven children, as
+examined in Section~\ref{sec:twice}. The price controls
+entry at the time the group is proposed.
+
+% ---------------------------------------------------------------------
+
 \section{Which errors can a better search prevent?}\label{sec:necessary}
 
 On six days the greedy variant XDG loses 199 meters against XD.
@@ -1430,7 +1698,7 @@ On seeds 81--83 the answer for $H$ is no. A search reaching
 its global minimum on every input could recover at most
 \textbf{60 of 96} references. XD recovers 66. Even on the
 nine exact XD inputs where a strictly better tree is known,
-a global minimiser would lose at least three meters
+a global minimiser would lose at least four meters
 on \emph{each} input (Section~\ref{sec:score-balls}).
 This conclusion requires exhibiting
 competitors and ruling out close alternatives. It does not
@@ -1607,7 +1875,7 @@ each intersection as well.
 
 On the nine exact XD inputs overturned by a cheaper
 competitor, every global minimiser loses at least
-\emph{27} meters in total. This bound allows all
+\emph{36} meters in total. This bound allows all
 groups and all line impedances to change.
 
 \begin{theorem}[Accuracy at a prescribed score tolerance]\label{thm:loss-layers}
@@ -1685,6 +1953,195 @@ and 6,048 mergers. After screening, 153,600 direct
 comparisons found no improvement above $10^{-5}$ over
 the better of the reference and the last family in
 Table~\ref{tab:floor}. This only checks these choices.
+
+\paragraph*{Three meters}
+We now allow a meter to enter either of two other meters'
+new groups, to share a subdivided edge with them, or to
+attach at an unrelated junction. On the 21 remaining
+inputs, the 757,659 deletion triples give
+$1{,}140{,}647{,}541{,}996$ completions with repetitions.
+The key saving is to fit the common tree on the other
+$n-3$ meters once per triple. The restriction of a line
+to these meters determines which coefficients must
+coincide along each new path. Bounding the effect of
+refitting the three paths together rules out whole
+families of completions (Appendix~\ref{app:three-check}).
+Only 3,736,038 completions require expansion and 329
+further fits remain after the separate support bound.
+On 31 small restricted trees we checked the construction
+against all 31,310 completions with five to seven meters.
+
+On four inputs the best three-meter change reaches the
+feasible score. On the other \textbf{17}, every tree
+within three meters costs strictly more. This closes
+the comparison in Table~\ref{tab:third}. In particular
+global minimisation must lose at least four meters on
+\emph{each} of nine inputs recovered exactly by XD and
+ten recovered exactly by VAL-0. The comparison with
+the latter uses the passive estimates described below.
+
+\begin{table}[htbp]
+\centering
+\caption{What any minimiser of $H$ must lose, seeds
+81--83. Each middle entry counts inputs on which the
+entire ball of that radius is beaten. Summing across
+radii bounds the total number of meter losses. The
+last two rows partition the same records by window.}
+\label{tab:third}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Radius} & \multicolumn{3}{c}{Meters lost}\\
+\cmidrule(lr){2-5}\cmidrule(lr){6-8}
+Inputs & 0 & 1 & 2 & 3 & Lower bound & XD & VAL-0\\
+\midrule
+All 96 &36&25&21&17&99&92&86\\
+Six days &19&14&11&8&52&50&48\\
+Eight days &17&11&10&9&47&42&38\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+How can the conclusion hold when XD loses 28 meters
+on one input? Compared with VAL-0 the lower bounds
+force 48 additional losses on 14 inputs. Even perfect
+performance down to the bounds on all six inputs with
+room for improvement could save only 35. The net excess
+is at least 13. For XD the corresponding calculation
+is $46-39=7$. The largest contribution comes from the
+55-meter tree, with a lower bound of 38 against eight
+for VAL-0. On the 74-meter tree the bound is only 26
+against 54. Thus a common direction of change on every
+tree is unnecessary for the result.
+
+All 99 strict comparisons survive a tolerance of
+$0.09$ per input. We checked 46,385 additional fits
+in the three-meter calculation and independently refit
+211 trees across the 96 inputs to verify the feasible
+scores and the leaders at the radii used. The largest
+reported fit gap in either check was below
+$2.7\times10^{-9}$. We allow $10^{-5}$ when comparing
+the final scores. The covering argument is exact.
+The reported counts use floating-point lower bounds
+and fits as in Appendix~\ref{app:three-check}.
+
+\subsection{How much score must be given up to match the search?}\label{sec:regret}
+
+The bounds also quantify the price of preserving accuracy.
+Set $g_{ir}=(a_{ir}-v_i)_+$, replacing a negative
+difference by zero. A tree with loss $r$ must cost at
+least $g_{ir}$ above the global minimum. If its loss
+exceeds the largest checked radius $R_i$, assign zero
+cost and count only $R_i+1$ losses. These concessions
+can only lower the cost of matching an accuracy target.
+
+\begin{corollary}[Cost of an accuracy target]\label{cor:regret}
+Suppose a set of estimates loses at most $D$ meters
+in total and recovers at least $E$ trees exactly.
+With $g_{i,R_i+1}=0$, a lower bound on its total
+excess score above the separate minima is
+\begin{equation}\label{eq:regret-budget}
+ \min_{\substack{0\le r_i\le R_i+1,\ r_i\ {\rm integer}\\
+                 \sum_i r_i\le D,\ \sum_i\one\{r_i=0\}\ge E}}
+       \sum_i g_{i,r_i}.
+\end{equation}
+If no individual excess score exceeds $\epsilon$,
+then $\epsilon$ must reach both the $(D+1)$st largest
+of all the $g_{ir}$ and the $E$th smallest of the
+$g_{i0}$, whenever those ranks exist.
+\end{corollary}
+\begin{IEEEproof}
+The actual losses, truncated as above, are feasible
+in (\ref{eq:regret-budget}) with cost at most the
+actual excess. Counting strict comparisons above
+$\epsilon$ in (\ref{eq:loss-layers}) proves the first
+rank condition. Only inputs with $g_{i0}\le\epsilon$
+can be exact, which proves the second.
+\end{IEEEproof}
+
+For a numerical lower bound subtract $10^{-5}$ from
+each positive cost and truncate again at zero.
+Process one input at a time, recording the smallest
+cost at each accumulated loss and exact count (cap
+the latter at $E$). On these 96 inputs, matching
+VAL-0 in meter loss alone costs at least 0.808 in
+total. Matching both its 86 losses and 68 exact trees
+costs at least 2.663. With a uniform tolerance,
+meeting the two targets requires at least 0.3530
+and 0.5772, respectively. Matching the recorded loss
+on every individual input costs at least 10.839 in
+total. For XD the corresponding bounds on total
+cost are 0.262, 1.617 and 10.839.
+
+The same calculation applies to a proposed change of
+score. If an estimate minimises $H(T)+R_i(T)$, its
+excess in $H$ is at most the range of $R_i$ over
+trees on that input. Indeed, compare with a minimiser
+of $H$ and move the two $R_i$ terms to the other side.
+For example, a correction with range at most 0.5 on
+each input would still leave fewer than 68 possible
+exact recoveries. The line charge at a wide junction
+can exceed this by a substantial amount.
+
+\subsection{The two passive blocks and the selected search}\label{sec:val-passive}
+
+We next apply the same comparison to the passive
+configuration of VAL-0 in Algorithm~\ref{alg:identify}.
+The estimates are labelled VA in the first six-day
+records and VAS in the others. This arm shares the
+search up to the start of the finishing operations
+with XD. It polishes the result without the extra
+root problem or final pruning. Requiring terminal
+pruning therefore describes an alternative rule.
+
+Take as rivals all one-meter changes of $Y$, deletions,
+insertions and replacements of a single line, and the
+archived phase M output. We checked the comparison
+again after including the subsequent outputs of XD
+and VAL-0 and the intermediate trees before and after
+selection and exchange. The counts in
+Table~\ref{tab:passive2} did not change. This required
+688 distinct support fits over both blocks, with a
+largest gap below $6.0\times10^{-9}$. On seeds
+84--86 alone the neighbourhood calculations included
+1,717,656 insertions and 114,576,120 replacements.
+After screening, the respective refit counts were
+5,760 and 35,341.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact passive recoveries. Same counts references
+beaten at unchanged line count. The last four columns
+bound possible exact recoveries for $H$, the most
+favourable common price shift in each row, individual
+shifts, and a common shift with terminal pruning.}
+\label{tab:passive2}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Seeds & Inputs & XD & VAL-0 & Same & $H$ & Common & Own & Prune\\
+\midrule
+81--83 &96&66&68&19&60&68&75&65\\
+84--86 &96&53&55&29&59&59&67&54\\
+All &192&119&123&48&119&125&142&117\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+VAL-0 recovers four more trees than the ceiling for
+$H$ over the two blocks combined. The split matters.
+On the second block its 55 recoveries fall below the
+ceiling of 59. Two of the 55 would be lost, but some
+of the 41 other inputs might improve. Even the most
+favourable common change of line price leaves at most
+117 possible exact recoveries if a global minimiser
+must itself pass terminal pruning.
+
+The recorded XD and VAL-0 estimates each lose 249
+of the 11,952 meters. The latter saves six meters on
+the first block and gives up six on the second. Three
+six-day XD outputs on M2p\_1, seeds 84--86, differ from
+the earlier phase M copies. With those earlier outputs
+XD loses 252. The counts of complete trees are the
+same under both versions.
 
 \section{Why a weak line can be found before its boundary is known}\label{sec:signal}
 
@@ -5369,8 +5826,8 @@ The rule seeks the largest value over the feasible menu $\Uset_h$ and buys only 
 feasible value found is positive. The conversion factor is $\psi=20\,000/m$ CNY per score unit.
 
 \paragraph*{Weights across versions}
-The 4 December reference uses the first weight below. Subsequent runs use the second,
-called the half-gap weight (HG-W).
+The 4 December reference uses the first weight below. VAL-0 uses the second,
+called the half-gap weight because the exponent is half the score gap.
 \begin{equation}\label{eq:weights}
  w_R^{\rm ref}=\frac{2\max(0,\varphi_R-\pi_R)}{n(1+\exp(g_R))}
                   \frac{m}{\max(\delta_R,0.1)},\qquad
@@ -5393,13 +5850,15 @@ where $q_\pm=(1\pm\sqrt{1-2\delta})^2$. It decreases on some interval exactly fo
 \end{lemma}
 
 \paragraph*{Offers and bounds on the hourly optimum}
-The reference draws 40\% of homes to participate, with 3~kW available in either direction,
-and uses the battery room at microgrids. Offers range from a quarter to the full eligible
+Participating homes offer battery flexibility or deferrable demand.
+Microgrids offer battery capacity subject to their import commitments.
+Offers range from a quarter to the full eligible
 size. We enforce the transformer limit and a forecast voltage band of $[0.96,1.035]$~pu
 with a $2.33\sigma_V$ margin under the leader and the open rivals. At most one offer per
 customer, 12 customers and 25\% of mean demand are available per hour. Reference prices
 are 1.2~CNY/kWh up and 4~CNY/kWh down, with 2,000~CNY per hour and 30,000~CNY per day.
-The later development runs use the participants' menus with their own delivery limits.
+The simulator applies each participant's delivery limits to the order.
+All comparisons of the resulting data below use the delivered changes.
 
 The rule first enumerates combinations for up to six customers ranked by single-offer
 value before cost. Its best feasible order starts a mixed-integer model over the entire
@@ -5423,17 +5882,20 @@ a nominal 20~s budget and at most 12 rounds. The rule takes the better rescored 
 shortlist and the full menu. The difference between the two endpoints of (\ref{eq:ordergap})
 also accounts for envelope error at the returned order.
 
-\paragraph*{End of the reference day}
+\paragraph*{End of the day}
 After the last reading, the best retained question replaces the leader only for a gain
 strictly above $m$. The leader climbs on all readings with the load if detected or already
 placed. A separate run of Algorithm~\ref{alg:identify} on these data supplies the fresh
-candidate. Its gate determines the final leaf set for both trees. The final test
-uses the score of the refined leader, as specified in Section~\ref{sec:decision}.
+candidate. Its gate determines the final leaf set for both trees. The leader
+is polished at $m$. The lower score wins, with ties going to the leader.
+Thus the final comparison uses a zero margin. During the day a change
+of leader also changes the next order. The final decision has no such
+effect on the completed trajectory.
 \textsc{Ask} performs the climb, adds earlier leaders to the candidate questions and
 computes the passive rate for each retained question.
 
 \begin{algorithm}[t]
-\caption{One probing day with the reference end steps}\label{alg:probe}
+\caption{One probing day under VAL-0}\label{alg:probe}
 \begin{algorithmic}[1]
 \Require Readings $\mathcal D$, starting tree $T_{\rm start}$, offers, caps and settings in Table~\ref{tab:settings}
 \Ensure Day-end estimate
@@ -5448,17 +5910,17 @@ computes the passive rate for each retained question.
   \EndIf
   \State Set $u\gets0$ and form $\delta_R=m_R-H(R)+H(\ell)$ for each rival
   \If{some $\delta_R>0$ and budget remains}
-    \State Compute $\alpha_R$ and $w_R$ for the open questions
+    \State Compute $\alpha_R$ and the half-gap weight $w_R^{\rm HG}$ for the open questions
     \State Rescore the feasible shortlist and full-menu proposals by (\ref{eq:block})
     \State Replace $u$ by the highest-valued feasible order found if its value is positive
   \EndIf
   \State Place $u$ and append the hour's readings to $\mathcal D$
 \EndFor
 \State Refit all remaining trees on $\mathcal D$ and update $\ell$ by the same strict hourly test
-\State $T_0\gets\textsc{Climb}(\ell,\mathcal D)$ mapped to the final leaf set
+\State $T_0\gets\textsc{Climb}(\ell,\mathcal D)$
 \State $T_N\gets$ tree from Algorithm~\ref{alg:identify} on $\mathcal D$
-\State $T_{\rm ref}\gets\textsc{Decided}(\textsc{Prune}(\textsc{Polish}(\textsc{RootSwap}(T_0),m)),m)$
-\State \Return $T_N$ if $H(T_N)<H(T_{\rm ref})-m$, otherwise $T_{\rm ref}$
+\State Map $T_0$ to the final leaf set and set $T_L\gets\textsc{Polish}(T_0,m)$
+\State \Return $T_N$ if $H(T_N)<H(T_L)$, otherwise $T_L$
 \end{algorithmic}
 \end{algorithm}
 
@@ -5819,15 +6281,13 @@ to the level of each score gap but largely cancels in their difference.
 \section{Which changes meet the decision margin?}\label{sec:decision}
 
 \subsection{The reference tree and the decision margin}
-The final comparison in Algorithm~\ref{alg:probe} gives priority to a refined leader.
-Retaining that leader can still change the topology that entered the end steps.
-To separate the effect of the search from the effect of this priority, fix the observations,
-fit, leaf set and post-climb tree $T_0$. Consider the following candidates from the later
-development study.
+At the end of the day both trees use all the readings. One retains
+the history of hourly decisions, the other starts a fresh search.
+To compare the rules on the same data, fix the observations, fit, leaf
+set and post-climb tree $T_0$. The study records three candidates.
 \begin{itemize}
 \item $T_L$ is obtained by polishing $T_0$ with single-leaf moves gaining strictly more than $m$.
-\item $T_N$ is a fresh search on the same data. This version omits the final root and deletion
-steps on the fresh tree.
+\item $T_N$ is the result of Algorithm~\ref{alg:identify} on the same data.
 \item $T_R$ is obtained by applying the root step to $T_0$ and then the same polish at $m$.
 \end{itemize}
 Both refinements start at $T_0$. They can lead to different polish moves. Define the gains
@@ -5836,7 +6296,7 @@ relative to $T_L$ by
  d_N=H(T_L)-H(T_N),\qquad d_R=H(T_L)-H(T_R).
 \end{equation}
 Neither gain is assumed positive. The study labels the two priority rules VAS and VAL.
-In the last line of Algorithm~\ref{alg:probe}, VAS uses $T_R$ in place of $T_{\rm ref}$
+In the last line of Algorithm~\ref{alg:probe}, VAS uses $T_R$ in place of $T_L$
 and picks $T_N$ exactly when $d_N>d_R+m$. VAL uses $T_L$ and picks $T_N$ when $d_N>m$.
 
 Now let each alternative face the same margin $\xi\ge0$ against $T_L$. The two candidate sets
@@ -5847,6 +6307,7 @@ For the chosen set, minimise
  H(T)+\xi\,\mathbf 1\{T\ne T_L\},
 \end{equation}
 with ties resolved in the order $T_L,T_N,T_R$. Rule A coincides with VAL.
+Rule B is the selected procedure VAL-0.
 
 \begin{proposition}[When another root candidate matters]\label{prop:reference}
 Adding $T_R$ changes the minimiser under this tie rule if and only if
@@ -5948,7 +6409,335 @@ also applies, since excluding $L$ only raises the minimum. Take the largest vali
 Check the observations, fit, retained supports and eligible unions before reusing a solve.
 If the root step removes no line, it is an insertion governed by (\ref{eq:nodeprice}).
 
-\subsection{Evidence from fixed development records}\label{sec:fixed}
+\subsection{The complete day-end comparison}\label{sec:dayall}
+
+The day-end choice is unusually easy to isolate in these records.
+All orders have already been delivered. We can refit each remaining
+tree on exactly the same data, including the leader, the fresh tree
+and the alternative from the root solve. We use the two development
+blocks of 48 cases each, with seeds 81--83 and 84--86. Each case
+has five passive days and one day of orders. The comparison $P$
+uses six passive days with the same underlying loads and meter
+errors. Repeating a layout, a prefix of a window or a meter error
+does not supply an independent replicate.
+
+\begin{table}[htbp]
+\centering
+\caption{The 96 day ends. $K$ counts meters retained in the
+rooted agreement subtree. Paths require every group on a meter's
+path to be correct. The last column counts days below the matching
+six-day passive result.}\label{tab:dayall}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & $K$ & Exact & Paths & Behind & Cabinets & False & Below\\
+ & of 5976 & of 96 & of 5976 & of 3312 & of 120 & lines & passive\\
+\midrule
+Passive $P$ &5826&53&4991&2407&92&36&---\\
+Leader $T_L$ &5860&61&4967&2342&88&36&4\\
+Fresh $T_N$ &5846&72&5441&2794&106&18&9\\
+A, C &5880&66&5216&2579&96&26&6\\
+B, D &5894&74&5547&2896&107&14&5\\
+XD, own day &5897&71&5378&2727&100&21&2\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The four rules in Table~\ref{tab:dayall} share the same
+candidate trees within a case. XD uses its own day and its
+own passive comparison. The shared data support the
+comparison of A to B directly. The difference between
+XD and B includes the earlier hourly decisions.
+The recorded VAL-0 choice, B, keeps three fewer meters
+than XD, recovers three more complete trees, and assigns
+169 more entire paths correctly. Its one missed condition
+in the planned comparison is five losses to its own passive
+control against a limit of four, two above XD's two.
+Each block separately meets the limit applied to that block.
+The recorded full check found no wrong cabinet certificate
+in either set of 96 day ends. Section~\ref{sec:rechecked}
+examines the numerical gaps behind the recorded counts.
+
+The extra root solve changed the leader in ten cases.
+Under a common margin it changed no choice at $m$ and one
+at zero. On M2p\_1 (84), $d_N=-11.80228$ and $d_R=0.66827$,
+as in (\ref{eq:win}). B and D keep 68 meters each but
+return different erroneous groups. Even choosing with
+knowledge of $Y$, the maximum total $K$ over $T_L,T_N,T_R$
+is the same as over $T_L,T_N$ alone.
+
+\paragraph*{Why zero helps}
+The two principal candidates coincide on 67 days.
+For the five strict negative gains the leader is better
+in agreement every time, saving 48 meters in total.
+For the six gains above $m$ the fresh tree is better
+every time, saving 20. All the difference between A
+and B therefore lies in the 18 intermediate gains.
+Switching in these cases gains 26 meters over 12 days
+and loses 12 over five, with one tie. The net gains
+are two meters in the first block and twelve in the
+second. Switching recovers 331 more entire paths, 317
+of them behind cabinets. A correction at just one meter
+can restore the path of everyone on the corrected line.
+
+\paragraph*{Five losses against the passive control}
+One loss survives both choices. On A2p\_1 (83), $P$
+keeps 69, the leader 68 and the fresh tree 55.
+The remaining four occur on a switch from a leader
+that matches the passive agreement count. Three lose
+one meter apiece. On A2p\_0 (86) the false 19-meter
+group loses meter 28 and becomes a false 18-meter
+group. On A2s2\_1 (84) a correct cabinet is lost.
+On M2s\_0 (82) a false lateral enters an exact tree.
+The fourth, M2p\_1 (83), loses eight meters while
+\emph{gaining} a correct cabinet. We return to this
+case below. A fifth switch that harms agreement
+relative to $T_L$, on M1\_1 (83), still matches $P$.
+
+\subsection{How much can any score threshold recover?}\label{sec:monotone-day}
+
+For day $i$ write $d_i=H(T_{L,i})-H(T_{N,i})$ and
+$g_i=K_{Y_i}(T_{N,i})-K_{Y_i}(T_{L,i})$.
+Suppose the probability $p(d)$ of choosing the fresh
+tree may be any nondecreasing function of its score
+advantage. Randomisation may be correlated across days.
+The best choice knowing $Y_i$ keeps the better count
+on each day. Relative to that total the expected loss is
+\begin{equation}\label{eq:monotone-regret}
+ \mathcal R(p)=\sum_{g_i>0}g_i[1-p(d_i)]
+                  +\sum_{g_j<0}|g_j|p(d_j).
+\end{equation}
+
+\begin{theorem}[Sharp loss from ordering by the score]\label{thm:ordered-regret}
+Give each positive day $g_i$ units and each negative
+day $|g_j|$ units. A pair may use a positive unit and
+a negative unit once each when $d_i\le d_j$. The largest
+number of disjoint pairs is the smallest possible
+$\mathcal R(p)$. Some deterministic threshold attains
+the bound, allowing either constant decision. For a
+nonnegative threshold the same conclusion holds if a
+maximising cut is nonnegative.
+\end{theorem}
+\begin{IEEEproof}
+Every pair pays at least $1-p(d_i)+p(d_j)\ge1$.
+For attainability scan by increasing $d$, placing
+positive units first at ties. Match a negative unit to
+any earlier unmatched positive unit if one exists.
+The number of unmatched negative units after the scan
+is the largest prefix excess of negatives over positives,
+including the empty prefix. Indeed this excess attains
+a new maximum exactly when a negative unit has no
+available match. The maximum occurs at the end of a
+tie block or at the empty prefix. A threshold that
+keeps the leader on this prefix saves exactly that
+excess relative to always choosing the fresh tree.
+Its remaining loss is the number of matched units.
+\end{IEEEproof}
+
+On these data the better endpoint on each day would
+keep 5,906 meters. B falls short by 12. In order of
+increasing $d$ among the 18 intermediate gains, the
+signed changes are
+\[
+ -1,\ 1,\ -1,\ 1,\ -1,\ 1,\ -1,\ 3,\ 0,\ 1,\ 1,\ 3,\ 1,\ -8,\ 5,\ 3,\ 5,\ 1 .
+\]
+Pair positions 2, 4 and 6 with 3, 5 and 7 respectively.
+The three units at 8, one each at 10 and 11 and three
+at 12 pair with the eight at 14. Thus at least 11 of
+the 12 lost meters are unavoidable for every such rule.
+A threshold of 0.23 removes the first error and attains
+the upper bound \textbf{5,895}. Applying the same
+calculation to exact trees gives an upper bound of 74,
+already attained by B. These are retrospective limits
+on the fixed candidates.
+
+The particular values are not tied to rounding in the
+logs. If each score \emph{difference} can change by at
+most $\eta$, allowing the most favourable changes is
+equivalent to replacing $d_i$ by
+$d_i+\eta\,\operatorname{sign}(g_i)$. This follows
+termwise from monotonicity in (\ref{eq:monotone-regret}).
+The eleven-pair bound survives through
+$\eta=(0.267726013-0.265360272)/2\simeq0.001183$.
+At $\eta=0.1$ at least nine units remain paired.
+For all errors to disappear the gap perturbation must
+exceed $(3.356372-0.265360)/2\simeq1.54551$.
+Equality still leaves the two corresponding decisions tied.
+
+\paragraph*{Allowing a separate response to tree size}
+Let $j=k(T_N)-k(T_L)$. Apply Theorem~\ref{thm:ordered-regret}
+within each $j$, allowing a different nondecreasing
+function in each class. For $j=-1,0,1,2$ the losses
+are respectively $0,2,3,0$. The sharp ceiling rises to
+5,901. The affine comparison $d>0.24+3.2j$ is one
+witness to attainability on these records. The bound
+covers a common change of price per line and a common
+margin, as well as more general responses within
+the four classes. No reweighting can exceed the
+5,906 limit while the choice is one of the two trees.
+
+\subsection{What is lost by choosing a whole tree?}\label{sec:daycombine}
+
+The most consequential disagreement hides two decisions
+inside one. On M2p\_1 (83) the leader reports 18 meters
+instead of 22 on one street. The fresh tree puts back
+meters 45--48 but adds a false 19-meter line inside
+the other, 31-meter street. The scores and agreement
+counts are
+\begin{equation}\label{eq:two-decisions}
+\begin{array}{lrrr}
+ &T_L&Y&T_N\\
+ H-H(Y)&3.987668&0&0.631296\\
+ K&70&74&62\\
+ \text{correct paths}&52&74&55
+\end{array}
+\end{equation}
+Replacing 18 by 22 saves 3.987668. The unnecessary
+line gives back 0.631296 of that saving. Its fitted
+residual reduction is 6.68258, below its line charge
+of 7.31388. The resulting gain of 3.356372 still
+favours $T_N$. Its extra line is compatible with every
+true line. Removing the 12 meters of the street outside
+the spurious group makes this group coincide with its
+parent. This costs less than collapsing it to any one
+of its children. Thus recovering a true cabinet and
+losing eight meters of agreement occur in the same
+decision. Neither endpoint gives the best combination.
+
+\paragraph*{Separating the decisions}
+For each recorded pair write $C=T_L\cap T_N$,
+$U=T_L\cup T_N$. Consider all trees
+\begin{equation}\label{eq:dayfamily}
+ \mathcal F=\{T:C\subseteq T\subseteq U,\ T\text{ laminar}\}.
+\end{equation}
+Both endpoints are feasible. The only possible
+crossings are between $T_L\setminus C$ and
+$T_N\setminus C$. Enumerate each subset of the former
+and each subset of the latter that avoids crossing it.
+This gives every member of $\mathcal F$ exactly once.
+The coefficients are refitted jointly for each member.
+There are 78 disputed lines in total, at most seven on
+one input. We checked 311 legal trees counting one for
+each agreement day. Nine inputs have at least one crossing.
+
+For a disputed group $S$ and a background $T$ with both
+$T,T+S\in\mathcal F$, write $g_S(T)=H(T)-H(T+S)$.
+If this gain is strictly negative everywhere, no minimiser
+contains $S$, since deletion is always feasible. If it
+is strictly positive everywhere and $S$ crosses no
+other candidate, every minimiser contains $S$.
+The second condition matters because other lines can
+prevent the insertion.
+
+In (\ref{eq:two-decisions}) the gain of the 19-meter
+line ranges from $-1.32272$ to $-0.63130$ over all four
+backgrounds. The score favours deleting it regardless
+of the other disputed choices. A2p\_1 (83) shows the
+opposite sign. The leader is ahead of the fresh tree
+by 6.95573, but the lateral $\{71,72,73\}$ from the
+fresh tree can be added in \emph{every} one of 24
+backgrounds. Its gains range from 2.48948 to 11.32819.
+Adding it to the leader saves 2.49391 and changes
+agreement from 68 to 70. The remaining four-meter
+error comes from the absent 22-meter cabinet.
+The two cases share the same seed and feeder layout.
+
+\begin{table}[htbp]
+\centering
+\caption{Maximum attainable agreement and the estimates
+on fixed recorded day ends. An oracle can inspect the
+reference. Totals in the two blocks each have denominator
+2,988.}\label{tab:dayceiling}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Choice & 81--83 & 84--86 & Total & Loss of 5976\\
+\midrule
+VAL-0 &2964&2930&5894&82\\
+Common monotone response &\multicolumn{2}{c}{one rule}&5895&81\\
+Monotone response by $j$ &\multicolumn{2}{c}{one per $j$}&5901&75\\
+Better endpoint, oracle &2974&2932&5906&70\\
+Lowest $H$ in $\mathcal F$ &2978&2930&5908&68\\
+Best agreement in $\mathcal F$, oracle &2980&2932&5912&64\\
+Any tree from $U$, oracle &2980&2932&5912&64\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph*{An exact accounting of the 82 losses}
+The last line of Table~\ref{tab:dayceiling} applies
+Theorem~\ref{thm:pool} without requiring any common
+group to stay. It gives the same bound on every day
+as fixing the common groups. Adding the supports of
+$T_R$ to this pool also leaves the bound unchanged,
+as does separately adding those of $P$.
+The resulting decomposition is
+\begin{equation}\label{eq:dayacct}
+ \underbrace{5976-5894}_{82}=
+ \underbrace{5976-5912}_{64\ \text{outside the pool}}+
+ \underbrace{5912-5906}_{6\ \text{whole-tree choice}}+
+ \underbrace{5906-5894}_{12\ \text{endpoint ranking}} .
+\end{equation}
+These are differences between nested maxima and the
+actual result. Only the last term is recoverable by
+changing which endpoint wins. Even within that term,
+the score ordering leaves at most one extra meter for
+a common nondecreasing decision probability.
+
+The lowest score in $\mathcal F$ improves on B on
+exactly the two days discussed above. Of 64 feasible
+single additions or deletions of a disputed line at
+B, only those two improve $H$. Each reaches the
+minimum over the entire corresponding family. This
+last fact requires the enumeration. On 22 days there
+is also a nonglobal minimum under such single-line
+moves. Relative to the best agreement in $\mathcal F$,
+the score minimisers still lose one meter each in four
+cases, at gains of 0.214495, 0.267726, 0.323222 and
+0.884049. The alternative decomposition $82=64+4+14$
+therefore attributes 14 losses to restricting the
+\emph{score} comparison itself to the two endpoints.
+
+\paragraph*{How sensitive is this explanation to the line price?}
+If $T_*$ minimises $H$ on a fixed $\mathcal F$,
+it remains optimal after adding $t$ per line exactly
+when $H(T)-H(T_*)+t[k(T)-k(T_*)]\ge0$ for every other
+$T$. Intersecting all such inequalities on the 96
+inputs gives $[-0.631296,0.884049]$ to six decimals.
+The first tie as the charge falls restores the false
+19-meter line. As it rises the first tie removes the
+false lateral on M2s\_0 (82). In the interior all
+minimisers are unique. All 14 additional agreements
+are in the first block, with zero additional agreements
+in the second. This calculation inspects decisions
+after delivery. VAL-0 continues to choose a whole tree.
+
+\subsection{Which preferences changed with the delivered day?}\label{sec:rerank}
+
+To separate a preference reversal from a change of
+available trees, refit the \emph{same} estimates $P$
+and B under both data sets. The two estimates agree
+on 60 days. Among the other 36, the ordered data favour
+B in every case. On ten days the passive data already
+prefer B. All ten gain agreement, by 29 meters in total.
+On the other 26 the score ordering reverses, with
+20 gains, five losses and one tie, worth 39 meters.
+These 29 and 39 account for the 68 additional agreements
+over passive operation. All five losses occur among
+the reversals. The same comparison within the first
+and second blocks gives $11+13$ and $18+26$.
+
+The attribution depends on which candidates are held
+fixed. If only $T_L,T_N$ from the ordered day are
+available, the passive scores choose trees keeping
+5,892 meters. The ordered scores change ten choices
+and keep 5,894. If $P$ is also available the two
+totals become 5,850 and 5,894. The estimates on these
+menus were selected with the ordered data. Neither
+rescoring calculation estimates the outcome of a
+new passive search. In particular, the ten cases
+where B already wins on passive readings identify
+a search limitation on those readings.
+
+\subsection{Detailed checks on the first 48 cases}\label{sec:fixed}
 % Source: experiments/node_miqp/phaseO/o_{8,6}d_XD_s{81,8283}.jsonl and
 % starts_o_XD_s{81,8283}.jsonl at 5c9e3e5a, code 49e9c13f. In 140 returned
 % identical replacements, max_gain - gain <= 0.53185954. The three other
@@ -6475,14 +7264,30 @@ sensitivity calculation for the checks only.
 
 \Needspace{15\baselineskip}
 \section{Implications for the method}
-The first decision is which groups to make available. Even a selector given the
-reference tree could recover only 62 of the 1,215 additional agreements by reselecting
-from the initial pools. The two-cabinet cases also distinguish generating one large
-group from resolving the split between two. Membership remains difficult after the
-number of groups is right.
+The largest improvement comes from changing which
+groups are available. A selector given the reference
+could recover at most 62 of the 1,219 additional
+agreements achieved by VAL-0 from the initial trees.
+Without wide-node generation even unrestricted deletion
+recovers none of the 1,234 losses. Removing re-selection
+and removing the width charge have different effects.
+In 19 of 20 losses without re-selection the unique
+deletion repair improves $H$. In all eight losses
+without the width charge it makes $H$ worse.
 
-On the 96 paired passive inputs the two search variants
-recover the same 66 references exactly. A negative deletion
+The full score comparison explains why improving $H$
+alone can be costly. Even allowing a score tolerance
+of 0.09 on each input, a search over all trees must
+lose at least 99 meters on the first 96 passive inputs.
+VAL-0 loses 86. Its advantage in exact trees over the
+upper bound drops from eight in the first block to
+four in the combined 192 inputs. This is a bound on
+the accuracy of global minimisers of a specified score.
+The node and tree programs optimise restricted problems
+at different points in the search.
+
+On the first 96 passive inputs the earlier methods XD
+and XDG recover the same 66 references exactly. A negative deletion
 margin, a better one-meter alternative or a better boundary
 one child away identifies 29 of their 30 common failures.
 The same comparisons detect 39 of 43 failures on the second
@@ -6534,8 +7339,17 @@ These cases reuse four meter trees, each under
 two layout names with two draws per seed. On the trees of 52, 55, 68 and 74 meters,
 respectively, B minus A gives $+3,0,0,-1$ meters kept and $+6,0,+33,+122$ correct paths.
 Excluding the 52-meter tree reverses the sign of the gain in meters kept. On the first
-48 cases B meets the planned comparison with XD and A does not. The decision requires
-48 more cases. The frozen reference and hourly rule remain unchanged.
+48 cases B meets the planned comparison with XD and A does not.
+Across the full 96 days B loses to its own passive
+control five times, one more than the planned limit.
+The choice between the two final trees can explain
+only 12 of the 82 losses. Changing a common monotone
+threshold can recover at most one. Allowing mixtures
+of their branches recovers 14 at the original score,
+all on two inputs in the first block. On the second
+block, even perfect ranking of all such mixtures
+cannot address a 22-meter error where both trees join
+the same two streets.
 
 The six rules return from 51 to 57 of the 60 true cabinet groups.
 Recomputing both local minima gives the same 26 certificates under
@@ -8353,6 +9167,75 @@ fixed tree fits is below $2.8\,10^{-9}$. These gaps bound optimisation
 error in the mathematical objectives. The numerical evaluations use
 ordinary floating-point arithmetic without outward rounding.
 
+\paragraph*{When an order excites two meters in the same hour}
+On M2p\_1 (85), the six-day passive active-power profiles
+at meters 0, 23, 44 and 68 vanish. On the ordered day
+meters 44 and 68 both have a nonzero reading only in
+hour 120, counting from zero. Their centred columns
+are proportional, with ratio 1.016776. Removing only
+zero columns now leaves three further dependencies
+in the symmetric fit. These arise even though both
+meters receive an excitation.
+
+\begin{proposition}[Rank with dependent power profiles]\label{prop:rotate-rank}
+Let $h_P,h_Q$ be the nullities of $\bar P,\bar Q$
+separately. Rotate each flow block into its own right
+singular basis, discard zero singular directions, and
+form the matrix $E$ below. Let $Z_1$ now concatenate the
+active left singular vectors from both blocks and let
+$B=(I_n\otimes N_0\tp)E$ with $N_0$ an orthonormal
+basis for $\ker Z_1$. For nonsingular $S_\gamma$,
+\begin{equation}\label{eq:rot-rank}
+ \operatorname{rank} A=n(n+1)-
+ \frac{h_P(h_P+1)+h_Q(h_Q+1)}2
+ -\dim\ker(I-B\tp B).
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+Write $\bar P=U\Sigma V\tp$ and $R=V R' V\tp$,
+and use a separate decomposition for $\bar Q$ and $X$.
+In each block the inactive-by-inactive part of the new
+symmetric coefficient matrix disappears. It accounts
+for the triangular count in (\ref{eq:rot-rank}). An
+upper-triangle element $i,j$ of $R'$ puts
+$\sigma_i v_j\tp$ in row $i$ of the active coefficient
+matrix and, if $i\ne j$, $\sigma_j v_i\tp$ in row $j$,
+where $v_i$ is column $i$ of $V$. Omit inactive rows.
+After normalising, the remaining changes are orthogonal
+by the orthogonality of the $v_i$ within a block and
+the disjoint row sets of the two blocks. Their vectorised
+columns give $E$. Thus $E\tp E=I$ even though the two
+rotations differ. A vector of coefficients has zero
+response precisely when its image under $E$ lies in the
+flow null space, equivalently when projection preserves
+its full norm. This is the unit eigenspace of $B\tp B$.
+\end{IEEEproof}
+
+On the example, the two separate nullities change from
+$(4,0)$ to $(3,0)$. The last term vanishes in both fits.
+The rank rises from 5,540 to 5,544. Two independent new
+directions would permit 5,547. The ordered fit has
+$143\times74-5544=5038$ residual degrees of freedom.
+The original dense calculation gives
+$\hat\sigma^2=1.0734754541\,10^{-6}$, agreeing with
+the reduced fit to relative error below $10^{-14}$.
+
+On all 96 ordered inputs, the largest squared projection
+norm after rotation is below 0.99909. Converting the
+upper triangle to the Frobenius norm and back costs at
+most $\sqrt{2}$ each way. With this factor of two in
+the ratio, (\ref{eq:angle}) gives a minimum retained
+singular-value ratio above $4.5\,10^{-9}$. We also
+checked the reconstruction errors of the truncated
+flow matrices against the implementation's $10^{-10}$
+relative cutoff. The other 95 variance estimates agree
+with the original null-space calculation within relative
+error $10^{-14}$. Across 402 fixed fits on ordered
+data and 213 on passive controls the largest box gap
+is below $2.9\,10^{-9}$. The maximum discrepancy from
+the archived three-decimal scores of $T_L,T_N,T_R$
+and the entering leader is below 0.00050.
+
 \subsection{A lower bound for every tree omitting a group}
 Let $\hat y_*$ be the orthogonal projection of $y_*$ onto the range of $A$ and put
 $H_{\rm sat}=\|y_*-\hat y_*\|^2/(2\hat\sigma^2)$. For a tree $F$ with feasible
@@ -9237,6 +10120,224 @@ use the resulting $v$ in (\ref{eq:two-lower}), so stopping
 the small solve early still gives a lower bound. Any
 unresolved alternative is carried to the direct box fit.
 
+\subsection{A lower bound for an entire set of attachments}\label{app:three-check}
+
+At radius three the same problem of assigning three
+meters arises at every deletion set. We describe a
+relaxation that fits all other impedances only once.
+It uses the symmetry between sending a power change
+from one branch to another and measuring a voltage
+change in the opposite direction.
+
+\paragraph*{Describing a completion}
+Call the tree on the remaining meters the core.
+The core groups $g$ below the root include its individual
+leaves. For a deleted meter $i$, restrict the completion
+to the core and $i$ alone. Its position is the root, an
+internal vertex, or a subdivision of an edge leading to
+some $g$. Thus there are $1+m+2b$ positions. Different
+completions can give the same tuple of positions. For
+instance, two meters at the root may have a common line
+of their own. Every \emph{distinct} subdivided edge
+requires at least one additional line beyond the $b$
+core lines.
+
+For a fixed tuple, start with each core group $g$ and
+include the new meters at or below its vertex. For
+meters assigned to its incoming edge, include all
+rooted trees on those meters and a placeholder for
+this enlarged group. The full cluster of such a tree
+forms a new line. At a vertex allow every forest on
+the meters attached there, including a group of all
+of them if there are at least two. These operations
+are independent. Indeed, the lines whose restrictions
+equal $g$ form a chain. The meters that enter between
+its successive levels are exactly those assigned to
+the incoming edge. The lines having empty restriction
+are precisely the groups made entirely of extra meters.
+This reconstruction covers each lift exactly once
+within its deletion set.
+
+\paragraph*{Separating the contribution of each meter}
+Use the scaled columns of (\ref{eq:score}). For a core
+group $g$ and a set $D$ of extra meters, write $B_g$
+for its two line columns and $C_{ig}$ for the cross
+columns $B_{g+i}-B_g-B_i$. Then
+\begin{equation}\label{eq:lift-block}
+ B_{g\cup D}
+   =B_g+\sum_{i\in D}(B_i+C_{ig})
+           +\sum_{\{i,j\}\subseteq D} C_{ij}.
+\end{equation}
+This follows by expanding the product of the meter
+indicator and the total flow. The root column is
+kept on its full set of labels throughout. All pure
+new-meter groups have the same expansion without
+$B_g$ and the $C_{ig}$ terms.
+
+Collect in $X$ the $B_g$, the individual $B_i$, the
+root and all $C_{ij}$ between extra meters. Call their
+coefficients $z$. In physical units the coefficient
+of $B_g$ is the sum of the impedances of the lines
+restricting to $g$. The coefficient of $C_{ig}$ is
+the sum over just those lines containing $i$. It is
+therefore equal to the coefficient of $B_g$ on the
+path to the attachment, zero off that path and free
+in the relaxation at a subdivided edge itself.
+For a fixed position of $i$, let $Z_i$ contain the cross
+columns on that path, including the last edge if
+subdivided. Write $u_i$ for their coefficients. The
+only equalities we need are
+\[
+ D_i u_i=E_i z .
+\]
+Here $E_i$ selects the tied coordinates, while $D_i$
+selects the corresponding cross coordinates. After
+unit column normalisation the latter also multiplies
+by the original core norm divided by the cross norm.
+
+\begin{proposition}[Joint comparison using single positions]\label{prop:lift-bound}
+Let $y$ be the weighted, scaled observations and assume
+$X$ has full column rank. Choose $\eta\ge0$ on the
+ordinary columns of $X$ and zero on its $C_{ij}$.
+Write $Z=[Z_1\ Z_2\ Z_3]$ and set
+\begin{align*}
+ V&=(X\tp X)^{-1}, & t&=V(X\tp y+\eta),\\
+ P&=VX\tp Z, & K&=Z\tp(Z-XP),\qquad h=Z\tp(y-Xt).
+\end{align*}
+Let $e$ count distinct edges subdivided. For any
+multipliers $\lambda_i$ put $l=\sum_i E_i\tp\lambda_i$
+and $D=\operatorname{diag}(D_i)$. Every completion $T$
+at those positions satisfies
+\begin{equation}\label{eq:lift-dual}
+\begin{aligned}
+ H(T)&\ge \inf_u L(u,\lambda),\\
+ L(u,\lambda)&=c-l\tp t-\tfrac12l\tp V l
+                  +\tfrac12 u\tp K u
+                  -u\tp(h-P\tp l-D\tp\lambda),\\
+ c&=\beta(b+e)+\tfrac12\bigl[\|y\|^2-(X\tp y+\eta)\tp t\bigr].
+\end{aligned}
+\end{equation}
+\end{proposition}
+\begin{IEEEproof}
+A completion gives a feasible representation in
+(\ref{eq:lift-block}). Deduct $\eta\tp z\ge0$ from
+its loss and add the zero term
+$\sum_i\lambda_i\tp(D_i u_i-E_i z)$. The line charge is
+at least $\beta(b+e)$. Minimising without constraints
+in $z$ gives $z=t+Vl-Pu$. Substitution proves the claim.
+\end{IEEEproof}
+
+The bound allows a whole family of trees, all coefficient
+refits and every arrangement of extra meters at the
+same position. The columns of $X$ are independent of
+the position tuple. Computing its Gram matrix and
+inverse once per deletion set is the main saving.
+We take $\eta$ from the positive part of the gradient
+at the reference on identical columns, zero elsewhere.
+Any nonnegative choice on the ordinary columns is valid.
+
+\paragraph*{Accounting for the interaction of three positions}
+The expression in (\ref{eq:lift-dual}) is quadratic in
+three blocks $(u_i,\lambda_i)$. Choosing these blocks
+separately gives sums over individual positions and
+pairs of positions. To turn this into a lower bound we
+must allow $u$ to readjust. The following correction
+charges explicitly for this readjustment.
+
+For each $i$ choose $\bar u_i,\lambda_i$ by solving the
+stationary equations of $L$ for that block alone.
+All other blocks are zero for this calculation. At the
+combined trial $\bar u$ put
+$g_i=(\nabla_u L(\bar u,\lambda))_i$. For each block
+with $K_{ii}$ positive definite, choose $W_i$ with
+$W_i K_{ii} W_i\tp=I$. Empty blocks contribute zero.
+Choose bounds
+\[
+ d_i\ge\|W_i g_i\|,\qquad
+ A_{ij}\ge\|W_i K_{ij} W_j\tp\|_2\quad(i\ne j),
+ \qquad A_{ii}=0,\quad A=A\tp .
+\]
+We use the sum of the norms of the two other blocks'
+gradient contributions for $d_i$, including the small
+stationarity residual. For $A_{ij}$ we use the Frobenius
+norm. Both need only pairwise calculations.
+
+\begin{corollary}[Cost of a joint refit]\label{cor:lift-cost}
+If $I-A\succ0$, then
+\begin{equation}\label{eq:lift-correction}
+ H(T)\ge L(\bar u,\lambda)-\tfrac12 d\tp(I-A)^{-1}d .
+\end{equation}
+\end{corollary}
+\begin{IEEEproof}
+Write the unknown change in $u_i$ as $W_i\tp v_i$ and
+let $a_i=\|v_i\|$. Each diagonal quadratic term gives
+$a_i^2/2$. Bounding the cross and linear terms below
+gives $a\tp(I-A)a/2-d\tp a$. Its minimum over all real
+$a$ gives the correction.
+\end{IEEEproof}
+
+At two fixed positions we first use a lower bound on
+$L(\bar u,\lambda)$ and upper bounds on $d,A$ over
+all positions of the third meter. In the sum of the
+pair terms take separate minima over the third
+position, counting each new edge only once or
+undercharging it. For nonnegative symmetric $A$,
+$I-A\succ0$ implies $\|A\|_2<1$, since replacing a
+vector by its absolute values bounds its absolute
+Rayleigh quotient from above. Thus
+$(I-A)^{-1}=I+A+A^2+\cdots$ is entrywise increasing.
+This justifies checking the whole set with these
+bounds. If this fails, check individual tuples.
+
+\paragraph*{Resolving the remaining cases}
+For any tuple left, set $E$ to the vertical stack of
+$E_i$ and solve
+\[
+ \begin{pmatrix}
+ K & P\tp E\tp+D\tp\\
+ EP+D & -EVE\tp
+ \end{pmatrix}
+ \begin{pmatrix}u\\\lambda\end{pmatrix}
+ =\begin{pmatrix}h\\Et\end{pmatrix}.
+\]
+The first block row gives the minimum in
+(\ref{eq:lift-dual}) for these multipliers. The second
+makes the fitted aggregates satisfy the ties. We use
+the value only when the first block has positive
+pivots and the remaining pivots are negative and
+separated from zero. For all other tuples or
+inconclusive bounds, expand the actual lifts, apply
+(\ref{eq:two-lower}) to the changed columns and refit
+unresolved supports directly.
+
+Some active-power profiles are zero. A zero column
+in the aggregate representation can be assigned a
+separate orthogonal vector of length $10^{-6}$ before
+normalisation. Subtract $10^{-12}(k(Y)+4)^2/2$ per
+such column. Indeed each aggregate in physical units
+is at most the sum of the optional coefficients and
+a singleton, each at most one. If two mixed columns
+on a path coincide or are nearly dependent, we add
+diagonal entries $\delta_j$ to their normalised Gram
+matrix to keep successive pivots at least $2\times
+10^{-6}$. For a mixed column of original norm $s_j$
+subtract $8\delta_j s_j^2$. At most four lines can
+project onto the same nonempty core group, since
+each successive line in its chain needs at least
+one of the three new labels. Thus the coefficient
+of that column is at most $4s_j$ after normalisation.
+These deductions apply to all physically feasible
+lifts before any constraints are relaxed.
+
+These are real-arithmetic inequalities. The numerical
+checks leave $10^{-3}$ in the comparison with the
+three-position bound and $10^{-5}$ for the separate
+support bound. They also check the inverse residual,
+the path normalisations and box gradients, and compare
+sampled lower bounds with independently refitted
+values. These checks do not enclose all floating-point
+roundoff.
+
 \subsection{Accuracy of a single penalty for general refinements}\label{app:width}
 
 Consider the graph whose edges are binary joins and their
@@ -9316,7 +10417,7 @@ Thus a nonempty interval passes all these fixed comparisons.
 The original $\lambda=1$ for binary joins lies outside it.
 
 \section{Other evaluation settings and their scope}\label{app:earlier}
-\paragraph*{Versions} Algorithm~\ref{alg:identify} describes X240. The historical checks here
+\paragraph*{Versions} Algorithm~\ref{alg:identify} describes VAL-0. The historical checks here
 use earlier pools, search rules and penalties. We use them to examine fixed subproblems and
 ambiguities. We report certificate counts for the later X240 configuration separately.
 Section~\ref{sec:decision} compares the day-end rules on the same data without pooling their
@@ -9475,7 +10576,7 @@ $|\Omega_0|\le6(n-2)+n+1$. The subsequent node solves can add supports outside t
 \section{Settings}
 
 \begin{table}[H]
-\caption{Settings of Algorithms~\ref{alg:identify} and~\ref{alg:probe} on 4 December 2026}\label{tab:settings}
+\caption{VAL-0 settings in Algorithms~\ref{alg:identify} and~\ref{alg:probe}}\label{tab:settings}
 \centering
 \begin{tabular}{@{}p{0.28\textwidth}p{0.65\textwidth}@{}}
 \toprule
@@ -9492,15 +10593,16 @@ Passes & Up to eight, stopping on an unchanged pass. Up to ten additions per pas
 Line generation & Enumerate through $K=9$ children. Otherwise use the node MIQP (240 s)
 with a feasible start and charge (\ref{eq:nodeprice}).\\
 Selection and swaps & Tree MIQP for 60 s, up to three swap sweeps per pass\\
-End steps & Root swap (240 s), polish at $10^{-3}$, prune at $\pi(v)$, final deletion test at $m$\\
+End of identification & Polish at $10^{-3}$, then evaluate certificates on the unchanged tree\\
 Certificate & Node flip test (60 s) and one-meter check, both at $m$\\
 Solver & Gurobi 13, one thread per solve, default feasibility tolerances\\
 \midrule
 Probing decisions & $5+1$ against $6+0$. Check gaps hourly at $m_R$. Require a gain strictly above
-$m$ to replace the hourly or refined leader. Climb for up to ten rounds.\\
+$m$ to replace the hourly leader. Climb for up to ten rounds.
+Polish the leader at $m$. At day end choose the lower score, keeping the leader at a tie.\\
 Probing values & Incremental response capped at 0.1 pu per line. Feedback from (\ref{eq:feedback})
-with equal sign weights, clipped to $[0.25,1]$. Reference weight in (\ref{eq:weights}).\\
-Offers & 40\% of homes, 3 kW up and down, with battery capacity at microgrids. Offer sizes
+with equal sign weights, clipped to $[0.25,1]$. Half-gap weight in (\ref{eq:weights}).\\
+Offers & Home battery or deferrable load, with battery capacity at microgrids. Offer sizes
 from $1/4$ to the full amount. Up to 12 customers per order, one offer each, with total size
 limited to 25\% of mean demand per hour.\\
 Voltage band & $[0.96,1.035]$ pu with a $2.33\sigma_V$ margin under the leader and each rival\\
