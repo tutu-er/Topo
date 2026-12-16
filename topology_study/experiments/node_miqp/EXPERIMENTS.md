@@ -3639,6 +3639,19 @@ data `phaseP/rules_s8183.json`; code 5c98c38 for the run, 5adcc02 for the report
   - The sweep is read, not tuned: cabinet lines fall from 107 to 96 and false lines rise from 14 to 26 as the margin
     goes from 0 to m; MAST is 98.63-98.64% up to 1.3 and 98.39% at m.
 
+*The user's choice (2026-12-16, after the run 1 report): "Use B (margin 0)".* The candidate is now **VAL0** (code
+f3c58cf on exp/xd_simplify_20261214).
+- VAL0 is VAL with `Settings.prev_margin` False. A new tree gets the polish alone. At a probing day's end, the
+  previous leader gets the polish at m (no root swap, no prune), and the new tree replaces it when its H is lower at
+  all. A tie keeps the leader.
+- The hourly leader switching and the certificates keep m. Every other arm keeps the day-end margin m.
+- VAL0 differs from VAS only at a day's end, so it shares VAS's search and VA's starts. B in the rule study is VAL0's
+  day end on the same fixed day data.
+- Disclosed with the choice: B fails one criterion against XD (5 + 1 worse than its own 6 + 0 in 5 cases against XD's 2,
+  limit 4). The 4 cases due to B's own switches are listed in `phaseP/DAY_END_RULES_s8186.md`.
+- `phaseP/amendment_draft.md` is revised for VAL0. It stays a draft: it is recorded only after the user says to freeze,
+  the tag is made and the server preflight at the tag passes. No seed-93/94 row exists.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
