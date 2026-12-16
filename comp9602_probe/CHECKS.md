@@ -79,3 +79,25 @@ coverage. The two 3,072-hour cases are a counterexample to extrapolating
 the equal split. Their physical parameters exceed the score caps by
 27.61 and 30.54 units even though both topologies pass the historical
 fit gate. No rule was retuned to fix this.
+
+## 4. Independent implementation check
+
+    python -B independent.py runs/grid --stress runs/stress.json --out runs/independent.json
+
+This optional check requires a Gurobi licence that covers the expanded
+quadratic models. It re-forms each score from the original Topo Gram
+matrix, uses milliohms as variables, sums path memberships directly,
+and inverts the rank-one noise correction analytically. It never uses
+the separation model, its matrix of whitened differences, or its cuts.
+
+The first unscaled Gram formulation stopped suboptimally on four long
+history settings, with deviations up to 1.79e-4. Explicit residual
+variables and a column-scaled Cholesky factor resolved that issue.
+On the full grid the first scaled attempt gave 252 optimal statuses,
+11 suboptimal and 5 numerical failures. The recorded status-driven
+retry policy changes numeric focus and presolve and uses barrier
+tolerances 1e-9 then 1e-8. Fifteen cases needed one retry and one needed
+two. All 268 eventually reported optimal. The largest distance outside
+the cutting interval was below 1.55e-8. The primary interval check is
+independent of these numerical statuses. Both preliminary result files
+and all final retries are retained in the local experiment archive.
