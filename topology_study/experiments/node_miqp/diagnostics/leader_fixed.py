@@ -27,9 +27,12 @@ Phase R's second part (2026-12-16; EXPERIMENTS.md, R4 and R5a): --r4 runs instea
 1e-3, `r4_steps`) on the fixed day data, with the pre-registered reproduction checks (a)-(c) (`job_r4`); --arms R4C
 re-ends R3's day arms (R5a), each row under its own overrides. --rows-out then writes each arm's rows as
 DIR/{arm}_{tag}.jsonl, the day's tree and outcome replaced where the arm's tree is not the logged one.
+Amended 2026-12-16 (the user, after R4): --arms R4W, R4C's steps with the end climb's rivals priced by Algorithm 1's
+wide-node price (`climb_priced`, `edit_price`); R5a with --arms B,B3,R4C, where (1) at m on an S arm's rows is redone
+from the rebuilt rivals (`check_at`; check (d) fails when the own check switched by m or less).
 Read only. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/leader_fixed.py OUT.json ROWS [ROWS ...] [--certs] [--workers W]
-        [--rows-out DIR --tag TAG] [--r4 [--arms B,B3,R4A,R4B,R4C]] [--only FEEDER,...]
+        [--rows-out DIR --tag TAG] [--r4 [--arms B,B3,R4A,R4B,R4C,R4W]] [--only FEEDER,...]
 leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records."""
 import argparse
 import json
@@ -233,8 +236,76 @@ def solves(sol):
 
 
 def r4_steps(m):
-    """{arm: ((1) the final leader check's margin, (2) the end climb's step, (3) the leader's polish)} at margin m."""
-    return {"B": (m, m, m), "B3": (m, m, TOL), "R4A": (0., m, TOL), "R4B": (m, TOL, TOL), "R4C": (0., TOL, TOL)}
+    """{arm: ((1) the final leader check's margin, (2) the end climb's step, (3) the leader's polish)} at margin m.
+    R4W (amended 2026-12-16): R4C's steps with the end climb's rivals priced (R4_PRICE)."""
+    return {"B": (m, m, m), "B3": (m, m, TOL), "R4A": (0., m, TOL), "R4B": (m, TOL, TOL), "R4C": (0., TOL, TOL),
+            "R4W": (0., TOL, TOL)}
+
+
+# R4-W (EXPERIMENTS.md, phase R second part, amended 2026-12-16; the user: "a near-zero day-end Climb threshold with the
+# same wide-node penalty as Algorithm 1"): the end climb's one-edit rivals are compared at H plus Algorithm 1's
+# wide-node price, gamma ln(2^c - c - 2) at nodes of c > K children (VAL0: node_gamma = prune_gamma = 0.5, K = 9).
+R4_PRICE = {"R4W": .5}
+K_WIDE = 9
+
+
+def line_price(model, tree, C, gamma, K=K_WIDE):
+    """Algorithm 1's wide-node price of line C in `tree` (H units), counted as prune counts it (main_cases.prune):
+    c = the children of C's parent in the tree without C; gamma ln(2^c - c - 2) when c > K, else 0."""
+    import math
+    from ptid.method.sets import basis, canonical, children
+    rest = [tuple(D) for D in tree if tuple(D) != tuple(C)]
+    fam = canonical([*basis(model.leaves), *rest])
+    parent = min((v for v in fam if set(C) < set(v)), key=len)
+    c = len(children(fam, model.leaves)[parent])
+    return gamma*math.log(2**c-c-2) if c > K else 0.
+
+
+def edit_price(model, T, X, gamma, K=K_WIDE):
+    """The structural price of the rival X of tree T, as Algorithm 1 charges it: the prices of the lines X adds (line
+    generation, the pair swap) less those of the lines it removes (prune); 0 when X only changes lines (as many lines
+    in both: a meter moved, a line resized or swapped, the load moved), as the polish and the node swap are unpriced."""
+    lines = lambda Y: {tuple(C) for C in Y if 2 <= len(C) < model.leaves}
+    t, x = lines(T), lines(X)
+    if len(t) == len(x):
+        return 0.
+    return (sum(line_price(model, sorted(x), C, gamma, K) for C in x-t)
+            - sum(line_price(model, sorted(t), C, gamma, K) for C in t-x))
+
+
+def climb_priced(model, tree, seconds, up, gamma, K=K_WIDE):
+    """probe_cert.climb with the rivals priced (R4-W): the same polish, the same rivals (`questions` within the window
+    on plain H), and a move to the rival of the lowest H + edit_price when it beats the working tree by the step.
+    Returns (the rivals with the climbed tree as "T", a log per pass: the plain-H best rival and its gain and price, the
+    priced best and its priced gain)."""
+    from ptid.runs import probe_cert as P
+    step = P.SWITCH_MARGIN if P.STEADY else 0.
+    log = []
+    for _ in range(P.CLIMB):
+        tree, _ = P.polish(model, tree, model.n, max(step, 1e-3))
+        trees, _ = P.questions(model, tree, seconds, within=P.M+P.Z_DAY**2/2, up=up)
+        H = {k: P.score(model, X) for k, X in trees.items()}
+        price = {k: 0. if k == "T" else edit_price(model, trees["T"], X, gamma, K) for k, X in trees.items()}
+        plain = min(H, key=H.get)
+        best = min(H, key=lambda k: H[k]+price[k])
+        log.append(dict(plain=plain, plain_gain=round(H["T"]-H[plain], 3), plain_price=round(price[plain], 3),
+                        best=best, gain=round(H["T"]-H[best]-price[best], 3), price=round(price[best], 3)))
+        if best == "T" or H["T"]-H[best]-price[best] < step:
+            break
+        tree = trees[best]
+    return trees, log
+
+
+def check_at(Hc, c1, own_lead, switched, gap_T):
+    """(1), the final leader check, at margin c1 on a row whose own check used `own_lead` (R5a's B and B3 on the S
+    arms). Hc: H of the logged leader ("T") and of the rebuilt rivals below it. Returns "T" (the logged leader), a
+    rival's name, or None when it cannot be redone (check (d)): the own check switched by a gap of c1 or less, and
+    the working tree before the switch is not logged."""
+    if not switched:
+        return choose(Hc, list(Hc), c1, ref="T")
+    if own_lead >= c1 or gap_T is None or gap_T > c1:  # the own switch, by more than own_lead (or beyond the logged
+        return "T"                                     # 2m), holds at c1
+    return None
 
 
 def last_build(hourly):
@@ -256,16 +327,22 @@ def own_settings(S):
     return (*((k, v) for k, v in over.items()), *((f"+{a}",) for a in added_))
 
 
-def climb_at(model, tree, step, seconds, up, window):
+def climb_at(model, tree, step, seconds, up, window, gamma=0., log=None):
     """probe_cert.climb from `tree` with the working tree's step `step` (SWITCH_MARGIN, STEADY) and the questions'
-    window (M; PLACE_MARGIN = window + ln 50); returns the climbed tree."""
+    window (M; PLACE_MARGIN = window + ln 50); returns the climbed tree. gamma > 0: climb_priced (R4-W), its passes
+    appended to `log`."""
     import math
     from ptid.method.sets import canonical
     from ptid.runs import probe_cert as P
     old = (P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN)
     P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN = step, window, window+math.log(50)
     try:
-        trees, _, _ = P.climb(model, tree, seconds, up)
+        if gamma > 0.:
+            trees, passes = climb_priced(model, tree, seconds, up, gamma)
+            if log is not None:
+                log.extend(passes)
+        else:
+            trees, _, _ = P.climb(model, tree, seconds, up)
     finally:
         P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN = old
     return canonical(trees["T"])
@@ -360,36 +437,44 @@ def job_r4(row, with_certs, arms=R4_ARMS):
     climbed_log = on_e(T(tg["climbed"]))
     cache, runs = {}, {}
 
-    def climbed(lead, step, window):
-        k = (key(lead), round(step, 6), round(window, 6))
+    def climbed(lead, step, window, gamma=0.):
+        k = (key(lead), round(step, 6), round(window, 6), gamma)
         if k not in cache:
-            n0, t1 = len(search.SOLVES), time.perf_counter()
-            cache[k] = climb_at(me, on_e(lead), step, seconds, up_end, window)
-            runs[k] = dict(solves(search.SOLVES[n0:]), seconds=round(time.perf_counter()-t1, 1))
+            n0, t1, plog = len(search.SOLVES), time.perf_counter(), []
+            cache[k] = climb_at(me, on_e(lead), step, seconds, up_end, window, gamma=gamma, log=plog)
+            runs[k] = dict(solves(search.SOLVES[n0:]), seconds=round(time.perf_counter()-t1, 1),
+                           **({"price": plog} if gamma > 0. else {}))
         return cache[k]
 
     ok_c = key(climbed(lead_tree, own["switch"], own["window"])) == key(climbed_log)
     steps = r4_steps(M0)
-    trees, H, why = {"N": N, "L0": L0}, {}, {}
+    trees, H, why, ok_d = {"N": N, "L0": L0}, {}, {}, True
     for arm in arms:
         c1, s2, p3 = steps[arm]
-        lead = lead0 if c1 == 0. else lead_tree
-        if c1 > 0. and abs(c1-own["lead"]) > 1e-9:
-            raise ValueError(f"{arm}: the check at {c1} needs the row's own LEAD_MARGIN ({own['lead']})")
-        same_climb = key(lead) == key(lead_tree) and abs(s2-own["switch"]) < 1e-9 and abs(M0-own["window"]) < 1e-9
-        cl = L0 if same_climb else canonical(node_probe2.on_leaves(climbed(lead, s2, M0), mr))
+        g = R4_PRICE.get(arm, 0.)
+        if c1 == 0.:
+            check = pick0
+        elif abs(c1-own["lead"]) < 1e-9:
+            check = "T"
+        else:                   # R5a: (1) at m on an S arm's rows (its own LEAD_MARGIN is not m): check (d)
+            check = check_at(Hc, c1, own["lead"], tg.get("lead") != "T", (tg.get("end") or {}).get("T"))
+            ok_d = ok_d and check is not None
+        lead = rivals[check] if check in rivals else lead_tree
+        same_climb = (g == 0. and key(lead) == key(lead_tree) and abs(s2-own["switch"]) < 1e-9
+                      and abs(M0-own["window"]) < 1e-9)
+        cl = L0 if same_climb else canonical(node_probe2.on_leaves(climbed(lead, s2, M0, g), mr))
         TL = canonical(node_probe2.polish(mr, cl, mr.n, p3)[0])
         trees[f"{arm}:L"] = TL
         fin = "L" if sr(TL) <= sr(N) else "N"
         trees[arm] = TL if fin == "L" else N
         H[arm] = dict(L=round(sr(TL), 3), N=round(sr(N), 3))
-        why[arm] = dict(final=fin, check=pick0 if c1 == 0. else "T", climb_moved=key(cl) != key(
+        why[arm] = dict(final=fin, check=check, climb_moved=key(cl) != key(
             canonical(node_probe2.on_leaves(lead, mr))), polish_moved=key(TL) != key(cl),
-            climb=None if same_climb else runs[(key(lead), round(s2, 6), round(M0, 6))])     # its node MIQPs, seconds
+            climb=None if same_climb else runs[(key(lead), round(s2, 6), round(M0, 6), g)])  # its node MIQPs, seconds
     rec = dict(feeder=row["feeder"], n=f.n, own=own, err_new=round(err_new, 4), err_prev=round(err_prev, 4),
-               ok_a=ok_a, ok_b=ok_b, ok_c=ok_c, below={k: round(v, 3) for k, v in neg.items()},
+               ok_a=ok_a, ok_b=ok_b, ok_c=ok_c, ok_d=ok_d, below={k: round(v, 3) for k, v in neg.items()},
                rebuilt=sorted(rivals), build_hour=h_build, rebuild_solves=rebuild_solves,
-               own_climb=runs.get((key(lead_tree), round(own['switch'], 6), round(own['window'], 6))),
+               own_climb=runs.get((key(lead_tree), round(own['switch'], 6), round(own['window'], 6), 0.)),
                check0=pick0, H=H, why=why,
                trees={k: [list(C) for C in X] for k, X in trees.items()})
     rec["meas"] = {arm: meas(row["feeder"], meters(trees[arm], f.n)) for arm in arms}
@@ -423,7 +508,8 @@ def arm_rows(rows, recs, out_dir, tag, arms):
             if rec is None:
                 continue
             S = row["splits"]["1"]
-            d = dict(S["days"][0], day_end_rule=arm, day_end_ok=bool(rec["ok_a"] and rec["ok_b"] and rec["ok_c"]))
+            ok = rec["ok_a"] and rec["ok_b"] and rec["ok_c"] and rec.get("ok_d", True)
+            d = dict(S["days"][0], day_end_rule=arm, day_end_ok=bool(ok))
             if arm in rec["outcomes"]:
                 d = dict(d, **rec["outcomes"][arm][0], kept=rec["why"][arm]["final"] == "L")
             write_row(path, dict(row, splits={"1": dict(S, days=[d])},
@@ -439,7 +525,8 @@ def main(argv):
     ap.add_argument("--rows-out")
     ap.add_argument("--tag", default="rules")
     ap.add_argument("--r4", action="store_true", help="phase R's R4 / R5a day-end arms (job_r4) instead of the rules")
-    ap.add_argument("--arms", default=",".join(R4_ARMS), help="with --r4: the arms (R5a on R3's rows: R4C)")
+    ap.add_argument("--arms", default=",".join(R4_ARMS),
+                    help="with --r4: the arms (R5a on R3's rows: B,B3,R4C; R4W: the priced end climb)")
     ap.add_argument("--only", default="", help="feeders to run (comma-separated substrings; smoke tests)")
     a = ap.parse_args(argv)
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
@@ -455,7 +542,7 @@ def main(argv):
         for fut in as_completed(futs):
             rec = fut.result()
             out[rec["feeder"]] = rec
-            show = ("ok_a", "ok_b", "ok_c", "below", "check0", "H", "seconds") if a.r4 else \
+            show = ("ok_a", "ok_b", "ok_c", "ok_d", "below", "check0", "H", "seconds") if a.r4 else \
                 ("H", "final", "affected", "logged_final_ok", "seconds")
             print(rec["feeder"], {k: rec[k] for k in show}, flush=True)
     out = {r["feeder"]: out[r["feeder"]] for r in sorted(rows, key=lambda r: r["feeder"])}

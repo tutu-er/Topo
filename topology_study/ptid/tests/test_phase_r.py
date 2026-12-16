@@ -122,8 +122,9 @@ def test_r4_arms_are_the_registered_table():
     """EXPERIMENTS.md, phase R second part: (1) final leader check, (2) end climb, (3) the leader's polish."""
     s = _lf().r4_steps(4.6)
     assert s == {"B": (4.6, 4.6, 4.6), "B3": (4.6, 4.6, 1e-3), "R4A": (0., 4.6, 1e-3), "R4B": (4.6, 1e-3, 1e-3),
-                 "R4C": (0., 1e-3, 1e-3)}
+                 "R4C": (0., 1e-3, 1e-3), "R4W": (0., 1e-3, 1e-3)}       # R4W: amended 2026-12-16
     assert _lf().R4_ARMS == ("B", "B3", "R4A", "R4B", "R4C")
+    assert _lf().R4_PRICE == {"R4W": .5} and _lf().K_WIDE == 9                # VAL0's node_gamma and K
 
 
 def test_the_last_question_set_is_the_last_rebuild():
@@ -160,3 +161,88 @@ def test_climb_at_sets_the_step_and_window_then_restores(monkeypatch):
 def test_a_steps_node_miqps_are_counted_proved_and_stopped():
     s = _lf().solves([(5, 1.0, 2, 0.0), (9, 30.0, 9, 0.12), (7, 2.0, 2, None)])
     assert s == dict(proved=2, stopped=1, stopped_gaps=[0.12])
+
+
+# ---- R4-W and R5a's common endings (EXPERIMENTS.md, phase R second part, amended 2026-12-16)
+def _wide(leaves=14):
+    from types import SimpleNamespace
+    return SimpleNamespace(leaves=leaves, n=leaves)
+
+
+def test_line_price_is_algorithm_1s_counted_as_prune_counts():
+    lf = _lf()
+    # (0, 1) alone: the root has 14 children without it (c > K = 9)
+    assert abs(lf.line_price(_wide(), [(0, 1)], (0, 1), .5)-.5*math.log(2**14-14-2)) < 1e-12
+    # with (2, 3) beside it: 13 (the line (2, 3) and the 12 other meters... without (0, 1): (2,3) + 0, 1, 4..13)
+    assert abs(lf.line_price(_wide(), [(0, 1), (2, 3)], (0, 1), .5)-.5*math.log(2**13-13-2)) < 1e-12
+    assert lf.line_price(_wide(6), [(0, 1)], (0, 1), .5) == 0.                 # 6 children: a narrow node, no price
+    eleven = tuple(range(11))                                                   # (0, 1) inside a line of 11 meters:
+    assert abs(lf.line_price(_wide(), [eleven, (0, 1)], (0, 1), .5)-.5*math.log(2**11-11-2)) < 1e-12   # 11 children
+    assert lf.line_price(_wide(), [tuple(range(9)), (0, 1)], (0, 1), .5) == 0.   # inside a line of 9: 9 children, narrow
+
+
+def test_edit_price_charges_added_lines_credits_removed_and_leaves_changes_free():
+    lf, w = _lf(), _wide()
+    T = [(0, 1), (2, 3)]
+    add = lf.edit_price(w, T, [(0, 1), (2, 3), (4, 5)], .5)
+    assert abs(add-.5*math.log(2**12-12-2)) < 1e-12                           # (4, 5): 2 lines + 10 meters at the root
+    rm = lf.edit_price(w, T, [(0, 1)], .5)
+    assert abs(rm+.5*math.log(2**13-13-2)) < 1e-12                            # (2, 3) removed: credited its price
+    assert lf.edit_price(w, T, [(0, 1, 4), (2, 3)], .5) == 0.                 # a meter moved: as many lines, unpriced
+    assert lf.edit_price(w, T, [(0, 1), (2, 3), (4, 5)], 0.) == 0.            # gamma 0: no price
+
+
+def _fake_climb(monkeypatch, scores, rivals):
+    """probe_cert's polish, questions and score faked: `rivals[tree]` = {name: rival}, `scores[tree]` = H."""
+    k = lambda X: tuple(sorted(map(tuple, X)))
+    monkeypatch.setattr(P, "polish", lambda model, tree, n, step: (tree, []))
+    monkeypatch.setattr(P, "questions", lambda model, tree, seconds, within=0., up=None: (
+        {"T": tree, **rivals.get(k(tree), {})}, {}))
+    monkeypatch.setattr(P, "score", lambda model, X: scores[k(X)])
+    monkeypatch.setattr(P, "SWITCH_MARGIN", 1e-3)
+    monkeypatch.setattr(P, "STEADY", True)
+
+
+def test_the_priced_climb_without_a_price_is_probe_certs_climb(monkeypatch):
+    lf, w = _lf(), _wide()
+    t0, t1, t2 = [(0, 1)], [(0, 1), (2, 3)], [(0, 1, 4), (2, 3)]
+    _fake_climb(monkeypatch, {(( 0, 1),): 10., ((0, 1), (2, 3)): 7., ((0, 1, 4), (2, 3)): 6.5},
+                {((0, 1),): {"new": t1}, ((0, 1), (2, 3)): {"move": t2}})
+    plain, _, _ = P.climb(w, t0, 1., None)
+    priced, log = lf.climb_priced(w, t0, 1., None, 0.)
+    assert plain["T"] == priced["T"] == t2 and [x["best"] for x in log] == ["new", "move", "T"]
+
+
+def test_the_price_keeps_a_cheap_wide_line_out_and_credits_a_removal(monkeypatch):
+    lf, w = _lf(), _wide()
+    price = .5*math.log(2**13-13-2)                                            # (2, 3) beside (0, 1) at the root
+    t0, new, move = [(0, 1)], [(0, 1), (2, 3)], [(0, 1, 4)]
+    _fake_climb(monkeypatch, {((0, 1),): 10., ((0, 1), (2, 3)): 7., ((0, 1, 4),): 9.5},
+                {((0, 1),): {"new": new, "move": move}})
+    trees, log = lf.climb_priced(w, t0, 1., None, .5)
+    assert trees["T"] == move and log[0]["plain"] == "new" and log[0]["best"] == "move"     # 3 < its price 4.5
+    assert abs(log[0]["plain_price"]-round(price, 3)) < 1e-9
+    # a removal is credited: (2, 3) raises H by 2 when removed, less than its price, so the priced climb drops it
+    _fake_climb(monkeypatch, {((0, 1), (2, 3)): 10., ((0, 1),): 12.}, {((0, 1), (2, 3)): {"L1 removed": [(0, 1)]}})
+    trees, log = lf.climb_priced(w, [(0, 1), (2, 3)], 1., None, .5)
+    assert trees["T"] == [(0, 1)] and log[0]["best"] == "L1 removed"
+
+
+def test_climb_at_with_a_price_uses_the_priced_climb_and_logs_it(monkeypatch):
+    lf, seen = _lf(), []
+    monkeypatch.setattr(lf, "climb_priced", lambda model, tree, seconds, up, gamma: (
+        seen.append((gamma, P.SWITCH_MARGIN)) or ({"T": tree}, [dict(best="T")])))
+    log = []
+    assert list(lf.climb_at(None, [(0, 1)], 1e-3, 1., None, 4.6, gamma=.5, log=log)) == [(0, 1)]
+    assert seen == [(.5, 1e-3)] and log == [dict(best="T")]
+
+
+def test_the_check_at_m_on_an_s_arms_rows_and_check_d():
+    lf = _lf()
+    H = {"T": 10., "a": 4.}                                                   # a rival 6 below the logged leader
+    assert lf.check_at(H, 4.6, 6.9, False, None) == "a"                       # S1000 kept T at 6.9; at m it switches
+    assert lf.check_at({"T": 10., "a": 7.}, 4.6, 2.3, False, None) == "T"     # 3 below: no switch at m
+    assert lf.check_at({"T": 10.}, 4.6, 6.9, True, 7.5) == "T"                # switched by 7.5 > 6.9: holds at m
+    assert lf.check_at({"T": 10.}, 4.6, .001, True, None) == "T"              # switched by more than 2m: holds
+    assert lf.check_at({"T": 10.}, 4.6, .001, True, 5.0) == "T"               # S0 switched by 5 > m: holds
+    assert lf.check_at({"T": 10.}, 4.6, .001, True, 3.0) is None              # S0 switched by 3 <= m: (d) fails
