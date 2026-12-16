@@ -1,0 +1,39 @@
+\parttitle{5}{内层如何同时分配判别裕度}
+\headidea{每条边有两个裕度，最优时只需为每棵树求一个数，再求一个公共尺度。}
+
+\sub{用各候选树的风险价格表示阈值}
+设候选树编号为 $0,\ldots,H-1$。令 $s=1/z$，$y_i=s^2\log(\pi_i/\pi_{H-1})$。改写 KKT 条件得
+\[
+ a_{ij}=\frac{r_p/2+(y_i-y_j)/r_p}{s},\qquad
+ \sum_{j\ne i}Q(a_{ij})=\epsilon,\qquad y_{H-1}=0 .
+\]
+固定其他树的 $y_j$ 和 $s$，将第 $i$ 行左端调至 $\epsilon$ 所需的 $y_i$ 记为 $T_i$。左端随 $y_i$ 严格递减，可用一维牛顿法求唯一根。在外层某个配比上求内层问题时，取 $y=0$，
+$s=\min_p r_p/[2Q^{-1}(\epsilon/(H-1))]$ 就得到可行初值。
+
+\sub{每次只解一个线性系统}
+用每行根处的裕度计算下列系数。每行的权重 $P_{ij}$ 之和为 1，
+\[
+ P_{ij}=\frac{\phi(a_{ij})/r_p}{\sum_{l\ne i}\phi(a_{il})/r_{\{i,l\}}},\quad
+ P_{ii}=0,\quad b'_i=\sum_{j\ne i}P_{ij}r_pa_{ij},\quad
+ h'_i=\tfrac12\sum_{j\ne i}P_{ij}r_p^2 .
+\]
+对每一行隐式求导得 $\partial T_i/\partial y_j=P_{ij}$，$\partial T_i/\partial s=b'_i$。将 $T=y$ 线性化，用 $T=Py+b's-h'$ 直接求下一点
+\[
+ (I-P)y^+-b's^+=-h',\qquad y^+_{H-1}=0 .
+\]
+$P$ 的非对角元为正，存在严格正的平稳分布 $\omega\tr P=\omega\tr$。用它左乘，因 $\omega\tr b'>0$ 可唯一确定 $s^+$。固定最后一个分量后 $y^+$ 也唯一。
+
+\sub{精确迭代为什么收敛}
+行约束乘以 $s$ 后是 $Q$ 的透视函数之和不超过 $\epsilon s$，所以 $T_i$ 的上图凸。切平面在下方，代入最优点并左乘 $\omega\tr$ 得 $s^+\ge s^\star$。第一步后 $e=T-y\ge0$，故
+$s-s^+=\omega\tr e/(\omega\tr b')\ge0$。
+
+还需排除某行的权重趋于零。取当前 $y$ 最大的下标 $j$。对每一行 $i\ne j$，
+\[
+ T_i\le y_j+s\,r_{\max}Q^{-1}(\epsilon/(H-1)).
+\]
+这是因为取右侧的值已使每个尾概率至多为 $\epsilon/(H-1)$。因 $s$ 在正的紧区间内，$a_{ij}$ 一致有界，故 $P_{ij}\ge c_0>0$。分母有正下界且 $a\phi(a)$ 有界，故 $b'$ 有界。
+
+写 $y^+=Py^++g$，其中 $g=b's^+-h'$。对任意 $i\ne j$，$P$ 第 $i$ 行至少有 $c_0$ 的权重给了 $j$。对 $y^+$ 的最大和最小分量分别套用此式，得
+$\max y^+-\min y^+\le2\norm{g}_\infty/c_0$。
+
+于是归一化的 $y$ 有界，所有非对角权重和各 $\omega_i$ 均有正下界。由 $s-s^+\to0$ 得 $e\to0$。极限点满足 KKT，严格凸的风险行和正乘子保证裕度唯一。根附近雅可比非奇异，牛顿法局部二次收敛。

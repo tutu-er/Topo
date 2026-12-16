@@ -1,0 +1,40 @@
+\parttitle{6}{外层怎样提速并证明最优}
+\headidea{牛顿步决定下一次尝试哪种配比，线性规划回答还能改进多少。}
+
+\sub{一次近似究竟漏掉了什么}
+对两个可分离配比 $w,v$ 解内层，后者的量加撇。令
+$D_Q(t,a)=Q(t)-Q(a)+\phi(a)(t-a)$，即函数值比切线高出的部分。则
+\[
+\begin{aligned}
+ 2(1-s'/s)={}&1-Gv+2s'\sum_i\pi_i\sum_{j\ne i}D_Q(a'_{ij},a_{ij})\\
+ &+\sum_p\frac{\mu_p}{r_p}
+ \left[(r'_p-r_p)^2+(Cv)(\delta'_p-\delta_p)^2\right].
+\end{aligned}
+\]
+等式的来源有两步。各树前后都用尽风险额度，所以
+$\sum_i\pi_i\sum_{j\ne i}D_Q=z'\sum_p\mu_p r'_p-z$。再按主干差配方，
+$g_p(\delta_p)v=(r'_p)^2+(Cv)(\delta'_p-\delta_p)^2$。两式代入右端即可。
+
+若 $w$ 通过第 3 页的价格检验，右端每项均非负。另一最优配比须令每项为零。因此即使最优配比不唯一，\mainpoint{所有最优解的各对距离和判别裕度都一致。}
+
+\sub{从恒等式得到可计算的二次型}
+沿 $d=v-w$ 用点表示方向导数。$Cw>0$ 时，
+$\dot r_p=g_p(\delta_p)d/(2r_p)$。对第 5 页的风险等式求导，以同一系数矩阵解出 $\dot y,\dot s$。于是
+\[
+ \dot a_{ij}=\frac{a_{ji}\dot r_p}{r_p}
+        +\frac{\dot y_i-\dot y_j}{sr_p}-a_{ij}\frac{\dot s}{s}.
+\]
+提取恒等式的二阶项，得到物理响应和阈值调整各自的贡献，
+\[
+ \underbrace{-\ddot s/s}_{\mathcal H(d)}=
+ \sum_p\frac{\mu_p}{r_p}
+ \left[\dot r_p^2+\frac{((B_p+\delta_p C)d)^2}{Cw}\right]
+ +s\sum_i\sum_{j\ne i}\mu_p a_{ij}\dot a_{ij}^2.
+\]
+每一项都是非负权重乘以线性函数的平方。最大化
+$Gd-\mathcal H(d)-10^{-9}\norm d_2^2$，要求 $w+d\in\W$，是凸二次规划。试探步长从 1 开始。要求 $s$ 的实际增量至少为线性预测增量的 $10^{-4}$，否则逐次减半，最多回溯 10 次。
+
+\sub{用全局界判停}
+从最大化最小距离的配比出发。每轮加一条 $V(v)\le V(w)Gv$，最大化所有切面下方的高度。线性规划对偶给上界 $U$，已验证可行配比给下界 $L$。每 12 轮或回溯失败后访问线性规划的解。令 $u=Q^{-1}(\epsilon)$。如果 $E\min_p F_p(w)/(4u^2)$ 低于 $L$ 的一半，用最难一对的上界 $V(v)\le E g_p(\delta_p)v/(4u^2)$ 切除该点。
+
+精确求解时，因 $V\le E\min_p r_p^2/(4u^2)$ 且 $\sum_p\mu_p r_p=1$，切面斜率有界。差距超过给定正数的点周围能排除一个固定半径的球。紧集内放不下无限多个这样的分离点。实际以 $(U-L)/L\le2\times10^{-6}$ 为目标，再独立核对证书。在 36 户算例中，取 $b=3.6,k=2$。只用切面、只用物理曲率、再加阈值曲率分别需 74、32、4 轮。

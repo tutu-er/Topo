@@ -1,0 +1,39 @@
+\parttitle{4}{从原始问题直接推到对偶}
+\headidea{在整个模型上写出对偶，可以看出为什么用动作价格就能估计还需多少样本。}
+
+\sub{为什么可以用强对偶}
+第 1 页用 $x=Kw$ 把两个未知量的乘积消掉。只要有可行的分离配比，增大 $K$ 就能使各树的风险和距离约束严格成立。$b,k>0$ 时，先掺入少量其他动作，再掺入足够空闲，就能让资源限制也严格成立。这给出 Slater 条件。
+
+对比较边 $p=\{i,j\}$ 记 $u_p=a_{ij}+a_{ji}$。约束 $u_p^2/E\le F_p(x)$ 等价于存在非负 $l_p$ 使
+\[
+ (B_p x)^2\le l_p Cx,\qquad u_p^2\le E(A_p x-l_p).
+\]
+这两个约束均为旋转二阶锥。$Q$ 是凸的，因为 $Q''(a)=a\phi(a)\ge0$。完整模型仍含有正态尾函数。独立参考解用一系列切线逼近它。
+
+\sub{对每棵树和每条比较边分别标价}
+记 $\alpha_p\ge0$ 为距离约束的乘子，$\omega_i\ge0$ 为各树风险乘子，$\lambda,\nu\ge0$ 为资源乘子。用下面两个恒等式拆开分式和平方，
+\begin{align*}
+ \alpha_p u_p^2/E &= \max_{\zeta_p\ge0}\{\zeta_p u_p-E(\zeta_p)^2/(4\alpha_p)\},\\
+ \alpha_p (B_p x)^2/(Cx)&=\max_{|y_p|\le \alpha_p}\{-2y_pB_px-y_p^2 Cx/\alpha_p\}.
+\end{align*}
+第二式因 $|B_px|\le Cx$ 成立。定义
+$\psi(\omega,\zeta)=\inf_{a\ge0}\{\omega Q(a)+\zeta a\}$。
+当 $0<\zeta<\omega\phi(0)$ 时，最小点是 $\sqrt{2\log(\omega\phi(0)/\zeta)}$。$\zeta\ge\omega\phi(0)$ 时取 $a=0$。$\zeta=0$ 时下确界为零。
+
+\sub{一个直接给出样本数下界的凸对偶}
+把线性项合并。为了对 $x\ge0$ 取下确界，各动作的系数必须非负。得到
+\[
+\begin{aligned}
+ \max\quad&
+ \sum_i\sum_{j\ne i}\psi(\omega_i,\zeta_{\{i,j\}})
+   -\epsilon\sum_i\omega_i-\frac E4\sum_p\frac{(\zeta_p)^2}{\alpha_p}\\
+ \text{满足}\quad&
+ \sum_p\left(\alpha_p A_{pa}+2y_p B_{pa}+\frac{y_p^2}{\alpha_p}C_a\right)
+ \le1+\lambda(c_a-b)+\nu(m_a-k),\quad\forall a .
+\end{aligned}
+\]
+仍要求 $\lvert y_p\rvert\le\alpha_p$ 且 $\zeta_p\ge0$。分式按闭包解释，$\alpha_p=0$ 迫使 $y_p=\zeta_p=0$。$\psi$ 是仿射函数族的下确界，所以目标凹。任意可行乘子都给出原问题下界。
+
+\sub{与第 3 页怎样接上}
+对通过第 3 页检验的配比，取 $\alpha_p=\mu_p/r_p$，$y_p=\alpha_p\delta_p$，
+$\zeta_p=2z\mu_p/E$，$\omega_i=2z\pi_i/E$。每个动作的不等式正是第 3 页的价格检验。两个平方展开都取等号，目标值为 $2z^2/E-z^2/E=K^\star$。对其他可分离配比，把上述乘子和相应线性规划价格都除以 $\gamma$，就恢复下界 $K(w)/\gamma$。

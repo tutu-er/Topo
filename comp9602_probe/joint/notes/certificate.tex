@@ -1,0 +1,36 @@
+\parttitle{3}{怎样判断一种配比已最优}
+\headidea{给定一个配比，要么还能找到严格改进的方向，要么能给出证明全局最优的价格。}
+
+\sub{先固定动作比例，求判别阈值}
+记 $r_p=\sqrt{F_p(w)}>0$，$z=\sqrt{EK}$。固定配比时，最小化 $z$，约束是
+$a_{ij}+a_{ji}\le z r_p$ 及每棵树的风险上限 $\epsilon\in(0,1/2)$。投影到两棵树最近均值的连线上，任一历史兼容均值都在本方支撑平面内侧，故输掉比较的概率至多为 $Q(a_{ij})$。对所有对手相加即得到风险上界，比较事件无需相互独立。
+
+给每棵树一个风险乘子 $\pi_i$，每条比较边一个距离乘子 $\mu_p$。令 $\phi$ 为标准正态密度。拉格朗日函数对 $a,z$ 的一阶条件为
+\[
+ \pi_i\phi(a_{ij})=\mu_p=\pi_j\phi(a_{ji}),\qquad\sum_p\mu_p r_p=1 .
+\]
+至少一条边价格为正。比较图完整且 $\phi>0$，所以每一项价格都为正，互补松弛要求各行风险等于 $\epsilon$，每条边分完全部裕度。取对数得
+\[
+ a_{ij}=\frac{z r_p}{2}+\frac{\log\pi_i-\log\pi_j}{zr_p}.
+\]
+风险价格高的一方获得更大的裕度。只有两棵树时，两侧均取 $Q^{-1}(\epsilon)$。
+
+\sub{再给每一个动作定价}
+设 $g_p(\delta)=A_p+2\delta B_p+\delta^2C$，$\delta_p=-B_pw/(Cw)$（无单点扰动时取零）。定义
+\[
+ V(w)=1/K(w)=E/z^2,\qquad G=\sum_p(\mu_p/r_p)g_p(\delta_p),\qquad Gw=1.
+\]
+另一可分离配比 $v$ 的最优量加撇。由 $Q$ 的切线下界和两组风险相等，
+$z\le z'\sum_p\mu_p r'_p$。柯西不等式给出
+$(\sum_p\mu_p r'_p)^2\le\sum_p\mu_p(r'_p)^2/r_p\le Gv$。
+因此 $V(v)\le V(w)Gv$。求一次 $\gamma=\max_{v\in\W} Gv$，就得到
+$K(w)/\gamma\le K^\star\le K(w)$。这里 $\W=\{w\ge0:\one\tr w=1,c\tr w\le b,m\tr w\le k\}$。若 $v$ 使某一对完全重合，定义 $V(v)=0$，上界仍成立。
+
+\sub{Farkas 引理给出两种互斥结果}
+$Cw>0$ 时对各风险等式求导后，乘 $\pi_i$ 再相加，得 $\dd z+z\sum_p\mu_p\dd r_p=0$。利用 $2r_p\dd r_p=g_p(\delta_p)\dd w$ 得 $\dd\log V=G\,\dd w$。用 $R_I$ 表示紧的资源约束行。寻找满足下式的方向 $d$，
+\[
+ \one\tr d=0,\quad R_I d\le0,\quad d_a\ge0\ \ (w_a=0),\quad Gd\ge1 .
+\]
+若有解，沿此方向走一小步即可增加 $V$。反过来，任何更优的 $v$ 满足 $G(v-w)>0$，将该方向放大便可满足最后一个条件。若无解，Farkas 引理给出
+$G=\xi\one\tr+\lambda c\tr+\nu m\tr-q\tr$，非负价格 $\lambda,\nu,q$ 只作用在紧约束上。右乘 $w$ 消去 $\xi$ 得
+$G_a\le1+\lambda(c_a-b)+\nu(m_a-k)$。这使 $\gamma=1$，所以局部检验同时证明全局最优。
