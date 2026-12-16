@@ -4161,7 +4161,7 @@ records `r4_s8186.json` with every arm's trees and measures, the log, R4-C's row
   30 stopped; 6 of its 11 changed trees have a stopped climb solve (MIP gaps 0.09-1.6%).
 - R5a, as registered, re-ends R3's days with R4-C's ending, whatever R4 recommends. Changing it is the user's call.
 
-#### Phase R, second part, amended: R4-W, and R5a's common endings (pre-registered 2026-12-16 13:30 UTC, before any of their rows)
+#### Phase R, second part, amended: R4-W, and R5a's common endings (pre-registered 2026-12-16 13:28 UTC in notes 04af4c6, before any of their rows; first written here as 13:30)
 
 **The request.** The user, 2026-12-16 after R4's report (pasted): "1. R5a: Retain the preregistered R4-C ending and
 add B and B3 as common day-end controls across all R3 arms. 2. Additional experiment: Test a near-zero day-end Climb
@@ -4226,6 +4226,23 @@ adopted before the user's review.
 **Runs.** A seed-81 smoke on the PC first (M0_1 and N0_1, R4-C's two seed-81 losses; not rows of the experiment).
 Then on the server: R4-W's run first (16 workers, as soon as slots allow), then R6 part 2 and R5a as before (after
 phase R's last day group starts). The code's commit is recorded here before any row.
+
+*Code, committed before any row (2026-12-16 13:35 UTC):* **576d7e3** on exp/val0_variants_20261216.
+- `leader_fixed.py`: `--arms R4W`, with `climb_priced` (`probe_cert.climb`'s loop with the rivals priced) and
+  `edit_price` / `line_price` (Algorithm 1's price, counted as prune counts it).
+- R5a's `check_at` and check (d).
+- 6 new tests; 527 passed on the PC. `probe_cert`, VAL0 and R4's arms are unchanged.
+
+PC smoke on seed 81 (not rows of the experiment):
+- M0_1 and N0_1: B, B3 and R4-C give R4's server trees exactly.
+- R4-W keeps out the plain-H best rival "new at root" in both (H gain 1.96 and 1.78; its price 5.55 at a root
+  of 16 children) and ends with B's tree, in one climb pass of about 2.3 min, against R4-C's 5.
+- N0_1 fails check (b) on the PC, as in R4's smoke (a time-limited rebuild); on the server it passed.
+
+The server's scheduler is `phaseR/phaseR2b.sh`. It replaces phaseR2.sh for the groups that had not started; phaseR2.sh's
+paused scheduler and its resume watcher are stopped by PID first, and its running S0 groups go on. Its groups:
+r4w_s8186 (B, B3, R4C, R4W on the 96 day ends; may start at once), then R6 part 2, R5a (`--arms B,B3,R4C`) and S0's
+wrong-cert check, all gated on phase R starting its last day group, as before.
 
 ### Phase D: the paper (this PC, during B and C)
 
