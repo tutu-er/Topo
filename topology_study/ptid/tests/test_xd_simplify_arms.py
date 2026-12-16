@@ -74,7 +74,7 @@ def test_arms_share_a_search_only_when_they_differ_in_end_steps():
     assert sorted(map(sorted, groups.values())) == sorted(map(sorted, [
         {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL", "VAS", "VAL0"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
         {"XDN", "VNR", "VNRL", "VASN"}, {"XDG", "VASG"}, {"XD1", "VAS1"}, {"XDP", "VASP"}, {"SBD", "VASB"}]))
-    assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
+    assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin", "end_polish"}
 
 
 def test_val0_is_val_with_margin_zero_at_the_day_end():
@@ -83,7 +83,8 @@ def test_val0_is_val_with_margin_zero_at_the_day_end():
     assert diff(ARMS["VAL"], ARMS["VAL0"]) == {"prev_margin"} and ARMS["VAL0"].prev_margin is False
     assert diff(ARMS["VAS"], ARMS["VAL0"]) == {"prev_root_swap", "prev_margin"}
     assert diff(ARMS["XD"], ARMS["VAL0"]) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
-    assert all(st.prev_margin is True for name, st in ARMS.items() if name != "VAL0") and Settings().prev_margin
+    assert all(st.prev_margin is True for name, st in ARMS.items() if name not in ("VAL0", "VLP")) and \
+        Settings().prev_margin                  # VLP: phase R's variant of VAL0
 
 
 def test_the_day_end_margin_decides_the_leader(monkeypatch):

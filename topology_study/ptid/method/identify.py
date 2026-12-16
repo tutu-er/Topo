@@ -133,9 +133,16 @@ class Settings:
     # hourly leader switching of Algorithm 2 and the certificates keep m). True reproduces every earlier arm.
     prev_margin: bool = True     # False: the new tree replaces the previous leader when its H is lower at all (a tie
                                  # keeps the leader); True: only when lower by node_probe2.KEEP_MARGIN (m)
+    # Phase R (2026-12-16, the user: "move Polish into Algorithm 1's main loop. Execute it after line swaps and before
+    # the convergence check. Remove the final out-of-loop Polish"): a development variant of VAL0, not the method.
+    # False / True reproduce VAL0 (the fourth freeze).
+    loop_polish: bool = False    # True: each pass ends with the one-meter polish (moves gaining more than 1e-3), after
+                                 # the swaps and before the stability check (loop_prune's polish without its prune)
+    end_polish: bool = True      # False: a new tree's end steps skip the polish (node_probe2.end_margin: no move taken)
 
 
-END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin")   # read only after the search
+END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin",  # read only after the search
+            "end_polish")
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -381,6 +388,14 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             tree = lines_of(T, model.leaves)
             record.update(polish=len(moves), pruned=[list(C) for C in removed])
             snap["prune"] = [list(C) for C in tree]
+        elif st.loop_polish:                                            # phase R: the polish alone, in the loop
+            from ptid.runs.node_probe2 import polish, score as score_of
+            h0 = score_of(model, tree)
+            T, moves = polish(model, canonical(tree), model.n)
+            tree = lines_of(T, model.leaves)
+            record.update(polish=len(moves), polish_gain=round(h0-score_of(model, tree), 3),
+                          polish_moves=[dict(m, gain=round(m["gain"], 3)) for m in moves])
+            snap["polish"] = [list(C) for C in tree]
         times["polish_prune"] = time.perf_counter()-t1
         record["times"] = times
         pool = lines_of([*pool, *pinfo["added"], *tree], model.leaves)

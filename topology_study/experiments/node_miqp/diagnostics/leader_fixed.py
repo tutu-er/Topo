@@ -5,14 +5,17 @@ against the logged H of the new tree and of the refined leader, and weigh the sa
   L0  the previous leader as it entered the day's end (on the day's leaves);
   T_L the previous leader with the existing polish (moves gaining more than m, node_probe2.PREV_POLISH);
   T_N the new tree of Algorithm 1 (the logged end_trace.new.final);
-  T_R the previous leader after VAS's root swap and polish (the logged end_trace.prev.after_finish; no new solve).
+  T_R the previous leader after VAS's root swap and polish (the logged end_trace.prev.after_finish; no new solve);
+  T_L3 (phase R, 2026-12-16) the previous leader with the polish at 1e-3, the tolerance of the new tree's polish.
 The rules (m = node_probe2.KEEP_MARGIN, 4.6; a switch needs a fall in H above the margin, a tie keeps T_L):
   A  (VAL)    the lowest H of {T_L, T_N} against T_L at m: VAL's sequential rule, the same by construction;
   B  (VAL-0)  the lowest H of {T_L, T_N} against T_L at 0;
   C           the lowest H of {T_L, T_N, T_R} against T_L at m;
   D           the lowest H of {T_L, T_N, T_R} against T_L at 0;
   VAS         as logged (T_R kept unless T_N beats it by m);
-  VAS-M       T_R only when it lies at least m below L0, else T_L; then kept unless T_N beats it by m.
+  VAS-M       T_R only when it lies at least m below L0, else T_L; then kept unless T_N beats it by m;
+  B3 (phase R) the lowest H of {T_L3, T_N} against T_L3 at 0: B with one polish tolerance at the day's end (the user:
+              "Apply the same 1e-3 Polish tolerance to both the previous leader and the newly identified tree").
 The first check (phaseP/LEADER_SWAP_CHECK.md, notes 5c9e3e5) used VAL, VAS and VAS-M; this version adds the four
 rules A-D, T_L for every case, and with --certs the certificates of every candidate tree a rule or a margin in [0, m]
 can pick where the rules differ ("affected" cases): node_probe2.outcome as the rows (certified true cabinet lines,
@@ -32,7 +35,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-RULES = ("VAL", "VAS", "VAS-M", "A", "B", "C", "D")
+RULES = ("VAL", "VAS", "VAS-M", "A", "B", "C", "D", "B3")
 FAMILIES = {"LN": ("L", "N"), "LNR": ("L", "N", "R")}     # A, B: {T_L, T_N}; C, D: {T_L, T_N, T_R}
 CASES = {}
 
@@ -50,7 +53,8 @@ def pick(H, m, changed):
             "VAS": "R" if H["R"] <= H["N"]+m else "N",
             "VAS-M": vasm if H[vasm] <= H["N"]+m else "N",
             "A": choose(H, FAMILIES["LN"], m), "B": choose(H, FAMILIES["LN"], 0.),
-            "C": choose(H, FAMILIES["LNR"], m), "D": choose(H, FAMILIES["LNR"], 0.)}
+            "C": choose(H, FAMILIES["LNR"], m), "D": choose(H, FAMILIES["LNR"], 0.),
+            **({"B3": choose(H, ("L3", "N"), 0., ref="L3")} if "L3" in H else {})}     # phase R (with T_L3)
 
 
 def breakpoints(H, m):
@@ -134,7 +138,9 @@ def job(row, with_certs):
     m = node_probe2.KEEP_MARGIN
     L0 = canonical(node_probe2.on_leaves(T(pv["before"]), model))
     TL, moves = node_probe2.polish(model, L0, model.n, node_probe2.PREV_POLISH)
-    trees = {"L0": L0, "L": canonical(TL), "N": canonical(T(nw["final"])), "R": canonical(T(pv["after_finish"]))}
+    TL3, moves3 = node_probe2.polish(model, L0, model.n, 1e-3)       # phase R: the new tree's tolerance
+    trees = {"L0": L0, "L": canonical(TL), "N": canonical(T(nw["final"])), "R": canonical(T(pv["after_finish"])),
+             "L3": canonical(TL3)}
     H = {k: score(X) for k, X in trees.items()}
     rs = pv["root_swap"]
     changed = bool(rs.get("changed"))
@@ -144,6 +150,7 @@ def job(row, with_certs):
     rec = dict(feeder=row["feeder"], n=f.n, load=load, m=m, prev_polish=node_probe2.PREV_POLISH,
                err_new=round(err_new, 4), err_prev=round(abs(H["R"]-pv["H"]), 4),
                H={k: round(v, 3) for k, v in H.items()}, same=same, polish_L=len(moves), changed=changed,
+               polish_L3=[dict(meter=x["meter"], gain=round(x["gain"], 3)) for x in moves3],
                root_swap=dict(status=rs.get("status"), gain=rs.get("gain"), need=rs.get("need"),
                               taken_out=len(rs.get("taken_out") or []), added=len(rs.get("line") or []),
                               node_seconds=round(swap_s, 1)),
@@ -182,7 +189,7 @@ def job(row, with_certs):
 def rule_rows(rows, recs, out_dir, tag):
     """Each rule's rows: VAS's day with the rule's tree and its outcome where the rule's tree is not VAS's."""
     from ptid.runs.node_study import write_row
-    for rule in ("A", "B", "C", "D", "VAS-M"):
+    for rule in ("A", "B", "C", "D", "VAS-M", "B3"):
         path = Path(out_dir)/f"{rule.replace('-', '')}_{tag}.jsonl"
         path.unlink(missing_ok=True)
         for row in rows:
@@ -192,7 +199,7 @@ def rule_rows(rows, recs, out_dir, tag):
             k = rec["final"][rule]
             if key(T(rec["trees"][k])) != key(T(rec["trees"][rec["final"]["VAS"]])):
                 o = rec["outcomes"][k][0]
-                d = dict(d, **o, kept=k in ("L", "R"), day_end_rule=rule)
+                d = dict(d, **o, kept=k in ("L", "R", "L3"), day_end_rule=rule)
             else:
                 d = dict(d, day_end_rule=rule)
             write_row(path, dict(row, splits={"1": dict(S, days=[d])},

@@ -1061,6 +1061,9 @@ def arm_settings(st):
     # tree. It differs from VAS only at a probing day's end (prev_root_swap, prev_margin), so it shares VAS's search
     # and VA's starts
     arms["VAL0"] = replace(arms["VAL"], prev_margin=False)
+    # Phase R (2026-12-16, the user): VAL0 with the polish inside Algorithm 1's loop, after the swaps and before the
+    # stability check, and no polish after the loop; everything else VAL0's (no prune, no root swap)
+    arms["VLP"] = replace(arms["VAL0"], loop_polish=True, end_polish=False)
     return arms
 
 
@@ -1147,7 +1150,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         if ends and st.wide_node_miqp:         # polish (leaf moves, so with the unmetered load too, since 2026-12-02)
             from ptid.runs import node_probe2
             with solvelog.stage("root_swap"):  # the root swap: its node MIQP limit and price
-                lines, moves = node_probe2.finish(m, lines, st.node_seconds, gamma=st.root_gamma,
+                lines, moves = node_probe2.finish(m, lines, st.node_seconds, node_probe2.end_margin(st),
+                                                  gamma=st.root_gamma,
                                                   **node_probe2.off_root(st.root_swap))     # phase O: VR, VA, VC, VWR, VNR skip it
             lines = [tuple(C) for C in lines]  # (the root swap's and prune's lines are over the model's leaves)
             trace.update(root_swap=dict(node_probe2.LAST_FINISH), polish=moves, after_end=meters(lines))
@@ -1188,6 +1192,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
         if revised:                            # the passes' trace (2026-12-02): lines added (pairs among them), swaps
             arm["passes"] = [dict(added=[list(C) for C in x["price"].get("added", [])],
                                   swaps=len(x.get("swap", {}).get("swaps", [])),
+                                  polish=x.get("polish"), polish_gain=x.get("polish_gain"),   # phase R (VLP)
                                   seconds=round(x.get("search_seconds", 0.), 1),
                                   pair_swap=(x.get("pair_swap") or {}).get("swap"),
                                   times={k: round(v, 1) for k, v in x.get("times", {}).items()})

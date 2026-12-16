@@ -135,6 +135,14 @@ STEADY = True          # the combined day (2026-12-01, the user: combine the old
                        # rebuild's polish moves a meter only for m. Seed 81, M2s_0, 7 + 1, simplified day: 12 rebuilds
                        # on near-ties re-placed home 47 hour by hour; it ended across the inner cabinet at a gap of 0.3
                        # (68 -> 31 right paths). The hourly leader and the day's result change by LEAD_MARGIN.
+SWITCH_MARGIN = M      # phase R (2026-12-16, the user: "Distinguish its roles in leader switching, question closure and
+                       # certification"): m as the working tree's change threshold, apart from the questions: climb's
+                       # step (polish moves and a better rival) and the rebuild of the questions once the leader beats
+                       # their tree. m (4.6) in the method; day_replay's SWITCH_MARGIN=... with LEAD_MARGIN=... varies
+                       # the leader-switching role. The question-closure role is probe_cert's M (its every other use:
+                       # the rivals' window, the targets, the stakes; with PLACE_MARGIN = M + ln 50 for the load);
+                       # day_replay's M=...,PLACE_MARGIN=... varies it. Certification (node_probe2.certify,
+                       # node_study.M) is untouched by both
 LEAD_MARGIN = M        # the hourly leader, which plans the orders and from which every gap is measured, changes only to
                        # a tree that scores better than it by this much, H(new) < H(leader) - LEAD_MARGIN, at the day's
                        # end too (the user, 2026-12-04, at the freeze: "the change of leader should be judged by m").
@@ -790,7 +798,7 @@ def climb(model, tree, seconds=SECONDS, up=None):
     Z_DAY = 0; the load's places within PLACE_MARGIN)
     (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
     Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
-    step = M if STEADY else 0.                  # a change of the working tree needs this much
+    step = SWITCH_MARGIN if STEADY else 0.      # a change of the working tree needs this much
     for _ in range(CLIMB):
         tree, _ = polish(model, tree, model.n, max(step, 1e-3))
         trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
@@ -907,7 +915,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         H = {k: score(model, T) for k, T in trees.items()}
         prev, best = lead, min(H, key=H.get)
         lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)
-        asked = lead != "T" and H["T"]-H[lead] >= (M if STEADY else 0.)
+        asked = lead != "T" and H["T"]-H[lead] >= (SWITCH_MARGIN if STEADY else 0.)
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
@@ -1044,7 +1052,8 @@ def head(f, D_tree, seconds=SECONDS):
     dec = node_probe2.DECIDED and node_probe2.ST.decided_step    # XSF (2026-12-11): the arm's decided step
     if dec:                                     # rows made before Algorithm 1 ended with the decided tree
         D_tree = node_probe2.decided(model, D_tree)[0]
-    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds, gamma=node_probe2.ST.root_gamma,
+    ref, moves = node_probe2.finish(model, D_tree, node_probe2.ST.node_seconds, node_probe2.end_margin(node_probe2.ST),
+                                    gamma=node_probe2.ST.root_gamma,
                                     **node_probe2.off_root(node_probe2.ST.root_swap))     # phase O: the arm's root swap
     if dec:
         ref = node_probe2.decided(model, ref)[0]

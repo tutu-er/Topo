@@ -103,6 +103,9 @@ def job(row, k, hours, settings=(), arm=None, random=None):
                               attached=[u["line"] for u in S.get("undecided", [])])
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=row["splits"][str(k)].get("switches"), hours=f.hours)  # the replay's own switches
+    over = {x[0]: float(x[1]) for x in settings if len(x) == 2}
+    if over or added(settings):                 # phase R: the replay's own probe_cert values (m's roles) and switches
+        split["overrides"] = dict(over, added=added(settings))
     if random is not None:                      # phase Q: the random baseline's plan and repetition
         split["random"] = dict(rep=random["rep"], plan=random["source"], plan_hours=len(random["plan"]),
                                plan_cny=round(sum(random["plan"].values()), 1))
