@@ -32,6 +32,10 @@ the first such arm's identify output, seconds and solves are reused, so their st
 per arm. Every start logs its end steps (`end_trace`) and its solves (`solve_log`). --arm NAME replays the days under
 another arm's settings than the start's (the phase O arms Vn from V's starts: they differ only at a day's end); the
 row's refit_arm becomes NAME and start_arm keeps the start's.
+Phase Q (2026-12-16): --random PLAN:REP replays each day as the budget-matched random baseline (probe_cert.RANDOM):
+PLAN holds the proposed day's rows of the same cases (split K), whose order hours and the CNY committed in each set the
+plan; REP numbers the repetition (its own random stream). A case without a plan row is not replayed. The split records
+random = {rep, plan (the file's name), plan_hours, plan_cny}. With --arm VAL0 the day ends as the frozen method's.
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -78,10 +82,17 @@ def case(row, hours, pf=None):
     return f
 
 
-def job(row, k, hours, settings=(), arm=None):
+def plan_of(row, k):
+    """Phase Q: {hour: CNY} of the proposed day's order hours (split k's first day), the random baseline's plan."""
+    day = row["splits"][str(k)]["days"][0]
+    return {int(e["hour"]): float(e["cost"]) for e in day["hourly"] if e.get("order")}
+
+
+def job(row, k, hours, settings=(), arm=None, random=None):
     if arm:                                     # phase O: the day under another arm than the start's
         row = dict(row, refit_arm=arm, start_arm=row.get("refit_arm", "D"))
     settings_of(row, settings)
+    P.RANDOM = None if random is None else dict(plan=random["plan"], rep=random["rep"])    # phase Q (None: the day)
     f = case(row, hours, mc.pf_of(row["splits"][str(k)]))  # the start's data (its power factors)
     t0 = time.perf_counter()
     sim = Simulator(f)
@@ -92,6 +103,10 @@ def job(row, k, hours, settings=(), arm=None):
                               attached=[u["line"] for u in S.get("undecided", [])])
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=row["splits"][str(k)].get("switches"), hours=f.hours)  # the replay's own switches
+    if random is not None:                      # phase Q: the random baseline's plan and repetition
+        split["random"] = dict(rep=random["rep"], plan=random["source"], plan_hours=len(random["plan"]),
+                               plan_cny=round(sum(random["plan"].values()), 1))
+        P.RANDOM = None
     return dict(row, splits={str(k): split}, switches=[*(row.get("switches") or ()), *added(settings)],
                 replay=f"probing day of split {k} with probe_cert as of this run (one-edit "
                                                     f"rivals, new lines {P.NEW_LINES}, steady {P.STEADY}, stakes "
@@ -165,7 +180,11 @@ def case_rows(spec, k):
 
 
 def main(argv):
-    days, arm = 0, None
+    days, arm, random = 0, None, None
+    if "--random" in argv:                      # phase Q: PLAN:REP, the budget-matched random baseline
+        i = argv.index("--random")
+        plan_file, rep = argv[i+1].rsplit(":", 1)
+        random, argv = (plan_file, int(rep)), argv[:i]+argv[i+2:]
     if "--days" in argv:
         i = argv.index("--days")
         days, argv = int(argv[i+1]), argv[:i]+argv[i+2:]
@@ -207,12 +226,22 @@ def main(argv):
             print("missing data (start without undecided lines; rebuild it with `starts`):", ", ".join(missing),
                   flush=True)
             rows = [r for r in rows if r["feeder"] not in missing]
+    plans = {}
+    if random is not None:                      # phase Q: each case's plan from the proposed day's row
+        assert not starts, "--random replays days, not starts"
+        plans = {r["feeder"]: plan_of(r, k) for r in read_rows(random[0])}
+        missing = [r["feeder"] for r in rows if r["feeder"] not in plans]
+        if missing:
+            print("no plan (not replayed):", ", ".join(missing), flush=True)
+            rows = [r for r in rows if r["feeder"] in plans]
+    rnd = lambda r: None if random is None else dict(plan=plans[r["feeder"]], rep=random[1],
+                                                       source=Path(random[0]).name)
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))
     print(f"{len(rows)} {'starts to rebuild' if starts else 'days to replay'} (split {k}) -> {out}", flush=True)
     with ProcessPoolExecutor(workers) as pool:
         jobs = [pool.submit(start_multi, r, k, hours_of(r, k, days), multi) if multi else
                 pool.submit(start_job, r, k, hours_of(r, k, days)) if starts else
-                pool.submit(job, r, k, hours_of(r, k, days), settings, arm) for r in rows]
+                pool.submit(job, r, k, hours_of(r, k, days), settings, arm, rnd(r)) for r in rows]
         for job_ in as_completed(jobs):
             res = job_.result()
             for r in res if multi else [res]:
@@ -236,7 +265,8 @@ def report(r, k, starts):
         return
     d = S["days"][0]
     print(f"{r['feeder']}: found {d['found']} certified {d['certified']} wrong {d['wrong']} "
-          f"{d['cost']:.0f} CNY, asks {d['targets'].get('asks')}, {S['seconds']/60:.0f} min", flush=True)
+          f"{d['cost']:.0f} CNY, asks {d['targets'].get('asks')}, {S['seconds']/60:.0f} min"
+          + (f", random rep {S['random']['rep']}, plan {S['random']['plan_cny']:.0f} CNY" if "random" in S else ""), flush=True)
 
 
 if __name__ == "__main__":

@@ -80,6 +80,7 @@ import math
 from itertools import combinations
 import time
 from types import SimpleNamespace
+import zlib
 
 import gurobipy as gp
 import numpy as np
@@ -227,6 +228,14 @@ ATTACH = True          # questions attached to the day's start tree (2026-12-06,
                        # the split's start passes its dropped lines to day 1, each day's end to the next day. Off: the
                        # questions come from the tree alone (the frozen day of 2026-12-04). Seed 81's 8 + 0 trees with
                        # p_s = 2 dropped one line on 16 feeders (e9_ps2_base), so few days see one
+RANDOM = None          # phase Q, the budget-matched random probing baseline (2026-12-16, the user: "add one on
+                       # development seeds 81-86 at 5 + 1, matching procurement expenditure, resource availability,
+                       # physical constraints, initial trees and exogenous data"). None: the proposed day. Else
+                       # dict(plan={hour: CNY}, rep=k): in each hour of the plan (the proposed day's order hours with the
+                       # CNY it committed there) the order is random (`random_order`) within that CNY and the hour's own
+                       # limits; nothing is bought in other hours. The questions, the leader, the feedback and the day's
+                       # end stay the proposed day's. day_replay.py --random sets it; the frozen method never does
+RANDOM_SEED = 20261216 # the random orders' stream: (RANDOM_SEED, rep, the case's name, hour), one stream per hour
 AIM_LOG = True        # log only, the day never reads it (2026-12-03, E4b's aim checks): each build's questions against
                        # the truth (`truth_direction`) and every hour the answered questions' gaps. The standalone code
                        # folds it off
@@ -707,6 +716,36 @@ def order_oa(model, pred, lead, delta, fc, up, down, cap, budget, homes, gap=OA_
     return u, info
 
 
+def random_order(case, budget, rng):
+    """The random baseline's order for one hour (RANDOM): the offers the proposed order may choose from
+    (probe_order_exact.menu: each offer alone within the budget, the transformer and every tree's voltage band; the
+    participants' own menus, or the room-based blocks), then the participants in a random order, each taking one of
+    its offers drawn at random among those that keep the order within the budget, the power cap (case.max_total), the
+    homes limit (probe_order_exact.HOMES) and every tree's voltage band (node_probe.band_ok); a participant with no
+    such offer is passed over. Returns u (pu per meter) or None."""
+    from ptid.runs import probe_order_exact
+    groups = probe_order_exact.menu(case, budget)
+    preds = [case.lead, *case.rivals.values()]
+    u, spent, power = np.zeros(case.model.n), 0., 0.
+    for i in rng.permutation(sorted(groups)).tolist():
+        if np.count_nonzero(u) >= probe_order_exact.HOMES:
+            break
+        opts = [(a, c) for a, c in groups[i][1:] if spent+c <= budget+1e-9 and power+abs(a) <= case.max_total+1e-12]
+        for j in rng.permutation(len(opts)).tolist():
+            a, c = opts[j]
+            v = u.copy()
+            v[i] = a
+            if node_probe.band_ok(preds, v, case.forecast, case.model.sigma2):
+                u, spent, power = v, spent+c, power+abs(a)
+                break
+    return u if np.any(u) else None
+
+
+def random_seed(name, rep, h):
+    """The random order's stream for case `name`, repetition `rep`, hour h of the day."""
+    return np.random.default_rng([RANDOM_SEED, int(rep), zlib.crc32(name.encode()), int(h)])
+
+
 def cost_of(u):
     """CNY for one hour: extra consumption at price_up, reduced consumption at price_down (per kWh)."""
     ps = node_probe.PS
@@ -900,7 +939,24 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and k not in delta}
         u, budget = None, min(cap_hour, cap_day-spent)
         offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
-        if delta and budget > 1e-6:
+        if RANDOM is not None:                          # phase Q's random baseline (off in the proposed day): a random
+            rb = min(budget, RANDOM["plan"].get(h, 0.))     # order within the proposed day's CNY of this hour
+            if rb > 1e-6:
+                fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
+                pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
+                case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc,
+                                       up=up, down=down, max_total=cap, offers=offers)
+                u = random_order(case, rb, random_seed(f.name, RANDOM["rep"], h))
+                entry["random"] = round(rb, 1)
+                if delta:                               # the feedback's prediction of this hour, as the day keeps it
+                    seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}
+                    e = evidence(seps, np.zeros(model.n) if u is None else u)
+                    last = {k: (H[k]-H[lead], e[k]) for k in delta}
+                if u is not None:
+                    entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=world.committed(u, offers))
+                    if delta:
+                        entry["expect"] = {k: round(e[k], 3) for k in delta}
+        elif delta and budget > 1e-6:
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
