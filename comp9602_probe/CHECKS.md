@@ -118,3 +118,35 @@ B-only readout. The same change of plan occurs with AC and linear
 historical voltages. All eight new reference solves agree to within
 the original tolerance. The maximum Gurobi distance outside the
 intervals over all 276 settings remains below 1.55e-8.
+
+## 6. Reproduction and additional checks
+
+The archived grid and both follow-ups were run from an export of
+d616517ec2e333f96d21934983aafa4ed6c68e64. A second grid compared the
+screens and all 260 designs, including the schedules and the two sets
+of AC decisions. The largest difference in bounds or reference values
+was zero. Both follow-ups reproduced their histories, plans, bounds and
+primary decisions. The final primary run took 114.74 s, including data
+construction, the old fitter audit, screening, solving, AC replay and
+logging. Separate verification, follow-ups, the direct Gurobi comparison
+and typesetting are outside that time.
+
+After seeing the screen times we checked whether any action required
+the tighter history constraints to pass the voltage test. This additional
+calculation did not change any menu, design, decision rule or reported
+timing. Starting from the original noon readings, box_check.py sums
+power on each path and takes the lower or upper coefficient on every
+branch according to the flow sign. It uses rational arithmetic for
+means, signed actions, engineering limits and voltage comparisons.
+The 14,688 box extrema enclosed the corresponding conic endpoints up
+to 1e-10 pu squared of outward rounding. Terminal magnitudes stayed in
+[0.9790, 1.0237] pu, at least 0.0101 pu inside the buffered limits.
+The source, devices, prices and capacities also passed. This
+conservative check can accept actions cheaply at these operating points.
+A box violation alone would call for the tighter conic test.
+
+Two new tests cover reverse active flows, the noon average and reactive
+flows. All 17 tests passed. After a clean build, check_pdf.py checks
+class and log messages, numbering, the 10 generated table rows, fonts,
+text margins, links and page rasters. Visual review covers all five
+pages separately from those checks.

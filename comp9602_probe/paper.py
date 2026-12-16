@@ -60,6 +60,10 @@ def make(src, report):
     info = json.loads((src / "summary.json").read_text(encoding="utf8"))
     for f, h in info["tables"].items():
         check(sha256((src / f).read_bytes()).hexdigest() == h, f"Hash mismatch for {f}")
+    boxes = json.loads((src / "box_check.json").read_text(encoding="utf8"))
+    check(boxes["box_extrema"] == 14688 and boxes["menu_entries"] == 152
+          and .9790 < boxes["min_pu"] < boxes["max_pu"] < 1.0237
+          and boxes["minimum_buffered_terminal_slack_pu"] > .0101, "Independent voltage test")
     rows = table(src, "designs.csv")
     gates = table(src, "gates.csv")
     history = table(src, "history_effect.csv")
@@ -67,6 +71,25 @@ def make(src, report):
     meta = {x["gate"]: x for x in gates}
     grid = [d for d in rows if d["gate"] in meta]
     check(len(rows) == info["direct"]["optimal"] == 276 and len(grid) == info["primary"] == 260, "Sample")
+    check(info["old_box_fits"] == 48 and info["max_legacy_delta"] < 3.6e-11, "Original fits")
+    check(info["voltage_status"] == {"Solved": 10887, "AlmostSolved": 3801}
+          and info["reference_status"] == {"optimal": 227, "optimal_inaccurate": 33}, "Status counts")
+    check(sum(d["analytic_exact"] for d in grid) == 186 and
+          all(0 <= d["repaired_upper"]-d["analytic_lower"] < 8.97e-10 for d in grid), "Geometry")
+    check(info["tally"]["histories"] == 24 and info["tally"]["scored_paths"] == 1040000, "Replay size")
+    for family, margin in (("small", 22.05), ("n6", 69.05)):
+        check({round(g["m"], 2) for g in gates if g["case"].startswith(family)
+               and g["allowance"] == "broad"} == {margin}, "Broad score increase")
+    check(all(g["allowance"] == "tight" and g["m"] == 4.6
+              for g in gates if g["result"] == "score_excluded"), "Exclusions")
+    for layout, n in (("B", 10), ("BC", 5)):
+        key = f"small-21-6-4-broad-{layout}-3.6-60"
+        t = [x for x in traces if x["id"] == key]
+        opt, = [x for x in grid if x["id"] == key]
+        check([x["k"] for x in t] == list(range(1, n+1)) and
+              all(x["lower"] <= opt["analytic_lower"] <= x["upper"] for x in t) and
+              all(x["lower"] <= y["lower"] and x["upper"] >= y["upper"] for x, y in zip(t, t[1:])) and
+              t[-2]["gap"] > 1e-6 >= t[-1]["gap"] == opt["gap"], "Convergence figure")
     it = [x["iterations"] for x in grid]
     check([min(it), median(it), max(it), sum(it)] == [1, 5, 12, 1414], "Iteration range")
     check(max(x["gap"] for x in grid) == info["max_gap"] < 9.957e-7, "Gap")
@@ -97,6 +120,9 @@ def make(src, report):
     by_meter = {name: select(name) for name in ("B", "BC", "ABC")}
     b_only, bc = by_meter["B"], by_meter["BC"]
     check(plans(b_only) == {(0, 24, 24, 0): 8} and plans(bc) == {(0, 48, 0, 0): 8}, "Main schedules")
+    G = (.015*.010)**2 / (4*2*(2*1.02**2*.0005)**2/60)
+    check(abs(score(bc, "robust")-G) < 1e-9 and abs(4*score(b_only, "robust")-G) < 1e-9
+          and round(48*score(select("BC", samples=1), "robust"), 3) == .125, "Separation gains")
     check(plans(bc, "point") == {(0, 0, 48, 0): 7, (0, 48, 0, 0): 1}, "Point schedules")
     check(tally(bc) == (7100, 3, 897) and tally(bc, "point") == (770, 0, 7230), "Abstract")
     check(tally([x for x in bc if x["label"] == 0]) == (3108, 3, 889), "No-line cases")
@@ -111,8 +137,11 @@ def make(src, report):
     costly = select("B", 15.6)
     check(plans(costly) == plans(costly, "point") == {(0, 0, 0, 48): 8}
           and tally(costly) == tally(costly, "point") == (7060, 7, 933), "Large budget")
+    check(all(x["robust_cost"]-y["robust_cost"] == 576 for x, y in zip(costly, bc, strict=True))
+          and abs(score(costly, "robust")-G) < 1e-9, "Cost of full separation")
     medium = select("B", 8)
     check(all(x["robust_cost"] == 376.8 and x["robust_counts_transfer"] == 17 for x in medium)
+          and all(round(x["analytic_lower"], 5) == .08185 for x in medium)
           and round(score(medium, "robust"), 6) == .080359, "Rounded schedule")
     levels = []
     for floor in (0, 2, 4, 6):
@@ -127,6 +156,9 @@ def make(src, report):
           and tally(missed, mismatch=True) == (786, 3106, 1108), "N6 replay")
     extras = {d["id"]: d for d in rows if d["gate"] not in meta}
     check(len(history) == len(extras) == 16, "Follow-up")
+    check(sorted(round(h["truth_minus_cap"], 2) for h in history if h["hours"] == 3072
+                 and h["history"] == "AC" and h["id"].endswith("-B")) == [27.61, 30.54],
+          "Physical scores outside the long-history sets")
     for effect in history:
         long = effect["hours"] == 3072
         check(effect["in_set"] == (not long or effect["history"] == "linear"), "History coverage")
@@ -138,6 +170,9 @@ def make(src, report):
         check(plans([d]) == ({(0, 48, 0, 0): 1} if long else {(0, 24, 24, 0): 1}), "History plan")
         if long:
             check(.07218 < d["lower"] < d["upper"] < .07220 and effect["equal_hi"] < .04406, "History effect")
+            if effect["history"] == "AC":
+                check(all(round(d[k], 5) == .07219 for k in ("lower", "upper"))
+                      and all(round(effect[k], 5) == .04405 for k in ("equal_lo", "equal_hi")), "AC scores")
 
     def row(*fields):
         return " & ".join(str(x) for x in fields) + r" \\"

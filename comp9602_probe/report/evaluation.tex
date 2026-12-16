@@ -65,32 +65,33 @@ $n$ & Designs & Min/med/max & Screen & Cuts & Ref. & Point\\
 \end{tabular*}
 \end{table}
 
-The median was five iterations across the 260 runs
+Across 260 runs the median was five iterations
 (Fig.~\ref{fig:cuts}, Table~\ref{tab:time}). Checking all 1,414 steps
 gave a maximum final gap of $9.96\times10^{-7}$. CVXPY
-returned 227 optimal and 33 inaccurate optimal statuses
+reported 227 optimal and 33 inaccurate optimal statuses
 for~\eqref{eq:finitegame}. Raw values missed the intervals by at
 most \mbox{$2.92\times10^{-10}$}. After feasibility repair using
 \eqref{eq:upper}, every reference upper bound was within
 \mbox{$8.97\times10^{-10}$} of the structural lower bound.
 
-Gurobi 13.0.1 checked the 260 designs and 16 follow-ups.
-Sixteen of 276 solves required retries after numerical or suboptimal
-exits. The maximum deviation beyond an interval was below
-\mbox{$1.55\times10^{-8}$}. Neither check controlled termination.
-The explicit construction for~\eqref{eq:witness} passed in 186 of
-260 designs. The independent bound thus confirms tightness to
-numerical tolerance even in the other 74.
+Gurobi 13.0.1 checked all 260 designs and 16 follow-ups.
+Sixteen solves needed retries after numerical or suboptimal exits.
+All values lay within \mbox{$1.55\times10^{-8}$} of the intervals.
+Neither check controlled termination. The construction in~\eqref{eq:witness}
+passed in 186 of 260 designs. The repaired bound confirms
+tightness numerically for the other 74.
 
-Table~\ref{tab:time} reports single-thread times on an Intel
-Core i9-14900HX with HiGHS 1.8 for LPs and Clarabel 0.11.1
-for conic solves. Design times include solver setup and checks,
-excluding fitting, screening, rounding and replay. On N6 the
-finite reference was faster than cutting. Screening, timed once
-per eligible setting, dominated both.
-All actions passed. The 14,688 linear voltage extrema were within
-$[1.0035,1.0236]$~pu. Even with 3,801 \emph{AlmostSolved} statuses,
-each extremum was bracketed within $5.49\times10^{-12}$~pu squared. At the 152 simulated AC operating states,
+Table~\ref{tab:time} uses one thread on an Intel Core i9-14900HX,
+HiGHS 1.8 for LPs and Clarabel 0.11.1 for cones. Design times
+include setup and checks, excluding fitting, screening, rounding
+and replay. On N6 the finite model was faster than cutting.
+Screening, timed once per eligible setting, dominated both.
+
+All actions passed. The 14,688 linear voltage extrema fell in
+$[1.0035,1.0236]$~pu. Despite 3,801 \emph{AlmostSolved} statuses,
+each was bracketed within $5.49\times10^{-12}$~pu squared.
+Even the larger boxes alone gave $[0.9790,1.0237]$~pu,
+so a simple endpoint test sufficed here. In 152 AC states,
 all buses stayed within $[1.0077,1.0231]$~pu and transformer
 loading below 38.7\%.
 
@@ -181,11 +182,10 @@ cases at this budget stayed open. The robust BC divergence falls to
 0.125 with one reading. Correlated samples could also reduce
 the gain from averaging.
 
-An exploratory change of detector illustrates a tradeoff.
-Using
-historical fits in~\eqref{eq:detect} instead gave 6,858 correct, 123 wrong
-and 1,019 open for robust BC, versus 3,995, 3,944 and 61 for point
-BC. More declarations came at the cost of more errors.
+An exploratory detector used historical fits in~\eqref{eq:detect}.
+Correct, wrong and open counts were 6,858, 123 and 1,019 for robust BC
+and 3,995, 3,944 and 61 for point BC. Only the point plan made more
+declarations. Both plans made more errors.
 
 All 16 N6 proposals passed the broad cap. One control lacked
 a C device. Five of eight positive cases proposed the wrong group.
@@ -208,7 +208,8 @@ difference from approximately $\pm5$ to $\pm1.28\,\mohm$ in physical
 units. Now $d>-r_*/2$, so $|d+r|\ge |d|$ and $d+r\ge r/2$.
 Since $15.6>4(3.6)$, $A^+$ delivers at least as much B-only separation
 per CNY as either alternative for every feasible pair. At $b=3.6$ the
-plan switched from an equal split to all A, scoring 0.07219 against
+plan switched from an equal split to all A. With AC histories
+it scored 0.07219 against
 0.04405 for the split. Both long AC histories excluded the physical
 impedances by 27.61 and 30.54 score units. Replacing historical AC
 flows with linear flows at identical loads and meter errors retained

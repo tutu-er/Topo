@@ -23,28 +23,26 @@
 \maketitle
 
 \begin{abstract}
-Two feeder connections can fit the same smart meter history.
-A probe that separates the best fits may fail at other plausible
-impedances. To detect a shared upstream line, this study allocates
-a budget across load changes. Each tree takes one worst-case
-impedance vector for the entire plan. The resulting semi-infinite
-linear program has a convex
-quadratic separation problem. With three sibling laterals, an
+Two feeder connections can fit the same meter history.
+A paid load change that separates the best fits may fail at other
+plausible impedances. To detect a shared line, we allocate a budget
+across probes using one worst-case impedance vector per tree for
+the entire plan. This gives a semi-infinite linear program with a
+convex quadratic separation problem. With three sibling laterals, an
 outside meter cancels the old trunk response. A matching upper
 bound shows when this quadruples guaranteed separation.
 Cutting planes reached an absolute gap of $10^{-6}$ in at most 12 iterations
 on 260 designs. In 8,000 noisy power-flow replays of eight six-home
-histories with 60 readings per window, the two-meter robust plan gave
+histories with 60 independent readings per window, the robust two-meter plan gave
 7,100 correct and three wrong decisions. Planning at fitted impedances
 gave 770 correct and none wrong. The other replays were undecided.
 With one reading per window both plans always abstained.
 \end{abstract}
 
 \section{Introduction}
-A utility pays a household on branch A to increase demand.
-If A and B share an extra line, the voltage drop at B increases
-more than expected. But a higher resistance on the old supply
-path can explain the same observation. For a fixed budget, which changes
+A utility pays household A to increase demand. An extra line
+shared with B raises the voltage drop at B. So can a higher
+resistance on the old path. For a fixed budget, which changes
 and readings best distinguish the two connections?
 
 Figure~\ref{fig:junction} isolates this question. Hourly data are available
@@ -63,12 +61,11 @@ of effective resistance $r$. C branches off upstream of that segment.}
 \label{fig:junction}
 \end{figure}
 
-This study derives a separation guarantee for each budget and
-conditions for equality. In the experiments, cutting planes closed
-the gap in a median of five iterations. Nonlinear
-alternating current (AC) replays test whether the gains translate
-into correct decisions. Archived cases also expose what happens
-when both proposed connections miss the true grouping.
+We derive the cost of a given separation. In the main six-home
+comparison, reading C matches the guarantee of a full transfer for
+12 yuan less per trial. Cutting planes took a median of five iterations.
+Alternating current (AC) replays test the decisions and expose
+failures when both candidate trees miss the true grouping.
 
 \section{Related Work}
 \emph{Network recovery.}
@@ -103,9 +100,9 @@ both models symmetrically, with sensitivity to how the sets are chosen.
 Skanda and Lebiedz~\cite{skanda} successively add adverse parameters for
 robust experimental design in dynamical systems. Their framework admits
 nonlinear dynamics, for which multistart inner searches may return local
-solutions. Here linear feeder sensitivities allow global bounds. The
-question is how the shared history constraint changes the value
-of a specific meter at a given budget.
+solutions. Here each tree must fit the same meter history. Linear
+feeder sensitivities yield global bounds on the resulting design
+and show when a single meter needs two different load changes.
 
 \input{model}
 \input{algorithm}
