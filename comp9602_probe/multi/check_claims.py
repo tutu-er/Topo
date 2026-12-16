@@ -79,8 +79,44 @@ def check_frontier(frontier, tables):
     require([round(float(100*(v-1)), 1) for v in (b/a, c/b)] == [32.2, 3.3] and
             (curve[62]["transfer2"], curve[62]["pulse2"], curve[62]["cost"]) == (4, 27, 159.6),
             "Reading gains")
-    return dict(upper_limits=len(curve), all_history_sets=n, pair_comparisons=36*8333403,
+    return dict(**check_sampling(tables), upper_limits=len(curve),
+                all_history_sets=n, pair_comparisons=36*8333403,
                 erasure_checks=sum(z["checks"] for z in curve))
+
+
+def check_sampling(tables):
+    from .records import inputs
+    from .reliability import SOURCES
+    info, proof = [read(tables/name) for name in ("reliability.json", "reliability_check.json")]
+    require(info["software"] == inputs(SOURCES) and
+            proof["software"] == inputs(SOURCES+["reliability_check.py"]), "Finite-sample source")
+    require([z["target"] for z in proof["all_schedules"]] == [".0452", ".0439", ".95", ".95"] and
+            [z["K"] for z in proof["all_schedules"]] == [60, 60, 2319, 3118] and
+            all(Fraction(z["total_lower"]) > 1 for z in proof["all_schedules"]), "Universal limits")
+    require(1.00209 < proof["all_schedules"][0]["minimum"] < 1.0021 and
+            info["integer"]["necessary_K95"] == 3119 and info["relaxed"]["necessary_K95"] == 2320,
+            "Universal sample counts")
+    sweep = rows(tables/"sampling.csv")
+    primary = rows(tables/"sampling_primary.csv")
+    require((len(sweep), len(primary)) == (36, 8) and len(proof["specific"]) == 11, "Sampling coverage")
+    require(proof["computed_roots"] == 176 and info["checks"] == 44*8333403, "Bound coverage")
+    for r in sweep+primary:
+        s = int(r["slots"])
+        if s not in (61, 62, 96):
+            continue
+        primary_plan = "case" in r
+        name = ("primary-"+r["case"] if primary_plan else "sweep")+"-"+str(s)
+        v = proof["specific"][name]
+        upper, left, right = {61: (".027", 3393, 8345), 62: (".0268", 3351, 8249),
+                              96: (".0422", 3119, 7630) if primary_plan else (".041", 3182, 7798)}[s]
+        require(v["ceiling"]["target"] == upper and Fraction(v["ceiling"]["total_lower"]) > 1 and
+                float(r["upper_60"]) < float(upper) and int(r["necessary_K95"]) == left and
+                int(r["sufficient_K95"]) == right, "Sampling values")
+        require(v["necessary"]["K"] == left-1 and Fraction(v["necessary"]["total_lower"]) > 1 and
+                v["sufficient"]["K"] == right and Fraction(v["sufficient"]["maximum_upper"]) < Fraction(1, 20)
+                and v["sufficient"]["pairs"] == 8333403, "Integer CDF check")
+    return dict(sample_rows=len(primary)+len(sweep), sample_roots=proof["computed_roots"],
+                integral_necessary=info["integer"]["necessary_K95"], verified_endpoints=11)
 
 
 def verify(root, output, tables, frontier):
