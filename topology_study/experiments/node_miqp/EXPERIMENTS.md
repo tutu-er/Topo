@@ -3926,6 +3926,152 @@ about if it is reasonable"; "what I am more concerning is the accuracy of output
 - Proposal, untested, nothing adopted: the day's end at margin 0 throughout, testable offline on the 96 fixed day
   ends.
 
+#### Phase R, second part: R4, R5, R6 (pre-registered 2026-12-16 ~08:40 UTC, before any of their rows)
+
+**The request.** The user's recommendations of 2026-12-16 (pasted): "We should establish a consistent principle for
+when to use m = ln 100 and when to use a threshold close to zero ... Please pre-register the following experiments
+separately, keeping VAL0 unchanged as the reference ... Continue R1 independently. Keep confirmation seeds untouched
+during these development experiments. No method change should be adopted before reviewing the results." After my
+review, the user: "Yes, pre-register all". The principle under test is in `phaseR/M_THEORY.md` section 6: zero
+margin (tolerance 10⁻³) for estimating the tree; m = ln 100 for evidence decisions (closure, certification); m for
+hourly switching, provisionally; the load's ln 50 reconsidered. Every experiment is on dev seeds 81-86 (R6: E5's
+twins on 81-82). VAL0 is the unchanged reference. Each change is tested alone. Nothing is adopted without the user's
+word. Seeds 93-94 stay held.
+
+**Evaluation, for all three.**
+- Final MAST accuracy first.
+- Then exact trees, right paths, behind cabinets, cabinet lines found, false lines, runtime and probing spend.
+- Certification is reported apart, as a reliability measure, and never decides a recommendation alone.
+- When results are comparable, the simpler and more interpretable rule is preferred.
+- No new tuned threshold is introduced without a measured benefit.
+
+**R4: zero-margin estimation at the day's end (highest priority; offline).**
+- *Data.* The 96 fixed day ends of R2: VAL0's days (VAS's rows; VA's starts at 81-83, VAS's at 84-86), rebuilt
+  from their logged orders (`leader_fixed.py`). Every arm uses identical data and orders; no daytime decision
+  changes.
+- *VAL0's day end, step by step* (code at dd6d736):
+  - ① the final leader check after hour 24 (`probe_cert`: the best tree among the day's trees replaces the leader
+    only when better by `LEAD_MARGIN` = m);
+  - ② the end climb on all data (`probe_cert.day_end`, `climb` with step `SWITCH_MARGIN` = m: polish moves and a
+    move to a better one-edit rival only by m);
+  - ③ the polish of the previous leader (`PREV_POLISH` = m) and of the new tree T_N (10⁻³);
+  - ④ the final choice, the lower H of T_L and T_N (margin 0, a tie keeps T_L).
+
+| arm | ① final leader check | ② end climb | ③ both trees' polish | ④ final choice |
+| --- | ---: | ---: | --- | ---: |
+| B (VAL0, the reference) | 4.6 | 4.6 | leader 4.6, new 10⁻³ | 0 |
+| B3 (R2) | 4.6 | 4.6 | 10⁻³ | 0 |
+| R4-A | 0 | 4.6 | 10⁻³ | 0 |
+| R4-B | 4.6 | 10⁻³ | 10⁻³ | 0 |
+| R4-C | 0 | 10⁻³ | 10⁻³ | 0 |
+
+  "0" in ① means the lowest H among the day's end candidates, a tie keeping the leader. The climb's rival window
+  (questions within m; the load's places within m + ln 50) is a closure setting and stays VAL0's in every arm.
+- *The end candidates, rebuilt.* The rows log the day's leader before the end climb (`targets.lead_tree`), after it
+  (`targets.climbed`), and every rival within 2m of the leader on all data, by name and gap (`targets.end`), but not
+  the rivals' trees. Of the 96 day ends, 28 have a rival below the leader (14 meter moves, 14 new or added lines,
+  flips, removals), and the end climb changed the leader in 6 (counted from the logs before this entry). The
+  leader's one-edit rivals are regenerated on the day's data (`probe_cert.questions` from the leader). A logged
+  rival counts as rebuilt when one regenerated tree has its name and its gap to within 0.01. ① then takes the
+  lowest H among the leader and the logged rivals that beat it.
+- *Reproduction, checked before any arm is compared:*
+  - (a) R2's check: the rebuilt H of T_N and of the leader match the logs to 0.01, and the rows' own day end (VAS's,
+    whose daytime and steps ① ② are VAL0's) gives the logged final. B is then VAL0's day end on the rebuilt data, as
+    in R2;
+  - (b) every logged rival with a gap below 0 is rebuilt;
+  - (c) the end climb at m from `lead_tree` gives `targets.climbed`.
+  A case that fails (a), (b) or (c) is reported and left out of every arm's comparison, so all arms are compared
+  on the same cases. If more than 10 of the 96 fail, R4 stops there and is reported as not reproducible.
+- *Measures.*
+  - R2's measures for each arm, MAST first.
+  - For each case: the step that changed the tree (① and the rival's kind; ② and its moves) and the switches
+    between arms.
+  - The false lines that ① or ② added, and whether each is at a node wider than K: the climb's new-line rivals do
+    not pay Algorithm 1's wide-node price (M_THEORY.md 5.2 d).
+  - The day end's seconds.
+  - The full wrong-certificate check on every tree that differs from B's.
+  - The solver check of the rebuilt questions' MIQPs.
+- *Criteria.* R1's comparability and "better" criteria, each arm against B on the rebuilt cases.
+  - **R4-C is recommended** when it is better than B and comparable to each of B3, R4-A and R4-B (R1's criteria,
+    R4-C against each): one rule, with no exception at the day's end.
+  - Otherwise, the arm better than B with the largest net MAST is recommended (then the fewer false lines).
+  - If no arm is better than B, B stays, and R2's reading of B3 is reported beside it.
+
+**R5: the daytime margins under one day end.**
+- *Why.* In the code, R3's day arms also change the day's end. The S arms' `LEAD_MARGIN` and `SWITCH_MARGIN` set
+  steps ① and ②. The C arms' M sets the end climb's rival window. So R3's day readings, as registered, mix daytime
+  and day-end effects.
+- *R5a, offline.* Every R3 day arm's 96 days (K100, S10, S30, S300, S1000, C10, C30, C300, C1000; and S0, below) are
+  re-ended with R4-C's day end, with the end climb's window and the load's margin at VAL0's values (m, m + ln 50)
+  in every arm. Only the daytime decisions then differ. This uses R4's tool and R4's reproduction checks (a)-(c)
+  on each arm's rows, with the arm's own settings in (a) and (c). It runs whatever R4 recommends, so that the
+  attribution is fixed in advance.
+- *R5b, new days.* **S0**, the zero-switching control: `LEAD_MARGIN` = `SWITCH_MARGIN` = 10⁻³ (the numerical
+  tolerance), everything else VAL0's day (closure at m). It runs on the same 5 + 0 starts (`day_replay --arm VAL0`,
+  overrides `LEAD_MARGIN=0.001,SWITCH_MARGIN=0.001`), 96 days.
+- *Factors.* Switching (S0, S10, S30, K100, S300, S1000) and closure (C10, C30, K100, C300, C1000) are read apart,
+  each against K100.
+- *Measures.*
+  - MAST first and R1's accuracy measures, under R4-C's ending (the primary reading) and under the arm's own ending
+    (R3's reading, beside it).
+  - Leader changes, counted by asked hours, and rebuilds (asks).
+  - Questions, and questions answered at their target.
+  - Order expenditure: CNY committed and settled, kWh, homes, order hours.
+  - Certificates apart.
+- *Criteria.* R3's rule, under R4-C's ending: "better" means comparable by R1's criteria and either a net MAST gain
+  with more better cases than worse, or at least 10% less CNY committed with no net MAST loss; among several better
+  arms, the larger net MAST, then the cheaper. If no switching arm is better than K100, switching keeps m. Closure
+  is read the same way, apart.
+
+**R6: the unmetered load's place criterion (offline first).**
+- *Cases.* E5's development twins: the 72 E8 twins of seeds 81-82 (A1 and M1 at 52 meters, A2p at 74; the load at
+  the cabinet's bus, a lateral's end or the board; 5% and 10%).
+  - *Part 1, the criterion alone:* on the TRUE tree with the load, the meters' noise drawn 4 times (draw 0 as
+    simulated; `load_copy_calibration.py`'s draws), 288 evaluations.
+  - *Part 2, the method's trees:* on VAL0's 8 + 0 trees of the same 72 twins (a server group: `main_cases run
+    --hidden` with VAL0, about 18 job-hours).
+- *Candidate sets, each read apart:*
+  - (S1) Algorithm 1's single-leaf relocations: the load moved to the root or under any line (`node_probe2.load_place`);
+  - (S2) the expanded set with the copy structures: the plain places and the copies of every line, the load between
+    M + s and M (`probe_cert.load_places`, `load_copy_calibration.py`).
+- *Equivalence.* Places with the same path (the same lines carry the load) are one place: for a copy of a line, the
+  line's own place; at the board, the PCC. Places whose trees are equal after canonicalisation are one place. J is
+  the count of distinct places other than the chosen one, before any score filter. g_j is the H gap of place j over
+  the chosen place.
+- *The four criteria:*
+  - (i) g_min ≥ m;
+  - (ii) g_min ≥ m + ln 50 (the method now);
+  - (iii) g_min ≥ m + ln J;
+  - (iv) −ln Σ_j exp(−g_j) ≥ m.
+- *Measures,* for each criterion and candidate set:
+  - decided right (the chosen place's path is the true path, and decided);
+  - decided wrong (a wrong path decided);
+  - undecided;
+  - each by feeder (meters, J), by the load's place and share, and by noise draw (part 1).
+  Part 1 also reports the wrong-decision rate across noise draws. The output tree's place is unaffected: Algorithm
+  1 places the load at the lowest H. The criterion changes only the load question's closure and spend, and the
+  reported "place decided".
+- *Criteria.* Read on part 1; part 2 checks that the reading holds on the method's trees.
+  - The recommended criterion, for each candidate set: the most right decisions among the criteria whose wrong
+    decisions are no more than (ii)'s (0 if (ii) has 0).
+  - Ties go to the simpler rule, in the order (i), (iii), (iv), (ii). The fixed count 50 comes last, as the one
+    feeder-specific constant.
+  - If the recommended criterion differs from (ii), the load questions that would open or close differently are
+    counted on E5's 12 logged probing days, from their logged load gaps. If any differ, a closed-loop run (those 12
+    days under the new criterion) is proposed separately. It is not part of this entry.
+- *Limits, stated in advance.* Two feeder sizes only (52 and 74 meters), so "sensitivity to feeder size" is two
+  points; few load cases.
+
+**Runs and order.** The code comes first, on the code branch (exp/val0_variants_20261216): R4/R5a's day-end tool
+(a `leader_fixed.py` extension), R6's place-criterion script, and their tests. Each is committed before its rows,
+and its commit is recorded here.
+1. R4: a seed-81 smoke on the PC, then the 96 day ends (server or PC).
+2. R5a once R3's days have ended; R5b's 96 S0 days on the server.
+3. R6 part 1 on the PC; part 2's 72 VAL0 trees on the server.
+Expected: about 150-250 job-hours in all, most of it R5a (864 day ends), S0 and R6's trees. On the server this is
+roughly $15-25 when queued right after phase R, through the coordinator's board as usual. R1 continues
+independently. Nothing here touches seeds 93-94.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |

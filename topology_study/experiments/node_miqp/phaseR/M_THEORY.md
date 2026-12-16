@@ -154,6 +154,33 @@ So a wide-node line that would not pay its price in the search can still win at 
    it touches the load question and the search.
 4. *Certificates.* Leave them at m: they only report.
 
+## 6. The principle for m (2026-12-16, under test, not adopted)
+
+From the user's recommendations of 2026-12-16 (pasted; the user: "Yes, pre-register all"): "We should establish a
+consistent principle for when to use m = ln 100 and when to use a threshold close to zero." The principle, as R4-R6
+(EXPERIMENTS.md, phase R) test it:
+
+1. **Estimating the topology: zero margin.** Wherever the aim is the best tree for the data, any meaningful decrease
+   of H is taken: a numerical tolerance of 10⁻³ in H, within the model-selection prices already in H (λ, the
+   wide-node γ). This covers Algorithm 1 (already so: section 5, rows 1-4), the final leader check after the last
+   probing hour (row 11), the end climb (row 12), both trees' polish (rows 13-14) and the final choice (row 15).
+2. **Decisions on evidence: m = ln 100.** Question closure (row 8) and certification (rows 5, 16) keep m. m is
+   presented as an evidence standard, about 100:1 relative evidence, not as a guaranteed 1% error rate: section 2's
+   bound fails at small K on our trees (R3's certification: 16 and 9 wrong at K = 10 and 30, against bounds of 10.4
+   and 3.5).
+3. **Hourly leader switching: m, provisionally** (rows 6-7). It is hysteresis against needless leader changes and
+   rebuilt questions; its value needs evidence. If the results barely move between moderate values, the common
+   m = ln 100 is kept for simplicity.
+4. **The unmetered load's place: reconsider the fixed ln 50** (row 9). The count of competing places depends on the
+   feeder and on how candidates are generated. The candidates are
+   - m_s = m + ln J, with J the distinct competing places before any score filter;
+   - the aggregate evidence −ln Σ_j exp(−g_j) ≥ m, with g_j the gap to competing place j. This is the posterior odds
+     of the chosen place against all the others together (a uniform prior over places, section 1's approximation).
+     It reduces to g_min ≥ m when one rival dominates and to g ≥ m + ln J when J rivals tie, so it is not more
+     conservative than needed when most places are clearly worse. Equivalent places (the same path) must be merged
+     before the sum, or a place equivalent to the chosen one (g = 0) keeps the sum at 1 or more and the place is
+     never decided.
+
 ## References
 
 - Kass, R. E. and Raftery, A. E. (1995). Bayes factors. JASA 90(430), 773-795.
