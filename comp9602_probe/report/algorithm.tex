@@ -1,0 +1,89 @@
+\section{Algorithm and Optimality Bounds}
+\subsection{Cutting planes with checked bounds}
+Start with one row $Q_1=(q_a(\theta))_a$ from the two feasible
+box fits. At iteration $k$, solve~\eqref{eq:master} with just the
+$k$ stored rows. The restricted LP gives an upper bound.
+
+\emph{1) Bound the restricted LP.} Clip the dual weights on its rows
+to nonnegative values and normalize them to sum to one, giving
+$\gamma_j$. Clip the budget multiplier $\lambda$ to be nonnegative.
+For every feasible design, its guaranteed score is bounded by
+the weighted average of the rows, hence by
+\begin{equation}
+ U_k=b\lambda+\max_a\left\{\sum_{j=1}^k\gamma_jQ_{ja}-\lambda c_a\right\}.
+ \label{eq:upper}
+\end{equation}
+This recomputes the free intercept needed for dual feasibility.
+Encode the primal LP design on a $2^{-40}$ grid, moving any excess to
+idle until the exact decimal budget and simplex constraints hold.
+
+\emph{2) Separate the candidate.} At this $w$, minimize $f_w$ over
+$\Theta$. Each $\Delta_a$ is linear in $\theta$ and $w_a\ge0$.
+This gives a convex quadratically constrained quadratic program.
+QR factorization of $[D_h\ y_{\rm hist}]$ gives an affine residual
+$\eta_h=A_h\theta_h-g_h$ and a constant squared error. Deduct the
+constant from the squared radius to obtain the cone
+$\norm{\eta_h}_2\le\rho_h$. Clip the impedance to the box and retreat
+toward the fitted point with strict score slack if necessary. Check the
+resulting $z$ for feasibility and round the cut $Q_{k+1}=(q_a(z))_a$
+upward entrywise.
+
+\emph{3) Certify the candidate.} The value $f_w(z)$ bounds the inner
+minimum from above. To bound it from below, take the tangent
+$\ell_z(\theta)=f_w(z)+\nabla f_w(z)\trans(\theta-z)$. For $C=C_0\times C_1$ and arbitrary $v_h$, form
+\begin{equation}
+ L_k=\min_{\theta\in C}\left\{\ell_z(\theta)+\sum_h
+ \big(v_h\trans\eta_h-\rho_h\norm{v_h}_2\big)\right\}.
+ \label{eq:lower}
+\end{equation}
+Each added term is nonpositive on $\Theta$ and the tangent
+lies below $f_w$, so $L_k\le\min_\Theta f_w$. Use cone duals for $v_h$.
+Taking lower box endpoints for nonnegative slopes and upper endpoints
+otherwise retains any stationarity error. The linear case also bounds
+both directions of~\eqref{eq:screen}.
+
+\emph{4) Stop or repeat.} Keep $L=\max(0,L_1,\ldots,L_k)$ and the
+corresponding design, and $U=\min_{j\le k}U_j$. Stop at
+$U-L\le10^{-6}$ per pair or report an unresolved gap after 150
+iterations. A verified common response gives value zero.
+An integer checker uses the exact binary coefficients, rounding
+dual norms upward and bounds outward. The certificate covers the
+continuous problem for the stored matrices. Preprocessing and
+AC approximation errors are outside its scope.
+
+\subsection{Termination, cost and independent check}
+With exact solves, let $Q=\max_{\theta,a}q_a(\theta)$, finite by
+compactness. For $Q=0$ one iteration suffices. Otherwise, after adding
+the minimizer $\theta^i$ at $w^i$, any later exact master solution
+$w^j$ with gap still above $\epsilon>0$ satisfies
+\begin{equation}
+ \epsilon<f_{w^j}(\theta^i)-f_{w^i}(\theta^i)
+ \le Q\norm{w^j-w^i}_1 .
+ \label{eq:finite}
+\end{equation}
+The old cut bounds the later master value from above, while the old
+minimum is at most the incumbent lower bound. Compact $\cW$ cannot
+contain infinitely many points this far apart. This proves finite
+termination for positive tolerance in exact arithmetic.
+
+For $a_0$ actions and $d_\theta=d_0+d_1$ parameters, the LP has $a_0+1$
+variables, $k$ cuts, a budget row and a normalization row.
+After compression a dense conic Newton step costs $O(d_\theta^3)$ operations
+and $O(d_\theta^2)$ memory. The master stores $O(ka_0)$ coefficients.
+Screening takes $4na_0$ scalar optimizations reusable across budgets.
+
+On the nonempty compact convex domains $\cW$ and $\Theta$, $f_w$
+is continuous, affine in $w$ and convex in $\theta$. Sion's
+theorem~\cite{sion} interchanges max and min. Dualizing the resulting
+budget LP gives
+\begin{equation}
+\begin{aligned}
+\min_{\theta\in\Theta,\,\lambda\ge0,\,\nu\in\RR}\quad
+ &\nu+b\lambda\\
+\text{subject to}\quad&q_a(\theta)\le\nu+\lambda c_a\quad\forall a .
+\end{aligned}\label{eq:finitegame}
+\end{equation}
+Here $\nu$ is free because the shares sum to one. Strong LP duality
+makes this finite convex formulation exact for $\cW$. A separate
+implementation also rebuilds the history from Topo's Gram matrices
+and the responses from path memberships in milliohms.

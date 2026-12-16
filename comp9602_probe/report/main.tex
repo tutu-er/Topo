@@ -1,0 +1,115 @@
+% Compile from this folder with latexmk -pdf main.tex.
+% Figures and table rows come from paper.py. The submission copy includes them.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\mohm}{\mathrm{m}\Omega}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cB}{\mathcal B}
+\hypersetup{pdftitle={Robust Convex Probe Allocation for Distribution Feeder Topology Identification},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\begin{document}
+\title{Robust Convex Probe Allocation for\\Distribution Feeder Topology Identification}
+\author{\IEEEauthorblockN{\studentname}
+\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+
+\begin{abstract}
+Two feeder connections can fit the same smart meter history.
+A probe that separates the best fits may fail at other plausible
+impedances. To detect a shared upstream line, this study allocates
+a budget across load changes. Each tree takes one worst-case
+impedance vector for the entire plan. The resulting semi-infinite
+linear program has a convex
+quadratic separation problem. With three sibling laterals, an
+outside meter cancels the old trunk response. A matching upper
+bound shows when this quadruples guaranteed separation.
+Cutting planes reached an absolute gap of $10^{-6}$ in at most 12 iterations
+on 260 designs. In 8,000 noisy power-flow replays of eight six-home
+histories with 60 readings per window, the two-meter robust plan gave
+7,100 correct and three wrong decisions. Planning at fitted impedances
+gave 770 correct and none wrong. The other replays were undecided.
+With one reading per window both plans always abstained.
+\end{abstract}
+
+\section{Introduction}
+A utility pays a household on branch A to increase demand.
+If A and B share an extra line, the voltage drop at B increases
+more than expected. But a higher resistance on the old supply
+path can explain the same observation. For a fixed budget, which changes
+and readings best distinguish the two connections?
+
+Figure~\ref{fig:junction} isolates this question. Hourly data are available
+at all homes, but fast paired readings may be available at only one or
+two. With B alone, a second load change at C can reveal the old path.
+With B and C reporting simultaneously, their difference can remove it in
+one experiment. A third option is to raise demand at A and export
+from C at the same time, which costs more.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/junction.pdf}
+\caption{Two possible connections at the same junction. Each leg shows
+one home on a different lateral. Only $H_1$ has the highlighted segment,
+of effective resistance $r$. C branches off upstream of that segment.}
+\label{fig:junction}
+\end{figure}
+
+This study derives a separation guarantee for each budget and
+conditions for equality. In the experiments, cutting planes closed
+the gap in a median of five iterations. Nonlinear
+alternating current (AC) replays test whether the gains translate
+into correct decisions. Archived cases also expose what happens
+when both proposed connections miss the true grouping.
+
+\section{Related Work}
+\emph{Network recovery.}
+Cavraro and Kekatos~\cite{cavraro} show that probing all leaves
+with a full-row-rank input matrix and reading all bus voltages
+suffices for noiseless recovery. They relax a nonconvex fit.
+Fewer instruments may suffice for a local question.
+Cavraro et al.~\cite{placement} show that placing meters on paths
+between boundary nodes within each observable island can suffice for
+unique switch recovery. Their analysis assumes specified line parameters
+and population covariances. Here the uncertainty in existing lines is
+precisely what can hide a new one.
+
+\emph{Estimating line parameters.}
+Du et al.~\cite{du} trade the trace of inverse Fisher information
+against the cost of changing controls in an AC model. This directly
+targets parameter precision on known connections. Two well-estimated
+models can still predict the same response to a particular intervention.
+
+\emph{Probe selection.}
+Bhela et al.~\cite{bhela} screen inverter settings for voltage limits
+under uncertain loads and select diverse responses for load estimation.
+A binary selection model and randomized rounding permit a large library.
+Pairwise diversity among probes within one network, however, can reward a
+change that is large on both candidate trees. Here the screen varies
+impedances and the objective compares the trees under the same action.
+
+\emph{Distinguishing models.}
+Harman and M\"uller~\cite{harman} minimize response distance over two
+nominal parameter sets and establish concavity in the design. This treats
+both models symmetrically, with sensitivity to how the sets are chosen.
+Skanda and Lebiedz~\cite{skanda} successively add adverse parameters for
+robust experimental design in dynamical systems. Their framework admits
+nonlinear dynamics, for which multistart inner searches may return local
+solutions. Here linear feeder sensitivities allow global bounds. The
+question is how the shared history constraint changes the value
+of a specific meter at a given budget.
+
+\input{model}
+\input{algorithm}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

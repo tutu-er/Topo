@@ -1,0 +1,154 @@
+\section{Model}
+\subsection{Two trees fitted to one history}
+Fix $H_1$ by grouping the proposed laterals behind one line.
+Contract that line to obtain $H_0$. All $n$ loads are metered.
+On this balanced radial feeder, $p,q\in\RR^n$ are active and
+reactive demands, positive for consumption. Write $V_0$ for the
+source voltage magnitude and $V_i$ for terminal $i$.
+
+Let $z_\ell\in\{0,1\}^n$ indicate meters downstream of branch
+$\ell$. Neglecting losses in branch flows gives Topo's linear
+model~\cite{topo} for either tree $H_h$, $h=0,1$,
+\begin{equation}
+\begin{aligned}
+y_i&=V_0^2-V_i^2,\qquad y\simeq R_hp+X_hq,\\
+R_h&=\sum_{\ell\in H_h}r_\ell z_\ell z_\ell\trans,\quad
+X_h=\sum_{\ell\in H_h}x_\ell z_\ell z_\ell\trans .
+\end{aligned}\label{eq:drop}
+\end{equation}
+The per-unit (pu) bases 0.4~kV and 0.2~MVA give $Z_b=0.8\,\Omega$.
+The conversion from ohms,
+$(r_\ell,x_\ell)=2(R_\ell^\Omega,X_\ell^\Omega)/Z_b$,
+includes the factor two for squared voltage. Since flow $z_\ell\trans p$
+affects only downstream meters, $[R_h]_{ji}$ sums coefficients on the
+path shared by $i$ and $j$.
+
+Stack the coefficients in $\theta_h=(r_h,x_h)$ of dimension $d_h$.
+For each of $T$ hours, form the columns of~\eqref{eq:drop} multiplying
+$\theta_h$. Remove each channel's time mean from the columns and the data,
+apply the same whitening matrix for the shared source error across meters
+and divide by the estimated residual standard deviation $\hat\sigma$.
+This gives a stacked matrix $D_h$ and response $y_{\rm hist}$. Topo
+estimates $\hat\sigma^2$ by fitting unrestricted symmetric sensitivity
+matrices and dividing residual energy by residual degrees of freedom.
+
+Let $C_h$ be the engineering box and $k_h$ count branches feeding
+between 2 and $n-1$ homes. Allow a score increase $m\ge0$
+over the best fit to either tree, using
+\begin{align}
+S_h(v)&=\tfrac12\norm{D_hv-y_{\rm hist}}_2^2+\beta k_h,\label{eq:score}\\
+S_{\rm ref}&=\min_{h=0,1}\min_{v\in C_h}S_h(v),\nonumber\\
+\Theta_h&=\{v\in C_h:S_h(v)\le S_{\rm ref}+m\}.\label{eq:sets}
+\end{align}
+The first term in~\eqref{eq:score} measures lack of fit in noise units.
+The charge $\beta=\tfrac12 p_s\log(nT)-1.96$ penalizes one extra line,
+with $p_s=2$ when reactive demand varies sufficiently independently of
+active demand by Topo's test and 1 otherwise. Each compact convex set
+retains joint compensation among branches. If either constrained minimum
+exceeds the cap, the fixed pair does not proceed to probing.
+
+\subsection{Actions and operating limits}
+A trial pairs a baseline window with a one-hour intervention. Devices
+reset between trials. With $u=3/200=0.015$ pu and $e_i$ a coordinate
+vector, the menu is idle, $A^+=ue_A$, $C^+=ue_C$ and a transfer
+$F=u(e_A-e_C)$. C may export. Topo's prices of 1.2 and 4 CNY per
+added and removed kWh give costs $c=(0,3.6,3.6,15.6)$ CNY.
+
+Use the uncentered historical noon means $\bar p,\bar q,\overline{V_0^2}$.
+Each $u_a$ must respect the devices' $\pm3$~kW limits and a lossless
+200~kVA transformer limit on aggregate apparent power. For the baseline
+and each intervention, minimize and maximize, over each $\Theta_h$,
+\begin{equation}
+\overline{V_0^2}-[R_h(\bar p+u_a)+X_h\bar q]_i,\quad i=1,\ldots,n .
+\label{eq:screen}
+\end{equation}
+These objectives are affine in impedance. Keep the action only if all
+extrema and the source are inside the squared limits obtained by moving
+both ends of $[0.960,1.035]$ pu inward by $2.33\hat\sigma/2$ before
+squaring. The margin uses the local conversion from squared voltage to
+magnitude near 1~pu. This screens a single operating point.
+
+\subsection{Separation and allocation}
+Let $M$ select the fast meters. Holding other demand and reactive power
+fixed, subtract the baseline drop. For $\theta=(\theta_0,\theta_1)$
+and $\Theta=\Theta_0\times\Theta_1$, define
+\begin{equation}
+\begin{aligned}
+\mu_{ha}&=MR_hu_a,\qquad \Delta_a=\mu_{1a}-\mu_{0a},\\
+q_a(\theta)&=\tfrac12\Delta_a\trans\Sigma^{-1}\Delta_a .
+\end{aligned}\label{eq:q}
+\end{equation}
+The noise model uses $K$ independent magnitude samples per window,
+nominal voltage $v_*=1.02$ pu and relative standard deviation
+$\sigma_v=0.0005$. Linearizing the square, averaging and differencing
+two independent windows gives
+\begin{equation}
+ s^2=\frac{2(2v_*^2\sigma_v)^2}{K},\qquad
+ \Sigma=s^2(I+\one\one\trans).
+ \label{eq:noise}
+\end{equation}
+The identity represents independent local errors. The second term comes
+from the same source reading entering every drop. For independent
+Gaussian trials with this fixed covariance under both trees, the sum of
+$q_a$ over trials is the joint Kullback--Leibler (KL) divergence. For AC
+replay we use it as a design score.
+
+For $N$ trials and budget $\cB$, let $b=\cB/N$ cap average
+spend. The action fractions $w_a$ include idle trials and sum to one.
+With $f_w(\theta)=\sum_a w_aq_a(\theta)$, solve
+\begin{equation}
+\begin{aligned}
+\max_{w,t}\quad &t\\
+\text{subject to}\quad &w\in\cW=\{w\ge0:\one\trans w=1,\ c\trans w\le b\},\\
+ &t\le f_w(\theta)\quad\text{for every }\theta\in\Theta .
+\end{aligned}\label{eq:master}
+\end{equation}
+Each pair gives an affine constraint on $(w,t)$, making this a
+semi-infinite linear program (LP). Maximizing $t$ gives the largest
+guaranteed average separation. Fixed lines require one pair for all actions.
+Refitting per action could erase the gain from mixing probes.
+
+\subsection{What an outside meter buys}
+Take three laterals as in Fig.~\ref{fig:junction}. Write $d$ for the
+difference in old trunk coefficients ($H_1$ minus $H_0$) and
+$r\ge r_*>0$ for the disputed coefficient. A physical floor of $4\,\mohm$ gives $r_*=0.010$
+and $ur_*=0.00015$ pu squared. Put $G=(ur_*)^2/(4s^2)$ and
+assume all four actions pass the screen.
+
+\emph{Reading B only.} For $A^+,C^+,F$ the differences at B are
+$u(d+r),ud,ur$, respectively. The variance at B is $2s^2$.
+Each cheap step alone may be masked by a change of trunk resistance,
+but equal use of the two guarantees $G/4$ since
+\begin{equation}
+ \frac{(d+r)^2+d^2}{2}=(d+r/2)^2+r^2/4 .
+ \label{eq:square}
+\end{equation}
+The transfer guarantees $G$. Mix the equal split with idle up to
+$b=3.6$, then with transfers up to $b=15.6$. Linear interpolation
+through $(0,0)$, $(3.6,G/4)$ and $(15.6,G)$ gives the resulting
+lower bound, which stays at $G$ for larger budgets.
+
+\emph{Reading B and C.} Under $A^+$, subtracting C's drop change from
+B's gives zero on $H_0$ and $ur$ on $H_1$. Both old path and source
+error cancel. The contrast variance is $2s^2$. By Cauchy--Schwarz,
+$\Delta\trans\Sigma^{-1}\Delta\ge (v\trans\Delta)^2/(v\trans\Sigma v)$
+for any nonzero contrast $v$. Thus $A^+$ alone guarantees $G$, or
+$G\min(1,b/3.6)$ with idle. Reading A as well preserves that bound.
+
+\emph{When the bounds are exact.}
+Suppose the history sets admit a pair with $r=r_*$, differences
+$-r_*/2$ on the trunk and the two individual service lines of A and C,
+and zero differences on all other old resistances. Reactances need only
+be feasible. In the order A, B, C, equation~\eqref{eq:drop} gives
+\begin{equation}
+[\Delta_{A^+}\ \Delta_{C^+}\ \Delta_F]
+=\frac{ur_*}{2}
+\begin{bmatrix}0&-1&1\\1&-1&2\\-1&-2&1\end{bmatrix}.
+\label{eq:witness}
+\end{equation}
+On $j$ selected rows, $\Sigma^{-1}=(I-\one\one\trans/(j+1))/s^2$.
+Substitution gives scores $(G/4,G/4,G)$ with B and $(G,G,G)$ with
+BC or ABC. This one pair bounds every mixture from above by the
+respective cost curve, proving equality. If the extra line can instead
+have zero resistance and reactance while the other coefficients match,
+that pair gives zero on the entire menu.

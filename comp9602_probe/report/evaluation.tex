@@ -1,0 +1,228 @@
+\section{Evaluation}
+\subsection{Cases and experimental design}
+The Python implementation reuses Topo's synthetic feeders, meter
+model, quotes, history transformation and AC sweep~\cite{topo}.
+The new code builds the sets, optimizes the mix, checks the bounds
+and runs the paired experiments. An earlier Topo purchase model
+optimized a different hourly objective.
+
+The small feeder has three laterals of two homes each.
+Seeds 21--24 each give one contracted tree and one with a
+$6\,\mohm$ segment feeding A and B. The larger Topo experiment,
+N6, has 12 laterals of three homes. We take all 16 base cases at
+0 and $4\,\mohm$ for seeds 61--68, using each archived unresolved
+group as $H_1$ and contracting its segment for $H_0$. The first
+eligible devices inside and outside the proposal supply A and C.
+B is on a different inside lateral. Simulation labels and physical
+impedances enter only generation and evaluation.
+
+Each history contains 192 hourly means of four AC snapshots,
+with fixed meter gains and fresh noise. The old lines' resistance
+and reactance ranges are $[0,60]$ and $[0,30]\,\mohm$, exceeding
+the generator's $50/20\,\mohm$ maxima. The disputed line uses
+$[4,16]$ and $[0,8]\,\mohm$ from the smallest positive N6 target
+and trunk ratings. The allowance $m=\beta+\chi^2_{d_1,0.95}/2$
+covers a line charge plus a Gaussian refitting scale, giving
+22.05 and 69.05 for $d_1=22$ and 100. The 95th percentile is
+a scale choice. Errors in measured loads and linearized voltages
+leave actual coverage uncalibrated.
+
+The default is $N=48$, $b=3.6$ CNY and $K=60$ independent
+readings per window. The small cases use $b\in\{1.8,3.6,5,8,15.6\}$.
+All main histories have $p_s=2$. Of 54 history and parameter
+combinations, 14 excluded a tree at $m=4.6$ and two lacked a C device. The remaining
+38 yielded 260 designs. At Topo's original bounds all 48 fits matched
+its scores within $3.6\times10^{-11}$.
+
+\subsection{Correctness and computational cost}
+In the scalar check with actions $\theta^2$ and $(1-\theta)^2$ for
+$0\le\theta\le1$, putting share $w$ on the first gives the minimum
+$w(1-w)$ at $\theta=1-w$. Each pure value is zero. The optimal
+half split gives $1/4$, enclosed in $[0.24999993,0.25000048]$
+after 11 iterations. A coincident-response control had upper bound
+below $3\times10^{-11}$. In an initial grid, three zero-floor runs hit
+150 iterations. Testing the common zero-line witness explicitly
+resolved all three at the original tolerance.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/convergence.pdf}
+\caption{Bounds on the continuous optimum for seed 21 with the
+$6\,\mohm$ line, $b=3.6$ and $K=60$. The two vertical scales differ.
+The gap closes in ten iterations with B and five with BC.}
+\label{fig:cuts}
+\end{figure}
+\begin{table}[!t]
+\caption{Iteration counts and median wall time in milliseconds}
+\label{tab:time}
+\centering
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}rrcrrrr@{}}
+\toprule
+$n$ & Designs & Min/med/max & Screen & Cuts & Ref. & Point\\
+\midrule
+\TimeRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+The median was five iterations across the 260 runs
+(Fig.~\ref{fig:cuts}, Table~\ref{tab:time}). Checking all 1,414 steps
+gave a maximum final gap of $9.96\times10^{-7}$. CVXPY
+returned 227 optimal and 33 inaccurate optimal statuses
+for~\eqref{eq:finitegame}. Raw values missed the intervals by at
+most \mbox{$2.92\times10^{-10}$}. After feasibility repair using
+\eqref{eq:upper}, every reference upper bound was within
+\mbox{$8.97\times10^{-10}$} of the structural lower bound.
+
+Gurobi 13.0.1 checked the 260 designs and 16 follow-ups.
+Sixteen of 276 solves required retries after numerical or suboptimal
+exits. The maximum deviation beyond an interval was below
+\mbox{$1.55\times10^{-8}$}. Neither check controlled termination.
+The explicit construction for~\eqref{eq:witness} passed in 186 of
+260 designs. The independent bound thus confirms tightness to
+numerical tolerance even in the other 74.
+
+Table~\ref{tab:time} reports single-thread times on an Intel
+Core i9-14900HX with HiGHS 1.8 for LPs and Clarabel 0.11.1
+for conic solves. Design times include solver setup and checks,
+excluding fitting, screening, rounding and replay. On N6 the
+finite reference was faster than cutting. Screening, timed once
+per eligible setting, dominated both.
+All actions passed. The 14,688 linear voltage extrema were within
+$[1.0035,1.0236]$~pu. Even with 3,801 \emph{AlmostSolved} statuses,
+each extremum was bracketed within $5.49\times10^{-12}$~pu squared. At the 152 simulated AC operating states,
+all buses stayed within $[1.0077,1.0231]$~pu and transformer
+loading below 38.7\%.
+
+\subsection{Equal budgets, different measurements}
+The point policy solves the LP with just the fitted pair.
+For both policies we enumerate affordable 48-trial plans,
+minimize Euclidean distance to $48w$, break ties by cost then
+lexicographic order, and reassess the worst score on the full sets.
+The optimality certificate concerns continuous designs.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/budget.pdf}
+\caption{Six-home histories at $K=60$. Solid curves give the exact
+continuous optima under~\eqref{eq:witness}. Markers show mean worst
+scores after rounding over eight histories. Dashes join sampled point
+designs. The two markers coincide at the largest budget.}
+\label{fig:cost}
+\end{figure}
+
+The pair in~\eqref{eq:witness} passed both historical constraints in
+all eight main small cases. In Fig.~\ref{fig:cost} the minimum budget
+to attain $G$ falls from 15.6 to 3.6 CNY per pair when C reports,
+saving 576 CNY over 48 trials before any meter costs.
+At $b=3.6$, B alone calls for 24 increases at each site.
+With BC, all 48 increases move to A, quadrupling separation
+at the same 172.8 CNY total.
+The point policy chose C alone in seven of eight BC histories.
+An increase at C never traverses the disputed line. Refitting the
+old paths can then erase the apparent difference. At $b=15.6$ both
+B-only policies bought 48 transfers and attained the same score.
+At $b=8$ the B-only robust plan used 17 transfers and 31 single steps,
+spending 376.8 of 384 CNY. The score fell from 0.08185 to 0.08036.
+The largest rounding losses were bounded by 0.00149 for robust and
+0.00246 for point designs.
+
+\subsection{From separation to decisions}
+For either rounded plan, solve the inner problem at its actual
+proportions. Using that closest pair, score observed changes $\xi_i$
+under actions $a_i$ by
+\begin{equation}
+ Z=\sum_{i=1}^N\Delta_{a_i}\trans\Sigma^{-1}
+ \left(\xi_i-\frac{\mu_{1a_i}+\mu_{0a_i}}2\right).
+ \label{eq:detect}
+\end{equation}
+Declare $H_1$ for $Z>4.6$, $H_0$ for $Z<-4.6$ and abstain
+otherwise. This requires roughly a hundredfold likelihood ratio.
+For total score below $10^{-8}$ always abstain.
+
+Stack and whiten the $N$ responses. Each mean set is a linear
+image of $\Theta_h$ and hence convex. Let $D=N\min_\Theta f_w\ge10^{-8}$.
+The vector joining exact closest means has squared length $2D$
+and defines supporting planes at both endpoints~\cite{gold}. Under
+the Gaussian model, if the true mean belongs to its set, the signed
+statistic ($Z$ for $H_1$, $-Z$ for $H_0$) has mean at least $D$
+and variance $2D$. Thus the correct decision probability is at least
+\mbox{$\Phi((D-4.6)/\sqrt{2D})$} with $\Phi$ the standard normal distribution
+function. Adding C raises robust $D$ from $\OneKL$ to
+$\TwoKL$ and this ideal bound from \OneRate{} to \TwoRate{}.
+
+\begin{table}[!t]
+\caption{Worst score per pair and noisy AC decisions at 172.8 CNY}
+\label{tab:replay}
+\centering
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\toprule
+Read & Plan & Score & Correct & Wrong & Open\\
+\midrule
+\multicolumn{6}{@{}l}{Six homes, 8 histories, 8,000 replays per row}\\
+\PrimaryRows
+\midrule
+\multicolumn{6}{@{}l}{N6, 10 matched histories, 10,000 replays per row}\\
+\ArchiveRows
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Table~\ref{tab:replay} averages scores over histories. Each supplies
+1,000 new noise paths shared across policies at fixed AC noon loads.
+Windows average squared magnitudes with fixed gains, fresh
+multiplicative Gaussian errors and a common source reading.
+Repetition varies noise on the same feeders.
+
+Robust BC correctly classified 3,108 of 4,000 absent-line paths
+and 3,992 of 4,000 present-line paths. The three errors were false
+positives. ABC gave identical robust counts. At $K=1$ all small
+cases at this budget stayed open. The robust BC divergence falls to
+0.125 with one reading. Correlated samples could also reduce
+the gain from averaging.
+
+An exploratory change of detector illustrates a tradeoff.
+Using
+historical fits in~\eqref{eq:detect} instead gave 6,858 correct, 123 wrong
+and 1,019 open for robust BC, versus 3,995, 3,944 and 61 for point
+BC. More declarations came at the cost of more errors.
+
+All 16 N6 proposals passed the broad cap. One control lacked
+a C device. Five of eight positive cases proposed the wrong group.
+On those 5,000 paths robust BC chose $H_0$ 786 times and $H_1$
+3,106 times, leaving 1,108 open. Neither tree was true. The N6
+rows therefore cover seven absent and three matched present cases.
+
+\subsection{Sensitivity to the target and the history}
+For seed 21 the BC score at floors 0, 2, 4 and $6\,\mohm$ was 0,
+0.0390, 0.1559 and 0.3508. At zero, setting both new coefficients to
+zero gave identical responses on all terminals. At the tight
+allowance $m=4.6$, all five eligible cases with a correct candidate
+excluded the physical coefficients. The primary broad sets included
+them on every matched main case.
+
+A follow-up held A and B loads fixed and switched both C homes
+together between 1 and 17~kW. For both seed-21 topologies, extending
+the history from 192 to 3,072 hours narrowed the feasible trunk
+difference from approximately $\pm5$ to $\pm1.28\,\mohm$ in physical
+units. Now $d>-r_*/2$, so $|d+r|\ge |d|$ and $d+r\ge r/2$.
+Since $15.6>4(3.6)$, $A^+$ delivers at least as much B-only separation
+per CNY as either alternative for every feasible pair. At $b=3.6$ the
+plan switched from an equal split to all A, scoring 0.07219 against
+0.04405 for the split. Both long AC histories excluded the physical
+impedances by 27.61 and 30.54 score units. Replacing historical AC
+flows with linear flows at identical loads and meter errors retained
+the switch while restoring coverage in both cases.
+
+\section{Conclusion}
+When A, B and C are on distinct sibling laterals and only
+active demand changes, the outside meter can replace a costly
+transfer by canceling the trunk response. With B alone, uncertainty in that response
+determines when to mix two cheap actions. Reliable decisions
+also require enough independent readings. In N6 the detector
+often selected a tree even when both candidates were wrong. Future work should estimate noise correlation and test
+history coverage on separate windows before comparing multiple
+candidate groups.
+
+\emph{AI assistance.} OpenAI Codex assisted with the analysis, code,
+experiments, writing and typesetting.
