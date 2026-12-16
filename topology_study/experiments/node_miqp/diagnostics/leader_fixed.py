@@ -22,10 +22,15 @@ can pick where the rules differ ("affected" cases): node_probe2.outcome as the r
 the row's `wrong`) and the full check (wrong_cert_check: every false cabinet line, certified as the method certifies).
 Elsewhere every rule picks VAS's logged tree, and its logged outcome stands. --rows-out DIR writes each rule's rows
 (VAS's day with the tree and its outcome replaced) as DIR/{rule}_{tag}.jsonl for the comparison scripts.
+Phase R's second part (2026-12-16; EXPERIMENTS.md, R4 and R5a): --r4 runs instead the day-end arms of `R4_ARMS`
+(B = VAL0's end, B3, R4A, R4B, R4C: the final leader check, the end climb and the leader's polish each at m or 0 /
+1e-3, `r4_steps`) on the fixed day data, with the pre-registered reproduction checks (a)-(c) (`job_r4`); --arms R4C
+re-ends R3's day arms (R5a), each row under its own overrides. --rows-out then writes each arm's rows as
+DIR/{arm}_{tag}.jsonl, the day's tree and outcome replaced where the arm's tree is not the logged one.
 Read only. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/leader_fixed.py OUT.json ROWS [ROWS ...] [--certs] [--workers W]
-        [--rows-out DIR --tag TAG]
-leader_report.py reads OUT.json."""
+        [--rows-out DIR --tag TAG] [--r4 [--arms B,B3,R4A,R4B,R4C]] [--only FEEDER,...]
+leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records."""
 import argparse
 import json
 import sys
@@ -206,6 +211,225 @@ def rule_rows(rows, recs, out_dir, tag):
                                  day_end_rule=f"{rule} on VAS's fixed day data (leader_fixed.py)"))
 
 
+# ------------------------------------------------------------------ phase R's R4 and R5a (2026-12-16)
+# The day's end at zero margin (EXPERIMENTS.md, phase R second part; phaseR/M_THEORY.md section 6). VAL0's day end is
+#   (1) the final leader check after hour 24 (probe_cert.probe_day: the lowest-H tree of the day's question set
+#       replaces the leader only when lower by LEAD_MARGIN),
+#   (2) the end climb on all data (probe_cert.day_end: climb with step SWITCH_MARGIN),
+#   (3) the previous leader's polish (PREV_POLISH; the new tree T_N is polished at 1e-3 by Algorithm 1's end step),
+#   (4) the final choice, the lower H of T_L and T_N at margin 0 (a tie keeps T_L).
+# Each arm sets (1)-(3); (4) is margin 0 in every arm. The day's question set at its end is the one its last rebuild
+# made (the last hour logged `asked`, else the day's start), rebuilt here from the leader on that hour's data and
+# checked against the logged gaps (targets.end) on all data.
+R4_ARMS = ("B", "B3", "R4A", "R4B", "R4C")
+TOL = 1e-3                  # the numerical tolerance in H (the new tree's polish, node_probe2.end_margin)
+
+
+def solves(sol):
+    """The node MIQPs of a step (search.SOLVES entries): how many proved (status 2) and stopped, and the stopped gaps."""
+    stopped = [x for x in sol if x[2] != 2]
+    return dict(proved=len(sol)-len(stopped), stopped=len(stopped),
+                stopped_gaps=[x[3] for x in stopped][:10])
+
+
+def r4_steps(m):
+    """{arm: ((1) the final leader check's margin, (2) the end climb's step, (3) the leader's polish)} at margin m."""
+    return {"B": (m, m, m), "B3": (m, m, TOL), "R4A": (0., m, TOL), "R4B": (m, TOL, TOL), "R4C": (0., TOL, TOL)}
+
+
+def last_build(hourly):
+    """The probing hour of the day's last question set: the last hour logged `asked` (its rebuild used the data before
+    that hour), 0 when the set the day's start built stood all day."""
+    hs = [int(e["hour"]) for e in hourly if e.get("asked")]
+    return max(hs) if hs else 0
+
+
+def below(end):
+    """The logged rivals that end the day below the leader: {name: gap < 0} of targets.end (gaps on all data)."""
+    return {k: float(v) for k, v in (end or {}).items() if v < 0}
+
+
+def own_settings(S):
+    """A day_replay split's own overrides (phase R) as settings_of's tuples: ((name, value), ..., ("+switch",), ...)."""
+    over = dict(S.get("overrides") or {})
+    added_ = over.pop("added", []) or []
+    return (*((k, v) for k, v in over.items()), *((f"+{a}",) for a in added_))
+
+
+def climb_at(model, tree, step, seconds, up, window):
+    """probe_cert.climb from `tree` with the working tree's step `step` (SWITCH_MARGIN, STEADY) and the questions'
+    window (M; PLACE_MARGIN = window + ln 50); returns the climbed tree."""
+    import math
+    from ptid.method.sets import canonical
+    from ptid.runs import probe_cert as P
+    old = (P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN)
+    P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN = step, window, window+math.log(50)
+    try:
+        trees, _, _ = P.climb(model, tree, seconds, up)
+    finally:
+        P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN = old
+    return canonical(trees["T"])
+
+
+def job_r4(row, with_certs, arms=R4_ARMS):
+    """R4 (and R5a) on one fixed day: the arms' day ends on the day's rebuilt data, with the reproduction checks
+    (a) the refit's H of T_N and of the leader as logged, and the row's own day end giving the logged final,
+    (b) every logged rival below the leader rebuilt (its name, and its gap to 0.01),
+    (c) the end climb at the row's own step from the logged leader giving the logged climbed tree."""
+    from day_replay import settings_of
+    from probed_baselines import case, probed_data
+    from ptid.method.sets import canonical, laminar
+    from ptid.runs import households, main_cases as mc, node_probe, node_probe2, probe_cert as P
+    from ptid.method import search
+    from ptid.runs.node_study import M as M0, Simulator, model_of
+    t0 = time.perf_counter()
+    S = row["splits"]["1"]
+    settings_of(row, own_settings(S))                    # the row's probing settings and its own phase R overrides
+    own = dict(lead=P.LEAD_MARGIN, switch=P.SWITCH_MARGIN, window=P.M, prev=node_probe2.PREV_POLISH,
+               keep=node_probe2.KEEP_MARGIN if node_probe2.ST.prev_margin else 0.,
+               vas=node_probe2.ST.prev_root_swap)
+    d = S["days"][0]
+    tg, pv, nw = d["targets"], d["end_trace"]["prev"], d["end_trace"]["new"]
+    f = case(row["feeder"], S["hours"]//24, mc.pf_of(S))
+    data = probed_data(f, S)
+    start = f.hours-24
+    seconds = P.SECONDS
+    # the refit's model (its gate's load is not logged: the one whose H of T_N matches)
+    best = None
+    for load in (False, True):
+        model, _ = model_of(data, load=load)
+        if max(max(C) for C in T(nw["final"])) >= model.n:
+            continue
+        err = abs(float(node_probe2.score(model, T(nw["final"])))-nw["H"])
+        if best is None or err < best[0]:
+            best = (err, model)
+    err_new, mr = best
+    sr = lambda X: float(node_probe2.score(mr, X))
+    N = canonical(T(nw["final"]))
+    L0 = canonical(node_probe2.on_leaves(T(pv["before"]), mr))      # the leader as it entered the refit (climbed)
+    # (a) the row's own day end: VAS's (root swap and polish at m, kept unless T_N beats it by m) or VAL0's (B)
+    if own["vas"]:
+        own_final = T(pv["after_finish"]) if sr(T(pv["after_finish"])) <= sr(N)+own["keep"] else N
+        err_prev = abs(sr(T(pv["after_finish"]))-pv["H"])
+    else:
+        TL = canonical(node_probe2.polish(mr, L0, mr.n, own["prev"])[0])
+        own_final = TL if sr(TL) <= sr(N)+own["keep"] else N
+        err_prev = abs(sr(TL)-pv["H"])
+    ok_a = err_new <= .01 and err_prev <= .01 and meters(own_final, f.n) == meters(T(d["tree"]), f.n)
+    # the day's load decision (probe_cert.probe_day: the gate at the start, or a start tree that holds the load)
+    m0, load = model_of({k: v[:start] for k, v in data.items()})
+    if not load and any(max(C) >= m0.n for C in T(S["start"]["tree"])):
+        load = True
+    mf, _ = model_of(data, load=load)                    # the hours' model on all data (targets.end's gaps)
+    lead_tree = canonical(node_probe2.on_leaves(T(tg["lead_tree"]), mf))
+    neg = below(tg.get("end"))
+    rivals, ok_b, h_build, rebuild_solves = {}, True, None, None
+    if neg:
+        if tg.get("lead") != "T":                        # the last check already switched: the leader is the lowest
+            ok_b = False
+        else:
+            h_build = last_build(d["hourly"])
+            mh, _ = model_of({k: v[:start+h_build] for k, v in data.items()}, load=load)
+            world = households.world(f, Simulator(f), start, households.kind_of(S.get("switches")))
+            Th = canonical(node_probe2.on_leaves(lead_tree, mh))
+            n0 = len(search.SOLVES)
+            built, _ = P.questions(mh, Th, seconds, within=own["window"], up=world.rating()[0])
+            rebuild_solves = solves(search.SOLVES[n0:])
+            for j, Lu in enumerate(S["start"].get("undecided", []) if P.ATTACH else []):     # probe_cert.ask's
+                X = node_probe2.on_leaves([*Th, tuple(int(i) for i in Lu["line"])], mh)      # attached rivals
+                if X not in built.values() and laminar(X):
+                    built[f"undecided {j}"] = X
+            # "led j" (earlier leaders of the day) are not logged: such a rival is not rebuilt (check (b) fails)
+            h_lead = float(node_probe2.score(mf, lead_tree))
+            for k, g in neg.items():
+                X = built.get(k)
+                if X is None or abs(float(node_probe2.score(mf, canonical(node_probe2.on_leaves(X, mf))))-h_lead-g) > .01:
+                    ok_b = False
+                else:
+                    rivals[k] = canonical(node_probe2.on_leaves(X, mf))
+    # (1) at 0: the lowest H of the leader and the rebuilt rivals below it (a tie keeps the leader)
+    Hc = {"T": float(node_probe2.score(mf, lead_tree)), **{k: float(node_probe2.score(mf, X)) for k, X in rivals.items()}}
+    pick0 = choose(Hc, list(Hc), 0., ref="T")
+    lead0 = lead_tree if pick0 == "T" else rivals[pick0]
+    # (2) the end climb: probe_cert.day_end's model and participants
+    me, ld = model_of(data)
+    if not ld and any(max(C) >= me.n for C in lead_tree):
+        me, _ = model_of(data, load=True)
+    up_end = node_probe.participants(f)[0]
+    on_e = lambda X: canonical(node_probe2.on_leaves(X, me))
+    climbed_log = on_e(T(tg["climbed"]))
+    cache, runs = {}, {}
+
+    def climbed(lead, step, window):
+        k = (key(lead), round(step, 6), round(window, 6))
+        if k not in cache:
+            n0, t1 = len(search.SOLVES), time.perf_counter()
+            cache[k] = climb_at(me, on_e(lead), step, seconds, up_end, window)
+            runs[k] = dict(solves(search.SOLVES[n0:]), seconds=round(time.perf_counter()-t1, 1))
+        return cache[k]
+
+    ok_c = key(climbed(lead_tree, own["switch"], own["window"])) == key(climbed_log)
+    steps = r4_steps(M0)
+    trees, H, why = {"N": N, "L0": L0}, {}, {}
+    for arm in arms:
+        c1, s2, p3 = steps[arm]
+        lead = lead0 if c1 == 0. else lead_tree
+        if c1 > 0. and abs(c1-own["lead"]) > 1e-9:
+            raise ValueError(f"{arm}: the check at {c1} needs the row's own LEAD_MARGIN ({own['lead']})")
+        same_climb = key(lead) == key(lead_tree) and abs(s2-own["switch"]) < 1e-9 and abs(M0-own["window"]) < 1e-9
+        cl = L0 if same_climb else canonical(node_probe2.on_leaves(climbed(lead, s2, M0), mr))
+        TL = canonical(node_probe2.polish(mr, cl, mr.n, p3)[0])
+        trees[f"{arm}:L"] = TL
+        fin = "L" if sr(TL) <= sr(N) else "N"
+        trees[arm] = TL if fin == "L" else N
+        H[arm] = dict(L=round(sr(TL), 3), N=round(sr(N), 3))
+        why[arm] = dict(final=fin, check=pick0 if c1 == 0. else "T", climb_moved=key(cl) != key(
+            canonical(node_probe2.on_leaves(lead, mr))), polish_moved=key(TL) != key(cl),
+            climb=None if same_climb else runs[(key(lead), round(s2, 6), round(M0, 6))])     # its node MIQPs, seconds
+    rec = dict(feeder=row["feeder"], n=f.n, own=own, err_new=round(err_new, 4), err_prev=round(err_prev, 4),
+               ok_a=ok_a, ok_b=ok_b, ok_c=ok_c, below={k: round(v, 3) for k, v in neg.items()},
+               rebuilt=sorted(rivals), build_hour=h_build, rebuild_solves=rebuild_solves,
+               own_climb=runs.get((key(lead_tree), round(own['switch'], 6), round(own['window'], 6))),
+               check0=pick0, H=H, why=why,
+               trees={k: [list(C) for C in X] for k, X in trees.items()})
+    rec["meas"] = {arm: meas(row["feeder"], meters(trees[arm], f.n)) for arm in arms}
+    rec["logged_key"] = list(map(list, key(T(d["tree"]))))
+    rec["outcomes"] = {}
+    rec["affected"] = len({key(trees[arm]) for arm in arms}) > 1      # the arms do not all end with one tree
+    rec["same_as_logged"] = {arm: meters(trees[arm], f.n) == meters(T(d["tree"]), f.n) for arm in arms}
+    if with_certs:              # an arm's tree other than the logged one: its outcome and the full check (the logged
+        rec["logged_certs"] = dict(certified=int(sum(d["certified"])), found=int(sum(d["found"])),   # tree keeps the
+                                   wrong=int(d["wrong"]))                                            # row's own)
+        done = {}
+        for arm in arms:
+            if rec["same_as_logged"][arm]:
+                continue
+            kk = key(trees[arm])
+            if kk not in done:
+                done[kk] = certs(mr, trees[arm], f)
+            rec["outcomes"][arm] = done[kk]
+    rec["seconds"] = round(time.perf_counter()-t0, 1)
+    return rec
+
+
+def arm_rows(rows, recs, out_dir, tag, arms):
+    """Each R4 arm's rows: the day with the arm's final tree and, where it differs from the logged one, its outcome."""
+    from ptid.runs.node_study import write_row
+    for arm in arms:
+        path = Path(out_dir)/f"{arm}_{tag}.jsonl"
+        path.unlink(missing_ok=True)
+        for row in rows:
+            rec = recs.get(row["feeder"])
+            if rec is None:
+                continue
+            S = row["splits"]["1"]
+            d = dict(S["days"][0], day_end_rule=arm, day_end_ok=bool(rec["ok_a"] and rec["ok_b"] and rec["ok_c"]))
+            if arm in rec["outcomes"]:
+                d = dict(d, **rec["outcomes"][arm][0], kept=rec["why"][arm]["final"] == "L")
+            write_row(path, dict(row, splits={"1": dict(S, days=[d])},
+                                 day_end_rule=f"{arm} on the fixed day data (leader_fixed.py --r4)"))
+
+
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
@@ -214,22 +438,30 @@ def main(argv):
     ap.add_argument("--workers", type=int, default=1)
     ap.add_argument("--rows-out")
     ap.add_argument("--tag", default="rules")
+    ap.add_argument("--r4", action="store_true", help="phase R's R4 / R5a day-end arms (job_r4) instead of the rules")
+    ap.add_argument("--arms", default=",".join(R4_ARMS), help="with --r4: the arms (R5a on R3's rows: R4C)")
+    ap.add_argument("--only", default="", help="feeders to run (comma-separated substrings; smoke tests)")
     a = ap.parse_args(argv)
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
     rows = [json.loads(line) for p in a.rows for line in open(p, encoding="utf-8") if line.strip()]
     rows = list({r["feeder"]: r for r in rows}.values())         # a feeder once (the last row)
+    if a.only:
+        rows = [r for r in rows if any(s in r["feeder"] for s in a.only.split(","))]
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))     # longest first
+    arms = tuple(a.arms.split(","))
     out = {}
     with ProcessPoolExecutor(a.workers) as pool:
-        for fut in as_completed([pool.submit(job, r, a.certs) for r in rows]):
+        futs = [pool.submit(job_r4, r, a.certs, arms) if a.r4 else pool.submit(job, r, a.certs) for r in rows]
+        for fut in as_completed(futs):
             rec = fut.result()
             out[rec["feeder"]] = rec
-            print(rec["feeder"], {k: rec[k] for k in ("H", "final", "affected", "logged_final_ok", "seconds")},
-                  flush=True)
+            show = ("ok_a", "ok_b", "ok_c", "below", "check0", "H", "seconds") if a.r4 else \
+                ("H", "final", "affected", "logged_final_ok", "seconds")
+            print(rec["feeder"], {k: rec[k] for k in show}, flush=True)
     out = {r["feeder"]: out[r["feeder"]] for r in sorted(rows, key=lambda r: r["feeder"])}
     json.dump(out, open(a.out, "w"), indent=0, default=lambda x: x.item() if hasattr(x, "item") else str(x))
     if a.rows_out:
-        rule_rows(rows, out, a.rows_out, a.tag)
+        (arm_rows(rows, out, a.rows_out, a.tag, arms) if a.r4 else rule_rows(rows, out, a.rows_out, a.tag))
     print("written", a.out, len(out), flush=True)
 
 

@@ -107,3 +107,56 @@ def test_rule_b3_weighs_the_leader_polished_at_the_new_trees_tolerance():
     assert lf.pick(H, 4.6, False)["B3"] == "N"
     H["N"] = 99.
     assert lf.pick(H, 4.6, False)["B3"] == "L3"              # a tie keeps the leader
+
+
+# ---------------------------------------------------------------- phase R's second part: R4 / R5a (leader_fixed --r4)
+def _lf():
+    spec = importlib.util.spec_from_file_location(
+        "leader_fixed", Path(__file__).resolve().parents[2]/"experiments/node_miqp/diagnostics/leader_fixed.py")
+    lf = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(lf)
+    return lf
+
+
+def test_r4_arms_are_the_registered_table():
+    """EXPERIMENTS.md, phase R second part: (1) final leader check, (2) end climb, (3) the leader's polish."""
+    s = _lf().r4_steps(4.6)
+    assert s == {"B": (4.6, 4.6, 4.6), "B3": (4.6, 4.6, 1e-3), "R4A": (0., 4.6, 1e-3), "R4B": (4.6, 1e-3, 1e-3),
+                 "R4C": (0., 1e-3, 1e-3)}
+    assert _lf().R4_ARMS == ("B", "B3", "R4A", "R4B", "R4C")
+
+
+def test_the_last_question_set_is_the_last_rebuild():
+    lf = _lf()
+    assert lf.last_build([{"hour": h, "asked": h in (3, 10)} for h in range(24)]) == 10
+    assert lf.last_build([{"hour": h, "asked": False} for h in range(24)]) == 0
+
+
+def test_the_final_check_at_zero_takes_any_rival_below_the_leader():
+    lf = _lf()
+    assert lf.below({"a": -.5, "b": 1., "c": -2.}) == {"a": -.5, "c": -2.} and lf.below(None) == {}
+    H = {"T": 100., "a": 99.5, "c": 98.}
+    assert lf.choose(H, list(H), 0., ref="T") == "c"            # (1) at 0: the lowest
+    assert lf.choose(H, list(H), 4.6, ref="T") == "T"           # (1) at m: VAL0's leader stays
+    assert lf.choose({"T": 100., "a": 100.}, ["T", "a"], 0., ref="T") == "T"     # a tie keeps the leader
+
+
+def test_own_settings_restore_a_replays_overrides():
+    S = {"overrides": {"LEAD_MARGIN": 2.302585, "SWITCH_MARGIN": 2.302585, "added": ["share20"]}}
+    assert _lf().own_settings(S) == (("LEAD_MARGIN", 2.302585), ("SWITCH_MARGIN", 2.302585), ("+share20",))
+    assert _lf().own_settings({}) == ()
+
+
+def test_climb_at_sets_the_step_and_window_then_restores(monkeypatch):
+    lf, seen = _lf(), []
+    monkeypatch.setattr(P, "climb", lambda model, tree, seconds, up: seen.append(
+        (P.SWITCH_MARGIN, P.M, round(P.PLACE_MARGIN, 6))) or ({"T": tree}, {}, {}))
+    before = (P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN)
+    assert list(lf.climb_at(None, [(0, 1)], 1e-3, 1., None, 4.6)) == [(0, 1)]
+    assert seen == [(1e-3, 4.6, round(4.6+math.log(50), 6))]
+    assert (P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN) == before
+
+
+def test_a_steps_node_miqps_are_counted_proved_and_stopped():
+    s = _lf().solves([(5, 1.0, 2, 0.0), (9, 30.0, 9, 0.12), (7, 2.0, 2, None)])
+    assert s == dict(proved=2, stopped=1, stopped_gaps=[0.12])
