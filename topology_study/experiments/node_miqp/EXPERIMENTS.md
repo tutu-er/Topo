@@ -4112,6 +4112,31 @@ phase R's own R3 groups).
 server alongside phase R?"): `~/Topo_R2` at d8cae77, `~/runs/R2/phaseR2.sh` from 550e068 (md5 9e1afa3e), 36 groups.
 PREFLIGHT PASSED 09:28:39 UTC (pytest 521 passed). Rows go to `~/runs/R2`; phase R runs on beside it, unchanged.
 
+**R6 part 1 result (2026-12-16, PC, 09:08-11:15 UTC; rows `phaseR/r6_part1.jsonl`, report `phaseR/REPORT_R6_part1.md`).**
+288 evaluations (72 twins x 4 noise draws, true trees), 0 failed.
+- Right / wrong / undecided:
+
+| criterion | S1 (relocations) | S2 (plain places and copies) |
+| --- | --- | --- |
+| (i) g_min ≥ m | 181 / 0 / 107 | 175 / 0 / 113 |
+| (ii) g_min ≥ m + ln 50 (now) | 153 / 0 / 135 | 96 / 0 / 192 |
+| (iii) g_min ≥ m + ln J | 158 / 0 / 130 | 96 / 0 / 192 |
+| (iv) −ln Σ exp(−g_j) ≥ m | 181 / 0 / 107 | 161 / 0 / 127 |
+
+- No criterion decides a wrong place in either set, in any draw. The chosen place is wrong in 18 (S1) and 19 (S2)
+  evaluations, each with the true place behind by at most 1.83, so undecided under every criterion.
+- Where they differ: a load at a lateral's end is decided right by every criterion (96 of 96). At the cabinet's
+  bus and the board, (i) decides 85 (S1) and 79 (S2) of 192, and (ii) 57 and 0. In S2 the copies of the true
+  place's child lines sit close to the truth in H.
+- The recorded rule (most right among criteria with wrong ≤ (ii)'s, which is 0; ties (i), (iii), (iv), (ii)):
+  **(i) in both sets** (S1 ties (i) with (iv) at 181). A recommendation only; part 2 (VAL0's trees, server) checks it.
+- E5 cross-check: E5's one wrong place by m (A2p_1, 10% at the cabinet's bus, draw 0, a copy ahead by 7.1) is ahead
+  by 1.57 on today's code (E5's rows of 2026-12-02 predate the r, x fix and the second freeze's world).
+- The recorded follow-up (the reading differs from (ii)): on E5's 12 logged probing days, 4 of 36 logged place gaps
+  lie in [m, m + ln 50): 1 right (A2p_1 board, 5.07) and 3 wrong (A2p_1 cabinet, 4.85-7.11: E8's known wrong copy,
+  the case that set m + ln 50). Those days predate the second freeze's world. As recorded, a closed-loop run of the
+  12 days under (i) and (ii) on today's code is proposed separately, not part of this entry.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
