@@ -3,7 +3,8 @@
         the first check (VAL, VAS, VAS-M; phaseP/LEADER_SWAP_CHECK.md)
     python -B experiments/node_miqp/diagnostics/leader_report.py OUT.json [--plot PNG] [--title T] [--full-base N]
         [--rows VAS_DAYS ...] [--xd XD_DAYS ...] [--stop-ref DAYS ...] [--six ROWS ...] [--six-arm ARM]
-        [--wrong-logs LOGS ...]
+        [--wrong-logs LOGS ...]   (several OUT.json: their cases pooled; --six-arm may list arms, the first in a row
+        counts; --stop-ref's cases where it has them, XD's elsewhere)
         the 2 x 2 (rules A-D against VAS and VAS-M): the rules' table, paired comparisons, every affected case with its
         candidates and the lines that differ, the margin sweep (a plot with --plot), and with --xd the registered
         reading against XD at 5 + 1 (phase O's "comparable"), each rule's 5 + 1 against its own 6 + 0 (--six rows,
@@ -270,7 +271,8 @@ def against_xd(R, a, full_base):
     for c, r in rows_of(a.six).items():
         if c in R:
             arms = r.get("arms", {})
-            six[c] = {k: arms[k] for k in ("XD", a.six_arm) if k in arms}
+            own = next((k for k in a.six_arm.split(",") if k in arms), None)     # VAS's 6 + 0 arm in these rows
+            six[c] = {k: arms[k0] for k, k0 in (("XD", "XD"), ("own", own)) if k0 in arms}
     W = parse_wrong(a.wrong_logs)
     xd_full = None
     for (fn, side), v in W.items():
@@ -296,9 +298,10 @@ def against_xd(R, a, full_base):
         S = lambda d, k: sum(d[c][k] for c in both)
         t = tally({c: R[c] for c in both}, lambda r: r["final"][rule], full_base)
         st_mine = sum(stopped(VASR[c]["splits"]["1"]["days"][0]) for c in both if c in VASR)
-        st_x, st_r = sum(XD[c]["stopped"] for c in both), (sum(SR[c]["stopped"] for c in both) if SR else None)
-        own_w = sum(1 for c in both if kept6(c, a.six_arm) is not None and mine[c]["kept"] < kept6(c, a.six_arm))
-        own_b = sum(1 for c in both if kept6(c, a.six_arm) is not None and mine[c]["kept"] > kept6(c, a.six_arm))
+        st_x = sum(XD[c]["stopped"] for c in both)        # the reference: --stop-ref's case where given, else XD's
+        st_r = sum((SR[c] if c in SR else XD[c])["stopped"] for c in both) if SR else None
+        own_w = sum(1 for c in both if kept6(c, "own") is not None and mine[c]["kept"] < kept6(c, "own"))
+        own_b = sum(1 for c in both if kept6(c, "own") is not None and mine[c]["kept"] > kept6(c, "own"))
         crit = [("MAST", net >= -0.005*n and l <= w+2, f"{net:+d} of {n}, better {w} / worse {l}"),
                 ("right paths", 100*t["right"]/t["n"] >= 100*S(XD, "right")/S(XD, "n")-1.0,
                  f"{100*(t['right']/t['n']-S(XD, 'right')/S(XD, 'n')):+.1f} pt"),
@@ -313,9 +316,10 @@ def against_xd(R, a, full_base):
         else:
             crit.append(("wrong cert. (rows)", t["wrong"] <= S(XD, "wrong"), f"{int(t['wrong'])} against "
                          f"{int(S(XD, 'wrong'))}"))
-        ref, sname = (st_r, "the same-load reference") if st_r is not None else (st_x, "XD")
+        ref, sname = (st_r, "the same-load reference" + (", else XD" if len(SR) < len(both) else "")) \
+            if st_r is not None else (st_x, "XD")
         crit.append((f"search-stopped (vs {sname})", st_mine <= ref+2, f"{st_mine} against {ref}; XD {st_x}"))
-        crit.append(("complete", len(both) == len(R) == 48, f"{len(both)} of {len(R)}"))
+        crit.append(("complete", len(both) == len(R) == 16*len({seed_of(c) for c in R}), f"{len(both)} of {len(R)}"))
         crit.append(("5 + 1 vs own 6 + 0", own_w <= xw6+2, f"worse {own_w} (better {own_b}) against XD's {xw6}"))
         ok = all(p for _, p, _ in crit)
         print(f"**{NAMES[rule]} against XD:** {'COMPARABLE' if ok else 'not comparable'}\n")
@@ -444,7 +448,7 @@ def same_one(r, x, y):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("json")
+    ap.add_argument("json", nargs="+")        # several: their cases pooled (e.g. seeds 81-83 and 84-86)
     ap.add_argument("--first", action="store_true")
     ap.add_argument("--plot")
     ap.add_argument("--title", default="Phase P")
@@ -456,7 +460,11 @@ def main():
     ap.add_argument("--six-arm", default="VAS")
     ap.add_argument("--wrong-logs", nargs="*")
     a = ap.parse_args()
-    R = json.load(open(a.json))
+    R = {}
+    for p in a.json:
+        part = json.load(open(p))
+        assert not set(part) & set(R), f"a case twice: {sorted(set(part) & set(R))[:3]}"
+        R.update(part)
     first(R) if a.first else two_by_two(R, a)
 
 
