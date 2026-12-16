@@ -262,6 +262,21 @@ def latex(src, dest):
     points = {i: Fraction(only(curve, slots=i)["total"]) for i in (61, 62, 96)}
     for name, a, b in [("NextGain", 61, 62), ("RemainingGain", 62, 96)]:
         command(name, f"{100*float(points[b]/points[a]-1):.1f}")
+    probability = json.loads((src/"reliability_check.json").read_bytes())
+    universal = probability["all_schedules"]
+    def percent(name, p):
+        if float(p["minimum"]) <= 1:
+            raise ValueError("Uncertified probability cutoff")
+        command(name, f'{100*float(p["target"]):.2f}')
+    percent("AnyPlan", universal[0])
+    percent("AnyInteger", universal[1])
+    command("MassLower", f'{int(100000*universal[0]["minimum"])/100000:.5f}')
+    command("NeedAny", f'{universal[3]["K"]+1:,}')
+    ex = probability["specific"]["sweep-61"]
+    percent("ManyCap", ex["ceiling"])
+    command("NeedSmall", f'{ex["necessary"]["K"]+1:,}')
+    command("EnoughSmall", f'{ex["sufficient"]["K"]:,}')
+    percent("ManyFull", probability["specific"]["sweep-96"]["ceiling"])
     (dest/"generated.tex").write_text("\n".join(lines)+"\n", encoding="utf8", newline="\n")
 
 

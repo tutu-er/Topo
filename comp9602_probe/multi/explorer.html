@@ -42,6 +42,10 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 input[type=range]{width:100%;margin:4px 0 0;display:block;min-height:25px}
 .results{margin-top:14px;border-block:1px solid var(--rule);gap:12px;padding:12px 0;align-items:start}
 .results>div{flex:1;min-width:130px}
+.results .accuracy{flex:1.45;min-width:242px}
+#many{color:var(--copper)}
+#sampling{margin-top:8px;color:var(--ink);line-height:1.6}
+#sampling b{font-weight:650;color:var(--teal)}
 .results strong{font-size:clamp(20px,2.9vw,26px);font-weight:650;line-height:1.3;letter-spacing:.01em}
 .results .primary{color:var(--teal)}
 .results span{font-size:12px;color:var(--dim);margin-left:4px;display:inline-block}
@@ -81,6 +85,7 @@ footer{margin-top:14px;line-height:1.65}
   .samp{display:flex;align-items:center;gap:12px;justify-content:space-between}.samp select{width:auto;min-width:100px}
   .trees{grid-template-columns:1fr;gap:8px}.tree svg{height:120px}
   .results>div{min-width:118px}.results{gap:8px}.results strong{font-size:20px}
+  .results .accuracy{min-width:min(100%,242px)}
   .chapter{gap:4px}.readhead{gap:5px}.legend{gap:6px 12px}
   #rounds{grid-template-columns:repeat(8,1fr);gap:4px}
   .selection{gap:5px}#rounds .key:after{right:3px;top:3px;width:4px;height:4px}
@@ -120,8 +125,9 @@ footer{margin-top:14px;line-height:1.65}
     <div class="results" aria-live="polite" aria-atomic="true">
       <div><p class="small">按此计划实付</p><strong id="money"></strong><span>元</span></div>
       <div><p class="small">最坏总区分度 D</p><strong class="primary" id="distance"></strong><span id="units"></span></div>
-      <div><p class="small">最坏正确率的上限</p><strong id="ceiling"></strong><span>理想高斯模型</span></div>
+      <div class="accuracy"><p class="small">4,083 个候选的最坏正确率上限</p><strong id="many"></strong><span>仅看最近一对约 <b id="ceiling"></b></span></div>
     </div>
+    <p class="small" id="sampling" aria-live="polite"></p>
     <div class="chapter">
       <h2>48 轮排程</h2>
       <div class="legend" aria-label="每类动作的轮数">
@@ -155,7 +161,9 @@ footer{margin-top:14px;line-height:1.65}
     <p>使用 N6 种子 66 的平坦树历史。支路 A 只能读表，B 至 L 可以调节。图中按两棵树的共同分组排列支路，字母代表固定的支路编号。一次读表名额含一块远端表的前后两个窗口。每轮最多两块。</p>
     <p>脉冲使一户负荷增加 3 kW，转移同时让另一户减少 3 kW，各持续一小时。两种动作分别花费 3.6 元和 15.6 元。每档展示一个最大化最坏区分度的排程，可能还有其他同样最优的排程。60 个名额以内从 61 档删去唯一单表脉冲，再按名额截取读表。此时任何排程的最坏区分度都为零。</p>
     <p>青色圆点是本轮提供读数的远端电表。η 是最小线路电阻 4 mΩ 在 3 kW 下造成的标幺平方电压降变化。两幅图下方是该线路对本轮读表的贡献。净响应差取左树减右树，并计入整套排程共用的最坏主干电阻差。轮次右上角的圆点标出所示两棵树新增线贡献不同的那一轮。</p>
-    <p>D 是整套排程在最难一对候选下的高斯 KL 散度，G 是单表单位得分。显示的正确率上限来自最近两种情形的等先验判错率，实际准确率还取决于其他候选与量测误差。交流潮流回放另见英文报告表 II。</p>
+    <p>D 是整套排程在最难一对候选下的高斯 KL 散度，G 是单表单位得分。最近一对给出的上限由两种情形的等先验判错率得到。完整候选的上限还用到各宣告事件互斥，按百分数向上保留两位小数。上限是必要条件。上限较高的排程，实际正确率也可能更低。</p>
+    <p>采样量针对同协方差、独立的高斯模型。给定本页排程，要保证每棵树和每种相容阻抗下都至少有 95% 的正确概率，所需采样量的下界适用于任何判定规则。充分采样数采用逐对检验、阈值 4.6，把判错和未决都算作失败。详细推导见中文研读稿第 12–14 页。</p>
+    <p>本页采用逐档构造。96 档还有一种同区分度的排程，见中文稿第 8 页。两者的充分采样数分别为 7,798 和 7,630。英文报告表 II 的交流回放使用较短候选表，应分开解读。</p>
   </details>
 </main>
 <script id="probe-series" type="application/json">@@RECORDS@@</script>
@@ -237,9 +245,16 @@ function showRound(){
   el("share").textContent=rec.value?(100*row[6]/rec.value).toFixed(2)+"%":"—";
 }
 function showRisk(){
-  const [d,c]=rec.risk[el("samples").value];
+  const [d,c,m]=rec.risk[el("samples").value];
   el("distance").textContent=d.toFixed(4);
   el("ceiling").textContent=(c*100).toFixed(2)+"%";
+  el("many").textContent=(Math.ceil(m*10000)/100).toFixed(2)+"%";
+  const target=el("sampling");
+  if(rec.counts95){
+    const [lo,hi]=rec.counts95.map(n=>n.toLocaleString("en-US"));
+    const num=t=>{const b=document.createElement("b");b.textContent=t;return b};
+    target.replaceChildren("理想高斯模型下要保证 95% 正确，每窗至少需 ",num(lo)," 次独立采样。按文中规则，",num(hi)," 次足够。");
+  }else target.textContent="两棵候选的响应完全重合。即使增加采样次数，也无法保证 95% 正确。";
   el("units").textContent=rec.value?"= "+rec.exact+" G":"";
 }
 function load(s){

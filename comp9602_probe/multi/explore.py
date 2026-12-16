@@ -6,7 +6,10 @@ import json
 from math import erf, sqrt
 from pathlib import Path
 
+import numpy as np
+
 from .algebra import Action, IDLE, G, menu, require
+from .reliability import features, ceiling
 from .frontier import plan, N
 from .schedules import signature_check
 
@@ -72,7 +75,7 @@ def signals(orders, rivals, exact):
                 rows=rows)
 
 
-def model(limit, value, witness):
+def model(limit, value, witness, table):
     orders = demonstration(limit)
     require(len(orders) == N and set(orders) <= ALLOWED and sum(len(a.read) for a in orders) == limit,
             "Schedule ineligible")
@@ -84,11 +87,24 @@ def model(limit, value, witness):
     pair = tuple(relabel(x) for x in witness)
     signal = signals(orders, pair, value)
     counts = [sum(a.price == price for a in orders) for price in (36, 156, 0)]
-    risk = {}
+    risk, counts95 = {}, None
+    if limit:
+        z, w, b, c = features(orders)
+        flat, times = np.unique((z*z)@w*c-b*b, return_counts=True)
+        dist = times, flat/(3*c)
+        require(sum(times) == 4083 and int(flat[0]) == 0, "Incomplete family")
+    if limit >= 61:
+        counts95 = [int(table[limit][field]) for field in ("necessary_K95", "sufficient_K95")]
     for k in SAMPLES:
         d = G(k)*float(value)
-        risk[k] = [d, (1+erf(sqrt(d)/2))/2]
-    return dict(limit=limit, risk=risk, value=float(value), exact=str(value),
+        two = (1+erf(sqrt(d)/2))/2
+        many = ceiling(k, dist) if limit else 1/4083
+        if limit >= 61:
+            require(abs(many-float(table[limit][f"upper_{k}"])) < 1.e-12 and
+                    abs(two-float(table[limit][f"binary_{k}"])) < 1.e-12, "Sampling mismatch")
+        require(0 < many <= two+1.e-12, "Unexpected order of accuracy bounds")
+        risk[k] = [d, two, many]
+    return dict(limit=limit, risk=risk, value=float(value), exact=str(value), counts95=counts95,
                 cost=cost/10, counts=counts, **signal)
 
 
@@ -96,6 +112,9 @@ def build(target, archive=None):
     with (HERE/"results/curve.csv").open(encoding="utf8") as f:
         curve = list(csv.DictReader(f))
     require([int(z["slots"]) for z in curve] == list(range(97)), "Incomplete curve")
+    with (HERE/"results/sampling.csv").open(encoding="utf8") as f:
+        table = {int(row["slots"]): row for row in csv.DictReader(f)}
+    require(sorted(table) == list(range(61, 97)), "Sampling table")
     records = None
     if archive:
         from .records import read
@@ -106,7 +125,7 @@ def build(target, archive=None):
         z = records[cap]["exhaustive"] if records else signature_check(12, plan(cap))
         require(z["positive"] == 8333403 and z["fraction"] == curve[cap]["per_trial"], "Candidate scan")
         results[cap] = z["minimizer"]
-    data = [model(i, F(z["total"]), results[max(61, i)]) for i, z in enumerate(curve)]
+    data = [model(i, F(z["total"]), results[max(61, i)], table) for i, z in enumerate(curve)]
     for r, z in zip(data, curve):
         require(abs(r["risk"][60][0]-float(z["D_60"])) < 1e-14 and
                 abs(r["risk"][60][1]-float(z["accuracy_60"])) < 1e-14, "Risk mismatch")
@@ -117,7 +136,7 @@ def build(target, archive=None):
     target.parent.mkdir(exist_ok=True, parents=True)
     with target.open("x", encoding="utf8", newline="\n") as f:
         f.write(content)
-    print("Validated 97 limits, 4656 trial rows and 388 Gaussian bounds")
+    print("Validated 97 limits, 4656 trial rows and 388 pairs of Gaussian bounds")
 
 
 if __name__ == "__main__":

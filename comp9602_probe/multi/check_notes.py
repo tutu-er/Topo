@@ -21,14 +21,14 @@ def inspect(directory, compare=None, render=None):
     require(not issues, f"Compilation issues: {issues}")
     tex = read(directory/"main.tex")
     sections = re.findall(r"\\input\{([^}]+)\}", tex)
-    require(len(sections) == 13, "Incorrect document structure")
+    require(len(sections) == 15, "Incorrect document structure")
     if render:
         render.mkdir(parents=True, exist_ok=True)
     path = directory/"main.pdf"
     with fitz.open(path) as doc:
-        require(len(doc) == len(sections) and not doc.needs_pass, "Expected 13 readable pages")
+        require(len(doc) == len(sections) and not doc.needs_pass, "Expected 15 readable pages")
         toc = doc.get_toc()
-        require(len(toc) == len(sections), "Expected 13 bookmarks")
+        require(len(toc) == len(sections), "Expected 15 bookmarks")
         hashes, fonts, texts = [], set(), []
         for j, (p, item, name) in enumerate(zip(doc, toc, sections, strict=True), 1):
             source = read(directory/(name+".tex"))
@@ -59,7 +59,10 @@ def inspect(directory, compare=None, render=None):
         for page, checks in [(2, ["1101162148169.2", "224240096172.8", "0.3697", "0.5833"]),
                              (11, ["32.2%", "3.3%", "171.6", "159.6"]),
                              (12, ["60.8%", "62.6%", "2,146"]),
-                             (13, ["3,868114,121", "2,86195,130", "997611,997", "1,015211,983",
+                             (13, ["4.52%", "1.00209", "18+4", "48G"]),
+                             (14, ["4.39%", "1.00013", "1.00005", "3119", "3393", "8345",
+                                   "3351", "8249", "3182", "7798", "7630", "4.22%"]),
+                             (15, ["3,868114,121", "2,86195,130", "997611,997", "1,015211,983",
                                    "12,885", "12,806", "1,789", "40.8"])]:
             require(all(x in texts[page-1] for x in checks), f"Check figures on page {page}")
         if compare:

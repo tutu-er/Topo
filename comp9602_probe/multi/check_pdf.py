@@ -32,7 +32,7 @@ def check_tex(directory):
     entries = re.findall(r"@\w+\{([^,]+),", bib)
     citations = re.findall(r"\\citation\{([^}]+)\}", aux)
     refs = re.findall(r"\\bibcite\{([^}]+)\}\{(\d+)\}", aux)
-    require(len(entries) == len(set(entries)) == 10 and set(entries) == set(citations), "Bibliography keys")
+    require(len(entries) == len(set(entries)) == 11 and set(entries) == set(citations), "Bibliography keys")
     require(refs == [(k, str(i)) for i, k in enumerate(dict.fromkeys(citations), 1)], "Citation order")
     labels = re.findall(r"\\newlabel\{([^}]+)\}\{\{([^}]+)\}", aux)
     require(len(set(k for k, v in labels)) == len(labels), "Duplicate labels")
@@ -76,9 +76,11 @@ def inspect(directory, compare=None, render=None):
             require(doc.metadata[field] and doc.metadata[field] in " ".join(texts[0].split()),
                     f"Invalid PDF {field}")
         require("AI assistance" in texts[-1] and "REFERENCES" in texts[-1], "Missing end matter")
-        require(re.findall(r"\[(\d+)\]", texts[-1].split("REFERENCES")[-1]) == list(map(str, range(1, 11))),
+        require(re.findall(r"\[(\d+)\]", texts[-1].split("REFERENCES")[-1]) == list(map(str, range(1, 12))),
                 "Unnumbered or incomplete references")
         require(re.findall(r"^Fig\. (\d+)\.", text, re.M) == ["1", "2", "3", "4"], "Missing figure captions")
+        require("4.52%" in texts[0] and all(k in texts[-1] for k in ("2.70%", "4.52%", "1.00209", "3,393", "8,345")),
+                "Finite-sample statements absent")
         nrows = check_tables(directory, texts)
         fonts, tags, links = set(), [], 0
         hashes = []
@@ -120,7 +122,7 @@ def inspect(directory, compare=None, render=None):
                 require(hashes == [page_hash(p) for p in other], "Page images differ from supplied PDF")
         return dict(pages=len(doc), pdf_sha256=sha256(path.read_bytes()).hexdigest(),
                     page_sha256_rgb_144dpi=hashes, equations=len(tags), figures=4, tables=2,
-                    checked_rows=nrows, references=10, embedded_fonts=len(fonts), links=links,
+                    checked_rows=nrows, references=11, embedded_fonts=len(fonts), links=links,
                     comparison="all pages match" if compare else None, pymupdf=fitz.VersionBind)
 
 
