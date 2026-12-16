@@ -3870,6 +3870,18 @@ as a check.
 Expected: about 1,450 job-hours, about 24 h on the server (~$80): R1 ~240, R3 days ~720 (864 days), random ~400,
 R2, R3 certification and the checks ~90.
 
+*PC checks before the launch (2026-12-16 04:30 UTC; tests of the code path only, not rows).* All on seed 81:
+- the suite at dd6d736: 510 passed;
+- VLP at 8 + 0 on A1_0: the same tree as VA's row; 2 passes, stable stop; the passes log the polish (0 moves here);
+  8 min;
+- the K = 10 closure day on A1_0, from VA's start: the overrides are recorded in the split. It asked 1 question
+  against VAL0's 6, ordered in 1 hour against 17, and spent 7 CNY against 137, with the same final tree;
+- R2's rule study on A1_0 and M2s_0. On M2s_0 the leader's 10⁻³ polish moved one meter (gain 3.32, below m) and
+  reached T_N itself, so B3 and B keep the same tree there. The rule rows were written;
+- cert_margin.py on 3 trees: the gaps agree with the rows' certificates at m.
+VAL0's own smoke day on M2s_0 s81 picked rule B's tree. Its leader and questions matched VAS's row every hour; three
+hours' orders differed after time-limited solves.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
