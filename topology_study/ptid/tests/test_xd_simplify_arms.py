@@ -68,13 +68,50 @@ def test_arms_share_a_search_only_when_they_differ_in_end_steps():
     key = lambda st: tuple((k, v) for k, v in sorted(asdict(st).items()) if k not in END_ONLY)
     groups = {}
     for name in ("XD", "VR", "VP", "VA", "XDW", "VB", "VC", "VWR", "XDN", "VNR", "XDG",
-                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL", "VAS",
+                 "VRL", "VPL", "VAL", "VBL", "VCL", "VWRL", "VNRL", "VAS", "VAL0",
                  "VASG", "VAS1", "VASN", "VASP", "VASB", "XD1", "XDP", "SBD"):
         groups.setdefault(key(ARMS[name]), set()).add(name)
     assert sorted(map(sorted, groups.values())) == sorted(map(sorted, [
-        {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL", "VAS"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
+        {"XD", "VR", "VP", "VA", "VRL", "VPL", "VAL", "VAS", "VAL0"}, {"XDW", "VB", "VC", "VWR", "VBL", "VCL", "VWRL"},
         {"XDN", "VNR", "VNRL", "VASN"}, {"XDG", "VASG"}, {"XD1", "VAS1"}, {"XDP", "VASP"}, {"SBD", "VASB"}]))
-    assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune"}
+    assert set(END_ONLY) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
+
+
+def test_val0_is_val_with_margin_zero_at_the_day_end():
+    """Phase P (2026-12-16, the user: "Use B (margin 0)"): VAL0 = VAL with the day end's margin 0, = VAS without the
+    leader's root swap; every other arm keeps the margin m."""
+    assert diff(ARMS["VAL"], ARMS["VAL0"]) == {"prev_margin"} and ARMS["VAL0"].prev_margin is False
+    assert diff(ARMS["VAS"], ARMS["VAL0"]) == {"prev_root_swap", "prev_margin"}
+    assert diff(ARMS["XD"], ARMS["VAL0"]) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
+    assert all(st.prev_margin is True for name, st in ARMS.items() if name != "VAL0") and Settings().prev_margin
+
+
+def test_the_day_end_margin_decides_the_leader(monkeypatch):
+    """refit at a probing day's end: VAL keeps the leader unless the new tree's H is lower by KEEP_MARGIN; VAL0 switches
+    at any lower H and keeps the leader on a tie. The leader's polish keeps PREV_POLISH (m) in both."""
+    out = {"gate": {"load": False}, "tree": [(0, 2)], "lines": [(0, 2)]}
+    monkeypatch.setattr(node_probe2, "identify", lambda *a, **k: out)
+    monkeypatch.setattr(node_probe2, "model_of", lambda data, load=False: (type("M", (), {"n": 3, "leaves": 3})(),
+                                                                           False))
+    polish = []
+    monkeypatch.setattr(node_probe2, "finish", lambda model, tree, seconds, margin=1e-3, gamma=None, root_swap=True:
+                        polish.append(margin) or (list(tree), []))
+    monkeypatch.setattr(node_probe2, "PRUNE_DAYS", True)
+    monkeypatch.setattr(node_probe2, "KEEP_BETTER", True)
+    monkeypatch.setattr(node_probe2, "DECIDED", False)
+    monkeypatch.setattr(node_probe2, "KEEP_MARGIN", 4.6)
+    monkeypatch.setattr(node_probe2, "PREV_POLISH", 4.6)
+    data = dict(P=None, Q=None, Y=None, V0sq=None, Ppcc=None, Qpcc=None)
+    for h_old, h_new, kept in ((100., 99.9, {"VAL": True, "VAL0": False}), (100., 100., {"VAL": True, "VAL0": True}),
+                               (100., 95.3, {"VAL": False, "VAL0": False}), (99., 100., {"VAL": True, "VAL0": True})):
+        monkeypatch.setattr(node_probe2, "score", lambda model, tree: h_old if list(tree) == [(0, 1)] else h_new)
+        for name in ("VAL", "VAL0"):
+            polish.clear()
+            monkeypatch.setattr(node_probe2, "ST", ARMS[name])
+            tree, _, _, was_kept = node_probe2.refit(data, prev=[(0, 1)])
+            assert was_kept is kept[name] and tree == ([(0, 1)] if kept[name] else [(0, 2)]), (name, h_old, h_new)
+            assert node_probe2.LAST_REFIT["prev"]["margin"] == (4.6 if name == "VAL" else 0.)
+            assert polish == [1e-3, 4.6], name
 
 
 def test_finish_without_root_swap_is_the_polish_alone(monkeypatch):

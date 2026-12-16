@@ -513,8 +513,9 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
             old, cut = prune(model, old, gamma=ST.prune_gamma)
             pv.update(pruned=lst(cut), after_prune=lst(old))
         old, old_dropped = decided(model, old) if DECIDED and ST.decided_step else (old, [])
-        keep = score(model, old) <= score(model, tree)+KEEP_MARGIN
-        pv.update(final=lst(old), H=round(float(score(model, old)), 3), kept=bool(keep),
+        margin = KEEP_MARGIN if ST.prev_margin else 0.      # phase P: VAL0 weighs the two at margin 0
+        keep = score(model, old) <= score(model, tree)+margin
+        pv.update(final=lst(old), H=round(float(score(model, old)), 3), kept=bool(keep), margin=margin,
                   seconds=round(time.perf_counter()-t1, 1))
         if keep:
             if undecided is not None:

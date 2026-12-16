@@ -128,9 +128,14 @@ class Settings:
     end_prune: bool = True       # False: a new tree's end steps skip prune
     prev_root_swap: bool = True  # False: the previous leader's refinement skips the root swap (the polish at m alone)
     prev_prune: bool = True      # False: the previous leader's refinement skips prune
+    # Phase P (2026-12-16, the user: "Use B (margin 0)", after the day-end rule study on seeds 81-86): the day's end
+    # weighs the refined previous leader against the new tree with margin 0, apart from the two other uses of m (the
+    # hourly leader switching of Algorithm 2 and the certificates keep m). True reproduces every earlier arm.
+    prev_margin: bool = True     # False: the new tree replaces the previous leader when its H is lower at all (a tie
+                                 # keeps the leader); True: only when lower by node_probe2.KEEP_MARGIN (m)
 
 
-END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune")   # Settings read only after the search
+END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin")   # read only after the search
 
 
 # ------------------------------------------------------------------ the load as a leaf

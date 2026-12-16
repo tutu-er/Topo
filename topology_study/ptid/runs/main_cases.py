@@ -1055,6 +1055,12 @@ def arm_settings(st):
     arms.update({"VASG": replace(arms["XDG"], **vas_end), "VAS1": replace(arms["XD1"], **vas_end),
                  "VASN": replace(arms["XDN"], **vas_end), "VASP": replace(arms["XDP"], **vas_end),
                  "VASB": replace(arms["SBD"], **vas_end)})
+    # Phase P, the day-end rule (2026-12-16, the user: "Use B (margin 0)"; phaseP/DAY_END_RULES_s8186.md): VAL0 is VAL
+    # (no root swap and no prune for a new tree or the previous leader; the leader's polish at m) whose day end keeps
+    # the leader only when the new tree's H is not lower (margin 0): rule B, the lower-H tree of the leader and the new
+    # tree. It differs from VAS only at a probing day's end (prev_root_swap, prev_margin), so it shares VAS's search
+    # and VA's starts
+    arms["VAL0"] = replace(arms["VAL"], prev_margin=False)
     return arms
 
 

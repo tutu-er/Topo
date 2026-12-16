@@ -1025,7 +1025,8 @@ def run_switches():
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
                            loop_prune=st.loop_prune, node_seconds=st.node_seconds, node_swap=st.node_swap,
                            select=st.select, root_swap=st.root_swap, end_prune=st.end_prune,
-                           prev_root_swap=st.prev_root_swap, prev_prune=st.prev_prune))    # phase O: its end steps
+                           prev_root_swap=st.prev_root_swap, prev_prune=st.prev_prune,     # phase O: its end steps
+                           prev_margin=st.prev_margin))                     # phase P: the day end's margin (VAL0: 0)
 
 
 def split_rung(f, k, seconds=SECONDS, days=None):
