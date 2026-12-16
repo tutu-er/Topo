@@ -1,11 +1,14 @@
 # Robust Convex Probe Allocation for Distribution Feeder Topology Identification
 
-**Current report and experiment** — [joint selection of probes and remote readings](multi/README.md).
-Start there for the five-page report, the proofs, the offline example
-and the commands for the expanded study. The advanced archive includes
-the raw data for this study. The root-level paper, results and instructions
-below describe the earlier binary baseline at c4decd47. That edition has
-its own local data archive.
+**Current report** — [joint probe and decision design](joint/README.md).
+Start there for the five-page course report, the transfer threshold,
+the Chinese derivations and a short reproducibility run. The local
+course ZIP includes the pinned inputs and the four designs used in
+the paper.
+
+**Earlier studies** — [multi-tree distance allocation](multi/README.md)
+and the binary study below retain their own derivations, programs and
+separate data archives.
 
 ## Binary baseline
 
