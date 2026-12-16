@@ -3882,6 +3882,40 @@ R2, R3 certification and the checks ~90.
 VAL0's own smoke day on M2s_0 s81 picked rule B's tree. Its leader and questions matched VAS's row every hour; three
 hours' orders differed after time-limited solves.
 
+**Results so far (2026-12-16 06:35 UTC; the run's first finished groups, copied from `~/runs/R`; report
+`phaseR/REPORT_R2_R3CERT.md`).** R2 and R3's certification are complete. R1 and R3's days are still running. Each
+verdict follows the recorded rule and is a recommendation only. Nothing is adopted.
+
+*R2, rule B3 against rule B (96 fixed day ends, seeds 81-86).*
+- The rebuilt data match the logs in 96 of 96 day ends.
+- The 10⁻³ polish moved the leader in 17 of 96 cases (gains 0.09 to 7.21). VAL0's polish at m moved none.
+- The rules name different trees in 11 cases (B picks T_N, B3 picks T_L3). In 10 of them T_L3 is T_N itself (the
+  same tree and H), so the tree is the same. The trees differ in 1 case, M2p_1 s84: B keeps T_L (H 5317.803; T_N
+  5329.605), B3 keeps T_L3 (5316.658), whose polish moved meter 28 onto its true line (gain 1.15): 69 of 74 meters
+  kept against 68.
+- MAST 98.6% for both: B3 +1 meter of 5,976, better 1, worse 0, equal 95. Every other measure is equal: exact trees
+  74, right paths 92.8%, behind cabinets 87.4%, cabinet lines 107 of 120, false lines 14, certified 53, wrong
+  certificates 0 (rows). Full check: `phaseR.sh` left it out for R2, so it was run on the PC on the one case whose
+  trees differ (`phaseR/wrong_r2_M2p_1_s84.log`). Each tree has 2 false cabinet lines and 0 wrong certificates. The
+  other 95 trees are the same under both rules, so the wrong certificates (full) are equal.
+- Solver check: the rules add no MIQP (the polish is a local move). M2p_1 s84's day search stopped node MIQPs (gaps
+  38-42 in H), all on T_N's side, which neither rule keeps.
+- Verdict (recorded rule): B3 is **better** (comparable, net +1, 1 better, 0 worse): recommended. The evidence is
+  one meter in one case; otherwise B3 keeps B's trees and uses one polish tolerance instead of two.
+
+*R3, certification at each K (offline gaps; 96 trees at each of 8 + 0, 6 + 0, 5 + 0 and 5 + 1; 480 true cabinet
+lines, 104 false).*
+- Pooled coverage / wrong certificates: K = 10: 294 (61.2%) / 16; K = 30: 242 (50.4%) / 9; K = 100: 169 (35.2%) / 1;
+  K = 300: 129 (26.9%) / 0; K = 1000: 92 (19.2%) / 0.
+- K = 100's one wrong certificate is the known one: M2p_1 s86 at 8 + 0, meter 28 (meter gap 4.88).
+- The offline gaps reproduce the rows' certificates at 4.6 in 286 of 286 lines.
+- Against the bound (false lines tested / K = 10.4, 3.47, 1.04, 0.35, 0.10), the observed wrong count is 16, 9, 1, 0,
+  0. The bound fails at K = 10 and 30. The gaps are penalised gaps after a search, not likelihood ratios of fixed
+  hypotheses (`M_THEORY.md`'s limits). At K ≥ 100 the observed count is within it.
+- Verdict (recorded rule): no smaller K qualifies (9 and 16 wrong against 1), so **K = 100 stays** for certification.
+  The rule does not consider a larger K. As a fact only: K = 300 would remove the one wrong certificate and lose 40
+  true ones (35.2% → 26.9%).
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
