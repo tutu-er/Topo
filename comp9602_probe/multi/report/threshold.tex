@@ -1,0 +1,88 @@
+\section{What Can 48 Trials Identify?}
+\subsection{From distance to a decision}
+For an integer plan $n_a=Nw_a$, stack and whiten the observations.
+The mean set of each tree is convex and compact. Write $x,y$
+for the closest points of a pair and let $D_p=\norm{x-y}^2/2$,
+$D=\min_p D_p=NG\min_p F_p(w)$ under the interval test. The score favoring the first tree on data $Y$ is
+$(x-y)\tr(Y-(x+y)/2)$. Declare a tree only if its score exceeds
+$\tau\ge0$ against every rival. A tie prevents both declarations.
+
+Under the stated Gaussian model, with the true parameters in
+their set, the worst probability $R$ of error or abstention satisfies,
+for $D>0$,
+\begin{equation}
+ \Phi(-\sqrt{D/2})\le R\le
+ (H_c-1)\Phi\!\left(\frac{\tau-D}{\sqrt{2D}}\right),
+ \label{eq:risk}
+\end{equation}
+where $\Phi$ is the standard normal distribution function.
+The left side is the equal-prior Bayes error for the closest
+pair, a lower bound for any rule. On the first tree, the projection
+inequality $(x-y)\tr(\mu-x)\ge0$ holds for every feasible mean
+$\mu$. Thus the score has mean at least $D_p$ and variance $2D_p$.
+A union bound gives the right side. For fixed $H_c,\tau$,
+Gaussian tails give the optimal worst-case failure exponent
+$Gz^*/4$ per trial for predetermined designs. Rounding each
+$Nw_a^*$ down and filling with idle loses only $O(1)$ total
+distance since the menu and parameter sets are compact.
+For $D=0$ no rule can guarantee more than half correct.
+
+\subsection{A sharp threshold for twelve laterals}
+Consider all 4,083 candidates. Suppose every permitted action passes
+the screen and the flat tree and all two- and three-lateral
+groups pass the interval test. If two laterals lack actuators,
+their shared line is invisible. Otherwise, \emph{with
+48 trials and 172.8 CNY the minimum for positive separation
+is 61 slots}.
+
+\emph{Necessity.} Label the 66 unordered pairs $ij$ by
+$\one_{\{i,j\}\subseteq S}$. A pulse at $i$ read at $j$ links
+vertex $ij$ to a reference vertex. A transfer $i,l$ read at $j$
+links $ij$ to $lj$. A component missing the reference is free.
+A free singleton ties its line with flat. A free pair $ij,lj$
+ties $\{i,j,l\}$ with $\{i,l\}$ at equal trunks and line floors,
+as the two labels change together. Thus $s$ readings add $s$
+edges, leaving at least $66-s$ free components needing at least
+two transfer readings each. Splitting each price over
+at most two slots costs at least
+\begin{equation}
+ 1.8s+6\cdot2(66-s)\ge180\ \text{CNY}\quad(s\le60).
+ \label{eq:slots}
+\end{equation}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/cycle.pdf}
+\caption{The highlighted path on four actuators (left) becomes three
+pair indicators linked by two transfer readings (right).}
+\label{fig:cycle}
+\end{figure}
+
+\emph{Sufficiency.} On ten actuators $a_j,b_j$, $j$ modulo
+five, transfer between $a_j$ and $b_j$, reading $a_{j\pm1}$.
+This creates five disjoint triples (Fig.~\ref{fig:cycle}).
+Orient the 51 remaining pairs from eligible ends for pulses.
+Reserve edges to an eleventh active hub to make every other
+active outdegree even. Pair outgoing readings, leaving one
+singleton at the hub. Five transfers, 26 pulses and 17 idles
+cost 171.6 CNY.
+
+Zero projected score requires constant label differences
+on the pulse edges. They touch every lateral, so a nonzero
+constant would require a full group. Differences are also constant
+within each triple. Any positive edges thus contain a three-edge
+path but no triangle, as they join adjacent cycle positions.
+Yet they form a clique minus a subclique, hence a star, one
+edge or a graph with a triangle. Neither positive nor negative
+edges can occur. The trees coincide.
+
+At 61 slots, the cost bound forces ten transfer readings in five
+triples, hence 51 distinct pulse readings in 26 pulses.
+Against flat, the one single-meter edge bounds $48z$ by
+$1-1/C_0$ in~\eqref{eq:project}, where the total pulse weight is
+$C_0=1+25\cdot4/3$. Our design attains this bound.
+By~\eqref{eq:contrast}, a transfer mismatch costs at least one,
+as does a pulse with unequal label differences. Otherwise the pulse
+differences are nonconstant integers. Splitting at a jump
+leaves weight at least one on each side, so the weighted sum
+of squares about the mean is at least $1-1/C_0$.

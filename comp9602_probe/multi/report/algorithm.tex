@@ -1,0 +1,124 @@
+\section{Algorithm and Guarantees}
+\subsection{Eliminating the impedances}
+Suppose each surviving tree admits the same interval of trunk
+coefficients $t_S$ of length one with its extra line at the floor.
+For the flat tree only the trunk condition applies. A sufficient
+test fixes physical trunk resistances at 14 and 18~$\mm$ and
+solves the remaining bounded least squares at each end.
+Convexity fills the interval.
+
+For each pair and action, set $x=h_{Sa}-h_{S'a}$, $v=e_a\one$
+and $W=2(I-\one\one\tr/(m_a+1))$. Define
+$A_{pa}=x\tr Wx$, $B_{pa}=v\tr Wx$ and $C_a=v\tr Wv$,
+with zeros for idle. Use $A_p,B_p,C$ as rows.
+As $W=2s^2\Sigma_a^{-1}$, the worst
+score in units of $G$ is
+\begin{equation}
+ F_p(w)=\min_{|\delta|\le1}
+ (A_p+2\delta B_p+\delta^2 C)w
+ = A_pw-\frac{(B_pw)^2}{Cw}.
+ \label{eq:project}
+\end{equation}
+The quotient is zero at $Cw=0$. Consequently $z\le F_p(w)$
+is the second-order cone constraint
+\begin{equation}
+ \norm{(2B_pw,\ A_pw-z-Cw)}_2\le A_pw-z+Cw .
+ \label{eq:soc}
+\end{equation}
+
+\emph{Proof.} First free the trunk difference
+$\delta=t_S-t_{S'}$. For any vector $y$ of length $m$,
+\begin{equation}
+ y\tr Wy=\frac{2}{m+1}\left(\sum_j y_j^2+
+ \sum_{j<l}(y_j-y_l)^2\right).
+ \label{eq:contrast}
+\end{equation}
+Within-action differences remove $\delta$. Minimizing over
+$\delta$ centers all individual pulse readings together.
+The resulting weighted variance is a nonnegative sum of
+squared differences between pulse readings. Transfer readings
+need no centering. Every remaining square has the form
+$(\rho_S a-\rho_{S'}b')^2$ for $a,b'\in\{-1,0,1\}$.
+Indeed, pulse bits are binary and a tree's transfer bits in one
+action all have the same sign or are zero. Each square attains
+its minimum at both floors, including when the signs agree.
+The minimizing shift is $\delta_p=-B_pw/(Cw)$, or zero without
+pulses. Since pulse differences lie in $[-1,1]$, so does this shift.
+The common interval realizes it. This proves~\eqref{eq:project}.
+Without that interval the formula remains a lower bound.
+
+\subsection{Cutting planes and a dual certificate}
+Start with shift zero for each pair. Solve~\eqref{eq:design}
+using only the current rows $z\le(A_p+2\delta B_p+\delta^2 C)w$.
+At each solution evaluate~\eqref{eq:project} for every pair.
+Add minimizing rows violated by more than $\epsilon/8$.
+Keep the largest $\min_p F_p(w)$ as the lower bound $L$.
+
+For an upper bound assign probability $\pi_i$ to each generated
+row $g_i$ and nonnegative prices $\lambda,\mu$ to money and readings.
+For any feasible $w$, the worst score is no larger than the
+weighted mean. Pricing the two resources gives
+\begin{equation}
+ U=\lambda b+\mu k+\max_a
+ \left(\sum_i\pi_i g_{ia}-\lambda c_a-\mu m_a\right).
+ \label{eq:dual}
+\end{equation}
+Use the restricted LP dual weights and minimize $U$ over
+iterations. We check primal feasibility and~\eqref{eq:dual}
+with rational arithmetic, including every unused action.
+Round $w$ down on a $2^{-40}$ grid, repairing excess with idle.
+Quantize row masses and prices at $2^{-36}$ and shifts at
+$2^{-19}$, restoring unit mass. Stop at $U-L\le\epsilon=2\cdot10^{-7}$.
+
+For $P$ pairs and $M$ actions, separation costs $O(PM)$.
+Iteration $j$ solves one LP in $M+1$ variables with at most
+$jP$ score rows. For exact solves and shifts, a gap above
+$\epsilon$ forces some new shift more than
+$\sqrt{3\epsilon/4}$ from all previous shifts of its pair.
+Indeed the excess at shift $\delta$ is
+$Cw(\delta-\delta_p)^2$ and $Cw\le4/3$.
+Packing $[-1,1]$ bounds the LP count by
+$1+P(1+\lfloor 4/\sqrt{3\epsilon}\rfloor)$.
+Numerical runs rely on the checked gap and flag a stall or 150 LPs.
+
+\emph{Why mix rivals?} With three controllable laterals, one
+reporter and pulses only, let $p_i$ be the mass testing unordered
+edge $i$. Against the flat tree edge $i$ scores $p_i(1-p_i)$.
+Two edges score $p_i+p_j-(p_i-p_j)^2$. Equal thirds attain
+$2/9$ and some $p_i\le1/3$ proves optimality. Fixing the pair
+before optimizing would give $1/4$ in the worst case.
+
+Allowing all shifts, minimizing~\eqref{eq:dual} over mixtures
+and prices is exact. Replace the rows by their compact convex hull, apply
+minimax~\cite{sion} to the bilinear payoff and dualize the
+resource LP. Conditional on pair $p$, replacing a random shift
+by its mean can only decrease each expected score. Thus a finite
+dual uses pair probabilities $\alpha_p$ and probability-weighted first
+and second moments $y_p,s_p$, with
+$y_p^2\le\alpha_p s_p$, $0\le s_p\le\alpha_p$.
+Its mean row is $\sum_p(\alpha_p A_p+2y_p B_p+s_p C)$.
+We use this second cone model as a numerical check.
+
+Even without the interval test, the same argument works on
+$\Xi_p$. With $r_p=\alpha_p\vartheta_p\in\alpha_p\Xi_p$, replace
+the mean row at $a$ by
+$\sum_p \alpha_p q_{pa}(r_p/\alpha_p)/G$, taking zero at
+$\alpha_p=0$. These are convex quadratic perspectives. The
+scaled boxes and norm constraints, and the perspectives'
+epigraphs, all have second-order cone representations.
+
+\subsection{Exact reduction by symmetry}
+For an intact one-edit list passing the interval test, color
+each lateral by membership in $S_0$ and ability to act.
+Permutations within the four colors preserve the objective and resources. Reversing a transfer
+changes only the signal sign. Averaging an optimal design over
+these permutations preserves optimality by concavity. Hence one
+weight per action class suffices. There are two possible actuator
+colors, three unordered color pairs for transfers, and $4+10$
+reporter choices. With idle the bound is $1+5(14)=71$.
+The initial pair, the two ways to compare a one-edit group to
+an initial tree and the pairs of edits give at most
+$1+2(4)+10=19$ rival classes. Average coefficients within each
+action class and retain one oriented representative per rival
+class. These bounds are independent of $d$.
+Splitting each weight uniformly recovers an optimal design.

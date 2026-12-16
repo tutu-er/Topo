@@ -1,0 +1,114 @@
+\section{Model}
+\subsection{Candidate trees and historical uncertainty}
+There are $d$ known sibling laterals with $n$ metered homes in
+total. In tree $S$ one extra line feeds a proper subset $S$ of at
+least two laterals. The flat tree $\varnothing$ contracts that line.
+The initial list contains the flat tree, a proposed group $S_0$
+and all valid groups obtained by adding or removing one lateral.
+For $d=3$ we use all three possible pairs and the flat tree.
+
+Let $z_\ell$ be the indicator vector of homes downstream of branch
+$\ell$. Under the lossless branch-flow approximation in Topo~\cite{topo},
+the squared voltage drop from source 0 to home $i$ is
+\begin{equation}
+ V_0^2-V_i^2\simeq\sum_{\ell}z_{\ell i}
+ \big(r_\ell z_\ell\tr \mathbf p+x_\ell z_\ell\tr \mathbf q\big).
+ \label{eq:flow}
+\end{equation}
+The active and reactive loads $\mathbf p,\mathbf q\in\R^n$ are positive for
+consumption. Each term is a flow times a line coefficient on the
+path to $i$. With 0.4~kV and 0.2~MVA bases, $Z_b=0.8\,\Omega$.
+The per-unit (pu) coefficients $(r_\ell,x_\ell)=
+2(R_\ell^\Omega,X_\ell^\Omega)/Z_b$ include the factor two.
+
+For each tree stack the coefficients in $\theta$. Form the
+regression $D_S\theta\simeq y$ from $T$ hours of~\eqref{eq:flow}.
+Demean each channel over time, whiten the common source error
+across homes and divide by the estimated residual standard
+deviation. Topo divides the residual sum of squares of an unrestricted
+symmetric sensitivity fit by its residual degrees of freedom
+to estimate this variance. Define
+\begin{equation}
+ \begin{aligned}
+ \score_S(\theta)&=\tfrac12\norm{D_S\theta-y}_2^2+\beta k_S,\\
+ \Theta_S&=\{\theta\in B_S:\score_S(\theta)\le H\},
+ \end{aligned}\label{eq:history}
+\end{equation}
+where $B_S$ is an impedance box and $k_S$ counts lines feeding
+2 to $n-1$ homes. Topo charges $\beta=\tfrac12 p_s\log(nT)-1.96$
+per line, with $p_s=2$ when active and reactive loads vary sufficiently
+independently in Topo's test and 1 otherwise. Fix $H$ at the better box fit of
+$\varnothing,S_0$ plus $\beta+\chi^2_{l,0.95}/2$, with $l$ the
+number of coefficients on $S_0$. This allowance admits a line
+and a residual increase in the same units. Its coverage needs
+checking. Retain the $H_c$ trees with nonempty sets.
+These compact convex sets preserve compensation
+among impedances.
+
+\subsection{Paid probes and remote readings}
+A trial pairs a baseline with a one-hour intervention.
+Loads reset between trials. An action $a$ specifies a 3~kW pulse at one
+eligible home on lateral $i$, or a transfer that also reduces
+load on lateral $l$ by 3~kW, plus a set $J_a$ of $m_a=1$ or 2
+other reporting laterals. Only one home reports per lateral.
+Idle costs nothing and reads none. At 1.2 and 4 CNY per
+added and removed kWh, the two prices $c_a$ are 3.6 and 15.6.
+A reading slot reserves both windows at one remote meter.
+The source is always measured.
+
+Use the first device with 3~kW of headroom in both directions on
+each participating lateral, and the first meter on each reporting
+lateral. For transfers the lower index increases demand.
+At the uncentered historical noon means, screen each physical
+action and baseline for headroom, a 200~kVA transformer limit and
+squared voltage at the source and every terminal. The band
+$[0.96,1.035]$ pu is tightened by $2.33\hat\sigma/2$ on each
+side before squaring, with $\hat\sigma$ the fitted residual scale.
+The extrema of~\eqref{eq:flow} occur at box endpoints. Checking
+the whole box covers every $\Theta_S$.
+
+Write $u=3/200$, $r_*=0.010$ for the 4~$\mm$ target and
+$\eta=ur_*=0.00015$. Remote meters exclude both actuated
+laterals, so their local line flows do not change. Only the
+trunk and the extra line can contribute. Stack the changes at $j\in J_a$ in
+units of $\eta$ to obtain
+\begin{align}
+ f_{Sa}&=t_S e_a\one+\rho_S h_{Sa},\label{eq:signal}\\
+ h_{Sa,j}&=\one_{\{j\in S\}}
+ (\one_{\{i\in S\}}-\one_{\{l\in S\}}).\nonumber
+\end{align}
+Here $t_S,\rho_S$ are the trunk and extra resistive coefficients
+divided by $r_*$. For a pulse, $e_a=1$ and the last indicator
+vanishes. Transfers have $e_a=0$. Every nonflat $\rho_S\ge1$.
+The flat tree has $h=0$. If a zero-impedance line were feasible
+with identical old lines, every action would give zero separation.
+
+With $K$ independent samples per window, linearizing squared
+magnitudes at 1.02 pu with relative noise 0.0005 gives
+$s^2=2(2\cdot1.02^2\cdot0.0005)^2/K$.
+Independent local errors and one common source give covariance
+$\Sigma_a=s^2(I+\one\one\tr)$. For a pair $p=(S,S')$, put
+$\Delta_{pa}=\eta(f_{Sa}-f_{S'a})$,
+$q_{pa}=\tfrac12\Delta_{pa}\tr\Sigma_a^{-1}\Delta_{pa}$ and
+$G=\eta^2/(4s^2)$. Thus $G$ is the score at one remote meter
+when a transfer changes its drop by exactly $\eta$.
+
+\subsection{Joint robust design}
+Allocate fractions $w$ over the screened menu $\cA$ for $N$
+trials with average price and reading limits $b,k$. Let $\vartheta_p=(\theta_S,\theta_{S'})$ and
+$\Xi_p=\Theta_S\times\Theta_{S'}$. Solve
+\begin{align}
+ \max_{w,z}\quad & z \label{eq:design}\\
+ \text{s.t.}\quad & w\ge0,\ \one\tr w=1,\ c\tr w\le b,\ m\tr w\le k,\nonumber\\
+ &Gz\le\sum_a w_a q_{pa}(\vartheta_p)
+ \quad\forall p,\ \forall\vartheta_p\in\Xi_p.\nonumber
+\end{align}
+The first constraint line fills the horizon and limits spending
+and readings. The second protects each pair with the same
+impedances across all actions.
+For fixed impedances every inequality is affine. Thus this is a
+semi-infinite linear program (LP). At fixed $w$ and pair, minimizing the
+right side is a convex quadratic problem on two sets defined
+by boxes and quadratic inequalities. For independent Gaussian trials with common covariances
+and integer counts $Nw_a$, $NGz$ is a lower bound on joint
+Kullback--Leibler divergence.

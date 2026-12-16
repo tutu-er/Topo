@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>读表名额与共用线路辨识 · COMP9602</title>
+<style>
+:root{
+  color-scheme: light dark;
+  --bg:light-dark(#f5f7f8,#10191e);--paper:light-dark(#fff,#17242c);
+  --ink:light-dark(#102d40,#ebf4fb);--dim:light-dark(#476071,#b4c6d1);
+  --rule:light-dark(#d2dfe4,#39505c);--trace:light-dark(#8098a4,#91aebc);
+  --teal:light-dark(#00695e,#6cddc8);--copper:light-dark(#ac4118,#ffa67d);
+  --blue:light-dark(#075a9a,#8cc6ff);--tint:light-dark(#edf4fa,#1f394c);
+  --peach:light-dark(#ffefe7,#472c21);--faint:light-dark(#f3f6f7,#20313a);
+  --solid:light-dark(#143d52,#bbdfef);--on-solid:light-dark(#fffffe,#0a2936)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1030px;margin:0 auto;padding:26px 26px 32px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(20px,3.1vw,32px);letter-spacing:.015em;font-weight:650}
+h2{font-size:17px;font-weight:650}
+h3{font-size:15px;font-weight:600}
+small,.small{font-size:13px;color:var(--dim)}
+header{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:7px 15px;margin-bottom:16px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.13em;color:var(--teal);margin-bottom:2px}
+.surface{background:var(--paper);border:1px solid var(--rule);border-radius:15px;padding:18px 22px}
+.controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 34px;align-items:center}
+.readhead,.chapter,.legend,.side,.results,.band,.selection{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap}
+.chapter,.readhead,.band{justify-content:space-between}
+.readhead strong{font-size:18px;color:var(--teal)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select{border:1px solid var(--rule);background:var(--paper);border-radius:7px;padding:5px 10px;cursor:pointer;line-height:1.45}
+select{display:block;width:100%;margin-top:4px;min-height:36px}
+button:hover{border-color:var(--teal)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+.jump{display:flex;gap:4px;flex-wrap:wrap}
+.jump button{font-size:13px;min-width:40px}
+.jump button[aria-pressed=true]{background:var(--solid);color:var(--on-solid);border-color:var(--solid)}
+input[type=range]{width:100%;margin:4px 0 0;display:block;min-height:25px}
+.results{margin-top:14px;border-block:1px solid var(--rule);gap:12px;padding:12px 0;align-items:start}
+.results>div{flex:1;min-width:130px}
+.results strong{font-size:clamp(20px,2.9vw,26px);font-weight:650;line-height:1.3;letter-spacing:.01em}
+.results .primary{color:var(--teal)}
+.results span{font-size:12px;color:var(--dim);margin-left:4px;display:inline-block}
+.chapter{margin:16px 0 9px}
+.legend{font-size:13px;color:var(--dim);gap:6px 15px}
+.legend i{display:inline-block;vertical-align:-1px;width:11px;height:11px;border-radius:3px;margin-right:5px}
+.legend .p{background:var(--blue)}.legend .t{background:var(--copper)}.legend .i{background:var(--trace)}
+#rounds{display:grid;grid-template-columns:repeat(12,1fr);gap:5px}
+#rounds button{padding:5px 1px;position:relative;font-size:14px;line-height:1.22;min-height:32px;font-weight:600;border:0;border-radius:5px}
+#rounds .p{color:var(--blue);background:var(--tint)}
+#rounds .t{color:var(--copper);background:var(--peach)}
+#rounds .i{color:var(--dim);background:var(--faint);font-weight:400}
+#rounds button[aria-pressed=true]{background:var(--solid);color:var(--on-solid)}
+#rounds button:hover{box-shadow:inset 0 0 0 1px var(--trace)}
+#rounds .key:after{content:"";display:block;position:absolute;width:5px;height:5px;background:currentColor;border-radius:50%;right:5px;top:5px}
+.selection{margin:12px 0 4px;justify-content:space-between;min-height:29px}
+#order{font-weight:600}
+#locate{font-size:13px;color:var(--teal)}
+#locate[hidden]{display:none}
+.band{margin-top:14px;padding-top:15px;border-top:1px solid var(--rule)}
+.trees{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px;gap:12px 24px}
+.tree{min-width:0}
+.tree h3{color:var(--ink);text-align:center}
+.tree svg{display:block;width:100%;height:138px;overflow:visible}
+.tree small{display:block;text-align:center}
+.keywords{font-size:13px;display:flex;gap:6px 15px;flex-wrap:wrap;justify-content:center}
+.keywords b{font-weight:600}
+.probe{color:var(--blue)}.new{color:var(--copper)}.meter{color:var(--teal)}
+.measure{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;justify-content:space-between;background:var(--faint);padding:11px 14px;margin-top:12px;border-radius:8px;font-size:14px}
+.measure strong{font-weight:650;color:var(--teal)}
+details{margin-top:14px;font-size:13px;color:var(--dim);padding:0 4px}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+details p{margin-top:7px}
+footer{margin-top:14px;line-height:1.65}
+@media(max-width:720px){
+  main{padding:16px 13px}.surface{padding:15px}.controls{grid-template-columns:1fr;gap:6px}
+  .samp{display:flex;align-items:center;gap:12px;justify-content:space-between}.samp select{width:auto;min-width:100px}
+  .trees{grid-template-columns:1fr;gap:8px}.tree svg{height:120px}
+  .results>div{min-width:118px}.results{gap:8px}.results strong{font-size:20px}
+  .chapter{gap:4px}.readhead{gap:5px}.legend{gap:6px 12px}
+  #rounds{grid-template-columns:repeat(8,1fr);gap:4px}
+  .selection{gap:5px}#rounds .key:after{right:3px;top:3px;width:4px;height:4px}
+}
+@media(max-width:420px){
+  main{padding-inline:9px}.surface{padding:12px}.jump button{min-width:40px}
+  #rounds{grid-template-columns:repeat(6,1fr)}
+  .results>div{min-width:110px}.keywords{gap:5px 10px}.small,small{font-size:12px}
+}
+@media(pointer:coarse){#rounds button,.jump button,select,input[type=range],#locate{min-height:44px}}
+@media print{main{padding:0}body{background:var(--paper)}details{display:none}}
+</style>
+</head>
+<body>
+<main id="probe-inspector">
+  <header>
+    <div><p class="eyebrow">COMP9602　/　N6　·　36 户</p><h1>辨识共用线路要读表多少次？</h1></div>
+    <p class="small">12 条支路　·　48 轮　·　总预算 172.8 元</p>
+  </header>
+  <section class="surface" aria-label="共用线路辨识的整数排程">
+    <div class="controls">
+      <div>
+        <div class="readhead">
+          <label for="slots">读表名额上限　<strong id="cap">61</strong> / 96</label>
+          <div class="jump" aria-label="典型名额上限">
+            <button type="button">60</button><button type="button">61</button><button type="button">62</button>
+            <button type="button">86</button><button type="button">96</button>
+          </div>
+        </div>
+        <input id="slots" type="range" min="0" max="96" step="1" value="61">
+      </div>
+      <label class="samp" for="samples"><span>每窗口独立读数</span>
+        <select id="samples"><option value="1">1 次</option><option value="60" selected>60 次</option>
+          <option value="600">600 次</option><option value="2146">2,146 次</option></select>
+      </label>
+    </div>
+    <div class="results" aria-live="polite" aria-atomic="true">
+      <div><p class="small">按此计划实付</p><strong id="money"></strong><span>元</span></div>
+      <div><p class="small">最坏总区分度 D</p><strong class="primary" id="distance"></strong><span id="units"></span></div>
+      <div><p class="small">最坏正确率的上限</p><strong id="ceiling"></strong><span>理想高斯模型</span></div>
+    </div>
+    <div class="chapter">
+      <h2>48 轮排程</h2>
+      <div class="legend" aria-label="每类动作的轮数">
+        <span><i class="p"></i>脉冲 <b id="np"></b></span>
+        <span><i class="t"></i>转移 <b id="nt"></b></span>
+        <span><i class="i"></i>空闲 <b id="ni"></b></span>
+      </div>
+    </div>
+    <div id="rounds" role="group" aria-label="按轮次查看执行者和读表位置"></div>
+    <div class="selection">
+      <p id="order" aria-live="polite"></p>
+      <button type="button" id="locate">定位关键轮次</button>
+    </div>
+    <div class="band">
+      <h2>最难区分的一对候选</h2>
+      <div class="keywords"><b class="new">━ 共用线</b><b class="probe">▲ 增加　▼ 减少</b><b class="meter">● 读表</b></div>
+    </div>
+    <div class="trees">
+      <div class="tree"><h3 id="label0"></h3><svg id="tree0" role="img"></svg><small id="extra0"></small></div>
+      <div class="tree"><h3 id="label1"></h3><svg id="tree1" role="img"></svg><small id="extra1"></small></div>
+    </div>
+    <div class="measure" aria-live="polite">
+      <span>主干差　<strong id="shift"></strong></span>
+      <span>本轮净响应差　<strong id="net"></strong></span>
+      <span>占 D　<strong id="share"></strong></span>
+    </div>
+    <footer class="small" id="context"></footer>
+  </section>
+  <details>
+    <summary>数据与读法</summary>
+    <p>使用 N6 种子 66 的平坦树历史。支路 A 只能读表，B 至 L 可以调节。图中按两棵树的共同分组排列支路，字母代表固定的支路编号。一次读表名额含一块远端表的前后两个窗口。每轮最多两块。</p>
+    <p>脉冲使一户负荷增加 3 kW，转移同时让另一户减少 3 kW，各持续一小时。两种动作分别花费 3.6 元和 15.6 元。每档展示一个最大化最坏区分度的排程，可能还有其他同样最优的排程。60 个名额以内从 61 档删去唯一单表脉冲，再按名额截取读表。此时任何排程的最坏区分度都为零。</p>
+    <p>青色圆点是本轮提供读数的远端电表。η 是最小线路电阻 4 mΩ 在 3 kW 下造成的标幺平方电压降变化。两幅图下方是该线路对本轮读表的贡献。净响应差取左树减右树，并计入整套排程共用的最坏主干电阻差。轮次右上角的圆点标出所示两棵树新增线贡献不同的那一轮。</p>
+    <p>D 是整套排程在最难一对候选下的高斯 KL 散度，G 是单表单位得分。显示的正确率上限来自最近两种情形的等先验判错率，实际准确率还取决于其他候选与量测误差。交流潮流回放另见英文报告表 II。</p>
+  </details>
+</main>
+<script id="probe-series" type="application/json">@@RECORDS@@</script>
+<script>
+(()=>{
+"use strict";
+const root=document.getElementById("probe-inspector");
+const el=id=>root.querySelector("#"+id);
+const data=JSON.parse(document.getElementById("probe-series").textContent);
+const abc="ABCDEFGHIJKL", letter=i=>abc[i], signed=(x,d=3)=>Math.abs(x)<1e-12?"0":(x>0?"+":"−")+Math.abs(x).toFixed(d);
+let rec=data[61], selected=rec.focus;
+const controls=[...root.querySelectorAll(".jump button")];
+const focusTitle=(row,num)=>{
+  const [i,j,m]=row;
+  const act=i<0?"空闲":letter(i)+" +3 kW"+(j>=0?"，"+letter(j)+" −3 kW":"")+"　读 "+m.map(letter).join("、");
+  return "第 "+(num+1)+" 轮　"+act;
+};
+const rounds=Array.from({length:48},(_,i)=>{
+  const b=document.createElement("button");
+  b.type="button"; b.textContent=i+1;
+  b.addEventListener("click",()=>{selected=i;showRound()});
+  el("rounds").appendChild(b);
+  return b;
+});
+function plot(k){
+  const svg=el("tree"+k), tree=rec.trees[k];
+  const [up,down,reads]=rec.rows[selected];
+  const order=[...rec.trees[1]+[...abc].filter(c=>!rec.trees[1].includes(c)).join("")];
+  const width=Math.max(240,svg.getBoundingClientRect().width), height=svg.getBoundingClientRect().height;
+  const step=width/12, radius=Math.min(10,step*.405), y=height-19;
+  const x=j=>step*(j+.5), main=step*6, hub=step*tree.length/2;
+  function add(type,attrs,content){
+    const node=document.createElementNS("http://www.w3.org/2000/svg",type);
+    for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+    if(content!==undefined)node.textContent=content;
+    svg.appendChild(node);
+    return node;
+  }
+  function line(x1,y1,x2,y2,c="var(--trace)",w=1.35){
+    add("line",{x1,y1,x2,y2,stroke:c,"stroke-width":w,"stroke-linecap":"round"});
+  }
+  svg.replaceChildren();
+  const label=tree?"共用线接 "+[...tree].join("、"):"平坦树";
+  el("label"+k).textContent=(k?"候选二　":"候选一　")+label;
+  svg.setAttribute("aria-label",label+"，"+focusTitle(rec.rows[selected],selected));
+  add("rect",{x:main-4,y:6,width:8,height:8,rx:1,fill:"var(--ink)"});
+  line(main,14,main,29,"var(--ink)",1.9);
+  if(tree)line(main,29,hub,61,"var(--copper)",3.1);
+  order.forEach((c,j)=>{
+    const inside=tree.includes(c);
+    line(inside?hub:main,inside?61:29,x(j),y-10);
+  });
+  add("circle",{cx:main,cy:29,r:3.4,fill:"var(--ink)"});
+  if(tree)add("circle",{cx:hub,cy:61,r:3.6,fill:"var(--copper)"});
+  order.forEach((c,j)=>{
+    const i=abc.indexOf(c), read=reads.includes(i), inc=up===i, dec=down===i;
+    const fill=read?"var(--teal)":inc||dec?"var(--blue)":"var(--faint)";
+    if(inc||dec){
+      const v=inc?-1:1;
+      add("polygon",{points:[[x(j),y+v*radius*1.48],[x(j)-radius*1.14,y-v*radius],[x(j)+radius*1.14,y-v*radius]].map(p=>p.join(",")).join(" "),fill});
+    }else{
+      add("circle",{cx:x(j),cy:y,r:radius,fill,stroke:read?fill:"var(--rule)","stroke-width":1});
+    }
+    add("text",{x:x(j),y:y+(inc?1:dec?-1:0),"text-anchor":"middle","dominant-baseline":"central","font-size":11,
+      "font-weight":600,fill:read||inc||dec?"var(--paper)":"var(--ink)"},c);
+  });
+}
+function showRound(){
+  const row=rec.rows[selected];
+  rounds.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===selected)));
+  el("order").textContent=focusTitle(row,selected);
+  el("locate").hidden=!rec.value;
+  for(let k=0;k<2;k++){
+    plot(k);
+    el("extra"+k).textContent="新增线贡献　"+(row[2].length?row[3+k].map((x,i)=>letter(row[2][i])+" "+signed(x,0)+"η").join("　"):"无读表");
+  }
+  el("shift").textContent=signed(rec.shift,4)+" mΩ";
+  el("net").textContent=row[5].length?row[5].map(x=>signed(x,4)+"η").join("，"):"无读表";
+  el("share").textContent=rec.value?(100*row[6]/rec.value).toFixed(2)+"%":"—";
+}
+function showRisk(){
+  const [d,c]=rec.risk[el("samples").value];
+  el("distance").textContent=d.toFixed(4);
+  el("ceiling").textContent=(c*100).toFixed(2)+"%";
+  el("units").textContent=rec.value?"= "+rec.exact+" G":"";
+}
+function load(s){
+  rec=data[s]; selected=rec.focus;
+  el("slots").value=s;
+  el("cap").textContent=s;
+  controls.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.textContent)===s)));
+  el("money").textContent=rec.cost.toFixed(1);
+  ["np","nt","ni"].forEach((key,i)=>el(key).textContent=rec.counts[i]);
+  rounds.forEach((b,i)=>{
+    const a=rec.rows[i];const key=i===rec.focus && rec.value>0;
+    b.className=(a[0]<0?"i":a[1]<0?"p":"t")+(key?" key":"");
+    b.setAttribute("aria-label",focusTitle(a,i)+(key?"，新增线响应不同":""));
+  });
+  el("context").textContent=s<=60?
+    "不超过 60 个名额时，总预算不足以分开全部 4,083 棵树。图中两棵树对这套排程的全部读表响应相同。":
+    s===61?"第 26 轮只有一个远端读表。去掉它，图中两棵树就能给出完全相同的响应。":
+    s===62?"四次转移加 27 次双表脉冲，消除了唯一的单表脉冲。比 61 个名额时的最优保证提高了 32.2%。":
+    s<86?"在这一档，两条仅由同一次脉冲读到的支路对限制了区分度。主干电阻差能抵消一部分共同变化。":
+    "从 86 个名额起，删掉任意一轮脉冲的均值，只保留该轮表间差及其他观测，所有候选仍可区分。";
+  showRisk();showRound();
+}
+el("slots").addEventListener("input",e=>load(Number(e.target.value)));
+controls.forEach(b=>b.addEventListener("click",()=>load(Number(b.textContent))));
+el("samples").addEventListener("change",showRisk);
+el("locate").addEventListener("click",()=>{selected=rec.focus;showRound()});
+load(61);
+const resize=new ResizeObserver(()=>{plot(0);plot(1)});
+resize.observe(root.querySelector(".trees"));
+})();
+</script>
+</body>
+</html>

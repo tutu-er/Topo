@@ -1,0 +1,120 @@
+% IEEE conference paper. Compile from this folder with latexmk -pdf main.tex.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\hypersetup{pdftitle={Robust Convex Probe Allocation for Distribution Feeder Topology Identification},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\tr}{^{\mathsf T}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\mm}{\mathrm{m}\Omega}
+\newcommand{\cH}{\mathcal H}
+\newcommand{\cW}{\mathcal W}
+\newcommand{\cA}{\mathcal A}
+\newcommand{\R}{\mathbb R}
+\newcommand{\score}{\mathcal S}
+\begin{document}
+\title{Robust Convex Probe Allocation for\\Distribution Feeder Topology Identification}
+\author{\IEEEauthorblockN{\studentname}
+\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+
+\begin{abstract}
+Several feeder trees can explain the same smart-meter history.
+An operator can pay for a load change, but its value depends on
+which other meters report. We jointly allocate perturbations and
+synchronized readings to separate the hardest pair of plausible
+trees. A historical feasibility test lets us eliminate the
+unknown impedances analytically. Averaging over equivalent laterals then reduces
+our local design to at most 71 action classes and 19 rival classes.
+Across 128 designs on 36-home feeders the median speedup was
+\FastRatio{} times at the same certified tolerance. For 12 laterals,
+48 trials and 172.8 CNY, we prove that exactly 61 remote readings
+suffice for positive separation of all 4,083 candidates when at
+least 11 laterals can act and the history conditions hold.
+Power-flow replays show why positive separation alone gives little
+assurance of a correct decision.
+\end{abstract}
+
+\section{Introduction}
+A short unrecorded line may feed several laterals at one junction.
+Knowing which customers share this line matters when estimating
+how one home's demand changes its neighbors' voltages. Suppose A
+adds 3~kW and the voltage at B drops. A higher resistance on the
+old trunk could explain that drop even if the proposed line from
+the junction to A and B is absent. Subtracting C's simultaneous
+reading from B's removes the trunk term. The sign of the remaining
+difference can also reveal that C belongs with A instead
+(Fig.~\ref{fig:paths}).
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/paths.pdf}
+\caption{A acts (triangle) and B and C report (circles). From left to
+right, no extra line, a line feeding A and B, or one feeding A and C.
+The ordered responses at B and C are in units of the minimum line
+signal. The trunk contributes $t$ and the extra line contributes
+$\rho$ when it carries A's pulse.}
+\label{fig:paths}
+\end{figure}
+
+A binary test checks just one proposed group.
+In our 16 larger simulated histories, the contracted tree and
+the original proposal together covered 11 true connections.
+Allowing one membership change raised coverage to 13. We therefore
+optimize against all pairs on a shortlist. Transferring demand between
+laterals cancels the trunk flow change at a premium. Subtracting
+a second simultaneous reading cancels the common voltage change
+but occupies another communication channel.
+
+We give a convex design, certify the optimality gap and relate
+separation to the worst probability of a wrong or inconclusive
+answer. We then ask how many readings suffice to cover every
+possible group.
+
+\section{Related Work}
+\emph{Network identification.}
+Cavraro and Kekatos~\cite{cavraro} prove noiseless identifiability
+under full-row-rank probing of all leaves with all bus voltages
+observed. Their relaxation makes the inverse fit tractable. With
+known line parameters, Cavraro et al.~\cite{placement} give
+sufficient meter placements for recovering switch states from
+population covariances. Both clarify what observations suffice.
+Here participation is given, each action can use at most two remote
+meters, and the old resistances are uncertain.
+
+\emph{Experimental design on grids.}
+Du et al.~\cite{du} penalize control changes and the trace of inverse
+Fisher information for alternating-current (AC) admittance
+estimation. This targets
+precision on a known network. Bhela et al.~\cite{bhela} screen a
+library of inverter settings against load uncertainty, then maximize
+response diversity for load estimation with binary selection and
+randomized rounding. A large distance between \emph{actions} on one
+tree can coexist with identical responses across \emph{trees} to
+the same action.
+
+\emph{Discriminating models.}
+Harman and M\"uller~\cite{harman} derive a concave design criterion
+from the minimum distance between two response sets. The sets
+matter, especially for nested models. Skanda and Lebiedz~\cite{skanda}
+successively add adverse parameters for nonlinear dynamics, where
+inner searches may be local. Nitinawarat et al.~\cite{controlled}
+optimize the worst pairwise error exponent for fixed, known laws
+under open-loop control. Goldenshluger et al.~\cite{gold} separate
+convex Gaussian mean sets by closest points and combine pairwise
+detectors. The particular design question here combines
+uncertain membership, history-compatible impedances and two
+resource limits. We use the feeder paths to find the least favorable responses, reduce the
+design by symmetry and derive a finite reading threshold.
+\input{model}
+\input{algorithm}
+\input{threshold}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,31 @@
+\parttitle{04}{为什么对手必须允许混合}
+\sub{一个可以手算的反例}
+三条可控支路允许三种二支路分组和一棵平坦树。只用脉冲，每次读一块远端表，费用上限为每轮 3.6 元。令 $p_i$ 为第 $i$ 条无序支路对的测试比例。脉冲发自其中一端，另一端读表。前页公式给出
+\[
+ F_{\vv,i}=p_i(1-p_i),\qquad
+ F_{i,j}=p_i+p_j-(p_i-p_j)^2 .
+\]
+三等分得到 $2/9$，至少有一个 $p_i\le1/3$，故无法再提高。若先指定对手再优化，每个“平坦树对一条边”均能达到 $1/4$，两条边之间可达 1。因此
+\[
+ \max_w\min_p F_p(w)=2/9 < 1/4=\min_p\max_w F_p(w).
+\]
+直接交换有限候选对和设计者的次序，会高估保证值。
+
+\sub{用凸包实现正确的极小极大交换}
+取归一化动作得分行 $g(p,\vartheta)=(q_{pa}(\vartheta)/G)_a$。线性函数在这些行及其凸包上的最小值相同。设计多面体与行的凸包均紧且凸，支付函数双线性，故 Sion 定理允许交换。对内层资源 LP 做对偶，有
+\[
+ z^*=\min_{\bar g,\,\lambda,\mu\ge0}
+ \left\{\lambda b+\mu k+\max_a(\bar g_a-\lambda c_a-\mu m_a)\right\},
+\]
+其中 $\bar g$ 取遍行的凸包，只有两个资源价格要求非负。有限切面按任何概率混合都给出合法上界。最优资源价格也是最优值关于预算的超梯度，说明增加一点预算的收益上限。
+
+\sub{一般历史集合也能写成有限凸规划}
+令 $\alpha_p\ge0$、$\sum_p\alpha_p=1$。给定一个候选对，$q_{pa}$ 关于两棵树的参数联合凸。对手把条件分布换成条件均值，所有动作分数都不会升高。取 $r_p=\alpha_p\vartheta_p\in\alpha_p\Xi_p$ 即可写成
+\[
+ \min\ \nu+\lambda b+\mu k,\quad
+ \sum_p\alpha_p q_{pa}(r_p/\alpha_p)/G
+ \le\nu+\lambda c_a+\mu m_a\quad(\forall a).
+\]
+$\nu$ 自由。$\alpha_p=0$ 时 $r_p=0$，相应项取零。正权重时每项都形如 $\norm{Mr_p}^2/\alpha_p$。引入非负上界 $h_{pa}$ 得旋转二阶锥 $\norm{Mr_p}^2\le\alpha_p h_{pa}$。历史约束则将盒端点、观测向量和残差半径同乘 $\alpha_p$。这保留了每一棵树的完整拟合条件。
+
+若可用第 3 页的消元，每对只需概率 $\alpha_p$ 及加权矩 $y_p=\alpha_p\mathbb E[\delta\mid p]$、$s_p=\alpha_p\mathbb E[\delta^2\mid p]$，满足 $y_p^2\le\alpha_p s_p$ 与 $0\le s_p\le\alpha_p$。混合行就是 $\sum_p(\alpha_p A_p+2y_pB_p+s_p C)$。这些矩条件也充分。对 $\alpha_p>0$，令 $m=y_p/\alpha_p$。确定取 $\delta=m$ 得二阶矩 $m^2$，按概率 $(1\pm m)/2$ 取 $\pm1$ 得二阶矩 1。将两种分布混合，可实现中间任意取值。

@@ -1,0 +1,142 @@
+\section{Evaluation}
+\subsection{Protocol}
+We use Topo's synthetic feeders and AC simulator~\cite{topo},
+with simulation labels withheld during design. In the six-home case only A and C can act. Seeds 21--24 each give a flat case and a 6~$\mm$ line
+serving A and B. N6 has 12 three-home laterals. We use all
+16 unresolved proposals from seeds 61--68, one per history
+(absent or 4~$\mm$). These feeders were used in development.
+
+Each history has 192 hourly means of four AC snapshots. Old
+line boxes $[0,60],[0,30]$~$\mm$ cover the maximum $R,X$ of
+50 and 20. For the extra line, $[4,16],[0,8]$~$\mm$ use the N6
+detection target and trunk ratings. All \LocalTrees{} local
+tree fits passed the endpoint test. All \TotalStates{} operating points passed the terminal box
+screen and all-bus AC checks (1.007--1.024 pu, peak
+\MaxPower~kVA).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/bounds.pdf}
+\caption{N6 seed 62, flat, $b=3.6$, $k=1$. Bounds and gaps are in
+units of $G$. The dotted line marks the stopping tolerance.}
+\label{fig:bounds}
+\end{figure}
+
+\begin{table}[!t]
+\caption{LP counts (minimum/median/maximum) and solve times}
+\label{tab:time}
+\centering
+\setlength{\tabcolsep}{3.9pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Set & LP & Cases & Steps & Median ms & Max ms\\
+\midrule
+\TimingRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Optimality and time}
+Crossing each history with $b=1.8,3.6,8,15.6$ and $k=1,2$
+gave \FullDesigns{} problems. Both cutting algorithms using HiGHS met
+the target gap throughout (Fig.~\ref{fig:bounds}). The full conic
+form~\eqref{eq:soc} solved by Clarabel in CVXPY gave
+\FullWarnings{} reduced-accuracy warnings. Its values were
+within $1.75\cdot10^{-7}$ of the full LP lower bounds.
+The reduced mixed dual gave one such warning. Rechecking its
+primal and dual witnesses bounded every gap by
+$5.92\cdot10^{-9}$. In \DirectChecks{} direct quadratic
+minimizations on the original historical sets, the projected
+values agreed within $10^{-10}$.
+
+Table~\ref{tab:time} times LPs, separation and checks after assembly
+(median of three warm runs, i9-14900HX, one thread). On N6, compression
+cut 1,618--4,423 actions to 17--70 classes. The median paired speedup
+was $\FastRatio\times$. Eight actions gave no saving.
+
+A six-home control held A and B fixed and switched C loads between
+1 and 17~kW. Extending the history from 192 to 3,072 hours
+narrowed the feasible trunk difference from $\pm5$ to $\pm1.28$~$\mm$. For B alone
+at $b=3.6$, the full two-tree perspective model improved from
+$0.250G$ to $0.463G$ while~\eqref{eq:project} still gave $0.250G$.
+Both long AC histories excluded the physical impedances.
+Linear historical flows at identical loads and noise restored
+coverage and preserved the gain.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/budget.pdf}
+\caption{Median continuous guarantees in units of $G$. Legend numbers
+give the slot limit. Both policies face the same uncertainty sets.}
+\label{fig:budget}
+\end{figure}
+
+\begin{table}[!t]
+\caption{Median guarantees in units of $G$ before and after
+rounding, and AC decisions at $b=3.6$, $k=2$, $K=60$}
+\label{tab:replay}
+\centering
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Set & Policy & Cont. & 48 trials & Right & Wrong & Open\\
+\midrule
+\ReplayRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Allocation and replay}
+On N6, at 3.6 CNY per trial, doubling the reading budget
+raised the median robust value from $0.169G$ to $0.295G$.
+Keeping one slot and raising the price limit to 15.6 achieved
+only $0.222G$ (Fig.~\ref{fig:budget}). The alternatives optimize at fitted impedances,
+protect only $\varnothing,S_0$, or spread cheap probes evenly.
+All face the full shortlist at evaluation. To find feasible counts
+nearest to $48w$, we sort incremental squared costs within each
+price and slot type and scan affordable type totals. Continuous
+optimality need not survive rounding.
+
+For six homes at $b=3.6$, $k=2$, the robust plan pays
+172.8~CNY for 24 pulses each at A and C, always reading the two
+other laterals. The lead-pair plan uses only A. It cannot separate
+the flat tree from a line serving B and C. It made all 3,986 correct
+calls on cases with the line serving A and B. On N6 both the
+robust and fitted schedules use all 96 slots and 172.8~CNY
+in every case at this setting.
+
+For each history, we shared 1,000 noise paths across
+policies. We applied fixed meter gains and fresh errors to AC
+magnitudes before squaring. The common closest-pair rule uses $\tau=4.6$ and
+$G=0.1559$ at $K=60$. Table~\ref{tab:replay} evaluates scores
+on all histories and decisions only on the eight small and 13
+N6 histories containing the true tree. All 21 retained its
+physical coefficients. With six homes the robust plan gained 1,007 correct calls over
+the fitted plan and made two more errors. On N6 its higher
+guarantee came with 18 fewer correct calls. At $K=1$ both abstained throughout.
+At $K=600$ the robust and fitted designs gave \RichRobOK{}
+and \RichFitOK{} correct N6 decisions, with \RichRobErr{} and
+\RichFitErr{} errors. Among 3,000 paths on
+the three omitted trees, robust declarations rose from
+\BaseRobAbsent{} to \RichRobAbsent, all wrong.
+
+In 12 N6 histories, two or more inactive laterals left blind
+pairs. In the other four, all 4,083 trees passed the interval
+test. Comparing all 8,333,403 pairs at 61 slots confirmed
+$25G/1236$ per trial. One more slot allows a four-cycle
+and 27 two-meter pulses, attaining $13G/486$, a \NextGain\% gain.
+Using 96 slots for 48 pulses covering all 66 pairs gave
+$191G/6912$, just \RemainingGain\% more. At $K=60$, 61 slots give
+$D=0.151$. By~\eqref{eq:risk}, even the best rule on this schedule can
+guarantee at most \BestAccuracy\% correct in the Gaussian model.
+The 96-slot schedule raises this ceiling to \BestFull\%.
+
+\section{Conclusion}
+Meter access can matter more than a larger intervention budget.
+Historical fits justify the impedance reduction and symmetry
+speeds up the larger designs. Even an optimal 61-slot schedule
+has a small statistical margin. Future tests should use wider
+shortlists and correlated noise on independent feeders.
+
+\emph{AI assistance.} OpenAI Codex assisted with derivations,
+implementation, experiments, writing and typesetting.
