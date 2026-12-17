@@ -4725,6 +4725,10 @@ before review; 93-94 untouched.
   are read as a cross-machine repeat. On seeds 82-86, W1 = the P2 study's ORIG rows from the server where they exist
   (`ARMS="W0 W2"`), else W1 runs. (The D + D3 plan below lists "W0 = ORIG": by the user's W definitions the
   reusable arm is W1 = D = ORIG, and W0 and W2 are the new arms; corrected in the plan at 5c12942.)
+  *Stopped (14:14 UTC):* the pilot launched 13:28 (coordinator, the user's "Yes, launch W"). The user then chose to test
+  the optimal version directly (OPT, below) and said "Stop W0 and W2": their chains were stopped by PID at 14:13; W1's
+  chain runs on as OPT's control D. Rows kept: W0 at 8 + 0 (16 of 16), W2 at 8 + 0 (14 of 16); no other W0/W2 point.
+  They are read only as an exploratory note at 8 + 0 beside W1, not as W's registered comparison.
 - *Measures* at each point, pooled over the 96 and per set A / M: MAST accuracy and net meters; paired better /
   worse / equal and the sign test; right paths, meters behind cabinets, exact trees; exact cabinet lines; false and
   missed lines by size (meters) and by node degree (c); certified lines and wrong certificates (full check);
