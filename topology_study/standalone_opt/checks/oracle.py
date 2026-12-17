@@ -4,10 +4,12 @@ nothing from ptid; the subprocess imports nothing from kernel or opt.
 
     study(tree, what, *args, kind="orig", eta_hours=None)
                               runs QUERIES[what](*args) in a subprocess on `tree` and returns its JSON answer
-    child_env(tree, kind, eta_hours)
-                              the subprocess's environment: os.environ with every PTID_* removed, then PTID_PENALTY,
-                              PTID_ETA_HOURS and PTID_P_S=2 set explicitly, PYTHONPATH = tree and one thread (the only
-                              environment access in checks/: check 2 (c)'s allow-list)
+    child_env(tree, kind, eta_hours, study=True)
+                              a check subprocess's environment: os.environ with every PTID_* removed, PYTHONPATH = tree,
+                              UTF-8 and one thread (OMP, MKL, OpenBLAS); the study side then gets PTID_PENALTY,
+                              PTID_ETA_HOURS and PTID_P_S=2 set explicitly, the opt side (study=False, check 5's opt
+                              subprocess) no PTID_* at all (the only environment access in checks/: check 2 (c)'s
+                              allow-list)
 
 One subprocess per call, so per (kind, eta_hours): the study's model.py reads the price once at import (model.py:35-41
 at 8190842). Every answer carries where the subprocess imported ptid from and the price its model.py read.
@@ -35,13 +37,18 @@ from pathlib import Path
 PRICE_KINDS = ("orig", "bic", "p2")
 
 
-def child_env(tree, kind="orig", eta_hours=None) -> dict:
-    """The study subprocess's environment (9.1): every PTID_* of this process dropped, then the price set explicitly
-    (PTID_ETA_HOURS "0" means None: all the Model's hours), p_s = 2, PYTHONPATH = the extracted tree, one thread."""
+def child_env(tree, kind="orig", eta_hours=None, *, study=True) -> dict:
+    """A check subprocess's environment: every PTID_* of this process dropped, PYTHONPATH = tree, UTF-8, and one
+    thread for OpenMP, MKL and OpenBLAS (set before the child imports numpy, whatever this process has), so both sides
+    of a comparison run with the same threads. study=True (9.1): the extracted study tree, with the price set
+    explicitly (PTID_ETA_HOURS "0", which model.py reads as None: all the Model's hours) and p_s = 2. study=False:
+    check 5's opt side (tree = standalone_opt/), with no PTID_* at all (the kernel reads none)."""
     import os
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith("PTID_")}
-    env.update(PTID_PENALTY=kind, PTID_ETA_HOURS=str(eta_hours or 0), PTID_P_S="2", PYTHONPATH=str(Path(tree)),
-               PYTHONIOENCODING="utf-8", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    env.update(PYTHONPATH=str(Path(tree)), PYTHONIOENCODING="utf-8", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+               OPENBLAS_NUM_THREADS="1")
+    if study:
+        env.update(PTID_PENALTY=kind, PTID_ETA_HOURS=str(eta_hours or 0), PTID_P_S="2")
     return env
 
 
@@ -110,7 +117,8 @@ def refit(feeder, arm, changes):
     registered budget, node_probe2.ST = the arm, here with `changes` replaced; refit(data, SECONDS) with no previous
     leader), then leader_fixed.certs (in solvelog stage "certificate", as start_job's outcome). The canonical tree, raw
     H = float(score(model, canonical(tree))), the polish moves, the gate, stop and passes of LAST_SEARCH, the Model's
-    price, the outcome and the full check, the solver log and node MIQPs of each stage, and the seconds."""
+    price, the outcome and the full check, the solver log and node MIQPs of each stage, log_full (solvelog.LOG reached
+    solvelog.MAX, which drops later entries silently: the solver claims are then inconclusive) and the seconds."""
     import time
     from dataclasses import asdict, replace
     import feeders
@@ -149,7 +157,7 @@ def refit(feeder, arm, changes):
                 log=dict(search=[dict(x) for x in solvelog.LOG[:n1]], certificate=[dict(x) for x in solvelog.LOG[n1:]]),
                 solves=dict(search=[list(x) for x in search.SOLVES[:s1]],
                             certificate=[list(x) for x in search.SOLVES[s1:]]),
-                seconds=dict(search=t1-t0, certificate=t2-t1))
+                log_full=len(solvelog.LOG) >= solvelog.MAX, seconds=dict(search=t1-t0, certificate=t2-t1))
 
 
 QUERIES = {"arms": arms, "forms": forms, "prices": prices, "refit": refit}

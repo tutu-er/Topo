@@ -11,7 +11,9 @@
     digest(x)                 sha256 of the sorted JSON of an Options (or of an effective dict), first 12 hex digits
     effective(o, point)       asdict(o) with climb and day_end None at x + 0 (they are not used there)
     registration(o, point)    {registered, study, files, rev, machine, reading, dev} from REGISTERED (4.6)
-    DEV_REFUSED               {Settings field: why the development hook refuses it}
+    DEV_REFUSED               {Settings field: why the development hook refuses it}: the option-owned fields and K, the
+                              21 folded keys, node_threads, the fields the kernel never reads, and root_gamma, lam and
+                              p_s, which would act on part of a run only (DEVIATIONS.md 32)
 
 The kernel is reached only through opt.core. Nothing here runs a solver.
 """
@@ -66,6 +68,13 @@ def _refused() -> dict:
                            "run in the folded tests")
         elif f.name == "node_threads":
             out[f.name] = "sets the process global search.THREADS; every registered arm uses 1"
+        elif f.name == "root_gamma":
+            out[f.name] = ("acts only with root_swap, which is folded off: refit's finish(..., gamma=st.root_gamma, "
+                           "root_swap=False) returns its polish before it reads gamma")
+        elif f.name in ("lam", "p_s"):
+            out[f.name] = ("a constant (DESIGN.md 4.5): a value would reach only identify's search Model (Model(..., "
+                           "st.lam, p_s=st.p_s)), not refit's model_of Model, which gives H, the certificate and the "
+                           "price record (lam 1.96, p_s 2)")
         elif f.name not in read:
             out[f.name] = "the generated kernel never reads it (KERNEL.json settings_read)"
     return out
@@ -248,36 +257,51 @@ W = "~/runs/W/"
 W_REV = dict(rev="8190842", machine="server")
 
 
+def _chain(T, arm, wrong_d86, wrong_x5) -> dict:
+    """{point: files} of a W-pilot style chain T (rows ~/runs/W/<step>_<T>_s81.*, record key arms.<arm>); wrong_d86 and
+    wrong_x5: the step logs that hold the wrong-certificate output of its d8 + d6 rows and of its x5 rows (the x5 rows'
+    VAL0-end trees, not D's: DESIGN.md 9.4 8b)."""
+    d86 = f"{W}{wrong_d86} (wrong-cert output: the d8 and d6 rows)"
+    return {"8+0": [f"{W}d8_{T}_s81.jsonl (arms.{arm})", d86], "6+0": [f"{W}d6_{T}_s81.jsonl (arms.{arm})", d86],
+            "5+0": [f"{W}starts_{T}_s81.jsonl (splits['1'].start)"],
+            "5+1": [f"{W}starts_{T}_s81.jsonl (start)", f"{W}x5_{T}_s81.jsonl (days[0], hours only: its end is VAL0's)",
+                    f"{W}end_{T}_s81.json (D's end)",
+                    f"{W}{wrong_x5} (wrong-cert output: the x5 rows' VAL0-end trees, not D's)"]}
+
+
+def _val0_day(T, wrong_x5) -> dict:
+    """{"5+1": files} of chain T's x5 rows read whole (hours and VAL0's end) and their wrong-certificate output."""
+    return {"5+1": [f"{W}starts_{T}_s81.jsonl (start)",
+                    f"{W}x5_{T}_s81.jsonl (the whole days[0] row: hours and VAL0's end)",
+                    f"{W}{wrong_x5} (wrong-cert output: these rows' VAL0-end trees)"]}
+
+
 def _entries():
     """[(options, {point: files}, study, rev, machine, reading, rows)]: the registered study rows, seed 81, the 16 dev
     cases unless said. File names "pinned at step 6" come from the queue scripts that write them (phaseOPTW0.sh at
-    83b3561; DD3/run_s81.sh at 4fe2b44; P2/run_local.sh at cf9eb02); `rows` says whether they existed at step 6."""
+    83b3561; P2/run_local.sh at cf9eb02); OPT's steps after 8 + 0 and its wrong-certificate logs from phaseOPT2.sh
+    (9ea84af: ~/runs/W/opt2_<step>.log); the D + D3 pilot's from DD3/phaseDD3.sh (6d635d9), pinned at the step 8 fixes
+    (DEVIATIONS.md 30, 33). `rows` says whether the rows existed when the names were pinned."""
     P = PRESETS
     opt, w0, d = P["OPT"], P["OPT-W0"], P["D"]
-    chain = lambda T, arm: {
-        "8+0": [f"{W}d8_{T}_s81.jsonl (arms.{arm})"], "6+0": [f"{W}d6_{T}_s81.jsonl (arms.{arm})"],
-        "5+0": [f"{W}starts_{T}_s81.jsonl (splits['1'].start)"],
-        "5+1": [f"{W}starts_{T}_s81.jsonl (start)", f"{W}x5_{T}_s81.jsonl (days[0], hours only: its end is VAL0's)",
-                f"{W}end_{T}_s81.json (D's end)", f"{W}chain_{T}_s81.log (wrong-cert output)"]}
-    val0_day = lambda T: {"5+1": [f"{W}starts_{T}_s81.jsonl (start)",
-                                  f"{W}x5_{T}_s81.jsonl (the whole days[0] row: hours and VAL0's end)"]}
     hours = "hours: tolerant (9.3); start and end: exact where proved, tolerant on M cases"
+    chain_reading = {"8+0": "exact where proved", "6+0": "exact where proved", "5+0": "exact where proved",
+                     "5+1": hours}
     out = [
-        (opt, {k: v for k, v in chain("OPT", "W2").items()}, "OPT (phaseOPT.sh, phaseOPT2.sh)", *W_REV.values(),
-         {"8+0": "exact where proved", "6+0": "exact where proved", "5+0": "exact where proved", "5+1": hours},
-         "exist"),
-        (replace(opt, day_end="val0"), val0_day("OPT"), "OPT with VAL0's day end (the x5 rows)", *W_REV.values(),
-         hours, "exist"),
-        (w0, chain("OPTW0", "W0"), "OPT-W0 (registered 83b3561; phaseOPTW0.sh)", *W_REV.values(),
-         {"8+0": "exact where proved", "6+0": "exact where proved", "5+0": "exact where proved", "5+1": hours},
-         "queued (phaseOPTW0.sh); not verified at step 6"),
-        (replace(w0, day_end="val0"), val0_day("OPTW0"), "OPT-W0 with VAL0's day end (the x5 rows)", *W_REV.values(),
-         hours, "queued (phaseOPTW0.sh); not verified at step 6"),
-        (d, chain("W1", "W1"), "D: the W pilot's W1 chain (phaseW.sh)", *W_REV.values(),
-         {"8+0": "exact where proved", "6+0": "exact where proved", "5+0": "exact where proved", "5+1": hours},
-         "exist"),
-        (replace(d, day_end="val0"), val0_day("W1"), "D with VAL0's day end (the W1 chain's x5 rows)",
+        (opt, _chain("OPT", "W2", "opt2_wrong_d86.log", "opt2_wrong_x5.log"), "OPT (phaseOPT.sh, phaseOPT2.sh)",
+         *W_REV.values(), chain_reading, "exist"),
+        (replace(opt, day_end="val0"), _val0_day("OPT", "opt2_wrong_x5.log"), "OPT with VAL0's day end (the x5 rows)",
          *W_REV.values(), hours, "exist"),
+        (w0, _chain("OPTW0", "W0", "chain_OPTW0_s81.log", "chain_OPTW0_s81.log"),
+         "OPT-W0 (registered 83b3561; phaseOPTW0.sh)", *W_REV.values(), chain_reading,
+         "queued (phaseOPTW0.sh); not verified at step 6"),
+        (replace(w0, day_end="val0"), _val0_day("OPTW0", "chain_OPTW0_s81.log"),
+         "OPT-W0 with VAL0's day end (the x5 rows)", *W_REV.values(), hours,
+         "queued (phaseOPTW0.sh); not verified at step 6"),
+        (d, _chain("W1", "W1", "chain_W1_s81.log", "chain_W1_s81.log"), "D: the W pilot's W1 chain (phaseW.sh)",
+         *W_REV.values(), chain_reading, "exist"),
+        (replace(d, day_end="val0"), _val0_day("W1", "chain_W1_s81.log"),
+         "D with VAL0's day end (the W1 chain's x5 rows)", *W_REV.values(), hours, "exist"),
         (replace(d, node_price="none"), {"8+0": [f"{W}d8_W0_s81.jsonl (16 rows, arms.W0; orig)"]},
          "the W pilot's W0 8 + 0 rows (orig)", *W_REV.values(), "exact where proved", "exist"),
         (replace(d, node_price="general"), {"8+0": [f"{W}d8_W2_s81.jsonl (14 of 16 rows, arms.W2; orig)"]},
@@ -286,17 +310,24 @@ def _entries():
                                                                                                    "5+0")},
          "VAL0 = VA (phase O): the same search and end steps", "phase O code", "server",
          "tolerant (cross-revision)", "exist"),
-        (P["VAL0"], {"5+1": ["~/runs/R/r3_K100_s81 (A half only)", "P0/m_VAL0_s81.jsonl (M days, d4dcee6)"]},
+        (P["VAL0"], {"5+1": ["~/runs/R/r3_K100_s81.jsonl (A half only; repo copy "
+                             "experiments/node_miqp/phaseR/r3_K100_s81.jsonl)",
+                             "~/runs/P0/m_VAL0_s81.jsonl (M days, d4dcee6; repo copy "
+                             "experiments/node_miqp/P0/m_VAL0_s81.jsonl)"]},
          "VAL0's day (R3's arm K100, P0's M days)", "before 8190842", "server", "tolerant (cross-revision)", "exist"),
-        (replace(P["VAL0"], climb="D3"), {"5+1": ["~/runs/S2/phaseS/d3_s81.jsonl (from VAL0's starts, --arm VAL0)"]},
+        (replace(P["VAL0"], climb="D3"), {"5+1": ["~/runs/S2/d3_s81.jsonl (from VAL0's starts, --arm VAL0; repo copy "
+                                                  "experiments/node_miqp/phaseS/d3_s81.jsonl)"]},
          "S8 arm D3", "dc8faa7", "server", "tolerant (cross-revision)", "exist"),
-        (replace(P["VAL0"], climb="D1"), {"5+1": ["~/runs/S2/phaseS/d1_s81.jsonl (from VAL0's starts, --arm VAL0)"]},
+        (replace(P["VAL0"], climb="D1"), {"5+1": ["~/runs/S2/d1_s81.jsonl (from VAL0's starts, --arm VAL0; repo copy "
+                                                  "experiments/node_miqp/phaseS/d1_s81.jsonl)"]},
          "S8 arm D1", "dc8faa7", "server", "tolerant (cross-revision)", "exist"),
-        (P["D3"], {"5+1": ["experiments/node_miqp/DD3/s81/starts_D.jsonl (P2's ORIG starts, copied)",
-                           "experiments/node_miqp/DD3/s81/x5_DD3.jsonl (hours)",
-                           "experiments/node_miqp/DD3/s81/end_DD3.json (D's end)"]},
-         "the D + D3 pilot (branch exp/dd3_pilot_20261217, DD3/run_s81.sh)", "4fe2b44", "PC",
-         "tolerant (cross-machine)", "running at step 6 (only run.log)"),
+        (P["D3"], {"5+1": [f"{W}starts_W1_s81.jsonl (start: the W1 chain's, D's 5 + 0)",
+                           f"{W}x5_DD3_s81.jsonl (days[0], hours only: its end is VAL0's)",
+                           f"{W}end_DD3_s81.json (D's end, --loop-arm W1)",
+                           f"{W}phaseDD3.log (wrong-cert output: the x5 rows' VAL0-end trees, not D's)"]},
+         "the D + D3 pilot on the server (branch exp/dd3_pilot_20261217, DD3/phaseDD3.sh at 6d635d9), paired with D's "
+         "W1 chain", *W_REV.values(), hours,
+         "running at the step 8 fixes (launched 2026-12-17 17:24 UTC); not verified"),
         (P["P2"], {"8+0": ["experiments/node_miqp/P2/s81/d8_p2.jsonl"],
                    "6+0": ["experiments/node_miqp/P2/s81/d6_p2.jsonl"],
                    "5+0": ["experiments/node_miqp/P2/s81/starts_p2.jsonl"],

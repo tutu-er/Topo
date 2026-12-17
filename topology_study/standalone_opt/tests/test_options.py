@@ -28,8 +28,11 @@ def test_d2_refused():
 def test_dev_refused_covers_the_design_list():
     read = set(core.kernel_info()["settings_read"])
     every = {f.name for f in fields(core.Settings)}
-    want = set(options.OWNED) | set(options.FOLDED) | {"node_threads"} | (every-read)
+    want = set(options.OWNED) | set(options.FOLDED) | {"node_threads", "root_gamma", "lam", "p_s"} | (every-read)
     assert set(options.DEV_REFUSED) == want
+    assert {"root_gamma", "lam", "p_s"} <= read                  # read, but they would act on part of a run only
+    assert "root_swap" in options.DEV_REFUSED["root_gamma"]
+    assert all("constant" in options.DEV_REFUSED[k] and "refit" in options.DEV_REFUSED[k] for k in ("lam", "p_s"))
     assert len(options.FOLDED) == 21 and set(options.OWNED) >= {"K", "node_gamma", "node_price_from"}
 
 
@@ -41,9 +44,8 @@ def test_dev_hook_refuses(field):
 
 def test_dev_hook_allows_only_live_unowned_fields():
     allowed = {f.name for f in fields(core.Settings)}-set(options.DEV_REFUSED)
-    assert allowed == {"gate", "lam", "rounds", "large_n", "short_seconds", "long_seconds", "start_seconds", "repairs",
-                       "node_seconds", "seed", "p_s", "swap_passes", "first_votes", "first_seconds", "first_extra",
-                       "root_gamma"}
+    assert allowed == {"gate", "rounds", "large_n", "short_seconds", "long_seconds", "start_seconds", "repairs",
+                       "node_seconds", "seed", "swap_passes", "first_votes", "first_seconds", "first_extra"}
     with pytest.raises(ValueError, match="not an identify.Settings field"):
         Options(settings=(("no_such_field", 1),))
     with pytest.raises(ValueError, match="twice"):
@@ -51,15 +53,16 @@ def test_dev_hook_allows_only_live_unowned_fields():
 
 
 def test_cast_by_annotation():
-    o = Options(settings=(("rounds", "4"), ("node_seconds", "30"), ("p_s", "none"), ("seed", 3.0)))
-    assert dict(o.settings) == dict(rounds=4, node_seconds=30., p_s=None, seed=3)
+    o = Options(settings=(("rounds", "4"), ("node_seconds", "30"), ("first_extra", "0.5"), ("seed", 3.0)))
+    assert dict(o.settings) == dict(rounds=4, node_seconds=30., first_extra=.5, seed=3)
     assert isinstance(dict(o.settings)["node_seconds"], float) and isinstance(dict(o.settings)["rounds"], int)
-    assert dict(Options(settings=(("p_s", "1"),)).settings)["p_s"] == 1
+    assert options.cast("int | None", "none") is None and options.cast("int | None", None) is None
+    assert options.cast("int | None", "1") == 1        # p_s's annotation (the hook refuses p_s itself)
     assert options.cast("bool", "true") is True and options.cast("bool", "0") is False and options.cast("bool", 1)
     for bad in [("int", "4.5"), ("int", True), ("float", False), ("bool", "maybe"), ("bool", 2)]:
         with pytest.raises(ValueError):
             options.cast(*bad)
-    assert options.settings(o).rounds == 4 and options.settings(o).p_s is None
+    assert options.settings(o).rounds == 4 and options.settings(o).first_extra == .5
 
 
 def test_presets_resolve_to_the_table():
@@ -85,7 +88,7 @@ def test_key_and_digest_stable_and_order_independent():
     assert a == b and options.key(a) == options.key(b) and options.digest(a) == options.digest(b)
     assert options.digest(a) != options.digest(PRESETS["OPT"]) and len(options.digest(a)) == 12
     assert options.digest(PRESETS["OPT"]) == options.digest(Options())       # stable across instances
-    for o in [*PRESETS.values(), a, Options(settings=(("p_s", None), ("gate", .02)))]:
+    for o in [*PRESETS.values(), a, Options(settings=(("first_extra", .25), ("gate", .02)))]:
         assert options.from_key(options.key(o)) == o
     assert len({options.digest(o) for o in PRESETS.values()}) == len(PRESETS)
 
@@ -122,7 +125,7 @@ def test_registration_opt_and_opt_w0():
     for p in POINTS:
         r = reg(PRESETS["OPT"], p)
         assert r["registered"] and not r["dev"] and r["rev"] == "8190842" and r["machine"] == "server"
-        assert all("_OPT_s81" in f for f in r["files"]), r["files"]
+        assert all("_OPT_s81" in f or "/opt2_wrong_" in f for f in r["files"]), r["files"]
         r = reg(PRESETS["OPT-W0"], p)
         assert r["registered"] and all("_OPTW0_s81" in f for f in r["files"]), r["files"]
     assert reg(PRESETS["OPT"], "5+0")["reading"] == "exact where proved"
@@ -141,7 +144,8 @@ def test_registration_w_pilot_rows_and_digests():
     assert "d8_W2_s81" in reg(replace(PRESETS["D"], node_price="general"), "8+0")["files"][0]
     assert reg(PRESETS["D3"], "8+0") == reg(PRESETS["D"], "8+0")
     assert reg(PRESETS["P2"], "8+0") != reg(PRESETS["D"], "8+0") and reg(PRESETS["P2"], "8+0")["registered"]
-    assert reg(PRESETS["D3"], "5+1")["registered"] and "DD3" in reg(PRESETS["D3"], "5+1")["files"][0]
+    r = reg(PRESETS["D3"], "5+1")
+    assert r["registered"] and r["machine"] == "server" and all("W1_s81" in f or "DD3" in f for f in r["files"])
 
 
 def test_registration_val0_and_s8():
@@ -183,3 +187,69 @@ def test_folded_keys_are_the_profiles():
     for o in PRESETS.values():
         for st in (options.settings(o), options.first_settings(o)):
             assert {k: asdict(st)[k] for k in options.FOLDED} == profiles.KERNEL_SETTINGS
+
+
+D86 = " (wrong-cert output: the d8 and d6 rows)"
+X5 = " (wrong-cert output: the x5 rows' VAL0-end trees, not D's)"
+VAL0_END = " (wrong-cert output: these rows' VAL0-end trees)"
+HOURS = " (days[0], hours only: its end is VAL0's)"
+WHOLE = " (the whole days[0] row: hours and VAL0's end)"
+
+
+def test_registered_files_are_the_pinned_names():
+    """Every entry's files, record keys included, against literal names (the queue scripts': phaseOPT.sh and
+    phaseOPT2.sh's opt2_<step>.log for OPT, chain_<T>_s81.log for OPT-W0 and W1, phaseS.sh's ~/runs/S2, R and P0,
+    DD3/phaseDD3.sh, P2/run_local.sh), and no other entry."""
+    P, v0 = PRESETS, lambda o: replace(o, day_end="val0")
+    P2 = "experiments/node_miqp/P2/s81/"
+    want = [
+        (P["OPT"], {
+            "8+0": ["~/runs/W/d8_OPT_s81.jsonl (arms.W2)", "~/runs/W/opt2_wrong_d86.log"+D86],
+            "6+0": ["~/runs/W/d6_OPT_s81.jsonl (arms.W2)", "~/runs/W/opt2_wrong_d86.log"+D86],
+            "5+0": ["~/runs/W/starts_OPT_s81.jsonl (splits['1'].start)"],
+            "5+1": ["~/runs/W/starts_OPT_s81.jsonl (start)", "~/runs/W/x5_OPT_s81.jsonl"+HOURS,
+                    "~/runs/W/end_OPT_s81.json (D's end)", "~/runs/W/opt2_wrong_x5.log"+X5]}),
+        (v0(P["OPT"]), {"5+1": ["~/runs/W/starts_OPT_s81.jsonl (start)", "~/runs/W/x5_OPT_s81.jsonl"+WHOLE,
+                                "~/runs/W/opt2_wrong_x5.log"+VAL0_END]}),
+        (P["OPT-W0"], {
+            "8+0": ["~/runs/W/d8_OPTW0_s81.jsonl (arms.W0)", "~/runs/W/chain_OPTW0_s81.log"+D86],
+            "6+0": ["~/runs/W/d6_OPTW0_s81.jsonl (arms.W0)", "~/runs/W/chain_OPTW0_s81.log"+D86],
+            "5+0": ["~/runs/W/starts_OPTW0_s81.jsonl (splits['1'].start)"],
+            "5+1": ["~/runs/W/starts_OPTW0_s81.jsonl (start)", "~/runs/W/x5_OPTW0_s81.jsonl"+HOURS,
+                    "~/runs/W/end_OPTW0_s81.json (D's end)", "~/runs/W/chain_OPTW0_s81.log"+X5]}),
+        (v0(P["OPT-W0"]), {"5+1": ["~/runs/W/starts_OPTW0_s81.jsonl (start)", "~/runs/W/x5_OPTW0_s81.jsonl"+WHOLE,
+                                   "~/runs/W/chain_OPTW0_s81.log"+VAL0_END]}),
+        (P["D"], {
+            "8+0": ["~/runs/W/d8_W1_s81.jsonl (arms.W1)", "~/runs/W/chain_W1_s81.log"+D86],
+            "6+0": ["~/runs/W/d6_W1_s81.jsonl (arms.W1)", "~/runs/W/chain_W1_s81.log"+D86],
+            "5+0": ["~/runs/W/starts_W1_s81.jsonl (splits['1'].start)"],
+            "5+1": ["~/runs/W/starts_W1_s81.jsonl (start)", "~/runs/W/x5_W1_s81.jsonl"+HOURS,
+                    "~/runs/W/end_W1_s81.json (D's end)", "~/runs/W/chain_W1_s81.log"+X5]}),
+        (v0(P["D"]), {"5+1": ["~/runs/W/starts_W1_s81.jsonl (start)", "~/runs/W/x5_W1_s81.jsonl"+WHOLE,
+                              "~/runs/W/chain_W1_s81.log"+VAL0_END]}),
+        (replace(P["D"], node_price="none"), {"8+0": ["~/runs/W/d8_W0_s81.jsonl (16 rows, arms.W0; orig)"]}),
+        (replace(P["D"], node_price="general"), {"8+0": ["~/runs/W/d8_W2_s81.jsonl (14 of 16 rows, arms.W2; orig)"]}),
+        (P["VAL0"], {p: [f"VA's phase O rows (seed 81; starts starts_o_VA_*), point {p}"]
+                     for p in ("8+0", "6+0", "5+0")}),
+        (P["VAL0"], {"5+1": ["~/runs/R/r3_K100_s81.jsonl (A half only; repo copy "
+                             "experiments/node_miqp/phaseR/r3_K100_s81.jsonl)",
+                             "~/runs/P0/m_VAL0_s81.jsonl (M days, d4dcee6; repo copy "
+                             "experiments/node_miqp/P0/m_VAL0_s81.jsonl)"]}),
+        (replace(P["VAL0"], climb="D3"), {"5+1": ["~/runs/S2/d3_s81.jsonl (from VAL0's starts, --arm VAL0; repo copy "
+                                                  "experiments/node_miqp/phaseS/d3_s81.jsonl)"]}),
+        (replace(P["VAL0"], climb="D1"), {"5+1": ["~/runs/S2/d1_s81.jsonl (from VAL0's starts, --arm VAL0; repo copy "
+                                                  "experiments/node_miqp/phaseS/d1_s81.jsonl)"]}),
+        (P["D3"], {"5+1": ["~/runs/W/starts_W1_s81.jsonl (start: the W1 chain's, D's 5 + 0)",
+                           "~/runs/W/x5_DD3_s81.jsonl"+HOURS, "~/runs/W/end_DD3_s81.json (D's end, --loop-arm W1)",
+                           "~/runs/W/phaseDD3.log"+X5]}),
+        (P["P2"], {"8+0": [P2+"d8_p2.jsonl"], "6+0": [P2+"d6_p2.jsonl"], "5+0": [P2+"starts_p2.jsonl"],
+                   "5+1": [P2+"starts_p2.jsonl (start)", P2+"x5_p2.jsonl (hours)", P2+"end_p2.json (D's end)"]}),
+    ]
+    table = {(options.digest(options.effective(o, p)), p): fs for o, files in want for p, fs in files.items()}
+    assert len(table) == sum(len(files) for _, files in want)
+    assert {k: v["files"] for k, v in options.REGISTERED.items()} == table
+    for o, p in [(P["OPT"], "8+0"), (P["OPT"], "5+1"), (P["D3"], "5+1"), (replace(P["VAL0"], climb="D1"), "5+1")]:
+        r = options.registration(o, p)
+        assert r["files"] == table[(options.digest(options.effective(o, p)), p)]
+    assert options.registration(P["D3"], "5+1")["rev"] == "8190842" and \
+        options.registration(P["D3"], "5+1")["machine"] == "server"

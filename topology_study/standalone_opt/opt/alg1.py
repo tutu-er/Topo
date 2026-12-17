@@ -1,7 +1,7 @@
 """Algorithm 1 on the kernel (DESIGN.md 5.2 and 6.2).
 
     Fit                       a fitted tree: refit's lines, the Model, raw H, the polish moves, the gate, the search's
-                              stop and passes, LAST_REFIT and the seconds
+                              stop and passes, LAST_REFIT, the seconds and asdict of the Settings refit received
     algorithm1(data, o, *, price)
                               kernel node_probe2.refit(data, st=settings(o), price=price) with no previous leader: the
                               gate, the model, the builders, the first tree and the passes (identify), model_of(gate),
@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import copy
 import time
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 from . import core, options
 
@@ -38,6 +38,7 @@ class Fit:
     passes: list          # search_of(LAST_SEARCH)["passes"], whatever the polish option
     trace: dict           # LAST_REFIT
     seconds: float
+    settings: dict        # asdict of the Settings object passed to core.refit (what refit ran with, not recomputed)
 
 
 def lines(tree) -> list:
@@ -78,20 +79,24 @@ def algorithm1(data: dict, o: options.Options, *, price) -> Fit:
     start: day_replay.start_job's refit, day_replay.py:129-165). The study's 8 + 0 / 6 + 0 rows come from
     main_cases.one, which reaches the same tree by another path (check 5 (b))."""
     t0 = time.perf_counter()
-    tree, model, moves, _ = core.refit(data, core.SECONDS, st=options.settings(o), price=price)
+    st = options.settings(o)
+    tree, model, moves, _ = core.refit(data, core.SECONDS, st=st, price=price)
     s = search_of(core.LAST_SEARCH)
     X = lines(tree)
     return Fit(tree=X, model=model, H=float(core.score(model, X)), moves=list(moves), gate=s["gate"], stop=s["stop"],
-               passes=s["passes"], trace=copy.deepcopy(dict(core.LAST_REFIT)), seconds=time.perf_counter()-t0)
+               passes=s["passes"], trace=copy.deepcopy(dict(core.LAST_REFIT)), seconds=time.perf_counter()-t0,
+               settings=asdict(st))
 
 
 def loop_from(model, start, o: options.Options) -> dict:
     """leader_fixed.refine (leader_fixed.py:616-636): identify.passes(model, list(start), [], settings(o)); the tree
     canonical; raw H on this Model; the passes; the stop; the node solves (search.SOLVES slice); seconds; the redundant
     lines removed (re-selections in passes that added no line). With polish "after", then finish(..., margin 1e-3,
-    root_swap=False) (unregistered with the dual or single end); `moves` holds its moves."""
+    root_swap=False) (unregistered with the dual or single end); `moves` holds its moves; `settings` is asdict of the
+    Settings object passed to core.passes."""
     n0, t1 = len(core.SOLVES), time.perf_counter()
-    X, _, rounds, stop = core.passes(model, list(start), [], options.settings(o))
+    st = options.settings(o)
+    X, _, rounds, stop = core.passes(model, list(start), [], st)
     X = core.canonical(X)
     summary = pass_summary(rounds)
     moves = []
@@ -102,4 +107,4 @@ def loop_from(model, start, o: options.Options) -> dict:
     return dict(tree=X, H=float(core.score(model, X)), passes=summary, stop=stop, node=solves(core.SOLVES[n0:]),
                 seconds=round(time.perf_counter()-t1, 1), redundant=sum(len(x["removed"]) for x in summary
                                                                        if x["added"] == 0),
-                removed=sum(len(x["removed"]) for x in summary), moves=moves)
+                removed=sum(len(x["removed"]) for x in summary), moves=moves, settings=asdict(st))

@@ -119,7 +119,8 @@ intent. One entry per deviation: file, what the design said, what the code needs
       `phaseW/phaseOPTW0.sh` (83b3561) writes. The server was not reached in this phase, so the rows' existence is
       not verified (`rows`: "queued ... not verified at step 6"); the names are pinned now, before any row is read.
     - D + D3: `experiments/node_miqp/DD3/s81/starts_D.jsonl` (P2's ORIG starts, copied), `x5_DD3.jsonl`,
-      `end_DD3.json`, the names `DD3/run_s81.sh` (4fe2b44) writes; only `run.log` existed at step 6.
+      `end_DD3.json`, the names `DD3/run_s81.sh` (4fe2b44) writes; only `run.log` existed at step 6. Replaced at the
+      step 8 fixes by the server rows of `DD3/phaseDD3.sh` (33).
     - P2: the PC run's script `P2/run_local.sh` (cf9eb02) writes `P2/s81/{d8,d6,starts,x5}_p2.jsonl` and
       `end_p2.json`, not PROTOCOL.md's `p2_<arm>_8d_<g>` pattern; the code pins the script's names. Only
       `starts_p2.jsonl` existed at step 6.
@@ -170,8 +171,9 @@ intent. One entry per deviation: file, what the design said, what the code needs
 28. **Check 5, the two sides.** Design (9.2): `algorithm1` + `certificate` vs `node_probe2.refit` with ST = the arm and
     `leader_fixed.certs`. Code: each side in its own subprocess, one after the other: the opt side is check_opt.py
     itself (`--opt-side`, after `core.reset()`), the study side `oracle.refit` (PTID_PENALTY = the option's penalty,
-    PTID_ETA_HOURS unset: x + 0, eta from all hours). Both certify inside solvelog stage "certificate", as the study's
-    start (`day_replay.start_job`); `certify.certificate` itself sets no stage (as `leader_fixed.certs`).
+    PTID_ETA_HOURS "0", which the study's model.py reads as None: x + 0, eta from all hours). Both certify inside
+    solvelog stage "certificate", as the study's start (`day_replay.start_job`); `certify.certificate` itself sets no
+    stage (as `leader_fixed.certs`). Both subprocesses get their environment from `oracle.child_env` (35).
 
 29. **Check 5, the verdicts.** Design (9.3): exact (every solve proved; then any difference is a FAIL) or tolerant
     (a difference with a stopped solve before it in its stage is explained, else FAIL). Code: verdicts "exact",
@@ -182,3 +184,84 @@ intent. One entry per deviation: file, what the design said, what the code needs
     explained with the trees (the search stage). The solve sequences (step, pass, kind, size, status) are reported
     (`same_solves`), not judged. The check's status: pass when every verdict is exact or equal, inconclusive (exit 2)
     when some are explained, else fail.
+
+## Phase 2a review fixes (step 8 fixes)
+
+30. **`opt/options.py`, the wrong-certificate logs.** Design (4.6): OPT's rows name no log; OPT-W0's and D's name
+    `chain_<T>_s81.log`; 9.4 8b names OPT's `opt2_wrong_d86.log` (d8 and d6) and `opt2_wrong_x5.log` (the x5 rows'
+    VAL0-end trees, not D's). Step 6 pinned `~/runs/W/chain_OPT_s81.log` as OPT's 5 + 1 wrong-cert output, but
+    `phaseW/phaseOPT2.sh` (9ea84af) replaced phaseOPT.sh's chain after its 8 + 0 step and writes its step logs to
+    `~/runs/W/opt2_<step>.log` (steps `wrong_x5`, `wrong_d86`), so `chain_OPT_s81.log` holds no wrong-cert output.
+    Code: OPT pins `~/runs/W/opt2_wrong_d86.log` at 8 + 0 and 6 + 0 and `~/runs/W/opt2_wrong_x5.log` at 5 + 1;
+    OPT-W0 and D keep `chain_OPTW0_s81.log` and `chain_W1_s81.log`, now also at 8 + 0 and 6 + 0 (phaseOPTW0.sh and
+    phaseW.sh run the d8 + d6 check inside the chain, so those logs hold it). The `day_end="val0"` entries (the x5 rows
+    read whole) also name their chain's x5 wrong-cert log, which checks exactly their VAL0-end trees. The W pilot's W0
+    and W2 8 + 0 rows name none (their chains were stopped before the check). `tests/test_options.py` compares every
+    entry's files, record keys included, with literal names, and that no other entry exists.
+
+31. **`opt/options.py`, the S8, R3 and P0 paths.** Design (4.6): S8's "`phaseS/d3_s81.jsonl` (server `~/runs/S2`)",
+    VAL0's "`~/runs/R/r3_K100_s81`" and "`P0/m_VAL0_s81.jsonl`". Step 6 joined them into `~/runs/S2/phaseS/...`, which
+    does not exist (phaseS.sh writes `$Q/${d}_s81.jsonl` with `Q=/home/ubuntu/runs/S2`; R3's rows are
+    `$R/r3_K100_s81.jsonl`, P0's `$P0/m_VAL0_s81.jsonl`, `P0=/home/ubuntu/runs/P0`). Code: `~/runs/S2/d3_s81.jsonl`,
+    `~/runs/S2/d1_s81.jsonl`, `~/runs/R/r3_K100_s81.jsonl` (A half only), `~/runs/P0/m_VAL0_s81.jsonl`, each with its
+    repository copy (`experiments/node_miqp/phaseS/d{3,1}_s81.jsonl`, `phaseR/r3_K100_s81.jsonl`,
+    `P0/m_VAL0_s81.jsonl`) named as the alternative.
+
+32. **`opt/options.py`, `DEV_REFUSED`: `root_gamma`, `lam`, `p_s`.** Design (4.1): the hook refuses the owned fields
+    and K, the 21 folded keys, `node_threads` and the fields the kernel never reads; `p_s`'s `int | None` cast takes
+    "none". The kernel reads these three (`settings_read` counts attribute names), but a value would act on part of a
+    run only: `root_gamma` reaches only `finish(..., gamma=st.root_gamma, **off_root(st.root_swap))`, and with
+    `root_swap` folded False finish returns its polish before it reads gamma (`node_probe2.py` finish), so a dev row
+    would run as without it; `lam` and `p_s` reach only identify's search Model (`Model(..., st.lam, p_s=st.p_s)` in
+    first_tree), while refit's final Model, which gives H, the certificate and the price record, is
+    `model_of(data, load=..., price=price)` with lam 1.96 and p_s 2 (a constant, 4.5), so a dev row would search under
+    one price and report H under another. Code: the hook refuses all three, with these reasons; `cast` keeps the
+    `int | None` rule (tested directly), which no allowed field now uses.
+
+33. **`opt/options.py`, the D + D3 rows: the server pilot.** Design (4.6): "the D + D3 pilot's rows (branch
+    `exp/dd3_pilot_20261217`, PC); file names pinned at step 6 | PC | tolerant (cross-machine)". After step 6 the
+    pilot branch added `DD3/phaseDD3.sh` (6d635d9): the same pilot on the server, from the W1 chain's starts, VAL0's
+    day with START_CLIMB=0,SWITCH_CLIMB=0, D's day end with `--loop-arm W1 --certs` and the wrong-cert check, on
+    `~/Topo_W` at 8190842, paired with D's W1 chain (same machine and code); the coordinator launched it at
+    2026-12-17 17:24 UTC. The PC run (`run_s81.sh`, 4fe2b44) was still waiting for P2's ORIG starts (10 of 16) with no
+    row. Code: the D3 5 + 1 entry pins the server rows, `~/runs/W/starts_W1_s81.jsonl` (start),
+    `x5_DD3_s81.jsonl` (hours), `end_DD3_s81.json` (D's end) and `phaseDD3.log` (wrong-cert output of the x5 rows'
+    VAL0-end trees), revision 8190842, server, read as the W1 chain's 5 + 1 (hours tolerant, 9.3; start and end exact
+    where proved, tolerant on M cases), `rows` "running ... not verified". The PC rows, if they are made, are a
+    cross-machine repeat (as DD3/PLAN.md reads the PC's ORIG rows against the server's W1). Which of the two is the
+    registered D + D3 row is the D + D3 session's and the user's call; if it is the PC run, this entry goes back to
+    the step 6 names before check 8.
+
+34. **`opt/alg1.py`, `Fit.settings` and `loop_from`'s `settings`.** Design (5.2): Fit has no Settings field; check 5's
+    opt record took `asdict(options.settings(o))` recomputed in the subprocess, so a plumbing change between the
+    options and refit (for example refit handed another option's Settings) would not show, and on F12, where
+    node_price general, wide and none give the same tree, it would pass as exact. Code: `Fit.settings` is
+    `asdict(st)` of the very object `algorithm1` passes to `core.refit`, and `loop_from` returns `settings`, asdict of
+    the object it passes to `core.passes`; check 5 compares `fit.settings` with the study's `asdict(node_probe2.ST)`.
+    `tests/test_alg1.py` (not in the design's test list) stubs `core.refit`, `core.passes`, `core.finish` and
+    `core.score` and asserts, for every preset, every single flip of OPT and D over node_price, reselect, polish and
+    penalty, and a dev setting, that refit and passes receive `settings(o)` and `price(o, h)` (h None and 120), that
+    finish runs only under polish "after" (margin 1e-3, root_swap False), and that the records are the received
+    objects.
+
+35. **Check 5, the opt subprocess's environment.** Design (9.1): only the study subprocess's environment is built
+    (`child_env`). Code: `oracle.child_env(tree, kind, eta_hours, *, study=True)` builds both: every PTID_* dropped,
+    PYTHONPATH = tree, UTF-8, OMP/MKL/OPENBLAS_NUM_THREADS "1" (set before the child imports numpy); the study side
+    then gets PTID_PENALTY, PTID_ETA_HOURS and PTID_P_S, the opt side (`study=False`, `opt_child`) no PTID_* at all.
+    Before, the opt child inherited the parent's environment and imported numpy (`checks.feeders`) before the
+    kernel's `setdefault`, so a check 5 started without the three exports would run the two sides with different
+    BLAS threads. The function stays check 2 (c)'s one allowed environment function in `checks/`.
+
+36. **Check 5, a truncated solver log.** Design (8.3, 9.3): a row with `log_full` is inconclusive for its solver
+    claims. Before, `compare5` recorded the opt side's `log_full` only and left it out of the verdict, and
+    `oracle.refit` did not report it. Code: `oracle.refit` returns `log_full = len(solvelog.LOG) >= solvelog.MAX`;
+    `compare5` counts a row as all proved only when neither side's log is full, so a truncated log never gives
+    "exact"; a difference with no recorded stopped solve on a truncated side is "explained" (inconclusive: "the
+    solver log ... reached solvelog.MAX"), not FAIL; the row records `log_full` per side.
+
+37. **Check 5, the evidence in `results/checks/5.json`.** Design (9.2): the verdicts. Code: each row also keeps
+    `evidence = {opt, study: {tree, H, moves, passes, stop}}` (the canonical trees, refit's polish moves after the
+    loop and the per-pass records with the in-loop polish counts), and the details count the rows where either polish
+    moved a meter (`rows_with_moves`, `rows_with_loop_polish`). On F12 (the run of the step 8 fixes) refit's polish
+    after the loop moved no meter on either side in any of the 9 rows, and the polish in the loop moved meters in one
+    row (penalty bic) on both sides: F12 shows equal outputs on the polish paths, not the after-loop polish's moves.
