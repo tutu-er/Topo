@@ -4324,7 +4324,7 @@ launching reruns."
   2. R3's C arms changed probe_cert.M while the order solver kept 4.6.
 - Nothing is fixed or rerun until the user decides.
 
-### P0 corrections (2026-12-17; P1 and P2 pre-registered ~04:10 UTC, before any P0 row)
+### P0 corrections (2026-12-17; P1 and P2 pre-registered 03:14 UTC in notes 0a1ef9f, before any P0 row; first written here as ~04:10)
 
 The user, 2026-12-17 (after the review, `P0_REVIEW_2026-12-17.md`): "Please proceed with both P0 fixes. Pause any jobs
 that would continue producing invalid results, while preserving valid A-set and passive runs ... Run P1 first,
