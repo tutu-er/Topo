@@ -816,17 +816,31 @@ def climb(model, tree, seconds=SECONDS, up=None):
 
 
 CLIMBS = []     # phase S (log only, 2026-12-17): (passes, the last pass moved) of each climb of the current day
+# Phase S, the intraday Climb ablation (2026-12-17, the user: "D1: retain the initial Climb, but directly rebuild
+# Questions after each Leader switch. D3: remove both the initial and post-switch Climb. Directly construct Questions
+# from the current Leader, without additional Polish or iterative climbing"). True / True is VAL0's day (D0).
+START_CLIMB = True      # the day's first questions come from the climbed start tree (False: from the start tree)
+SWITCH_CLIMB = True     # after a leader switch, the questions come from the climbed leader (False: from the leader)
 
 
-def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None):
+def built(model, tree, seconds=SECONDS, up=None):
+    """The questions from `tree` itself (no polish, no climb): `questions` within m + Z_DAY^2 / 2, as climb's first
+    pass builds them from its polished tree. Returns (the rivals with `tree` as "T", {question: meter}, {question: H})."""
+    trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
+    return trees, meters, {k: score(model, T) for k, T in trees.items()}
+
+
+def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None,
+        climb_it=True):
     """Step 1 from `tree`: `climb`; the trees that led earlier in the day (`led`) stay rivals ("led j"; M1_0: a
     confirmed lateral, 37-39, stays a question until its removal is answered, or the end of the day's decided step
     drops it again); with ATTACH each attached line L (Algorithm 1's undecided lines) is the rival T + L ("undecided
     j"). Keep those not answered for the hours left. Returns (trees with the leader as "T", {question: meter},
     {question: its passive rate}). status: a list that receives each attached line's fate, in order: "asked" (a
     question), "held" (the climbed tree has it), "crossing" (T + L crosses), "duplicate" (T + L is another
-    question's tree) or "out of reach" (T + L's gap is already at least the margin: answered without probing)."""
-    trees, meters, H = climb(model, tree, seconds, up)
+    question's tree) or "out of reach" (T + L's gap is already at least the margin: answered without probing).
+    climb_it False (phase S's D1 / D3): the questions from `tree` itself (`built`), no polish and no climb."""
+    trees, meters, H = climb(model, tree, seconds, up) if climb_it else built(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
         if T not in trees.values() and laminar(T):
@@ -893,7 +907,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     up, down = world.rating()
     attached = [tuple(int(i) for i in L) for L in attached]
     fates = []                                          # each attached line's fate at the day's start (log)
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates)
+    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
+                              climb_it=START_CLIMB)
     if AIM_LOG:                                         # log only (the hour of each build)
         toward = truth_direction(f, trees)
     H = {k: score(model, T) for k, T in trees.items()}
@@ -927,7 +942,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
-                                 attached=attached)
+                                 attached=attached, climb_it=SWITCH_CLIMB)
             if AIM_LOG:                                 # (log only)
                 toward = truth_direction(f, trees)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
