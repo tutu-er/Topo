@@ -367,3 +367,65 @@ def test_day_end_climbs_before_the_rerun(monkeypatch):
     monkeypatch.setattr(P, "END_CLIMB", False)
     tree, *_, climbed = P.day_end(None, None, [(0, 1)])
     assert seen[-1] == [(0, 1)] and climbed is None
+
+
+def test_closure_margin_reaches_every_order_path(monkeypatch):
+    """P0 review (2026-12-17): the hour's order counts each question's shortfall delta against the margin the day
+    closes questions at (probe_cert.M, which phase R's C arms set to ln K) in every evaluation path (exact,
+    order_miqp, order_value, checked_score, the bench greedy, probe_cert.order), so the same shortfalls give the same
+    order at any margin, and psi stays VALUE / 4.6 (the user: "Keep psi fixed at 20,000/4.6 across the C arms").
+    Until the fix the solvers counted against node_study's 4.6: delta + 4.6 - m."""
+    from types import SimpleNamespace
+    from ptid.runs import main_cases as mc, node_probe, node_study, probe_cert as P, probe_order_exact as X
+    mc.probe_settings((12, 2000, 30000, 20000))
+    psi = node_probe.PS.psi
+    assert psi == 20000/node_study.M
+    stale = 0
+    for seed in range(3):
+        c = oa_case(seed)
+        ref = None
+        for m in (node_study.M, 2.302585, 3.401197, 5.703782, 6.907755):     # K100 and the C arms (phaseR.sh)
+            monkeypatch.setattr(P, "M", m)
+            case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
+                                   max_total=c.cap, now={k: dict(high=m-d, kind="inside") for k, d in c.delta.items()},
+                                   margin=m)
+            J, u, cost, *_ = X.exact(case, 150.)
+            got = dict(exact=J, miqp=X.order_miqp(case, 150., seconds=20.)[0], value=X.order_value(case, u),
+                       checked=X.checked_score(case, X.menu(case, 150.), u, 150.)[0],
+                       greedy=node_probe.choose_order(c.model, c.lead, c.pred, case.now, c.fc, c.up, c.down, 150.,
+                                                      X.HOMES, max_total=c.cap, m=X.margin_of(case))[0],
+                       order=P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap,
+                                     150.)[1]["J"])
+            assert node_probe.PS.psi == psi
+            assert abs(got["checked"]-J) <= 1e-9*max(1., abs(J)) and abs(got["value"]-cost-J) <= 1e-9*max(1., abs(J))
+            ref = ref or got
+            for k, v in got.items():
+                assert abs(v-ref[k]) <= 1e-7*max(1., abs(ref[k])), (seed, m, k, v, ref[k])
+            old = SimpleNamespace(**{k: v for k, v in vars(case).items() if k != "margin"})    # before the fix
+            stale += m != node_study.M and abs(X.exact(old, 150.)[0]-J) > 1e-6*max(1., abs(J))
+    assert stale > 0                                    # the old path differs: the check can see the fault
+
+
+def test_order_rate_counts_against_the_day_margin(monkeypatch):
+    """probe_cert.order_rate (PHI's day estimate) passes its margin to the shortlist too: the solver's delta is the
+    question's shortfall at any probe_cert.M."""
+    from ptid.runs import main_cases as mc, probe_cert as P, probe_order_exact as X
+    mc.probe_settings((12, 2000, 30000, 20000))
+    c = oa_case(1)
+    seen = []
+
+    def spy(case, budget, K=6):
+        seen.append({k: X.margin_of(case)-s["high"] for k, s in case.now.items()})
+        return X.shortlist_exact(case, budget, K)
+    monkeypatch.setattr(P, "shortlist_exact", spy)
+    monkeypatch.setattr(P, "leaf_flows", lambda data, model: ())
+    monkeypatch.setattr(P.probe, "forecast", lambda *a: dict(c.fc))
+    monkeypatch.setattr(P.probe, "prediction", lambda model, tree, fc: tree)
+    trees = {"T": c.lead, **c.pred}
+    rates = []
+    for m in (4.6, 2.302585, 6.907755):
+        monkeypatch.setattr(P, "M", m)
+        seen.clear()
+        rates.append(P.order_rate(c.model, trees, "T", "R0", 1.25, None, 0, c.up, c.down, c.cap, 150.))
+        assert seen and all(abs(s["R0"]-1.25) < 1e-12 for s in seen), (m, seen)
+    assert max(rates)-min(rates) <= 1e-9*max(1., max(rates))

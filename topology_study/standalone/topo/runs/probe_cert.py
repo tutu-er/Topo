@@ -108,6 +108,14 @@ ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
+SWITCH_MARGIN = M      # phase R (2026-12-16, the user: "Distinguish its roles in leader switching, question closure and
+                       # certification"): m as the working tree's change threshold, apart from the questions: climb's
+                       # step (polish moves and a better rival) and the rebuild of the questions once the leader beats
+                       # their tree. m (4.6) in the method; day_replay's SWITCH_MARGIN=... with LEAD_MARGIN=... varies
+                       # the leader-switching role. The question-closure role is probe_cert's M (its every other use:
+                       # the rivals' window, the targets, the stakes; with PLACE_MARGIN = M + ln 50 for the load);
+                       # day_replay's M=...,PLACE_MARGIN=... varies it. Certification (node_probe2.certify,
+                       # node_study.M) is untouched by both
 LEAD_MARGIN = M        # the hourly leader, which plans the orders and from which every gap is measured, changes only to
                        # a tree that scores better than it by this much, H(new) < H(leader) - LEAD_MARGIN, at the day's
                        # end too (the user, 2026-12-04, at the freeze: "the change of leader should be judged by m").
@@ -345,7 +353,7 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offe
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
                            down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
-                           weight=weight or {}, offers=offers)
+                           margin=M, weight=weight or {}, offers=offers)     # the solver's delta is d at any M
     J0, u0, _ = shortlist_exact(case, budget)
     info = dict(short6=float(J0))
     J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
@@ -391,7 +399,7 @@ def climb(model, tree, seconds=SECONDS, up=None):
     Z_DAY = 0; the load's places within PLACE_MARGIN)
     (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
     Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
-    step = M                                    # a change of the working tree needs this much
+    step = SWITCH_MARGIN                        # a change of the working tree needs this much
     for _ in range(CLIMB):
         tree, _ = polish(model, tree, model.n, max(step, 1e-3))
         trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
@@ -466,7 +474,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         H = {k: score(model, T) for k, T in trees.items()}
         prev, best = lead, min(H, key=H.get)
         lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)
-        asked = lead != "T" and H["T"]-H[lead] >= M
+        asked = lead != "T" and H["T"]-H[lead] >= SWITCH_MARGIN
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built

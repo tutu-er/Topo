@@ -235,6 +235,12 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None, root_swap=True
     return polish(model, swapped, model.n, margin)
 
 
+def end_margin(st):
+    """finish()'s polish margin for a NEW tree's end steps: 1e-3, or no move at all when the arm polishes inside
+    Algorithm 1's loop instead (phase R, Settings.end_polish False)."""
+    return 1e-3
+
+
 def off_root(on):
     """finish()'s keyword for a root swap setting: nothing when on (the call as before phase O), root_swap=False when
     off."""
@@ -313,8 +319,13 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
     lst = lambda T: [list(map(int, C)) for C in canonical(T)]
     LAST_REFIT.clear()
     new = LAST_REFIT.setdefault("new", dict(before=lst(tuple(g) for g in start)))
+    if ST.loop_polish:                          # phase R (logging only): the passes of the search with the polish in it
+        new.update(stop=out.get("stop"), passes=[dict(added=len((x.get("price") or {}).get("added", [])),
+                                                      swaps=len((x.get("swap") or {}).get("swaps", [])),
+                                                      polish=x.get("polish"), polish_gain=x.get("polish_gain"))
+                                                 for x in out.get("rounds", []) if "trees" in x])
     with solvelog.stage("root_swap"):
-        tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, gamma=ST.root_gamma,
+        tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, end_margin(ST), gamma=ST.root_gamma,
                              **off_root(ST.root_swap))
     new.update(root_swap=dict(LAST_FINISH), polish=len(moves), after_finish=lst(tree))
     if ST.end_prune:

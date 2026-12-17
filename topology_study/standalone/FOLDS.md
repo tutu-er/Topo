@@ -6,7 +6,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | --- | --- | --- |
 | method/identify.py | passes | `if 'st.pair_swap': dropped` |
 | method/identify.py | passes | `test 'st.until_stable and set(canonical(tree)) == round_start' -> 'set(canonical(tree)) == round_start'` |
-| method/identify.py | passes | `if 'st.loop_prune': dropped` |
+| method/identify.py | passes | `if 'st.loop_prune': its elif kept` |
 | method/identify.py | passes | `if 'st.node_swap': kept` |
 | method/identify.py | identify | `if 'st.evidence': dropped` |
 | method/identify.py | identify | `test 'st.labels or st.first_extra > 0. or paired_first is not None' -> 'st.first_extra > 0. or paired_first is not None'` |
@@ -14,6 +14,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | method/identify.py | price | `test 'added and st.select' -> 'added'` |
 | method/identify.py | price | `if 'not st.node_refinement': dropped` |
 | method/identify.py | solve | `'st.tighten' ? -> 'value'` |
+| method/identify.py | passes | `if 'st.loop_polish': dropped` |
 | method/model.py | Model | `P_S -> 2` |
 | method/model.py | Model | `test 'P_S is not None and p_s is None' -> 'p_s is None'` |
 | runs/households.py | world | `WORLD -> 'menus'` |
@@ -24,6 +25,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/node_probe2.py | refit | `test 'KEEP_BETTER and prev is not None and laminar(prev)' -> 'prev is not None and laminar(prev)'` |
 | runs/node_probe2.py | refit | `DECIDED -> True` |
 | runs/node_probe2.py | refit | `test 'PRUNE_DAYS and ST.end_prune' -> 'ST.end_prune'` |
+| runs/node_probe2.py | end_margin | `'st.end_polish' ? -> '1e-3'` |
 | runs/probe_cert.py | day_end | `if 'END_CLIMB': kept` |
 | runs/probe_cert.py | run_switches | `households.WORLD -> 'menus'` |
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |
@@ -41,17 +43,15 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | run_switches | `NEW_LINES -> True` |
 | runs/probe_cert.py | run_switches | `STEADY -> True` |
 | runs/probe_cert.py | probe_day | `'ATTACH' ? -> '[list(L) for L in attached]'` |
-| runs/probe_cert.py | probe_day | `if 'AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided"': dropped` |
-| runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
-| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP': else kept` |
+| runs/probe_cert.py | probe_day | `if 'RANDOM is not None': its elif kept` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '.5'` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
-| runs/probe_cert.py | probe_day | `'STEADY' ? -> 'M'` |
+| runs/probe_cert.py | probe_day | `'STEADY' ? -> 'SWITCH_MARGIN'` |
 | runs/probe_cert.py | probe_day | `if 'DEVICES': dropped` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | ask | `'ATTACH' ? -> 'attached'` |
-| runs/probe_cert.py | climb | `'STEADY' ? -> 'M'` |
+| runs/probe_cert.py | climb | `'STEADY' ? -> 'SWITCH_MARGIN'` |
 | runs/probe_cert.py | kappa_of | `if 'KAPPA == "leader"': dropped` |
 | runs/probe_cert.py | question_weights | `if 'HALF_GAP': kept` |
 | runs/probe_cert.py | question_weights | `if 'WEIGHTS == "context"': dropped` |
@@ -60,3 +60,6 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | runs/probe_cert.py | odds | `if 'PI == "week"': else kept` |
 | runs/probe_cert.py | questions | `if 'NEW_LINES': kept` |
 | runs/probe_cert.py | questions | `test 'ADDITIONS and up is not None' -> 'up is not None'` |
+| runs/probe_cert.py | probe_day | `if 'AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided"': dropped` |
+| runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
+| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP': else kept` |

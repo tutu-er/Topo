@@ -68,9 +68,21 @@ def flat_cost(u):
     return float(np.sum(np.where(u > 0, up, down)*np.abs(u)))*BASE_KW
 
 
+def mg_rating(f):
+    """(up, down) pu of the M set (main_cases.Case.der): its microgrids, each with its battery's power (Case.mg_room)
+    each way, 0 at the plain homes: node_probe.participants until 2026-12-06 and the M set's participants in every
+    world since. Until the P0 review (2026-12-17) the households world's Rooms took Flat.rating, so its probing days
+    asked and ordered from the flat share (40% of the meters at 3 kW) while the day's end climb used these."""
+    room = f.mg_room()/BASE_KW
+    return room, room.copy()
+
+
 def flat_rating(f):
     """The first freeze's participants (node_probe.participants until 2026-12-06): a share of the homes from the
-    (n, seed) stream with FLAT_KW each way; with main_cases.Case.single_flex_kw the single connections too."""
+    (n, seed) stream with FLAT_KW each way; with main_cases.Case.single_flex_kw the single connections too; the M set
+    (Case.der) its microgrids (mg_rating), as then."""
+    if getattr(f, "der", ""):
+        return mg_rating(f)
     rng = np.random.default_rng([20261128, 5, f.n, f.seed])
     room = np.where(rng.random(f.n) < FLAT_SHARE, FLAT_KW/BASE_KW, 0.)
     if getattr(f, "single_flex_kw", 0.):
@@ -97,8 +109,7 @@ def rating(f):
     if flat_only(f):
         return flat_rating(f)
     if getattr(f, "der", ""):
-        room = f.mg_room()/BASE_KW
-        return room, room.copy()
+        return mg_rating(f)
     if getattr(f, "single_flex_kw", 0.):
         raise NotImplementedError("single_flex_kw is a first-freeze sensitivity: run it with WORLD = 'flat'")
     kind, _ = draw(f)
@@ -151,9 +162,13 @@ class Flat:
         return u, None if u is None else self.tan*u, {}
 
 
+ROOM_TOL = 1e-9     # pu: an offer's largest block (probe.feasible_blocks: low + (high - low)) may pass the room by an ulp
+
+
 class Rooms(Flat):
-    """The M set: each microgrid's battery power as its room, flat prices, P only; the contracted import holds per
-    quarter-hour when an order is delivered (cap_import)."""
+    """The M set: each microgrid's battery power as its room (mg_rating), flat prices, P only; an order is delivered
+    within each battery's power (a meter without one delivers nothing), and the contracted import holds per
+    quarter-hour (cap_import)."""
 
     def __init__(self, f, sim, first_hour, cap_import=True):
         super().__init__(f)
@@ -161,16 +176,32 @@ class Rooms(Flat):
         self.sim, self.first, self.cap_import = sim, first_hour, cap_import
         from topo.runs.main_cases import DERS
         self.limit = np.broadcast_to(np.asarray(DERS[f.der].get("import_kw", f.fuse_kw()), float), (f.n,))
+        self.room = mg_rating(f)[0]
+        self.hold_room = True                           # probe_cert.rebuild_day: False (a logged day as it ran)
+
+    def rating(self):
+        """The microgrids' battery power (mg_rating); before the P0 review (2026-12-17) Flat.rating's flat share."""
+        return mg_rating(self.f)
 
     def deliver(self, h, u):
-        if u is None or not self.cap_import:
-            return u, None if u is None else self.tan*u, {}
+        if u is None:
+            return u, None, {}
+        u = np.asarray(u, float)
+        over = self.hold_room and np.any(np.abs(u) > self.room+ROOM_TOL)
+        held = np.clip(u, -self.room, self.room) if over else u      # a battery's power; 0 at a plain home
+        room_cut = float(np.abs(u-held).sum())*BASE_KW  # kWh over the hour (0 for every order the day's menu offers)
+        if not self.cap_import:
+            info = dict(room_cut=round(room_cut, 4)) if over else {}
+            return held, self.tan*held, info
         rows = slice(4*(self.first+h), 4*(self.first+h)+4)
         net = self.sim.p[rows]*BASE_KW                  # the PCCs' actual net power, kW
-        acc = np.tile(np.asarray(u, float)*BASE_KW, (4, 1))
+        acc = np.tile(held*BASE_KW, (4, 1))
         d = np.where(acc > 0, np.minimum(acc, np.clip(self.limit[None, :]-net, 0., None)), acc)
         cut = float(DT*(acc-d).sum())
-        return d/BASE_KW, self.tan*d/BASE_KW, dict(fuse_cut=round(cut, 4), settled=round(self.settle(u, d), 3))
+        info = dict(fuse_cut=round(cut, 4), settled=round(self.settle(u, d), 3))
+        if over:
+            info["room_cut"] = round(room_cut, 4)
+        return d/BASE_KW, self.tan*d/BASE_KW, info
 
     def settle(self, u, d):
         """Pay as delivered at the flat prices."""

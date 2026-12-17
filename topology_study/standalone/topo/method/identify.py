@@ -134,6 +134,12 @@ class Settings:
     # hourly leader switching of Algorithm 2 and the certificates keep m). True reproduces every earlier arm.
     prev_margin: bool = True     # False: the new tree replaces the previous leader when its H is lower at all (a tie
                                  # keeps the leader); True: only when lower by node_probe2.KEEP_MARGIN (m)
+    # Phase R (2026-12-16, the user: "move Polish into Algorithm 1's main loop. Execute it after line swaps and before
+    # the convergence check. Remove the final out-of-loop Polish"): a development variant of VAL0, not the method.
+    # False / True reproduce VAL0 (the fourth freeze).
+    loop_polish: bool = False    # True: each pass ends with the one-meter polish (moves gaining more than 1e-3), after
+                                 # the swaps and before the stability check (loop_prune's polish without its prune)
+    end_polish: bool = True      # False: a new tree's end steps skip the polish (node_probe2.end_margin: no move taken)
 
 
 # ------------------------------------------------------------------ the load as a leaf

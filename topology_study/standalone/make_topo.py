@@ -86,7 +86,8 @@ SWITCHES = {
 SETTINGS = dict(tighten=True, evidence=False, node_refinement=True, wide_node_miqp=True, node_swap=True, labels=False,
                 until_stable=True, select_loop=True, loop_prune=False, wide_node_greedy=False, node_warm=True,
                 pair_swap=False, select=True, end_steps=True, node_pairs=False, decided_step=False, root_swap=False,
-                end_prune=False, prev_root_swap=False, prev_prune=False, prev_margin=False)
+                end_prune=False, prev_root_swap=False, prev_prune=False, prev_margin=False,
+                loop_polish=False, end_polish=True)      # phase R's development variants (2026-12-16), off: VAL0
 
 
 def copied(rel):

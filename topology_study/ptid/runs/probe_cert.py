@@ -448,7 +448,7 @@ def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, bu
                   tan=ORDER_TAN if world is None else world.tan)
         pred = {x: probe.prediction(model, trees[x], fc) for x in (lead, k)}
         case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,
-                               max_total=cap, now={k: dict(high=gap, kind="inside")},
+                               max_total=cap, now={k: dict(high=gap, kind="inside")}, margin=M,
                                offers=None if world is None else world.offers_at(h))
         _, u, _ = shortlist_exact(case, budget)
         d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
@@ -633,7 +633,7 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offe
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
                            down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
-                           weight=weight or {}, offers=offers)
+                           margin=M, weight=weight or {}, offers=offers)     # the solver's delta is d at any M
     J0, u0, _ = shortlist_exact(case, budget)
     info = dict(short6=float(J0))
     J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
@@ -901,7 +901,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                                            world)
         short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
         devices = place_devices(gaps, meters, up, short)
-        if devices and world.offers_at(0) is not None:
+        if devices and (world.offers_at(0) is not None or isinstance(world, households.Rooms)):
             raise NotImplementedError("temporary devices are a first-freeze sensitivity: run them with menus off")
         if devices:
             up, down = up.copy(), down.copy()
@@ -1028,7 +1028,8 @@ def rebuild_day(f, sim, data, first_hour, hourly, kind="flat"):
     loads' power factor; "menus": the participants' delivery on the actual load, the states carried through the day,
     the logged orders snapped to the offers they were)."""
     world = households.world(f, sim, first_hour, kind)
-    for e in hourly:
+    world.hold_room = False                             # deliver the logged orders as the day did (an M row made before
+    for e in hourly:                                    # the P0 fix, 2026-12-17, ordered at homes without a battery)
         o, u = e.get("order") or {}, None
         if o:
             u = np.zeros(f.n)

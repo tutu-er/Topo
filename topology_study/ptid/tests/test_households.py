@@ -247,3 +247,48 @@ def test_order_menu_keeps_offers_within_the_band_and_budget():
     case_ = SimpleNamespace(model=model, lead=tree_out, rivals={}, forecast=fc, offers=offers)
     g = X.menu(case_, 100.)
     assert 0 not in g or g[0] == [(0., 0.)]
+
+
+@pytest.mark.parametrize("layout", ("M0", "M1", "M2s", "M2p", "A1", "A2s2", "A2p"))
+@pytest.mark.parametrize("kind", ("menus", "flat"))
+def test_the_day_and_its_end_climb_share_the_participants(layout, kind, monkeypatch):
+    """P0 review (2026-12-17): the probing day asks and orders from the same participants as its end climb
+    (probe_cert.probe_day: world.rating(); the end climb: node_probe.participants), in both worlds. The M set's are its
+    microgrids, each with its battery's power (3-6 kW) each way, 0 at the plain homes. Until the fix the households
+    world's Rooms took Flat.rating (40% of the meters at 3 kW, homes without a battery among them), as did the flat
+    world, whose first freeze had used the microgrids."""
+    from ptid.runs import node_probe
+    monkeypatch.setattr(hh, "WORLD", kind)
+    f = case(layout)
+    sim = Simulator(f)
+    up, down = hh.world(f, sim, START).rating()
+    for x in (hh.rating(f), node_probe.participants(f)):
+        assert np.array_equal(x[0], up) and np.array_equal(x[1], down)
+    if layout.startswith("M"):
+        is_mg, _, _, bat, _, _ = f.mg()
+        assert np.array_equal(up, f.mg_room()/BASE_KW) and np.array_equal(down, up)
+        assert np.array_equal(up > 0, is_mg) and np.allclose(up[is_mg]*BASE_KW, bat[is_mg])
+        assert np.all((bat[is_mg] >= 3.) & (bat[is_mg] <= 6.))
+        assert isinstance(hh.world(f, sim, START), hh.Rooms if kind == "menus" else hh.Flat)
+
+
+def test_m_set_delivers_within_each_battery():
+    """The M set delivers an order within each microgrid's battery power and nothing at a plain home (room_cut, kWh);
+    a logged day is replayed as it ran (probe_cert.rebuild_day: hold_room off)."""
+    f = case("M2s")
+    sim = Simulator(f)
+    w = hh.world(f, sim, START)
+    room = w.rating()[0]
+    plain, mg = int(np.flatnonzero(room == 0)[0]), int(np.flatnonzero(room > 0)[0])
+    u = np.zeros(f.n)
+    u[mg] = -room[mg]                                   # down orders: the contracted import does not bind
+    dp, _, log = w.deliver(0, u)
+    assert np.all(dp[:, mg] == u[mg]) and "room_cut" not in log
+    u[mg] = -room[mg]*(1+1e-12)                         # a block's ulp beyond the room (probe.feasible_blocks)
+    assert "room_cut" not in w.deliver(0, u)[2]
+    u[mg], u[plain] = -room[mg], -3./BASE_KW
+    dp, _, log = w.deliver(0, u)
+    assert np.all(dp[:, plain] == 0.) and np.all(dp[:, mg] == u[mg]) and log["room_cut"] == 3.
+    w.hold_room = False
+    dp, _, log = w.deliver(0, u)
+    assert np.all(dp[:, plain] == u[plain]) and "room_cut" not in log

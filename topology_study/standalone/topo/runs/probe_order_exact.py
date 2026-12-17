@@ -72,6 +72,14 @@ def weight(case, k):
     return getattr(case, "weight", {}).get(k, 1.)
 
 
+def margin_of(case):
+    """The closure margin m that the case's states count against (state "high" = m - delta, so delta = m - high):
+    case.margin, which probe_cert.order and probe_cert.day_estimate set from probe_cert.M when they are called; M
+    (node_study's 4.6) without it. Until the P0 review (2026-12-17) every path here used M, so an arm that changed
+    probe_cert.M alone (phase R's C arms) was solved with delta + 4.6 - m instead of delta."""
+    return getattr(case, "margin", M)
+
+
 def exact(case, budget):
     """Enumerate all complete orders. Include zero even when its voltage is outside the band."""
     groups = menu(case, budget)
@@ -84,7 +92,8 @@ def exact(case, budget):
         return (*best, total, feasible_count, len(indices))
     low, high, y, dy = predictions(case)
     ps = node_probe.PS
-    terms = [(weight(case, k), M-case.now[k]["high"], *probe.separation(case.lead, rival, case.model.sigma2))
+    m = margin_of(case)
+    terms = [(weight(case, k), m-case.now[k]["high"], *probe.separation(case.lead, rival, case.model.sigma2))
              for k, rival in case.rivals.items()]
     for start in range(1, total, BATCH):
         keys = np.unravel_index(np.arange(start, min(start+BATCH, total)), dims)
@@ -116,12 +125,12 @@ def exact(case, budget):
 
 def order_value(case, u):
     """psi [V(u) - V(0)] for one order (the production scalar terms)."""
-    gain = 0.
+    gain, m = 0., margin_of(case)
     for k, rival in case.rivals.items():
         d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
         z = d+G@u
-        gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), M, node_probe.PS.variant)
-                                 -probe.term(case.now[k], float(d@W@d), M, node_probe.PS.variant))
+        gain += weight(case, k)*(probe.term(case.now[k], float(z@W@z), m, node_probe.PS.variant)
+                                 -probe.term(case.now[k], float(d@W@d), m, node_probe.PS.variant))
     return node_probe.PS.psi*gain
 
 
@@ -244,7 +253,7 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=No
     rivals = []
     for k_name, rival in case.rivals.items():
         d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
-        delta = M-case.now[k_name]["high"]
+        delta = margin_of(case)-case.now[k_name]["high"]
         A = G@P
         H = A.T@W@A
         lin = 2*(d@W@A)
