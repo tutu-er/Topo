@@ -4704,6 +4704,13 @@ before review; 93-94 untouched.
   as a repeat (the run-to-run noise: S8 found certificates differing by 2 on a day where two arms were the same by
   construction). On the server after phase S's groups have all started (its priority kept), unless the user says
   otherwise; the launch needs the user's own yes in the coordinator session.
+  *Amendment (13:23 UTC, before any W row):* the user paused phase S's queue in the coordinator session at 13:08
+  ("We may stop the current task, and quickly check our W0-W2, P2, D3 and so on, which is probably more basic";
+  its three running S8 groups finish). So W does not wait for phase S (`WAIT_S=0`); every step still waits for
+  free slots (at most 62 busy processes), so time-limited solves are not slowed by an oversubscribed box. Code
+  8190842 (branch `exp/w_node_price_20261217`); queue `phaseW/phaseW.sh`. W1 reproduces D at code level: on
+  four simulated feeders (a fifth still running) the W code's D loop (VLPE) and W1 give the P2 branch's (cf9eb02)
+  H to 1e-6 with the same passes.
 - *Measures* at each point, pooled over the 96 and per set A / M: MAST accuracy and net meters; paired better /
   worse / equal and the sign test; right paths, meters behind cabinets, exact trees; exact cabinet lines; false and
   missed lines by size (meters) and by node degree (c); certified lines and wrong certificates (full check);
