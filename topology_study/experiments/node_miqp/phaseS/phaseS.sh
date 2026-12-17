@@ -5,8 +5,8 @@
 # datasets and procurement trajectories for fixed-data comparisons." Earlier the same day: "Prioritise the fixed-data
 # dual-path and End Climb ablations. Continue the registered R1, R3 and R5a experiments with the corrected
 # implementation." Development seeds 81-86 only; no seed-93/94 case is built or run; nothing is adopted or frozen.
-# The checkout:
-#   ~/Topo_S   a worktree at $S_COMMIT (exp/val0_variants_20261216: P0's code d4dcee6, VAL0 unchanged, plus phase S's
+# The checkout (~/Topo_S is an older worktree of 2026-12-02 at 67eb8db: a record, never moved):
+#   ~/Topo_S2  a worktree at $S_COMMIT (exp/val0_variants_20261216: P0's code d4dcee6, VAL0 unchanged, plus phase S's
 #              log-only climb counters, Settings.reselect_every (default off), identify.first_tree (identify unchanged)
 #              and leader_fixed.py's --dual and phase S arms). Every other checkout and runs folder is read only.
 # The groups, in strict priority (phaseP0.sh's scheduler, SLOTS shared with every busy python process):
@@ -23,13 +23,13 @@
 #   r5a_<arm>_<g>   S6: R5a (B, B3, R4C, R4W) on every R3 arm's corrected days (the A halves kept from ~/runs/R);
 #   *_wrong         the full wrong-certificate check of the new day rows.
 # DRYRUN=1 prints the groups and exits.
-TS=/home/ubuntu/Topo_S
+TS=/home/ubuntu/Topo_S2
 S_COMMIT=dc8faa7
 cd $TS/topology_study || exit 1
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=$TS/topology_study
 source ~/miniconda3/etc/profile.d/conda.sh; conda activate Topo311
 SLOTS=62; GRACE=600
-Q=/home/ubuntu/runs/S; mkdir -p $Q
+Q=/home/ubuntu/runs/S2; mkdir -p $Q
 LOG=$Q/phaseS.log
 O=/home/ubuntu/runs/O; P=/home/ubuntu/runs/P; R=/home/ubuntu/runs/R; P0=/home/ubuntu/runs/P0
 D=experiments/node_miqp/diagnostics
@@ -135,10 +135,10 @@ if pgrep -f "python.*($Q/|leader_fixed.py $Q/)" > /dev/null; then echo "workers 
 say "phaseS.sh: the preflight starts"
 # ---- the preflight
 [ "$(git -C $TS rev-parse --short=7 HEAD)" = $S_COMMIT ] && [ -z "$(git -C $TS status --porcelain --untracked-files=no)" ] \
-    || { say "STOP: ~/Topo_S is not at $S_COMMIT or not clean"; exit 1; }
+    || { say "STOP: ~/Topo_S2 is not at $S_COMMIT or not clean"; exit 1; }
 PYTHONDONTWRITEBYTECODE=1 python -m pytest -q -p no:cacheprovider ptid/tests > $Q/pytest_S.log 2>&1 \
-    || { say "STOP: pytest fails in ~/Topo_S (log $Q/pytest_S.log)"; exit 1; }
-say "pytest ~/Topo_S: $(tail -n 1 $Q/pytest_S.log)"
+    || { say "STOP: pytest fails in ~/Topo_S2 (log $Q/pytest_S.log)"; exit 1; }
+say "pytest ~/Topo_S2: $(tail -n 1 $Q/pytest_S.log)"
 used=$(grep -rlE 'main_edp_test_[A-Za-z0-9]+_[0-9]+_n[0-9]+_s9[34]' /home/ubuntu/runs --include='*.jsonl' 2>/dev/null | head -3)
 [ -z "$used" ] || { say "STOP: seed-93/94 test rows exist: $used"; exit 1; }
 python -c "
@@ -160,7 +160,7 @@ assert lf.DUAL_ARMS == ('A', 'B', 'C', 'D') and lf.DUAL_FORM['D'] == (True, True
 s = lf.r4_steps(4.6)
 assert s['R4W'] == (0., 1e-3, 1e-3) and s['SIMPLE'] == (4.6, None, 1e-3) and s['R4WN'] == (0., None, 1e-3)
 assert lf.R4_PRICE == {'R4W': .5} and lf.K_WIDE == 9 and a['VAL0'].node_gamma == .5 and a['VAL0'].K == 9" \
-    || { say "STOP: VAL0, VLP, the phase S settings or arms are wrong in ~/Topo_S"; exit 1; }
+    || { say "STOP: VAL0, VLP, the phase S settings or arms are wrong in ~/Topo_S2"; exit 1; }
 for g in $G3; do
     [ "$(wc -l < ${STARTS[$g]} 2>/dev/null)" = "${NCASE[$g]}" ] || { say "STOP: ${STARTS[$g]} is not ${NCASE[$g]} rows"; exit 1; }
     [ "$(wc -l < ${DAYS[$g]} 2>/dev/null)" = "${NCASE[$g]}" ] || { say "STOP: ${DAYS[$g]} is not ${NCASE[$g]} rows"; exit 1; }
@@ -181,7 +181,7 @@ for ((i = 0; i < n; i++)); do
     if [ -f "$f" ] && tail -n 1 "$f" | grep -q '^exit 0'; then state[i]=done
     else state[i]=pending; [ -f "$f" ] && mv "$f" "$f.before_$(date +%s)"; fi
 done
-say "phaseS.sh from ~/Topo_S at $(git -C $TS rev-parse --short HEAD); $n groups, $SLOTS slots shared with every other busy python process"
+say "phaseS.sh from ~/Topo_S2 at $(git -C $TS rev-parse --short HEAD); $n groups, $SLOTS slots shared with every other busy python process"
 t_prev=$(date +%s); t_prev0=$t_prev
 while :; do
     t_now=$(date +%s); dt=$((t_now - t_prev)); [ $dt -lt 1 ] && dt=1; t_prev=$t_now
