@@ -4417,6 +4417,43 @@ results before proceeding with the full rerun." And: "check the code carefully".
   - the SoC-constrained replay kept as a separate physical-feasibility check.
 - **Seeds 93-94:** untouched until the revised method is finalised.
 
+**The user's plan (2026-12-17, ~03:25 UTC, after the record above):**
+1. P1 at once, P2 once P1's participants check passes; passive results and 5 + 0 starts kept; the whole probing day
+   rerun for all 48 M cases; B, B3, R4-C and R4-W re-evaluated on the corrected M days with the valid A results,
+   the existing criteria unchanged; report accuracy, exact trees, cabinet lines, false lines, procurement cost and
+   the ordering, against both the results before the fix and 6 + 0.
+2. After that report: the remaining R1, R3 and R5a experiments, each affected run repeated with the corrected code;
+   psi fixed at 20,000/4.6; no further heuristic parameters.
+3. Final validation: the random-probing branch synchronised with both fixes and the budget-matched random baseline
+   rerun with the corrected budgets; the standalone's numerical equivalence check on the server with representative
+   A and M cases; the selected method finalised and frozen after reviewing these results.
+4. The paper's tables with the final method: fundamental baselines, contribution ablations, probing effectiveness,
+   cost sensitivity and E13's cross-algorithm transfer on the same probed data first; the SoC replay kept apart; no
+   unneeded historical reruns; seeds 93-94 untouched until the method and the protocol are frozen.
+
+Launch: P0 launched 03:28 UTC on the user's yes in the coordinator session ("Yes, launch P0"); PREFLIGHT PASSED 03:31
+(pytest on the server 544 passed). Asked whether P1 could use 16 workers: no gain (8 days, one per worker); the user:
+"Keep the gate" (P2 waits for P1's check).
+
+**P1 RESULT (2026-12-17 04:56 UTC; rows `P0/m_VAL0_s81.jsonl`, report `P0/REPORT_P1_s81.md`; 8 M cases, 498 meters):**
+- **Gate passed:** 555 orders, every one on a microgrid within its battery's power; 0 at homes without a battery, 0
+  room cut. Before the fix, the same 8 days ordered 728 times, 333 of them at homes without a battery.
+- **MAST: corrected 5 + 1 100.0%** (498 of 498 meters kept):
+  - against VAL0 5 + 0 (91.4%): +43 meters, 6 better / 0 worse / 2 equal;
+  - against VAL0 6 + 0 (97.0%): +15, 5 / 0 / 3;
+  - against 5 + 1 before the fix (99.4%): +3, 1 / 0 / 7 (M1_0: 49 -> 52 of 52).
+- **Trees:** exact 8 of 8 (5 + 0: 2; 6 + 0: 3; before the fix: 7); right paths 100%, behind cabinets 100%; cabinet lines
+  10 of 10 (before 9); false lines 0 (before 1); certified 7 (before 3), 0 wrong.
+- **Cost and orders:** 4,647 CNY over the 8 days (581 a day) against 4,590 before (574); 2,007 kWh against 1,862;
+  555 orders against 728; microgrids used 136 of 289 against 134. Minutes a day 44 mean, 83 max (before 51, 107).
+- **Solver:** swaps all proved (172). Stopped node solves, all with gaps above m: 2 in M2p_1's generation (52 and
+  96 H; before the fix also 2, 71 and 97 H) and 1 in each M0 day's end steps (17 and 18 H). These cases end equal
+  before and after the fix; M1_0, the one case that changed, has no stopped solve on either side.
+- **Reading:** on seed 81 the fix does not cost accuracy: VAL0's day reaches every M tree exactly, slightly better
+  than before. One seed and 8 cases; P2 (40 M days on 82-86 and the day-end rules) decides.
+- r3_K100_s8486 and r3_S10_s8486 ended 04:30 and 04:51 UTC (48 rows each, exit 0; A halves valid, M halves from
+  before the fix), copied to `phaseR/`. P2 started 04:56 UTC.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
