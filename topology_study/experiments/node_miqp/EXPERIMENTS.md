@@ -4874,6 +4874,23 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
   user's word.
   *Run:* launched 2026-12-17 17:04 UTC by the coordinator on the user's "test it" (coordinator session); preflight
   passed (14 tests); `~/runs/W/chain_OPTW0_s81.log`.
+  *Result, seed 81, 5 + 0 and 5 + 1 (2026-12-17 22:50 UTC; rows `phaseW/{starts,x5}_OPTW0_s81.jsonl`,
+  `end_OPTW0_s81.json`; three-arm report `phaseW/OPT_REPORT_s81.md`; 8 + 0 and 6 + 0 still running; MAST first):*
+  - 5 + 0 start: OPT-W0 95.8% (954 / 996) against D 94.7% (943) and OPT 93.7% (933); against D better 3 / worse 4:
+    M2p_1 +21 (both cabinet lines, as the W pilot's W0 at 8 + 0), M0_0 +2, M2s_0 +1; M1_0 -8, M2s_1 -2, M1_1 -2,
+    M0_1 -1 (the last three are P2's line-price losses that OPT has too). R1 against D: comparable, not better.
+  - 5 + 1, the day's own end (VAL0's, diagnostic): OPT-W0 = D on 16 of 16 trees (995 / 996); certified 11 against 8.
+  - 5 + 1, D's day end (registered): OPT-W0 97.9% (977 / 996) against D and OPT 99.9% (995); better 0 / worse 2:
+    M0_1 and N0_1 46 of 55 each. On both, the W0 loop's first pass adds the same false 14-meter line under the root
+    (16 children): raw gain 0.98 and 1.91 H after P2's line price, against the wide-node price of 4.56 and 3.63 H that
+    D's loop (W1) and OPT's (W2) charge there; both keep path N, so the loop made the tree. No solve stopped on these
+    cases. R1 against D: not comparable (MAST -18, right paths -2.8 pt). Full wrong-certificate check: 0 certified
+    wrong (day 0 / 0, start 0 of 9 false cabinet lines; D's end 0 on 2 trees).
+  - Probing: 561 CNY a day (D 561, OPT 579); 359 order hours; 42.5 minutes a day.
+  - Reading: removing the node price helps the 5-day start where a cabinet line hides behind a wide node (M2p_1) but
+    takes away the guard against weak false merges at the root, which the day-end loop then adds (M0_1, N0_1; the W
+    pilot's 8 + 0 W0 row also lost M0_1, to one false line, not yet traced). OPT's general price keeps the guard and loses true
+    3-meter lines at 4-8-child nodes instead (A1_1; M1_1 at 6 + 0). Neither is better than D on seed 81. Not adopted.
 
 **OPT, OPT-W0 and D on seeds 82-86, and SB under P2 (registered 2026-12-17 17:38 UTC, before any row of these runs).**
 The user (coordinator session, relayed 17:21): "keep testing and running, keep the server busy". OPT's and OPT-W0's
