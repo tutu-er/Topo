@@ -4711,6 +4711,13 @@ before review; 93-94 untouched.
   8190842 (branch `exp/w_node_price_20261217`); queue `phaseW/phaseW.sh`. W1 reproduces D at code level: on
   four simulated feeders (a fifth still running) the W code's D loop (VLPE) and W1 give the P2 branch's (cf9eb02)
   H to 1e-6 with the same passes.
+  *Amendment (13:26 UTC, before any W row; the user's "Reuse W1 results where the configuration and data are
+  demonstrably identical"):* `phaseW.sh` takes `ARMS`. The seed-81 pilot runs W1 on the server beside W0 and W2:
+  the P2 study's seed-81 ORIG rows are made on the PC, and the time-limited solves (the hourly order MIQP stops at
+  its limit in most hours, S8) differ between machines, so those rows are not demonstrably identical at 5 + 1; they
+  are read as a cross-machine repeat. On seeds 82-86, W1 = the P2 study's ORIG rows from the server where they exist
+  (`ARMS="W0 W2"`), else W1 runs. (The D + D3 plan below lists "W0 = ORIG": by the user's W definitions the
+  reusable arm is W1 = D = ORIG, and W0 and W2 are the new arms.)
 - *Measures* at each point, pooled over the 96 and per set A / M: MAST accuracy and net meters; paired better /
   worse / equal and the sign test; right paths, meters behind cabinets, exact trees; exact cabinet lines; false and
   missed lines by size (meters) and by node degree (c); certified lines and wrong certificates (full check);
@@ -4752,6 +4759,28 @@ before review; 93-94 untouched.
   H. A global topology regulariser would add sum w(c) over the tree's nodes to H: every step (selection, Polish, the
   day end, the certificates) would see it, c would change as lines come and go, and lines from the pool or the
   leader would pay it too. Not tested here (the user: no global tree penalty).
+
+**D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
+session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
+`exp/dd3_pilot_20261217` at 47eda0b).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
+reorganise the remaining experimental schedule ... allow the ongoing S8 and P2 experiments to finish without
+interruption ... Avoid redundant experiments and keep individual methodological changes independently interpretable.
+Prioritize establishing the simplest reliable final framework before launching further extensive comparisons. Do not
+freeze a new version or use confirmation seeds 93-94 yet ... We may use seed 81 to do all quick checks."
+- *D + D3:* the P2 study's ORIG 5 + 0 starts (VLPE, cf9eb02 with `PTID_PENALTY=orig` = dc8faa7), VAL0's day with the
+  intraday Climb off (S8's D3: `START_CLIMB=0,SWITCH_CLIMB=0`), D's day end (`leader_fixed.py --dual --arms D --certs`).
+  No code change. Control D + D0 = the P2 study's ORIG chain on the same starts (differs only in the intraday Climb);
+  VAL0's own 5 + 1 read beside. Seed 81 on the PC (4 workers), then 82-86 on the server on the user's word.
+- *Pilot verdict (interim):* against D + D0, MAST net >= 0 with worse <= 1, and exact trees, cabinet lines, false lines
+  each within 1; a difference in certification alone is checked for solver variability first (the same days rerun
+  once under each arm; a difference inside the D0-vs-D0 spread is not counted). Then R1's criteria on the 96 pooled,
+  D3 preferred when comparable.
+- *Schedule by priority* (one change at a time against the base D + D0 under ORIG; the changes that pass are combined
+  once at the end): 0 S8 (running); 1 the P2 study on seed 81 (running, PC); 2 D + D3 seed 81 (PC); 3 D + D3 82-86;
+  4 the P2 study 82-86; 5 W0-W2 (the registration above); 6 the combination of the passing changes (4 points, 96 dev
+  cases, SB and the best builder beside); 7 solver variability, only if a verdict rests on certificates; 8 the paper's
+  tables on the final framework; 9 freeze, amendment and E7 on 93-94 (on the user's word). Recommended there, awaiting
+  the user's word: hold phase S's queue after S8 (S1/S2, S3, the random M days, R3, R5a under VAL0).
 
 **S1, the day-end dual-path ablation.**
 - *Paths.* T_N: Algorithm 1 on all the day's data (the logged new tree, rebuilt: reproduction check (a)). T_L: the

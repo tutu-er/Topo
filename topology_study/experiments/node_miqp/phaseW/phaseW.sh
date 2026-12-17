@@ -13,7 +13,10 @@
 # (leader_fixed --dual --arms D --loop-arm; its --certs is the full check of the day end's tree), the wrong-certificate
 # check of the 8 + 0 and 6 + 0 rows and of the 5 + 1 rows (their start = the 5 + 0 tree, and each day's end). Base
 # line price ORIG (PTID_PENALTY=orig).
-# Rows in ~/runs/W. Usage: W_COMMIT=<short> PART=pilot|full [W=16] [WAIT_S=0] bash phaseW.sh   (DRYRUN=1 prints them)
+# Rows in ~/runs/W. Usage: W_COMMIT=<short> PART=pilot|full [W=16] [WAIT_S=0] [ARMS="W0 W2"] bash phaseW.sh
+#   (DRYRUN=1 prints the commands). ARMS (default "W0 W1 W2"): the chains to run; W1 = D (the P2 study's ORIG) may be
+#   left out where ORIG rows of the same cases exist from this server (the pilot runs it: seed 81's ORIG rows were made
+#   on the PC, and the time-limited solves, the hourly order MIQP above all, differ between machines).
 # Sharing the box (phase S runs phaseP0.sh's scheduler, SLOTS=62 shared with every busy python process):
 #   start gate: by default W waits until phase S has started all its groups (~/runs/S2/phaseS.log), so phase S keeps
 #     its priority; WAIT_S=0 skips the wait (then W takes slots as they free, and phase S's next groups wait for them).
@@ -112,6 +115,8 @@ if [ -z "$DRYRUN" ] && [ "${WAIT_S:-1}" != 0 ]; then
     until s_started; do sleep 300; done
     echo "phase S has started all its groups $(date -u +%FT%TZ)"
 fi
-for a in W0 W1 W2; do chain $a & done
+ARMS=${ARMS:-W0 W1 W2}
+for a in $ARMS; do case $a in W0|W1|W2) ;; *) echo "unknown arm $a"; exit 1 ;; esac; done
+for a in $ARMS; do chain $a & done
 wait
-echo "all chains ended $(date -u +%FT%TZ): $(grep -h '^exit' $OUT/chain_W?_${G}.log | tr '\n' ' ')"
+echo "all chains ended $(date -u +%FT%TZ): $(for a in $ARMS; do grep -h '^exit' $OUT/chain_${a}_${G}.log; done | tr '\n' ' ')"
