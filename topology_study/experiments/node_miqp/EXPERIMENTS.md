@@ -4831,6 +4831,25 @@ switcher for No node price"; "We need to run more quickly for these experiments,
   W0 (no node price) differs from W1 on 2 cases, M0_1 (-14 meters, one false line) and M2p_1 (+23, both cabinet lines
   found where W1 finds none): 1 better / 1 worse.
 
+**OPT-W0, the optimal version without the node price (registered 2026-12-17 15:38 UTC, before any OPT-W0 row).** The
+user (2026-12-17): "General price, but remember to leave a switcher for No node price"; after OPT's 6 + 0 loss on
+M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W0".
+- *OPT-W0* = OPT with arm W0 in place of W2: D's loop with no node price anywhere (`node_gamma = 0`, K = 9), the P2
+  line price (as OPT: eta from the passive history on the 5 + 1 rung, all hours at 8 + 0 and 6 + 0), VAL0's day with
+  the intraday Climb off (D3), and D's day end through the W0 loop (`leader_fixed.py --dual --arms D --loop-arm W0
+  --certs`). Study code 8190842 in `~/Topo_W` with switches (`phaseW/phaseOPTW0.sh`). Seed 81's 16 cases at 8 + 0,
+  6 + 0, 5 + 0, 5 + 1. Seeds 82-86 only on the user's word.
+- *Comparisons:* case by case against OPT (the node price alone: W0 vs W2 under P2 and D3) and against D (the W pilot's
+  W1 chain), all on the same server. Measures and R1's criteria as OPT's, MAST first, with the solver check; a
+  difference is traced to the node where it arises (W's per-node gain log: raw gain, price, priced out).
+- *Run order:* the 5 + 1 path first (starts, day, checks, D's day end, the day's wrong-certificate check), then 8 + 0,
+  6 + 0 and their check; 14 workers while OPT or the W pilot runs (their peak is 48 slots, so OPT never waits for
+  this run, the user: "put all the effort to run opt first"), then 16.
+- *Predictions:* at 6 + 0 W0 keeps M1_1's true line (10, 11, 12) as D does (raw gain above zero once no node price
+  applies); at 8 + 0 the ORIG W0 rows of the W pilot differ from W1 on M0_1 (-14 meters, one false line) and M2p_1
+  (+23, both cabinet lines), so under P2 the same two cases may move. Not adopted, frozen or run on 93-94 without the
+  user's word.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
