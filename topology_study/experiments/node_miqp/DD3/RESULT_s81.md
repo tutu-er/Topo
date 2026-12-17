@@ -53,3 +53,7 @@ Whether to run it, and whether to extend D + D3 to seeds 82-86 (#3), is the user
 test the combined method (D3 + P2 + W2) instead of one change at a time.
 
 The full wrong-certificate check of x5_DD3 (wrong_cert_check.py) was still running when this was written: see below.
+
+**Full wrong-certificate check (exit 0, 20:11:43 UTC):** x5_DD3, day 1: 16 trees, 0 false cabinet lines, 0 certified
+wrong (the starts: 7 false cabinet lines, 0 certified wrong). The day-end D trees equal the logged trees in all 16
+cases, so this check covers them. Full log: server_s81/phaseDD3.log.

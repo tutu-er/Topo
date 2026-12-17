@@ -1,0 +1,55 @@
+settings as registered
+PREFLIGHT PASSED 2026-12-17T17:24:50Z commit 81908429
+W1 starts ready 2026-12-17T17:24:50Z md5 5e933cd0
+start 2026-12-17T17:24:50Z D + D3 seed 81 commit 81908429
++ python -B experiments/node_miqp/diagnostics/day_replay.py /home/ubuntu/runs/W/starts_W1_s81.jsonl /home/ubuntu/runs/W/x5_DD3_s81.jsonl 16 1 all START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
+  begin 2026-12-17T17:32:52Z (16 workers, 46 busy before)
+16 days to replay (split 1) -> /home/ubuntu/runs/W/x5_DD3_s81.jsonl
+main_edp_dev_A1_0_n52_s81: found [True] certified [True] wrong 0 137 CNY, asks 0, 20 min
+main_edp_dev_A1_1_n52_s81: found [True] certified [False] wrong 0 89 CNY, asks 0, 21 min
+main_edp_dev_M0_1_n55_s81: found [] certified [] wrong 0 345 CNY, asks 0, 22 min
+main_edp_dev_N0_0_n55_s81: found [] certified [] wrong 0 202 CNY, asks 0, 23 min
+main_edp_dev_M1_1_n52_s81: found [True] certified [False] wrong 0 376 CNY, asks 0, 23 min
+main_edp_dev_N0_1_n55_s81: found [] certified [] wrong 0 197 CNY, asks 0, 28 min
+main_edp_dev_M1_0_n52_s81: found [True] certified [False] wrong 0 497 CNY, asks 4, 30 min
+main_edp_dev_M0_0_n55_s81: found [] certified [] wrong 0 454 CNY, asks 1, 40 min
+main_edp_dev_A2s2_1_n68_s81: found [True, True] certified [True, False] wrong 0 368 CNY, asks 0, 43 min
+main_edp_dev_A2s2_0_n68_s81: found [True, True] certified [True, False] wrong 0 866 CNY, asks 2, 59 min
+main_edp_dev_M2s_1_n68_s81: found [True, True] certified [True, True] wrong 0 692 CNY, asks 2, 59 min
+main_edp_dev_M2s_0_n68_s81: found [True, True] certified [True, True] wrong 0 749 CNY, asks 3, 59 min
+main_edp_dev_A2p_0_n74_s81: found [True, True] certified [False, True] wrong 0 1221 CNY, asks 0, 65 min
+main_edp_dev_M2p_0_n74_s81: found [True, True] certified [True, True] wrong 0 358 CNY, asks 0, 68 min
+main_edp_dev_A2p_1_n74_s81: found [True, True] certified [False, False] wrong 0 1247 CNY, asks 1, 71 min
+main_edp_dev_M2p_1_n74_s81: found [True, True] certified [True, False] wrong 0 766 CNY, asks 3, 88 min
++ python -B experiments/node_miqp/diagnostics/participants_check.py /home/ubuntu/runs/W/x5_DD3_s81.jsonl --expect 16
+  begin 2026-12-17T19:01:48Z (1 workers, 39 busy before)
+/home/ubuntu/runs/W/x5_DD3_s81.jsonl {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 1844, 'A orders': 1340, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 504, 'M no room': 0, 'M over room': 0}
+TOTAL {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 1844, 'A orders': 1340, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 504, 'M no room': 0, 'M over room': 0}
+PARTICIPANTS CHECK PASSED
++ python -B experiments/node_miqp/diagnostics/leader_fixed.py /home/ubuntu/runs/W/end_DD3_s81.json /home/ubuntu/runs/W/x5_DD3_s81.jsonl --dual --arms D --loop-arm W1 --certs --workers 16
+  begin 2026-12-17T19:04:18Z (16 workers, 39 busy before)
+main_edp_dev_M1_0_n52_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3796.181, 'H_L0': 3763.026}, 'why': {'D': {'path': 'N', 'H': 3763.026, 'H_N': 3763.026, 'H_L': 3763.026, 'identical': True, 'seconds': 475.0}}, 'seconds': 488.4}
+main_edp_dev_M0_1_n55_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3977.084, 'H_L0': 3977.084}, 'why': {'D': {'path': 'N', 'H': 3977.084, 'H_N': 3977.084, 'H_L': 3977.084, 'identical': True, 'seconds': 509.0}}, 'seconds': 528.2}
+main_edp_dev_M1_1_n52_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3755.926, 'H_L0': 3722.968}, 'why': {'D': {'path': 'N', 'H': 3722.968, 'H_N': 3722.968, 'H_L': 3722.968, 'identical': True, 'seconds': 532.6}}, 'seconds': 546.6}
+main_edp_dev_N0_0_n55_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4046.616, 'H_L0': 4046.616}, 'why': {'D': {'path': 'N', 'H': 4046.616, 'H_N': 4046.616, 'H_L': 4046.616, 'identical': True, 'seconds': 621.0}}, 'seconds': 640.6}
+main_edp_dev_A1_1_n52_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3858.574, 'H_L0': 3740.365}, 'why': {'D': {'path': 'N', 'H': 3740.365, 'H_N': 3740.365, 'H_L': 3740.365, 'identical': True, 'seconds': 655.0}}, 'seconds': 668.9}
+main_edp_dev_M2s_0_n68_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5154.923, 'H_L0': 4898.281}, 'why': {'D': {'path': 'N', 'H': 4898.281, 'H_N': 4898.281, 'H_L': 4898.281, 'identical': True, 'seconds': 801.7}}, 'seconds': 841.4}
+main_edp_dev_A1_0_n52_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 16, 'H_N0': 3851.755, 'H_L0': 3761.253}, 'why': {'D': {'path': 'N', 'H': 3761.253, 'H_N': 3761.253, 'H_L': 3761.253, 'identical': True, 'seconds': 841.3}}, 'seconds': 854.4}
+main_edp_dev_M2s_1_n68_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5410.609, 'H_L0': 4990.702}, 'why': {'D': {'path': 'N', 'H': 4990.702, 'H_N': 4990.702, 'H_L': 4990.702, 'identical': True, 'seconds': 836.4}}, 'seconds': 876.5}
+main_edp_dev_A2s2_1_n68_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 25, 'N0_lines': 25, 'H_N0': 5653.545, 'H_L0': 5141.363}, 'why': {'D': {'path': 'N', 'H': 5141.363, 'H_N': 5141.363, 'H_L': 5141.363, 'identical': True, 'seconds': 956.4}}, 'seconds': 995.1}
+main_edp_dev_A2s2_0_n68_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 22, 'H_N0': 5261.812, 'H_L0': 4903.379}, 'why': {'D': {'path': 'N', 'H': 4903.379, 'H_N': 4903.379, 'H_L': 4903.379, 'identical': True, 'seconds': 1080.0}}, 'seconds': 1120.2}
+main_edp_dev_A2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 27, 'H_N0': 5584.776, 'H_L0': 5507.803}, 'why': {'D': {'path': 'N', 'H': 5499.085, 'H_N': 5499.085, 'H_L': 5507.803, 'identical': False, 'seconds': 1072.0}}, 'seconds': 1127.6}
+main_edp_dev_N0_1_n55_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 18, 'H_N0': 3978.311, 'H_L0': 3970.204}, 'why': {'D': {'path': 'N', 'H': 3970.204, 'H_N': 3970.204, 'H_L': 3970.204, 'identical': True, 'seconds': 1265.2}}, 'seconds': 1283.7}
+main_edp_dev_M0_0_n55_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4087.903, 'H_L0': 4072.218}, 'why': {'D': {'path': 'N', 'H': 4072.218, 'H_N': 4072.218, 'H_L': 4072.218, 'identical': True, 'seconds': 1752.5}}, 'seconds': 1772.1}
+main_edp_dev_M2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 28, 'N0_lines': 25, 'H_N0': 5606.785, 'H_L0': 5403.157}, 'why': {'D': {'path': 'N', 'H': 5403.157, 'H_N': 5403.157, 'H_L': 5403.157, 'identical': True, 'seconds': 1795.3}}, 'seconds': 1850.5}
+main_edp_dev_M2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5653.113, 'H_L0': 5604.028}, 'why': {'D': {'path': 'N', 'H': 5578.734, 'H_N': 5578.734, 'H_L': 5578.734, 'identical': True, 'seconds': 1798.3}}, 'seconds': 1855.3}
+main_edp_dev_A2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5535.102, 'H_L0': 5443.842}, 'why': {'D': {'path': 'N', 'H': 5442.005, 'H_N': 5442.005, 'H_L': 5442.005, 'identical': True, 'seconds': 1817.4}}, 'seconds': 1872.4}
+written /home/ubuntu/runs/W/end_DD3_s81.json 16
++ python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/W/x5_DD3_s81.jsonl --workers 16
+  begin 2026-12-17T20:09:09Z (16 workers, 45 busy before)
+== /home/ubuntu/runs/W/x5_DD3_s81.jsonl: 0 Algorithm 1 rows, 16 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| start | 16 | 7 | 0 | 0 / 0 | 3 |
+| day 1 | 16 | 0 | 0 | 0 / 0 | 0 |
+exit 0 2026-12-17T20:11:43Z
