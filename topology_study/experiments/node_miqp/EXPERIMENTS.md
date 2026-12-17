@@ -4639,7 +4639,7 @@ intraday Climb and rely primarily on topology stability as Algorithm 1's stoppin
   (no threshold); a difference resting on stopped solves is named. With S0's pass counts this answers whether the
   intraday Climb can go and the loop's stability rule carry the stopping.
 
-*S8, seed 81 only (interim, 2026-12-17 11:10 UTC; `phaseS/S8_s81_REPORT.md`, rows `phaseS/d{1,3}_s81.*`; both groups
+*S8, seed 81 only (interim, 2026-12-17 10:57 UTC; `phaseS/S8_s81_REPORT.md`, rows `phaseS/d{1,3}_s81.*`; both groups
 exit 0, participants check passed; seeds 82-86 running, the verdict waits for all 96):* MAST identical in all three arms
 (99.9%, 995 of 996; 16 equal days each); cabinet lines 20 / 20, false lines 0, exact 15 in all three; certified D0 11,
 D1 8, D3 7 (R1's certified criterion fails at this stage: -3 and -4); cost 564 / 565 / 562 CNY a day; leader switches
