@@ -4648,6 +4648,13 @@ start climb ended after 1 pass). The differences come from the hourly order MIQP
 in most hours (M days 182 of 192 in D0), so a repeated day orders other homes from the first time-limited hour: D1
 repeats D0 on only 5 of the 9 days without a switch in either arm. 2 of D1's 3 lost certificates (and 2 of D3's 4)
 are on such a day (M2p_0 s81, the same tree; D1 = D0 by construction there).
+*Phase S's queue paused after S8 (2026-12-17).* At 13:08 UTC the coordinator paused phase S's scheduler on the user's
+words in the coordinator session ("We may stop the current task, and quickly check our W0-W2, P2, D3 and so on, which
+is probably more basic"). The user then let the three running S8 groups finish ("Let them finish": d3_s8283,
+d1_s8486, d3_s8486). In the D + D3 session, asked "Should the coordinator pause phase S's remaining queue once the S8
+groups finish?", the user answered "Yes, pause it". So S8's groups and their wrong-certificate checks finish;
+S1/S2, S3, the random baseline's M days, R3 and R5a are not started. Nothing is deleted, and any of them can run later
+(the D + D3 plan below: their questions are asked under VAL0's day end, which the base D + D0 no longer uses).
 
 **W0-W2, node-level complexity regularisation on top of D (registered 2026-12-17 12:52 UTC, before any W row).** The
 user (2026-12-17): "Please prepare and conduct a controlled comparison of the node-level complexity penalty on top of
