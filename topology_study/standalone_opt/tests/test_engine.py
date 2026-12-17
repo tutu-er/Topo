@@ -182,6 +182,36 @@ def test_positional_inverse(study, seams):
     assert [sp["seam"] for sp in spans] == [x.id for x in seams for _ in range(x.count)]
 
 
+def test_seam_audit_passes_declared_seams(study):
+    from checks import check_opt
+    p = replace(study, seams=(seam(id="D", old='PENALTY = os.environ.get("X_PENALTY", "orig")   # a module-level read\n',
+                                   new=""),
+                              seam(id="R", scope="func:refit", old="ST", new="st", count=2),
+                              seam(id="A", old="LEVEL = 1\n", new="LEVEL = 1\nEXTRA = 2\n")))
+    bad, n, lone_u, lone_s = check_opt.seam_audit(p, "method/core.py")
+    assert bad == [] and n == 4 and lone_u == 2 and lone_s == 2      # PENALTY and refit; refit and EXTRA
+
+
+def test_seam_audit_finds_an_undeclared_change(study, monkeypatch):
+    from checks import check_opt
+    p = replace(study, seams=(seam(id="R", scope="func:refit", old="ST", new="st", count=2),))
+    real = engine.seamed
+
+    def tampered(p_, rel):                               # a change in unused() that no seam declares
+        s, spans = real(p_, rel)
+        return s.replace("    return 0\n", "    return 1\n"), spans
+    monkeypatch.setattr(engine, "seamed", tampered)
+    bad, *_ = check_opt.seam_audit(p, "method/core.py")
+    assert any("no seam over it" in x for x in bad)
+
+
+def test_seam_audit_finds_a_seam_that_changes_no_statement(study):
+    from checks import check_opt
+    p = replace(study, seams=(seam(id="C", old="   # a module-level read\n", new="   # a comment changed\n"),))
+    bad, *_ = check_opt.seam_audit(p, "method/core.py")
+    assert any("changes no statement" in x for x in bad)
+
+
 def test_inverse_checks_the_span(study):
     p = replace(study, seams=(seam(old="LEVEL = 1\n", new="LEVEL = 9\n"),))
     s, spans = engine.seamed(p, "method/core.py")

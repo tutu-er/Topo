@@ -8,11 +8,24 @@ standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
 
 0. Engine faithful: the TOPO profile (the extracted pinned make_topo.py's constants) regenerates standalone/topo/ and
    standalone/FOLDS.md into a temp root; their file set and bytes equal the pinned blobs (LF-normalised).
+1. Kernel: regenerated from the pinned revision, byte for byte equal to the committed kernel/; every kernel statement
+   is a statement of fold(seam(fix(copied))) in order (check_equivalence's check_same_code logic); the seam audit
+   (every statement the seams change lies under a recorded seam span, every seam changes a statement, the positional
+   inverse restores fix(copied) exactly); the profile's FILES, SWITCHES and SETTINGS are make_topo.py's except the
+   declared differences; the dropped modules are the pinned ones.
+2. Static audit (AST) of kernel, opt, checks and tests: (a) price= on every Model (bare name) and model_of,
+   first_tree, identify, refit, probe_day, day_end call; (b) no PENALTY, ETA_HOURS, START_CLIMB, SWITCH_CLIMB or ST in
+   the kernel (Model.__init__'s two price locals apart); (c) environment access only on the allow-list; (d) no PTID_
+   in kernel or opt Python files; (e) every core.<name> / core.<module>.<attr> used is in opt/core.py and resolves;
+   (f) only opt/core.py imports kernel. Then the kernel's kept modules import, and Model needs its price.
 """
 from __future__ import annotations
 
 import argparse
+import ast
+import difflib
 import json
+import math
 import sys
 import tempfile
 import time
@@ -27,6 +40,7 @@ from gen import engine, profiles, source                 # noqa: E402
 
 STUDY_REV = profiles.STUDY_REV
 STANDALONE = "topology_study/standalone"
+KERNEL_DIR = profiles.KERNEL_DIR
 
 
 def lf(b: bytes) -> bytes:
@@ -64,8 +78,426 @@ def check0():
             f"pinned blobs byte for byte (LF-normalised)")
 
 
-CHECKS = {0: check0}
-QUICK = (0,)
+# ======================================================================================================================
+# check 1: the kernel regenerated, statement identity, the seam audit
+# ======================================================================================================================
+
+def statement_ranges(text):
+    """[(start, end, ast.dump)] of the module's top-level statements: whole lines, decorators included."""
+    tree = ast.parse(text)
+    lines = text.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1]+len(line))
+    out = []
+    for node in tree.body:
+        first = min([d.lineno for d in getattr(node, "decorator_list", [])]+[node.lineno])
+        out.append((starts[first-1], starts[node.end_lineno], ast.dump(node)))
+    return out
+
+
+def _fwd(x, o, lo, ln, end):
+    """Position x before an edit ([o, o+lo) replaced by ln characters) -> after it."""
+    if x < o or (end and x == o):
+        return x
+    if x >= o+lo:
+        return x+ln-lo
+    return o+ln if end else o
+
+
+def _back(x, o, lo, ln, end):
+    """Position x after an edit -> before it."""
+    if x < o or (end and x == o):
+        return x
+    if x >= o+ln:
+        return x-ln+lo
+    return o+lo if end else o
+
+
+def span_sides(spans):
+    """Each recorded replacement's range in the unseamed text (its old text) and in the seamed text (its new text)."""
+    edits = [(sp["offset"], len(sp["old"]), len(sp["new"])) for sp in spans]
+    out = []
+    for i, (o, lo, ln) in enumerate(edits):
+        a, b = o, o+ln
+        for o2, lo2, ln2 in edits[i+1:]:
+            a, b = _fwd(a, o2, lo2, ln2, False), _fwd(b, o2, lo2, ln2, True)
+        c, d = o, o+lo
+        for o2, lo2, ln2 in reversed(edits[:i]):
+            c, d = _back(c, o2, lo2, ln2, False), _back(d, o2, lo2, ln2, True)
+        out.append(((c, d), (a, b)))
+    return out
+
+
+def seam_audit(p, rel):
+    """Check 1's seam audit of one module (DESIGN.md 9.2): (a) the top-level statements of fix(copied) and
+    seam(fix(copied)) aligned by ast.dump; every statement without an equal partner overlaps a recorded span (old text
+    on the unseamed side, new text on the seamed side), and every replacement has such a statement on one side; (b) the
+    positional inverse of the recorded spans gives fix(copied) back byte for byte."""
+    unseamed = engine.fixed_text(p, rel)
+    seamed, spans = engine.seamed(p, rel)
+    bad = []
+    if engine.unseamed(seamed, spans) != unseamed:
+        bad.append(f"{rel}: the positional inverse does not restore the unseamed text")
+    su, ss = statement_ranges(unseamed), statement_ranges(seamed)
+    sm = difflib.SequenceMatcher(None, [d for *_, d in su], [d for *_, d in ss], autojunk=False)
+    pu, ps = set(), set()
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            pu |= set(range(i1, i2))
+            ps |= set(range(j1, j2))
+    sides = span_sides(spans)
+    hit = lambda r, a, b: r[1] > r[0] and r[0] < b and a < r[1]
+    lone_u = [(a, b) for i, (a, b, _) in enumerate(su) if i not in pu]
+    lone_s = [(a, b) for j, (a, b, _) in enumerate(ss) if j not in ps]
+    for a, b in lone_u:
+        if not any(hit(old, a, b) for old, _ in sides):
+            bad.append(f"{rel}: a statement at offset {a} of the unseamed text changed with no seam over it")
+    for a, b in lone_s:
+        if not any(hit(new, a, b) for _, new in sides):
+            bad.append(f"{rel}: a statement at offset {a} of the seamed text changed with no seam over it")
+    for sp, (old, new) in zip(spans, sides):
+        if not (any(hit(old, a, b) for a, b in lone_u) or any(hit(new, a, b) for a, b in lone_s)):
+            bad.append(f"{rel}: seam {sp['seam']} at offset {sp['offset']} changes no statement")
+    return bad, len(spans), len(lone_u), len(lone_s)
+
+
+def same_code(p, kernel_dir):
+    """check_equivalence.check_same_code's logic (standalone/check_equivalence.py:105-136 at the pinned revision):
+    every top-level statement of each kernel module is a statement of the folded, seamed module, in the same order
+    (an import may keep only some of its names)."""
+    bad, kept, total = [], 0, 0
+    same_import = lambda a, b: (type(a) is type(b) and getattr(a, "module", None) == getattr(b, "module", None)
+                                and getattr(a, "level", 0) == getattr(b, "level", 0)
+                                and {(x.name, x.asname) for x in a.names} <= {(x.name, x.asname) for x in b.names})
+    for rel in p.files:
+        if not (kernel_dir/rel).exists():
+            continue
+        mine = ast.parse((kernel_dir/rel).read_text(encoding="utf-8")).body
+        theirs = ast.parse(engine.folded(p, rel)).body
+        total += len(theirs)
+        j = 0
+        for node in mine:
+            if isinstance(node, (ast.Import, ast.ImportFrom)):
+                if not any(same_import(node, t) for t in theirs):
+                    bad.append(f"{rel}: an import not in the study's module, line {node.lineno}")
+                kept += 1
+                continue
+            while j < len(theirs) and ast.dump(theirs[j]) != ast.dump(node):
+                j += 1
+            if j == len(theirs):
+                bad.append(f"{rel}: line {node.lineno} is not the study's statement (or is out of order)")
+            else:
+                j, kept = j+1, kept+1
+    return bad, kept, total
+
+
+def check1():
+    """Kernel regenerated byte for byte; statement identity modulo FIXES, SEAMS and FOLDS; the seam audit."""
+    import make_kernel
+    bad = [f"regenerated: {x}" for x in make_kernel.check()]
+    info = json.loads((KERNEL_DIR/"KERNEL.json").read_text(encoding="utf-8"))
+    if tuple(info["dropped_files"]) != profiles.KERNEL_DROPPED:
+        bad.append(f"dropped files {info['dropped_files']} are not the pinned {list(profiles.KERNEL_DROPPED)}")
+    if info["study_rev"] != STUDY_REV:
+        bad.append(f"KERNEL.json's study_rev {info['study_rev']} is not {STUDY_REV}")
+    with source.source(STUDY_REV) as tree:
+        p = profiles.KERNEL(tree, KERNEL_DIR)            # read only here: folded() and seamed() write nothing
+        mt = profiles.make_topo(tree)
+        if tuple(mt.FILES) != p.files:
+            bad.append("the KERNEL profile's FILES are not make_topo.py's")
+        for rel, sw in mt.SWITCHES.items():
+            for k, v in sw.items():
+                want = profiles.SWITCH_CHANGES.get((rel, k), v)
+                if p.switches.get(rel, {}).get(k, "missing") != want:
+                    bad.append(f"SWITCHES {rel} {k}: {p.switches.get(rel, {}).get(k, 'missing')!r} != {want!r}")
+        if sum(map(len, p.switches.values())) != sum(map(len, mt.SWITCHES.values())):
+            bad.append("the KERNEL SWITCHES have keys make_topo.py's do not")
+        want_settings = {k: v for k, v in mt.SETTINGS.items() if k not in profiles.SETTINGS_LIVE}
+        if p.settings != want_settings:
+            bad.append("the KERNEL SETTINGS are not make_topo.py's minus loop_polish and end_polish")
+        code_bad, kept, total = same_code(p, KERNEL_DIR)
+        bad += code_bad
+        n_spans = n_u = n_s = 0
+        for rel in sorted({s.file for s in p.seams}):
+            b, k, u, s = seam_audit(p, rel)
+            bad += b
+            n_spans, n_u, n_s = n_spans+k, n_u+u, n_s+s
+        counts = {(s.file, s.id): s.count for s in p.seams}
+        for rel in p.files:
+            for kind, key, expected, found in engine.found_counts(p, rel):
+                if expected != found:
+                    bad.append(f"{rel}: {kind} {key} found {found} times, expected {expected}")
+        n_seams = sum(counts.values())
+    if bad:
+        raise AssertionError("; ".join(bad[:8]))
+    return (f"kernel/ regenerated from {STUDY_REV} equals the committed kernel/ byte for byte; {kept} of the {total} "
+            f"top-level statements of fold(seam(fix(copied))) kept, every kernel statement the study's own; seam audit: "
+            f"{len(p.seams)} seams, {n_seams} replacements in {len({s.file for s in p.seams})} modules, the changed "
+            f"statements ({n_u} unseamed, {n_s} seamed) all under a seam, positional inverse exact; dropped files as "
+            f"pinned ({len(profiles.KERNEL_DROPPED)})")
+
+
+# ======================================================================================================================
+# check 2: the static audit (AST) of kernel, opt, checks and tests
+# ======================================================================================================================
+
+PRICED = ("model_of", "first_tree", "identify", "refit", "probe_day", "day_end")   # + Model as a bare name
+STUDY_SIDE = ("checks/oracle.py",)      # runs the pinned study's own API (no price argument; its price from PTID_*)
+GONE = ("PENALTY", "ETA_HOURS", "START_CLIMB", "SWITCH_CLIMB", "ST")
+LOCAL_PRICE = ("method/model.py", "Model", "__init__", ("PENALTY", "ETA_HOURS"))   # `PENALTY, ETA_HOURS = price`
+ENV_KERNEL = {                          # the allowed environment statements of the kernel, by statement (not line)
+    "method/identify.py": 'for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):\n'
+                          '    os.environ.setdefault(_v, "1")\n',
+    "runs/node_study.py": 'for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):\n'
+                          '    os.environ.setdefault(_key, "1")\n',
+    "runs/probe_order_exact.py": 'for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):\n'
+                                 '    os.environ[key] = "1"\n',
+}
+ENV_FUNCS = {"opt/cli.py": "set_threads", "checks/oracle.py": "child_env"}   # the allowed functions of opt and checks
+
+
+def package_files():
+    """{"kernel": [...], "opt": [...], "checks": [...], "tests": [...]}: the .py files, relative to standalone_opt/."""
+    return {d: sorted(x.relative_to(HERE).as_posix() for x in (HERE/d).rglob("*.py") if "__pycache__" not in x.parts)
+            for d in ("kernel", "opt", "checks", "tests")}
+
+
+def _parse(rel):
+    return ast.parse((HERE/rel).read_text(encoding="utf-8"), filename=rel)
+
+
+def _top_of(tree):
+    """{id(node): the top-level statement holding it}."""
+    out = {}
+    for top in tree.body:
+        for node in ast.walk(top):
+            out[id(node)] = top
+    return out
+
+
+def audit_priced(rel, tree):
+    """(a) every call of Model (a bare name) and of PRICED (a name or an attribute) passes price=."""
+    bad = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+        if (isinstance(f, ast.Name) and name == "Model") or name in PRICED:
+            if not any(k.arg == "price" for k in node.keywords):
+                bad.append(f"{rel}:{node.lineno}: {name}(...) without price=")
+    return bad
+
+
+def audit_gone(rel, tree):
+    """(b) no module-level binding, attribute or global load of PENALTY, ETA_HOURS, START_CLIMB, SWITCH_CLIMB, ST in
+    the kernel; PENALTY and ETA_HOURS only as Model.__init__'s locals; no ST name at all."""
+    bad = []
+    for top in tree.body:
+        if isinstance(top, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Import, ast.ImportFrom,
+                            ast.FunctionDef, ast.ClassDef)):
+            names = engine.Module.bound(top)
+            if set(names) & set(GONE):
+                bad.append(f"{rel}:{top.lineno}: binds {sorted(set(names) & set(GONE))} at module level")
+    allowed = set()
+    file, cls, meth, names = LOCAL_PRICE
+    if rel == f"kernel/{file}":
+        for c in tree.body:
+            if isinstance(c, ast.ClassDef) and c.name == cls:
+                for m in c.body:
+                    if isinstance(m, ast.FunctionDef) and m.name == meth:
+                        local = {n.id for n in ast.walk(m) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+                        if set(names) <= local:
+                            allowed = {id(n) for n in ast.walk(m) if isinstance(n, ast.Name) and n.id in names}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in GONE:
+            bad.append(f"{rel}:{node.lineno}: attribute .{node.attr}")
+        elif isinstance(node, ast.Name) and node.id in GONE and id(node) not in allowed:
+            bad.append(f"{rel}:{node.lineno}: name {node.id}")
+        elif isinstance(node, (ast.Global, ast.Nonlocal)) and set(node.names) & set(GONE):
+            bad.append(f"{rel}:{node.lineno}: global {sorted(set(node.names) & set(GONE))}")
+    return bad
+
+
+def audit_environ(rel, tree):
+    """(c) no .environ attribute and no getenv call except the allow-list, identified by statement."""
+    bad, tops = [], _top_of(tree)
+    kernel_ok = ENV_KERNEL.get(rel.removeprefix("kernel/")) if rel.startswith("kernel/") else None
+    ok_dump = ast.dump(ast.parse(kernel_ok).body[0]) if kernel_ok else None
+    for node in ast.walk(tree):
+        hit = (isinstance(node, ast.Attribute) and node.attr == "environ") or (
+            isinstance(node, ast.Call) and ((isinstance(node.func, ast.Attribute) and node.func.attr == "getenv")
+                                            or (isinstance(node.func, ast.Name) and node.func.id == "getenv")))
+        if not hit:
+            continue
+        top = tops[id(node)]
+        if ok_dump is not None and ast.dump(top) == ok_dump:
+            continue
+        if isinstance(top, ast.FunctionDef) and ENV_FUNCS.get(rel) == top.name:
+            continue
+        bad.append(f"{rel}:{node.lineno}: an environment access outside the allow-list")
+    return bad
+
+
+def audit_ptid(rel):
+    """(d) no PTID_ substring in a kernel or opt Python file (comments and docstrings included)."""
+    return [f"{rel}: holds 'PTID_'"] if b"PTID_" in (HERE/rel).read_bytes() else []
+
+
+def core_aliases(rel, tree):
+    """(the names bound to opt.core in this file, the names imported from opt.core)."""
+    alias, direct = set(), set()
+    in_opt = rel.startswith("opt/")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            mod = node.module or ""
+            if (node.level == 0 and mod == "opt") or (in_opt and node.level == 1 and mod == ""):
+                alias |= {a.asname or a.name for a in node.names if a.name == "core"}
+            if (node.level == 0 and mod == "opt.core") or (in_opt and node.level == 1 and mod == "core"):
+                direct |= {a.name for a in node.names}
+        elif isinstance(node, ast.Import):
+            alias |= {a.asname for a in node.names if a.name == "opt.core" and a.asname}
+    return alias, direct
+
+
+def core_uses(files):
+    """{(name, attr or None)} of every core.<name> and core.<module>.<attr> in the files (and names imported from it)."""
+    uses = set()
+    for rel in files:
+        tree = _parse(rel)
+        alias, direct = core_aliases(rel, tree)
+        uses |= {(n, None) for n in direct}
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in alias:
+                uses.add((node.attr, None))
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Attribute) \
+                    and isinstance(node.value.value, ast.Name) and node.value.value.id in alias:
+                uses.add((node.value.attr, node.attr))
+    return uses
+
+
+def audit_core(files):
+    """(e) every core.<name> and core.<module>.<attr> that opt, checks and tests use is bound or mentioned in core.py
+    and resolves in the generated kernel (opt.core imported)."""
+    from opt import core
+    tree = _parse("opt/core.py")
+    binds = set().union(*(engine.Module.bound(n) for n in tree.body))
+    modules = {a.asname or a.name for n in tree.body if isinstance(n, ast.ImportFrom) and (n.module or "")
+               .startswith("kernel") for a in n.names}
+    mentioned = {(n.value.id, n.attr) for n in ast.walk(tree)
+                 if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name) and n.value.id in modules}
+    bad, uses = [], core_uses(files)
+    for name, attr in sorted(uses, key=str):
+        if name not in binds or not hasattr(core, name):
+            bad.append(f"core.{name}: not bound in opt/core.py")
+        elif attr is not None and name in modules:
+            if (name, attr) not in mentioned:
+                bad.append(f"core.{name}.{attr}: not mentioned in opt/core.py (the trim would not keep it)")
+            elif not hasattr(getattr(core, name), attr):
+                bad.append(f"core.{name}.{attr}: not in the generated kernel")
+    for name, attr in sorted(mentioned):                # core.py's own mentions resolve too
+        if not hasattr(getattr(core, name), attr):
+            bad.append(f"opt/core.py: {name}.{attr} is not in the generated kernel")
+    return bad, len(uses), len(mentioned)
+
+
+def audit_imports(rel, tree):
+    """(f) no import of kernel (at any depth) outside opt/core.py, including import_module / __import__ by a string."""
+    bad = []
+    for node in ast.walk(tree):
+        mods = []
+        if isinstance(node, ast.Import):
+            mods = [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0:
+            mods = [node.module or ""]
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) \
+                and isinstance(node.args[0].value, str) and (
+                    (isinstance(node.func, ast.Attribute) and node.func.attr == "import_module")
+                    or (isinstance(node.func, ast.Name) and node.func.id in ("__import__", "import_module"))):
+            mods = [node.args[0].value]
+        if any(m == "kernel" or m.startswith("kernel.") for m in mods):
+            bad.append(f"{rel}:{node.lineno}: imports kernel")
+    return bad
+
+
+def audit():
+    """Check 2's static audit: (problems, a summary dict)."""
+    files = package_files()
+    bad = []
+    for group in ("kernel", "opt", "checks", "tests"):
+        for rel in files[group]:
+            tree = _parse(rel)
+            if rel not in STUDY_SIDE:
+                bad += audit_priced(rel, tree)
+            if group == "kernel":
+                bad += audit_gone(rel, tree)
+            bad += audit_environ(rel, tree)
+            if group in ("kernel", "opt"):
+                bad += audit_ptid(rel)
+            if group != "kernel" and rel != "opt/core.py":
+                bad += audit_imports(rel, tree)
+    users = [rel for g in ("opt", "checks", "tests") for rel in files[g] if rel != "opt/core.py"]
+    core_bad, n_uses, n_mentions = audit_core(users)
+    bad += core_bad
+    return bad, dict(files={g: len(v) for g, v in files.items()}, core_uses=n_uses, core_mentions=n_mentions)
+
+
+def model_probe():
+    """The kernel imports cleanly; Model without price raises TypeError; with a price it builds (tiny arrays, no
+    solver); an unknown kind raises ValueError without PTID_; p2 with more eta hours than the model's raises."""
+    import numpy as np
+    from opt import core
+    mods = core.kernel_modules()
+    rng = np.random.default_rng(0)
+    T, n = 48, 4
+    P = rng.normal(.5, .2, (T, n))
+    Q = .3*P+rng.normal(0., .05, (T, n))
+    Y = rng.normal(.01, .002, (T, n))
+    V0sq = 1.+rng.normal(0., .001, T)
+    bad = []
+    make = core.Model                                   # an attribute call: audit (a) covers bare Model( calls
+    try:
+        make(P, Q, Y, V0sq)
+        bad.append("Model(...) without price did not raise")
+    except TypeError:
+        pass
+    m = make(P, Q, Y, V0sq, price=("p2", None))
+    if not (m.penalty == "p2" and m.eta_hours is None and m.eta is not None and m.beta > 0 and m.N == T*n):
+        bad.append(f"Model(..., price=('p2', None)): penalty {m.penalty}, eta {m.eta}, eta_hours {m.eta_hours}")
+    o = make(P, Q, Y, V0sq, price=("orig", None))
+    if o.eta is not None or o.alpha != (o.p_s*math.log(o.N)-2*o.lam)/o.N:
+        bad.append("Model(..., price=('orig', None)): eta or alpha is not the method's")
+    try:
+        make(P, Q, Y, V0sq, price=("x", None))
+        bad.append("an unknown price kind did not raise")
+    except ValueError as e:
+        if "PTID_" in str(e):
+            bad.append("the price kind's message names PTID_")
+    try:
+        make(P, Q, Y, V0sq, price=("p2", T+1))
+        bad.append("p2 with eta hours > T did not raise")
+    except ValueError:
+        pass
+    return bad, len(mods)
+
+
+def check2():
+    """The static audit (a)-(f), plus: the kernel imports cleanly and Model needs its price."""
+    bad, info = audit()
+    probe_bad, n_mods = model_probe()
+    bad += probe_bad
+    if bad:
+        raise AssertionError("; ".join(bad[:8]))
+    f = info["files"]
+    return (f"audit (a)-(f) clean on {f['kernel']} kernel, {f['opt']} opt, {f['checks']} checks and {f['tests']} "
+            f"tests files ({info['core_uses']} core uses, {info['core_mentions']} module.attr mentions in core.py); "
+            f"{n_mods} kept kernel modules import; Model needs price= (TypeError without), p2/orig build, unknown kind "
+            f"and p2 eta_hours > T raise ValueError")
+
+
+CHECKS = {0: check0, 1: check1, 2: check2}
+QUICK = (0, 1, 2)
 
 
 def run(numbers):
@@ -79,7 +511,8 @@ def run(numbers):
             status = "skip" if msg.startswith("skipped") else "pass"
         except AssertionError as e:
             msg, status = str(e), "fail"
-        except Exception:                                # an error is a failure, with its traceback
+        except (Exception, SystemExit):                  # an error is a failure, with its traceback (the engine
+                                                         # stops with SystemExit, as make_topo.py does)
             msg, status = traceback.format_exc().strip().splitlines()[-1], "fail"
             traceback.print_exc()
         secs = time.perf_counter()-t0

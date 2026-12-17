@@ -106,6 +106,24 @@ stage = solvelog.stage
 SOLVES = search.SOLVES
 
 
+def kernel_info() -> dict:
+    """kernel/KERNEL.json: the study revision, the profile's and every file's sha256, the kept and dropped modules,
+    the seams and the Settings fields the kept code reads."""
+    import importlib
+    import json
+    from pathlib import Path
+    root = Path(importlib.import_module("kernel").__file__).resolve().parent     # not `module.__file__`: the trim
+    return json.loads((root/"KERNEL.json").read_text(encoding="utf-8"))           # would look for a definition
+
+
+def kernel_modules() -> dict:
+    """{file: module} of every kept kernel module, imported (check 2: the kernel imports cleanly). By computed names,
+    so the trim does not see them: only the mentions above set its reach."""
+    import importlib
+    return {rel: importlib.import_module("kernel."+rel[:-3].replace("/", ".").removesuffix(".__init__"))
+            for rel in kernel_info()["kept_files"]}
+
+
 def reset():
     """Per job (section 8.3): clear the process-global logs and the last-call records, and set the node MIQPs' Gurobi
     threads to 1 (search.THREADS is set only by identify.first_tree and is otherwise never reset)."""

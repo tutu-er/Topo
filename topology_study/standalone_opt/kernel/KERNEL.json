@@ -1,0 +1,268 @@
+{
+ "study_rev": "8190842",
+ "profile_sha256": "be524726760db10cc51e70b95db58a83ddd4932fae89745526d6dc235b814432",
+ "files": {
+  "FOLDS.md": "0e32bb521ef4cb662f2b4ef2ffc43226d18ce3f17d65dc4d5375951d9af0ce2c",
+  "SEAMS.md": "9a97959bb569ed72813b654ab0b50f17217c7bc6f2d68ab4302e36772fd30cd7",
+  "__init__.py": "c75698c7f0eb1c5e47967cc9b76565e554feeddcf7a340bb6e7efcc6c1eb0918",
+  "cases/__init__.py": "09f52d8c2301faf7e5c7487b459f117247e545ea75b02d05a4fea08bb399efde",
+  "cases/edp.py": "2cdd23f55c9553006389e6051a9dd7f637903f40a3d50099ea31bd26f35783f1",
+  "cases/physics.py": "7188bf0aed0af8992355e15c4be071794f3f2911de0b26940ab4f1d5dbcde899",
+  "method/__init__.py": "28e7fec7627f2b4689d9ceb157ebf4aa389f82c301a4695f37b16afef743ef78",
+  "method/builders.py": "4d4ee850e8098370703373560f088a70e1416163177e426e5164af11948559bf",
+  "method/identify.py": "026bc990aa7de44746d2d1ef5a9549709bb967284a3f23dda74513b57d92868a",
+  "method/labels.py": "2fa9931af68670783823c293976e0ebb5bcf41b6fb48b0d4efff627258eb862d",
+  "method/mast.py": "95a2ba1d668c4cc7b7f6a7a5b94d702e7271ae86ad96b2e6654bc74af85f31a3",
+  "method/miqp.py": "505240bb5a0295f21b69a2929261d1722be12cf907d9232d3445b6decd8fa238",
+  "method/model.py": "f56edac00401643dd547a3d6daf38427c2603ef1f5f2dca6900906325df78e1f",
+  "method/probe.py": "b7efd35b17d37ed791c8f4038cdf16afd8f2030abb4c5b032cde4d3309a55af1",
+  "method/search.py": "e4115e838b64b4cf057a1f9ad2c81dc8641aa3a38716e3d4ac1665b22ba0c034",
+  "method/sets.py": "85b7ab801acf952604de9f7ecfc90e062c2c3465d018817f9f34d461122dec5f",
+  "method/solvelog.py": "fdfc80def72f7838517251617e74b1ef38ffd47334e7ff2b5e7587f49167a051",
+  "runs/__init__.py": "071742827f5e0e4d502f53dfd4c8f75534a6925f787b168fd476561149dc7707",
+  "runs/households.py": "0a7b2aefd05cd7db86acfc2075720f437adf2035ff2e6ff5930b77a9244885ca",
+  "runs/main_cases.py": "7d9dced75d0a18c492003450929001ee0f471653d388733fd6f5d06b148e8571",
+  "runs/node_ladder.py": "27dbdef7a6058717f42736f242765014e8ba77f447a7b98dcfb08bbaa89dcaa2",
+  "runs/node_probe.py": "63fa81db96b0ee7a49c49646e05a4ebda2e35bd1dc99b7c4afab5bb89c74d818",
+  "runs/node_probe2.py": "01556787bf019584a96a45d8108d957ec9f9babc1d85f66ec45a2a34bec0fb16",
+  "runs/node_study.py": "60a40121e4b4c9cee01ae6f5776cb9f6f66e02f7468a95a7cad5ccf5b7ea1c5b",
+  "runs/probe_cert.py": "d2b9239e62e122a52f66e8baa536ac2c12e03c02151b05f4d369840eef24e770",
+  "runs/probe_order_exact.py": "bfe92166328e33b1adf200ed7e5c9c45f3928d7a94b187ed1669d6d80bffe9a6"
+ },
+ "kept_files": [
+  "cases/__init__.py",
+  "cases/edp.py",
+  "cases/physics.py",
+  "method/__init__.py",
+  "method/builders.py",
+  "method/identify.py",
+  "method/labels.py",
+  "method/miqp.py",
+  "method/mast.py",
+  "method/model.py",
+  "method/probe.py",
+  "method/search.py",
+  "method/sets.py",
+  "method/solvelog.py",
+  "runs/__init__.py",
+  "runs/households.py",
+  "runs/main_cases.py",
+  "runs/node_ladder.py",
+  "runs/node_probe.py",
+  "runs/node_probe2.py",
+  "runs/node_study.py",
+  "runs/probe_cert.py",
+  "runs/probe_order_exact.py"
+ ],
+ "dropped_files": [
+  "cases/paths.py",
+  "method/anchors.py",
+  "runs/node_confirm.py",
+  "runs/node_pipeline.py",
+  "runs/node_probe_roots.py",
+  "runs/node_roots.py",
+  "runs/node_roots_e2e.py"
+ ],
+ "seams": [
+  {
+   "id": "S1a",
+   "file": "method/model.py",
+   "scope": "module",
+   "count": 1
+  },
+  {
+   "id": "S1b.1",
+   "file": "method/model.py",
+   "scope": "method:Model.__init__",
+   "count": 1
+  },
+  {
+   "id": "S1b.2",
+   "file": "method/model.py",
+   "scope": "method:Model.__init__",
+   "count": 1
+  },
+  {
+   "id": "S2.1",
+   "file": "runs/node_study.py",
+   "scope": "func:model_of",
+   "count": 1
+  },
+  {
+   "id": "S2.2",
+   "file": "runs/node_study.py",
+   "scope": "func:model_of",
+   "count": 1
+  },
+  {
+   "id": "S3.1",
+   "file": "method/identify.py",
+   "scope": "func:identify",
+   "count": 1
+  },
+  {
+   "id": "S3.2",
+   "file": "method/identify.py",
+   "scope": "func:identify",
+   "count": 1
+  },
+  {
+   "id": "S3.3",
+   "file": "method/identify.py",
+   "scope": "func:first_tree",
+   "count": 1
+  },
+  {
+   "id": "S3.4",
+   "file": "method/identify.py",
+   "scope": "func:first_tree",
+   "count": 1
+  },
+  {
+   "id": "S4.1",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 1
+  },
+  {
+   "id": "S4.2",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 19
+  },
+  {
+   "id": "S4.3",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 2
+  },
+  {
+   "id": "S4.4",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 1
+  },
+  {
+   "id": "S4.5",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 1
+  },
+  {
+   "id": "S4.6",
+   "file": "runs/node_probe2.py",
+   "scope": "func:refit",
+   "count": 1
+  },
+  {
+   "id": "S5.1",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S5.2",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S5.3",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S5.4",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 2
+  },
+  {
+   "id": "S5.5",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S5.6",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S5m",
+   "file": "runs/probe_cert.py",
+   "scope": "module",
+   "count": 1
+  },
+  {
+   "id": "S5b.1",
+   "file": "runs/probe_cert.py",
+   "scope": "module",
+   "count": 1
+  },
+  {
+   "id": "S5b.2",
+   "file": "runs/probe_cert.py",
+   "scope": "func:probe_day",
+   "count": 1
+  },
+  {
+   "id": "S6.1",
+   "file": "runs/probe_cert.py",
+   "scope": "func:day_end",
+   "count": 1
+  },
+  {
+   "id": "S6.2",
+   "file": "runs/probe_cert.py",
+   "scope": "func:day_end",
+   "count": 1
+  },
+  {
+   "id": "S6.3",
+   "file": "runs/probe_cert.py",
+   "scope": "func:day_end",
+   "count": 1
+  },
+  {
+   "id": "S6.4",
+   "file": "runs/probe_cert.py",
+   "scope": "func:day_end",
+   "count": 1
+  }
+ ],
+ "settings_read": [
+  "gate",
+  "lam",
+  "K",
+  "rounds",
+  "large_n",
+  "short_seconds",
+  "long_seconds",
+  "start_seconds",
+  "repairs",
+  "node_seconds",
+  "seed",
+  "p_s",
+  "wide_node_miqp",
+  "node_gamma",
+  "node_price_from",
+  "swap_passes",
+  "labels",
+  "first_votes",
+  "first_seconds",
+  "first_extra",
+  "wide_node_greedy",
+  "node_warm",
+  "node_threads",
+  "node_pairs",
+  "root_gamma",
+  "root_swap",
+  "prev_root_swap",
+  "loop_polish",
+  "end_polish",
+  "reselect_every"
+ ]
+}

@@ -1,0 +1,56 @@
+"""N4, probing an open node question (experiments/node_miqp/README.md).
+
+After the history (8 days), the node MIQP at the wide junction proposes the best union S*. At every hourly gate
+of one extra day the competing trees are the flat junction T, T + S* and T + S' for every union S' that differs from
+S* in one child: each such rival is one block's membership question. S* is kept current: one-child moves at every
+gate while one scores better, and the node MIQP again every 6 hours. The operator may buy, each hour, one block of
+active power at one participating meter (a home battery or an EV charger through an aggregator: 40% of meters, up to
+3 kW either way). The block is chosen by eq. (15) of the draft:
+
+    J(u) = psi * sum_k [kappa(m - e_k, q_k(u)) - kappa(m - e_k, q_k(0))] - c(u),
+
+over the rivals k of the leading tree with gap e_k < m (kappa: the expected evidence, counted up to what is still
+needed; q_k: the predicted separation, eq. 13), bought only when J > 0. psi = V / m with V = 2000 CNY per resolved
+question, the value fixed in the earlier hourly-probing study (2026-11-23). Prices 1.2 CNY/kWh up, 4 CNY/kWh down, at
+most 20 CNY per hour and 100 CNY per day; every tree's predicted voltages must stay in [0.96, 1.035] pu.
+
+Arms (paired: same loads, same meter noise in every hour): passive (no block), greedy (eq. 15), random (a random
+feasible block in the hours the greedy arm bought). At the end of the day the node MIQP and its flip test run again on
+all the data; the decision is right when it names the hidden segment (present, right union) or certifies its absence,
+wrong when it names a wrong union or a segment that is not there, and open otherwise.
+
+The tree around the junction is the true one (blocks known): the test isolates the node question.
+
+Run from topology_study:
+    python -m kernel.runs.node_probe run --workers 8       # experiments/node_miqp/probe.jsonl (resumable)
+    python -m kernel.runs.node_probe summary
+    python -m kernel.runs.node_probe run --seeds 21 --r 0.008 --excitation 0.1 --out probe_try.jsonl   # one input
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from kernel.method import probe
+from kernel.runs.node_study import M
+
+VALUE = 20000.                      # CNY per resolved question (earlier study's locked value)
+PS = probe.ProbeSettings(psi=VALUE/M)
+
+
+def participants(f):
+    """Up and down headroom (pu) per meter: each participant's largest possible offer (kernel.runs.households.rating;
+    FLEX_MODEL.md, 2026-12-06). A homes: 40% of them, drawn from the case's own stream, with a 3 kW battery or a 2 kW
+    deferrable load; M (main_cases.Case.der): the microgrids, each with Case.mg_room(). households.WORLD = "flat":
+    the first freeze's (a share of the homes from the (n, seed) stream with FLEX_KW each way)."""
+    from kernel.runs import households
+    return households.rating(f)
+
+
+def band_ok(preds, u, fc, sigma2):
+    """Every tree's predicted V0^2 - V^2 stays inside the voltage band (with z sigma_V of margin) under order u,
+    and the PCC stays within the transformer rating."""
+    sv = np.sqrt(sigma2)/2
+    lo, hi = fc["v0sq"]-(PS.band[1]-PS.z*sv)**2, fc["v0sq"]-(PS.band[0]+PS.z*sv)**2
+    if fc["pcc"]+u.sum() > PS.transformer:
+        return False
+    return all(np.all((t["y"]+t["dy"]@u >= lo) & (t["y"]+t["dy"]@u <= hi)) for t in preds)
