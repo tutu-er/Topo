@@ -99,6 +99,12 @@ def test_fix_wrong_count_raises(study, old):
         engine.copied(p, "method/core.py")
 
 
+def test_fix_that_changes_nothing_raises(study):
+    p = replace(study, fixes={"method/core.py": [("LEVEL = 1\n", "LEVEL = 1\n")]})
+    with pytest.raises(CountError):
+        engine.copied(p, "method/core.py")
+
+
 def test_fix_with_its_count(study):
     p = replace(study, fixes={"method/core.py": [("        return 1\n", "        return 3\n", 2, "why")]})
     assert engine.copied(p, "method/core.py").count("return 3") == 2
@@ -123,6 +129,15 @@ def test_seam_scopes(study, scope, old, count):
 @pytest.mark.parametrize("count", [0, 2])
 def test_seam_wrong_count_raises(study, count):
     p = replace(study, seams=(seam(scope="func:g", old="return 1", new="return 5", count=count),))
+    with pytest.raises(CountError):
+        engine.copied(p, "method/core.py")
+    with pytest.raises(CountError):
+        engine.make(p)
+
+
+def test_seam_that_changes_nothing_raises(study):
+    """A seam whose new text equals its old text would be reported as applied while doing nothing."""
+    p = replace(study, seams=(seam(scope="func:g", old="return 1", new="return 1"),))
     with pytest.raises(CountError):
         engine.copied(p, "method/core.py")
     with pytest.raises(CountError):
@@ -210,6 +225,16 @@ def test_seam_audit_finds_a_seam_that_changes_no_statement(study):
     p = replace(study, seams=(seam(id="C", old="   # a module-level read\n", new="   # a comment changed\n"),))
     bad, *_ = check_opt.seam_audit(p, "method/core.py")
     assert any("changes no statement" in x for x in bad)
+
+
+def test_seam_audit_finds_a_replacement_that_changes_no_code(study):
+    """A comment-only replacement inside a statement another seam changes (refit, by R) passes the alignment (a), since
+    refit is changed on both sides; the replay of each replacement alone (c) finds it."""
+    from checks import check_opt
+    p = replace(study, seams=(seam(id="R", scope="func:refit", old="ST", new="st", count=2),
+                              seam(id="N", scope="func:refit", old="    return data\n", new="    return data  # same\n")))
+    bad, n, *_ = check_opt.seam_audit(p, "method/core.py")
+    assert n == 3 and len(bad) == 1 and "seam N" in bad[0] and "changes no statement where it is applied" in bad[0]
 
 
 def test_inverse_checks_the_span(study):

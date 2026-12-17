@@ -65,3 +65,37 @@ intent. One entry per deviation: file, what the design said, what the code needs
 12. **`KERNEL.json`.** Design: `files: {path: sha256}`. Code: every generated file except KERNEL.json itself (FOLDS.md
     and SEAMS.md included); `kept_files` includes the package `__init__.py` files; `settings_read` is the Settings
     fields that occur as attribute names in the kept code.
+
+## Phase 1 review fixes (step 5 fixes)
+
+13. **`checks/oracle.py` at step 5, check 1 compares the fold with the study's arms.** Design: the oracle is written
+    for check 3 (step 6), and check 1 compares the KERNEL SETTINGS with make_topo.py's only. Code: a minimal oracle now
+    (`child_env()`, `study()`, the `arms` query; 9.1's subprocess on the extracted 8190842 tree, every `PTID_*` scrubbed
+    then set, the answer checked to come from the extracted `ptid/` and the requested price). Check 1 asserts that each
+    of the 21 folded keys has its folded value in the study's arms VAL0, VLP, VLPE, W0, W1 and W2
+    (`main_cases.arm_settings(limits("mid"))`), as the frozen `check_equivalence.check_settings` does for VAL0, and that
+    none of `node_gamma`, `node_price_from`, `K`, `reselect_every`, `loop_polish`, `end_polish` is a SETTINGS key or a
+    SWITCHES name. Without it a folded literal that drifted from the arms (a STUDY_REV change, R7, or a profile edit)
+    would pass check 3, which compares the live `asdict(settings(o))`. Check 3 (step 6) adds the same comparison for
+    every preset's `settings(o)`, `first_settings(o)` and the end_val0 Settings (DESIGN.md 9.2 check 3).
+
+14. **Check 1, the seam audit (c), and no-op FIXES and seams.** Design (9.2): alignment (a) and positional inverse
+    (b). Code adds (c): the recorded replacements are replayed one at a time on the unseamed text, in application
+    order, and each must change the module's `ast.dump`; a replacement that changes no code (a comment-only one, or
+    one whose statement another seam also changes, which (a) accepts) fails. The engine also refuses a FIX or a seam
+    whose new text equals its old text (`CountError`).
+
+15. **Check 2 (c), the environment forms.** Design: "No `.environ` attribute and no `getenv` call". Code: also
+    `environb`, `getenvb`, `putenv` and `unsetenv` as attributes (called or not) or called bare names, any import of
+    these names (or `*`) from `os`, `posix` or `nt` under any alias, and these names as `getattr` or subscript strings.
+    The allow-list is unchanged.
+
+16. **Check 2 (e), the ways core is reached.** Design: every `core.<name>` and `core.<module>.<attr>`. Code: also core
+    reached as `opt.core` (`import opt.core`, `import opt`), names imported from core (`from .core import x`), and a
+    kernel module alias of core.py reached under another name (`from .core import probe_cert [as pc]`, `pc =
+    core.probe_cert`): its `.attr` is checked against core.py's mentions like `core.probe_cert.attr` (R11).
+
+17. **`standalone_opt/.gitattributes`.** Not in the layout (section 3). `* text=auto eol=lf`: every text file of the
+    package is LF in every checkout, whatever `core.autocrlf` says (Git for Windows defaults it to true), so check 1's
+    byte-for-byte regeneration and the KERNEL.json hashes hold on any clone (R8). `make_kernel.differences` names a
+    file that differs only in its line ends.

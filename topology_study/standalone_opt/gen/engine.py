@@ -66,7 +66,7 @@ class OutsideRoot(Exception):
 
 
 class CountError(ValueError):
-    """A FIX or SEAM whose text is not found exactly its count of times."""
+    """A FIX or SEAM whose text is not found exactly its count of times, or whose new text equals its old text."""
 
 
 def fix_parts(fix):
@@ -99,6 +99,8 @@ def fixed_text(p, rel):
     s = re.sub(r"\bptid\.", f"{p.package}.", s)
     for fix in p.fixes.get(rel, ()):
         old, new, count, _ = fix_parts(fix)
+        if old == new:
+            raise CountError(f"{rel}: a FIX whose new text equals its old text changes nothing: {old[:60]!r}")
         found = s.count(old)
         if found != count:
             raise CountError(f"{rel}: a FIX's text is found {found} times, not {count}; update FIXES: {old[:60]!r}")
@@ -143,7 +145,11 @@ def scope_regions(s, scope):
 
 def apply_seam(s, seam, rel=None):
     """(s with the seam applied, its spans): every replacement's {seam, offset, old, new}, in application order,
-    offset in the text right after that replacement (so undoing them in reverse order is positional)."""
+    offset in the text right after that replacement (so undoing them in reverse order is positional). A seam whose new
+    text equals its old text (a no-op that would be reported as applied) raises CountError."""
+    if seam.old == seam.new:
+        raise CountError(f"{rel or seam.file}: seam {seam.id} ({seam.scope}) changes nothing: its new text equals its "
+                         f"old text {seam.old[:60]!r}")
     found = []
     for a, b in scope_regions(s, seam.scope):
         k = s.find(seam.old, a)

@@ -29,9 +29,14 @@ def files_of(root: Path) -> dict:
 
 
 def differences(made: dict, have: dict) -> list:
+    """Byte for byte (the generated files are LF; standalone_opt/.gitattributes keeps them LF on every checkout). A
+    file that differs only in its line ends is named so."""
+    lf = lambda b: b.replace(b"\r\n", b"\n")
     bad = [f"{k}: only in the regenerated kernel" for k in sorted(set(made)-set(have))]
     bad += [f"{k}: only in kernel/" for k in sorted(set(have)-set(made))]
-    bad += [f"{k}: differs" for k in sorted(set(made) & set(have)) if made[k] != have[k]]
+    bad += [f"{k}: differs" + (" only in its line ends (a CRLF checkout? see standalone_opt/.gitattributes)"
+                               if lf(made[k]) == lf(have[k]) else "")
+            for k in sorted(set(made) & set(have)) if made[k] != have[k]]
     return bad
 
 
