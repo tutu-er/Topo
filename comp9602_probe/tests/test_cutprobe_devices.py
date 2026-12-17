@@ -200,6 +200,48 @@ def test_ten_home_analytic_balance_and_thresholds():
     assert min(slopes) >= -1e-10 and max(np.diff(slopes)) < 1e-7
 
 
+@pytest.mark.parametrize("m,pct,missed,slots", [(2, 100, 4, 3), (4, 60, 6, 9)])
+def test_samplewise_headroom_and_reusable_patterns(m, pct, missed, slots):
+    from cutprobe.feeder import setup
+
+    # Reconstruct demand caps directly from the locked simulation and
+    # compare them with the independent sensitivity table.
+    case, players, _ = setup(m)
+    ids = [case.inputs.laterals[j][0] for j in players]
+    room = case.inputs.history["P"][12::24, ids] * 200 * (pct / 100)
+    assert room.shape == (8, m)
+    x0 = np.array(
+        [
+            float(row["cost"])
+            for row in read_csv("actions")
+            if (row["m"], row["percent"], row["plan"]) == (str(m), str(pct), "robust")
+        ]
+    )
+    r = next(r for r in read_csv("headroom") if int(r["m"]) == m)
+    menu = complete(m)
+
+    def failures(x):
+        cmd = 3 * np.sqrt(np.asarray(x)[:, None]) * menu.profiles()
+        return np.flatnonzero(np.any(abs(cmd).max(axis=0) > room + 1e-10, axis=1)) + 1
+
+    assert list(failures(x0)) == [int(v) for v in r["day_ids"].split()]
+    assert len(failures(x0)) == missed == int(r["violations"])
+    x = [float(v) for v in r["guard_costs"].split()]
+    assert sum(x) <= 1 + 1e-10 and len(failures(x)) == 0
+    assert all_pairs(menu, x)["value"] == pytest.approx(float(r["guard"]), abs=1e-9)
+    assert 0 <= float(r["upper"]) - float(r["guard"]) < 1e-7
+    cap = cost_limits(menu, room.min(axis=0))
+    assert float(value(menu, equal(cap))[0]) == pytest.approx(
+        float(r["guard_equal"]), abs=1.0e-9
+    )
+    assert abs(float(r["reference"]) - float(r["guard"])) < 2.0e-8
+    copies = np.array([int(v) for v in r["fixed_pair_copies"].split()])
+    w = np.array([float(Q(v)) for v in r["aggregate_pair_w"].split()])
+    assert sum(copies) == slots and sum(w) == pytest.approx(0.5)
+    assert len(failures(np.r_[np.zeros(m), 2 * w / copies])) == 0
+    assert all_pairs(menu, np.r_[np.zeros(m), 2 * w])["value"] == pytest.approx(1 / m)
+
+
 def test_expected_rivals_at_two_noise_levels():
     # Independent evaluation of E[number of closer rivals], not a decoder error.
     from scipy.special import ndtr

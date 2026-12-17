@@ -71,8 +71,8 @@ at A in one window. With $a=a_{\rm A}=\SixA$ the optimum is
 \end{equation}
 Indeed, at $b=a/(1-2a)$ the coefficients in~\eqref{eq:price}
 satisfy $1/2>(1-b)^2>b^2$. Fill the transfer, then A, then C.
-The proposed plan minimizes over this same $b$, so the bounds
-meet. The fitted design, which fixes each map at its best
+For these weights, the same $b$ minimizes the distance. Thus the
+bounds meet. The fitted design, which fixes each map at its best
 historical estimate, chooses the same plan. At A the solo and
 transfer both use 1.490~kW. At C the solo uses 1.529~kW.
 The one transfer alone spends less than half the budget.
@@ -152,14 +152,10 @@ The gain is 0.39 percentage points, with fewer errors on
 the difference to nine trials.
 At $\eta=1$ both the fitted four-edge cycle and equal transfers
 achieve $1/4$, yet make 7,544 and 7,050 errors respectively.
-At $r=1$, twelve signals tie for closest to the flat map on the
-cycle versus eight under equal transfers. Across all 105
-pairs, 44 and 32 respectively tie for the smallest squared
-distance. Even these counts do not determine the error for a
-particular map. The flat map has \HighFlatDelta{} more errors
-under equal transfers while each other map has fewer. Both
-directions and distances matter. Only noise varies within each
-map and forecast.
+At $r=1$, 44 versus 32 of the 105 pairs attain the minimum.
+Equal transfers make \HighFlatDelta{} more errors on the flat map
+but fewer on every other map. Both direction and distance
+matter. Only noise changes within each map and forecast.
 
 \subsection{What if slots can be reassigned?}
 Split a command over $k$ slots at $1/\sqrt{k}$ of its original
@@ -171,30 +167,39 @@ split each transfer involving home 2 into two of 0.612~kW, and
 keep the other three at 0.866~kW. Nine of ten slots suffice.
 Both reach $1/m$ with no solos. Amplitudes shown are rounded.
 
-At 50\%, splitting the six equal transfers would take 15 slots.
-Can any plan reach $1/4$ in ten? Equality in~\eqref{eq:ceiling}
-requires zero solos and every singleton to have weight $1/4$.
-Transfers involving home 2 must therefore supply $1/4$ of
-edge weight, and all other pairs another $1/4$. Their respective
-per-slot maxima are 0.04145 and 0.07647. The first group
-needs at least seven slots and the second at least four. Even
-a flexible ten-slot plan falls short.
+At 50\%, equal transfers need 15 slots. Even unequal ones
+cannot reach $1/4$ in ten. By~\eqref{eq:ceiling}, equality needs
+zero solos and singleton weights of $1/4$. Pairs touching
+home 2 and pairs avoiding it must each supply $1/4$ of edge
+weight. Their per-slot maxima are 0.04145 and 0.07647,
+requiring at least seven plus four slots.
 
-I would first check whether the controller can reassign slots
-and split equal transfers. If reservations are fixed, use
-\eqref{eq:soc}. Either policy needs adequate tracking in both
-directions. Ramps, energy limits or demand drifting below
-forecast could invalidate a command.
+\subsection{If demand is lower than forecast}
+I checked the fixed-slot robust plans in Table~\ref{tab:ac} on
+each of the eight historical noons. Demand caps were exceeded
+on \SixFailedDays{} days for six homes ($\eta=1$) and
+\TenFailedDays{} for ten ($\eta=0.6$). Enforcing all eight
+limits amounts to replacing $\hat\ell_i$ in~\eqref{eq:room}
+by the smallest observed demand at home $i$. The same conic
+program now gives \SixGuard{} and \TenGuard. Capped equal
+spending gives \SixGuardEq{} and \TenGuardEq. The gain in ten
+homes falls to \TenGuardGain\%.
+
+With reuse, the same three and nine occupied slots can still
+attain $1/m$. For ten homes, set total weights
+$w_{13}=w_{24}=0.09$ and all other pairs to 0.08. Keep two
+slots per pair involving home 2. Every singleton weighs 0.25
+and all other cuts weigh at least 0.32. This checks the eight
+demand limits only. Table~\ref{tab:ac} uses the original forecast.
 
 \section{Conclusion}
-Refitting the trunk converts individual measurements into
-pairwise evidence. A realizable minimum cut makes a robust
-design with many competing maps tractable on small junctions.
-Device limits force mixing only below a calculable threshold
-with fixed reservations. Reassigning slots was more valuable
-than refining amplitudes in both examples. Future work should
-test changing demand between windows and uncertain tracking
-before using these commands in the field.
+A common trunk refit turns separate measurements into
+pairwise evidence. Under the history check, a minimum cut
+then captures the most confusable wiring. Fixed slots force
+mixing below a device threshold, yet capped equal spending
+can be nearly optimal. Reusing slots mattered more in both
+examples. Future work should model tracking errors and
+changing loads between windows.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

@@ -106,7 +106,7 @@ def content(folder, doc, notes, texts):
             ("0.07607", "0.690", "最弱割", "0.30428", "柯西"),
             ("二阶锥", "有理数", "整数", "Clarabel", "10"),
             ("30,000", "1,800", "6,000", "0.39", "复用"),
-            ("均分", "0.225", "90%", "75%", "平方距离"),
+            ("均分", "0.225", "90%", "75%", "鲁棒约束", "0.26%"),
             ("105", "竞争接法", "105对", "0.05%", "0.025%", "方向"),
         ]
     else:
@@ -203,6 +203,10 @@ def content(folder, doc, notes, texts):
         "CapacitySwitch",
         "TotalCap",
         "MiddleDelta",
+        "SixGuard",
+        "TenGuard",
+        "TenGuardEq",
+        "TenGuardGain",
     ]
     if notes:
         fields.extend(
@@ -223,6 +227,16 @@ def content(folder, doc, notes, texts):
         )
     else:
         fields.extend(["LowPhi", "LowEff", "MiddleMapsImproved", "HighFlatDelta"])
+    with (Path(__file__).parent / "results" / "device_headroom.csv").open(
+        encoding="utf8"
+    ) as f:
+        for row, tag in zip(DictReader(f), ["Six", "Ten"], strict=True):
+            require(
+                values[tag + "Guard"] == f"{float(row['guard']):.5f}"
+                and values[tag + "GuardEq"] == f"{float(row['guard_equal']):.5f}"
+                and values[tag + "FailedDays"] == row["violations"],
+                "Demand-cap check",
+            )
     for k in fields:
         require(compact(values[k]) in raw, f"Missing generated field {k}")
     names = re.findall(
@@ -324,6 +338,7 @@ def inspect(folder, compare=None, render=None):
             page_sha256_rgb_144dpi=hashes,
             bookmarks=len(doc.get_toc()),
             embedded_fonts=len(fonts),
+            historical_demand_cases=2,
             links=links,
             pymupdf=fitz.VersionBind,
             comparison="all pages match" if compare else None,

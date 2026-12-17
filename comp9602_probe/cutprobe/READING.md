@@ -108,7 +108,7 @@ established tools.
 | English 1–2 | Observation pattern, literature, device limits, robust program (6) |
 | English 2–3 | Common nuisance parameter, tightness condition (9), cut (10), equal spending (13), conic program (14) and verification |
 | English 3–4 | Protocol, voltage and history checks, two examples, algorithm performance |
-| English 5 | Replay, slot reuse, limitations, future work, assistance and references |
+| English 5 | Replay, slot reuse, eight daily demand caps, limitations, future work, assistance and references |
 | Chinese 1–4 | Signal model, derivation, historical witnesses and six-home optimum |
 | Chinese 5–7 | Capacity threshold, ten-home upper bound, simple algorithm and its scaling |
-| Chinese 8–10 | AC counts, fixed versus reusable slots, equal-spending guarantee and error ranking |
+| Chinese 8–10 | AC counts, reusable slots, equal-spending guarantee, eight daily demand caps and error ranking |

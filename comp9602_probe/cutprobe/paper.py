@@ -17,6 +17,7 @@ from .alternatives import centered
 from .design import path
 from .device_study import audit
 from .limited import complete
+from .headroom import across_noons
 from .reference import groups
 from .study import csv_text
 
@@ -362,7 +363,7 @@ def rivals(data, section, zh):
     save(fig, "rivals", section)
 
 
-def tables(data, geometry):
+def tables(data, geometry, availability):
     out = {}
     tbl = data["tables"]
     row = {(s["m"], s["percent"]): s for s in tbl["designs"]}
@@ -470,6 +471,12 @@ def tables(data, geometry):
         out[tag + "MapsImproved"] = str(sum(v > 0 for v in diff))
         out[tag + "Delta"] = str(sum(diff))
         out[tag + "FlatDelta"] = str(abs(diff[0]))
+    for check, tag in zip(availability, ["Six", "Ten"], strict=True):
+        num(tag + "Guard", check["guard"], 5)
+        num(tag + "GuardEq", check["guard_equal"], 5)
+        num(tag + "GuardCost", 100 * (1 - check["guard"] / check["nominal"]), 1)
+        num(tag + "GuardGain", 100 * (check["upper"] / check["guard_equal"] - 1), 2)
+        out[tag + "FailedDays"] = str(check["violations"])
     content = "% Produced by cutprobe.paper from the checked device run.\n"
     for name, value in out.items():
         content += rf"\newcommand{{\{name}}}{{{value}}}" + "\n"
@@ -484,12 +491,18 @@ def main():
         type=Path,
         help="optional CSV of the unit-resistance geometry diagnostic",
     )
+    cmd.add_argument(
+        "--headroom", type=Path, help="optional eight-noon demand-cap check"
+    )
     args = cmd.parse_args()
     data = audit(args.folder)
     geometry = geometry_check(data)
     if args.geometry:
         args.geometry.write_text(csv_text(geometry), encoding="utf8", newline="\n")
-    macros = tables(data, geometry)
+    availability = across_noons(data)
+    if args.headroom:
+        args.headroom.write_text(csv_text(availability), encoding="utf8", newline="\n")
+    macros = tables(data, geometry, availability)
     fonts = {f.name for f in fontManager.ttflist}
     local = next(
         (

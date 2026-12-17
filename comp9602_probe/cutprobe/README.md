@@ -98,6 +98,36 @@ repetitions. The slot counts in pair order 12, 13, 14, 23, 24, 34 are
 2, 2, 1, 2, 3, 1. This calculation has a unit test. The main comparison
 keeps ten slots. No AC result uses eleven slots.
 
+## What changes when all eight noon limits must be met?
+
+The [additional sensitivity calculation](headroom.py) uses the same
+eight simulated noon demands after the original protocol. The mean-based
+fixed-slot commands exceed at least one daily cap on 4 of 8 days in
+the six-home example and 6 of 8 days at 60% in the ten-home example.
+These are in-sample equipment checks. No AC error rates are recalculated.
+
+Intersecting all eight daily limits amounts to replacing each mean
+demand by that home's minimum in (2). The feasible set has the same
+form, and the original minimum-cut derivation still applies. Solving
+the same program lowers the fixed-slot optima to 0.30985 and 0.20492.
+Capped equal spending gives 0.30985 and 0.20439. The optimizer's gain
+over equal spending is now 0.26% in the ten-home setting. The
+[additional output](results/device_headroom.csv) gives actual days,
+feasible costs in solo-then-pair order, both numerical bounds and the
+independent benchmark.
+
+The earlier schedule of three equal transfers in the six-home
+case is feasible on all eight days. Equal transfers in the ten-home
+case at 60% now require 11 slots. Keep the original nine occupied slots
+and the same pairs instead. Assign aggregate weights 0.09 to 13 and 24,
+and 0.08 to each remaining pair. Divide each weight touching 2 between
+its two slots. All eight demand constraints hold. The singletons weigh
+0.25 each, and the three other cuts weigh 0.32 or 0.34. Thus the
+ceiling is still attainable in these nine slots. The calculation only
+checks demand limits for these eight simulated noon values. It assumes
+a single power change per selected action per slot and no cumulative
+energy, ramp or tracking constraint.
+
 ## Reproduce from the archive
 
 Run in `comp9602_probe`. The ZIP supplies the 19 pinned inputs.
@@ -118,12 +148,13 @@ check use Clarabel. NetworkX supports the archived decoder tests.
     python -B -m cutprobe.device_study ../devices --check
     python -B -m cutprobe.device_study ../recheck --compare ../devices
     python -B -m cutprobe.device_study ../recheck --check
-    python -B -m cutprobe.paper ../recheck --geometry ../geometry-check.csv
+    python -B -m cutprobe.paper ../recheck --geometry ../geometry-check.csv --headroom ../demand-check.csv
 
 The five commands following preparation test the implementation, verify
 the recorded hashes and bounds, rerun the whole device comparison into
 a fresh directory, verify that new run, and regenerate the two sets of
-figures and table inputs. The new directory must not already exist.
+figures and table inputs. The last command also recomputes both additional
+checks in the final sections. The new directory must not already exist.
 In a checkout without sibling `devices` use the following command in place of the two commands referring to `../devices`.
 
     python -B -m cutprobe.device_study ../recheck
@@ -132,7 +163,7 @@ On another platform omit `--compare` to permit differences in solver
 pivots or selections among tied optima. Retain `--check` for feasibility and
 bound verification. Time measurements are excluded from exact comparison.
 
-The reference run took 6.71 s end to end. The 12 small conic solves
+The original device run took 6.71 s, excluding the two later sensitivity solves. The 12 small conic solves
 including bound checks took 0.014–0.034 s each on that host.
 `devices/environment.json` records versions and input/source hashes,
 `timings.json` records wall seconds, and `device.json.gz` contains the
