@@ -4248,6 +4248,36 @@ at 576d7e3; `phaseR2b.sh` (md5 2164d577) launched 14:06:55 UTC, PREFLIGHT PASSED
 day groups ended with exit 0 (the last, seeds 84-86, at 14:06, 48 rows). The script's start check also matched the
 old scheduler's forked group shell, so the launch waited for that group's end (the check was too broad; no edit).
 
+**R4-W result (server 2026-12-16 15:08-17:37 UTC, code 576d7e3; copied 2026-12-17 02:05 UTC, md5 equal; `phaseR/R4W/`:
+the records `r4w_s8186.json` with every arm's trees and measures, the log, R4-W's rows, `REPORT_R4W.md`).**
+- Reproduction: 96 of 96 pass (a)-(d). R4-C's trees equal R4's records in all 96, so the solver noise between the two
+  runs is zero.
+- MAST, against B (VAL0) at 98.6% (5894/5976):
+
+| arm | MAST net vs B | better / worse | exact | false lines | R1's rule |
+| --- | ---: | --- | ---: | ---: | --- |
+| B3 | +1 | 1 / 0 | 74 (=) | 14 (=) | comparable, better |
+| R4-C | -25 | 5 / 6 | 70 | 19 | not comparable |
+| **R4-W** | **+19** (98.9%, 5913/5976) | **3 / 0** | 75 | 12 | comparable, better |
+
+- **R4-W against B3:** comparable, net +18 (3 better, 0 worse); against R4-C: net +44 (6 better, 2 worse).
+- **The recorded rule:** **R4-W is recommended in place of B3.** This is a recommendation; VAL0 is unchanged.
+- **Gains:** all 3 come from ① at margin 0 (M2p_1 s83 +12, M2p_1 s84 +5, A2p_1 s83 +2).
+- **The price accounts for all 6 of R4-C's losses:**
+  - 3 false lines at the root that R4-C's climb added. The price kept them out (plain H gains 0.16-1.96; price 5.5).
+  - 3 new lines at the root that ① at 0 let in. R4-W's priced climb removed them (credit 5.5 against an H loss of
+    1.8-3.5).
+- **Costs:**
+  - A 4th removal costs 2 meters (M2s_1 s84; the line had 0.24 of H behind it).
+  - R4-W gives up R4-C's +21 on A2p_1 s84, the deferred post-hoc case.
+- **Certificates and solver:** certificates 53 in every arm, 0 wrong. R4-W's climbs proved 387 node MIQPs and stopped 27.
+  None of its MAST differences from B rests on a stopped solve.
+- **Time:** 279 s per day end.
+- **Limits:**
+  - These are the day ends on which R4 found the losses that motivated R4-W, so this is not an out-of-sample test.
+  - 12 of the +19 come from one case.
+  - ① at 0 is still unpriced; each of the 4 wide-node lines it let in was removed by the priced climb.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
