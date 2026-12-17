@@ -1,0 +1,26 @@
+% Compile from this folder with latexmk -pdf main.tex.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\hypersetup{pdftitle={Robust Convex Probe Allocation for Distribution Feeder Topology Identification},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\mm}{\mathrm{m}\Omega}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\E}{\mathbb E}
+\begin{document}
+\title{Robust Convex Probe Allocation for\\Distribution Feeder Topology Identification}
+\author{\IEEEauthorblockN{\studentname}
+\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{intro}
+\input{model}
+\input{method}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

@@ -1,12 +1,13 @@
 # Robust Convex Probe Allocation for Distribution Feeder Topology Identification
 
-**Current report** — [measurement access and decision thresholds](access/README.md).
-Start there for the five-page paper, Chinese derivations, short commands
-and the limits of the three-lateral example. The current edition uses
-one linear program per round. The local package includes the simulator
-inputs, continuous bounds and whole-trial schedules.
+Start with [the value of recovering lost meter records](reserve/README.md).
+The current five-page report asks which laterals share a segment and
+how much reporting capacity to reserve before observing losses.
+The matched-meter algorithm uses one scalar bisection. The Chinese
+guide starts with six homes and works through a 36-home example.
 
-**Earlier studies** — [joint probe and decision design](joint/README.md),
+[Measurement access and thresholds](access/README.md),
+[joint probe and decision design](joint/README.md),
 [multi-tree distance allocation](multi/README.md) and the binary study
 below retain their own derivations, programs and separate data archives.
 

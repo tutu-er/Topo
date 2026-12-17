@@ -1,0 +1,131 @@
+\section{Model}
+\subsection{A local wiring question}
+Consider $r+2$ sibling laterals on a radial feeder. At most one
+new segment connects a proper subset of at least two laterals
+to their junction. If present, it serves the actuated lateral A
+and excludes the reference C. These are extra facts to verify in
+the field. Each remaining lateral has an unknown bit $b_i$ indicating
+membership. The all-zero word denotes the flat feeder. This gives
+$2^r$ candidate connections.
+
+For each word $b$ I keep the Topo~\cite{topo} history constraint
+\begin{equation}
+ \theta\in\Theta_b=\left\{\theta\in\mathcal B_b:
+ \tfrac12\|D_b\theta-y\|_2^2+\beta k_b\le J_{\max}\right\}.
+ \label{eq:gate}
+\end{equation}
+The vector $\theta$ stacks line resistances and reactances.
+$D_b,y$ are the centered, whitened and noise-scaled historical
+regression and observations. The penalty counts $k_b$ internal
+lines other than the trunk, with cost $\beta$ per line. The box
+$\mathcal B_b$ allows $[0,60]$ and $[0,30]\,\mm$ on existing lines,
+and $[4,16]$ and $[0,8]\,\mm$ on the new line. The resistance
+floor defines the smallest line of interest. At zero impedance the
+two connection types can coincide.
+
+A record compares target $i$ with C before and during a
+3~kW increase at A, holding other loads fixed. In the linear
+squared-voltage model, the change in drop on an edge is twice
+its per-unit resistance times the added downstream load.
+The source and trunk cancel. Only the disputed edge can carry
+the pulse on the path to $i$ but not to C. Thus
+\begin{align}
+ Y_i&=(V_C^2-V_i^2)_{\rm on}-(V_C^2-V_i^2)_{\rm off},\nonumber\\
+ \E Y_i&=b_i z\Delta,\qquad
+ \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015 .
+ \label{eq:contrast}
+\end{align}
+Here $z\ge1$ is the shared resistance in units of $4\,\mm$.
+The bases are 200~kW and $0.8\,\Omega$.
+
+\subsection{What the operator buys}
+Let $x_i$ be the ordinary record volume for target $i$ and
+$s\in[0,U]$ the protected capacity reserved before sending.
+One ordinary record costs one unit. Each reserved record costs
+$p\ge1$, used or not. A loss vector $\ell$ satisfies
+$0\le\ell\le x$, $\one^\top\ell\le L$, where $U\le L$.
+After seeing missing indices, the gateway may retransmit
+$0\le w\le\ell$, $\one^\top w\le s$, through a reliable channel.
+The delivered volume is $t=x-\ell+w$. Selection uses only
+delivery status. Losses are independent of recorded values.
+The program uses real effective sample sizes. A whole record uses
+one disjoint pair of sampling times and a fresh reference reading.
+
+Given $t_i>0$, the sample mean is Gaussian with mean in
+\eqref{eq:contrast} and variance $2\sigma^2(1+v_i^2)/t_i$.
+The squared-voltage noise standard deviation is
+$\sigma=2(1.02)^2(0.0005)$ at C and $v_i\sigma$ at $i$.
+Errors are independent across meters, windows and records.
+The objective is to minimize $\one^\top x+ps$ such that,
+for every loss pattern, some recovery and decision rule
+give $\Pr(\hat b=b)\ge\gamma=0.95$ for every $b$ and
+$\theta\in\Theta_b$.
+
+\subsection{Exact risk of one complete map}
+Declare bit $i$ present if its sample mean exceeds $\Delta/2$,
+guessing fairly at zero volume. With standard normal CDF
+$\Phi$ and $B=-\log\gamma$, define
+\begin{equation}
+ c_i=\frac{\Delta^2}{8\sigma^2(1+v_i^2)},\qquad
+ f_i(t)=-\log\Phi(\sqrt{c_i t}).
+ \label{eq:loss}
+\end{equation}
+Each correct bit has probability at least $\exp[-f_i(t_i)]$,
+with equality for an absent bit or $z=1$. Independence gives
+$\exp[-F(t)]$ for the worst whole-map success, where
+$F(t)=\sum_i f_i(t_i)$. The all-zero word attains it.
+
+\emph{Why thresholds can be fixed.}
+Suppose all words admit a historical witness at the floor
+(the flat word needs only a feasible fit). Put equal prior mass on
+these $2^r$ witnesses. Their bits are independent and equiprobable.
+The likelihood factors, so the most probable word uses the
+midpoint on every coordinate and its average success is
+$\exp[-F(t)]$. No rule's minimum success can exceed this optimal
+average. Thus even a joint decoder using all the transmitted
+contrasts cannot improve the guarantee. If some witnesses fail,
+the midpoint still suffices for the retained subset.
+
+\subsection{Eliminating all loss and recovery scenarios}
+For $u\ge0$, the log of $\Phi(u)$ is increasing and strictly
+concave, since its derivative $\phi(u)/\Phi(u)$ has negative
+derivative, where $\phi$ is the normal density. Composition with
+the square root makes $f_i$ decreasing and strictly convex.
+
+Assume $U<\min_i a_i$, with $a_i=[\Phi^{-1}(\gamma)]^2/c_i$.
+A single bit needs at least $a_i$ delivered records even if
+every other bit is known. If $x_i<L$, erasing all of its records
+would leave at most $U$. Thus $x_i\ge L$ is necessary.
+Let $d=L-s$ and let $e_i$ be coordinate vector $i$. Then
+\begin{equation}
+ \max_{\ell}\ \min_{w} F(x-\ell+w)
+       =\max_i F(x-d e_i).
+ \label{eq:reduce}
+\end{equation}
+Indeed, recover any $\min(s,\one^\top\ell)$ missing records.
+Residual losses lie in the simplex with vertices $0,d e_i$.
+Convexity bounds the cost by its largest vertex value, and
+monotonicity eliminates zero. Conversely all $L$ losses can hit
+any one stream, where at most $s$ can be restored. This proves
+both directions and gives an online rule.
+
+This yields a convex program in $r+1$ variables,
+\begin{equation}
+\begin{aligned}
+ \min_{x,s}\quad&\one^\top x+p s\\
+ \text{subject to}\quad&
+ f_i(x_i-L+s)+\sum_{j\ne i} f_j(x_j)\le B,\quad \forall i,\\
+ &x\ge L\one,\qquad 0\le s\le U .
+\end{aligned}
+\label{eq:problem}
+\end{equation}
+Each risk row is convex in affine arguments. The target enforces
+$x_i\ge a_i+d>L$, so the explicit lower bound is redundant
+inside this regime.
+
+\emph{A matched comparison.}
+Even if protected records assigned in advance are always
+delivered, the single-bit test still requires $x_i\ge L$.
+All $L$ losses can hit any meter. Moving its protected volume
+to ordinary service preserves the vertex counts and weakly
+reduces cost. The best fixed assignment has the value of $s=0$.

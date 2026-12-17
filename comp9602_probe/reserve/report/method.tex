@@ -1,0 +1,143 @@
+\section{Algorithm}
+\subsection{The price of a lost record}
+How much extra volume must the gateway send in advance to
+tolerate $d$ unrecovered losses? Define
+\begin{equation}
+ V(d)=\min_x \left\{\one^\top x:F(x-d e_i)\le B,\ \forall i\right\},
+ \qquad d\ge0 ,
+ \label{eq:value}
+\end{equation}
+taking $f_i(t)=+\infty$ for $t<0$. Partial minimization preserves
+convexity. Problem~\eqref{eq:problem} minimizes
+$V(d)+p(L-d)$ on $[L-U,L]$. This is primal decomposition
+with a scalar linking variable~\cite{course}.
+
+Bounded cost gives a compact feasible sublevel set and large
+quotas give strict feasibility. Some row binds at the optimum.
+The optimizer is unique, since strict convexity of $F$ would
+give slack on every row at the midpoint of distinct optima.
+
+Let $h_j=-f'_j(x_j)$, $H_j=-f'_j(x_j-d)$ and $\lambda_i$ be
+the nonnegative risk multipliers. Stationarity and sensitivity
+give, for $d>0$, the marginal cost of one more loss,
+\begin{equation}
+ 1=h_j\sum_i\lambda_i+(H_j-h_j)\lambda_j,\qquad
+ \rho(d)=V'(d)=\sum_i\lambda_i H_i .
+ \label{eq:price}
+\end{equation}
+For any supporting slope $q$, minimizing $\one^\top x-qd$
+jointly gives the same optimum at this $d$. Its stationarity
+in $d$ gives $q=\sum_i\lambda_i H_i$. The first system has
+a positive diagonal $H_j-h_j$ plus $h\one^\top$, hence a
+unique solution and a unique slope. Summing gives $\rho<r$
+for $r>1$. At zero all marginal benefits agree. Extending
+\eqref{eq:value} locally to negative $d$ yields slope one.
+
+For $r>1$, $V(d)>V(0)+d$ at $d>0$. Equality would make all
+$x-d e_i$ the same unique nominal optimizer. Convexity thus
+forces every nontrivial secant to have slope greater than one.
+In fact $V$ is strictly convex. A linear interval would require
+some risk row to bind at the midpoint of two endpoint designs.
+Strict convexity of that row in $x-d e_i$ would force
+$x'-x=(d'-d)e_i$, giving slope one. Finally
+$V(d)\ge rd+\sum_i a_i$ forces the limiting slope to be $r$.
+
+Consequently for $1<p<r$ there is one residual loss $d_p$
+with $\rho(d_p)=p$. The optimal reserve is
+\begin{equation}
+ s^\star=\min\{U,\max\{0,L-d_p\}\}.
+ \label{eq:clip}
+\end{equation}
+Buy the full allowance at $p=1$ and none at $p\ge r$ for
+$r>1$. In the interior, one more possible loss calls for
+one more recovery and \emph{no change} in ordinary quotas.
+With just one target, $V(d)=a_1+d$. Shared recovery has
+no advantage at any premium.
+
+\subsection{One bisection for equal meters}
+When all $v_i$ agree, symmetry and uniqueness give a common
+quota $x$. The binding equation is
+$f(x-d)+(r-1)f(x)=B$. Solving for $x$ inside a search over
+$d$ would require two loops. Instead bisect the damaged
+target's contribution $a=f(x-d)$. Write
+$X(q)=[\Phi^{-1}(\exp(-q))]^2/c$. For $B/r\le a<B$,
+\begin{align}
+ x&=X((B-a)/(r-1)),\qquad d=x-X(a),\nonumber\\
+ \rho&=\frac{r H}{H+(r-1)h},\qquad
+ -f'(t)=\frac{c\phi(\sqrt{ct})}{2\sqrt{ct}\,\Phi(\sqrt{ct})}.
+ \label{eq:scalar}
+\end{align}
+The price follows by differentiating the binding equation.
+Both $d$ and $\rho$ increase with $a$. At zero loss use
+$x=X(B/r)$ directly.
+
+\begin{table}[!t]
+\caption{One bisection for $r>1$ and $L>0$}
+\label{tab:steps}
+\centering
+\begin{tabular}{@{}p{.954\columnwidth}@{}}
+\toprule
+Start with interval $[B/r,B]$, lower cost 0 and upper cost $+\infty$.\\
+1. At the midpoint $a$, compute $x,d,\rho$ from~\eqref{eq:scalar}.\\
+2. Raise the lower cost using the tangent at $d$. Lower the upper
+cost using the feasible plan at $\bar d$ in~\eqref{eq:bounds}.\\
+3. If the relative gap meets tolerance, return the best plan.
+If $d<L-U$ or both $d<L$ and $\rho<p$, keep the right half.
+Otherwise keep the left half. Repeat.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the stopping test in Table~\ref{tab:steps}, let
+$\bar d=\min(L,\max(L-U,d))$ and $u_+=\max(0,u)$.
+Each step bounds the optimum $J^\star$ by
+\begin{align}
+ J^\star&\ge rx+\rho(L-d)-U(\rho-p)_+,\nonumber\\
+ J^\star&\le r[x+(\bar d-d)_+]+p(L-\bar d).
+ \label{eq:bounds}
+\end{align}
+The first line minimizes the tangent plus recovery cost over
+the allowed interval. The second covers an increase in residual
+loss by adding it to every quota. Both are exact at the optimum.
+The interval halves each step. Its root lies below $B$ for
+finite $L$, so the smooth expressions and their clipped bounds
+are locally Lipschitz there. Thus $O(\log(1/\epsilon))$ steps
+give relative tolerance $\epsilon$ for fixed inputs. Each takes
+constant scalar work with normal quantiles as primitives.
+Writing the plan takes $O(r)$ time. Checking historical witnesses
+separately can still require $2^r$ fits.
+
+\subsection{Unequal meters and whole records}
+For an independent check I solve~\eqref{eq:problem} directly.
+Use two epigraphs per meter for $f_i(x_i)$ and $f_i(x_i-L+s)$.
+Replace each by its accumulated tangents and minimize one
+linear program (LP) per round. Add the $2r$ tangents at the
+LP solution. Its cost is a lower bound. To regain feasibility,
+mix it with a fixed design having risk slack $\delta>0$ on
+every row, using weight $v/(v+\delta)$ on that design for
+maximum positive violation $v$. Convexity justifies this repair.
+On the bounded cost sublevel set, with delivered volumes
+bounded below by $a_i/2$, any convergent subsequence has a
+feasible limit because earlier tangents persist. Thus the gap
+vanishes. I independently check final bounds by reweighting
+tangents and evaluating the feasible plan with rational
+enclosures of $\Phi$.
+
+For integer $p,L,U$, rounding each decision up costs less than
+$r+p$ extra units. The following stronger test often certifies
+the exact cost. For equal meters take a tangent at a point of
+\eqref{eq:scalar}. In a whole plan of cost $J$ and reserve $s$,
+let $T=J-ps$ and $k=T\bmod r$. The least-read meter gets
+at most $(T-k)/r$. Its damaged row puts marginal weight
+$H$ on that meter and $h$ on each other meter. With
+$D=H+(r-1)h$ the tangent requires
+$hT+(H-h)(T-k)/r+Hs\ge Dx+H(L-d)$. Thus
+\begin{equation}
+ J\ge rx+\rho(L-d)+(p-\rho)s+
+             \frac{\rho-1}{r-1}k .
+ \label{eq:residue}
+\end{equation}
+Within each residue class of $s$ modulo $r/\gcd(r,p)$ the
+right side is affine, so one endpoint suffices. If all such
+bounds exceed $J$, no plan costing at most $J$ works, since
+extra ordinary records can absorb unused integer budget.

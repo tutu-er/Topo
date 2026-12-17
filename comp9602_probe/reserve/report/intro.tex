@@ -1,0 +1,100 @@
+\begin{abstract}
+A load pulse can reveal which customers share an unrecorded
+line. When meter records may be lost, should an operator collect
+more from every meter or pay to recover selected records later?
+I minimize reporting cost subject to a 95\% probability of getting
+the entire group right under any allowed loss pattern. A voltage
+contrast removes the common path resistance. Independent contrasts
+and a check on historical fits then give an exact Gaussian decision
+risk. A convex program prices the option to choose which records
+to recover. For equal meter precision, one scalar bisection suffices.
+On a simulated 36-home feeder with 1,024 possible connections, the
+algorithm took \MainSteps{} steps at a fourfold recovery price. The
+optimal whole-record plan reserved \Reserve{} recoveries and saved
+\Gain\% over a fixed schedule.
+\end{abstract}
+
+\section{Introduction}
+A crew needs to check which laterals pass through an undocumented
+line. It can raise demand on lateral A. A larger voltage drop
+on B could reflect resistance on the main trunk or on a short
+line serving both A and B. Reading C at the same time allows the
+crew to subtract the trunk drop. In Fig.~\ref{fig:trees}, if the
+extra line must serve A and exclude C, a single contrast separates
+the two leftmost possibilities.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/paths.pdf}
+\caption{Six homes on three laterals. Each A, B or C represents two
+homes. A pulse at A produces the indicated extra drop on B relative
+to C at the resistance floor. A thick edge marks a disputed line.
+The last two cases distinguish an unknown reference location
+from a pulse on the wrong branch.}
+\label{fig:trees}
+\end{figure}
+
+The allocation problem changes when many laterals are
+uncertain at once. With ten targets, even 99\% accuracy per target
+gives only a $0.99^{10}\simeq90.4\%$ chance of an entirely correct
+map under independence. A concentrated loss of records can spoil
+one decision. Protecting every stream in advance is expensive.
+Instead a gateway can retain a buffer and wait for acknowledgments
+before spending a common recovery allowance.
+
+For example, suppose any one of ten streams can lose 4,000
+records. A spare record assigned to stream 1 cannot help a
+damaged stream 2. A shared credit can replace the record
+wherever it disappeared. But if that credit costs as much as
+four ordinary records, it may be cheaper to tolerate part of
+the loss. A useful design must specify the ordinary volumes
+and the amount left for recovery together.
+
+This project asks how much that flexibility is worth. I fix the
+physical pulses and optimize the meter records collected from
+them. I show when a single damaged stream determines the exact
+worst case, derive the price at which the operator should stop
+buying recovery, and give a lower bound that accounts for the
+indivisibility of meter records.
+
+\section{Related Work}
+\emph{Grid probing and reporting.}
+Cavraro and Kekatos~\cite{cavraro} give a noiseless identification
+condition with full-rank probes at all leaves and voltages at all
+nodes. It certifies a whole network but demands broad access.
+Bhela et al.~\cite{bhela} screen feasible injections and maximize
+response diversity for load estimation. Separation of states on
+one grid need not separate two candidate grids. Zhu and
+Reinhardt~\cite{zhu} combine smart-meter streaming with background
+synchronization after disconnection. Their aim is to recover
+missing data. My question is how much recovery suffices for a
+particular inference.
+
+\emph{Experiment design and testing.}
+Harman and M\"uller~\cite{harman} obtain a concave design criterion
+from the minimum distance between two sets of responses. Skanda
+and Lebiedz~\cite{skanda} add adverse parameter values to a
+robust discrimination design for dynamical systems. Their
+approach handles nonlinear responses at the cost of a difficult
+inner search. The closest-points test for Gaussian mean
+sets~\cite{gold} motivates my decision rule. A worst pair alone
+does not specify the probability of getting every membership
+right.
+
+\emph{Missing observations and recourse.}
+Smucker et al.~\cite{smucker} use coordinate exchange for a
+truncated expected design criterion under random omissions.
+It trades average efficiency against robustness. Here a fixed
+number of losses may strike the same target. Ben-Tal et
+al.~\cite{arc} separate advance decisions from actions taken
+after uncertainty resolves. Affine rules can make that problem
+tractable. I exploit the structure of buffered measurements to
+eliminate the recovery decisions exactly, without restricting their
+dependence on receipt acknowledgments.
+
+The question left by these studies is how to price partial
+recovery when one wrong lateral invalidates a map. I measure
+the value of one recovery by the number of ordinary records
+it saves at fixed reliability. This comparison also tells the
+operator when advance protection is enough and when waiting
+for delivery information is worth paying for.

@@ -1,0 +1,33 @@
+\parttitle{3}{把先采集、再补传写成一个凸规划}
+
+\sub{决策发生在什么时候}
+固定 48 次增荷，每次费用 3.6 元，合计 172.8 元。每个窗口能取多个时间样本。一条记录由扰动前后对应的两次双表采样组成。以下用“发一条普通记录”作成本单位，单独计算通信负担。
+
+\tagline{事先选配额。}目标 $i$ 先发送 $x_i$ 条，另预留 $s$ 条可靠补传额度，最多 $U$ 条。每条补传额度价格 $p\ge1$，预订就付费。决策变量只有 $x_1,\ldots,x_r,s$。
+
+\tagline{中间丢记录。}普通记录的丢失数记为 $\ell_i$，满足 $0\le\ell_i\le x_i$ 且 $\sum_i\ell_i\le L$。位置可以任意，丢失机制与电压数值无关。
+
+\tagline{收到回执后补传。}从缓存恢复 $w_i$ 条，$0\le w_i\le\ell_i$，$\sum_iw_i\le s$。最终得到 $t_i=x_i-\ell_i+w_i$。只看回执，不根据测量数值选择恢复对象。
+
+\begin{center}
+\includegraphics[width=.90\linewidth]{figures/recovery.pdf}\\[-2pt]
+{\small 主算例中最短的一条数据流。先发 \FirstCount{} 条，丢 4,000 条，补回 \Reserve{} 条。}
+\end{center}
+
+\sub{怎样去掉所有丢失情景和补传变量}
+仅一个标志达到 95\% 至少需要 $a_i=[\Phi^{-1}(0.95)]^2/c_i$ 条。同精度时 $a_i\approx\Single$，而 $U=2{,}000$。若 $x_i<L$，这块表可能丢掉所有记录，补传也达不到要求。因此在 $U<\min_i a_i$ 时，任何可行方案都有 $x_i\ge L$。
+
+令 $d=L-s$ 为补传后损失上限，$e_i$ 为第 $i$ 个单位向量。用完可用额度后，剩余丢失量在顶点为 $0,d e_1,\ldots,d e_r$ 的单纯形中。任一损失向量都能写成顶点的凸组合。由于 $F$ 凸且递减，任意分散损失都不会比最坏顶点更差。反过来，把 $L$ 条全丢在目标 $i$，就只能在该处补至多 $s$ 条。两边相合，得到
+\[
+ \max_{\ell}\min_w F(x-\ell+w)=\max_i F(x-d e_i).
+\]
+
+\key{最终模型只有 $r$ 条风险约束。}令 $x_i,s$ 暂按有效样本量连续取值，
+\[
+\begin{aligned}
+\min_{x,s}\quad& \sum_i x_i+ps\\
+\text{满足}\quad& f_i(x_i-L+s)+\sum_{j\ne i}f_j(x_j)\le B\quad (i=1,\ldots,r),\\
+& x_i\ge L,\qquad 0\le s\le U .
+\end{aligned}
+\]
+对 $u\ge0$，$\log\Phi(u)$ 递增且凹，与凹函数 $\sqrt{c_i t}$ 复合后取负就是凸函数。每条风险约束都作用在仿射表达式上，目标线性。这是凸规划。

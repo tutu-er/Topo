@@ -1,0 +1,219 @@
+\section{Evaluation}
+\subsection{Inputs and checks}
+I used simulated Topo feeders~\cite{topo} with three two-home
+laterals (seed 21) and twelve three-home laterals (N6, seed 61).
+Each has 192 hours of history. The first eligible laterals
+inside and outside the starting proposal supply A and C.
+Their membership is an assumption, checked against simulator
+labels only after design. All 48 paired trials use the same noon
+operating point and a one-hour load increase. The fixed bill is
+172.8 CNY. The loss limits and reporting prices below are
+illustrative. Each record uses a separate time pair in one of
+the 48 trials. Cycling records over trials equalizes their
+counts to within one. The pulse passed device and transformer checks.
+The linear voltage envelope over all N6 terminals, candidate
+groups and box corners stayed within 0.977--1.022 per unit.
+
+I set $J_{\max}$ to the better of the flat and proposed fit
+scores plus $\beta+\chi^2_{m,0.95}/2$, where $m$ is the number
+of proposed impedance coefficients. This inherited screening
+allowance is a modeling choice. The 95\% decision criterion is
+conditional on the model, independent of the screening quantile.
+
+\emph{Why allow simultaneous changes?}
+On N6 with a $4\,\mm$ segment, the starting proposal
+$\{0,2,3,8,11\}$ omitted laterals 4, 6 and 7, with indices
+starting at zero. One edit could not recover this map. Using
+A$=0$ and C$=1$ allows 1,024 words. Freezing the old branches
+at the flat fit made \FitMiss{} floor witnesses miss the cap.
+Refitting those branches by bounded least squares at $4\,\mm$
+and zero extra reactance brought the largest score to
+\MaxScore{} against \GateValue. All words therefore support the
+minimax argument. This calculation checks the witnesses
+individually, without enumerating pairs of maps.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/policy.pdf}
+\caption{Optimal continuous reserve for ten equal targets.
+Left, $L=4{,}000$. Right, $p=4$ and capacity at most 2,000.
+The diamond is the same plan. The sloped segment on the
+right has unit slope.}
+\label{fig:policy}
+\end{figure}
+
+\subsection{When is recovery worthwhile?}
+For equal meters $v_i=1$, a single target needs
+$a_i=\Single{}$ records. Thus $U=2{,}000$ satisfies the
+condition in Section~III. The six-home example has $r=1$.
+With $L=4{,}000$ and $p=4$ it needs \SixCost{} ordinary
+records and no reserve.
+
+With ten targets, Fig.~\ref{fig:policy} shows a range of prices
+where partial recovery is optimal. At $L=4{,}000$, the endpoint
+prices $\rho(L-U)$ and $\rho(L)$ are about \RateLow{} and
+\RateHigh. At $p=4$ the continuous optimum sends \Quota{}
+records per target and keeps \RawReserve{} in reserve. Increasing
+$L$ from 3,000 to 4,000 leaves the optimal residual at \Residual.
+At 5,000, capacity binds and ordinary quotas must rise.
+
+\begin{table}[!t]
+\caption{Ten equal targets with capacity 2,000}
+\label{tab:result}
+\centering
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$L$ & $p$ & Real cost & Reserve & Whole cost & Steps\\
+\midrule
+\PlanRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:result} gives continuous costs, optimal integer
+reserves and costs, and bisection steps. To construct whole
+plans, I start at the rounded-up lower cost, try integer reserves
+within $r$ of the proposed value and divide ordinary records as
+evenly as possible. I raise the cost until a plan passes.
+This local search provides candidates. The lower bounds cover
+every reserve.
+
+At $p=4$, $L=4{,}000$,
+nine targets send \FirstCount{} records each and one sends
+\LastCount. A hit on a shortest stream leaves \Survive{}
+after \Reserve{} recoveries. Direct multiplication gives
+\MainP{} whole-map success (rounded). The \MainCost{}
+cost meets the rounded continuous lower bound. At $p=8$,
+even \Near{} fails~\eqref{eq:residue} by more than 0.19 after
+checking five residues. Sending 6,540 per target succeeds.
+
+At $p=4$ the best fixed assignment costs \BaseCost. Booking
+all 2,000 recoveries costs \FullCost{} with optimized ordinary
+counts. The latter follows by repricing the optimal full plan
+at $p=2$. Feedback saves \Saved{} against a fixed assignment,
+but fine-tuning the size of the reserve saves only \Extra{}
+against full booking. Most of the gain comes from choosing
+the destination after losses.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/gap.pdf}
+\caption{Bisection at $L=4{,}000$. Left, first eight bounds
+at $p=4$. Right, best upper bound divided by best lower bound
+minus one, for three prices.}
+\label{fig:gap}
+\end{figure}
+
+\subsection{Accuracy, performance and limits}
+The Python implementation uses SciPy 1.15.3. Bisection took
+\MinSteps--\MaxSteps{} steps at tolerance $2\times10^{-9}$
+(Fig.~\ref{fig:gap}). The LP method took \LPmin--\LPmax{}
+rounds at $2\times10^{-8}$, including closed-form controls.
+All \Cross{} matched-meter intervals overlapped their LP
+counterparts. The largest independently checked relative gap
+over \RowCount{} settings was below $2\times10^{-8}$. On small
+three-target cases I also enumerated both loss and recovery
+choices. All 90 checks agreed with~\eqref{eq:reduce}.
+
+\emph{Unequal meters.} Give three, four and three targets noise
+ratios 1, 1.5 and 2, respectively. At $p=4$, $L=4{,}000$,
+feedback reduces the continuous cost from \MixedBase{} to
+\MixedCost{}, just \MixedPct\%. Sending 7,183, 9,183 and
+11,594 per target by class with \MixedBackup{} recoveries is
+feasible at \MixedWhole{}, within seven units of the lower bound.
+
+\subsection{Checks on the physical interpretation}
+\emph{Nonlinear replay.}
+For equal meters at $p=4$, $L=4{,}000$, I used AC power flow,
+fixed gains and fresh magnitude noise. Losses hit the first
+shortest stream. Whole maps were correct on
+\FlatHits/1,000 paths for flat N6 and \LineHits/1,000 for N6
+with the segment. The Gaussian proof covers the linear model.
+
+\emph{A two-tree control.}
+To isolate impedance uncertainty on flat and AB, read B
+and C with 60 samples per window. The menu includes idling,
+pulsing A or C, and a transfer from C to A. The design maximizes
+the worst Gaussian Kullback--Leibler divergence over
+\eqref{eq:gate} by adding adverse impedance fits. With a
+$6\,\mm$ line in the simulated history it chooses A and
+guarantees total divergence 7.48 over 48 trials. Designing at
+the two fitted points chooses C and gives zero worst divergence
+to numerical tolerance. Both cost 172.8 CNY. Across 1,000 AC
+replays of each of the two feeders, a rule requiring absolute
+log likelihood ratio above 4.6 made \RobustHits{} and
+\PointHits{} correct decisions, respectively. The remaining
+cases were undecided. This guarded rule applies only to the
+control.
+
+\emph{When concentration fails.}
+The cap condition matters. Consider two equal targets with
+$x=(2600,5000)$, $L=4000$ and $s=U=3000$. Restoring the first
+stream first leaves at least $(2600,4000)$, giving \LowQuota\%
+success. The first vertex in~\eqref{eq:reduce} would give
+$(1600,5000)$ and just \LowNaive\%. That loss would require
+erasing 4,000 records from a stream of 2,600.
+
+\begin{table}[!b]
+\centering
+\caption{Information needed for 95\% success on N6}
+\label{tab:location}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+If a segment exists & Possible maps & Whole cost\\
+\midrule
+A inside, C outside & 1,024 & \MainCost\\
+A inside, C unknown & \Alias & \MainCost{} to \Expanded\\
+Both unknown & 4,083 & Infeasible\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Which location must be verified?}
+Table~\ref{tab:location} counts maps before screening for the
+same pulse at $p=4$, $L=4{,}000$, $U=2{,}000$. The last row
+allows all groups of two to eleven laterals plus the flat feeder.
+If A is outside the segment, the last case of
+Fig.~\ref{fig:trees} has the flat response. Both fits pass
+the six-home history check, so no rule using this pulse can
+guarantee more than 50\% success on the two possibilities.
+On N6 the group $\{1,2\}$ gives the same obstruction. Its
+score of 3,485.07 passes the cap.
+
+If only C is uncertain, the nonzero signals can all reverse
+sign. When C is inside, a negative contrast identifies a
+target outside. The zero word still represents the flat feeder
+since a segment serving all laterals would be part of the trunk.
+There are $2^r-1$ nonempty supports of each sign. To cover
+both signs, add $\lceil\log(2)/c_i\rceil$ records per target
+and keep the same reserve. For delivered volume $t$ net of
+this increment, set $u=\sqrt{c_i t}$ and use thresholds
+$\pm\sqrt{u^2+2\log 2}$ in standard errors. Write $q=\sqrt{u^2+2\log 2}$.
+For $v\ge u$, the ratio $\phi(v+q-u)/\phi(v)$ is at most
+$\exp[-(q^2-u^2)/2]=1/2$. Integrating shows that the two null
+tails sum to at most $1-\Phi(u)$. A nonzero mean has magnitude
+at least $2\sqrt{u^2+\log 2}\ge u+q$ by concavity. The chance
+of a correct sign is therefore at least $\Phi(u)$. Recover the
+word from consistent signs and count mixed signs as failures.
+
+At $p=4$, $L=4{,}000$, \Add{} extra records per target suffice
+for \Alias{} N6 connections. The minimum whole cost with
+unknown C is between \MainCost{} and \Expanded. The lower
+bound follows by restricting attention to the original words.
+The added words also pass the historical check with maximum
+score \AltScore{} at the floor. Verifying C is therefore worth
+at most 5,340 units. Misplacing A can prevent identification.
+
+\section{Conclusion}
+Sharing one recovery allowance reduced the cost of checking
+ten laterals by \Gain\% at a fourfold price. With one target
+the saving vanishes. The residual loss determines ordinary
+quotas and its marginal cost determines the reserve. The
+reduction needs disjoint observations, a reliable recovery
+window and a small enough capacity. A next step is to price
+recovery when reference errors persist across records.
+
+\emph{AI assistance.} OpenAI Codex assisted with derivations,
+implementation, calculations, writing and typesetting.
