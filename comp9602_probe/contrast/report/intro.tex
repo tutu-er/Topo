@@ -1,0 +1,98 @@
+\begin{abstract}
+Which branches of a distribution feeder share an undocumented line?
+An operator can change demand and read two remote meters.
+I ask how much more it costs to identify the entire group if any
+one trial can go missing. A load increase and a balanced transfer
+have different blind spots. Their voltage responses give a linear
+program with one constraint per pair of possible connections.
+I reduce it to two variables and strengthen it by counting which
+pairs of branches rely on a single trial. With 12 branches, this
+raises the no-loss lower bound from \Basic{} to \Cheap{} yuan. Explicit
+schedules attain \Cheap{} yuan with reliable delivery and \Cost{}
+yuan with one missing trial under a 48-trial limit. Both guarantee
+at least 95\% correct identification under the specified linear
+Gaussian model. Of the \Extra{} yuan premium, 151.2 pays for
+fitting the required tests into the available time.
+\end{abstract}
+
+\section{Introduction}
+A utility knows which homes belong to each lateral, a branch
+feeding a small group of customers. Its records may omit a short
+line between the common junction and several laterals. If the
+line exists, all downstream customers share part of the voltage
+drop. Finding one affected customer leaves a practical question
+open. Which other laterals also carry this drop?
+
+Fig.~\ref{fig:maps} shows the smallest example. Increase demand
+at A and compare the voltage drops at B and C. A positive change
+in their difference points to AB. A negative change points to
+AC. A zero reading is consistent with both BC and no added
+line. A second experiment at C resolves the ambiguity. If the
+second record disappears, the ambiguity returns.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{figures/maps}
+\caption{Six homes on three laterals. The thick edge is the disputed
+line. Each pair gives the signed responses to pulses at A and C,
+respectively, in units of the line signal. The square is the source.}
+\label{fig:maps}
+\end{figure}
+
+With twelve laterals the same question has 4,083 possible
+answers. For the 66 ways to join two laterals, a pulse reveals only
+two possibilities against the flat feeder. Moving demand between two locations can test twice as many
+two-lateral groups at once. Yet a transfer misses every group
+containing all but one lateral. This creates a choice between
+time, cost and the ability to resolve a missing record.
+
+I derive the price of this choice in three steps. First, subtract
+two remote meter readings to eliminate the unknown impedances
+of old lines. Second, count the comparisons any schedule must
+pass and solve the resulting linear program (LP) in closed form.
+Third, construct schedules and verify their statistical errors to
+show when the lower price is attainable with whole trials.
+
+An operator deciding whether to pay for reliable delivery can
+use the difference between the two optima. At 48 slots, protection
+by extra probing costs \Extra{} yuan. This is the most that
+the operator should pay for guaranteed delivery if the only
+alternative is to design for one loss and the remaining service
+terms are identical. The sampling rate and meter access are held
+fixed in this comparison.
+
+\section{Related Work}
+\emph{Active sensing.}
+Cavraro and Kekatos~\cite{cavraro} give a noiseless identification
+condition involving full-rank perturbations at the leaves and
+voltage measurements across the network. It covers a much
+larger reconstruction task but requires broad access. Bhela
+\emph{et al.}~\cite{bhela} screen feasible injections and use a
+semidefinite relaxation to select diverse voltage profiles for
+learning loads. Diversity rewards large responses even if two
+particular connections remain indistinguishable.
+
+\emph{Robust discrimination.}
+Harman and M\"uller~\cite{harman} allow both models to refit
+within parameter sets. Skanda and Lebiedz~\cite{skanda} alternate
+between a design and unfavorable parameter scenarios. Both
+motivate protecting the closest pair. In this feeder, a single
+resistance endpoint suffices for all contrasts when it passes the
+history gate. Smucker \emph{et al.}~\cite{smucker} study designs
+under random missing observations. A criterion averaged over
+loss patterns can overlook a single decisive record.
+
+\emph{Separating tests.}
+Cui~\cite{cui} formulates repeated pair separation as set
+multicover. Crowston \emph{et al.}~\cite{crowston} count items
+belonging to a single binary test to bound the size of a test
+cover. A signed voltage reading can separate two items by
+opposite signs, so the binary argument alone does not apply.
+I use a third connection to resolve this issue and derive an
+inequality for two differently priced probe types.
+
+The specific task here is to price protection against one lost
+experiment when neither side of the unknown line has a known
+reference meter. Probe prices, meter access and signed responses jointly
+determine the answer. A mean voltage-change objective would
+miss this interaction.

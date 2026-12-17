@@ -1,0 +1,53 @@
+% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,scheme=plain,fontset=fandol,a4paper]{ctexart}
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm,headheight=24pt,headsep=12pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={配电网共用线路辨识的最优探测成本},pdfauthor={COMP9602 研读资料}}
+\definecolor{ink}{HTML}{162F48}
+\definecolor{sea}{HTML}{006460}
+\definecolor{rust}{HTML}{9C411E}
+\definecolor{rulec}{HTML}{ABBFCA}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
+\fancyhead[R]{\small\color{sea}共用线路辨识与探测成本}
+\fancyfoot[L]{\footnotesize\color{ink}模型推导与核验\quad 配套英文报告共五页}
+\fancyfoot[R]{\small\color{ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .5pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\parskip}{4pt plus .4pt minus .4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\baselinestretch}{1.09}
+\setlength{\abovedisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{5pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\raggedbottom
+\newcommand{\parttitle}[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1 #2}%
+ {\zihao{2}\bfseries\color{ink}\textcolor{sea}{#1}\quad #2\par}\vspace{1mm}}
+\newcommand{\sub}[1]{\par\smallskip{\color{sea}\bfseries\zihao{4}#1\par}\nopagebreak}
+\newcommand{\key}[1]{\textcolor{rust}{\bfseries #1}}
+\newcommand{\tagline}[1]{\textcolor{sea}{\bfseries #1}}
+\newcommand{\ohm}{\mathrm{m}\Omega}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\T}{^{\mathsf T}}
+\input{generated}
+\newcommand{\PA}{\mathrm P}
+\newcommand{\TR}{\mathrm T}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\blank}{\varnothing}
+\begin{document}
+\input{start}
+\input{physics}
+\input{primal}
+\input{cut}
+\input{exact}
+\input{price}
+\input{witness}
+\input{risk}
+\input{study}
+\input{cycle}
+\input{threshold}
+\end{document}

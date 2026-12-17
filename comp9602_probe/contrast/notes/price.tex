@@ -1,0 +1,52 @@
+\parttitle{6}{两变量线性规划和时间的影子价格}
+
+\sub{把两种交付标准写成同一个模型}
+由 $h=1+e$，全部收到时 $3p+5t\ge2M$ 更强，允许丢一轮时 $p+2t\ge M$ 更强。于是把 $A=dh/2$ 和下表中的常数代入即可。
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+标准 & $h$ & $D$ & $\rho$ & $d=12$ 时的 $(D,A)$\\
+\midrule
+全部收到 & 1 & $2M/3$ & $5/3$ & $(44,6)$\\
+任丢一轮 & 2 & $M$ & 2 & $(66,12)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\[
+ \boxed{\begin{aligned}
+  \min_{p,t\ge0}\quad &3.6p+15.6t\\
+  \text{约束}\quad &p+\rho t\ge D,\qquad p\ge A,\qquad p+t\le N .
+ \end{aligned}}
+\]
+目标和约束都是仿射的。第一条给出有效覆盖需求，第二条防止只用转移，最后一条是时间上限。如果只能买到部分动作，上式仍给必要下界。
+
+\sub{算法只需一次代入}
+覆盖需求减去时间上限，得到 $(\rho-1)t\ge D-N$。费用可以写成 $3.6(p+\rho t)+(15.6-3.6\rho)t$，后一个系数为正。取最少的转移，再令第一条约束取等，
+\[
+        t^*=\max\{0,(D-N)/(\rho-1)\},\qquad p^*=D-\rho t^*.
+\]
+若 $p^*<A$，则剩余时间不足以安排 $A$ 次增荷，问题不可行。其余情况该解达到下界。对偶为
+\[
+ \max_{\alpha,\eta,\lambda\ge0}D\alpha+A\eta-N\lambda,\qquad
+ \alpha+\eta-\lambda\le3.6,\qquad \rho\alpha-\lambda\le15.6 .
+\]
+取 $\eta=0,\ \alpha=3.6+\lambda$。时间足够时令 $\lambda=0$，时间不足时令 $\lambda=(15.6-3.6\rho)/(\rho-1)$。对偶目标与原目标相等，直接证明最优。$\lambda$ 是放宽一轮能省下的费用，在转折处可用左右两侧的价格解释。
+
+\sub{把 48 轮代进去}
+任丢一轮时 $t^*=66-48=18,\ p^*=66-2\times18=30$。最低轮次为 $(66+12)/2=39$。在 39 到 66 轮之间，每多一轮就能把一次转移拆成两次增荷，节省 $15.6-2\times3.6=8.4$ 元。
+
+\begin{minipage}[c]{.465\linewidth}
+\includegraphics[width=\linewidth]{figures/frontier}
+\end{minipage}\hfill
+\begin{minipage}[c]{.476\linewidth}
+\centering\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+轮次上限 & $p^*$ & $t^*$ & 费用（元）\\
+\midrule
+\Plans
+\bottomrule
+\end{tabular}
+\end{minipage}
+
+时间充足时，抗丢失只比 \Cheap{} 元多 $237.6-158.4=79.2$ 元。限 48 轮再加 $18\times8.4=151.2$ 元。预算若是 384 元，需放宽到 49 轮，费用降至 380.4 元。

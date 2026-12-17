@@ -1,0 +1,133 @@
+\section{Model}
+\subsection{A finite family with uncertain line parameters}
+Let $d$ be the number of sibling laterals. A map $S$ is either
+$\flatmap$ (flat) or a subset of size 2 through $d-1$ joined by
+the disputed line. A singleton is indistinguishable from an
+existing lateral, and a line serving all laterals becomes part of
+the trunk. Write $b_i=\one\{i\in S\}$. No membership is known.
+There are $L=2^d-d-1$ maps.
+
+I use the same 192-hour record for each map. In the linear
+Topo model~\cite{topo}, let $D_S,y$ denote the centered,
+whitened regression and observations scaled by the history
+noise. Retain the line parameters $\theta$ satisfying
+\begin{equation}
+ \theta\in\Theta_S=\{\theta\in\mathcal B_S:
+ \tfrac12\|D_S\theta-y\|_2^2+\beta k_S\le J_{\max}\}.
+ \label{eq:gate}
+\end{equation}
+For the $n$ homes in these tests, Topo charges
+$\beta=\log(192n)-1.96$ per internal line other than the
+trunk, with $k_S$ such lines. The common cutoff is the better fitted score of
+the flat and proposed maps plus $\beta+\tfrac12\chi^2_{f,.95}$,
+where $f$ counts the proposed map's coefficients. This allowance
+is a screening choice. The resistance and reactance boxes in
+$\mm$ are $[0,60]$ and $[0,30]$ on old lines and $[4,16]$
+and $[0,8]$ on the disputed line. The $4\,\mm$ floor defines
+the smallest line of interest. Zero impedance would permit
+coincident responses.
+
+\subsection{A trial measures a signed difference}
+A pulse $\PA(i\mid k,l)$ adds 3~kW at $i$ for one hour.
+A transfer $\TR(i,j\mid k,l)$ increases demand at $i$ by the
+same amount and removes 3~kW at $j$. At 1.2 yuan per added
+kWh and 4 per removed kWh, $c_P=3.6$ and $c_T=15.6$
+yuan per trial.
+Each action $a$ specifies two untouched reporting laterals
+$k,l$. All indices within a trial are distinct. The meter contract
+provides one contrast from a fresh pair of baseline and action
+windows. These trials can be repeated at the same operating
+point. Other loads and reactive injections stay fixed. I include
+a control only if sufficient device headroom is available and
+the noon forecast passes the 200~kVA transformer and voltage
+checks over the line boxes.
+
+The change in squared-voltage drop on a line equals twice
+its per-unit resistance times the added downstream demand.
+Subtracting the two drops cancels the source and trunk. Private
+lines at $k,l$ carry no change. For $z$ equal to the added
+resistance divided by $4\,\mm$, the remaining signal is
+\begin{align}
+ Y_a&=(V_l^2-V_k^2)_{\rm on}-(V_l^2-V_k^2)_{\rm off},\nonumber\\
+ \E_S Y_a&=\Delta z g_a(S),\quad
+ \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015, \label{eq:signal}\\
+ g_a(S)&=\begin{cases}
+ b_i(b_k-b_l)&\text{pulse},\\
+ (b_i-b_j)(b_k-b_l)&\text{transfer}.
+ \end{cases}\label{eq:code}
+\end{align}
+The bases are 200~kW and $0.8\,\Omega$. Set $z=1$ for flat,
+whose code is zero. The first factor tests whether the added line
+carries a net change, the second whether only one meter sees it.
+
+Each window averages $m$ independent readings per meter.
+For design I assume independent Gaussian squared-voltage
+errors with standard deviation $\sigma=2(1.02)^2(0.0005)$
+per reading, a linearized meter model. Thus $Y_a$ has
+variance $4\sigma^2/m$. The same unknown $z\in[1,4]$ applies to all
+trials. For $v,w\in\{-1,0,1\}$ and $z,z'\ge1$,
+\begin{equation}
+ |zv-z'w|\ge |v-w|.
+ \label{eq:floor}
+\end{equation}
+Equal signs give a zero lower bound. Opposite signs add, and
+a zero leaves one signal. Hence the two floor values minimize
+all squared gaps together if both pass~\eqref{eq:gate}. Otherwise
+the floor gives a conservative separation.
+
+For example, take $V_l^2-V_k^2=V_C^2-V_B^2$ in a pulse
+at A. The line in AB carries the increase and serves B only
+among the reporting laterals. This gives $+z\Delta$. Joining
+A to C instead reverses the sign. A transfer is unavailable
+here because two untouched reporters require a fourth lateral.
+
+\subsection{What must be guaranteed}
+Choose nonnegative integer counts $x_a$ before observing the
+voltages. At most $N$ trials fit. A set $E$ of at most $e$ trials
+is lost, where $e=0$ or 1. Loss locations are known on receipt
+and independent of the noise. With decision rule $\delta_E$
+on the remaining data $Y_{-E}$, the operating objective is
+\begin{equation}
+\begin{aligned}
+ \min_{x,\delta}\quad &\sum_a c_a x_a\\
+ \text{s.t.}\quad &\sum_a x_a\le N,\qquad x_a\in\mathbb Z_+,\\
+ &\Pr_{S,\theta}\{\delta_E(Y_{-E})\ne S\}\le .05\\[-2pt]
+ &\hspace{6mm}\forall S,\ \theta\in\Theta_S,\ |E|\le e .
+\end{aligned}
+\label{eq:operating}
+\end{equation}
+An error in one membership counts as a wrong map. The counts
+and the choice of a rule make~\eqref{eq:operating} difficult.
+I bound its cost by a convex program and check the required
+probability only on a schedule attaining the bound.
+
+Write $H_a(S,U)=\one\{g_a(S)\ne g_a(U)\}$ and $h=1+e$.
+If fewer than $h$ trials distinguish two floor-compatible maps,
+erasing all their differences leaves identical distributions.
+One of their error probabilities is then at least $1/2$.
+This motivates the basic LP on the full family
+\begin{equation}
+\begin{aligned}
+ \min_{x\ge0}\quad &c^\top x\quad \text{s.t.}\quad \one^\top x\le N,\\
+ &\sum_a H_a(S,U)x_a\ge h \qquad(S\ne U).
+\end{aligned}
+\label{eq:hit}
+\end{equation}
+The variables here are real. With integer counts the rows ensure
+distinct noiseless responses after loss. At finite noise, the risk
+check in Section~\ref{sec:eval} is essential. I use all maps
+for construction and only admitted floor comparisons for lower bounds. If some
+maps fail the gate, a full-family LP alone may overprice
+the job.
+
+The LP differs from maximizing statistical distance. With
+equal Gaussian variances, at the floor the joint Kullback--Leibler
+divergence for a pair before losses is
+\begin{equation}
+ \frac{m\Delta^2}{8\sigma^2}
+       \sum_a x_a\big(g_a(S)-g_a(U)\big)^2 .
+ \label{eq:kl}
+\end{equation}
+Opposite signs contribute four units of squared distance in
+one trial. Losing that trial removes all four together. Counting
+distinct trials in~\eqref{eq:hit} captures this vulnerability.

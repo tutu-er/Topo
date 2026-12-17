@@ -1,0 +1,28 @@
+% IEEE conference format. Run latexmk -pdf main.tex in this directory.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\hypersetup{pdftitle={The Cost of a Missing Probe in Distribution Feeder Topology Identification},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\mm}{\mathrm{m}\Omega}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\PA}{\mathrm P}
+\newcommand{\TR}{\mathrm T}
+\newcommand{\flatmap}{\varnothing}
+\begin{document}
+\title{The Cost of a Missing Probe in\\Distribution Feeder Topology Identification}
+\author{\IEEEauthorblockN{\studentname}
+\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{intro}
+\input{model}
+\input{algorithm}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

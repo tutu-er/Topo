@@ -1,0 +1,189 @@
+\section{Evaluation}\label{sec:eval}
+\subsection{From noiseless separation to a probability guarantee}
+After dropping the missing coordinate, choose the nearest
+floor vector $\Delta g(S)$ in Euclidean distance. This uses
+the Gaussian closest-pair geometry of~\cite{gold}. For every
+coordinate $v$ of the true code and $w$ of a rival,
+$v(v-w)\ge0$. Increasing the true resistance therefore moves
+the mean away from the rival's side of the bisector. For
+$D_{SU}=\|g(S)-g(U)\|_2^2$ on the retained coordinates,
+projection on that difference gives a mean at least
+$\Delta\sqrt{D_{SU}}/2$ from the decision plane, with
+standard deviation $2\sigma/\sqrt m$. This bounds the error by
+\begin{equation}
+ \epsilon(D_{SU})=Q\!\left(\frac{\Delta\sqrt{mD_{SU}}}{4\sigma}\right),
+ \label{eq:risk}
+\end{equation}
+where $Q$ is the standard normal upper tail. Sum over rivals
+to bound the whole-map error. The events need not be independent.
+
+I checked all 4,083 codes. For the 44 pulses, no code has
+more than 44 rivals at squared distance one or 55 at two.
+For either 39-trial schedule, deleting any one column leaves
+all codes distinct, with at most eight rivals differing in just
+one place per map. Splitting preserves that bound. If part of
+a split trial is lost, compare with deleting its original transfer.
+Every other split preserves at least as many differing positions.
+Thus, with $m=\FastCap$ (two independent samples per second
+in each one-hour window), the two error bounds are
+\begin{align*}
+ 44\epsilon(1)+55\epsilon(2)+3983\epsilon(3)&<\ZeroErr,\\
+ 8\epsilon(1)+4074\epsilon(2)&<\OneErr.
+\end{align*}
+The bounds hold for every admissible map and loss location.
+Together with~\eqref{eq:price}, they certify the \emph{minimum
+cost in~\eqref{eq:operating}}. The nearest-vector rule need
+only pass the 5\% target. Optimizing its thresholds further
+could not lower these prices.
+
+\emph{A construction beyond 12 laterals.}
+If $d\ge4$ and $N\ge M$, arrange $d-1$ active laterals
+in a ring. At each $i$ list its incoming ring edge, its edge to
+the remaining lateral and any ring chords assigned to $i$
+(assign each chord to its smaller endpoint). In cyclic order
+consecutive edges share an active lateral. Purchase the $M$
+pulses measuring differences of consecutive $q_{ik}=b_i b_k$.
+One deletion leaves a path. Threshold at $\pm\Delta/2$ to
+recover signed differences. Sum along the path, accounting for sign, and
+shift the minimum to zero. Some product is zero, so this recovers
+all products. The endpoints of pairs with value one give $S$
+in $O(M)$ work. By a union bound the condition
+$2(M-1)\epsilon(1)\le.05$ suffices for the optimal price $3.6M$.
+At $d=12$ it asks for \CycleRate{} readings. The 39-trial design
+uses the tighter whole-map check.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/frontier}
+\caption{Optimal prices for 12 laterals with at least 11 actuators.
+The dashed line is the basic no-loss LP bound. Solid curves
+cover integer horizons with verified schedules. The shaded
+region has too few slots for one loss.}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{The price of a lost record}
+For $d=12$ and $N=48$, the basic no-loss LP prices 33
+pulses at \Basic{} yuan. Inequality~\eqref{eq:cut} raises this
+to 44 pulses and \Cheap{} yuan. Protection costs \Cost{}
+yuan for 30 pulses and 18 transfers (Fig.~\ref{fig:frontier}).
+With enough time, 66 pulses suffice for protection. Repeating
+coverage costs $(66-44)3.6=79.2$ yuan. The remaining
+$18(8.4)=151.2$ yuan buys the time saved by transfers.
+A budget of 384 yuan just fails at 48 trials. One more slot
+reduces the price to 380.4. Fewer than 39 slots cannot work
+at any price since $p\ge12$ and $p+2t\ge66$.
+
+\emph{Why the schedule matters.}
+Replace the first three cyclic seeds by $\PA(0\mid1,4)$,
+$\TR(0,1\mid2,3)$ and $\TR(0,1\mid5,6)$.
+All 78 comparisons in~\eqref{eq:population} still have exactly
+two hits. Yet $\{0,3,6,9\}$ and its complement yield identical
+codes. Every pulse compares two reporters with the same
+residue modulo three, and complementing a map reverses both
+factors in every transfer. Only 4,080 codes are distinct.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/scaling}
+\caption{HiGHS dual simplex on the explicit LP, with hit counts
+or squared differences. The horizons are 5, 9, 11 and 15.
+Formula~\eqref{eq:solution} needs no solver iterations.}
+\label{fig:scaling}
+\end{figure}
+
+\subsection{Independent LP and feeder checks}
+In Python I also built one LP row per map pair without
+grouping actions. As a second check, replacing $H$ by
+$(g_a(S)-g_a(U))^2$ measures normalized worst-case squared
+separation at the floor. It has the same basic LP optimum.
+Each coefficient dominates $H$, while the binding flat
+comparisons are unchanged. Of \Checks{} LP checks on
+$d=3,\ldots,7$, all \Feasible{} feasible values matched the
+formula within $10^{-7}$ yuan. The remaining three agreed on
+infeasibility. Fig.~\ref{fig:scaling} shows the iteration counts.
+At $d=12$ there are 3,630 possible actions and 8,333,403
+comparison rows. Only the price calculation is constant time.
+Checking distances directly takes $O(NL^2)$ work. Testing
+all deletions by sorting packed codes takes $O(NL\log L)$
+when each code fits a machine word. The 39-entry codes fit in
+signed 64-bit integers using balanced ternary. Replacing one
+digit by zero simulates losing that trial. I counted near rivals
+separately by comparing the positive and negative positions.
+One single-threaded run including
+the LPs, seven histories and replays took 77 seconds.
+
+\subsection{History and physical validation}
+I used simulated Topo records at the noon forecast. Each
+physical command passed headroom and transformer limits
+and a linear voltage screen at every terminal over the whole
+impedance box and all candidate groups. The screen evaluates
+the four corners of the new resistance--reactance box. For a
+fixed terminal and group size, sorting the other lateral flows
+at each corner gives the extreme drops. All terminal voltages
+lay between $0.9756$ and $1.0227$ per unit in the linear screen.
+
+For seed 67 with the
+line, fixing the old coefficients at the flat fit missed \FailCount{}
+of 4,083 floor points, including all 12 single exclusions.
+Refitting old lines admitted all 4,083, with a minimum score
+slack of \MinSlack{} below a cutoff of \ScoreCap. On other 12-lateral histories I checked
+the 299 maps needed for both price proofs and the two maps
+in the failed schedule. Seed 66 had eleven actuators. Seed 61
+had seven, leaving laterals 4 and 5 as an invisible pair.
+I selected these seeds to vary actuator access.
+
+In seed 67 the proposal missed laterals 6, 8 and 11 on the
+shared line. The design allows all three memberships to change
+together.
+
+\begin{table}[!t]
+\caption{Correct whole maps in 1,000 AC replays per cell}
+\label{tab:ac}
+\centering
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Seed & Active & $R$ ($\mm$) & Lost trial & $m=1{,}800$ & $m=7{,}200$\\
+\midrule
+\Replays
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the six homes only A and C can act. Each is the sole
+way to distinguish one map from flat. The optimal one-loss
+plan repeats each pulse twice, costing 14.4 yuan. On the two
+36-home feeders I used the 48-trial plan. I discarded the first
+trial maximizing flat's count of one-coordinate rivals. Alternating
+current (AC) power flow, fixed gains and fresh meter noise gave
+Table~\ref{tab:ac}. Every replay returned one map. At 1,800
+readings, even an isolated one-coordinate binary comparison
+has minimax error \SlowErr{} at the floor. Thus the flat comparisons need three hits before loss. Replacing
+$h$ by 3 in~\eqref{eq:population} requires at least 59 slots for
+12 laterals. The AC
+results describe fixed simulated feeders. The uniform guarantee
+uses the linear Gaussian model.
+
+\subsection{A two-map control}
+I also repeated the original, smaller comparison between
+flat and AB. Both methods used 48 trials, 172.8 yuan, meters
+B and C and 60 readings per window. The robust method
+maximized minimum joint divergence over fitted parameter
+sets by adding adverse scenarios~\cite{course}. Its bounded solutions agreed
+with an independent convex dual calculation within $10^{-6}$
+per trial. A point estimate selected the uninformative C pulse
+on the AB history. Across two sets of 1,000 AC replays the
+robust and point plans gave \RobustN{} and \PointN{} correct
+decisions, respectively. Both made zero errors and abstained
+on the remaining cases. This control permits abstention and
+uses a different measurement contract from Table~\ref{tab:ac}.
+
+\section{Conclusion}
+With 48 trials, tolerating one loss costs an extra \Extra{}
+yuan. The no-loss LP understates the price by 39.6 yuan
+until we count pairs seen just once. The constructions assume
+one disputed line and a repeatable load. Finding short schedules
+with unequal meter noise remains open for this design.
+
+\emph{AI assistance.} OpenAI Codex assisted with derivations,
+programming, calculations, writing and typesetting.

@@ -1,0 +1,164 @@
+\section{Algorithm}
+\subsection{Two necessary populations of comparisons}
+Let $d\ge4$, $M=\binom d2$, and let $p,t$ be the total
+pulse and transfer counts. Compare flat with each two-lateral
+map. A pulse distinguishes just $\{i,k\}$ and $\{i,l\}$ from
+flat. A transfer covers four pairs by also using $j$. Next compare
+flat with the $d$ maps that exclude just one lateral. A pulse
+works if the missing lateral is $k$ or $l$. A transfer would
+need the missing lateral in both disjoint pairs. Summing the
+two populations of LP rows gives
+\begin{equation}
+ p+2t\ge Mh/2,\qquad p\ge dh/2.
+ \label{eq:population}
+\end{equation}
+These lower bounds need only $1+M+d$ maps at the floor.
+
+\subsection{A valid inequality for whole trials}
+Call a lateral pair \emph{private} if exactly one trial distinguishes
+it from flat. A single trial can own at most one private pair.
+To see why, write $q_{ik}=b_i b_k$. A pulse returns
+$q_{ik}-q_{il}$ and a transfer subtracts $q_{jk}-q_{jl}$.
+
+Suppose two private pairs share $i$, say $ik$ and $il$.
+Their signs are opposite. They can be distinguished from each
+other, but compare $\{k,l\}$ with $\{i,k,l\}$. Only those two
+products change. They cancel in the sole trial that observes
+them. All other trials agree. Two disjoint private pairs in a
+transfer have the same sign and are themselves indistinguishable.
+Both possibilities violate~\eqref{eq:hit}. This step uses the
+availability of the three-lateral alternatives.
+
+At most $p+t$ of the $M$ pairs can therefore occur just
+once. Each remaining pair requires at least two occurrences.
+Counting all occurrences gives the cut
+\begin{equation}
+ 2p+4t\ge 2M-(p+t)
+ \quad\Longrightarrow\quad 3p+5t\ge2M.
+ \label{eq:cut}
+\end{equation}
+It strengthens the no-loss relaxation. With one loss, the first
+inequality of~\eqref{eq:population} already implies it.
+
+\subsection{Why the reduction is exact for the LP}
+Under full access, distribute each type's total mass uniformly
+over its actions. I show that~\eqref{eq:population} suffices
+for all comparison rows, even those between nonempty maps.
+The extra cut concerns only the totals.
+
+\emph{Pulses.} For any $i\in S\cup U$, the vector
+$(b_i^S b_k^S-b_i^U b_k^U)_{k\ne i}$ is nonconstant.
+Otherwise the maps coincide or one is a singleton or the full
+set. Among the $d-1$ other indices, at least $d-2$ reporter
+pairs have unequal entries. Thus a random pulse distinguishes
+$S,U$ with probability at least $|S\cup U|/M$.
+
+\emph{Transfers.} A transfer is nonzero if both disjoint
+pairs cross the split $S\mid S^c$. Treat flat and all single
+exclusions as one trivial split with no crossing pairs. If two
+distinct maps induce the same split, $|S\cup U|\ge d-1$,
+so pulses alone give at least $p(d-1)/M\ge h$.
+
+For different splits, choose their orientations so that they
+disagree on $1\le r\le d/2$ labels. Exactly $r(d-r)$ pairs
+cross only one split. Each can be matched with at least $d-3$
+disjoint pairs crossing that same split, since a split of sizes $s,d-s$ gives
+$(s-1)(d-s-1)\ge d-3$ choices. The resulting matchings distinguish the maps.
+They are counted at most twice. If $r=1$ they are counted
+once because all changed pairs meet at the changed label.
+If $r\ge2$, $r(d-r)\ge2(d-2)$. Either way at least
+$(d-2)(d-3)$ of the $3\binom d4$ matchings distinguish the
+maps, a fraction of at least $4/M$. Adding the pulse contribution
+gives $(2p+4t)/M\ge h$ as required.
+
+\subsection{Solve one two-variable LP}
+When $h=1$, the cut implies the pair bound in~\eqref{eq:population}.
+For $h=2$ the implication reverses. In either case the LP is
+\begin{equation}
+\begin{aligned}
+ \min_{p,t\ge0}\quad &3.6p+15.6t\\
+ \text{s.t.}\quad &p+\rho t\ge D,\quad p\ge dh/2,\quad p+t\le N,
+\end{aligned}
+\label{eq:lp}
+\end{equation}
+where $(D,\rho)=(2M/3,5/3)$ for $e=0$ and $(M,2)$
+for $e=1$. With restricted access this remains a lower bound.
+Set $(s)_+=\max(s,0)$. The answer is
+\begin{equation}
+ t^*=\frac{(D-N)_+}{\rho-1},\qquad p^*=D-\rho t^* .
+ \label{eq:solution}
+\end{equation}
+Subtract the time constraint from the coverage requirement
+to get $t\ge t^*$. If $p^*<dh/2$, even the smallest allowed
+transfer count leaves too few slots. Otherwise~\eqref{eq:solution}
+attains the dual lower bound
+\begin{equation}
+ 3.6D+(15.6-3.6\rho)t^* .
+ \label{eq:price}
+\end{equation}
+Indeed, the cost is $3.6(p+\rho t)+(15.6-3.6\rho)t$ and
+both coefficients are positive. For one loss, a scarce slot is
+worth $15.6-2(3.6)=8.4$ yuan. This is the LP sensitivity
+interpretation of a dual price~\cite{course}.
+
+For an explicit certificate let $\alpha,\eta,\lambda\ge0$
+price coverage, the pulse minimum and time, respectively.
+The LP dual is
+\begin{equation}
+\begin{aligned}
+ \max\quad &D\alpha+(dh/2)\eta-N\lambda\\
+ \text{s.t.}\quad &\alpha+\eta-\lambda\le 3.6,\quad
+ \rho\alpha-\lambda\le15.6 .
+\end{aligned}
+\label{eq:dual}
+\end{equation}
+Take $\eta=0$, $\alpha=3.6+\lambda$. For $N\ge D$ choose
+$\lambda=0$. Otherwise take
+$\lambda=(15.6-3.6\rho)/(\rho-1)$. These prices attain
+\eqref{eq:price}, closing the gap in constant arithmetic with
+no iterations. At $N=D$ either choice is optimal.
+
+\subsection{From totals to an executable schedule}
+For 12 laterals, the following constructions attain the bounds.
+I number labels from zero. Reversing either pair reverses its
+sign consistently. I orient each pair in increasing label order.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.91\columnwidth]{figures/path}
+\caption{Two pulses cover the three lateral pairs $ab,bc,cd$.
+The middle pair occurs twice. Edges in this diagram denote
+tested pairs of laterals.}
+\label{fig:path}
+\end{figure}
+
+\emph{No loss.} Take the paths $(11,0,1,3)$ and $(0,3,7,1)$
+and all 11 shifts modulo 11, holding label 11 fixed.
+Their edges use the fixed label once and differences 1 through
+5 once, so these paths partition all 66 pairs. Apply the two
+pulses of Fig.~\ref{fig:path} to each path, giving 44 trials.
+The cut holds with equality.
+
+\emph{One loss.} Start with all 12 shifts modulo 12 of each
+of the first three actions below. Shift the fourth by 0, 1 and 2.
+\[
+ \begin{array}{ll}
+ \PA(0\mid8,9), &\TR(0,1\mid2,5),\\
+ \TR(0,1\mid6,11), &\TR(0,6\mid3,9).
+ \end{array}
+\]
+I found these seeds by searching cyclic families that hit every
+lateral pair twice. The 39 trials contain 12 pulses and 27
+transfers. For $39\le N\le66$, replace $N-39$ transfers
+by their two positive pulses on successive trials with the
+same reporters. Since $g_T=g_{P_i}-g_{P_j}$, at least one
+component pulse retains any distinction made by the transfer.
+This saves 8.4 yuan per split and preserves the two-hit guarantee.
+
+\emph{Access.} If label 11 alone cannot act, the no-loss
+plan already works. In the 39-trial plan change
+$\PA(11\mid7,8)$ to $\PA(9\mid7,8)$ and
+$\TR(7,8\mid9,0)$ to $\TR(7,8\mid11,0)$.
+Swap control and reporting pairs on any transfer still actuating
+11. This preserves its product. I rechecked the resulting codes before use. If two laterals cannot act, a line joining only them
+has zero signal under every allowed action.

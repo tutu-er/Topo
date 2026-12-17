@@ -1,10 +1,15 @@
 # Robust Convex Probe Allocation for Distribution Feeder Topology Identification
 
-Start with [the value of recovering lost meter records](reserve/README.md).
-The current five-page report asks which laterals share a segment and
-how much reporting capacity to reserve before observing losses.
-The matched-meter algorithm uses one scalar bisection. The Chinese
-guide starts with six homes and works through a 36-home example.
+Start with [the cost of a missing probe](contrast/README.md) or
+[中文模型速读](contrast/MODEL.md). The current five-page course report
+prices whole trials with two remote reporters. It requires no trusted
+group membership. A two-variable linear program and a valid inequality
+give lower bounds of 158.4 and 388.8 yuan. Schedules with the same
+prices satisfy the stated error target under the linear Gaussian model.
+
+The [previous recovery study](reserve/README.md) fixes two anchors,
+reserves reporting capacity and solves the matched-meter case by
+scalar bisection. It has a separate data archive.
 
 [Measurement access and thresholds](access/README.md),
 [joint probe and decision design](joint/README.md),
