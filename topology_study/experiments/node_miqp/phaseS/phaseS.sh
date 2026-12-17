@@ -12,6 +12,9 @@
 # The groups, in strict priority (phaseP0.sh's scheduler, SLOTS shared with every busy python process):
 #   equiv           the standalone's full equivalence check (7 checks; simulated feeders);
 #   s0_{A,M}_<g>    S0: the 2 x 2 (A, B, C, D) on the 96 fixed day ends: leader_fixed.py --dual --certs;
+#   d{1,3}_<g>      S8: the intraday Climb ablation, closed loop 5 + 1 from VAL0's starts on all 96 cases: D1
+#                   (SWITCH_CLIMB=0) and D3 (START_CLIMB=0,SWITCH_CLIMB=0); seed 81 first, 82-86 only after seed 81's
+#                   group of the arm ends with exit 0 and its participants check passed (D0 = VAL0's own days);
 #   s12_{A,M}_<g>   S1 / S2: B, B3, SIMPLE, R4C, R4W, R4WN on the same day ends with every path's certificates;
 #   s3_VLP_<g>      S3: VLP's 48 M days (5 + 1, closed loop from VLP's own 5 + 0 starts), then participants_check;
 #   q_M_<g>_r<k>    S6: the random baseline's M days at the corrected budgets (plan: P0's VAL0 days), 5 repetitions;
@@ -21,7 +24,7 @@
 #   *_wrong         the full wrong-certificate check of the new day rows.
 # DRYRUN=1 prints the groups and exits.
 TS=/home/ubuntu/Topo_S
-S_COMMIT=9586cc7
+S_COMMIT=dc8faa7
 cd $TS/topology_study || exit 1
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH=$TS/topology_study
 source ~/miniconda3/etc/profile.d/conda.sh; conda activate Topo311
@@ -52,6 +55,17 @@ add equiv 1 "" "check_equivalence.py" "cd standalone && python -B check_equivale
 # ---- S0: the 2 x 2 on the fixed day ends (A: VAS's day rows, the data of VAL0's day; M: P0's corrected days)
 for g in $G3; do add s0_A_$g ${WK[$g]} "" "leader_fixed.py $Q/s0_A_$g" "$lf $Q/s0_A_$g.json ${DAYS[$g]} --dual --certs --sets A --workers ${WK[$g]}"; done
 for g in $G3; do add s0_M_$g ${WK[$g]} "" "leader_fixed.py $Q/s0_M_$g" "$lf $Q/s0_M_$g.json $P0/m_VAL0_$g.jsonl --dual --certs --sets M --workers ${WK[$g]}"; done
+# ---- S8: the intraday Climb ablation (the user, 2026-12-17: "starting with seed 81")
+declare -A DSET=([d1]="SWITCH_CLIMB=0" [d3]="START_CLIMB=0,SWITCH_CLIMB=0")
+for d in d1 d3; do
+    add ${d}_s81 16 "" "${d}_s81.jsonl" "$dr ${STARTS[s81]} $Q/${d}_s81.jsonl 16 1 all ${DSET[$d]} --arm VAL0 && $pc $Q/${d}_s81.jsonl --expect 16"
+done
+for d in d1 d3; do
+    for g in s8283 s8486; do
+        add ${d}_$g 24 "${d}_s81" "${d}_$g.jsonl" \
+            "tail -n 1 $Q/${d}_s81.log | grep -qx 'exit 0' && $dr ${STARTS[$g]} $Q/${d}_$g.jsonl 24 1 all ${DSET[$d]} --arm VAL0 && $pc $Q/${d}_$g.jsonl --expect ${NCASE[$g]}"
+    done
+done
 # ---- S1 / S2: the six day-end rules on the same day ends
 A6=B,B3,SIMPLE,R4C,R4W,R4WN
 for g in $G3; do add s12_A_$g 8 "" "leader_fixed.py $Q/s12_A_$g" "$lf $Q/s12_A_$g.json ${DAYS[$g]} --r4 --arms $A6 --certs --sets A --workers 8"; done
@@ -98,6 +112,9 @@ for a in K100 S10 S30 S300 S1000 C10 C30 C300 C1000; do
     done
 done
 # ---- the full wrong-certificate check of the new day rows
+for d in d1 d3; do
+    add ${d}_wrong 8 "${d}_s81 ${d}_s8283 ${d}_s8486" "wrong_cert_check.py $Q/${d}_s81" "$wc_ $Q/${d}_s81.jsonl $Q/${d}_s8283.jsonl $Q/${d}_s8486.jsonl --workers 8"
+done
 add s3_wrong 8 "s3_VLP_s81 s3_VLP_s8286" "wrong_cert_check.py $Q/s3_VLP" "$wc_ $Q/s3_VLP_s81.jsonl $Q/s3_VLP_s8286.jsonl --workers 8"
 for k in 1 2 3 4 5; do
     add q_wrong_r$k 8 "q_M_s81_r$k q_M_s8283_r$k q_M_s8486_r$k" "wrong_cert_check.py $Q/q_rand_M_s81_r$k" \
@@ -134,6 +151,7 @@ assert a['VAL0'] == replace(a['VAL'], prev_margin=False) and P.RANDOM is None
 assert not a['VAL0'].loop_polish and a['VAL0'].end_polish and not a['VAL0'].reselect_every and not Settings().reselect_every
 assert a['VLP'] == replace(a['VAL0'], loop_polish=True, end_polish=False) and 'reselect_every' not in END_ONLY
 assert P.SWITCH_MARGIN == P.M == P.LEAD_MARGIN == node_study.M == 4.6 and P.END_CLIMB and P.STEADY and P.ATTACH
+assert P.START_CLIMB is True and P.SWITCH_CLIMB is True and P.CLIMB == 10
 assert hh.WORLD == 'menus' and X.margin_of(SimpleNamespace(margin=2.302585)) == 2.302585 and X.margin_of(None) == 4.6
 import sys
 sys.path.insert(0, 'experiments/node_miqp/diagnostics')
