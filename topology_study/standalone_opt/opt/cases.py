@@ -42,8 +42,27 @@ class CaseId:
         return out+("" if self.pool == "dev" else f"@{self.pool}")
 
 
-def parse(text: str) -> CaseId:
-    """A case id from its text: "M2p:81:0", "M2p:81:0:board:0.10:homes", "...@test" for another pool."""
+@dataclass(frozen=True)
+class Synthetic:
+    """A check feeder of checks/feeders.py (F12, F28, FL, SMOKE) as a case: node_study's synthetic Feeder or
+    LoadFeeder with hours = 24 days (not prefix-stable: node_study.loads draws f.hours + 24 hours, so a rung's case is
+    built once with all its days)."""
+    name: str
+
+    def __str__(self):
+        return self.name
+
+
+def synthetic_names() -> tuple:
+    from checks import feeders                  # plain data: imports neither kernel nor ptid
+    return tuple(feeders.FEEDERS)
+
+
+def parse(text: str):
+    """A case id from its text: "M2p:81:0", "M2p:81:0:board:0.10:homes", "...@test" for another pool; a check
+    feeder's name ("F12", "SMOKE", ...) gives a Synthetic case."""
+    if text in synthetic_names():
+        return Synthetic(text)
     body, _, pool = text.partition("@")
     parts = body.split(":")
     if len(parts) not in (3, 6):
@@ -57,9 +76,14 @@ def case_set(layouts=LAYOUTS_A+LAYOUTS_M, seeds=(81,), draws=(0, 1), pool="dev")
     return [CaseId(layout, seed, draw, pool) for seed in seeds for layout in layouts for draw in draws]
 
 
-def case(cid: CaseId, days=8):
+def case(cid, days=8):
     """One evaluation of a main-case layout (main_cases.make_main) with `days` days of data (the first days of the same
-    data: main cases are prefix-stable, main_cases.py:132), and its hidden load when the id has one."""
+    data: main cases are prefix-stable, main_cases.py:132), and its hidden load when the id has one; a Synthetic case:
+    the check feeder with hours = 24 days."""
+    if isinstance(cid, Synthetic):
+        from checks import feeders
+        kind, params = feeders.FEEDERS[cid.name]
+        return getattr(core, kind)(**dict(params, hours=24*days))
     f = core.make_main(cid.layout, cid.seed, cid.draw, cid.pool)
     if cid.hidden:
         f = replace(f, hidden=tuple(cid.hidden))
