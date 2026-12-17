@@ -35,4 +35,10 @@
  J\ge rx+\rho(L-d)+(p-\rho)s+
                  \underbrace{\frac{\rho-1}{r-1}k}_{\text{不能均分带来的额外下界}} .
 \]
-固定 $J$，$s$ 每隔 $10/\gcd(10,8)=5$ 条，余数就重复一次。每类只需检查线性式较低的一端。账单 \Near{} 的五类全部失败，最小差额约 \Remainder。每表发 6,540 条、不补传恰好可行，故整数最优为 \BaseCost。低于 \Near{} 的预算也已排除，因为多出来的预算总能花在普通记录上。
+固定 $J$，$s$ 每隔 $10/\gcd(10,8)=5$ 条，余数就重复一次。每类只检查使下界最小的端点。账单 \Near{} 的五类都失败，最小差额约 \Remainder。更小的预算若可行，补买普通记录就能达到 \Near。每表发 6,540 条、不补传可行，故整数最优为 \BaseCost。
+
+\tagline{如果每三秒只能采一条。}每轮前后各一小时，共 \SlotLimit{} 个时间对。48 轮全部用完，平均每表 $\bar x=\SlotQuota$ 条。按第 5 页反函数计算，至少要共享
+\[
+ \left\lceil L-\bar x+X\big(B-9f(\bar x)\big)\right\rceil=\SlotRequired\text{ 条} .
+\]
+此时账单为 \SlotCost。改订 \Reserve{} 条，每轮最多占 \SlotPeak{} 个时间对，省下的普通记录费用超过额外的补传费用，总成本降至 \MainCost。

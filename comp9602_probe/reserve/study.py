@@ -21,6 +21,7 @@ from .feeder import setup, witnesses, validation
 from .model import Problem, bisect, planes, TARGET
 from .proof import certify, integer
 from .reference import blind, signed
+from .sampling import sampling_check
 
 
 CASES = (("small", 21, 0), ("small", 21, 6), ("n6", 61, 0), ("n6", 61, 4))
@@ -122,7 +123,12 @@ def extra_checks(rows):
     bad = dict(x=[2600, 5000], loss=4000, cap=3000, attainable=chance([2600, 4000]),
                fictitious=chance([1600, 5000]))
     require(bad["attainable"] > .95 > bad["fictitious"], "Missing short-list counterexample")
-    return dict(extension=signed(ROWS["main"], b["whole"]["plan"]),
+    sampling = sampling_check(ROWS["main"])
+    peak = int(np.ceil(sum(b["whole"]["plan"][:-1])/sampling["trials"]))
+    require(peak <= sampling["slots"] < sampling["limits"]["fixed"]["min_slots"],
+            "Feedback must change feasibility at the stated rate")
+    sampling["peak"] = peak
+    return dict(sampling=sampling, extension=signed(ROWS["main"], b["whole"]["plan"]),
                 six_extension=signed(ROWS["six"], rows["six"]["whole"]["plan"]),
                 outside=bad, max_gap=max(v["gap"] for x in rows.values() for v in x["bounds"].values()))
 

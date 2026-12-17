@@ -63,3 +63,17 @@ claimed for other reporting contracts.
   elapsed times, failed assumptions and exact commands. Generate the
   two documents from the checked records and recheck in a clean copy.
   Only the English IEEE-format report is intended for submission.
+
+## Follow-up on sampling capacity
+
+After the cost comparison, check whether its quotas actually fit a
+limited sampling window. Keep all fitted inputs, loss limits, pulses
+and prices. The fixed comparator can also retransmit missing records,
+but must assign credits to targets in advance. Count fresh disjoint
+time pairs per trial. Recovery uses cached values, so it consumes no
+new time pair. Calculate the lowest whole rate under full sharing,
+dedication and no recovery. For each, require an infeasible continuous
+relaxation at one fewer slot and a feasible integer schedule at the
+boundary. Also show a three-second sampling grid over one hour.
+That grid is an illustration chosen after observing the 1,167-slot
+plan. The rate boundaries are derived independently of this choice.

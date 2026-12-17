@@ -52,9 +52,10 @@ def content(folder, doc, notes, texts):
                     f"Title or footer p.{i}")
         tables.append(("ReplayRows", 4))
         markers = [("0.00015", "90.4%"), ("0.000075", "2,083"), ("3,277", "凸规划"),
-                   ("3.412", "7.125"), ("Lipschitz", "23轮"), ("0.9500015", "65,399"),
+                   ("3.412", "7.125", "共享一条"), ("Lipschitz", "23轮"),
+                   ("0.9500015", "65,399", "1,308", "62,832", "1,167", "5,760"),
                    ("2,047", "68,037", "95.60%", "92.03%"), ("13/12", "29/17", "25.46%"),
-                   ("3,505.66", "95,123", "90组")]
+                   ("3,505.66", "95,123", "90组", "1,363", "1,334", "1,142")]
     else:
         for k in ("title", "author"):
             require(doc.metadata[k] and doc.metadata[k] in " ".join(texts[0].split()), f"Missing {k}")
@@ -66,10 +67,12 @@ def content(folder, doc, notes, texts):
         require(re.findall(r"^TABLE ([IV]+)$", text, re.M) == ["I", "II", "III"], "Tables")
         require(re.findall(r"\[(\d+)\]", texts[-1].split("REFERENCES")[-1]) == list(map(str, range(1, 11))),
                 "Numbered references")
-        markers = [("Abstract", "1,024", "4.13%"), ("0.00015", "midpoint", "simplex"),
+        markers = [("Abstract", "1,024", "4.13%", "1,334", "1,142"),
+                   ("0.00015", "midpoint", "simplex", "Fixedassignment"),
                    ("TABLEI", "stationarity", "residue"), ("Pricevaries", "Relativegap", "TABLEII",
                     "0.9500015", "3,505.66", "3,547.06", "62,793", "90checks"),
                    ("TABLEIII", "AIassistance", "1,769", "770", "95,123", "3,511.76",
+                    "1,363", "1,334", "1,142", "1,200", "1,308", "1,167", "62,832",
                     "Ainside,Coutside1,02462,697", "Ainside,Cunknown2,04762,697to68,037",
                     "Bothunknown4,083Infeasible")]
     for page, (items, t) in enumerate(zip(markers, texts, strict=True), 1):
@@ -80,7 +83,8 @@ def content(folder, doc, notes, texts):
         cells = [compact(r).replace("&", "").replace("$", "") for r in rows if r.strip()]
         require(len(cells) == size and all(row in raw for row in cells), f"Data table {name}")
     values = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^{}$]+)\}", macro))
-    names = ("Reserve", "MainCost", "BaseCost", "GateValue", "Gain", "Expanded", "MixedCost")
+    names = ("Reserve", "MainCost", "BaseCost", "GateValue", "Gain", "Expanded", "MixedCost",
+             "BareRate", "FixedRate", "SharedRate", "SlotLimit", "SlotRequired", "SlotPeak", "SlotCost")
     require(all(values[k] in raw for k in names), "Generated values missing in PDF")
 
 

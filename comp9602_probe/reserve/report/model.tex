@@ -123,9 +123,10 @@ Each risk row is convex in affine arguments. The target enforces
 $x_i\ge a_i+d>L$, so the explicit lower bound is redundant
 inside this regime.
 
-\emph{A matched comparison.}
-Even if protected records assigned in advance are always
-delivered, the single-bit test still requires $x_i\ge L$.
-All $L$ losses can hit any meter. Moving its protected volume
-to ordinary service preserves the vertex counts and weakly
-reduces cost. The best fixed assignment has the value of $s=0$.
+\emph{Fixed assignment.}
+Preassign $s_i$ recoveries to target $i$. Residual losses
+$\max(\ell_i-s_i,0)$ give a convex risk in $\ell$ by monotonicity
+and composition. The same vertices apply, replacing $s$ by $s_i$
+in row $i$. Sending $x_i+s_i$ ordinary records without recovery
+weakly improves every row at no extra cost. With unlimited
+sampling the best fixed cost is attained at $s=0$.

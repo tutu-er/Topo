@@ -120,12 +120,19 @@ def fields(s):
     w, q = t["whole"], R["high"]["whole"]
     base, cheap, mixed = R["static"]["whole"], R["cheap"]["whole"], R["mixed"]
     six = R["six"]
+    speed = A["sampling"]
     n = N["n6-61-4"]
     def num(v, k=0):
         return f"{v:,.{k}f}"
     full = cheap["cost"]+(t["price"]-R["cheap"]["price"])*cheap["plan"][-1]
     require(full < base["cost"] and full > w["cost"], "Full reserve comparison")
     fields = dict(
+        SharedRate=num(speed["limits"]["pool"]["min_slots"]),
+        FixedRate=num(speed["limits"]["fixed"]["min_slots"]),
+        BareRate=num(speed["limits"]["none"]["min_slots"]),
+        SlotLimit=num(speed["slots"]), SlotQuota=num(speed["quota"]),
+        SlotRequired=num(speed["min_pool"]), SlotPeak=num(speed["peak"]),
+        SlotCost=num(speed["slots"]*speed["trials"]+t["price"]*speed["min_pool"]),
         Single=num(six["plan"][0]-six["loss"], 2), SixCost=num(six["whole"]["cost"]),
         DesignCost=num(t["upper"], 2), BaseCost=num(base["cost"]), MainCost=num(w["cost"]),
         FullCost=num(full), CheapCost=num(cheap["cost"]), FirstCount=num(w["plan"][0]),

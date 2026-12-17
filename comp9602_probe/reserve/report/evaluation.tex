@@ -116,44 +116,60 @@ over \RowCount{} settings was below $2\times10^{-8}$. On small
 three-target cases I also enumerated both loss and recovery
 choices. All 90 checks agreed with~\eqref{eq:reduce}.
 
-\emph{Unequal meters.} Give three, four and three targets noise
-ratios 1, 1.5 and 2, respectively. At $p=4$, $L=4{,}000$,
-feedback reduces the continuous cost from \MixedBase{} to
-\MixedCost{}, just \MixedPct\%. Sending 7,183, 9,183 and
-11,594 per target by class with \MixedBackup{} recoveries is
-feasible at \MixedWhole{}, within seven units of the lower bound.
+\emph{Unequal meters.} With noise ratios 1, 1.5 and 2 on
+three, four and three targets, feedback at $p=4$, $L=4000$
+reduces the real cost from \MixedBase{} to \MixedCost{}, just
+\MixedPct\%. Rounding up costs \MixedWhole{}, within seven
+units of the lower bound.
+
+\subsection{Can the meters sample fast enough?}
+For equal meters the fixed rows are jointly convex in quotas
+and credits. Averaging all permutations gives equal quotas and
+$s_i=s/r$. Thus fixed and pooled credits require $V(L-s/r)$
+and $V(L-s)$ ordinary records. In this continuous comparison
+one shared credit replaces one per target.
+
+Let $K$ be the number of fresh time pairs available per
+trial. Retransmission needs no new samples. With 48 trials
+the largest equal quota is $\bar x=48K/r$.
+If $a=B-(r-1)f(\bar x)>0$, the damaged target needs $X(a)$
+records. The minimum shared reserve is therefore
+$(L-\bar x+X(a))_+$, provided it fits under $U$.
+
+On N6 with $L=4000$ and $U=2000$, the smallest $K$ is
+\BareRate{} without recovery, \FixedRate{} with dedicated
+credits and \SharedRate{} with pooling. At each limit, rounding
+$\bar x$ down meets 95\%. One fewer slot fails even with fractional
+quotas. Sampling every three seconds in one-hour windows
+gives \SlotLimit{} slots. Only pooling works. Using all slots
+requires \SlotRequired{} whole credits, costing \SlotCost{}
+in total at $p=4$. Buying \Reserve{} and using at most
+\SlotPeak{} slots costs just \MainCost.
 
 \subsection{Checks on the physical interpretation}
 \emph{Nonlinear replay.}
-For equal meters at $p=4$, $L=4{,}000$, I used AC power flow,
-fixed gains and fresh magnitude noise. Losses hit the first
-shortest stream. Whole maps were correct on
-\FlatHits/1,000 paths for flat N6 and \LineHits/1,000 for N6
-with the segment. The Gaussian proof covers the linear model.
+At $p=4$, with losses on the first shortest stream, AC power
+flow, fixed gains and fresh magnitude noise gave
+\FlatHits/1,000 correct maps on flat N6 and \LineHits/1,000
+with the segment. The proof covers the linear model.
 
-\emph{A two-tree control.}
-To isolate impedance uncertainty on flat and AB, read B
-and C with 60 samples per window. The menu includes idling,
-pulsing A or C, and a transfer from C to A. The design maximizes
-the worst Gaussian Kullback--Leibler divergence over
-\eqref{eq:gate} by adding adverse impedance fits. With a
-$6\,\mm$ line in the simulated history it chooses A and
-guarantees total divergence 7.48 over 48 trials. Designing at
-the two fitted points chooses C and gives zero worst divergence
-to numerical tolerance. Both cost 172.8 CNY. Across 1,000 AC
-replays of each of the two feeders, a rule requiring absolute
-log likelihood ratio above 4.6 made \RobustHits{} and
-\PointHits{} correct decisions, respectively. The remaining
-cases were undecided. This guarded rule applies only to the
-control.
+\emph{Two-tree control.}
+On flat and AB, sample B and C 60 times per window. Allow
+idling, pulses at A or C and transfer from C to A. With a
+$6\,\mm$ line in the history, maximizing worst Gaussian
+Kullback--Leibler divergence by adding adverse fits from
+\eqref{eq:gate} selects A and guarantees 7.48 over 48 trials.
+Using fitted points selects C and gives zero worst divergence
+to numerical tolerance. Both cost 172.8 CNY. Over 1,000 AC
+replays per feeder, an absolute log likelihood ratio threshold
+of 4.6 gave \RobustHits{} and \PointHits{} correct decisions,
+respectively. All others were undecided.
 
 \emph{When concentration fails.}
-The cap condition matters. Consider two equal targets with
-$x=(2600,5000)$, $L=4000$ and $s=U=3000$. Restoring the first
-stream first leaves at least $(2600,4000)$, giving \LowQuota\%
-success. The first vertex in~\eqref{eq:reduce} would give
-$(1600,5000)$ and just \LowNaive\%. That loss would require
-erasing 4,000 records from a stream of 2,600.
+Take $x=(2600,5000)$, $L=4000$, $s=U=3000$. Favoring
+stream 1 leaves at least $(2600,4000)$, giving \LowQuota\%
+success. The \LowNaive\% vertex $(1600,5000)$ in~\eqref{eq:reduce}
+requires erasing 4,000 records from a stream of 2,600.
 
 \begin{table}[!b]
 \centering
@@ -172,48 +188,40 @@ Both unknown & 4,083 & Infeasible\\
 \end{table}
 
 \subsection{Which location must be verified?}
-Table~\ref{tab:location} counts maps before screening for the
-same pulse at $p=4$, $L=4{,}000$, $U=2{,}000$. The last row
-allows all groups of two to eleven laterals plus the flat feeder.
-If A is outside the segment, the last case of
-Fig.~\ref{fig:trees} has the flat response. Both fits pass
-the six-home history check, so no rule using this pulse can
-guarantee more than 50\% success on the two possibilities.
-On N6 the group $\{1,2\}$ gives the same obstruction. Its
-score of 3,485.07 passes the cap.
+Table~\ref{tab:location} counts maps before screening at
+$p=4$, $L=4000$, $U=2000$ with unrestricted sampling. The
+last row includes the flat feeder and every group of two to
+eleven laterals.
+If A is outside, the last case in Fig.~\ref{fig:trees} and
+the flat feeder give identical laws. Both pass the history
+check. Thus worst success cannot exceed 50\%. The N6 group
+$\{1,2\}$ also misses A and passes with score 3,485.07.
 
-If only C is uncertain, the nonzero signals can all reverse
-sign. When C is inside, a negative contrast identifies a
-target outside. The zero word still represents the flat feeder
-since a segment serving all laterals would be part of the trunk.
-There are $2^r-1$ nonempty supports of each sign. To cover
-both signs, add $\lceil\log(2)/c_i\rceil$ records per target
-and keep the same reserve. For delivered volume $t$ net of
-this increment, set $u=\sqrt{c_i t}$ and use thresholds
-$\pm\sqrt{u^2+2\log 2}$ in standard errors. Write $q=\sqrt{u^2+2\log 2}$.
-For $v\ge u$, the ratio $\phi(v+q-u)/\phi(v)$ is at most
-$\exp[-(q^2-u^2)/2]=1/2$. Integrating shows that the two null
-tails sum to at most $1-\Phi(u)$. A nonzero mean has magnitude
-at least $2\sqrt{u^2+\log 2}\ge u+q$ by concavity. The chance
-of a correct sign is therefore at least $\Phi(u)$. Recover the
-word from consistent signs and count mixed signs as failures.
+If only C is uncertain, negative signals mark targets outside
+a segment serving C. The zero word is unique since a segment
+serving every lateral would be part of the trunk. There are $2^r-1$ nonempty supports
+per sign plus the flat word. Add $\lceil\log(2)/c_i\rceil$
+records per target at unchanged reserve. For delivered volume
+$t$ excluding this increment, put $u=\sqrt{c_i t}$ and use
+thresholds $\pm q$, $q=\sqrt{u^2+2\log 2}$, in standard errors.
+For $v\ge u$, $\phi(v+q-u)/\phi(v)\le1/2$. Integrating bounds
+the two null tails by $1-\Phi(u)$. The minimum nonzero
+mean magnitude is at least $2\sqrt{u^2+\log 2}\ge u+q$ by
+concavity. Thus correct classification has probability at least
+$\Phi(u)$ per target. Count mixed signs as failures.
 
-At $p=4$, $L=4{,}000$, \Add{} extra records per target suffice
-for \Alias{} N6 connections. The minimum whole cost with
-unknown C is between \MainCost{} and \Expanded. The lower
-bound follows by restricting attention to the original words.
-The added words also pass the historical check with maximum
-score \AltScore{} at the floor. Verifying C is therefore worth
-at most 5,340 units. Misplacing A can prevent identification.
+On N6, \Add{} more records per target suffice. The additional
+words pass at the floor with maximum score \AltScore. The
+original subset gives the lower bound, so verifying C saves
+at most 5,340 units.
 
 \section{Conclusion}
-Sharing one recovery allowance reduced the cost of checking
-ten laterals by \Gain\% at a fourfold price. With one target
-the saving vanishes. The residual loss determines ordinary
-quotas and its marginal cost determines the reserve. The
-reduction needs disjoint observations, a reliable recovery
-window and a small enough capacity. A next step is to price
-recovery when reference errors persist across records.
+Pooling reduced the cost of checking ten laterals by \Gain\%
+at a fourfold price. With one target this saving vanishes.
+Residual loss determines ordinary quotas and its marginal cost
+sets the reserve. The result requires disjoint observations,
+reliable recovery and a small enough cap. A next step is to
+price recovery when reference errors persist across records.
 
 \emph{AI assistance.} OpenAI Codex assisted with derivations,
 implementation, calculations, writing and typesetting.

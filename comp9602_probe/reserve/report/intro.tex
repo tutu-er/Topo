@@ -6,12 +6,13 @@ I minimize reporting cost subject to a 95\% probability of getting
 the entire group right under any allowed loss pattern. A voltage
 contrast removes the common path resistance. Independent contrasts
 and a check on historical fits then give an exact Gaussian decision
-risk. A convex program prices the option to choose which records
-to recover. For equal meter precision, one scalar bisection suffices.
-On a simulated 36-home feeder with 1,024 possible connections, the
-algorithm took \MainSteps{} steps at a fourfold recovery price. The
-optimal whole-record plan reserved \Reserve{} recoveries and saved
-\Gain\% over a fixed schedule.
+risk. I price the option to choose which records to recover.
+For equal meters, one scalar bisection suffices. On a simulated
+36-home feeder with 1,024 possible connections, sharing the
+recovery allowance cut the minimum sampling capacity from
+\FixedRate{} to \SharedRate{} records per trial. At a fourfold
+recovery price, bisection took \MainSteps{} steps. The optimal
+whole-record plan saved \Gain\% over a fixed assignment.
 \end{abstract}
 
 \section{Introduction}
@@ -92,9 +93,9 @@ tractable. I exploit the structure of buffered measurements to
 eliminate the recovery decisions exactly, without restricting their
 dependence on receipt acknowledgments.
 
-The question left by these studies is how to price partial
-recovery when one wrong lateral invalidates a map. I measure
-the value of one recovery by the number of ordinary records
-it saves at fixed reliability. This comparison also tells the
-operator when advance protection is enough and when waiting
-for delivery information is worth paying for.
+I measure the value of one recovery by the number of ordinary
+records it saves at fixed reliability. For a slow meter the
+constraint can be time itself. A retransmission draws on stored
+data and needs no fresh sampling time. The same model therefore
+answers a second question. Can a crew finish the test within
+the available sampling windows?

@@ -16,11 +16,14 @@ exactly one erased record. Retransmissions cannot fail, starting
 data are buffered, timestamps allow matching and the gateway sees the
 loss pattern before choosing recoveries. No second measurement of
 a recovered record is credited. Tariffs, capacity and loss limits
-are experimental assumptions. The control with a fixed assignment
-may even have fresh protected observations. If any ordinary list is
-shorter than L, wiping it leaves less than the single-bit requirement.
-Otherwise all losses may still hit one site. Relabeling the protected
-observations as ordinary has the same worst vertex and no higher cost.
+are experimental assumptions. The fixed comparator has the same
+buffer but dedicates each credit to a particular stream in advance.
+If any ordinary list is shorter than L, wiping it leaves less than
+the single-bit requirement. Otherwise all losses may hit one site.
+Buying one more ordinary record at that site in place of a dedicated
+credit weakly improves every vertex without increasing cost. This
+conversion can require more fresh samples, so it applies to the
+cost comparison when the sampling window is unrestricted.
 
 The broad history gate and engineering bounds come from the binary
 control. The reference score is the better of the two fits on the
@@ -97,6 +100,40 @@ reactance. The fixed added coefficients are 0.01 and zero after scaling.
    voltage, or reusing exactly one C reading can invalidate its risk.
    With a shared reference the covariance between two contrasts would
    include both reference errors. The product proof would need revision.
+
+## Comparing feasible sampling rates
+
+Let the gateway have K fresh, disjoint time pairs per trial. Aggregate
+quota at most 48K is necessary and sufficient to schedule the records.
+The first part follows by counting. The cyclic schedule in feeder.py
+has column sums differing by at most one, proving sufficiency. The
+three-second illustration assumes a one-hour baseline and one-hour
+perturbed window. It requires independent noise even at this spacing.
+
+If each meter has preassigned credits, the residual erasure is the
+positive part of the erasures minus its credits. Its risk is convex
+in the erasure vector. Each worst case can concentrate all losses in
+one stream. The resulting constraints are jointly convex in quotas
+and credits. Averaging over permutations shows that with equal meters
+the best real allocation uses equal quotas and equal credit shares.
+With 2,000 credits this restores 200 on the damaged stream for a
+dedicated plan and 2,000 for a pool.
+
+| Access | Minimum K | Best equal quota at K − 1 | Upper success there | Feasible whole quota at K | Lower success there |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| None | 1,363 | 6,537.6 | 0.949919 | 6,542 | 0.950084 |
+| Preassigned | 1,334 | 6,398.4 | 0.949922 | 6,403 | 0.950094 |
+| Pooled | 1,142 | 5,476.8 | 0.949915 | 5,481 | 0.950065 |
+
+At K = 1,200 a full schedule has 5,760 records per target. The
+preassigned relaxation has success at most 0.918577. With a pool,
+1,307 credits give at most 0.949997. With 1,308 credits the same
+schedule guarantees at least 0.950013 at a price-four total of 62,832.
+The optimal total of 62,697 uses 371 more credits but 1,619 fewer
+ordinary records. This distinguishes the minimum reserve at a fixed
+sampling rate from the least expensive combination. The figures in
+this section are rounded outwards. The full bounds and counts are
+in `evidence/summary.json` under `aux.sampling`.
 
 ## Finding records in the local ZIP
 

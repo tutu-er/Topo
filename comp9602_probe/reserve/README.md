@@ -13,9 +13,9 @@ and [sources and lecture pages](READING.md) document the study.
 The gateway chooses ordinary record volumes and buys protected capacity
 before discovering which records are missing. Minimize cost subject to
 95% success on the *entire* vector of memberships for every admissible
-line and loss pattern. One shared reserve can be used anywhere. Paying
-for protected records assigned in advance has no advantage in the
-covered regime.
+line and loss pattern. Without a sampling limit, allocating recovery
+rights separately before delivery has no cost advantage. With limited
+sampling time, sharing those rights can determine feasibility.
 
 * [model.py](model.py) contains the complete optimization algorithm.
   In `matched_point` compute the quota, residual and price from one
@@ -27,6 +27,10 @@ covered regime.
   the minimum added resistance, checks the physical menu and replays
   the integer plan on AC data. [reference.py](reference.py) handles
   an uncertain reference and the blind pair if the pulse misses the line.
+* [sampling.py](sampling.py) uses the same scalar solver to check
+  sampling limits. For equal precision, spreading the recovery allowance
+  equally across the ten targets in advance leaves just one tenth as
+  much available for a concentrated loss as sharing it.
 * [study.py](study.py) records 12 settings, two six-home histories and
   two 36-home histories. The older binary and threshold controls retain
   separate inputs and objectives. [paper.py](paper.py) generates the
@@ -48,7 +52,10 @@ print(a["plan"], p.cost @ a["plan"], len(a["trace"]))
 A whole-record plan sends 5,598 from nine streams and 5,599 from
 one, with 1,679 credits. Its cost is 62,697. A fixed assignment costs
 65,400 at the same price. These are reporting units. The expense of
-48 one-hour pulses is 172.8 CNY in both plans.
+48 one-hour pulses is 172.8 CNY in both plans. The least-cost shared
+plan needs at most 1,167 fresh time pairs per trial. With all 2,000
+credits available, the minimum rate is 1,142 pairs with pooling and
+1,334 with fixed assignments. A recovery retransmits a cached sample.
 
 ## Reproduction
 
@@ -81,7 +88,7 @@ python -B -m reserve.paper ../new-study
 To compare with the local archive append `--compare ../baseline` to
 the fresh `joint.course` run and `--compare ../evidence` to the
 fresh `reserve.study` run. Timings are excluded. On the recorded
-numerical stack, the expected results are 127 passing tests, a maximum
+numerical stack, the expected results are 129 passing tests, a maximum
 relative cost gap below 2e-8 and matching records. Different BLAS or
 LP libraries may change last digits or choices among near-optima.
 For in-place verification of the archive instead of a fresh solve use
