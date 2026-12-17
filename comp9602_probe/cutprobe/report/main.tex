@@ -1,0 +1,31 @@
+% !TeX program = pdflatex
+% IEEE conference format. Run latexmk -pdf main.tex in this directory.
+\newcommand{\DoNotLoadEpstopdf}{}% All source figures are PDF.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\hypersetup{pdftitle={Which Laterals Share a Feeder Line? A Minimum-Cut Approach to Robust Probing},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\mm}{\mathrm{m}\Omega}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{\mathsf{T}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pd}{\partial}
+\newcommand{\RR}{\mathbb R}
+\newcommand{\st}{\mathrm{s.t.}}
+\newcommand{\pos}[1]{[#1]_+}
+\hyphenation{topo-logy prob-ing max-i-min Kirch-hoff}
+\begin{document}
+\title{Which Laterals Share a Feeder Line?\\A Minimum-Cut Approach to Robust Probing}
+\author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{introduction}
+\input{model}
+\input{method}
+\input{results}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

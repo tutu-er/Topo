@@ -1,0 +1,53 @@
+% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,scheme=plain,fontset=fandol,a4paper]{ctexart}
+\usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm,headheight=24pt,headsep=12pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={用最小割设计配电网共用线路辨识试验},pdfauthor={COMP9602 研读资料}}
+\definecolor{ink}{HTML}{162F48}
+\definecolor{sea}{HTML}{006460}
+\definecolor{rust}{HTML}{9C411E}
+\definecolor{rulec}{HTML}{ABBFCA}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
+\fancyhead[R]{\small\color{sea}共用线路辨识与最小割}
+\fancyfoot[L]{\footnotesize\color{ink}从六户到十户\quad 模型、推导和证据}
+\fancyfoot[R]{\small\color{ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .5pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\parskip}{4pt plus .4pt minus .4pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\baselinestretch}{1.09}
+\setlength{\abovedisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\belowdisplayskip}{6pt plus 1pt minus 1pt}
+\setlength{\abovedisplayshortskip}{5pt}
+\setlength{\belowdisplayshortskip}{5pt}
+\raggedbottom
+\newcommand{\parttitle}[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1 #2}%
+ {\zihao{2}\bfseries\color{ink}\textcolor{sea}{#1}\quad #2\par}\vspace{1mm}}
+\newcommand{\sub}[1]{\par\smallskip{\color{sea}\bfseries\zihao{4}#1\par}\nopagebreak}
+\newcommand{\key}[1]{\textcolor{rust}{\bfseries #1}}
+\newcommand{\tagline}[1]{\textcolor{sea}{\bfseries #1}}
+\newcommand{\ohm}{\mathrm{m}\Omega}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\T}{\mathsf T}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\ph}{\varphi}
+\newcommand{\J}{\one\one\T}
+\newcommand{\cen}[1]{\par{\centering #1\par}}
+\newcommand{\hint}[1]{\par{\small\color{ink}#1\par}}
+\input{generated}
+\begin{document}
+\input{question}
+\input{model}
+\input{proof}
+\input{range}
+\input{tree}
+\input{path}
+\input{algorithm}
+\input{checks}
+\end{document}

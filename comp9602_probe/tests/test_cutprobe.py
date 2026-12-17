@@ -109,6 +109,58 @@ def test_all_pair_conic_reference(width):
         assert float(r.lower) < (np.sqrt(2) - 1) / 2 < float(r.upper)
 
 
+@pytest.mark.parametrize("n", [4, 5, 6, 8, 16])
+def test_one_exchange_beats_either_pure_tree_design(n):
+    """Every tree permits the construction, even when all but one edge are idle."""
+    D = 2 * (n - 1) ** 2 + 2 * n - 5
+    a = Q(n - 1, D)
+    b = Q(2 * n - 5, D)
+    target = Q(2 * (n - 2), D)
+    solos, transfers = Q(n - 1, n**2), Q(1, 2 * (n - 1))
+    assert target - solos == Q(n - 3, n**2 * D) > 0
+    assert solos > transfers
+    for edges in (path(n).edges, tuple((0, j) for j in range(1, n))):
+        menu = Menu(n, tuple(range(n)), edges)
+        x = (a, a) + (2 * a,) * (n - 2) + (b,) + (Q(0),) * (n - 2)
+        assert sum(x) == 1 and worst(menu, x)[0] == target
+        pure = (Q(0),) * n + (Q(1, n - 1),) * (n - 1)
+        assert worst(menu, pure)[0] == transfers
+        if n <= 5:
+            assert all_pairs(menu, x)["value"] == pytest.approx(
+                float(target), abs=1e-12
+            )
+
+
+def test_three_control_path_needs_no_solos():
+    menu = path(3)
+    pure = (Q(0),) * 3 + (Q(1, 2),) * 2
+    assert worst(menu, pure)[0] == Q(1, 4)
+    # Equally weight the two end cuts at shift 1/2.
+    proof = [(Cut(1 << i, Q(1, 2)), Q(1, 2)) for i in (0, 2)]
+    assert upper(menu, proof) == Q(1, 4)
+
+
+def test_exact_path_prices_and_active_sides():
+    """Use unrounded analytic weights and compare all seven cut values."""
+    m = path(4)
+    q, h = 1 / np.sqrt(8), (np.sqrt(2) - 1) / 2
+    P = 1 - 2 * h
+    c, d = 2 * P * q**2, 2 * P * (q - 1 / 4)
+    x = np.r_[P * np.array([q, 0.5 - q, 0.5 - q, q]), c, d, c]
+    assert np.isclose(sum(x), 1)
+    masks = [1, 8, 2, 4, 3]
+    shifts = [q, q, 0.5 - q, 0.5 - q, 0.5]
+    prices = np.array([0.5 - h] * 2 + [3 * h - 0.5] * 2 + [1 - 4 * h])
+    assert min(prices) > 0 and np.isclose(sum(prices), 1)
+    A = np.array([Cut(s, b).row(m) for s, b in zip(masks, shifts)], dtype=float)
+    np.testing.assert_allclose(prices @ A, h, atol=1e-14, rtol=0)
+    np.testing.assert_allclose(A @ x, h, atol=1e-14, rtol=0)
+    for s, value in [(5, h + c), (9, 2 * P * q * (1 - q))]:
+        shift = sum(x[i] for i in range(4) if s & (1 << i)) / P
+        assert abs(Cut(s, shift).value(m, x) - value) < 1e-14
+        assert value > h
+
+
 def test_invalid_menus_and_corrupt_bounds():
     with pytest.raises(ValueError):
         Menu(3, (4,), ())

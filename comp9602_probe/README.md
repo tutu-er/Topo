@@ -1,21 +1,27 @@
-# Shared-line identification in distribution feeders
+# Which laterals share a feeder line?
 
-The current [individual COMP9602 report](waveform/report/main.tex) and
-[Chinese derivation](waveform/notes/main.tex) ask how two power profiles
-and the associated voltage test thresholds should share a fixed budget.
-The [study guide and reproduction commands](waveform/README.md) are
-the entry point. The model has a continuous power Gram matrix, directed
-decision margins and one maximum risk variable. One LP cutting-plane
-loop suffices. No integer schedule is needed.
+The [current COMP9602 project](cutprobe/README.md) designs a robust
+experiment for a junction with one fast reporting lateral. Under a
+verifiable condition on historical fits, the least squared distance
+between competing wiring maps equals a global minimum cut. An LP
+allocates effort between individual commands and synchronized transfers.
 
-Under the model, the worst sum of Gaussian tails falls from 6.901% to
-3.599%. The sequential control reaches 3.766%. On one simulated feeder,
-the worst AC frequency decreases while the mean rises slightly.
-See [the protocol](waveform/PROTOCOL.md) and
-[full-text comparisons and course links](waveform/READING.md).
+* [English report](cutprobe/report/main.tex) and [中文推导](cutprobe/notes/main.tex)
+* [Scope and settings](cutprobe/PROTOCOL.md) and [full-text reading guide](cutprobe/READING.md)
+* [Convergence](cutprobe/results/convergence.csv), [comparison](cutprobe/results/comparison.csv)
+  and [signed kW commands](cutprobe/results/commands.csv)
+
+The six-home case has a transfer-only optimum. Four controls are the
+first size at which every tree of approved transfers requires both types
+of test when all individual commands are available. The ten-home case
+illustrates this result. Equal spending has slightly lower mean AC error
+than the robust path despite a smaller guaranteed distance.
 
 <details>
 <summary>Earlier formulations and the original two-tree experiment</summary>
+
+The [waveform and decision-threshold study](waveform/README.md)
+uses different observations, risks and actions.
 
 The [loss-tolerant schedules](contrast/README.md),
 [recovery study](reserve/README.md), [measurement access](access/README.md),

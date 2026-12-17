@@ -1,0 +1,114 @@
+\section{Model}
+\subsection{Branches, measurements and effort}
+Let $V=\{1,\ldots,m\}$ index $m\ge2$ controllable laterals
+at the junction. B is passive. Map $S=\varnothing$ is the flat
+junction. Each $\varnothing\ne S\subsetneq V$ adds one line
+feeding B and exactly the laterals in $S$. A line serving all
+laterals is part of the trunk. There are $2^m-1$ maps.
+Write $s_i=\one\{i\in S\}$. Resistances are in units of
+$r_0=4\,\mm$, a chosen detection floor. The old trunk has
+resistance $\tau\in[0,15]$, and the extra line has $r\in[1,4]$
+when present. Put $r=0$ on the flat map.
+
+Each test changes demand by $+3u$ and $-3u$ kW in matched
+windows. Base loads and reactive power stay fixed.
+For each sign, $L^\pm$ is the mean difference of squared voltages
+$V_0^2-V_{\rm B}^2$ in per unit, with $V_0$ measured at the source. Here $u\in\RR^m$ and $\epsilon$ captures measurement error.
+In the linear feeder model~\cite{topo}, only the common path of
+the actuator and B contributes to the change. Thus
+\begin{equation}
+ y=\frac{L^+-L^-}{2\Delta}
+   =\tau\one^\T u+r s^\T u+\epsilon,\quad
+ \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}.
+ \label{eq:signal}
+\end{equation}
+The bases are 200 kVA and $0.8\,\Omega$. The factor two in
+$\Delta$ comes from squared voltage and the other from reversing
+the command. Private lines lie outside the common path.
+
+For each individual test $i$ use $u=\sqrt{p_i}e_i$, where
+$e_i$ is a coordinate vector. For each approved pair
+$ij\in E$ use $u=\sqrt{w_{ij}}(e_i-e_j)$. The second test keeps
+net demand fixed. One slot per test is reserved in advance and zero
+amplitude leaves it idle. Counting one sign per slot, the feasible set is
+\begin{equation}
+ \mathcal X=\{(p,w)\ge0:\ \textstyle\sum_i p_i+
+                  2\sum_{ij\in E}w_{ij}\le1\}.
+ \label{eq:budget}
+\end{equation}
+A missing solo test fixes $p_i=0$. Both endpoints spend equal
+effort in a transfer, hence the factor two. Equation~\eqref{eq:budget}
+bounds total effort by $9\,\mathrm{kW}^2$ and each device by 3 kW.
+
+\subsection{A common refit across tests}
+Let $\Theta_S$ contain the resistances and reactances $\theta$
+within engineering bounds that fit the same passive record,
+\begin{equation}
+ \tfrac12\norm{A_S\theta-b}_2^2+\beta k_S\le H .
+ \label{eq:history}
+\end{equation}
+Here $A_S,b$ are the centered, noise-weighted linear history
+matrix and data, $k_S$ counts internal lines and $H$ is a common
+score limit. Let $\mathcal H_S$ be the projection onto $(\tau,r)$.
+The experiment assumes all maps remain possible.
+
+For two distinct maps $S,T$, let $t_i=\one\{i\in T\}$,
+$f_i=rs_i-r't_i$ and $b_0=\tau'-\tau$, using a separate admissible
+parameter vector for each map. The squared distance between the
+stacked mean responses in~\eqref{eq:signal} is
+\begin{equation}
+ L_{p,w}(f,b_0)=\sum_i p_i(f_i-b_0)^2
+      +\sum_{ij\in E}w_{ij}(f_i-f_j)^2 .
+ \label{eq:distance}
+\end{equation}
+A separate $b_0$ per test would let the rival model change its
+trunk between tests. The design maximizes
+the worst squared distance.
+\begin{equation}
+\boxed{\begin{aligned}
+ \max_{(p,w)\in\mathcal X,\ z}\quad &z\\
+ \st\quad &z\le L_{p,w}(f,b_0)\\[-2pt]
+ &\forall S\ne T,\quad(\tau,r)\in\mathcal H_S,\\[-2pt]
+ &\hspace{48pt}(\tau',r')\in\mathcal H_T .
+\end{aligned}}
+\label{eq:primary}
+\end{equation}
+For fixed maps and impedances the constraint is affine in
+$(p,w,z)$. The intersection is convex. Let $\Phi(p,w)$ denote
+the minimum on the right. Then $z^\star=\max_{\mathcal X}\Phi$. By the triangle inequality,
+errors of norm below $\sqrt{\Phi}/2$ preserve the nearest map.
+At equality a closest pair's midpoint fits both. This gives a
+sharp radius for bounded errors.
+
+\section{The Hardest Pair Is a Cut}
+\subsection{A sufficient condition on the history}
+Suppose there exists a trunk value $a$ for which
+\begin{equation}
+ (a,1)\in\mathcal H_S\ \ (S\ne\varnothing),\qquad
+ [a,a+\tfrac12]\times\{0\}\subseteq\mathcal H_\varnothing.
+ \label{eq:witness}
+\end{equation}
+For the flat map it suffices to check the endpoints, since
+\eqref{eq:history} and the box are convex. For each alternative
+one may refit all other coordinates. Full engineering boxes alone
+satisfy~\eqref{eq:witness}. In the data example we check it with
+the history imposed.
+
+Let $P=\sum_i p_i$ and $p(S)=\sum_{i\in S}p_i$. Put
+$w_{ij}=0$ for missing pairs. Define an undirected graph on $V$
+with capacities
+\begin{equation}
+ c_{ij}=w_{ij}+\frac{p_i p_j}{P}\qquad(i<j),
+ \label{eq:graph}
+\end{equation}
+where a zero total $P$ gives zero in the second term.
+
+\noindent\textbf{Proposition 1.}
+Under~\eqref{eq:witness}, the robust value of every allocation
+equals the global minimum cut
+\begin{equation}
+ \boxed{\Phi(p,w)=\min_{\varnothing\ne S\subsetneq V}
+ \left\{ w(\pd S)+\frac{p(S)p(V\setminus S)}{P}\right\}.}
+ \label{eq:cut}
+\end{equation}
+Here $w(\pd S)$ sums transfers with exactly one end in $S$.

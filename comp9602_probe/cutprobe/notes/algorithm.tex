@@ -1,0 +1,42 @@
+\parttitle{7}{每轮求一次线性规划和一次最小割}
+
+\sub{为什么不用枚举所有接法对}
+对每个非空真子集 $S$，把它与无额外线路比较。固定主干偏移 $b\in[0,1/2]$，得到
+\[
+ F_{S,b}=\sum_{ij\in\partial S}w_{ij}+(1-b)^2 p(S)+b^2 p(V\setminus S).
+\]
+第 3 页证明了只要相应参数可行，原问题就等价于在预算约束下最大化 $z$，对所有 $S,b$ 要求 $z\le F_{S,b}$。这是一族线性约束。整个割的凹性来自对 $b$ 取最小值。
+
+\tagline{1\quad 求上界。} 从每个单点 $S=\{i\}$、$b=1/2$ 开始。只用已有约束求线性规划。因为省略了约束，精确最优值给原问题上界。
+
+\tagline{2\quad 求下界。} 用当前解建立等效图，求全局最小割。割容量就是本方案实际能保证的值。保留迄今最好的可行解和最大的下界。
+
+\tagline{3\quad 补充约束。} 上下界差不超过容差就停止。否则取最轻割中单户份额较小的一侧 $S$，以 $b_*=p(S)/P$ 加入对应的线性约束，再解一次。$P=0$ 时取 $b_*=0$。
+
+\tagline{一个实际约束。} 若当前割为 $\{1,2\}$ 与 $\{3,4\}$，且两侧单户份额相等，就加入 $z\le w_{23}+P/4$。这能直接排除第 6 页那个只保护单点的方案。
+
+\sub{上界能否独立检查，算法会不会无限循环}
+设 $x=(p,2w)$，每条约束为 $z\le a_k^\T x$。任取 $\lambda_k\ge0$ 且和为 1，
+\[
+ z^\star\le\max_{x\ge0,\,\one^\T x\le1}\sum_k\lambda_k a_k^\T x
+ =\max_j\sum_k\lambda_k a_{kj}.
+\]
+代码将线性规划的对偶乘子归一化，按上式用有理数核算上界。下界则把预算份额化成有理数，将割容量乘以共同分母后用整数求解。
+
+精确求解时，若还有大于 $\varepsilon$ 的间隙，同一侧集的旧偏移 $b$ 与新偏移必须满足
+$P(b-b_*)^2>\varepsilon$。这是因为该差正好等于 $F_{S,b}-F_{S,b_*}$。所以同一侧集的新旧偏移相距大于 $\sqrt\varepsilon$。区间有限，侧集也有限，算法在正容差下有限停止。稠密最小割每轮需要 $O(m^3)$ 运算，外层轮数仍可能随 $m$ 指数增长。
+
+\medskip
+\noindent\begin{minipage}[c]{.54\linewidth}\includegraphics[width=\linewidth]{figures/convergence.pdf}\end{minipage}\hfill
+\begin{minipage}[c]{.44\linewidth}\centering\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+户数 & 接法 & 链 & 轮 & 环 & 轮\\\midrule
+\SpeedRows\\\bottomrule
+\end{tabular}
+\par\smallskip\raggedright
+第一列为可调户数。链、环两列给出最优平方距离。左图给出四户链上下界和三种规模的上下界差。
+\end{minipage}
+
+\smallskip
+四户链第 \LPCount{} 轮的区间为 $[\WorstLow,\WorstHigh]$。保留全部 105 对接法的独立锥规划给出 $\SolvedRef$。8、16 个可调户只检查工程区间下的图模型。历史筛查与回放解码的成本另计。

@@ -1,0 +1,79 @@
+\begin{abstract}
+A utility suspects that one metered lateral shares an unrecorded line
+with an unknown subset of its neighbors. A load change on a neighbor
+can expose that line, but a different estimate of the trunk resistance
+can also explain the voltage response. I allocate a fixed squared
+power budget between individual load changes and pairwise transfers.
+The objective maximizes the smallest distance between wiring models
+after each refits its impedances. Under a checkable condition on the
+historical fits, the worst distance squared equals a global minimum
+cut. On any tree of approved transfers with at least four controls
+and all individual tests available, an optimum must use both.
+One linear program and one cut per round suffice.
+With four controllable laterals, the algorithm reaches a gap below
+$10^{-7}$ in \LPCount{} rounds. The guaranteed noise radius exceeds
+that of a point-estimate design by \RadGain\%. Equal spending yields
+a slightly lower mean error in nonlinear simulations.
+\end{abstract}
+
+\section{Introduction}
+Consider a junction with one fast voltage meter on lateral B.
+The utility knows the customer groups downstream of the junction.
+An old drawing may have omitted a short line feeding B and some
+neighbors. Which neighbors are they? This distinction matters for
+predicting how a load increase on one lateral changes the voltage on
+another. In the example of Fig.~\ref{fig:network}, all 15 possible
+answers pass a common fit test on 192 hours of simulated data.
+
+A natural first experiment raises demand on lateral 1. The observed
+drop at B includes the resistance of their common supply path.
+A large drop could indicate either a shared line or a longer trunk.
+A separate test on lateral 4 supplies a reference. A transfer
+from 4 to 1 cancels the trunk directly. It requires a controller
+authorized to coordinate both sites.
+
+Given the approved pairs, how should the utility allocate
+effort? Each map must explain all tests with the same impedances. This requirement gives even
+\emph{separate} changes a joint value. I derive that value, show
+how to find the hardest pair of maps without listing them and price
+the benefit of adding a single synchronization link. Under the stated historical condition, a disconnected
+experiment graph leaves an ambiguity even without noise.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.98\columnwidth]{figures/feeder.pdf}
+\caption{Two graphs with different roles. Top, the physical feeder
+if B, 1 and 2 share the highlighted line. Each symbol represents a
+lateral with two homes. Bottom, the solid links are pairs that can
+transfer load. Adding the dashed link leaves the feeder unchanged.}
+\label{fig:network}
+\end{figure}
+
+\section{Related Work}
+\emph{What can be learned?}
+Cavraro and Kekatos~\cite{cavraro,graphs} give a sufficient
+noiseless recovery condition with full-rank probes at all leaves
+and voltages at all buses. Their graph algorithms also recover a
+reduced tree with partial observations under leaf access.
+Here one lateral reports in addition to the source. This limits
+the question to a line known to serve B if present. A line serving
+only other laterals is invisible at B in the linear model.
+
+\emph{What should be excited?}
+Bhela et al.~\cite{bhela} screen injections for voltage feasibility
+and maximize diversity to learn loads. Diverse commands can still
+miss a particular group of customers. For model discrimination,
+Harman and M\"uller~\cite{harman} allow both models to refit
+parameters and obtain concavity in design weights. Skanda and
+Lebiedz~\cite{skanda} successively add adverse parameters in
+robust dynamic experiments. These methods address uncertain
+parameters. Searching over two groups as well would require
+up to $\binom{2^m-1}{2}$ separate fits for $m$ controls.
+
+\emph{Where does the graph enter?}
+Chakrabarty et al.~\cite{design} use a minimization oracle to
+separate constraints in budgeted maximin design. Here that
+oracle must choose and refit two trees. Eliminating the trunk
+error creates a clique by Kron reduction~\cite{kron}. I prove
+that the lightest cut is attained by two admissible maps. This
+makes the Stoer--Wagner algorithm~\cite{stoer} an exact oracle.

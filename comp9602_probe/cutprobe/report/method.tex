@@ -1,0 +1,118 @@
+\subsection{Why two arbitrary alternatives cannot be closer}
+\emph{Proof.} Relax the trunk difference to any real number.
+For $P>0$ its minimizing value is the weighted mean of the $f_i$.
+Expanding the resulting weighted variance gives
+\begin{equation}
+ \min_{b_0\in\RR}\sum_i p_i(f_i-b_0)^2
+     =\sum_{i<j}\frac{p_i p_j}{P}(f_i-f_j)^2 .
+ \label{eq:variance}
+\end{equation}
+The identity also holds at $P=0$ by convention. This elimination
+is the star reduction in~\eqref{eq:graph}. Each change in membership
+across an edge is $0$ or $\pm1$. Therefore, with $g_i=s_i-t_i$,
+\begin{equation}
+ |r(s_i-s_j)-r'(t_i-t_j)|\ge |g_i-g_j|.
+ \label{eq:sign}
+\end{equation}
+Indeed, one nonzero change has magnitude at least one,
+opposite changes add, and equal changes give a zero right side.
+The flat map contributes no changes. Since the full set is
+excluded, $g$ is a nonconstant vector in $\{-1,0,1\}^m$.
+Separate its largest level from the rest. Every crossing edge
+contributes at least its capacity to~\eqref{eq:distance}. Thus no
+pair beats the minimum cut.
+
+For the reverse bound take a lightest cut and call the side with
+smaller solo mass $S$. Compare $S$ at $(a,1)$ against the flat
+map at $(a+p(S)/P,0)$, taking the shift to be zero if $P=0$.
+The shift is at most half a unit. Condition~\eqref{eq:witness}
+makes both fits feasible, and~\eqref{eq:variance} gives precisely
+the cut weight. \hfill$\square$
+
+The graph is connected exactly when the design separates
+all maps. With only two controllable laterals A and C, the
+three possible maps are flat, AB and BC. Equal solo shares yield
+$1/4$. Either solo alone gives zero. Spending everything on the
+transfer gives $1/2$. If AC alone could share a line without B, its
+effect at B would vanish, and the guarantee would be zero.
+
+\subsection{How much uncertainty matters?}
+For a common trunk interval of width $D$ in line units, independent
+of $r\in[1,4]$, a narrower interval can improve the guarantee.
+Write $[x]_+=\max(x,0)$ and set $u_0=\min\{p(S),P-p(S)\}$. The exact solo term in
+\eqref{eq:cut} becomes, for $P>0$,
+\begin{equation}
+ \frac{u_0(P-u_0)}P+P\pos{u_0/P-D}^2.
+ \label{eq:width}
+\end{equation}
+To see why flat comparisons still suffice, order any pair with
+$S\setminus T\ne\varnothing$. Apply
+$h(v)=\min\{1,\pos{v-\pos{r-r'}}\}$ to each $f_i$ and $b_0$,
+using $r'=1$ for an empty $T$. It maps the vector to the indicator
+of $S\setminus T$, fixes zero and cannot increase any difference
+in~\eqref{eq:distance}. The transformed shift lies in $[0,D]$.
+For this binary comparison, minimizing the solo sum clips the
+weighted mean at $D$. Choosing the lighter orientation gives
+\eqref{eq:width}. A width of $r_0/2$ suffices for saturation for
+every menu. This threshold is sharp.
+Two equal solo probes and no transfer yield $1/4+[1/2-D]_+^2$
+with two controls.
+
+\section{Algorithm and Bounds}
+\subsection{One LP and one minimum cut}
+Although a single capacity in~\eqref{eq:graph} need not be concave,
+each cut is concave. It is the minimum over $b_0$ of
+\begin{equation}
+ F_{S,b_0}(p,w)=w(\pd S)+(1-b_0)^2p(S)
+                              +b_0^2p(V\setminus S).
+ \label{eq:row}
+\end{equation}
+Under~\eqref{eq:witness} each such row for $0\le b_0\le1/2$
+is an admissible comparison. The lighter orientation gives equality.
+This yields a constraint generation algorithm~\cite{course}.
+
+\begin{enumerate}
+ \item Start with the $m$ singleton rows at $b_0=1/2$.
+ Maximize $z$ over~\eqref{eq:budget} and $z\le F_{S,b_0}$ for
+ the stored rows. Record the best upper bound.
+ \item Compute a global minimum cut of~\eqref{eq:graph} at this
+ allocation. Its value is feasible. Retain the largest such lower
+ bound and the corresponding allocation.
+ \item If the bounds differ by at most $\varepsilon$, return that
+ allocation. Otherwise add the lighter side and its minimizing
+ shift from Proposition~1, then repeat.
+\end{enumerate}
+
+At each separation I start with any vertex, then add the
+vertex most strongly connected to those already chosen.
+The last vertex gives a candidate cut. Merge it with the
+previous vertex, adding parallel capacities. The lightest cut
+over all phases is global~\cite{stoer}, including zero for a
+disconnected graph.
+
+For numerical verification write expenditures as $x=(p,2w)$
+and each row as $a_k^\T x$. Any probability vector $\lambda$
+on the stored rows bounds the full optimum by
+\begin{equation}
+ z^\star\le \max_j\sum_k \lambda_k a_{kj}.
+ \label{eq:dual}
+\end{equation}
+Indeed, the minimum is bounded by the weighted average,
+and the budget is a simplex. I normalize the LP multipliers and
+the proposed expenditures separately, then reprice both with
+rational arithmetic. The lower bound uses integer cut capacities
+after clearing denominators.
+
+\subsection{Termination and work}
+In an exact LP round with gap above $\varepsilon$, a newly
+selected side and shift $b_*$ violate a row by more than
+$\varepsilon$. For any previous shift $b$ on that same side,
+$F_{S,b}-F_{S,b_*}=P(b-b_*)^2$ at the current allocation.
+Hence successive shifts on that side must be more than
+$\sqrt{\varepsilon}$ apart. If $P=0$, one row suffices there.
+Only finitely many such points fit in $[0,1/2]$ for each of
+$2^m-2$ sides. This bound allows exponentially many rounds.
+After $k$ additions the LP has at most $m+|E|+1$ variables
+and $m+k$ cut rows. Dense contraction~\cite{stoer} takes
+$O(m^3)$ arithmetic operations and $O(m^2)$ storage per
+separation. This cost excludes fitting the candidate histories.

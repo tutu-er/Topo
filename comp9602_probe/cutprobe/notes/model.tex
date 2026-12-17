@@ -1,0 +1,33 @@
+\parttitle{2}{从电压响应写出原始鲁棒模型}
+
+\sub{决策变量是每次调多少功率}
+记 $V=\{1,\ldots,m\}$ 为可调侧支，$E$ 是能同步转移的户对。每个动作预留两个等长窗口，分别执行 $+3u$ 和 $-3u$ kW。向量 $u$ 的坐标以增加需求为正。背景工况和无功保持一致。单户试验与转移试验各自使用
+\[
+ u=\sqrt{p_i}\,e_i,\qquad u=\sqrt{w_{ij}}\,(e_i-e_j).
+\]
+$e_i$ 是第 $i$ 个单位向量。$p_i$ 表示单户使用的功率平方份额，$w_{ij}$ 是转移时\textbf{一端}的份额。每个正反试验计一次，总额 $9\,\mathrm{kW}^2$，于是
+\[
+ \mathcal X=\left\{p,w\ge0:\ \sum_i p_i+2\sum_{ij\in E}w_{ij}\le1\right\}.
+\]
+因子 2 来自两端都要调节。预算也保证每户幅度不超过 3 kW。取零则该时段闲置，无需把连续解取整排程。这是调节强度的预算，不等同于电费。
+
+\sub{树决定每次能看到的信号}
+$S\subsetneq V$ 表示哪些侧支和 B 共线，空集即无额外线路。令 $s_i=\mathbf1\{i\in S\}$。电阻以 $4\,\ohm$ 为单位，旧主干 $\tau\in[0,15]$，存在额外线路时 $r\in[1,4]$，无额外线路时 $r=0$。两种接法可以各自拟合旧电阻，同一接法在各轮共用一组电阻。
+
+令 $L^\pm$ 为各窗口 $V_0^2-V_{\mathrm B}^2$ 的平均值。按 200 kVA、$0.8\,\Omega$ 基准，正反作差后的归一化响应为
+\[
+ y=\frac{L^+-L^-}{2\Delta}=\tau\one^\T u+r s^\T u+\epsilon,\qquad
+ \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015.
+\]
+平方电压模型产生一个 2，正反试验再产生一个 2。$\epsilon$ 表示误差。只有 B 与调节户的共同路径会影响响应。
+
+\sub{把所有接法和允许的电阻都考虑进来}
+比较 $S,T$。令 $f_i=rs_i-r't_i$，$t$ 为 $T$ 的指示向量，$b=\tau'-\tau$。单户试验的均值差为 $\sqrt{p_i}(f_i-b)$，转移的均值差为 $\sqrt{w_{ij}}(f_i-f_j)$。设 $\mathcal H_S$ 为接法 $S$ 在工程范围和历史拟合门槛内允许的 $(\tau,r)$，原问题为
+\[
+\boxed{\begin{aligned}
+\max_{(p,w)\in\mathcal X,\,z}\quad &z\\
+\text{约束}\quad &z\le\sum_i p_i(f_i-b)^2+\sum_{ij\in E} w_{ij}(f_i-f_j)^2\\
+&\forall S\ne T,\quad(\tau,r)\in\mathcal H_S,\quad(\tau',r')\in\mathcal H_T .
+\end{aligned}}
+\]
+固定对手和参数后，约束对 $p,w,z$ 是线性的。所有半空间的交集仍然凸。记给定方案能保证的最小平方距离为 $\Phi$。按最近集合判别时，误差向量范数小于 $\sqrt\Phi/2$ 就不会选错。在两集合最近点的中点，两种接法都说得通。

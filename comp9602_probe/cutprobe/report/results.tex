@@ -1,0 +1,246 @@
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.91\textwidth]{figures/weights.pdf}
+\caption{Exact path solution, rounded. Left, a node label gives $p_i$ and each transfer uses $2w_{ij}$ from the budget. Right, each edge carries $c_{ij}$. The three added edges result from refitting the trunk. For example, solos on 1 and 4 generate capacity $0.0732$ even though a direct transfer is unavailable.}
+\label{fig:weights}
+\end{figure*}
+\section{Evaluation}
+\subsection{What is one extra synchronization link worth?}
+Summing the $m$ singleton cut weights and using the budget gives
+\begin{equation}
+ m\Phi\le 2\sum_{ij\in E}w_{ij}+P-\frac{\sum_i p_i^2}{P}
+ \le 1 .
+ \label{eq:limit}
+\end{equation}
+If a cycle visits every vertex once ($m\ge3$), set $w_{ij}=1/(2m)$ on that cycle and spend nothing
+else. Every proper cut crosses at least two cycle edges. This
+achieves the ceiling. Any positive solo share precludes equality.
+
+The four-control path in Fig.~\ref{fig:network} admits an
+independent, exact calculation. Reflection preserves feasibility
+and averaging cannot decrease the concave objective. Write
+\[
+ p=P(q,\tfrac12-q,\tfrac12-q,q),\qquad
+ 2w=(c,d,c).
+\]
+At full effort $P+2c+d=1$. Three possible cuts isolate an end, isolate an interior vertex,
+or separate $\{1,2\}$ from $\{3,4\}$. Their values are
+\begin{align*}
+ A&=c/2+Pq(1-q),\\
+ B&=(c+d)/2+P(1/4-q^2),\\
+ C&=d/2+P/4 .
+\end{align*}
+To construct a candidate, set $A=B=C$. This gives
+$c=2Pq^2$, $d=2P(q-1/4)$ and common value
+$q/(1/2+2q+4q^2)$. Its derivative vanishes at $q=1/\sqrt8$.
+The two remaining cuts up to complements have values
+$C+c$ and $2Pq(1-q)$, at least $Pq$. Thus the candidate attains
+\begin{equation}
+ h=Pq=(\sqrt2-1)/2,\qquad P=1-2h .
+ \label{eq:radical}
+\end{equation}
+To certify global optimality, take the following five rows of
+\eqref{eq:row}. Weights in the last column apply to each listed side.
+\begin{center}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Side & Shift & Weight per side\\
+\midrule
+$\{1\},\{4\}$ & $q$ & $1/2-h$\\
+$\{2\},\{3\}$ & $1/2-q$ & $3h-1/2$\\
+$\{1,2\}$ & $1/2$ & $1-4h$\\
+\bottomrule
+\end{tabular}
+\end{center}
+These probabilities give coefficient $h$ on each expenditure.
+For instance, the coefficient on $2w_{12}$ is
+$[(1/2-h)+(3h-1/2)]/2=h$. Hence~\eqref{eq:dual} matches
+the candidate even without the symmetry restriction.
+\newpage
+
+To see why checking singletons fails, set $w_{12}=w_{34}=1/4$.
+Each singleton cut attains $1/4$, yet $\{1,2\}$ has weight
+zero. A shared line to B, 1 and 2 carries no change in either
+test. In Fig.~\ref{fig:weights} this cut ties the four singletons.
+Closing the path raises $h$ to $1/4$, a \RingGain\% increase.
+
+\subsection{When must the design mix both kinds of test?}
+\noindent\textbf{Proposition 2.}
+Under~\eqref{eq:witness}, if all solos are available and the
+allowed transfers form any tree on $m\ge4$ vertices, every
+optimum uses both kinds.
+
+\emph{Proof.} With transfers alone each tree edge defines a cut.
+Equal weights attain the best value $1/[2(m-1)]$.
+Solos alone do better. By~\eqref{eq:limit} and Cauchy's
+inequality their optimum is $(m-1)/m^2$, attained uniformly.
+
+Pick just one edge. Before normalizing, spend one solo unit
+at each endpoint and two at every other vertex. Put
+$P=2(m-1)$ and write $g(t)=t-t^2/P$. A cut separating
+the endpoints has solo value at least $g(1)$. All other cuts
+give at least $g(2)$. Both bounds are tight. Put
+$w=g(2)-g(1)$ on this edge. After normalization the minimum is
+\[
+ \frac{g(2)}{P+2w}=\frac{2(m-2)}{2m^2-2m-3}>
+ \frac{m-1}{m^2},
+\]
+since cross multiplication leaves $m-3>0$. \hfill$\square$
+
+For $m=3$ the two end cuts of a path sum to at most
+$2(P/4)+(1-P)/2=1/2$. Equal transfers attain $1/4$.
+Thus four is the first tree size that requires a mixture.
+
+\subsection{Convergence and independent checks}
+I implemented the master with SciPy's HiGHS dual simplex solver
+in Python and wrote a dense maximum-adjacency contraction
+routine. Fig.~\ref{fig:conv} shows the verified bounds.
+Table~\ref{tab:sizes} uses all solo tests and either adjacent
+transfers or the same menu with the closing link. The larger
+graphs use engineering boxes alone.
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/convergence.pdf}
+\caption{Left, lower and upper bounds on $\Phi^\star$ for the
+four-control path. Right, upper minus lower bound on a log scale.
+Numbers mark control counts $m$. The tolerance is $10^{-7}$.}
+\label{fig:conv}
+\end{figure}
+\begin{table}[t]
+\caption{Optimum squared distance and LP rounds}
+\label{tab:sizes}
+\centering
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+& &\multicolumn{2}{c}{Path}&\multicolumn{2}{c}{Ring}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+$m$ & Maps & $\Phi^\star$ & Rounds & $\Phi^\star$ & Rounds\\
+\midrule
+\SpeedRows\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+I also solved a conic reference over all pairs in the engineering
+boxes. Minimax interchange~\cite{sion} lets the adversary mix
+pairs before the designer picks one action. By convexity of the
+square one mean parameter vector per pair suffices. Let $v_{kj}$
+be the response difference of pair $k$ for unit spending on $j$,
+multiplied by its probability $\lambda_k$. Minimize
+$\max_j\sum_k v_{kj}^2/\lambda_k$ over the probability simplex
+and boxes scaled by $\lambda_k$, taking $0^2/0=0$. This
+calculation uses no cuts.
+
+The four-control path stopped after \LPCount{} rounds. The two
+bounds were $\WorstLow$ and $\WorstHigh$. The independent
+105-pair conic program gave $\SolvedRef$. Direct subset sums
+verified every final plan, including $m=16$. All \Eleven{} gaps
+were below $10^{-7}$.
+
+As the trunk interval widened from 0 to $2\,\mm$ in steps of
+$0.5\,\mm$, the four-control path optima were
+\[
+ \Widths .
+\]
+Below $2\,\mm$ I checked all 14 sides by~\eqref{eq:width}.
+With an exact trunk, uniform solos attain $1/4$. Allowing
+zero extra resistance and identical old fits gives distance zero.
+
+\subsection{History and nonlinear replay}
+With two homes per lateral, I simulated one flat 192-hour
+history per size (Topo~\cite{topo}, seed 21). Resistance and
+reactance bounds in $\mm$ were $[0,60]$, $[0,30]$ on old lines
+and $[4,16]$, $[0,8]$ on the new line. For $N$ hourly customer
+observations set $\beta=\log N-1.96$. The best score plus
+$\beta+\chi^2_{d,0.95}/2$ defines a screening tolerance $H$,
+with $d$ parameters in the expanded model.
+
+All homes supply hourly data. Only B and the source report
+during probing. For ten homes $H=\HistCap$. Rounding the flat trunk fit down
+to a multiple of $4\,\mm$ gave $16\,\mm$. Testing~\eqref{eq:witness}
+there for 14 maps and at 16 and $18\,\mm$ for the flat map left
+at least \HistSlack{} score units of slack. All 15 simulated parameter
+vectors passed the gate. At both signs of the 3 kW envelope the noon linear
+voltages ranged from \VMin{} to \VMax{} per unit across ten
+terminals. Affinity in each parameter justifies endpoint checks.
+All simulated AC states met voltage and equipment limits.
+
+\begin{table}[t]
+\caption{Ten homes. Common path menu except in the final row}
+\label{tab:replay}
+\centering
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& &\multicolumn{3}{c}{AC replay errors}\\
+\cmidrule(l){3-5}
+Plan & $\Phi$ & Count & Mean (\%) & Worst (\%)\\
+\midrule
+\ReplayEn\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Maximizing the minimum squared distance at historical
+point estimates predicted \UpperOld. Refitting all 105 pairs
+by bounded least squares gave \Price. The robust path attained
+\PathOpt{}, gaining \Gain\% in squared distance and \RadGain\%
+in radius. Table~\ref{tab:replay} uses the same refits for
+all plans. Equal shares split effort across seven actions.
+
+In Fig.~\ref{fig:weights} an end solo uses $\pm1.37$ kW.
+A middle transfer uses $\pm0.74$ kW per end in opposite
+directions. An idle slot on the path matches the ring's duration.
+
+\subsection{Does a larger guaranteed distance reduce errors?}
+Each map has 2,000 trials at the noon forecast with fixed
+meter gains, $4\,\mm$ for the extra line and 1,800 readings
+per meter per window. Relative Gaussian errors are
+independent across readings, with standard deviation $0.0005$.
+All plans use the same draws.
+Linearizing squared readings near 1.02 per unit gives
+$\sigma=2(1.02)^2(0.0005)$. With two meters and two signs,
+\eqref{eq:signal} has slot deviation $\sigma/(\Delta\sqrt{1800})$.
+The path's guaranteed Euclidean radius is \Radius{} times this value.
+The AC test squares the noisy magnitudes directly.
+
+Stack the commands $u^\T$ as rows of $U$. For every plan
+I project both the data and $Us$ off the common column $U\one$,
+skipping the projection if it is zero. For each group fit $r$ by
+scalar least squares clipped to $[1,4]$. Choose the smallest
+residual, including the zero signal of the flat map. This decoder
+ignores any further historical restriction on the trunk and
+enumerates maps only in the small tests. Ties count as failures. None
+occurred in 30,000 trials per plan. The worst column reports
+the largest of the 15 map-specific frequencies.
+
+The robust path beat the fitted design but lost to equal
+shares on both AC metrics. The flat map had the most errors,
+\FlatWrong{} in 2,000 trials. Minimum distance controls the first
+possible confusion. Frequencies also depend on the number
+and arrangement of nearby competitors. The closing link cut
+mean error to \RingAC\% here. On six homes both
+fitted and robust designs chose the same transfer and made
+\SixErrors{} errors in 6,000 trials. A separate check allowed a line
+feeding A and C alone. Its fitted linear response at B could
+match the flat map exactly inside the historical gate.
+
+\subsection{Operational interpretation}
+Since $\Phi$ scales with squared amplitudes, the ring needs
+only $4h$ of the path budget to match $h$. Allowing a transfer
+between controls 1 and 4 saves $1-4h\simeq17.2\%$ of squared
+adjustment at fixed precision and duration. This excludes the
+cost of enabling that transfer.
+
+\section{Conclusion}
+Refitting the trunk makes separate probes act like weighted
+links. A minimum cut captures the hardest wiring ambiguity
+when the meter is downstream and the historical fits allow
+a half-unit shift. Trees with four or more controls require a
+mixture when all solos are available. Closing a path attains
+the effort ceiling with transfers alone.
+The next question is how to allocate probes when the history
+excludes some groups or the reporting lateral is uncertain.
+
+\smallskip
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+implementation, numerical verification, writing and typesetting.
