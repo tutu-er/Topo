@@ -4649,6 +4649,103 @@ in most hours (M days 182 of 192 in D0), so a repeated day orders other homes fr
 repeats D0 on only 5 of the 9 days without a switch in either arm. 2 of D1's 3 lost certificates (and 2 of D3's 4)
 are on such a day (M2p_0 s81, the same tree; D1 = D0 by construction there).
 
+**W0-W2, node-level complexity regularisation on top of D (registered 2026-12-17 12:52 UTC, before any W row).** The
+user (2026-12-17): "Please prepare and conduct a controlled comparison of the node-level complexity penalty on top of
+D, without interrupting the ongoing experiments. The objective is to determine whether additional regularisation is
+necessary under the simplified search framework, particularly with re-selection in every pass, and whether its
+application can be made more theoretically consistent." Development seeds 81-86 only; nothing adopted or frozen
+before review; 93-94 untouched.
+- *Arms* (c = the children of the node where line generation finds the line; w(c) = 0.5 ln(2^c - c - 2), in H):
+
+  | Arm | Node price in line generation | Code (`main_cases` arm) | Purpose |
+  |---|---|---|---|
+  | W0 | none | `VLPE` with `node_gamma = 0` | whether the base line price and the every-pass re-selection suffice |
+  | W1 | w(c) at nodes of more than 9 children | `VLPE` itself (D) | the D reference |
+  | W2 | w(c) at every node of 3 or more children | `VLPE` with `node_price_from = 3` | one multiplicity correction whatever the search method |
+
+  The enumeration / node-MIQP cutoff K = 9 in all three (`Settings.K`, apart from the price rule:
+  `Settings.node_price_from`, 0 = more than K). gamma 0.5 is not tuned; no other threshold or variant.
+- *Common settings:* D's loop (VAL0's search, the Polish in the loop, re-selection in every pass, at most 8 passes,
+  stop on a stable pass); the base line price beta = ln N - 1.96 (p_s = 2, lambda = 1.96; `PTID_PENALTY=orig`, the
+  P2 study's ORIG, so W stays apart from that study's price comparison); the daytime probing policy and margins of
+  VAL0 (D0, with the Climb: S8 is not decided); solver settings, tolerances and budgets as they are.
+- *Audit of the code (2026-12-17, before any row).* The node price enters at one place only: line generation
+  (`search.best_addition`, from `identify.price`), as an admission rule: a line enters when its raw gain beats
+  w(c) (and the base price), and the candidates are ranked by gain less w(c). Everything else uses the raw H: the
+  re-selection's tree MIQP (no extra prices: `first_extra` 0, `vote_credit` 0), the swaps (same node, same count: the
+  price cancels), the Polish, the day end's lowest H and the certificates. Hard-coded prices elsewhere are off in D:
+  prune (`prune_gamma` 0.5, `end_prune` / `prev_prune` off), the root swap (`root_gamma` 0.5, off), the pair swap
+  and node pairs (off), `main_cases.check_one` and `node_study` (tools, not D), `leader_fixed.deletions` (a report).
+  So no W arm adds a global tree penalty, a deletion refund or a pruning step. Lines that enter by another path never
+  pay a node price in any arm: the first tree MIQP over the vote pool, and the day end's T_L^0 (S0: 77 of 96 leaders
+  held lines outside the pool).
+- *Code* (branch `exp/w_node_price_20261217`, on the P2 study's branch, which has D's x + 0 arm `VLPE` and D's day end
+  `leader_fixed.py --dual --arms D`; all new settings off by default): `Settings.node_price_from`;
+  `best_addition(price_from=...)`; arms W0, W1 (= VLPE), W2; `leader_fixed.py --dual --arms D --loop-arm W<k>` (the
+  day end's two loops with the arm's rule; `loop_same_as_D` in the record); logging only: every generation scan's
+  node gains (each node's best union before the price: c, raw gain, the arm's price, w(c), whether the price kept it
+  out, the union itself when its gain is at most w(c)), the accepted line's raw gain and price, the best union before
+  any price; H at each stage of each pass (start, after generation and selection, after swaps, after the Polish) with
+  the trees there (`identify.pass_log`, in the x + 0 rows, the 5 + 0 starts' `end_trace` and the day-end records);
+  the single-line deletions left with W2's refund too (`priced3`). Tests `ptid/tests/test_w_node_price.py`.
+- *Points, each arm from its own trees* (the P2 study's framework, so that study's ORIG rows are W1's configuration):
+  8 + 0 and 6 + 0 (`main_cases.py run --days 8|6 --arms W<k>`); 5 + 0 (`day_replay.py starts cases:dev:...:W<k>
+  ... --days 6`); 5 + 1 closed loop: the arm's own 5 + 0 start and its own day (`day_replay.py <starts> <days> ...
+  --arm VAL0`: the daytime is VAL0's; it runs no line generation, so it is the same policy in all three arms), then
+  D's day end on that day with the arm's loop (`leader_fixed.py <end>.json <days> --dual --arms D --loop-arm W<k>
+  --certs`: T_N^0 and T_L^0 through the arm's loop, the lower H, the full certificate check). The day end follows
+  hour 24, so it changes no daytime decision. Fixed-order replays (S0's day ends) only as supplementary diagnostics.
+- *Sequence.* Stage 1, seed 81 (16 cases), in this order: 8 + 0, 6 + 0, 5 + 0, then 5 + 1. Before expanding: the
+  same 16 cases in every arm; the price charged as registered (every logged node: price = w(c) where the rule says,
+  0 elsewhere); every loop stopped on a stable pass or counted at the limit; solver status; the full wrong-certificate
+  check; and W1 = D: W1's day-end loop equals D's (`loop_same_as_D`), and W1's trees match the P2 study's ORIG rows
+  case by case where those exist (differences only where a solve stopped at its limit). Stage 2, seeds 82-86: the
+  passive points first, then 5 + 1. W1 is run in W itself; the P2 study's ORIG rows of the same configuration serve
+  as a repeat (the run-to-run noise: S8 found certificates differing by 2 on a day where two arms were the same by
+  construction). On the server after phase S's groups have all started (its priority kept), unless the user says
+  otherwise; the launch needs the user's own yes in the coordinator session.
+- *Measures* at each point, pooled over the 96 and per set A / M: MAST accuracy and net meters; paired better /
+  worse / equal and the sign test; right paths, meters behind cabinets, exact trees; exact cabinet lines; false and
+  missed lines by size (meters) and by node degree (c); certified lines and wrong certificates (full check);
+  runtime, solver status and gaps; at 5 + 1 probing cost and order hours. Mechanism, for every changed case: the
+  difference is (a) a spurious line from a large candidate space kept out, (b) a true weak or terminal line kept out,
+  (c) another search trajectory, or (d) a time-limited solve; whether the every-pass re-selection removes the false
+  lines the price kept out elsewhere. Per search path: passes and stop reason; repeated topologies and cycles; H
+  before and after each accepted step; the raw gain before the price; whether the price changed the acceptance
+  (a node priced out, or the accepted line not the raw best); whether a line priced out in one scan later enters
+  by another path (the vote pool, T_L^0, a swap, the Polish) and stays.
+- *Criteria* (R1's, against W1 at each point): MAST at least -0.5 points, worse at most better + 2; right paths and
+  meters behind cabinets each at least -1 point; exact trees at least -2; exact cabinet lines at least -1; false
+  lines at most +3; certified lines at least -1; wrong certificates (full check) no increase; search-stopped trees at
+  most +2; all cases complete. Better: comparable, a net MAST gain, more cases better than worse.
+- *Decision rule* (fixed before any result): prefer W0 if comparable at all four points with no material loss in
+  reliability or computing time (removing an unneeded mechanism is worth it). Otherwise prefer W2 over W1 if W2 is
+  comparable at all four points with no material loss of terminal lines (one statistical reading). Keep W1 if W2
+  materially harms true-line recovery while W0 adds too many false lines. A material trade-off is reported and the
+  decision left open. A replacement needs a total 8 + 0 search time at most 1.5 x W1's. No tuning of 0.5, no
+  intermediate thresholds, no further variants.
+- *Predictions* (recorded before any W row; from the code and from earlier rows, not from W):
+  1. Descent: in every arm each accepted step lowers the raw H (the price only filters admissions; the selection,
+     swaps and Polish use raw H), so no topology repeats within a loop and no cycle occurs.
+  2. W0: the re-selection removes a line only when the line no longer lowers the raw H. A line the price kept out
+     (0 < raw gain <= w(c)) lowers the raw H when admitted, so once in it stays unless later lines make it redundant
+     (S0: the every-pass re-selection removed 7 lines in 173 loops). Expected: more false lines at wide nodes than W1,
+     as phase N's XDP at 8 + 0 (XD less the price: 8 false wide lines, gains 0.07-4.24 H, 95.4% against 98.6%, 1 / 8 /
+     39); so W0 is predicted not comparable at 8 + 0. At 5 + 0 the sign is open: XDP's gains there came from prune's
+     price, which D does not have.
+  3. W2: on S0's 96 fixed day ends (6 days of data), 9 of D's 12 false lines sit at nodes of 3-9 children, but they
+     are large (18-53 meters, gains far above w(c) <= 3.1 H there); 1,154 true lines sit at such nodes, and HA1 found
+     weak true terminal lines (0 < gain < m) among the missing. Expected: W2 keeps out few false lines and some weak
+     true terminal lines, mostly at 5 + 0 and 6 + 0; predicted at best comparable to W1, not better.
+  4. Noise: at 5 + 1 the hourly order MIQP stops at its limit in most hours, so repeated days differ; differences
+     within the W1-ORIG repeat are named as such.
+- *Theory to state in the report.* W1 and W2 are search-stage multiplicity corrections: a threshold on the best of
+  the 2^c - c - 2 unions tried at a node (the extended BIC's gamma ln of the candidates counted), applied when a line
+  is generated. H itself is unchanged, so every step is a descent in H and the day end and certificates compare raw
+  H. A global topology regulariser would add sum w(c) over the tree's nodes to H: every step (selection, Polish, the
+  day end, the certificates) would see it, c would change as lines come and go, and lines from the pool or the
+  leader would pay it too. Not tested here (the user: no global tree penalty).
+
 **S1, the day-end dual-path ablation.**
 - *Paths.* T_N: Algorithm 1 on all the day's data (the logged new tree, rebuilt: reproduction check (a)). T_L: the
   previous leader after the rule's final leader check, End Climb and Polish. N-only returns T_N; L-only returns T_L;
