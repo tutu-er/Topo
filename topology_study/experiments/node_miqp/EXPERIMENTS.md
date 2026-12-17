@@ -4767,6 +4767,29 @@ before review; 93-94 untouched.
   day end, the certificates) would see it, c would change as lines come and go, and lines from the pool or the
   leader would pay it too. Not tested here (the user: no global tree penalty).
 
+**OPT, the optimal version tested directly (registered 2026-12-17 14:11 UTC, before any OPT row).** The user
+(2026-12-17): "I think there will be some connections between the testing methods; The optimal is: No climb(D3) + New
+penalty(P2) + General/No wide nodes penalty(W)"; "Maybe we can just test the optimal version, rather than step by step
+check, it is a waste; refine and check code"; on the default node price: "General price, but remember to leave a
+switcher for No node price"; "We need to run more quickly for these experiments, you can use server".
+- *OPT* = D's loop with the general node price (arm W2: 0.5 ln(2^c - c - 2) at every node of 3 or more children,
+  K = 9), the P2 line price (eta_s from the passive history: `PTID_ETA_HOURS=120` at the 5 + 0 start, the day, its day
+  end; all hours at 8 + 0 and 6 + 0), VAL0's day with the intraday Climb off (D3: `START_CLIMB=0,SWITCH_CLIMB=0`), and
+  D's day end through the same loop (`leader_fixed.py --dual --arms D --loop-arm W2 --certs`). Study code 8190842 with
+  switches (`phaseW/phaseOPT.sh`); the new refined standalone (branch `exp/opt_standalone_20261217`, in progress) has
+  these as its defaults and must reproduce these rows where the solves are proved.
+- *Control:* D = the W pilot's W1 chain on the same server (ORIG, W1, VAL0's day with the Climb, D's day end), same 16
+  cases of seed 81, the four points 8 + 0, 6 + 0, 5 + 0, 5 + 1. Seed 81 first; 82-86 only on the user's word.
+- *Measures and criteria* as W's (above): MAST first (pooled, A / M, net meters, better / worse / equal, sign test),
+  right paths, behind cabinets, exact trees and cabinet lines, false and missed lines by size and node degree,
+  certified lines and wrong certificates (full check), runtime and solver status, at 5 + 1 cost and order hours; R1's
+  comparable / better against D at each point. Differences resting on stopped solves are named (the hourly order MIQP
+  stops at its limit in most hours, so 5 + 1 differences within S8's D0-vs-D0 spread are not read as effects).
+- *Predictions:* P2 moves the line price by -0.28 to +0.71 H (PRELIMINARY.md), small beside W2's narrow-node prices
+  (0.55-3.11 H); S8's seed 81 found D3's MAST equal to D0's; so OPT is expected comparable to D at 8 + 0 and 6 + 0, with
+  any difference from W2 at nodes of 3-9 children (weak true terminal lines at risk), and at 5 + 1 within the noise.
+  Not adopted, frozen or run on 93-94 without the user's word.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
