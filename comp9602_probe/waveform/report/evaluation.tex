@@ -1,0 +1,207 @@
+\section{Evaluation}\label{sec:eval}
+\subsection{A common history and operating point}
+I used the six-home Topo simulator~\cite{topo}, seed 21, and
+192 hourly records of all six homes. A separate high-rate
+experiment has only the two reporting homes in
+Fig.~\ref{fig:network}. For each map the history score is
+\begin{equation}
+ H_i(\theta)=\tfrac12\norm{A_i\theta-y}_2^2+\beta k_i,\qquad
+ \beta=\log(192\cdot6)-1.96 .
+ \label{eq:history}
+\end{equation}
+Here $A_i,y$ are time-centered, noise-whitened linear drop data,
+$\theta$ contains resistances and reactances, and $k_i$ counts
+nontrivial shared branches. The common cutoff is the better fitted
+score for the initial pair $(0,AB)$ plus
+$\beta+\chi^2_{22,0.95}/2$. This broad allowance pays for one
+line and uses a 22-parameter scale. It is a screening choice.
+Existing resistance and reactance ranges are $[0,60]$ and $[0,30]$
+in m$\Omega$. The new ranges are $[4,16]$ and $[0,8]$.
+
+I bracketed the historical problem without approximating its
+optimum by a nominal fit. In each map the projection of the score
+sublevel set contains $[4,36]^2$ for the two old resistances,
+jointly with $[4,16]$ for a new one, in m$\Omega$. I refitted all
+other parameters at the $4+3\cdot8=28$ vertices and checked the
+uncompressed residuals. Convexity fills in the boxes. For histories
+generated without the line and with a 6 m$\Omega$ AB line, minimum
+score slack was \SlackA{} and \SlackB{}, respectively.
+
+This inner box permits old differences up to 8 in normalized
+units. Every positive-price refit used in the lower certificate
+had absolute old differences below 1.00001. Thus those same
+rows remain valid under the historical restriction. Conversely,
+the upper certificate tests the larger engineering boxes. The
+bounds apply to both histories.
+
+At the noon forecast I screened both simultaneous extremes of
+the 3 kW headroom at each device. With nonnegative resistance the
+linear voltage is monotone in active demand. Line-box extrema over
+all maps and all six terminals gave \VLow{} to \VHigh{} per unit,
+inside the protected band. The source and transformer also passed.
+
+\begin{table}[t]
+\caption{Equal effort, 1,800 readings per window. A is the share of
+squared power spent on A. $\rho$ is the cosine between power rows.
+The last two columns are AC frequencies.}
+\label{tab:results}
+\centering\footnotesize
+\setlength{\tabcolsep}{3.85pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& A & & LP & Bound & Worst & Mean\\
+Design & (\%) & $\rho$ & rounds & (\%) & (\%) & (\%)\\
+\midrule
+\ResultRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{What changes when both decisions are free?}
+Table~\ref{tab:results} varies two restrictions. The baseline
+optimizes the power split under diagonal $X$ and midpoint tests.
+The next two rows each lift one restriction. All designs have the
+same sensors, windows and total effort. The joint
+solution and its square-root commands are
+\begin{equation}
+ \begin{aligned}
+ X&\simeq\OptX,\\
+ 3U&\simeq\OptP\,\mathrm{kW}.
+ \end{aligned}
+ \label{eq:commands}
+\end{equation}
+Column one increases A's demand while C partly offsets it.
+Column two reverses their roles. Each column is followed by
+its negative. Values are rounded for display. Against AB, AC and BC the
+distances from 0 change from $(\BaseDist)$ to $(\JointDist)$.
+The shortest distance grows at the expense of the AC comparison.
+Exact cancellation would hide map $AC$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/margin.pdf}
+\caption{Closest standardized scores for 0 and AB under the joint
+profiles. Moving the threshold from the dashed midpoint to the
+solid line gives map 0 more room. Shading marks the two error tails.}
+\label{fig:margin}
+\end{figure}
+
+For map 0, midpoint tests on the baseline profiles give a
+\BaseRisk\% bound. The AB bound is only 0.778\%. In the joint
+solution, the four prices in map order are approximately
+$(\Prices)$. Figure~\ref{fig:margin} shows the most unequal
+split. At the midpoint the two tails are \MiddleTail\% each.
+The optimized margins $\FlatMargin$ and $\BackMargin$ bring
+them to \FlatTail\% and \BackTail\%. The three terms for map
+0 become $(\BestTerms)$ percent. Its sum now matches the other
+three. Weighting the active distance matrices by their LP prices
+gives approximately $\WeightedE I$, consistent with
+\eqref{eq:certificate}.
+
+\emph{Must the profiles oppose each other?}
+The third row retains $z=0$ and freely optimizes thresholds.
+Restore $z$ in every priced LP row while keeping the same
+multipliers. In \eqref{eq:dual}, minimize over the other variables
+only. The new coefficient is $-2\sum_h\mu_h F(D_h)_{12}$,
+where $\mu_h$ are the distance-cut prices. Rounding conservatively
+on $|z|\le1/2$ gives the global lower bound
+\begin{equation}
+ \eta\ge\AngleBase+\AngleSlope\,z.
+ \label{eq:angle}
+\end{equation}
+Hence $\eta\le0.05$ requires $z<-0.018$.
+Thus a negative inner product is necessary. The second row also
+rules out midpoints at that target.
+
+How much does joint optimization add after allowing threshold
+tuning? I froze the profiles from the second row and optimized
+only their thresholds using \eqref{eq:margin}. This gives
+\FrozenRisk\%, already below an illustrative 5\% target. Joint design saves \ExtraGain{} percentage points. For a check,
+weight risks by the fixed-profile prices and minimize each
+pair's weighted tails in \eqref{eq:sum}. Their sum is a lower bound
+within $10^{-8}$ of the sequential value.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/convergence.pdf}
+\caption{Bounds on the optimal worst-map risk sum for the joint
+design. The feasible curve uses actual filters. The lower curve
+prices the current linear inequalities.}
+\label{fig:bounds}
+\end{figure}
+
+\subsection{Correctness and convergence}
+I implemented the loop in Python using SciPy 1.15.3 with
+HiGHS 1.8.0 and bounded least squares. With $\epsilon=10^{-8}$, the main case
+took \Rounds{} LP rounds, ending with \FinalRows{} inequalities
+(Fig.~\ref{fig:bounds}). Independent rational checks of the
+priced rows and feasible filters, with outward bounds on normal
+tails, gave
+\[
+  \LowerVal\le\eta^\star\le\UpperVal .
+\]
+For all 22 design runs the largest rechecked absolute gap was
+below $1.1\cdot10^{-8}$.
+
+I also formulated a separate semidefinite check. For each
+comparison introduce a score matrix $B$ normalized by
+$\tr(CBB\T)\le1$. Lift $Z=BU\T$ and $H=BB\T$ and require
+\begin{equation}
+ \begin{bmatrix} X&Z\T\\Z&H\end{bmatrix}\succeq0,\;
+ \tr(CH)\le1,\;
+ \sqrt\kappa\ip{D}{Z}\ge s_{ij}+s_{ji}
+ \label{eq:reference}
+\end{equation}
+at each difference-box vertex. A block factorization recovers a
+filter by projecting its rows onto the span of the power rows.
+This preserves $Z$ and can only reduce the variance. Clarabel 0.11.1
+with iteratively refined normal tangents matched the four primary
+bounds within $4\cdot10^{-8}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/curves.pdf}
+\caption{Reoptimized worst-map bounds for five reading counts.
+The dotted horizontal line marks 5\%. The first tested count below
+this level is 1,800 for joint design and 2,100 for the baseline.}
+\label{fig:curves}
+\end{figure}
+
+Figure~\ref{fig:curves} varies $n$. The primary setting uses one
+independent reading every two seconds for an hour per window.
+A separate four-lateral check uses three actuators and three
+reporters, omitting B from control and A from reporting. The
+same algorithm covers 11 maps (0, all pairs and triples) in
+\LargeRounds{} and \LargeMore{} rounds at 1,800 and 2,100
+readings. Bounds are \LargeLo\% and \LargeHi\%. This check
+uses only engineering boxes and three paired tests.
+
+\subsection{Noisy AC replay}
+I ran AC power flow for each command at the first forecast
+with no drift. All maps passed the history check, using 4 m$\Omega$
+for any extra line. Each had 5,000 trials with common noise draws
+across methods (seed 2026121707). Averaging squared noisy
+magnitudes with fixed meter gains departs from \eqref{eq:observe}.
+
+All AC states passed the operating checks. There were no
+undecided trials. In map order $(0,AB,AC,BC)$, failures changed
+from $(\BaseCounts)$ to $(\JointCounts)$. Protecting maps 0
+and BC increased errors on AB and AC. The worst frequency fell,
+but the average rose from \BaseMean\% to \JointMean\%.
+Profiles alone gave the lowest empirical average, \MinMean\%.
+The \JointWorst\% frequency slightly exceeds the \JointRisk\%
+bound. Sampling variation and the change in observation model
+both matter. The bound applies to the linear Gaussian experiment,
+while the replay tests one simulated feeder.
+
+\section{Conclusion}
+The exact Gram formulation ties power directions to decision
+thresholds. The six-home example needs two directions, with
+partial cancellation to reach the chosen risk bound. The gain
+in worst-map protection costs average accuracy here. A next
+step is to measure how correlated readings and load drift change
+the value of a second direction.
+
+\smallskip
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+implementation, numerical checks, writing and typesetting.

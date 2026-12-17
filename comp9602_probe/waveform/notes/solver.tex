@@ -1,0 +1,45 @@
+\parttitle{5}{一个切平面循环怎样给出最优性证书}
+
+\sub{先手算一次最坏参数}
+起点取 $X=I/2$。比较接法 0 和 BC，设两边旧主干、旧 C 侧支的电阻差为 $u,v$，新增的电阻为 $r$。同一组差值必须同时解释两次试验。于是
+\[
+ D=\begin{bmatrix}u&u-r\\u&u+v-r\end{bmatrix},\;
+ C^{-1}=\frac13\begin{bmatrix}2&-1\\-1&2\end{bmatrix},\;
+ \frac{\ip{F(D)}X}{\kappa}=\frac{u^2+(u-r)^2+(u-r)v+v^2}{3}.
+\]
+令偏导为零，得到 $4u+v=2r$ 和 $u+2v=r$，解得 $u=3r/7,v=2r/7$。代回为 $r^2/7$，再令 $r=1$。在 $n=1,800$ 时，$\kappa\simeq\KappaNum$，最近距离约为 3.27 个噪声标准差。
+
+\sub{实际算法只有三步}
+\tagline{一、解线性规划，给出下界。}
+功率用满不会变差，固定 $\tr X=1$。设 $p_{ij}$ 代表各尾概率上界。保留 $\sum_{j\ne i}p_{ij}\le\eta$，用下方的线性不等式逐步逼近其余约束。初始切线取在等额正交方案和中点余量处。
+
+\tagline{二、检查并加约束。}
+若 $X$ 有负特征值，对相应特征向量 $w$ 加 $w\T Xw\ge0$。将试探矩阵的负特征值截为零，归一化后开方。每对接法只解一个有界最小二乘问题，得到最能混淆两者的 $D$。取当轮的 $a=s_{ij}$、$b=s_{ij}+s_{ji}$，加被违反的切线
+\[
+ p_{ij}\ge Q(a)-\ph(a)(s_{ij}-a),\qquad
+ 2b(s_{ij}+s_{ji})-b^2\le\ip{F(D)}X .
+\]
+
+\tagline{三、核实可执行方案，给出上界。}
+用 $W=C^{-1}DU$ 计算打分 $\ip WY$。对整个电阻盒重算两侧得分的最坏均值，按试探余量比例分开实际间隔。用实际噪声标准差复算风险。保留历轮最低上界、最高下界，差距达标就结束。
+
+\sub{下界为什么能用，什么时候停}
+把保留的行写成 $Ay\le b$，目标为 $c\T y$。任取非负价格 $\mu$，给目标加上 $\mu\T(Ay-b)$，对原可行点只会变小。于是简单变量范围 $B$ 上的
+\[
+ -b\T\mu+\min_{y\in B}(c+A\T\mu)\T y
+\]
+是有效下界。对角元按单纯形取最小，其他变量各取一个端点。若保留 $z$ 不最小化，距离切线贡献的系数就是 $-2\sum_h\mu_h F(D_h)_{12}$，这给出了第 4 页的斜率。
+
+\noindent\begin{minipage}[c]{.459\linewidth}
+\includegraphics[width=\linewidth]{figures/convergence.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{.512\linewidth}
+\small\raggedright
+精确求解时，紧域内任何违反约束的聚点都会被此前的切线排除，故可达任意正容差。本例共 \Rounds{} 轮，最优值复核区间为
+\[
+ [\LowerVal,\UpperVal].
+\]
+独立半定规划对四组结果的偏差均小于 $4\times10^{-8}$。
+\end{minipage}
+
+\tagline{功率和阈值怎样相互影响？} 第 4 页的乘子决定每对距离值多少钱。将各条距离切线的 $F(D_h)$ 按价格 $\mu_h$ 相加，联合解得到的矩阵约为 $\WeightedE I$。各方向的边际收益相等，微调功率方向已无一阶改善。英文报告式 (11) 和 (12) 给出全局判据。

@@ -1,0 +1,146 @@
+\section{Model}
+\subsection{Power changes and observations}
+Let $m$ be the number of controllable homes, $q$ the number of
+reporting homes and $T$ the number of paired tests. Choose
+$U=[u_1,\ldots,u_T]\in\mathbb R^{m\times T}$ before collecting
+data. At a repeatable operating point, pair $t$ changes demand by
+$+3u_t$ and $-3u_t$ kW in equal windows, with reactive power fixed.
+Charge each pair once and impose
+\begin{equation}
+  \norm{U}_F^2=\sum_t\norm{u_t}_2^2\le 1 .
+  \label{eq:budget}
+\end{equation}
+The $9$ kW$^2$ budget bounds each change by 3 kW. Reversal
+cancels net energy at each home. Here $m=q=T=2$.
+
+The linear feeder model~\cite{topo} sums the changes in squared
+voltage drop on paths common to a meter and a controlled home.
+Use 200 kVA and $0.8\,\Omega$ bases. A 3 kW increase behind
+$4\,\mm$ adds $\Delta=(3/200)(2\cdot0.004/0.8)=0.00015$
+to the squared drop in per unit. Let $L_t^\pm$ average $V_0^2-V_k^2$ at each
+reporter $k$, where $V_0$ is source voltage. Record
+\begin{equation}
+ Y_{:t}=\frac{L_t^+-L_t^-}{2\Delta}=R_i u_t+N_{:t},\quad
+ N_{:t}\sim\mathcal N(0,C/\kappa).
+ \label{eq:observe}
+\end{equation}
+The columns are independent. A common source reading gives
+$C=I+\J$. With $n$ independent readings per window,
+$\kappa=2n(\Delta/\sigma)^2$. I linearize a relative magnitude
+noise standard deviation of $0.0005$ at 1.02 per unit, giving
+$\sigma=2(1.02)^2(0.0005)$ for one squared reading. Averaging
+and differencing two independent windows give the stated scale.
+
+The possible response matrices $R_i$ are indexed by map
+$i\in\{0,AB,AC,BC\}$. Rows correspond to B and C, columns
+to A and C. In units of $4\,\mm$,
+\begin{align}
+ R_i&=\tau J+\ell E_{22}+rG_i,\quad J=\J,\quad G_0=0,
+ \label{eq:response}\\
+ G_{AB}&=\begin{bmatrix}1&0\\0&0\end{bmatrix},\quad
+ G_{AC}=\begin{bmatrix}0&0\\1&1\end{bmatrix},\quad
+ G_{BC}=\begin{bmatrix}0&1\\0&1\end{bmatrix}.\notag
+\end{align}
+The trunk $\tau$ affects every entry. Only the C meter and
+C controller share a lateral, so $\ell$ affects the single unit
+entry of $E_{22}$. For any extra group, $G_i$ is the outer product
+of its reader and controller membership vectors. This rule extends
+to arbitrary groups with separate reporting and controlling homes.
+
+Use $\tau,\ell\in[0,15]$ and $r\in[1,4]$ for a present line.
+The 4 m$\Omega$ floor defines the smallest line of interest. If zero
+were allowed, all four maps could coincide. Section~\ref{sec:eval}
+checks these outer boxes against a common history. Each map refits
+its own resistances, held fixed over \emph{all} tests.
+
+\subsection{Why a single direction fails}
+Suppose the rows of $U$ are $a w\T$ and $c w\T$. For any nonzero
+profile, either $|c|\le|a+c|$ or $|c|>|a+c|$. In the first case,
+adding BC with $r=1$ changes both rows of the mean by $c w\T$.
+Changing its trunk by $-c/(a+c)$ cancels this exactly. In the
+second case, adding AC changes only the C row by $(a+c)w\T$.
+Changing its C lateral by $-(a+c)/c$ cancels that signal. Both
+adjustments have magnitude at most one. Both are historically
+feasible here. Thus even infinitely many repetitions of one
+direction leave a pair tied with map 0.
+
+\subsection{The decision problem}
+Run one affine test on $Y$ per pair of the $K$ maps. Return a map
+only if it beats all others. No winner counts as failure. For a true map $i$ define
+$e_{ij}$ as the largest probability, over its admissible parameters,
+that its test against $j$ rejects $i$. The design problem is
+\begin{equation}
+ \min_{U,\,\text{tests}}\ \max_i \sum_{j\ne i} e_{ij}
+ \quad\text{subject to \eqref{eq:budget} and } e_{ij}\le 1/2 .
+ \label{eq:original}
+\end{equation}
+The sum bounds failure by the union bound, even for dependent
+tests. It can be conservative because errors can overlap and
+different opponents may attain their maxima at different parameters.
+Allow a fair coin for coincident means.
+
+\subsection{From tests to distances}
+Write $Q(x)=\Pr\{Z\ge x\}$ for $Z\sim\mathcal N(0,1)$.
+A margin $s_{ij}\ge0$ places the threshold at least $s_{ij}$
+noise standard deviations from every mean under $i$, so
+$e_{ij}\le Q(s_{ij})$. Whiten $Y$ by $\sqrt\kappa C^{-1/2}$.
+The resulting mean sets are compact and convex. Let $d_{ij}$
+be their closest Frobenius distance. Then a pair of margins is
+attainable exactly when
+\begin{equation}
+ s_{ij}+s_{ji}\le d_{ij}.
+ \label{eq:sum}
+\end{equation}
+
+To see necessity, project the closest points onto any unit
+score direction. The gap cannot grow. For sufficiency, let $A,B$
+be closest whitened means with $d_{ij}>0$. Optimality along
+every segment from $A$ within its set gives
+$\ip{A-B}{A'-A}\ge0$ for all other $A'$. The opposite inequality
+holds at $B$. Thus $(A-B)/d_{ij}$ is a unit normal with supporting
+planes exactly $d_{ij}$ apart. Put the threshold anywhere between
+the required margins. For intersecting sets only zero margins
+are feasible. The coin realizes them.
+
+\subsection{An exact convex reformulation}
+Let $X=UU\T$ and $\calD_{ij}$ contain all differences
+$D=R_i-R_j$ under the two refits. With the Frobenius inner
+product and $F(D)=\kappa D\T C^{-1}D$,
+\begin{equation}
+ d_{ij}^2(X)=\min_{D\in\calD_{ij}}\kappa\norm{C^{-1/2}DU}_F^2
+           =\min_{D\in\calD_{ij}}\ip{F(D)}{X}.
+ \label{eq:distance}
+\end{equation}
+The minimum of linear functions is concave in $X$. In
+particular, a single $D$ must explain every column of $U$.
+Minimizing separately by column could erase the benefit of
+independent directions.
+
+Substituting \eqref{eq:sum} and \eqref{eq:distance} gives the entire program
+\begin{equation}
+\boxed{\begin{aligned}
+ \min_{X,s,\eta}\quad &\eta\\
+ \st\quad &X\succeq0,\quad \tr X\le1,\quad s\ge0,\\
+ &\sum_{j\ne i}Q(s_{ij})\le\eta \qquad(\forall i),\\
+ &(s_{ij}+s_{ji})^2\le\ip{F(D)}{X}\\[-1mm]
+ &\hspace{11mm}(\forall i<j,\ D\in\calD_{ij}).
+\end{aligned}}
+\label{eq:program}
+\end{equation}
+Program \eqref{eq:program} is convex~\cite{course}. It combines the positive
+semidefinite cone, convex squares bounded by affine functions,
+and $Q''(s)=s\ph(s)\ge0$ for $s\ge0$, with $\ph$ the normal density.
+
+For two controls at full budget let $x=X_{AA}$ and $z=X_{AC}$.
+The power shares are $x$ and $1-x$. The feasible set is a disk
+\begin{equation}
+ (2x-1)^2+(2z)^2\le1 .
+ \label{eq:disk}
+\end{equation}
+Boundary points have rank one. Orthogonal profiles have $z=0$.
+
+For $T\ge m$, every feasible $X$ gives $U=[X^{1/2}\;0]$
+with exactly the prescribed effort. There is no rank relaxation.
+For $T<m$ the missing condition would be $\operatorname{rank}X
+\le T$. Column-specific limits or unequal window noise would also
+require revisiting the reduction.

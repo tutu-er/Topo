@@ -1,0 +1,46 @@
+\parttitle{4}{为什么要移阈值，还要让两户部分抵消}
+
+\sub{给最容易输的接法多留一点距离}
+比较两种接法时，对半分能使较大的一侧错误概率最小。但现在每种接法要面对三个对手。
+正交加中点的四个风险和按 $0,AB,AC,BC$ 的顺序是 $(\BaseMapRisks)\%$。接法 0 容易被误判成多种接法，AB 却有较多余量。
+
+固定 $X$，用 $\lambda_i$ 表示第 $i$ 个风险约束的乘子。最优上界小于 $1/2$ 时，所有余量都严格为正。对 $\eta,s_{ij},s_{ji}$ 写出一阶最优条件，两个方向共用一个距离约束的乘子，得到
+\[
+ \sum_i\lambda_i=1,\qquad
+ \lambda_i\ph(s_{ij})=\lambda_j\ph(s_{ji}).
+\]
+任一正乘子通过两两比较使其余乘子都为正。互补松弛说明所有风险和相等，每段距离都分完。用 $\ph(s)\propto\exp(-s^2/2)$，取对数并代入 $s_{ij}+s_{ji}=d_{ij}$ 得
+\[
+ \boxed{\displaystyle s_{ij}=\frac{d_{ij}}2+\frac{\log(\lambda_i/\lambda_j)}{d_{ij}}.}
+\]
+
+\noindent\begin{minipage}[c]{.486\linewidth}
+\includegraphics[width=\linewidth]{figures/margin.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{.485\linewidth}
+\small\raggedright
+联合最优时 $0$ 与 AB 相距 $\ActGap$。虚线中点给两侧各 $\MiddleTail\%$ 的尾概率。改在实线处判别，两侧余量为 $\FlatMargin$ 和 $\BackMargin$，尾概率变为 $\FlatTail\%$ 和 $\BackTail\%$。
+\end{minipage}
+
+按前面的接法顺序，四个影子价格约为 $(\Prices)$。第一个价格最大，所以阈值向 AB 移。接法 0 输给三个对手的概率上界为 $(\BestTerms)\%$。相加为 $\JointRisk\%$，与其他三种接法的风险和相等。
+
+\sub{怎样证明两户需要部分抵消}
+功率用满时 $X=\left[\begin{smallmatrix}x&z\\z&1-x\end{smallmatrix}\right]$，其中 $z$ 表示两行的内积。半正定恰好要求
+\[
+ (2x-1)^2+(2z)^2\le 1 .
+\]
+圆周上的功率方向不独立，正交基线在水平直径上。
+
+\noindent\begin{minipage}[c]{.35\linewidth}
+\includegraphics[width=\linewidth]{figures/disk.pdf}
+\end{minipage}\hfill
+\begin{minipage}[c]{.625\linewidth}
+先强制 $z=0$，让阈值自由。保留这次求解的对偶价格，放回原先省去的 $z$ 项，得到适用于整个圆盘的下界
+\[
+ \eta\ \ge\ \AngleBase+\AngleSlope\,z.
+\]
+要达到示例目标 5\%，必须 $z<-0.018$。图中浅色区已被排除，白色部分仍需检查。最优点的 $z$ 约为 $-0.212$。这一结论针对当前参数。
+\end{minipage}
+
+\key{联合求解多带来多少收益？}
+只调功率方向可把上界降到 $\MidRisk\%$。冻结这组功率再调阈值，已降到 $\FrozenRisk\%$。联合设计再降 $\ExtraGain$ 个百分点。因而本例中按顺序调也能达到 5\%，同时优化才取得这个模型的最小上界。

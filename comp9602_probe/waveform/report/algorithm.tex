@@ -1,0 +1,126 @@
+\section{Algorithm}
+\subsection{What the optimality conditions predict}
+Let $\lambda_i\ge0$ price risk constraint $i$. For fixed $X$
+with optimum below $1/2$, all margins are positive. A strictly
+feasible choice exists by taking small margins and large $\eta$.
+The Karush--Kuhn--Tucker (KKT) conditions~\cite{course} applied
+to \eqref{eq:sum} give
+\begin{equation}
+ \sum_i\lambda_i=1,\qquad
+ \lambda_i\ph(s_{ij})=\lambda_j\ph(s_{ji}).
+ \label{eq:price}
+\end{equation}
+Both sides price the same distance. Since every pair is tested,
+one positive price forces all prices positive. Complementary
+slackness equalizes risks and exhausts each distance. Thus
+\begin{equation}
+ s_{ij}=\frac{d_{ij}}2+
+ \frac{\log(\lambda_i/\lambda_j)}{d_{ij}} .
+ \label{eq:margin}
+\end{equation}
+Two maps imply a midpoint. More close rivals can give $i$ a
+higher price and a larger margin than $j$.
+
+These prices also value power. At a candidate satisfying these
+equalities let $D_{ij}$ attain each minimum and set
+\begin{equation}
+ M=\sum_{i<j}\frac{\lambda_i\ph(s_{ij})}{2d_{ij}}F(D_{ij}).
+ \label{eq:worth}
+\end{equation}
+For any feasible alternative $(X',s',\eta')$, the tangent of
+$Q$ at $s$ bounds $\eta'$ below by the weighted risk at $s$
+minus $\sum_{i<j}\lambda_i\ph(s_{ij})(s'_{ij}+s'_{ji}-d_{ij})$.
+Since $2d_{ij}(s'_{ij}+s'_{ji}-d_{ij})\le
+\ip{F(D_{ij})}{X'-X}$ by the square constraint,
+\begin{equation}
+ \eta'\ge\eta+\ip{M}{X-X'}
+       \ge\eta+\ip{M}{X}-\lambda_{\max}(M).
+ \label{eq:certificate}
+\end{equation}
+Consequently, spending the full budget in a top eigenspace of
+$M$ certifies global optimality. For a full-rank design this test
+requires equal marginal value in every direction, $M=\nu I$.
+For ties, $F$ in \eqref{eq:worth} can average several minimizers' matrices.
+
+\subsection{One cutting-plane loop}
+Scaling up $X$ preserves feasibility, so set $\tr X=1$. Use
+$\sum_{j\ne i}p_{ij}\le\eta$ with $p_{ij}\ge Q(s_{ij})$. Start with
+tangents at $X=I/m$ and midpoint margins. Repeat three steps.
+
+\emph{1) Solve a lower approximation.}
+Solve the linear program (LP)
+minimizing $\eta$ under the retained rows. If a trial
+matrix has a negative eigenvalue with eigenvector $v$, add
+$v\T Xv\ge0$. For a trial margin $a$, add the tangent
+\begin{equation}
+ p_{ij}\ge Q(a)-\ph(a)(s_{ij}-a).
+ \label{eq:tail}
+\end{equation}
+
+\emph{2) Check a physical candidate.}
+Clip negative eigenvalues, rescale to trace one and take a
+square root. For each pair solve \eqref{eq:distance} by bounded
+linear least squares in the resistance differences and new line
+values. At the trial sum $b=s_{ij}+s_{ji}$ and returned
+difference $D$, the valid distance cut is
+\begin{equation}
+ 2b(s_{ij}+s_{ji})-b^2\le\ip{F(D)}{X}.
+ \label{eq:cut}
+\end{equation}
+Keep violated cuts. Any admissible refit gives a valid row,
+even if the least-squares search stops early.
+
+\emph{3) Bound and repeat.}
+Use score normal $W=C^{-1}DU$ on the original data. Compute
+the smallest mean on $i$ and largest on $j$ directly over the
+boxes. Divide this actual gap in the trial margin ratio, using
+the midpoint for a zero sum and the coin if the gap is nonpositive.
+Recompute the standardized margins with variance
+$\tr(W\T C W)/\kappa$. The best feasible risk seen is an upper
+bound. The largest LP lower bound and this upper bound bracket the
+optimum. Stop when their difference is at most $\epsilon$.
+
+\emph{A hand check.} At the starting $X=I/2$ compare $0$
+with BC. For old differences $u,v$ and new resistance $r$,
+$D=uJ+vE_{22}-rG_{BC}$. Substitution gives
+\[
+ \frac{\ip{F(D)}{X}}{\kappa}
+ =\frac{u^2+(u-r)^2+(u-r)v+v^2}{3}.
+\]
+The two derivatives vanish at $(u,v)=(3r/7,2r/7)$,
+well inside the box. The minimum is $r^2/7$. Taking $r=1$
+gives the initial distance $\sqrt{\kappa/7}$ and a first refit
+for \eqref{eq:cut}.
+
+\subsection{Validity, convergence and work}
+To check the lower bound independently, write the LP rows as
+$Ay\le b$ with cost $c\T y$. For any nonnegative prices $\mu$,
+\begin{equation}
+ -b\T\mu+\min_{y\in B}(c+A\T\mu)\T y
+ \label{eq:dual}
+\end{equation}
+is a lower bound. The simple domain $B$ keeps the diagonal
+simplex, $|X_{kl}|\le1/2$ off diagonal, $0\le p_{ij}\le1/2$ and
+$0\le\eta\le(K-1)/2$. A feasible difference with equal old lines
+and minimum new lines bounds each margin by
+$\sqrt{\kappa qm}$ here, since
+$\norm{C^{-1}}_2\le1$ and $|D_{kl}|\le1$ for that choice. The code rounds
+this cap up. Use the least diagonal coefficient and box endpoints
+elsewhere in \eqref{eq:dual} to allow for numerical dual residuals.
+
+For exact solves, compactness gives an accumulating subsequence
+of LP trials. A negative eigenvalue at its limit would make a
+previous eigenvector cut strictly violated at later nearby trials.
+Thus the limit is positive semidefinite and the repair tends to
+zero. By compactness of the resistance boxes, a subsequence of
+closest refits converges to a closest refit there. Any strict
+violation of a tail or distance constraint then contradicts a
+retained tangent in the same way. The limit is feasible. Restoring
+the actual margin sums can only lower its risk, including a
+zero-distance tie. Hence the gap tends to zero and every positive
+tolerance is reached in finitely many rounds.
+
+Each round solves one LP with $m(m+1)/2+2K(K-1)+1$
+variables, $O(m^3)$ spectral work and
+$K(K-1)/2$ small least-squares problems. At most $m+3K(K-1)/2$
+rows are added. The list of maps can grow exponentially with lateral count.

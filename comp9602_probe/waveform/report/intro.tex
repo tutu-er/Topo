@@ -1,0 +1,92 @@
+\begin{abstract}
+A utility can use small changes in household demand to check
+which branches share an upstream line. With few meters, uncertainty
+in old lines can hide a new one. In a six-home feeder, I show that
+every fixed ratio of two power changes leaves at least one pair of
+connections indistinguishable. I choose the power profiles and voltage
+test thresholds together to minimize the largest sum of pairwise
+Gaussian error bounds. A Gram matrix represents the profiles exactly
+when enough paired tests are available. A cutting-plane algorithm
+certifies a bound of \JointRisk\% in \Rounds{} linear programs, compared
+with \BaseRisk\% for optimized orthogonal profiles and midpoint tests.
+In alternating-current (AC) simulations, the worst failure rate fell from \BaseWorst\%
+to \JointWorst\%, with a small increase in the average.
+\end{abstract}
+
+\section{Introduction}
+A voltage change at one home can reveal that its supply line also
+carries a neighbor's load. The strength of the change depends on the
+resistance of every line they share. An error in an existing resistance
+can therefore look like an extra line. This distinction matters when
+an operator needs to verify a local connection before assigning loads
+to branches.
+
+Figure~\ref{fig:network} shows the ambiguity studied here. The operator
+knows the three pairs of homes served by laterals A, B and C. The record
+may have omitted a line serving two laterals. The same history admits
+four maps. Two homes can adjust demand, and two other homes can report
+fast voltage readings. Which signed power changes should the operator
+request, and how strong should the evidence be before declaring a
+particular connection?
+
+\begin{figure}[!h]
+\centering
+\includegraphics[width=\columnwidth]{figures/network.pdf}
+\caption{Four maps of the same six homes. The heavy segment is the
+possible extra line. At the bottom, triangles change demand, squares
+report voltage and circles do neither during probing. The top square
+is the metered source. Lateral labels follow the homes.}
+\label{fig:network}
+\end{figure}
+
+There are two coupled decisions. If both homes always move in
+opposite directions by equal amounts, a line feeding both carries no
+incremental power. Changing the ratio can reveal that line while
+weakening the evidence for a different one. Even after selecting the
+power changes, a midpoint threshold protects the two sides of each
+test equally. The map with no extra line, however, has three plausible
+ways to lose. Its competitors can be much easier to distinguish from
+one another.
+
+I give the operator a fixed budget for squared power deviations.
+The objective protects the map most exposed to error without assigning
+prior probabilities to the maps. I derive a convex program, show how
+its dual prices allocate separation between the two sides of every
+test, and recover executable commands by a matrix square root. A
+sequential design measures what is gained by optimizing the two
+decisions together. The prices from one restricted design also
+rule out an entire class of power profiles. For this feeder,
+even the best thresholds require some cancellation between the
+two controls to certify a 5\% error bound.
+
+\section{Related Work}
+\emph{Where to probe.} Cavraro and Kekatos~\cite{cavraro} give
+conditions for recovering a radial grid from inverter probes. Their
+full-observation result uses independent excitation directions and
+access to all leaves. Here, two reporting homes only need to resolve
+one local ambiguity. Bhela et al.~\cite{bhela} screen injections for
+safety and use semidefinite relaxation to select diverse profiles for
+learning loads. Diversity is useful for coverage, but it does not
+quantify how two candidate lines can mimic each other.
+Taheri et al.~\cite{taheri} fit a network after probing, enforcing
+radiality with an additional mixed-integer program when needed.
+Their approach addresses a larger reconstruction problem. Here
+the map list is given, and every design decision precedes the
+voltage measurements.
+
+\emph{Which models can fit the data?} Harman and
+M\"uller~\cite{harman} let both models refit their parameters and
+obtain a concave discrimination criterion in design weights. Skanda
+and Lebiedz~\cite{skanda} alternate experimental design and adverse
+parameter searches for dynamic models. I retain one refit for all
+measurements in an experiment. Maximizing the least pairwise distance leaves open how to protect a map facing several close alternatives.
+
+\emph{What to optimize jointly.} Cheong and Manchester~\cite{cheong}
+design inputs for discrimination with a semidefinite relaxation and
+sampling when a rank-one solution is unavailable. Static paired tests
+here admit an exact factorization. Goldenshluger et al.~\cite{gold}
+construct Gaussian tests from closest points and balance exponential
+risk bounds by shifting pairwise detectors. I use the directional
+Gaussian tails themselves and make all pair separations depend on one
+physical power matrix. This links a choice of test thresholds to the
+cost of exciting each electrical direction.

@@ -1,0 +1,35 @@
+% IEEE conference format. Run latexmk -pdf main.tex in this directory.
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,cite}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\input{generated}
+\hypersetup{pdftitle={Designing Power Probes and Decision Thresholds for Shared-Line Identification in Distribution Feeders},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\mm}{\mathrm{m}\Omega}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\T}{^{\mathsf T}}
+\newcommand{\EE}{\mathbb E}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\calD}{\mathcal D}
+\newcommand{\J}{\one\one\T}
+\newcommand{\ph}{\varphi}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\st}{\text{s.t.}}
+\begin{document}
+\title{Designing Power Probes and Decision Thresholds\\
+for Shared-Line Identification in Distribution Feeders}
+\author{\IEEEauthorblockN{\studentname}
+\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{intro}
+\input{model}
+\input{algorithm}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
