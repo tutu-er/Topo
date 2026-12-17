@@ -265,3 +265,110 @@ intent. One entry per deviation: file, what the design said, what the code needs
     moved a meter (`rows_with_moves`, `rows_with_loop_polish`). On F12 (the run of the step 8 fixes) refit's polish
     after the loop moved no meter on either side in any of the 9 rows, and the polish in the loop moved meters in one
     row (penalty bic) on both sides: F12 shows equal outputs on the polish paths, not the after-loop polish's moves.
+
+## Phase 2b (section 11 steps 9-12)
+
+38. **`opt/day.py`, the End records.** Design (6.2, 6.3): the dual end's record (rule, path, kept, H, H_N, H_L,
+    identical, shared, trees, price, certificate) and VAL0's (kept, moves, climbed, end climb, price, certificate).
+    Code adds what checks 6 and 8 need to read the two sides stage by stage: dual and single: `first.settings`
+    (asdict of the Settings object first_tree received, `first_settings(o)`), `first.status/pool/seconds`, `start`
+    (`identical`, `L0_outside_pool`, `L0_lines`, `N0_lines`, `H_N0`, `H_L0`), `runs` (loop_from's records less the
+    trees), `loop_rule`, `load`, `gate`; val0: `H` (core.score of the kept tree on the end's Model, unrounded), `st`
+    (asdict of the VAL0 Settings day_end received), `stop`, `passes`, `trace` (LAST_REFIT); both: `certificate_solver`
+    `{log, solves}`, the number of solver log entries and node MIQPs the certificate made (counted with a nested
+    Capture), so a difference is attributed to the end's search or to its certificate. `run_day` names its captures
+    `day<d>.hours` and `day<d>.end`; neither sets a solvelog stage (as `leader_fixed.certs` and `probing_day`).
+
+39. **`opt/cases.py`, check feeders as cases.** Design (5.3): a case id is a main case (`CaseId`). Code:
+    `cases.parse` also takes a check feeder's name (F12, F28, FL, SMOKE) and returns `Synthetic(name)`; `case()`
+    builds it from `checks/feeders.py` with hours = 24 (x + k) (synthetic feeders are not prefix-stable, so a rung's
+    case is built once with all its days, as for main cases). test_slow (F12 at 2 + 0, SMOKE at 2 + 1) and check 7
+    (`run_point` on SMOKE) need it. opt imports `checks.feeders` lazily, inside the two functions; that module is plain
+    data and imports neither kernel nor ptid, so check 2 (f) holds. The row's case record holds `name` and
+    `synthetic: true` for such a case.
+
+40. **`opt/run.py`, `Point`.** Design (5.2): `Point`, `run_point`. Code: `Point(x, k)` is validated by `options.xk`
+    and has `days` (x + k) and `eta_hours` (24 x when k > 0, else None; `options.price` passes it under p2 only);
+    `Point.of("5+1")` parses. `run_point` takes the case id as text or object and certifies the start inside solvelog
+    stage "certificate", within the start's Capture, as check 5 does.
+
+41. **`opt/records.py`, the row's head and solver record.** Design (5.4). Code adds: `case.id` (and `pf` as [] where
+    the case has none); `options.settings` as a list of pairs, `options.effective_digest` and `options.price` (the
+    start's price argument); `constants` also holds K, node_gamma, the dual tie and HOMES; `kernel` is
+    `{study_rev, profile_sha256, files_sha256}` (the design's `{study_rev, sha256}`: the profile's and the files'
+    hashes apart); `commit` is `{head, dirty}` (git rev-parse HEAD and whether a tracked file under standalone_opt
+    differs). `solver.by_stage` is keyed by Capture name (`start`, `day<d>.hours`, `day<d>.end`) and also counts node
+    MIQPs (`node_proved`, `node_stopped`), the stopped gaps in units of m and the stopped entries' kinds; `orders`
+    counts any further order status by name (for example "empty"). `start.load` is `model.leaves > f.n`, as the design.
+
+42. **`opt/records.py`, `accuracy` and `final`.** Design (5.4, 11 step 11): accuracy, final. Code: `records.accuracy`
+    is `opt.cases.accuracy` (entry 24) with the certified lines of a certificate: the true cabinet lines `outcome`
+    certified, the false lines over n / 2 it certified (`extra_big`, decided) and the false cabinet lines the full
+    check certified (`summary.full`). `final(f, tree, row)` raises ValueError when the tree is not the one the row's
+    last stage recorded (the start's at x + 0, else the last day's), so the final record cannot drift from the rows.
+
+43. **`opt/cli.py`.** Design (5.3). Code: the file name replaces ':' and '@' of the case id by '_' (Windows file
+    names cannot hold ':'); a later success removes a stale `.err`. `plan` also takes `--cases` (explicit ids, check
+    feeders included) and `--set`, and does not ablate `climb` or `day_end` at x + 0, where they do not run (those
+    rows would repeat the preset's under another options digest). `table` prints the solver table per capture and,
+    with `--against`, MAST and net meters case by case against another directory of opt rows (converted study rows
+    are not written yet). `show-config --all` prints, per option value, the Settings fields it sets relative to OPT,
+    the climbs, the day end and the penalty, and the presets (the README table's source, step 14). `check` passes its
+    flags to `checks/check_opt.py`. `set_threads()` stays the only environment write (check 2 (c)).
+
+44. **`checks/gates.py`.** Design (9.4): ports of `participants_check.py` and `phaseOPT.sh`'s switch check. Code: the
+    world is the row's head `world` (the study reads its split's `switches.world`); `--expect` counts the x + k rows
+    (one job each; the study counts jsonl lines, one feeder each); the case is rebuilt with `opt.cases.case`, so main
+    cases need the data (setup_data.py). The switch check recomputes the climbs and the price from the row's options
+    key (`options.climbs`, `options.price(o, 24 x)`) and compares them with each day's `switches` and with the hour-24
+    Model's and the end Model's price records (phaseOPT.sh compares the launch's overrides).
+
+45. **`tests/conftest.py`.** Design (10): test_slow.py is marked slow. Code: a conftest registers the marker and
+    skips slow tests unless `-m slow` is given (there is no pytest.ini in the design's layout). `tests/test_day_end.py`
+    resets the kernel's process globals after each test, because its stubs fill `DAY_MODEL`, which test_seams reads.
+    `tests/test_check_reading.py` (not in the design's list) tests checks 6 and 7's reading on synthetic records: the
+    verdicts of `judge`, the hourly normalisation, the val0 climbs mapping and the end capture's split.
+
+46. **Check 5 (b).** Design (9.2 check 5 (b); entry 27 left it out). Code: `--part a|b|ab` (default a; `--pc` runs
+    ab on F12 and FL). The oracle's `main_one` runs `main_cases.one(f, "mid", 60., arms=(arm,))` on the wrapped feeder
+    (truth and root_lines as methods, computed on the unwrapped f0) and wraps `node_probe2.finish` (the call
+    unchanged) to keep the arm's lines after its end steps; H is `score(model, lines)` on that Model, so H is compared
+    only where one() ran finish (`finish_calls`). Compared: the meter-grouping tree (`cases.meters_only` of the opt
+    tree), H, found, certified and stop; solver-free: the load gate and the price (kind, eta, beta, N, eta_hours).
+    The solver attribution reads one()'s `solve_log` and `node_solves`.
+
+47. **Check 6.** Design (9.2 check 6, 9.3). Code: SMOKE as 2 + 1 (p2, eta 48 h) for the forms D3, D1 and D0 with the
+    dual end, D3 single, D3 val0 and D3 dual with reselect conditional; the study's arm W2 (OPT's Settings) with
+    `reselect_every=False` for the last. The opt side runs in its own subprocess (`--opt-side ["6", ...]`), writes its
+    day data to `results/checks/tmp/6_<case>.npz`, and the oracle's `day6` runs from the opt's start tree. Hourly
+    entries are compared without `toward`, `closed`, `phi_off` and without any key holding "seconds" (the order
+    MIQP's run time is a timing, not a result); orders within 1e-9 kW. Stages in order: hours (stopped: solver log
+    entries, node MIQPs and order MIQPs not "optimal" or "empty"), end (search), end certificate. A val0 end
+    difference after an hour difference is explained upstream (each side's end runs on its own day data); a
+    certificate difference of different kept trees likewise. Solver-free FAILs: the passive history's penalty, the
+    climbs, the end Model's price, the Settings (VAL0's, first_tree's, the loop's), the end's data digest and the
+    load gate.
+
+48. **Check 7.** Design (9.2 check 7). Code: val0 = VAL0's options with penalty p2 and climb D3 (split_rung runs
+    ST = VAL0 at the start and at every end; D3 keeps the PC run short, check 6 covers D1 and D0) against
+    `split_rung(f, 2)` with the oracle's ST = VAL0 and the climbs set from the options; the start, then each day as
+    check 6's val0 day (split_rung runs no full check, so the end's summary is not compared). dual = OPT: day 1
+    against the oracle's `day6` (from the opt's start tree, D's end on the opt's day-1 data), day 2 by
+    `chain_checks` (each day starts from the last day's kept tree, each dual end's T_L^0 is its own lead_tree on the
+    end's leaves, eta and eta_hours 24 x at the start, each day's hour-24 Model, each end and each day's
+    `switches.penalty`). The opt side wraps `opt.day.run_day` and `opt.day.end_dual` (calls unchanged) to record the
+    chain.
+
+49. **Check 8 (server), a first version.** Design (9.4 8a-8g). Code: per registered opt row at x + 0, the d8 / d6
+    study row of the same feeder name (`feeder.name`; the starts rows hold the name): 8a's feeder dict and penalty
+    `{kind, eta, beta, N, eta_hours}` (solver-free), then the grouping tree, found, certified, stop and the load gate
+    with 9.3's attribution; at 5 + 0 the starts' `splits['1'].start` outcome fields (tolerant); then the gates on the
+    x + k rows. Not written yet, for step 13: the 5 + 1 hours against the x5 rows, D's end against the end json
+    (`runs['N:every']['H']`, `why`, `trees['D']`, `outcomes['D']`), the pooled wrong-certificate logs, 8d's
+    three-way anchor with the frozen standalone and 8f's S8 rows. Missing study files are reported, not failed.
+
+50. **`checks/oracle.py`, the queries of checks 5 (b), 6 and 7.** Design (9.1): the oracle answers queries in a
+    subprocess on the pinned tree. Code: `day6`, `rung7` and `main_one` wrap study functions (probe_day, day_end,
+    node_probe2.refit, node_probe2.finish) with the calls unchanged, only to slice the solver logs per stage and keep
+    the trees, inside the oracle's own process; the val0 day wraps probing_day's probe_day and day_end the same way.
+    `check_opt.py`'s opt subprocesses go through one entry, `--opt-side [what, ...]` (`OPT_SIDES`).

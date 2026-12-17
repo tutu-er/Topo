@@ -1,8 +1,12 @@
 """The equivalence checks of DESIGN.md section 9.2.
 
     python checks/check_opt.py --quick       # checks 0-4
+    python checks/check_opt.py --pc          # checks 0-7 (5 on F12 and FL, part a and b)
+    python checks/check_opt.py --server --rows DIR --study-rows DIR [--expect N]     # check 8 (and the gates)
+    python checks/check_opt.py --gates DIR [--expect N]                              # the gates alone
     python checks/check_opt.py 0 2           # the named checks only
-    python checks/check_opt.py 5 [--feeders F12[,FL,F28]] [--settings OPT,D,...]
+    python checks/check_opt.py 5 [--feeders F12[,FL,F28]] [--settings OPT,D,...] [--part a|b|ab]
+    python checks/check_opt.py 6 [--cases "D3 dual,D3 val0"]     # 7 [--cases val0,dual]
 
 Exit code 0 when every check passes, 1 on any failure, 2 when a check is skipped or inconclusive (as the frozen
 standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
@@ -35,7 +39,19 @@ standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
    at a time (--feeders, default F12), both with one thread (oracle.child_env). Exact where every captured solve on
    both sides is proved and neither solver log is truncated (canonical tree, |dH| <= 1e-9, moves, stop, passes,
    certificate fields; the Settings refit received, the price and the data are solver-free), else 9.3's attribution
-   to stopped solves. Each row keeps both sides' trees, moves and per-pass records.
+   to stopped solves. Each row keeps both sides' trees, moves and per-pass records. Part (b) (--part b): the same opt
+   side against main_cases.one (the path of the registered d8 / d6 rows) for OPT, D + none, D and VAL0 on F12 and FL:
+   the meter-grouping tree, H, found, certified, stop, load and price.
+6. The probing day: SMOKE as 2 + 1 (p2, eta 48 h) for climb D3 / D1 / D0 with the dual end, the single and val0 ends
+   and reselect conditional: opt.day.run_day against the study's probe_day and D's end (dual, single; on the opt's
+   day data) or probing_day with ST = VAL0 (val0), from the opt's start tree; hourly entries (less the log-only keys
+   and durations), targets, day fields, climbs (val0: the hours' and the end climb's together), the end's trees, H,
+   path and runs, the certificate; stage by stage (hours, end, end certificate) with 9.3's attribution.
+7. The rung k = 2: SMOKE as 1 + 2 (p2, eta 24 h at every stage). val0 (VAL0's Settings, p2, D3) against
+   split_rung(f, 2) with ST = VAL0: the start and each day; dual (OPT): day 1 against the oracle as check 6, day 2 by
+   self-consistency (its start tree is day 1's kept tree, its T_L^0 its own lead_tree, eta identical at every stage).
+8. (server) The opt rows against the registered study rows (9.4): x + 0 tree, found, certified, stop, load, price;
+   5 + 0 start outcome; the gates on the x + k rows (checks/gates.py). 9: the gates alone (--gates DIR).
 """
 from __future__ import annotations
 
@@ -44,6 +60,7 @@ import ast
 import difflib
 import json
 import math
+import re
 import subprocess
 import sys
 import tempfile
@@ -828,8 +845,14 @@ def opt_child(feeder, key):
     """opt_side in a subprocess of this script, in oracle.child_env(standalone_opt/, study=False): this process's
     environment without any PTID_* and with one thread for OpenMP, MKL and OpenBLAS, as the study side's, set before
     the child imports numpy whatever this process has."""
+    return opt_call("5", feeder, key)
+
+
+def opt_call(what, *args):
+    """OPT_SIDES[what](*args) in a subprocess of this script (oracle.child_env(standalone_opt/, study=False)); its JSON
+    answer (the last line of its output)."""
     from checks import oracle
-    r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--opt-side", json.dumps([feeder, key])],
+    r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--opt-side", json.dumps([what, *args])],
                        cwd=str(HERE), env=oracle.child_env(HERE, study=False), capture_output=True, text=True,
                        encoding="utf-8")
     if r.returncode:
@@ -932,11 +955,26 @@ def compare5(mine, theirs):
                           for side, rec in (("opt", mine), ("study", theirs))})
 
 
-def check5(feeders=("F12",), only=None):
-    """Algorithm 1 + the certificate against the oracle for the 9 settings of check5_forms on each feeder: per
-    (feeder, setting) the opt side (opt_side) and the study side (oracle.refit under PTID_PENALTY = the penalty) each in
-    its own subprocess, one after the other; compare5's verdict. Pass when every verdict is exact or equal;
+def check5(feeders=("F12",), only=None, parts="a"):
+    """Check 5. Part (a): Algorithm 1 + the certificate against the oracle for the 9 settings of check5_forms on each
+    feeder: per (feeder, setting) the opt side (opt_side) and the study side (oracle.refit under PTID_PENALTY = the
+    penalty) each in its own subprocess, one after the other; compare5's verdict. Part (b) (check5b): the same opt side
+    against main_cases.one, the path of the d8 / d6 rows, on F12 and FL. Pass when every verdict is exact or equal;
     inconclusive (exit 2) when some are explained by stopped solves; FAIL otherwise."""
+    if parts == "b":
+        return check5b(feeders, only)
+    got = check5a(feeders, only)
+    if "b" not in parts:
+        return got
+    b = check5b(feeders, only)
+    status = "fail" if "fail" in (got.get("status"), b.get("status")) else \
+        "inconclusive" if "inconclusive" in (got.get("status"), b.get("status")) else "pass"
+    return dict(message=got["message"]+" | (b) "+b["message"], details=dict(a=got["details"], b=b["details"]),
+                status=status)
+
+
+def check5a(feeders=("F12",), only=None):
+    """Check 5 (a) (see check5)."""
     from checks import oracle
     from opt import options
     forms = [x for x in check5_forms() if only is None or x[0] in only]
@@ -984,8 +1022,761 @@ def check5(feeders=("F12",), only=None):
     return dict(message=msg, details=details, status="inconclusive" if count["explained"] else "pass")
 
 
-CHECKS = {0: check0, 1: check1, 2: check2, 3: check3, 4: check4, 5: check5}
+# ----------------------------------------------------------------------------------------------------------------------
+# check 5 (b): the opt's start against main_cases.one (the path of the registered d8 / d6 rows)
+# ----------------------------------------------------------------------------------------------------------------------
+
+FEEDERS5B = ("F12", "FL")
+
+
+def check5b_forms():
+    """[(name, Options, the study's arm)]: OPT (W2 under p2), D + none (W0, orig), D (W1, orig) and VAL0 (DESIGN.md 9.2
+    check 5 (b))."""
+    from dataclasses import replace
+    from opt.options import PRESETS
+    return [("OPT", PRESETS["OPT"], "W2"), ("D node_price=none", replace(PRESETS["D"], node_price="none"), "W0"),
+            ("D", PRESETS["D"], "W1"), ("VAL0", PRESETS["VAL0"], "VAL0")]
+
+
+def log_status(log, solves, M):
+    """Solver log entries and node MIQPs: proved and stopped counts, the stopped entries with their gaps in H and m."""
+    stopped = [dict(kind=e["kind"], step=e["step"], pass_=e["pass"], size=e["size"], status=e["status"],
+                    gap_H=e.get("gap"), gap_m=None if e.get("gap") is None else round(e["gap"]/M, 4))
+               for e in log if e["status"] != 2]
+    stopped += [dict(kind="node_miqp", children=s[0], status=s[2], rel_gap=s[3]) for s in solves if s[2] != 2]
+    return dict(proved=sum(e["status"] == 2 for e in log)+sum(s[2] == 2 for s in solves), stopped=len(stopped),
+                first_stopped=stopped[:1], stopped_entries=stopped[:20])
+
+
+def compare5b(mine, theirs, n):
+    """The opt's start (algorithm1 + certificate) against main_cases.one's arm: the meter-grouping tree (labels.grouping
+    convention, main_cases.py:1184), H (one()'s lines after its end steps on its model), found and certified, the load
+    gate, the stop, the price (kind, eta, beta, N; eta_hours None at x + 0). Verdicts as compare5."""
+    from opt import cases
+    M = mine["M"]
+    st = {"opt": log_status(mine["log"]["search"]+mine["log"]["certificate"],
+                            mine["solves"]["search"]+mine["solves"]["certificate"], M),
+          "study": log_status(theirs["solve_log"], theirs["node_solves"], M)}
+    full = {"opt": bool(mine["log_full"]), "study": False}
+    proved = all(s["stopped"] == 0 for s in st.values()) and not any(full.values())
+    groupings = sorted(map(list, cases.meters_only([tuple(C) for C in mine["tree"]], n)))
+    theirs_tree = sorted(map(list, theirs["tree"]))
+    p = theirs["penalty"]
+    fixed = [k for k, a, b in (("load", mine["load"], theirs["load_modelled"]),
+                               ("price", [mine["price"][x] for x in ("kind", "eta", "beta", "N")],
+                                [p[x] for x in ("kind", "eta", "beta", "N")]),
+                               ("eta_hours", mine["price"]["eta_hours"], p.get("eta_hours"))) if a != b]
+    same_tree = groupings == theirs_tree
+    dH = None if theirs["H"] is None else abs(mine["H"]-theirs["H"])
+    diff = (["tree"] if not same_tree else [])+(["H"] if dH is not None and dH > H_TOL else [])
+    diff += [k for k, a, b in (("found", mine["outcome"]["found"], theirs["found"]),
+                               ("certified", mine["outcome"]["certified"], theirs["certified"]),
+                               ("stop", mine["stop"], theirs["stop"])) if a != b]
+    fail, explained = [], []
+    if fixed:
+        fail.append(f"solver-free fields differ: {fixed}")
+    if same_tree and dH is not None and dH > H_TOL and sorted(map(tuple, mine["tree"])) == \
+            sorted(map(tuple, theirs["lines"] or [])):
+        fail.append(f"the same lines have H {mine['H']!r} vs {theirs['H']!r}")
+    if diff:
+        first = [dict(side=s, **st[s]["first_stopped"][0]) for s in st if st[s]["first_stopped"]]
+        if proved:
+            fail.append(f"every solve proved, but {diff} differ")
+        elif first:
+            explained.append(dict(fields=diff, first_stopped=first))
+        else:
+            fail.append(f"{diff} differ with no stopped solve on either side")
+    verdict = "FAIL" if fail else "exact" if proved else "explained" if explained else "equal"
+    return dict(verdict=verdict, all_proved=proved, H_opt=mine["H"], H_study=theirs["H"], dH=dH, same_tree=same_tree,
+                differ=dict(fixed=fixed, fields=diff), fail=fail, explained=explained, solver=st,
+                evidence=dict(opt=dict(tree=groupings, lines=mine["tree"], H=mine["H"]),
+                              study=dict(tree=theirs_tree, lines=theirs["lines"], H=theirs["H"],
+                                         finish_calls=theirs["finish_calls"])))
+
+
+def check5b(feeders=FEEDERS5B, only=None):
+    """Check 5 (b) on F12 and FL (DESIGN.md 9.2): for OPT, D + none, D and VAL0 the opt side (opt_side: algorithm1 +
+    certificate) against the oracle's main_cases.one(f, "mid", 60., arms=(arm,)) under the options' penalty (eta from
+    all hours), each in its own subprocess."""
+    from checks import feeders as fd, oracle
+    from opt import core, options
+    forms = [x for x in check5b_forms() if only is None or x[0] in only]
+    feeders = [x for x in feeders if x in FEEDERS5B]
+    rows, wall = [], 0.
+    with source.source(STUDY_REV) as tree:
+        for feeder in feeders:
+            n = fd.build(feeder, core).n
+            for name, o, arm in forms:
+                t0 = time.perf_counter()
+                mine = opt_child(feeder, options.key(o))
+                t1 = time.perf_counter()
+                theirs = oracle.study(tree, "main_one", feeder, arm, kind=o.penalty, eta_hours=None)
+                t2 = time.perf_counter()
+                v = compare5b(mine, theirs, n)
+                v.update(feeder=feeder, setting=name, arm=arm, options=options.key(o),
+                         wall=dict(opt=round(t1-t0, 1), study=round(t2-t1, 1)))
+                wall += t2-t0
+                rows.append(v)
+                s = v["solver"]
+                print(f"  check 5b {feeder} {name:20s} {v['verdict']:9s} H opt {v['H_opt']:.6f} study "
+                      f"{v['H_study'] if v['H_study'] is None else round(v['H_study'], 6)} (dH {v['dH']}), tree "
+                      f"{'same' if v['same_tree'] else 'DIFFERENT'}; solves proved/stopped opt "
+                      f"{s['opt']['proved']}/{s['opt']['stopped']} study {s['study']['proved']}/{s['study']['stopped']};"
+                      f" wall opt {t1-t0:.1f} s, study {t2-t1:.1f} s", flush=True)
+    count = {k: sum(r["verdict"] == k for r in rows) for k in ("exact", "equal", "explained", "FAIL")}
+    msg = (f"{len(rows)} (feeder, setting) pairs against main_cases.one on {', '.join(feeders)}: {count['exact']} exact,"
+           f" {count['equal']} equal, {count['explained']} explained, {count['FAIL']} FAIL; {wall:.0f} s wall")
+    details = dict(feeders=feeders, settings=[x[0] for x in forms], counts=count, rows=rows, wall_seconds=round(wall, 1))
+    if count["FAIL"]:
+        raise CheckFailed(msg, details)
+    return dict(message=msg, details=details, status="inconclusive" if count["explained"] else "pass")
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# checks 6 and 7: the probing day and the rung on SMOKE
+# ----------------------------------------------------------------------------------------------------------------------
+
+FEEDER6, X6 = "SMOKE", 2
+HOURLY_DROP = ("toward", "closed", "phi_off")          # log-only hourly keys of the study (6.4, 9.3)
+TARGET_KEYS = ("questions", "lines", "devices", "attached", "attached_status", "estimate", "asks", "led", "lead",
+               "lead_tree", "end")
+DAY_KEYS = ("cost", "settled", "hours", "homes", "kwh", "kwh_delivered", "fuse_cut", "rivals")
+OUTCOME_KEYS = ("tree", "found", "certified", "node_certified", "meter_gap", "extra_big", "wrong", "wrong_node",
+                "missing_laterals", "split", "f1", "load")
+ORDER_TOL = 1e-9                                        # kW (DESIGN.md 9.3: orders by dict equality to 1e-9)
+PROVED_ORDERS = ("optimal", "empty")
+
+
+def check6_forms():
+    """[(name, Options, the study's arm, its changes)]: climb D3, D1, D0 with the dual end; the single and val0 ends at
+    D3; reselect conditional with the dual end (DESIGN.md 9.2 check 6). All OPT otherwise (p2, eta 48 h)."""
+    from dataclasses import replace
+    from opt.options import PRESETS
+    O = PRESETS["OPT"]
+    return [("D3 dual", O, "W2", {}), ("D1 dual", replace(O, climb="D1"), "W2", {}),
+            ("D0 dual", replace(O, climb="D0"), "W2", {}), ("D3 single", replace(O, day_end="single"), "W2", {}),
+            ("D3 val0", replace(O, day_end="val0"), "W2", {}),
+            ("D3 dual conditional", replace(O, reselect="conditional"), "W2", {"reselect_every": False})]
+
+
+def no_seconds(x):
+    """x without any key that holds a duration (a key with "seconds" in it): timings are not results."""
+    if isinstance(x, dict):
+        return {k: no_seconds(v) for k, v in x.items() if "seconds" not in str(k)}
+    if isinstance(x, list):
+        return [no_seconds(v) for v in x]
+    return x
+
+
+def no_log(trace):
+    """A refit trace without its solver log and durations (the solves are compared as the stage's solver status)."""
+    return no_seconds({k: v for k, v in (trace or {}).items() if k != "solve_log"})
+
+
+def pass_keys(passes):
+    """The per-pass records as both sides keep them: PASS_KEYS, the polish gain and identify.pass_log."""
+    return [{k: p.get(k) for k in (*PASS_KEYS, "polish_gain", "log")} for p in passes or []]
+
+
+def norm_hourly(entries):
+    """The hourly entries as compared: the log-only keys dropped, durations dropped."""
+    return [no_seconds({k: v for k, v in e.items() if k not in HOURLY_DROP}) for e in entries]
+
+
+def first_hour_diff(a, b):
+    """The first hour whose normalised entries differ (orders within ORDER_TOL kW), or None."""
+    for i in range(max(len(a), len(b))):
+        if i >= len(a) or i >= len(b):
+            return i
+        x, y = dict(a[i]), dict(b[i])
+        ox, oy = x.pop("order", None) or {}, y.pop("order", None) or {}
+        if x != y or set(ox) != set(oy) or any(abs(float(ox[k])-float(oy[k])) > ORDER_TOL for k in ox):
+            return i
+    return None
+
+
+def hours_stopped(log, solves, hourly, M):
+    """Stopped solves of a day's hours: solver log entries and node MIQPs not proved, and order MIQPs not "optimal"."""
+    st = log_status(log, solves, M)
+    orders = [dict(kind="order_miqp", hour=e["hour"], status=e["solver"].get("status"), J=e["solver"].get("J"),
+                   bound=e["solver"].get("bound")) for e in hourly
+              if isinstance(e.get("solver"), dict) and e["solver"].get("status") not in PROVED_ORDERS]
+    return st["stopped_entries"]+orders
+
+
+def order_counts(hourly):
+    from collections import Counter
+    return dict(Counter(e["solver"].get("status") for e in hourly if isinstance(e.get("solver"), dict)))
+
+
+def climbs_val0(hours, end):
+    """The study's probing_day climbs record of an opt val0 day (9.3): the hours' climbs and the end climb's together."""
+    return dict(n=hours["n"]+end["n"], max_passes=max(hours["max_passes"], end["max_passes"]),
+                limit_hit=hours["limit_hit"]+end["limit_hit"], passes=hours["passes"]+end["passes"])
+
+
+def split_end(cap, counts):
+    """An opt end capture split into its search part and its certificate part (the certificate is the end's last step;
+    counts: the end record's certificate_solver)."""
+    nl, ns = counts["log"], counts["solves"]
+    log, solves = cap["log"], cap["solves"]
+    return (dict(log=log[:len(log)-nl], solves=solves[:len(solves)-ns]),
+            dict(log=log[len(log)-nl:], solves=solves[len(solves)-ns:]))
+
+
+def judge(stages, fixed, extra_fail, log_full):
+    """9.3's reading of ordered stages [{name, diff, stopped: {opt, study}, upstream}]: FAIL for a solver-free
+    difference or `extra_fail`; with every solve proved and no truncated log, any difference is a FAIL; otherwise a
+    stage's difference is explained by an upstream difference (`upstream`), by the first stopped solve of that stage on
+    either side, or by a truncated log, else FAIL. Verdict exact / equal / explained / FAIL."""
+    proved = not any(log_full.values()) and all(not s["stopped"]["opt"] and not s["stopped"]["study"] for s in stages)
+    fail = ([f"solver-free fields differ: {fixed}"] if fixed else [])+list(extra_fail)
+    explained = []
+    for s in stages:
+        if not s["diff"]:
+            continue
+        first = [dict(side=side, **e[0]) for side, e in s["stopped"].items() if e]
+        if proved:
+            fail.append(f"every solve proved, but {s['name']}: {s['diff']} differ")
+        elif s.get("upstream"):
+            explained.append(dict(stage=s["name"], fields=s["diff"], because=s["upstream"]))
+        elif first:
+            explained.append(dict(stage=s["name"], fields=s["diff"], first_stopped=first))
+        elif any(log_full.values()):
+            explained.append(dict(stage=s["name"], fields=s["diff"], because="a solver log reached solvelog.MAX"))
+        else:
+            fail.append(f"{s['name']}: {s['diff']} differ with no stopped solve in that stage on either side")
+    verdict = "FAIL" if fail else "exact" if proved else "explained" if explained else "equal"
+    return dict(verdict=verdict, all_proved=proved, fail=fail, explained=explained)
+
+
+def _trees(x):
+    return None if x is None else sorted(tuple(int(i) for i in C) for C in x)
+
+
+def _close(a, b):
+    return (a is None and b is None) or (a is not None and b is not None and abs(a-b) <= H_TOL)
+
+
+def compare_day(row, theirs, mine_data, M, day_end, log_full=False):
+    """One opt day row against the oracle's day (day6's answer): the hours (hourly entries, targets, day fields, the day
+    data, the climbs), then the end (dual / single: D's end on the opt's own day data; val0: probing_day's end on the
+    study's own day data). Returns the judged record with the evidence: H on both sides and the solver status."""
+    val0 = day_end == "val0"
+    fixed, extra_fail = [], []
+    if row["switches"]["penalty"] != theirs["penalty"]:
+        fixed.append("switches.penalty (eta of the passive hours)")
+    if [row["switches"]["start_climb"], row["switches"]["switch_climb"]] != theirs["climbs"]:
+        fixed.append("climbs")
+    th = theirs["hours"]
+    if val0:
+        td = theirs["day"]
+        hourly_t, targets_t, dayf_t, data_t = td["hourly"], td["targets"], {k: td[k] for k in DAY_KEYS}, th["data"]
+    else:
+        hourly_t, targets_t, dayf_t, data_t = th["hourly"], th["targets"], th["day"], th["data"]
+    hours_diff = []
+    i = first_hour_diff(norm_hourly(row["hourly"]), norm_hourly(hourly_t))
+    if i is not None:
+        hours_diff.append(f"hourly (first at hour {i})")
+    hours_diff += [f"targets.{k}" for k in TARGET_KEYS if row["targets"].get(k) != targets_t.get(k)]
+    if val0:
+        if climbs_val0(row["targets"]["climbs"], row["end"]["climb"]) != targets_t.get("climbs"):
+            hours_diff.append("targets.climbs (hours + the end climb, 9.3)")
+    elif row["targets"]["climbs"] != targets_t.get("climbs"):
+        hours_diff.append("targets.climbs")
+    hours_diff += [f"day.{k}" for k in DAY_KEYS if row[k] != dayf_t[k]]
+    if mine_data != data_t:
+        hours_diff.append("the day data (digest)")
+    hcap = row["solver"]["hours"]
+    stop_h = {"opt": hours_stopped(hcap["log"], hcap["solves"], row["hourly"], M),
+              "study": hours_stopped(th["log"], th["solves"], hourly_t, M)}
+    me, te = row["end"], theirs["end"]
+    s_opt, c_opt = split_end(row["solver"]["end"], me["certificate_solver"])
+    stop_e = {"opt": log_status(s_opt["log"], s_opt["solves"], M)["stopped_entries"],
+              "study": log_status(te["search"]["log"], te["search"]["solves"], M)["stopped_entries"]}
+    stop_c = {"opt": log_status(c_opt["log"], c_opt["solves"], M)["stopped_entries"],
+              "study": log_status(te["certificate"]["log"], te["certificate"]["solves"], M)["stopped_entries"]}
+    if me["price"] != te["price"]:
+        fixed.append("the end Model's price")
+    end_diff, cert_diff = [], []
+    if val0:
+        if me["st"] != theirs["st"]:
+            fixed.append("the end's Settings (VAL0)")
+        mine_tree, their_tree = _trees(row["tree"]), _trees(td["tree"])
+        H_opt, H_study = me["H"], te["H"]
+        for k, a, b in (("tree", mine_tree, their_tree), ("kept", row["kept"], td["kept"]),
+                        ("undecided", row["undecided"], td.get("undecided", [])),
+                        ("moves", row["moves"], td["moves"]), ("climbed", me["climbed"], td["targets"].get("climbed")),
+                        ("stop", me["stop"], te["stop"]), ("passes", pass_keys(me["passes"]), pass_keys(te["passes"])),
+                        ("trace", no_log(me["trace"]), no_log(td.get("end_trace", me["trace"])))):
+            if a != b:
+                end_diff.append(k)
+        if not _close(H_opt, H_study):
+            end_diff.append("H")
+        outcome_t, summary_t = td, te["summary"]
+    else:
+        if te["data"] != mine_data:
+            fixed.append("the end's data (the oracle did not read the opt's day data)")
+        if me["first"]["settings"] != te["first_settings"]:
+            fixed.append("first_tree's Settings")
+        if me["runs"]["N"]["settings"] != te["loop_settings"]:
+            fixed.append("the loop's Settings")
+        if me["load"] != te["load"]:
+            fixed.append("the end's load gate")
+        mine_tree, their_tree = _trees(row["tree"]), _trees(te["tree"])
+        H_opt, H_study = me["H"], te["H"]
+        for k in ("path", "kept", "identical", "shared"):
+            if me[k] != te[k]:
+                end_diff.append(k)
+        for k in ("N0", "L0", "N", "L"):
+            if _trees(me["trees"][k]) != _trees(te["trees"][k]):
+                end_diff.append(f"trees.{k}")
+        for k in ("H", "H_N", "H_L"):
+            if not _close(me[k], te[k]):
+                end_diff.append(k)
+        for k in ("identical", "L0_outside_pool", "L0_lines", "N0_lines"):
+            if me["start"][k] != te["start"][k]:
+                end_diff.append(f"start.{k}")
+        for k in ("H_N0", "H_L0"):
+            if not _close(me["start"][k], te["start"][k]):
+                if _trees(me["trees"]["N0" if k == "H_N0" else "L0"]) == _trees(te["trees"]["N0" if k == "H_N0"
+                                                                                       else "L0"]):
+                    extra_fail.append(f"the same tree has {k} {me['start'][k]!r} vs {te['start'][k]!r}")
+                end_diff.append(f"start.{k}")
+        for k in ("status", "pool"):
+            if me["first"][k] != te["first"][k]:
+                end_diff.append(f"first.{k}")
+        for p in ("N", "L"):
+            a, b = me["runs"][p], te["runs"][p]
+            if (a is None) != (b is None):
+                end_diff.append(f"runs.{p}")
+            elif a is not None:
+                end_diff += [f"runs.{p}.{k}" for k in ("passes", "stop", "redundant", "removed")
+                             if no_seconds(a.get(k)) != no_seconds(b.get(k))]
+        outcome_t, summary_t = te["outcome"], te["summary"]
+    if mine_tree == their_tree and not _close(H_opt, H_study):
+        extra_fail.append(f"the same kept tree has H {H_opt!r} vs {H_study!r}")
+    cert_diff = [k for k in OUTCOME_KEYS if row.get(k, "absent") != outcome_t.get(k, "absent")]
+    if me["certificate"] != summary_t:
+        cert_diff.append("summary (full check)")
+    stages = [dict(name="hours", diff=hours_diff, stopped=stop_h),
+              dict(name="end", diff=end_diff, stopped=stop_e,
+                   upstream="the day data differ (the hours, above)" if val0 and hours_diff else None),
+              dict(name="end certificate", diff=cert_diff, stopped=stop_c,
+                   upstream="the kept trees differ (the end, above)" if mine_tree != their_tree else None)]
+    j = judge(stages, fixed, extra_fail, {"opt": bool(log_full), "study": bool(theirs.get("log_full"))})
+    j.update(H_opt=H_opt, H_study=H_study, dH=None if H_opt is None or H_study is None else abs(H_opt-H_study),
+             same_tree=mine_tree == their_tree, differ=dict(fixed=fixed, hours=hours_diff, end=end_diff,
+                                                            certificate=cert_diff),
+             solver=dict(hours={s: len(v) for s, v in stop_h.items()}, end={s: len(v) for s, v in stop_e.items()},
+                         certificate={s: len(v) for s, v in stop_c.items()},
+                         orders=dict(opt=order_counts(row["hourly"]), study=order_counts(hourly_t)),
+                         first_stopped={st["name"]: {s: v[:1] for s, v in st["stopped"].items()} for st in stages}),
+             path=None if val0 else dict(opt=me["path"], study=te["path"]),
+             evidence=dict(opt=dict(tree=mine_tree, H=H_opt, H_N=me.get("H_N"), H_L=me.get("H_L")),
+                           study=dict(tree=their_tree, H=H_study, H_N=te.get("H_N"), H_L=te.get("H_L"))))
+    return j
+
+
+def opt_side6(feeder, key, x, npz):
+    """Check 6's opt side (in its own subprocess): core.reset(); the check feeder (its own 24 (x + 1) hours, built once);
+    Algorithm 1 on the first 24 x hours under price(o, 24 x); opt.day.run_day for day 1; the day's data to npz for the
+    oracle's dual and single ends (9.1)."""
+    import numpy as np
+    from checks import feeders
+    from opt import alg1, core, day, options, records
+    o = options.from_key(key)
+    core.reset()
+    f = feeders.build(feeder, core)
+    if f.hours != 24*(x+1):
+        raise AssertionError(f"{feeder} has {f.hours} h, not 24 ({x} + 1)")
+    sim = core.Simulator(f)
+    data = sim.hours(0, 24*x)
+    t0 = time.perf_counter()
+    with core.Capture("start") as cs:
+        fit = alg1.algorithm1(data, o, price=options.price(o, 24*x))
+    t1 = time.perf_counter()
+    data1, tree, row = day.run_day(f, sim, data, fit.tree, 24*x, 1, o, eta_hours=24*x)
+    np.savez(npz, **data1)
+    return records.plain(dict(side="opt", data0=feeders.data_digest(data), data=feeders.data_digest(data1),
+                              start=dict(tree=fit.tree, H=fit.H, price=records.price_record(fit.model),
+                                         solver=records.capture_summary(cs.record(), core.M)),
+                              day=row, M=core.M, seconds=dict(start=t1-t0, day=time.perf_counter()-t1),
+                              log_full=row["solver"]["hours"]["log_full"] or row["solver"]["end"]["log_full"]))
+
+
+def _print_day(tag, name, v, wall):
+    s = v["solver"]
+    print(f"  {tag} {name:22s} {v['verdict']:9s} end H opt {v['H_opt']!r} study {v['H_study']!r} (dH {v['dH']}), "
+          f"tree {'same' if v['same_tree'] else 'DIFFERENT'}"
+          f"{'' if v['path'] is None else ', path ' + v['path']['opt'] + '/' + v['path']['study']}; stopped opt/study:"
+          f" hours {s['hours']['opt']}/{s['hours']['study']}, end {s['end']['opt']}/{s['end']['study']}, cert "
+          f"{s['certificate']['opt']}/{s['certificate']['study']}; orders opt {s['orders']['opt']} study "
+          f"{s['orders']['study']}; differ {[k for k, x in v['differ'].items() if x]}; wall {wall}", flush=True)
+
+
+def check6(only=None):
+    """Check 6 (DESIGN.md 9.2): a probing day on SMOKE as 2 + 1 (eta 48 h under p2) for each check6_forms entry: the
+    opt side (opt_side6: start, opt.day.run_day) in its own subprocess, then the oracle's day6 (one subprocess under
+    PTID_PENALTY=p2, PTID_ETA_HOURS=48) from the opt's start tree: probe_day and D's end on the opt's day data (dual,
+    single), or probing_day with ST = VAL0 (val0); compare_day's verdict (9.3)."""
+    from checks import oracle
+    from opt import options
+    forms = [x for x in check6_forms() if only is None or x[0] in only]
+    if only is not None and len(forms) != len(only):
+        raise AssertionError(f"unknown cases {sorted(set(only)-{x[0] for x in forms})}")
+    tmp = HERE/"results"/"checks"/"tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    rows, wall = [], 0.
+    with source.source(STUDY_REV) as tree:
+        for name, o, arm, changes in forms:
+            npz = tmp/f"6_{name.replace(' ', '_')}.npz"
+            t0 = time.perf_counter()
+            mine = opt_call("6", FEEDER6, options.key(o), X6, str(npz))
+            t1 = time.perf_counter()
+            spec = dict(feeder=FEEDER6, first_hour=24*X6, start_tree=mine["start"]["tree"],
+                        climbs=list(options.climbs(o)), end=o.day_end, arm=arm, changes=changes, npz=str(npz),
+                        lead_tree=mine["day"]["targets"]["lead_tree"])
+            theirs = oracle.study(tree, "day6", spec, kind=o.penalty, eta_hours=24*X6)
+            t2 = time.perf_counter()
+            if mine["data0"] != theirs["data0"]:
+                raise AssertionError(f"{name}: the start data differ ({mine['data0']} vs {theirs['data0']})")
+            v = compare_day(mine["day"], theirs, mine["data"], mine["M"], o.day_end, mine["log_full"])
+            v.update(case=name, options=options.key(o), arm=arm, changes=changes,
+                     wall=dict(opt=round(t1-t0, 1), study=round(t2-t1, 1)),
+                     inner=dict(opt={k: round(x, 1) for k, x in mine["seconds"].items()}),
+                     start=dict(H=mine["start"]["H"], lines=len(mine["start"]["tree"]), solver=mine["start"]["solver"]))
+            wall += t2-t0
+            rows.append(v)
+            _print_day("check 6", name, v, v["wall"])
+    return _report(6, rows, wall, "cases on SMOKE 2 + 1")
+
+
+def _report(n, rows, wall, what):
+    count = {k: sum(r["verdict"] == k for r in rows) for k in ("exact", "equal", "explained", "FAIL")}
+    msg = (f"{len(rows)} {what}: {count['exact']} exact, {count['equal']} equal with stopped solves, "
+           f"{count['explained']} explained by stopped solves, upstream differences or a truncated log, "
+           f"{count['FAIL']} FAIL; {wall:.0f} s wall in all (both sides)")
+    details = dict(counts=count, rows=rows, wall_seconds=round(wall, 1))
+    if count["FAIL"]:
+        bad = [f"{r.get('case')}: {'; '.join(r['fail'])}" for r in rows if r["verdict"] == "FAIL"]
+        raise CheckFailed(msg+"; "+" | ".join(bad[:4]), details)
+    return dict(message=msg, details=details, status="inconclusive" if count["explained"] else "pass")
+
+
+def check7_forms():
+    """[(name, Options, the study's arm)]: val0 = VAL0's Settings at the start and every end (the only form split_rung
+    reproduces: it runs ST at both), with p2 and the intraday Climb off; dual = OPT (DESIGN.md 9.2 check 7)."""
+    from dataclasses import replace
+    from opt.options import PRESETS
+    return [("val0", replace(PRESETS["VAL0"], penalty="p2", climb="D3"), "VAL0"), ("dual", PRESETS["OPT"], "W2")]
+
+
+def opt_side7(feeder, key, x, k, npz):
+    """Check 7's opt side: opt.run.run_point on the check feeder at x + k, with opt.day.run_day and opt.day.end_dual
+    wrapped (the calls unchanged) to keep, per day, the tree it started from, its data digests and, for the dual end,
+    the lead tree and T_L^0 rebuilt on the end's Model; day 1's data to npz (the oracle's dual end)."""
+    import numpy as np
+    from checks import feeders
+    from opt import alg1, cases, core, day, options, records, run
+    o = options.from_key(key)
+    chain = dict(days=[], ends=[])
+    rd, ed = day.run_day, day.end_dual
+
+    def run_day(f, sim, data, tree, first_hour, d, o, *, eta_hours):
+        rec = dict(d=d, first_hour=first_hour, eta_hours=eta_hours, tree=alg1.lines(tree),
+                   data0=feeders.data_digest(data))
+        out = rd(f, sim, data, tree, first_hour, d, o, eta_hours=eta_hours)
+        if d == 1 and npz:
+            np.savez(npz, **out[0])
+        rec.update(data=feeders.data_digest(out[0]), tree_out=out[1])
+        chain["days"].append(rec)
+        return out
+
+    def end_dual(f, data, lead_tree, o, price, *, dual):
+        end = ed(f, data, lead_tree, o, price, dual=dual)
+        chain["ends"].append(dict(lead_tree=[list(C) for C in lead_tree], price=list(price),
+                                  L0=alg1.lines(core.on_leaves([tuple(int(i) for i in C) for C in lead_tree],
+                                                               end.model))))
+        return end
+
+    day.run_day, day.end_dual = run_day, end_dual
+    try:
+        row = run.run_point(cases.parse(feeder), run.Point(x, k), o)
+    finally:
+        day.run_day, day.end_dual = rd, ed
+    return records.plain(dict(side="opt", row=row, chain=chain, M=core.M))
+
+
+def chain_checks(row, chain, x) -> list:
+    """Self-consistency of a k-day opt rung (9.2 check 7, dual): each day starts from the last day's kept tree (the
+    start's for day 1); each dual end's T_L^0 is its own day's lead_tree on the end's leaves; every stage's eta is the
+    first 24 x hours' (eta_hours 24 x at the start, each day's hour-24 Model, each end; each day's switches.penalty)."""
+    bad = []
+    prev = row["start"]["tree"]
+    for d, (c, drow) in enumerate(zip(chain["days"], row["days"]), 1):
+        if _trees(c["tree"]) != _trees(prev):
+            bad.append(f"day {d} did not start from the {'start' if d == 1 else f'day {d-1}'}'s tree")
+        if c["first_hour"] != 24*(x+d-1):
+            bad.append(f"day {d} began at hour {c['first_hour']}")
+        prev = drow["end"]["trees"]["L" if drow["end"]["path"] == "L" else "N"] if drow["end"]["rule"] != "val0" \
+            else drow["tree"]
+    for d, (e, drow) in enumerate(zip(chain["ends"], row["days"]), 1):
+        if e["lead_tree"] != drow["targets"]["lead_tree"]:
+            bad.append(f"day {d}: the end's lead tree is not the day's targets.lead_tree")
+        if _trees(e["L0"]) != _trees(drow["end"]["trees"]["L0"]):
+            bad.append(f"day {d}: T_L^0 is not the day's lead tree on the end's leaves")
+    etas = [("start", row["start"]["price"])]+[(f"day {d['day']} hours", d["price"]) for d in row["days"]] + \
+        [(f"day {d['day']} end", d["end"]["price"]) for d in row["days"]]
+    if row["options"]["penalty"] == "p2":
+        want = etas[0][1]["eta"]
+        bad += [f"{w}: eta {p['eta']!r}, eta_hours {p['eta_hours']} (the start's {want!r}, {24*x})" for w, p in etas
+                if p["eta"] != want or p["eta_hours"] != 24*x]
+        pens = {json.dumps(d["switches"]["penalty"], sort_keys=True) for d in row["days"]}
+        if len(pens) != 1 or json.loads(pens.pop())["eta"] != want:
+            bad.append("the days' switches.penalty differ or are not the start's eta")
+    return bad
+
+
+def compare_rung_val0(mine, theirs, x):
+    """The opt's val0 rung against split_rung: the start (tree, H, price, stop, passes, moves, outcome), then each day as
+    check 6's val0 day (hours, end on the study's own data, the end's outcome; split_rung runs no full check, so the
+    summary is not compared), the chain (each day from the last end's tree) and the final tree."""
+    row, cap, split = mine["row"], theirs["cap"], theirs["split"]
+    M = mine["M"]
+    out = []
+    st, rf = row["start"], cap["refits"][0]
+    fixed = [k for k, a, b in (("price", st["price"], rf["price"]), ("settings", st["settings"], theirs["st"]))
+             if a != b]
+    sdiff = [k for k, a, b in (("tree", _trees(st["tree"]), _trees(rf["tree"])), ("stop", st["stop"],
+                                                                               rf["search"]["stop"]),
+                               ("passes", pass_keys(st["passes"]), pass_keys(rf["search"]["passes"])),
+                               ("moves", st["moves"], split["start"]["moves"])) if a != b]
+    if not _close(st["H"], rf["H"]):
+        sdiff.append("H")
+    cdiff = [k for k in OUTCOME_KEYS if st["outcome"].get(k, "absent") != split["start"].get(k, "absent")]
+    s0 = cap["hours"][0]["s0"] if cap["hours"] else len(theirs["solves_all"])
+    pre = cap["hours"][0]["pre"] if cap["hours"] else theirs["log_tail"]
+    stop_s = {"opt": log_status(st["solver"]["log"], st["solver"]["solves"], M)["stopped_entries"],
+              "study": log_status(pre, theirs["solves_all"][:s0], M)["stopped_entries"]}
+    j = judge([dict(name="start", diff=sdiff+cdiff, stopped=stop_s)], fixed,
+              [f"the same start tree has H {st['H']!r} vs {rf['H']!r}"] if _trees(st["tree"]) == _trees(rf["tree"])
+              and not _close(st["H"], rf["H"]) else [], {"opt": st["solver"]["log_full"], "study": theirs["log_full"]})
+    j.update(stage="start", H_opt=st["H"], H_study=rf["H"], same_tree=_trees(st["tree"]) == _trees(rf["tree"]),
+             differ=dict(fixed=fixed, fields=sdiff+cdiff), solver={s: len(v) for s, v in stop_s.items()})
+    out.append(j)
+    upstream = bool(sdiff)
+    for d, drow in enumerate(row["days"], 1):
+        h, e = cap["hours"][d-1], cap["ends"][d-1]
+        td = split["days"][d-1]
+        nxt = cap["hours"][d]["s0"] if d < len(cap["hours"]) else len(theirs["solves_all"])
+        n_end = len(e["log"])
+        cert_log = (cap["hours"][d]["pre"] if d < len(cap["hours"]) else theirs["log_tail"])[n_end:]
+        te = dict(price=e["price"], H=e["H"], stop=cap["refits"][d]["search"]["stop"],
+                  passes=cap["refits"][d]["search"]["passes"], summary=drow["end"]["certificate"],
+                  search=dict(log=e["log"], solves=e["solves"]),
+                  certificate=dict(log=cert_log, solves=theirs["solves_all"][e["s_after"]:nxt]))
+        their_day = dict(penalty=theirs["penalty"], climbs=theirs["climbs"], st=theirs["st"],
+                         hours=dict(log=h["log"], solves=h["solves"], data=h["data"]), day=td, end=te,
+                         log_full=theirs["log_full"])
+        mine_data = (mine["chain"]["days"][d-1]["data"] if d-1 < len(mine["chain"]["days"]) else None)
+        j = compare_day(drow, their_day, mine_data, M, "val0", drow["solver"]["hours"]["log_full"])
+        if _trees(h["tree"]) != _trees(mine["chain"]["days"][d-1]["tree"]):
+            j.setdefault("start_tree_differs", True)
+            if not upstream:
+                j["fail"].append(f"day {d} started from another tree with no difference before it")
+                j["verdict"] = "FAIL"
+            elif j["verdict"] in ("exact", "equal"):
+                j["verdict"] = "explained"
+                j["explained"].append(dict(stage=f"day {d}", because="it started from another tree (above)"))
+        j.update(stage=f"day {d}")
+        out.append(j)
+        upstream = upstream or bool(j["differ"]["hours"] or j["differ"]["end"])
+    final_same = _trees(row["final"]["tree"]) == _trees(split["days"][-1]["tree"]) if split["days"] else None
+    return out, final_same
+
+
+def check7(only=None):
+    """Check 7 (DESIGN.md 9.2): the rung k = 2 on SMOKE as 1 + 2 (eta 24 h under p2 at every stage). val0: the opt's
+    run_point against the oracle's split_rung(f, 2) with ST = VAL0 (each day a probing_day): the start and each day
+    (9.3's climbs mapping). dual: run_point with OPT; day 1 against the oracle (as check 6, from the opt's start tree,
+    D's end on the opt's day-1 data); day 2 by self-consistency (chain_checks: its start tree is day 1's kept tree, its
+    T_L^0 is its own lead_tree, eta identical at every stage)."""
+    from checks import oracle
+    from opt import options
+    X, K = 1, 2
+    forms = [x for x in check7_forms() if only is None or x[0] in only]
+    tmp = HERE/"results"/"checks"/"tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    rows, wall = [], 0.
+    with source.source(STUDY_REV) as tree:
+        for name, o, arm in forms:
+            npz = tmp/f"7_{name}.npz"
+            t0 = time.perf_counter()
+            mine = opt_call("7", FEEDER6, options.key(o), X, K, str(npz))
+            t1 = time.perf_counter()
+            row = mine["row"]
+            bad_chain = chain_checks(row, mine["chain"], X)
+            if name == "val0":
+                theirs = oracle.study(tree, "rung7", dict(feeder=FEEDER6, k=K, arm=arm,
+                                                          climbs=list(options.climbs(o))),
+                                      kind=o.penalty, eta_hours=24*X)
+                t2 = time.perf_counter()
+                if mine["chain"]["days"][0]["data0"] != theirs["data0"]:
+                    raise AssertionError(f"{name}: the start data differ")
+                parts, final_same = compare_rung_val0(mine, theirs, X)
+            else:
+                spec = dict(feeder=FEEDER6, first_hour=24*X, start_tree=row["start"]["tree"],
+                            climbs=list(options.climbs(o)), end="dual", arm=arm, changes={}, npz=str(npz),
+                            lead_tree=row["days"][0]["targets"]["lead_tree"])
+                theirs = oracle.study(tree, "day6", spec, kind=o.penalty, eta_hours=24*X)
+                t2 = time.perf_counter()
+                if mine["chain"]["days"][0]["data0"] != theirs["data0"]:
+                    raise AssertionError(f"{name}: the start data differ")
+                j = compare_day(row["days"][0], theirs, mine["chain"]["days"][0]["data"], mine["M"], "dual",
+                                row["days"][0]["solver"]["hours"]["log_full"])
+                j.update(stage="day 1")
+                parts, final_same = [j], None
+            verdicts = [p["verdict"] for p in parts]
+            fail = [f"{p['stage']}: {x}" for p in parts for x in p["fail"]]+[f"chain: {x}" for x in bad_chain]
+            v = dict(case=name, options=options.key(o), arm=arm, parts=parts, chain=bad_chain, final_same=final_same,
+                     verdict="FAIL" if fail else "explained" if "explained" in verdicts else
+                     "equal" if "equal" in verdicts else "exact", fail=fail,
+                     wall=dict(opt=round(t1-t0, 1), study=round(t2-t1, 1)),
+                     final=dict(tree=row["final"]["tree"], accuracy=row["final"]["accuracy"]),
+                     solver=row["solver"])
+            wall += t2-t0
+            rows.append(v)
+            for p in parts:
+                print(f"  check 7 {name:5s} {p['stage']:6s} {p['verdict']:9s} H opt {p.get('H_opt')!r} study "
+                      f"{p.get('H_study')!r}, tree {'same' if p.get('same_tree') else 'DIFFERENT'}; differ "
+                      f"{[k for k, x in p['differ'].items() if x]}; stopped {p.get('solver')}", flush=True)
+            print(f"  check 7 {name:5s} {v['verdict']}: chain {'ok' if not bad_chain else bad_chain}, final tree "
+                  f"{'same' if final_same else 'not compared' if final_same is None else 'DIFFERENT'}; wall "
+                  f"{v['wall']}", flush=True)
+    return _report(7, rows, wall, "rungs on SMOKE 1 + 2")
+
+
+OPT_SIDES = {"5": opt_side, "6": opt_side6, "7": opt_side7}
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# check 8: the server rows (DESIGN.md 9.4), and the gates
+# ----------------------------------------------------------------------------------------------------------------------
+
+def read_jsonl(path):
+    p = Path(path).expanduser()
+    if not p.exists():
+        return None
+    return [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def check8_x0(row, s, arm):
+    """8a + 8b at x + 0 for one opt row against its d8 / d6 study row s (arms.<arm>): the feeder dict and the price
+    (solver-free, ==), then the meter-grouping tree, found, certified, stop and the load gate (exact where every solve
+    on both sides is proved; else attributed to the first stopped solve, 9.3)."""
+    from opt import cases
+    st = row["start"]
+    a = s["arms"][arm]
+    fixed = []
+    if json.loads(json.dumps(row["case"]["feeder"])) != json.loads(json.dumps(s["feeder"])):
+        fixed.append("feeder")
+    p = s["penalty"]
+    pr = st["price"]
+    if [pr["kind"], pr["eta"], pr["beta"], pr["N"], pr["eta_hours"]] != [p["kind"], p["eta"], p["beta"], p["N"],
+                                                                         p.get("eta_hours")]:
+        fixed.append("penalty")
+    n = row["case"]["n"]
+    mine_tree = sorted(map(list, cases.meters_only([tuple(C) for C in st["tree"]], n)))
+    diff = [k for k, x, y in (("tree", mine_tree, sorted(map(list, a["tree"]))), ("found", st["outcome"]["found"],
+                                                                                 a["found"]),
+                              ("certified", st["outcome"]["certified"], a.get("certified")),
+                              ("stop", st["stop"], a["stop"]), ("load", st["load"], s["load_modelled"])) if x != y]
+    stopped = {"opt": log_status(st["solver"]["log"], st["solver"]["solves"], 4.6)["stopped_entries"],
+               "study": log_status(a.get("solve_log", []), a.get("node_solves", []), 4.6)["stopped_entries"]}
+    j = judge([dict(name="start", diff=diff, stopped=stopped)], fixed, [],
+              {"opt": st["solver"]["log_full"], "study": False})
+    j.update(differ=dict(fixed=fixed, fields=diff), solver={k: len(v) for k, v in stopped.items()})
+    return j
+
+
+def check8(rows_dir=None, study_rows=None, expect=None):
+    """Check 8 on the server (DESIGN.md 9.4): the opt rows of `rows_dir` against the registered study rows under
+    `study_rows` (~/runs/W). Written here: 8a (feeder and price, solver-free) and 8b / 8c / 8e at x + 0 (d8 / d6 rows:
+    tree as groupings, found, certified, stop, load), 5 + 0 against the starts' outcome fields, and the 5 + 1 rows'
+    gates; the 5 + 1 hours and D's end are listed per case for the tolerant reading (9.3, 9.4) with what each side
+    holds. Rows whose study files are missing are reported, not failed."""
+    from checks import gates
+    from opt import options, records
+    if not rows_dir or not study_rows:
+        return "skipped: check 8 needs --rows DIR (the opt rows) and --study-rows DIR (the study rows, ~/runs/W)"
+    rows = records.read_rows(rows_dir)
+    out, missing = [], []
+    cache = {}
+    for r in rows:
+        reg = r["registered"]
+        if not reg.get("registered"):
+            continue
+        name = r["case"]["feeder"]["name"]
+        for spec in reg["files"]:
+            path = spec.split(" ")[0]
+            if not path.startswith("~/runs/W/"):
+                continue
+            local = Path(study_rows)/path[len("~/runs/W/"):]
+            if local.suffix != ".jsonl" or r["k"]:
+                continue
+            if local not in cache:
+                cache[local] = read_jsonl(local)
+            got = cache[local]
+            if got is None:
+                missing.append(str(local))
+                continue
+            s = next((x for x in got if (x["feeder"]["name"] if isinstance(x["feeder"], dict) else x["feeder"]) ==
+                      r["case"]["feeder"]["name"]), None)
+            if s is None:
+                missing.append(f"{local}: {name}")
+                continue
+            m = re.search(r"arms\.(\w+)", spec)
+            arm = m.group(1) if m else None
+            if arm is None:                           # a starts row (5 + 0): its split's start outcome
+                S = s["splits"]["1"]["start"]
+                diff = [k for k in OUTCOME_KEYS if r["start"]["outcome"].get(k, "absent") != S.get(k, "absent")]
+                out.append(dict(case=r["key"]["case"], point=r["point"], file=str(local), verdict="equal" if not diff
+                                else "differ (tolerant)", differ=diff))
+                continue
+            j = check8_x0(r, s, arm)
+            j.update(case=r["key"]["case"], point=r["point"], file=str(local), arm=arm)
+            out.append(j)
+    k_rows = [r for r in rows if r["k"]]
+    gate_ok, gate_lines = (gates.run(rows_dir, expect) if k_rows else (True, ["no x + k rows"]))
+    count = {}
+    for x in out:
+        count[x["verdict"]] = count.get(x["verdict"], 0)+1
+    msg = (f"{len(out)} registered comparisons of {len(rows)} opt rows: {count}; missing study rows {len(missing)}; "
+           f"gates {'passed' if gate_ok else 'FAILED'}")
+    details = dict(rows=out, missing=missing, gates=gate_lines, counts=count)
+    if count.get("FAIL") or not gate_ok:
+        raise CheckFailed(msg, details)
+    return dict(message=msg, details=details, status="inconclusive" if count.get("explained") or missing or
+                any(x["verdict"].startswith("differ") for x in out) else "pass")
+
+
+def check_gates(rows_dir=None, expect=None):
+    """The participants and switch gates on the rows of a directory (checks/gates.py)."""
+    from checks import gates
+    ok, lines = gates.run(rows_dir, expect)
+    for line in lines:
+        print("  "+line)
+    if not ok:
+        raise CheckFailed("; ".join(lines[-3:]), dict(lines=lines))
+    return dict(message="; ".join(x for x in lines if "PASSED" in x or "passed" in x), details=dict(lines=lines))
+
+
+CHECKS = {0: check0, 1: check1, 2: check2, 3: check3, 4: check4, 5: check5, 6: check6, 7: check7, 8: check8,
+          9: check_gates}
 QUICK = (0, 1, 2, 3, 4)
+PC = (0, 1, 2, 3, 4, 5, 6, 7)
+SERVER = (8,)
 
 
 class CheckFailed(AssertionError):
@@ -1034,22 +1825,44 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("numbers", nargs="*", type=int, help="the checks to run (default: --quick)")
     ap.add_argument("--quick", action="store_true", help=f"checks {', '.join(map(str, QUICK))}")
-    ap.add_argument("--feeders", default="F12", help=f"check 5's feeders, of {', '.join(FEEDERS5)} (default F12)")
+    ap.add_argument("--pc", action="store_true", help=f"checks {', '.join(map(str, PC))} (5 on F12 and FL, parts a, b)")
+    ap.add_argument("--server", action="store_true", help="check 8 (needs --rows and --study-rows)")
+    ap.add_argument("--gates", default=None, help="the participants and switch gates on the rows of this directory")
+    ap.add_argument("--rows", default=None, help="check 8: the opt rows' directory")
+    ap.add_argument("--study-rows", default=None, help="check 8: the study rows' directory (~/runs/W)")
+    ap.add_argument("--expect", type=int, default=None, help="the gates: the number of x + k rows expected")
+    ap.add_argument("--feeders", default=None, help=f"check 5's feeders, of {', '.join(FEEDERS5)} (default F12; "
+                                                    "--pc: F12,FL)")
     ap.add_argument("--settings", default=None, help="check 5's settings (default all 9: OPT, node_price=wide, ...)")
-    ap.add_argument("--opt-side", default=None, help=argparse.SUPPRESS)     # check 5's opt subprocess
+    ap.add_argument("--part", default=None, choices=("a", "b", "ab"), help="check 5's parts (default a; --pc: ab)")
+    ap.add_argument("--cases", default=None, help="checks 6 and 7: the cases to run (comma-separated names)")
+    ap.add_argument("--opt-side", default=None, help=argparse.SUPPRESS)     # the checks' opt subprocesses
     a = ap.parse_args(argv)
     if a.opt_side is not None:
-        print(json.dumps(opt_side(*json.loads(a.opt_side)), default=str), flush=True)
+        what, *args = json.loads(a.opt_side)
+        print(json.dumps(OPT_SIDES[what](*args), default=str), flush=True)
         return 0
-    numbers = a.numbers or list(QUICK)
+    if a.gates is not None:
+        return run([9], {9: dict(rows_dir=a.gates, expect=a.expect)})
+    numbers = list(a.numbers)
+    if a.quick:
+        numbers += QUICK
+    if a.pc:
+        numbers += PC
+    if a.server:
+        numbers += SERVER
+    numbers = sorted(set(numbers)) or list(QUICK)
     unknown = [n for n in numbers if n not in CHECKS]
     if unknown:
-        ap.error(f"no check {unknown} (written so far: {sorted(CHECKS)})")
-    feeders = tuple(a.feeders.split(","))
+        ap.error(f"no check {unknown} (checks: {sorted(CHECKS)})")
+    feeders = tuple((a.feeders or ("F12,FL" if a.pc else "F12")).split(","))
     if set(feeders)-set(FEEDERS5):
         ap.error(f"--feeders: of {', '.join(FEEDERS5)}")
     only = None if a.settings is None else tuple(a.settings.split(","))
-    return run(numbers, {5: dict(feeders=feeders, only=only)})
+    cases = None if a.cases is None else tuple(x.strip() for x in a.cases.split(","))
+    return run(numbers, {5: dict(feeders=feeders, only=only, parts=a.part or ("ab" if a.pc else "a")),
+                         6: dict(only=cases), 7: dict(only=cases),
+                         8: dict(rows_dir=a.rows, study_rows=a.study_rows, expect=a.expect)})
 
 
 if __name__ == "__main__":
