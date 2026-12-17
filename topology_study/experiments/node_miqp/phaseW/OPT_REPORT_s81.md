@@ -185,3 +185,21 @@ loop (W1) and OPT's (W2, the general price) both charge there. Both cases keep p
 dual choice, made the tree. Each loses 9 meters (46 of 55). The day's own end (VAL0's Settings, which price wide nodes)
 kept both right, as did OPT's and D's D-day ends. No solve on these two cases stopped; full wrong-certificate check: 0
 certified wrong.
+
+## 8 + 0 and 6 + 0 (passive; `arm_compare.py`, full tables `OPT3_d8_s81.md`, `OPT3_d6_s81.md`)
+
+D = the W pilot's W1 rows (ORIG); OPT = W2 and OPT-W0 = W0, both under P2 (all hours). MAST kept meters of 996.
+
+| point | OPT-W0 | OPT | D | cases that differ (OPT-W0 / OPT / D) | cabinet lines found | right paths % |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8 + 0 | 97.8% | 96.9% | 96.9% | M2p_1 71 / 48 / 48; N0_1 41 / 55 / 55 | 20 / 18 / 18 of 20 | 96.5 / 93.5 / 93.5 |
+| 6 + 0 | 96.7% | 98.1% | 98.4% | M0_1 46 / 55 / 55; N0_1 46 / 55 / 55; M1_1 52 / 49 / 52; M2s_1 68 / 67 / 67 | 16 / 15 / 16 of 20 | 84.6 / 83.0 / 87.0 |
+
+- OPT = D on 16 of 16 trees at 8 + 0; at 6 + 0 only M1_1 (-3, W2's node price; see above).
+- OPT-W0's losses are one false line under the root in every case: (5-8, 13-17, 25, 26, 52-54), 14 meters, on M0_1
+  and N0_1 at 6 + 0 (as at D's day end), and with 35-39 added (19 meters) on N0_1 at 8 + 0. D and OPT never add it
+  (the wide-node price). Its gain at 8 + 0 is M2p_1: the two true cabinet lines (22 and 31 meters) where D and OPT keep
+  one false 51-meter line; at 6 + 0 M2s_1 gains one meter (line 30-33).
+- Solver: stopped node MIQPs 3 / 7 / 8 of about 500 at 8 + 0 and 8 / 8 / 8 of about 600 at 6 + 0 (OPT-W0 / OPT / D);
+  on the all-proved cases D and OPT beat OPT-W0 2 / 1 at 6 + 0 and 1 / 0 at 8 + 0.
+- Wrong-certificate full check (chain logs): OPT-W0 8 + 0 1 false cabinet line, 6 + 0 6, 0 certified wrong.

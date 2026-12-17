@@ -4875,7 +4875,7 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
   *Run:* launched 2026-12-17 17:04 UTC by the coordinator on the user's "test it" (coordinator session); preflight
   passed (14 tests); `~/runs/W/chain_OPTW0_s81.log`.
   *Result, seed 81, 5 + 0 and 5 + 1 (2026-12-17 22:33 UTC; rows `phaseW/{starts,x5}_OPTW0_s81.jsonl`,
-  `end_OPTW0_s81.json`; three-arm report `phaseW/OPT_REPORT_s81.md`; 8 + 0 and 6 + 0 still running; MAST first):*
+  `end_OPTW0_s81.json`; three-arm report `phaseW/OPT_REPORT_s81.md`; MAST first):*
   - 5 + 0 start: OPT-W0 95.8% (954 / 996) against D 94.7% (943) and OPT 93.7% (933); against D better 3 / worse 4:
     M2p_1 +21 (both cabinet lines, as the W pilot's W0 at 8 + 0), M0_0 +2, M2s_0 +1; M1_0 -8, M2s_1 -2, M1_1 -2,
     M0_1 -1 (the last three are P2's line-price losses that OPT has too). R1 against D: comparable, not better.
@@ -4891,6 +4891,13 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
     takes away the guard against weak false merges at the root, which the day-end loop then adds (M0_1, N0_1; the W
     pilot's 8 + 0 W0 row also lost M0_1, to one false line, not yet traced). OPT's general price keeps the guard and loses true
     3-meter lines at 4-8-child nodes instead (A1_1; M1_1 at 6 + 0). Neither is better than D on seed 81. Not adopted.
+  *8 + 0 and 6 + 0, seed 81 (2026-12-17 23:05 UTC; rows `phaseW/d{8,6}_OPTW0_s81.jsonl`, chain exit 0 22:55;
+  tables `phaseW/OPT3_d{8,6}_s81.md`):* MAST OPT-W0 / OPT / D: 8 + 0 97.8 / 96.9 / 96.9% (OPT = D on 16 of 16 trees;
+  OPT-W0 M2p_1 71 against 48, both cabinet lines of 22 and 31 meters where D keeps one false 51-meter line, and N0_1
+  41 against 55); 6 + 0 96.7 / 98.1 / 98.4% (OPT-W0 M0_1 and N0_1 46 against 55, M2s_1 +1; OPT M1_1 -3). Every
+  OPT-W0 loss on seed 81 (6 + 0, 8 + 0 and D's day end) is the same false line under the root, 5-8, 13-17, 25, 26,
+  52-54 (14 meters; with 35-39 at 8 + 0), which the wide-node price of D and OPT keeps out. Wrong-certificate full
+  check: 0 certified wrong (1 and 6 false cabinet lines at 8 + 0 and 6 + 0).
 
 **OPT, OPT-W0 and D on seeds 82-86, and SB under P2 (registered 2026-12-17 17:38 UTC, before any row of these runs).**
 The user (coordinator session, relayed 17:21): "keep testing and running, keep the server busy". OPT's and OPT-W0's

@@ -1,0 +1,133 @@
+start 2026-12-17T17:04:40Z OPTW0 = arm W0, PTID_PENALTY=p2, day START_CLIMB=0,SWITCH_CLIMB=0, seeds 81, commit 81908429
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/day_replay.py starts cases:dev:A1,A2s2,A2p,N0,M1,M2s,M2p,M0:81:2:W0 /home/ubuntu/runs/W/starts_OPTW0_s81.jsonl 14 1 all --days 6
+  begin 2026-12-17T17:05:22Z (14 workers, 1 busy before)
+16 starts to rebuild (split 1) -> /home/ubuntu/runs/W/starts_OPTW0_s81.jsonl
+main_edp_dev_A1_0_n52_s81: 120 h, found [True] certified 0, undecided [] -> [], 7 min
+main_edp_dev_A1_1_n52_s81: 120 h, found [True] certified 1, undecided [] -> [], 10 min
+main_edp_dev_A2s2_1_n68_s81: 120 h, found [True, True] certified 1, undecided [] -> [], 18 min
+main_edp_dev_A2s2_0_n68_s81: 120 h, found [True, True] certified 1, undecided [] -> [], 21 min
+main_edp_dev_N0_1_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 22 min
+main_edp_dev_M1_0_n52_s81: 120 h, found [False] certified 0, undecided [] -> [], 15 min
+main_edp_dev_M2s_1_n68_s81: 120 h, found [True, True] certified 0, undecided [] -> [], 24 min
+main_edp_dev_M1_1_n52_s81: 120 h, found [True] certified 0, undecided [] -> [], 16 min
+main_edp_dev_M0_1_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 27 min
+main_edp_dev_A2p_1_n74_s81: 120 h, found [False, False] certified 0, undecided [] -> [], 30 min
+main_edp_dev_M2p_0_n74_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 31 min
+main_edp_dev_N0_0_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 31 min
+main_edp_dev_A2p_0_n74_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 31 min
+main_edp_dev_M2s_0_n68_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 48 min
+main_edp_dev_M2p_1_n74_s81: 120 h, found [False, False] certified 0, undecided [] -> [], 50 min
+main_edp_dev_M0_0_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 66 min
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/day_replay.py /home/ubuntu/runs/W/starts_OPTW0_s81.jsonl /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl 14 1 all START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
+  begin 2026-12-17T18:11:35Z (14 workers, 31 busy before)
+16 days to replay (split 1) -> /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl
+main_edp_dev_A1_0_n52_s81: found [True] certified [True] wrong 0 137 CNY, asks 0, 20 min
+main_edp_dev_N0_0_n55_s81: found [] certified [] wrong 0 220 CNY, asks 0, 21 min
+main_edp_dev_A1_1_n52_s81: found [True] certified [True] wrong 0 301 CNY, asks 0, 23 min
+main_edp_dev_N0_1_n55_s81: found [] certified [] wrong 0 197 CNY, asks 0, 27 min
+main_edp_dev_M0_1_n55_s81: found [] certified [] wrong 0 406 CNY, asks 1, 29 min
+main_edp_dev_M0_0_n55_s81: found [] certified [] wrong 0 403 CNY, asks 0, 36 min
+main_edp_dev_A2s2_1_n68_s81: found [True, True] certified [True, False] wrong 0 389 CNY, asks 0, 43 min
+main_edp_dev_M2s_0_n68_s81: found [True, True] certified [True, False] wrong 0 733 CNY, asks 1, 45 min
+main_edp_dev_M1_1_n52_s81: found [True] certified [False] wrong 0 413 CNY, asks 2, 24 min
+main_edp_dev_A2s2_0_n68_s81: found [True, True] certified [True, False] wrong 0 893 CNY, asks 2, 46 min
+main_edp_dev_M1_0_n52_s81: found [True] certified [False] wrong 0 526 CNY, asks 4, 29 min
+main_edp_dev_M2s_1_n68_s81: found [True, True] certified [True, True] wrong 0 780 CNY, asks 2, 54 min
+main_edp_dev_A2p_0_n74_s81: found [True, True] certified [False, True] wrong 0 1227 CNY, asks 0, 60 min
+main_edp_dev_M2p_0_n74_s81: found [True, True] certified [True, True] wrong 0 348 CNY, asks 0, 66 min
+main_edp_dev_A2p_1_n74_s81: found [True, True] certified [False, False] wrong 0 1234 CNY, asks 1, 70 min
+main_edp_dev_M2p_1_n74_s81: found [True, True] certified [False, True] wrong 0 766 CNY, asks 4, 88 min
++ python -B experiments/node_miqp/diagnostics/participants_check.py /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl --expect 16
+  begin 2026-12-17T20:11:40Z (1 workers, 45 busy before)
+/home/ubuntu/runs/W/x5_OPTW0_s81.jsonl {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 1884, 'A orders': 1358, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 526, 'M no room': 0, 'M over room': 0}
+TOTAL {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 1884, 'A orders': 1358, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 526, 'M no room': 0, 'M over room': 0}
+PARTICIPANTS CHECK PASSED
++ PTID_ETA_HOURS=120 python -B - /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+assert len(rows) == 16, len(rows)
+for r in rows:
+    S = r['splits']['1']
+    o = S.get('overrides') or {}
+    assert float(o.get('START_CLIMB', 1)) == 0 and float(o.get('SWITCH_CLIMB', 1)) == 0, (r['feeder'], o)
+    assert (S.get('penalty') or {}).get('kind') == 'p2' and (S.get('penalty') or {}).get('eta_hours') == 120, (r['feeder'], S.get('penalty'))
+    assert r['refit_arm'] == 'VAL0' and r.get('start_arm') == 'W0', (r['feeder'], r.get('refit_arm'), r.get('start_arm'))
+print('switch check passed:', len(rows), 'days from W0 starts ran P2 (eta 120 h) with the intraday Climb off')
+PY
+  begin 2026-12-17T20:14:40Z (1 workers, 39 busy before)
+switch check passed: 16 days from W0 starts ran P2 (eta 120 h) with the intraday Climb off
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/leader_fixed.py /home/ubuntu/runs/W/end_OPTW0_s81.json /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl --dual --arms D --loop-arm W0 --certs --workers 16
+  begin 2026-12-17T20:17:41Z (16 workers, 39 busy before)
+main_edp_dev_M1_1_n52_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3759.837, 'H_L0': 3717.411}, 'why': {'D': {'path': 'N', 'H': 3717.411, 'H_N': 3717.411, 'H_L': 3717.411, 'identical': True, 'seconds': 479.7}}, 'seconds': 494.1}
+main_edp_dev_M1_0_n52_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3807.479, 'H_L0': 3771.81}, 'why': {'D': {'path': 'N', 'H': 3771.81, 'H_N': 3771.81, 'H_L': 3771.81, 'identical': True, 'seconds': 513.5}}, 'seconds': 527.5}
+main_edp_dev_N0_0_n55_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4037.286, 'H_L0': 4037.286}, 'why': {'D': {'path': 'N', 'H': 4037.286, 'H_N': 4037.286, 'H_L': 4037.286, 'identical': True, 'seconds': 638.4}}, 'seconds': 659.9}
+main_edp_dev_M0_1_n55_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4023.869, 'H_L0': 4023.869}, 'why': {'D': {'path': 'N', 'H': 4022.886, 'H_N': 4022.886, 'H_L': 4022.886, 'identical': True, 'seconds': 645.6}}, 'seconds': 736.1}
+main_edp_dev_A1_0_n52_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 16, 'H_N0': 3851.463, 'H_L0': 3760.923}, 'why': {'D': {'path': 'N', 'H': 3760.923, 'H_N': 3760.923, 'H_L': 3760.923, 'identical': True, 'seconds': 872.5}}, 'seconds': 885.6}
+main_edp_dev_A1_1_n52_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3831.197, 'H_L0': 3738.569}, 'why': {'D': {'path': 'L', 'H': 3738.569, 'H_N': 3743.496, 'H_L': 3738.569, 'identical': False, 'seconds': 917.5}}, 'seconds': 930.9}
+main_edp_dev_A2s2_0_n68_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5269.905, 'H_L0': 4901.257}, 'why': {'D': {'path': 'N', 'H': 4901.257, 'H_N': 4901.257, 'H_L': 4901.257, 'identical': True, 'seconds': 910.7}}, 'seconds': 953.0}
+main_edp_dev_M2s_1_n68_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5394.273, 'H_L0': 4993.798}, 'why': {'D': {'path': 'N', 'H': 4993.798, 'H_N': 4993.798, 'H_L': 4993.798, 'identical': True, 'seconds': 984.5}}, 'seconds': 1027.9}
+main_edp_dev_A2s2_1_n68_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5642.58, 'H_L0': 5120.096}, 'why': {'D': {'path': 'N', 'H': 5120.096, 'H_N': 5120.096, 'H_L': 5120.096, 'identical': True, 'seconds': 992.2}}, 'seconds': 1035.8}
+main_edp_dev_N0_1_n55_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 18, 'H_N0': 3974.832, 'H_L0': 3966.587}, 'why': {'D': {'path': 'N', 'H': 3964.674, 'H_N': 3964.674, 'H_L': 3964.674, 'identical': True, 'seconds': 1059.1}}, 'seconds': 1150.9}
+main_edp_dev_A2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 27, 'H_N0': 5546.704, 'H_L0': 5470.68}, 'why': {'D': {'path': 'N', 'H': 5460.968, 'H_N': 5460.968, 'H_L': 5470.68, 'identical': False, 'seconds': 1119.3}}, 'seconds': 1179.5}
+main_edp_dev_M2s_0_n68_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5182.586, 'H_L0': 4858.483}, 'why': {'D': {'path': 'N', 'H': 4854.473, 'H_N': 4854.473, 'H_L': 4854.473, 'identical': True, 'seconds': 1171.9}}, 'seconds': 1214.3}
+main_edp_dev_M0_0_n55_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4072.362, 'H_L0': 4056.625}, 'why': {'D': {'path': 'N', 'H': 4056.625, 'H_N': 4056.625, 'H_L': 4056.625, 'identical': True, 'seconds': 1798.4}}, 'seconds': 1819.5}
+main_edp_dev_A2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 28, 'N0_lines': 25, 'H_N0': 5534.266, 'H_L0': 5437.705}, 'why': {'D': {'path': 'N', 'H': 5434.612, 'H_N': 5434.612, 'H_L': 5434.612, 'identical': True, 'seconds': 1854.2}}, 'seconds': 1915.5}
+main_edp_dev_M2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5607.764, 'H_L0': 5557.411}, 'why': {'D': {'path': 'N', 'H': 5532.532, 'H_N': 5532.532, 'H_L': 5532.532, 'identical': True, 'seconds': 2003.7}}, 'seconds': 2064.3}
+main_edp_dev_M2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5589.481, 'H_L0': 5424.823}, 'why': {'D': {'path': 'N', 'H': 5420.604, 'H_N': 5420.604, 'H_L': 5420.604, 'identical': True, 'seconds': 2070.8}}, 'seconds': 2130.6}
+written /home/ubuntu/runs/W/end_OPTW0_s81.json 16
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl --workers 16
+  begin 2026-12-17T21:31:21Z (16 workers, 46 busy before)
+== /home/ubuntu/runs/W/x5_OPTW0_s81.jsonl: 0 Algorithm 1 rows, 16 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| start | 16 | 9 | 0 | 0 / 0 | 2 |
+| day 1 | 16 | 0 | 0 | 0 / 0 | 0 |
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81 --arms W0 --out /home/ubuntu/runs/W/d8_OPTW0_s81.jsonl --workers 16
+  begin 2026-12-17T21:35:11Z (16 workers, 46 busy before)
+16 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/W/d8_OPTW0_s81.jsonl
+main_edp_dev_A1_0_n52_s81: evidence [60.6]; W0 [True] F1 0.971 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s81: evidence [68.4]; W0 [True] F1 1.000 extra 0 certified [False]; 7 min
+main_edp_dev_M1_0_n52_s81: evidence [28.8]; W0 [True] F1 0.971 extra 0 certified [False]; 8 min
+main_edp_dev_M0_1_n55_s81: evidence []; W0 [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_N0_1_n55_s81: evidence []; W0 [] F1 0.974 extra 1 certified []; 10 min
+main_edp_dev_N0_0_n55_s81: evidence []; W0 [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_M1_1_n52_s81: evidence [45.5]; W0 [True] F1 1.000 extra 0 certified [False]; 12 min
+main_edp_dev_A2s2_0_n68_s81: evidence [88.1, 67.9]; W0 [True, True] F1 1.000 extra 0 certified [True, True]; 15 min
+main_edp_dev_M2s_1_n68_s81: evidence [83.8, 55.9]; W0 [True, True] F1 0.960 extra 1 certified [True, True]; 16 min
+main_edp_dev_A2s2_1_n68_s81: evidence [86.6, 60.4]; W0 [True, True] F1 1.000 extra 0 certified [True, True]; 19 min
+main_edp_dev_M2s_0_n68_s81: evidence [55.2, 35.6]; W0 [True, True] F1 0.980 extra 0 certified [True, False]; 20 min
+main_edp_dev_A2p_0_n74_s81: evidence [69.0, 33.0]; W0 [True, True] F1 1.000 extra 0 certified [False, False]; 23 min
+main_edp_dev_M0_0_n55_s81: evidence []; W0 [] F1 1.000 extra 0 certified []; 23 min
+main_edp_dev_M2p_0_n74_s81: evidence [53.4, 34.3]; W0 [True, True] F1 1.000 extra 0 certified [False, False]; 27 min
+main_edp_dev_A2p_1_n74_s81: evidence [59.0, 23.5]; W0 [True, True] F1 1.000 extra 0 certified [False, False]; 36 min
+main_edp_dev_M2p_1_n74_s81: evidence [34.8, 35.1]; W0 [True, True] F1 0.982 extra 0 certified [False, False]; 38 min
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 6 --seeds 81 --arms W0 --out /home/ubuntu/runs/W/d6_OPTW0_s81.jsonl --workers 16
+  begin 2026-12-17T22:14:00Z (16 workers, 30 busy before)
+16 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/W/d6_OPTW0_s81.jsonl
+main_edp_dev_A1_1_n52_s81: evidence [45.9]; W0 [True] F1 1.000 extra 0 certified [False]; 9 min
+main_edp_dev_M1_1_n52_s81: evidence [29.0]; W0 [True] F1 1.000 extra 0 certified [False]; 9 min
+main_edp_dev_N0_0_n55_s81: evidence []; W0 [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_N0_1_n55_s81: evidence []; W0 [] F1 0.974 extra 1 certified []; 11 min
+main_edp_dev_M1_0_n52_s81: evidence [22.2]; W0 [False] F1 0.914 extra 1 certified [False]; 12 min
+main_edp_dev_A1_0_n52_s81: evidence [47.0]; W0 [True] F1 0.971 extra 0 certified [True]; 13 min
+main_edp_dev_A2s2_0_n68_s81: evidence [71.0, 43.9]; W0 [True, True] F1 1.000 extra 0 certified [True, False]; 15 min
+main_edp_dev_A2s2_1_n68_s81: evidence [65.1, 47.3]; W0 [True, True] F1 1.000 extra 0 certified [True, False]; 16 min
+main_edp_dev_M0_1_n55_s81: evidence []; W0 [] F1 0.974 extra 1 certified []; 16 min
+main_edp_dev_A2p_0_n74_s81: evidence [52.1, 32.4]; W0 [True, True] F1 1.000 extra 0 certified [False, False]; 18 min
+main_edp_dev_M2s_0_n68_s81: evidence [40.9, 17.0]; W0 [True, True] F1 0.980 extra 0 certified [False, False]; 19 min
+main_edp_dev_M2s_1_n68_s81: evidence [63.6, 40.2]; W0 [True, True] F1 1.000 extra 0 certified [False, True]; 21 min
+main_edp_dev_A2p_1_n74_s81: evidence [49.3, 15.6]; W0 [True, True] F1 1.000 extra 0 certified [False, False]; 25 min
+main_edp_dev_M2p_0_n74_s81: evidence [38.0, 36.1]; W0 [True, False] F1 0.945 extra 1 certified [False, False]; 28 min
+main_edp_dev_M0_0_n55_s81: evidence []; W0 [] F1 1.000 extra 0 certified []; 33 min
+main_edp_dev_M2p_1_n74_s81: evidence [31.8, 23.6]; W0 [False, False] F1 0.909 extra 2 certified [False, False]; 36 min
++ python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/W/d8_OPTW0_s81.jsonl /home/ubuntu/runs/W/d6_OPTW0_s81.jsonl --workers 16
+  begin 2026-12-17T22:50:36Z (16 workers, 41 busy before)
+== /home/ubuntu/runs/W/d8_OPTW0_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| W0 | 16 | 1 | 0 | 1 / 0 | 0 |
+== /home/ubuntu/runs/W/d6_OPTW0_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| W0 | 16 | 6 | 0 | 2 / 0 | 1 |
+exit 0 2026-12-17T22:55:03Z
