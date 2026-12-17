@@ -4,10 +4,13 @@
 make_topo.py's module globals (HERE, SRC, DST, FILES, DRIVERS, PACKAGE_DOC, FIXES, SWITCHES, SETTINGS,
 make_topo.py:29-90) are the fields of a Profile. Every function body is make_topo's, with these changes only:
 - every function takes the profile (Module holds it), and reads the globals from it;
-- copied(): the package name in the rename (make_topo.py:97);
+- copied(): the package name in the rename (make_topo.py:97); each FIX found exactly its count of times (make_topo
+  only tested `old in s`); then the SEAMS (section 7: exact text within a scope, each found exactly its count of
+  times, every replacement's span recorded for check 1's positional inverse), before the fold;
 - module_of(): the package name (make_topo.py:364);
 - make(): the drivers' root (make_topo.py:498, 531), the FOLDS path and header (make_topo.py:581-589); every file is
-  written as LF bytes, and a write outside the profile's root raises.
+  written as LF bytes, and a write outside the profile's root raises; with the profile's docs on, SEAMS.md and
+  KERNEL.json are written in dst after the tree and FOLDS.md.
 Check 0 (checks/check_opt.py) proves the copy faithful: it regenerates standalone/topo/ and standalone/FOLDS.md from
 the pinned tree with the TOPO profile and compares them byte for byte with the pinned blobs.
 """
@@ -39,10 +42,37 @@ class Profile:
     folds_header: str           # FOLDS.md's text before its rows
     docs: bool = False          # write the kernel's own docs (SEAMS.md, KERNEL.json) in dst
     seams: tuple = field(default=())   # SEAMS (section 7); none in TOPO
+    rev: str = ""               # the study revision src was extracted at (recorded in the docs)
+    driver_globs: tuple = ()    # how `drivers` was found (hashed in place of the driver list, which grows)
+    seams_header: str = ""      # SEAMS.md's text before its entries
+
+
+@dataclass(frozen=True)
+class Seam:
+    """An exact-text change of the study's code for a switch (DESIGN.md section 7): `old` replaced by `new` within
+    `scope` of `file`, found exactly `count` times there (non-overlapping). Scopes: "module" (the file's text outside
+    its top-level defs and classes), "func:<name>" (a top-level def), "method:<Class>.<name>"."""
+    id: str
+    file: str
+    scope: str
+    old: str
+    new: str
+    count: int
+    why: str
 
 
 class OutsideRoot(Exception):
     """A write the profile's root does not hold."""
+
+
+class CountError(ValueError):
+    """A FIX or SEAM whose text is not found exactly its count of times."""
+
+
+def fix_parts(fix):
+    """(old, new, count, why) of a FIXES entry: (old, new), (old, new, count) or (old, new, count, why)."""
+    old, new, *rest = fix
+    return old, new, (rest[0] if rest else 1), (rest[1] if len(rest) > 1 else "")
 
 
 def _inside(p, path):
@@ -61,17 +91,102 @@ def _mkdir(p, path, **kw):
     _inside(p, path).mkdir(**kw)
 
 
-def copied(p, rel):
-    """The module's text as copied: module names ptid.x renamed <package>.x, LF line ends, the data-path fixes. (Text
-    such as "ptid/" stays: in probe_order_exact's benchmark it is a variable, and renaming it there left a name
-    undefined.)"""
+def fixed_text(p, rel):
+    """The module's text before the seams: module names ptid.x renamed <package>.x, LF line ends, the FIXES (each
+    found exactly its count of times, make_topo's copied() only tested `old in s`). (Text such as "ptid/" stays: in
+    probe_order_exact's benchmark it is a variable, and renaming it there left a name undefined.)"""
     s = (p.src/rel).read_bytes().decode("utf-8").replace("\r\n", "\n")
     s = re.sub(r"\bptid\.", f"{p.package}.", s)
-    for old, new in p.fixes.get(rel, ()):
-        if old not in s:
-            raise SystemExit(f"{rel}: the data-path line changed in ptid; update FIXES")
+    for fix in p.fixes.get(rel, ()):
+        old, new, count, _ = fix_parts(fix)
+        found = s.count(old)
+        if found != count:
+            raise CountError(f"{rel}: a FIX's text is found {found} times, not {count}; update FIXES: {old[:60]!r}")
         s = s.replace(old, new)
     return s
+
+
+def scope_regions(s, scope):
+    """[(start, end)] of the text a seam's scope covers in the module text s."""
+    tree = ast.parse(s)
+    lines = s.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1]+len(line))
+
+    def whole(node):                                     # decorators and the def's lines, whole lines
+        first = min([d.lineno for d in getattr(node, "decorator_list", [])]+[node.lineno])
+        return starts[first-1], starts[node.end_lineno]
+
+    defs = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    if scope == "module":
+        out, at = [], 0
+        for node in tree.body:
+            if isinstance(node, defs):
+                a, b = whole(node)
+                out.append((at, a))
+                at = b
+        return out+[(at, len(s))]
+    kind, _, name = scope.partition(":")
+    if kind == "func":
+        hits = [n for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name]
+    elif kind == "method":
+        cls, _, meth = name.partition(".")
+        hits = [m for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls
+                for m in n.body if isinstance(m, (ast.FunctionDef, ast.AsyncFunctionDef)) and m.name == meth]
+    else:
+        raise ValueError(f"unknown seam scope {scope!r}")
+    if len(hits) != 1:
+        raise CountError(f"seam scope {scope!r}: {len(hits)} definitions")
+    return [whole(hits[0])]
+
+
+def apply_seam(s, seam, rel=None):
+    """(s with the seam applied, its spans): every replacement's {seam, offset, old, new}, in application order,
+    offset in the text right after that replacement (so undoing them in reverse order is positional)."""
+    found = []
+    for a, b in scope_regions(s, seam.scope):
+        k = s.find(seam.old, a)
+        while 0 <= k and k+len(seam.old) <= b:
+            found.append(k)
+            k = s.find(seam.old, k+max(1, len(seam.old)))
+    if not seam.old or len(found) != seam.count:
+        raise CountError(f"{rel or seam.file}: seam {seam.id} ({seam.scope}) found {len(found)} times, "
+                         f"not {seam.count}: {seam.old[:60]!r}")
+    spans, shift = [], 0
+    for k in found:
+        at = k+shift
+        s = s[:at]+seam.new+s[at+len(seam.old):]
+        spans.append(dict(seam=seam.id, offset=at, old=seam.old, new=seam.new))
+        shift += len(seam.new)-len(seam.old)
+    return s, spans
+
+
+def seamed(p, rel):
+    """(fixed_text with the profile's seams of rel applied in profile order, the spans of every replacement)."""
+    s, spans = fixed_text(p, rel), []
+    for seam in p.seams:
+        if seam.file == rel:
+            s, got = apply_seam(s, seam, rel)
+            spans += got
+    return s, spans
+
+
+def unseamed(s, spans):
+    """The positional inverse: in reverse application order, each recorded span (checked to hold the seam's new text)
+    replaced by the seam's old text. On seamed(p, rel) it gives fixed_text(p, rel) back."""
+    for sp in reversed(spans):
+        a, b = sp["offset"], sp["offset"]+len(sp["new"])
+        if s[a:b] != sp["new"]:
+            raise CountError(f"seam {sp['seam']}: the span at {a} does not hold its new text")
+        s = s[:a]+sp["old"]+s[b:]
+    return s
+
+
+def copied(p, rel):
+    """The module's text as copied (make_topo's copied()): the rename, LF line ends and the FIXES (fixed_text), then
+    the SEAMS (seamed). The fold runs on this text, so it sees seamed text."""
+    return seamed(p, rel)[0]
 
 
 def folded(p, rel, report=None):
@@ -560,5 +675,108 @@ def make(p):
         p.folds_header
         + "".join(f"| {rel} | {', '.join(names) or '(module)'} | `{' '.join(what.split()).replace('|', '/')}` |\n"
                   for rel, names, what in shown)).encode("utf-8"))
-    return dict(kept_files=[rel for rel in p.files if rel not in dropped], dropped_files=dropped, kept=kept,
-                shown=shown, report=report, lines=total[1], study_lines=study_lines)
+    summary = dict(kept_files=[rel for rel in p.files if rel not in dropped], dropped_files=dropped, kept=kept,
+                   shown=shown, report=report, lines=total[1], study_lines=study_lines)
+    if p.docs:                                          # the kernel's own docs, after the tree and FOLDS.md
+        write_docs(p, summary)
+    return summary
+
+
+# --- the kernel's docs (DESIGN.md section 3): SEAMS.md and KERNEL.json in dst, written after the tree ---------------
+
+def _jsonable(x):
+    if isinstance(x, Path):
+        return x.as_posix()
+    if isinstance(x, Seam):
+        return {k: getattr(x, k) for k in ("id", "file", "scope", "old", "new", "count", "why")}
+    if isinstance(x, dict):
+        return {str(k): _jsonable(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_jsonable(v) for v in x]
+    return x
+
+
+def profile_digest(p):
+    """sha256 of the profile's declarative content: what it copies, fixes, seams and folds (not its paths, and the
+    driver globs in place of the driver list when they are given)."""
+    import hashlib
+    import json
+    dst = Path(p.dst).resolve().relative_to(Path(p.root).resolve()).as_posix()
+    folds = Path(p.folds_path).resolve().relative_to(Path(p.root).resolve()).as_posix()
+    content = dict(name=p.name, rev=p.rev, package=p.package, files=p.files,
+                   drivers=p.driver_globs or p.drivers, package_doc=p.package_doc, fixes=p.fixes, seams=p.seams,
+                   switches=p.switches, settings=p.settings, dst=dst, folds_path=folds, folds_header=p.folds_header,
+                   seams_header=p.seams_header, docs=p.docs)
+    text = json.dumps(_jsonable(content), sort_keys=True, separators=(",", ":"), default=repr)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def found_counts(p, rel):
+    """[(kind, index or seam id, expected, found)] of the FIXES and SEAMS of rel, found on the text they apply to."""
+    s = (p.src/rel).read_bytes().decode("utf-8").replace("\r\n", "\n")
+    s = re.sub(r"\bptid\.", f"{p.package}.", s)
+    out = []
+    for k, fix in enumerate(p.fixes.get(rel, ())):
+        old, new, count, _ = fix_parts(fix)
+        out.append(("FIX", k, count, s.count(old)))
+        s = s.replace(old, new)
+    for seam in p.seams:
+        if seam.file == rel:
+            s, spans = apply_seam(s, seam, rel)
+            out.append(("SEAM", seam.id, seam.count, len(spans)))
+    return out
+
+
+def _block(text):
+    fence = "````" if "```" in text else "```"
+    return f"{fence}python\n{text}{'' if text.endswith(chr(10)) or not text else chr(10)}{fence}\n" if text \
+        else "(empty: a pure deletion)\n"
+
+
+def seams_md(p):
+    out = [p.seams_header]
+    counts = {(rel, kind, key): found for rel in p.files for kind, key, _, found in found_counts(p, rel)}
+    out.append("\n## FIXES\n")
+    n = 0
+    for rel in p.files:
+        for k, fix in enumerate(p.fixes.get(rel, ())):
+            old, new, count, why = fix_parts(fix)
+            n += 1
+            out.append(f"\n### F{n}: `{rel}`, scope module (exact text), expected {count}, found "
+                       f"{counts[(rel, 'FIX', k)]}\n\n{why or '(no reason given)'}\n\nold:\n\n{_block(old)}\nnew:\n\n"
+                       f"{_block(new)}")
+    out.append("\n## SEAMS\n")
+    for seam in p.seams:
+        out.append(f"\n### {seam.id}: `{seam.file}`, scope `{seam.scope}`, expected {seam.count}, found "
+                   f"{counts[(seam.file, 'SEAM', seam.id)]}\n\n{seam.why}\n\nold:\n\n{_block(seam.old)}\nnew:\n\n"
+                   f"{_block(seam.new)}")
+    return "".join(out)
+
+
+def settings_read(p):
+    """The Settings fields (method/identify.py's class Settings, as kept) that the kept code reads as attributes."""
+    ident = Path(p.dst)/"method"/"identify.py"
+    if not ident.exists():
+        return []
+    tree = ast.parse(ident.read_text(encoding="utf-8"))
+    fields = [t.target.id for n in tree.body if isinstance(n, ast.ClassDef) and n.name == "Settings"
+              for t in n.body if isinstance(t, ast.AnnAssign) and isinstance(t.target, ast.Name)]
+    attrs = set()
+    for f in sorted(Path(p.dst).rglob("*.py")):
+        attrs |= {n.attr for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))) if isinstance(n, ast.Attribute)}
+    return [x for x in fields if x in attrs]
+
+
+def write_docs(p, summary):
+    import hashlib
+    import json
+    _write(p, Path(p.dst)/"SEAMS.md", seams_md(p).encode("utf-8"))
+    dst = Path(p.dst)
+    files = {x.relative_to(dst).as_posix(): hashlib.sha256(x.read_bytes()).hexdigest()
+             for x in sorted(dst.rglob("*"), key=lambda x: x.relative_to(dst).as_posix())
+             if x.is_file() and x.name != "KERNEL.json" and "__pycache__" not in x.parts}
+    doc = dict(study_rev=p.rev, profile_sha256=profile_digest(p), files=files, kept_files=summary["kept_files"],
+               dropped_files=summary["dropped_files"],
+               seams=[dict(id=s.id, file=s.file, scope=s.scope, count=s.count) for s in p.seams],
+               settings_read=settings_read(p))
+    _write(p, dst/"KERNEL.json", (json.dumps(doc, indent=1)+"\n").encode("utf-8"))
