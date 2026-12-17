@@ -4831,7 +4831,7 @@ switcher for No node price"; "We need to run more quickly for these experiments,
   W0 (no node price) differs from W1 on 2 cases, M0_1 (-14 meters, one false line) and M2p_1 (+23, both cabinet lines
   found where W1 finds none): 1 better / 1 worse.
 
-**OPT-W0, the optimal version without the node price (registered 2026-12-17 15:38 UTC, before any OPT-W0 row).** The
+**OPT-W0, the optimal version without the node price (registered 2026-12-17 15:37 UTC, before any OPT-W0 row).** The
 user (2026-12-17): "General price, but remember to leave a switcher for No node price"; after OPT's 6 + 0 loss on
 M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W0".
 - *OPT-W0* = OPT with arm W0 in place of W2: D's loop with no node price anywhere (`node_gamma = 0`, K = 9), the P2
