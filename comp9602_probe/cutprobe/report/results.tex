@@ -1,245 +1,200 @@
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.91\textwidth]{figures/weights.pdf}
-\caption{Exact path solution, rounded. Left, a node label gives $p_i$ and each transfer uses $2w_{ij}$ from the budget. Right, each edge carries $c_{ij}$. The three added edges result from refitting the trunk. For example, solos on 1 and 4 generate capacity $0.0732$ even though a direct transfer is unavailable.}
-\label{fig:weights}
+\includegraphics[width=.99\textwidth]{figures/performance.pdf}
+\caption{Ten homes, four controls and one fixed slot per action.
+The dotted vertical line marks the weakest device's threshold.
+Equal transfers reach the optimum to its right. Bars count
+Clarabel iterations for the same seven-cone model at every setting.}
+\label{fig:performance}
 \end{figure*}
+
 \section{Evaluation}
-\subsection{What is one extra synchronization link worth?}
-Summing the $m$ singleton cut weights and using the budget gives
-\begin{equation}
- m\Phi\le 2\sum_{ij\in E}w_{ij}+P-\frac{\sum_i p_i^2}{P}
- \le 1 .
- \label{eq:limit}
-\end{equation}
-If a cycle visits every vertex once ($m\ge3$), set $w_{ij}=1/(2m)$ on that cycle and spend nothing
-else. Every proper cut crosses at least two cycle edges. This
-achieves the ceiling. Any positive solo share precludes equality.
+\subsection{Inputs and checks}
+I used Python, CVXPY 1.7.5 and Clarabel 0.11.1. Each lateral
+has two homes, with the first used for control or fast metering.
+For each size I simulated a flat feeder in Topo~\cite{topo}
+(seed 21), fitted every map to the same 192 hourly records from
+all homes and averaged eight noon demands for the forecast.
+Both device allowances are 3~kW. The availability $\eta$ is a
+scenario input, independent of the impedance uncertainty.
+All simulated true parameters passed the historical gate.
+Allowing a line on A and C alone gave zero separation at B.
 
-The four-control path in Fig.~\ref{fig:network} admits an
-independent, exact calculation. Reflection preserves feasibility
-and averaging cannot decrease the concave objective. Write
-\[
- p=P(q,\tfrac12-q,\tfrac12-q,q),\qquad
- 2w=(c,d,c).
-\]
-At full effort $P+2c+d=1$. Three possible cuts isolate an end, isolate an interior vertex,
-or separate $\{1,2\}$ from $\{3,4\}$. Their values are
-\begin{align*}
- A&=c/2+Pq(1-q),\\
- B&=(c+d)/2+P(1/4-q^2),\\
- C&=d/2+P/4 .
-\end{align*}
-To construct a candidate, set $A=B=C$. This gives
-$c=2Pq^2$, $d=2P(q-1/4)$ and common value
-$q/(1/2+2q+4q^2)$. Its derivative vanishes at $q=1/\sqrt8$.
-The two remaining cuts up to complements have values
-$C+c$ and $2Pq(1-q)$, at least $Pq$. Thus the candidate attains
-\begin{equation}
- h=Pq=(\sqrt2-1)/2,\qquad P=1-2h .
- \label{eq:radical}
-\end{equation}
-To certify global optimality, take the following five rows of
-\eqref{eq:row}. Weights in the last column apply to each listed side.
-\begin{center}
-\begin{tabular}{@{}lcc@{}}
-\toprule
-Side & Shift & Weight per side\\
-\midrule
-$\{1\},\{4\}$ & $q$ & $1/2-h$\\
-$\{2\},\{3\}$ & $1/2-q$ & $3h-1/2$\\
-$\{1,2\}$ & $1/2$ & $1-4h$\\
-\bottomrule
-\end{tabular}
-\end{center}
-These probabilities give coefficient $h$ on each expenditure.
-For instance, the coefficient on $2w_{12}$ is
-$[(1/2-h)+(3h-1/2)]/2=h$. Hence~\eqref{eq:dual} matches
-the candidate even without the symmetry restriction.
-\newpage
+Old line resistance and reactance range over $[0,60]$ and
+$[0,30]\,\mm$. The added line uses $[4,16]$ and $[0,8]\,\mm$.
+For $N=192$ times the home count, set $\beta=\log N-1.96$.
+The gate $H$ adds $\beta+\chi^2_{d,0.95}/2$ to the best score
+over all maps, with $d=22,34$ parameters in the expanded
+six- and ten-home models, respectively. This is an engineering
+filter. For~\eqref{eq:witness}, I fixed the extra resistance at
+$4\,\mm$ and refitted the other parameters. The trunk witnesses
+are 20 and 16~$\mm$, respectively, with a further $2\,\mm$
+allowed on the flat maps. The smallest score margins below
+$H$ are \SixSlack{} and \TenSlack. All 18 and 300 combinations
+of signs, actions and maps passed transformer and voltage checks
+over the linear impedance boxes at the outer 3~kW amplitudes.
+Linear customer voltages stayed within 1.0066--1.0225
+per unit. Actual commands also obey~\eqref{eq:room}.
 
-To see why checking singletons fails, set $w_{12}=w_{34}=1/4$.
-Each singleton cut attains $1/4$, yet $\{1,2\}$ has weight
-zero. A shared line to B, 1 and 2 carries no change in either
-test. In Fig.~\ref{fig:weights} this cut ties the four singletons.
-Closing the path raises $h$ to $1/4$, a \RingGain\% increase.
+I solved~\eqref{eq:soc} at $\eta=1$ for six homes and eleven
+settings for ten (Fig.~\ref{fig:performance}). All \NSettings{}
+solves took \MinIt--\MaxIt{} steps with verified gaps below
+$1.11\times10^{-10}$.
+I independently refitted all pairs over the wider engineering
+boxes. The witnesses ensure the same minimum for both domains.
+A second conic program uses minimax duality~\cite{sion},
+a probability per map pair and dual prices for the budget and
+caps. Its optima agreed within $6\times10^{-10}$ without any cut
+identity.
 
-\subsection{When must the design mix both kinds of test?}
-\noindent\textbf{Proposition 2.}
-Under~\eqref{eq:witness}, if all solos are available and the
-allowed transfers form any tree on $m\ge4$ vertices, every
-optimum uses both kinds.
-
-\emph{Proof.} With transfers alone each tree edge defines a cut.
-Equal weights attain the best value $1/[2(m-1)]$.
-Solos alone do better. By~\eqref{eq:limit} and Cauchy's
-inequality their optimum is $(m-1)/m^2$, attained uniformly.
-
-Pick just one edge. Before normalizing, spend one solo unit
-at each endpoint and two at every other vertex. Put
-$P=2(m-1)$ and write $g(t)=t-t^2/P$. A cut separating
-the endpoints has solo value at least $g(1)$. All other cuts
-give at least $g(2)$. Both bounds are tight. Put
-$w=g(2)-g(1)$ on this edge. After normalization the minimum is
-\[
- \frac{g(2)}{P+2w}=\frac{2(m-2)}{2m^2-2m-3}>
- \frac{m-1}{m^2},
-\]
-since cross multiplication leaves $m-3>0$. \hfill$\square$
-
-For $m=3$ the two end cuts of a path sum to at most
-$2(P/4)+(1-P)/2=1/2$. Equal transfers attain $1/4$.
-Thus four is the first tree size that requires a mixture.
-
-\subsection{Convergence and independent checks}
-I implemented the master with SciPy's HiGHS dual simplex solver
-in Python and wrote a dense maximum-adjacency contraction
-routine. Fig.~\ref{fig:conv} shows the verified bounds.
-Table~\ref{tab:sizes} uses all solo tests and either adjacent
-transfers or the same menu with the closing link. The larger
-graphs use engineering boxes alone.
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/convergence.pdf}
-\caption{Left, lower and upper bounds on $\Phi^\star$ for the
-four-control path. Right, upper minus lower bound on a log scale.
-Numbers mark control counts $m$. The tolerance is $10^{-7}$.}
-\label{fig:conv}
+\includegraphics[width=.95\columnwidth]{figures/balance.pdf}
+\caption{Seven cut weights at 60\% flexibility. Each label names
+one side, e.g., 12 means $\{1,2\}\mid\{3,4\}$. Dotted lines
+show the two minima. Protecting home 2 costs some separation
+at homes 1 and 3.}
+\label{fig:balance}
 \end{figure}
-\begin{table}[t]
-\caption{Optimum squared distance and LP rounds}
-\label{tab:sizes}
-\centering
-\begin{tabular}{@{}rrrrrr@{}}
-\toprule
-& &\multicolumn{2}{c}{Path}&\multicolumn{2}{c}{Ring}\\
-\cmidrule(lr){3-4}\cmidrule(l){5-6}
-$m$ & Maps & $\Phi^\star$ & Rounds & $\Phi^\star$ & Rounds\\
-\midrule
-\SpeedRows\\
-\bottomrule
-\end{tabular}
-\end{table}
 
-I also solved a conic reference over all pairs in the engineering
-boxes. Minimax interchange~\cite{sion} lets the adversary mix
-pairs before the designer picks one action. By convexity of the
-square one mean parameter vector per pair suffices. Let $v_{kj}$
-be the response difference of pair $k$ for unit spending on $j$,
-multiplied by its probability $\lambda_k$. Minimize
-$\max_j\sum_k v_{kj}^2/\lambda_k$ over the probability simplex
-and boxes scaled by $\lambda_k$, taking $0^2/0=0$. This
-calculation uses no cuts.
+\subsection{Six homes show the cost of a weak device}
+There are three maps, flat, AB and BC, and only one cut.
+Demand at A and C is 1.490 and 2.563~kW. An unrestricted
+transfer of $3/\sqrt{2}$~kW would cause 0.631~kW of export
+at A in one window. With $a=a_{\rm A}=\SixA$ the optimum is
+\begin{equation}
+ \begin{aligned}
+ w_{\rm AC}=p_{\rm A}&=a,\qquad p_{\rm C}=1-3a,\\
+ \Phi^\star&=2a-\frac{a^2}{1-2a}=\SixPhi .
+ \end{aligned}
+ \label{eq:six}
+\end{equation}
+Indeed, at $b=a/(1-2a)$ the coefficients in~\eqref{eq:price}
+satisfy $1/2>(1-b)^2>b^2$. Fill the transfer, then A, then C.
+The proposed plan minimizes over this same $b$, so the bounds
+meet. The fitted design, which fixes each map at its best
+historical estimate, chooses the same plan. At A the solo and
+transfer both use 1.490~kW. At C the solo uses 1.529~kW.
+The one transfer alone spends less than half the budget.
 
-The four-control path stopped after \LPCount{} rounds. The two
-bounds were $\WorstLow$ and $\WorstHigh$. The independent
-105-pair conic program gave $\SolvedRef$. Direct subset sums
-verified every final plan, including $m=16$. All \Eleven{} gaps
-were below $10^{-7}$.
+\subsection{Ten homes show what equal spending misses}
+The forecasts are $(1.659,1.221,2.218,1.531)$~kW.
+The sum of action caps is $\TotalCap\,\eta^2$. Below
+\AllFit\% all caps fit. At 50\% the design uses \LowEff\% of
+the budget and achieves $\LowPhi$. At \CapacitySwitch\% the
+weakest home can move $3/\sqrt{12}=0.866$~kW. Equal transfers
+then attain $1/4$.
 
-As the trunk interval widened from 0 to $2\,\mm$ in steps of
-$0.5\,\mm$, the four-control path optima were
-\[
- \Widths .
-\]
-Below $2\,\mm$ I checked all 14 sides by~\eqref{eq:width}.
-With an exact trunk, uniform solos attain $1/4$. Allowing
-zero extra resistance and identical old fits gives distance zero.
+At 60\% home 2 can move only \TenLimit~kW. Capped equal
+spending saturates its solo but allocates just 0.690~kW to each
+of its three transfers. The optimizer raises all three to
+\TenLimit~kW. The other three homes use 0.915~kW individually
+and 0.674~kW when paired with one another. These unequal
+commands give all six effective edges the same weight to five
+decimals, 0.07607. All four singletons now tie at \TenPhi{}
+(Fig.~\ref{fig:balance}). Relative to capped equal spending,
+squared distance improves by \TenGain\% and radius by \TenRad\%.
+The point fit predicts \TenPredict{} but guarantees only \TenNom{}
+when the impedances can change.
 
-\subsection{History and nonlinear replay}
-With two homes per lateral, I simulated one flat 192-hour
-history per size (Topo~\cite{topo}, seed 21). Resistance and
-reactance bounds in $\mm$ were $[0,60]$, $[0,30]$ on old lines
-and $[4,16]$, $[0,8]$ on the new line. For $N$ hourly customer
-observations set $\beta=\log N-1.96$. The best score plus
-$\beta+\chi^2_{d,0.95}/2$ defines a screening tolerance $H$,
-with $d$ parameters in the expanded model.
-
-All homes supply hourly data. Only B and the source report
-during probing. For ten homes $H=\HistCap$. Rounding the flat trunk fit down
-to a multiple of $4\,\mm$ gave $16\,\mm$. Testing~\eqref{eq:witness}
-there for 14 maps and at 16 and $18\,\mm$ for the flat map left
-at least \HistSlack{} score units of slack. All 15 simulated parameter
-vectors passed the gate. At both signs of the 3 kW envelope the noon linear
-voltages ranged from \VMin{} to \VMax{} per unit across ten
-terminals. Affinity in each parameter justifies endpoint checks.
-All simulated AC states met voltage and equipment limits.
+The gain can be traced to one cut. In~\eqref{eq:equal},
+$P=0.36512$, $q=0.05968$ and $t=0.05291$. Home 2 receives
+$3t=0.15872$ from transfers and 0.04993 from its solo contrast.
+After reallocation the two terms become 0.17904 and 0.04917.
+The transfer gain outweighs the small loss in solo contrast.
 
 \begin{table}[t]
-\caption{Ten homes. Common path menu except in the final row}
-\label{tab:replay}
+\caption{Budget use, worst squared distance and AC errors}
+\label{tab:ac}
 \centering
-\begin{tabular}{@{}lrrrr@{}}
+\setlength{\tabcolsep}{3.3pt}
+\begin{tabular}{@{}lrrrrr@{}}
 \toprule
-& &\multicolumn{3}{c}{AC replay errors}\\
-\cmidrule(l){3-5}
-Plan & $\Phi$ & Count & Mean (\%) & Worst (\%)\\
+Plan & Used (\%) & $\Phi$ & Errors & Rate (\%) & Half\\
 \midrule
-\ReplayEn\\
+\multicolumn{6}{@{}l}{\emph{Six homes, $\eta=1$, 6,000 trials per plan}}\\
+\SixRowsEn
+\midrule
+\multicolumn{6}{@{}l}{\emph{Ten homes, $\eta=0.6$, 30,000 trials per plan}}\\
+\TenRowsEn
 \bottomrule
 \end{tabular}
+\par\smallskip
+\begin{minipage}{.97\columnwidth}
+\footnotesize
+Errors and rate use 0.05\% relative meter noise. Half counts errors
+at 0.025\%. Equal pairs use~\eqref{eq:pairs}. Solo and all-action
+equal spending stop at each cap. Only the last row of each block
+can reassign slots.
+\end{minipage}
 \end{table}
 
-Maximizing the minimum squared distance at historical
-point estimates predicted \UpperOld. Refitting all 105 pairs
-by bounded least squares gave \Price. The robust path attained
-\PathOpt{}, gaining \Gain\% in squared distance and \RadGain\%
-in radius. Table~\ref{tab:replay} uses the same refits for
-all plans. Equal shares split effort across seven actions.
+\subsection{How much does a larger guarantee help in practice?}
+I simulated nonlinear AC flows for every map at the same noon
+forecast, using a $4\,\mm$ line when present. For each map
+2,000 trials share fixed meter gains and use independent Gaussian
+relative errors on 1,800 magnitude readings per meter per window.
+Plans share the same random draws. All simulated operating checks
+passed. Stack $u^\T$ as rows of $U$. Project the observations and
+each $Us$ off $U\one$ when nonzero. Fit $r$ by scalar least
+squares clipped to $[1,4]$, using zero for the flat map. Choose
+the smallest residual. This decoder allows a free trunk. No
+ties occurred. Near 1.02 per unit, linearizing
+the squared readings gives a slot standard deviation of about
+$2(1.02)^2(0.0005)/(\Delta\sqrt{1800})=0.1635$. At 60\% the
+guaranteed radius is 0.2389 in ten dimensions. The AC replay
+squares the noisy readings directly.
 
-In Fig.~\ref{fig:weights} an end solo uses $\pm1.37$ kW.
-A middle transfer uses $\pm0.74$ kW per end in opposite
-directions. An idle slot on the path matches the ring's duration.
+In Table~\ref{tab:ac}, the ten-home robust plan makes
+\MiddleDelta{} fewer errors than capped equal spending.
+The gain is 0.39 percentage points, with fewer errors on
+\MiddleMapsImproved{} of 15 maps. Halving the noise shrinks
+the difference to nine trials.
+At $\eta=1$ both the fitted four-edge cycle and equal transfers
+achieve $1/4$, yet make 7,544 and 7,050 errors respectively.
+At $r=1$, twelve signals tie for closest to the flat map on the
+cycle versus eight under equal transfers. Across all 105
+pairs, 44 and 32 respectively tie for the smallest squared
+distance. Even these counts do not determine the error for a
+particular map. The flat map has \HighFlatDelta{} more errors
+under equal transfers while each other map has fewer. Both
+directions and distances matter. Only noise varies within each
+map and forecast.
 
-\subsection{Does a larger guaranteed distance reduce errors?}
-Each map has 2,000 trials at the noon forecast with fixed
-meter gains, $4\,\mm$ for the extra line and 1,800 readings
-per meter per window. Relative Gaussian errors are
-independent across readings, with standard deviation $0.0005$.
-All plans use the same draws.
-Linearizing squared readings near 1.02 per unit gives
-$\sigma=2(1.02)^2(0.0005)$. With two meters and two signs,
-\eqref{eq:signal} has slot deviation $\sigma/(\Delta\sqrt{1800})$.
-The path's guaranteed Euclidean radius is \Radius{} times this value.
-The AC test squares the noisy magnitudes directly.
+\subsection{What if slots can be reassigned?}
+Split a command over $k$ slots at $1/\sqrt{k}$ of its original
+amplitude. Its total cost and every squared distance are unchanged.
+For a target $x$ this requires $\sum_{j:x_j>0}\lceil x_j/\bar
+x_j\rceil$ slots if each slot executes one action. In six homes,
+three transfers of 1.225~kW fit three slots. In ten homes at 60\%,
+split each transfer involving home 2 into two of 0.612~kW, and
+keep the other three at 0.866~kW. Nine of ten slots suffice.
+Both reach $1/m$ with no solos. Amplitudes shown are rounded.
 
-Stack the commands $u^\T$ as rows of $U$. For every plan
-I project both the data and $Us$ off the common column $U\one$,
-skipping the projection if it is zero. For each group fit $r$ by
-scalar least squares clipped to $[1,4]$. Choose the smallest
-residual, including the zero signal of the flat map. This decoder
-ignores any further historical restriction on the trunk and
-enumerates maps only in the small tests. Ties count as failures. None
-occurred in 30,000 trials per plan. The worst column reports
-the largest of the 15 map-specific frequencies.
+At 50\%, splitting the six equal transfers would take 15 slots.
+Can any plan reach $1/4$ in ten? Equality in~\eqref{eq:ceiling}
+requires zero solos and every singleton to have weight $1/4$.
+Transfers involving home 2 must therefore supply $1/4$ of
+edge weight, and all other pairs another $1/4$. Their respective
+per-slot maxima are 0.04145 and 0.07647. The first group
+needs at least seven slots and the second at least four. Even
+a flexible ten-slot plan falls short.
 
-The robust path beat the fitted design but lost to equal
-shares on both AC metrics. The flat map had the most errors,
-\FlatWrong{} in 2,000 trials. Minimum distance controls the first
-possible confusion. Frequencies also depend on the number
-and arrangement of nearby competitors. The closing link cut
-mean error to \RingAC\% here. On six homes both
-fitted and robust designs chose the same transfer and made
-\SixErrors{} errors in 6,000 trials. A separate check allowed a line
-feeding A and C alone. Its fitted linear response at B could
-match the flat map exactly inside the historical gate.
-
-\subsection{Operational interpretation}
-Since $\Phi$ scales with squared amplitudes, the ring needs
-only $4h$ of the path budget to match $h$. Allowing a transfer
-between controls 1 and 4 saves $1-4h\simeq17.2\%$ of squared
-adjustment at fixed precision and duration. This excludes the
-cost of enabling that transfer.
+I would first check whether the controller can reassign slots
+and split equal transfers. If reservations are fixed, use
+\eqref{eq:soc}. Either policy needs adequate tracking in both
+directions. Ramps, energy limits or demand drifting below
+forecast could invalidate a command.
 
 \section{Conclusion}
-Refitting the trunk makes separate probes act like weighted
-links. A minimum cut captures the hardest wiring ambiguity
-when the meter is downstream and the historical fits allow
-a half-unit shift. Trees with four or more controls require a
-mixture when all solos are available. Closing a path attains
-the effort ceiling with transfers alone.
-The next question is how to allocate probes when the history
-excludes some groups or the reporting lateral is uncertain.
+Refitting the trunk converts individual measurements into
+pairwise evidence. A realizable minimum cut makes a robust
+design with many competing maps tractable on small junctions.
+Device limits force mixing only below a calculable threshold
+with fixed reservations. Reassigning slots was more valuable
+than refining amplitudes in both examples. Future work should
+test changing demand between windows and uncertain tracking
+before using these commands in the field.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

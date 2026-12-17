@@ -1,114 +1,101 @@
-\section{Model}
-\subsection{Branches, measurements and effort}
-Let $V=\{1,\ldots,m\}$ index $m\ge2$ controllable laterals
-at the junction. B is passive. Map $S=\varnothing$ is the flat
-junction. Each $\varnothing\ne S\subsetneq V$ adds one line
-feeding B and exactly the laterals in $S$. A line serving all
-laterals is part of the trunk. There are $2^m-1$ maps.
-Write $s_i=\one\{i\in S\}$. Resistances are in units of
-$r_0=4\,\mm$, a chosen detection floor. The old trunk has
-resistance $\tau\in[0,15]$, and the extra line has $r\in[1,4]$
-when present. Put $r=0$ on the flat map.
+\section{Robust Model}
+\subsection{What the meter sees}
+Let $V=\{1,\ldots,m\}$ index the controllable laterals, $m\ge2$.
+Lateral B is passive. The flat map $S=\varnothing$ has no disputed
+line. Each nonempty proper subset $S\subsetneq V$ adds a line
+serving B and precisely $S$. A line serving everyone is part of
+the trunk. This leaves $2^m-1$ maps. Write $s_i=\one\{i\in S\}$.
+Measure resistance in units of $r_0=4\,\mm$, the smallest line
+targeted in this study. The trunk has $\tau\in[0,15]$. The added
+line has $r\in[1,4]$, with $r=0$ on the flat map.
 
-Each test changes demand by $+3u$ and $-3u$ kW in matched
-windows. Base loads and reactive power stay fixed.
-For each sign, $L^\pm$ is the mean difference of squared voltages
-$V_0^2-V_{\rm B}^2$ in per unit, with $V_0$ measured at the source. Here $u\in\RR^m$ and $\epsilon$ captures measurement error.
-In the linear feeder model~\cite{topo}, only the common path of
-the actuator and B contributes to the change. Thus
+In a slot the controller applies $+Ku$ and $-Ku$ in two equal
+windows, $K=3$~kW. Positive entries raise demand. Background
+loads and reactive power stay fixed. Let $L^\pm$ be the window
+means of $V_0^2-V_{\rm B}^2$ in per unit. In the linearized feeder
+model~\cite{topo}, only the path common to the acting home and B
+contributes to the change. Thus
 \begin{equation}
  y=\frac{L^+-L^-}{2\Delta}
-   =\tau\one^\T u+r s^\T u+\epsilon,\quad
+  =\tau\one^\T u+r s^\T u+\epsilon,\quad
  \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}.
  \label{eq:signal}
 \end{equation}
-The bases are 200 kVA and $0.8\,\Omega$. The factor two in
-$\Delta$ comes from squared voltage and the other from reversing
-the command. Private lines lie outside the common path.
+The bases are 200~kVA and $0.8\,\Omega$. Squared voltage gives
+the two in $\Delta$, and reversing $u$ gives the other factor of two.
+The residual $\epsilon$ includes measurement and model error.
 
-For each individual test $i$ use $u=\sqrt{p_i}e_i$, where
-$e_i$ is a coordinate vector. For each approved pair
-$ij\in E$ use $u=\sqrt{w_{ij}}(e_i-e_j)$. The second test keeps
-net demand fixed. One slot per test is reserved in advance and zero
-amplitude leaves it idle. Counting one sign per slot, the feasible set is
+\subsection{What a device can do}
+Reserve one slot per individual test $u=\sqrt{p_i}e_i$ and
+one per pair $u=\sqrt{w_{ij}}(e_i-e_j)$, where $e_i$ is a unit
+coordinate vector. A zero amplitude leaves the slot idle.
+These reservations describe devices with preassigned test windows.
+They remove any need to round counts or solve a scheduling problem.
+A common controller can synchronize any pair. Denote the set
+of pairs by $E$ so the derivation also covers missing pairs.
+
+The change must be possible in both directions. Given upward
+and downward allowances $R_i^+,R_i^-$, forecast demand
+$\hat\ell_i$ and curtailable fraction $\eta\in[0,1]$, set
 \begin{equation}
- \mathcal X=\{(p,w)\ge0:\ \textstyle\sum_i p_i+
-                  2\sum_{ij\in E}w_{ij}\le1\}.
+ d_i=\min\{R_i^+,R_i^-,\eta\hat\ell_i\},\qquad
+ a_i=(d_i/K)^2 .
+ \label{eq:room}
+\end{equation}
+The last term prevents export at the forecast. Let $P=\sum_i p_i$.
+With one sign counted per slot, $x=(p,2w)$ records the spending
+on every action. The feasible set $\mathcal X$ is
+\begin{equation}
+ \begin{aligned}
+ 0\le p_i&\le a_i,\quad 0\le w_{ij}\le\min(a_i,a_j),\\
+ P+2\sum_{ij\in E}w_{ij}&\le1 .
+ \end{aligned}
  \label{eq:budget}
 \end{equation}
-A missing solo test fixes $p_i=0$. Both endpoints spend equal
-effort in a transfer, hence the factor two. Equation~\eqref{eq:budget}
-bounds total effort by $9\,\mathrm{kW}^2$ and each device by 3 kW.
+A transfer uses both devices, hence its cost $2w_{ij}$. Total
+squared adjustment is at most $9\,\mathrm{kW}^2$. This measures
+deviation from the forecast over equally long slots.
 
-\subsection{A common refit across tests}
-Let $\Theta_S$ contain the resistances and reactances $\theta$
-within engineering bounds that fit the same passive record,
+\subsection{Which impedances can explain all the tests?}
+Intersect the engineering box of each map with the same
+historical score limit
 \begin{equation}
- \tfrac12\norm{A_S\theta-b}_2^2+\beta k_S\le H .
+ \tfrac12\norm{A_S\theta-h}_2^2+\beta k_S\le H .
  \label{eq:history}
 \end{equation}
-Here $A_S,b$ are the centered, noise-weighted linear history
-matrix and data, $k_S$ counts internal lines and $H$ is a common
-score limit. Let $\mathcal H_S$ be the projection onto $(\tau,r)$.
-The experiment assumes all maps remain possible.
+Here $\theta$ contains all line resistances and reactances,
+$A_S,h$ are the centered, noise-weighted history matrix and data,
+and $k_S$ counts penalized internal lines. Project this convex set
+onto $(\tau,r)$ to obtain $\mathcal H_S$.
 
-For two distinct maps $S,T$, let $t_i=\one\{i\in T\}$,
-$f_i=rs_i-r't_i$ and $b_0=\tau'-\tau$, using a separate admissible
-parameter vector for each map. The squared distance between the
-stacked mean responses in~\eqref{eq:signal} is
+Compare maps $S,T$ with indicator vectors $s,t$. Put
+$f_i=rs_i-r't_i$ and $b=\tau'-\tau$. Their mean responses differ
+by $\sqrt{p_i}(f_i-b)$ in a solo and by $\sqrt{w_{ij}}(f_i-f_j)$
+in a transfer. Define the squared separation
 \begin{equation}
- L_{p,w}(f,b_0)=\sum_i p_i(f_i-b_0)^2
-      +\sum_{ij\in E}w_{ij}(f_i-f_j)^2 .
+ D_x(f,b)=\sum_i p_i(f_i-b)^2+
+            \sum_{ij\in E}w_{ij}(f_i-f_j)^2 .
  \label{eq:distance}
 \end{equation}
-A separate $b_0$ per test would let the rival model change its
-trunk between tests. The design maximizes
-the worst squared distance.
+Each map must use \emph{one} set of impedances across all slots.
+The controller chooses $x$ before knowing either map's parameters.
+The original robust program is
 \begin{equation}
-\boxed{\begin{aligned}
- \max_{(p,w)\in\mathcal X,\ z}\quad &z\\
- \st\quad &z\le L_{p,w}(f,b_0)\\[-2pt]
- &\forall S\ne T,\quad(\tau,r)\in\mathcal H_S,\\[-2pt]
- &\hspace{48pt}(\tau',r')\in\mathcal H_T .
-\end{aligned}}
-\label{eq:primary}
+ \begin{aligned}
+ \max_{x\in\mathcal X,\,z}\quad &z\\
+ \st\quad &z\le D_x(f,b) \quad\forall S\ne T,\\
+ &\forall(\tau,r)\in\mathcal H_S,\ \forall(\tau',r')\in\mathcal H_T.
+ \end{aligned}
+ \label{eq:robust}
 \end{equation}
-For fixed maps and impedances the constraint is affine in
-$(p,w,z)$. The intersection is convex. Let $\Phi(p,w)$ denote
-the minimum on the right. Then $z^\star=\max_{\mathcal X}\Phi$. By the triangle inequality,
-errors of norm below $\sqrt{\Phi}/2$ preserve the nearest map.
-At equality a closest pair's midpoint fits both. This gives a
-sharp radius for bounded errors.
+For fixed opponents each constraint is affine in $(x,z)$.
+Their intersection is convex~\cite{course}, giving a semi-infinite
+linear program. Let $\Phi(x)$ denote
+the minimum of~\eqref{eq:distance} over all these comparisons.
+This pointwise minimum of linear functions is concave.
 
-\section{The Hardest Pair Is a Cut}
-\subsection{A sufficient condition on the history}
-Suppose there exists a trunk value $a$ for which
-\begin{equation}
- (a,1)\in\mathcal H_S\ \ (S\ne\varnothing),\qquad
- [a,a+\tfrac12]\times\{0\}\subseteq\mathcal H_\varnothing.
- \label{eq:witness}
-\end{equation}
-For the flat map it suffices to check the endpoints, since
-\eqref{eq:history} and the box are convex. For each alternative
-one may refit all other coordinates. Full engineering boxes alone
-satisfy~\eqref{eq:witness}. In the data example we check it with
-the history imposed.
-
-Let $P=\sum_i p_i$ and $p(S)=\sum_{i\in S}p_i$. Put
-$w_{ij}=0$ for missing pairs. Define an undirected graph on $V$
-with capacities
-\begin{equation}
- c_{ij}=w_{ij}+\frac{p_i p_j}{P}\qquad(i<j),
- \label{eq:graph}
-\end{equation}
-where a zero total $P$ gives zero in the second term.
-
-\noindent\textbf{Proposition 1.}
-Under~\eqref{eq:witness}, the robust value of every allocation
-equals the global minimum cut
-\begin{equation}
- \boxed{\Phi(p,w)=\min_{\varnothing\ne S\subsetneq V}
- \left\{ w(\pd S)+\frac{p(S)p(V\setminus S)}{P}\right\}.}
- \label{eq:cut}
-\end{equation}
-Here $w(\pd S)$ sums transfers with exactly one end in $S$.
+For a nearest-set decoder an error vector of norm below
+$\sqrt{\Phi(x)}/2$ cannot bridge half the gap between two sets
+of feasible means. At the midpoint of a closest pair, both
+explanations are equally near. This is a worst-case radius in
+normalized units. It does not specify an error frequency.

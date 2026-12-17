@@ -2,6 +2,7 @@
 
 from argparse import ArgumentParser
 from collections import Counter
+from csv import DictReader
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -68,7 +69,7 @@ def build(folder, notes):
     )
     labels = re.findall(r"\\newlabel\{([^}]+)\}\{\{([^}]+)\}", aux)
     require(len(set(k for k, v in labels)) == len(labels), "Duplicate reference labels")
-    for kind, seq in (("eq", range(1, 16)), ("fig", range(1, 4)), ("tab", ["I", "II"])):
+    for kind, seq in (("eq", range(1, 17)), ("fig", range(1, 4)), ("tab", ["I"])):
         ids = [v for k, v in labels if k.startswith(kind + ":")]
         require(ids == list(map(str, seq)), f"Check {kind} sequence")
 
@@ -84,7 +85,7 @@ def content(folder, doc, notes, texts):
             if s != "generated"
         ]
         toc = doc.get_toc()
-        require(len(sources) == len(toc) == 8, "One bookmark per topic")
+        require(len(sources) == len(toc) == 10, "One bookmark per topic")
         for i, (s, t, line) in enumerate(zip(sources, texts, toc, strict=True), 1):
             title = re.search(
                 r"\\parttitle\{(\d+)\}\{([^}]+)\}", read(folder / (s + ".tex"))
@@ -97,14 +98,16 @@ def content(folder, doc, notes, texts):
                 f"Title or footer p.{i}",
             )
         markers = [
-            ("六户", "单户", "四个可调", "15", "58.6%"),
-            ("0.00015", "200kVA", "工程范围", "半空间", "最近集合"),
-            ("主干", "最小割", "0.5858", "0.0732"),
-            ("2.12", "主干校准", "指示量", "零"),
-            ("单类最优解", "隔离", "3/16", "4/21"),
-            ("镜像", "四个调节户", "全局最优值", "0.207107", "0.0732"),
-            ("上下界", "有理数", "整数", "105", "锥规划"),
-            ("192", "30,000", "1,800", "17.2%", "平均错误率"),
+            ("六户", "单户", "五条侧支", "105", "1.490"),
+            ("0.00015", "200kVA", "工程范围", "半空间", "预算"),
+            ("主干", "最小割", "非空", "跨边", "取等"),
+            ("2.121", "192", "1.529", "全局最优", "0.24676"),
+            ("单点割", "0.866", "混合", "树形", "上界"),
+            ("0.07607", "0.690", "最弱割", "0.30428", "柯西"),
+            ("二阶锥", "有理数", "整数", "Clarabel", "10"),
+            ("30,000", "1,800", "6,000", "0.39", "复用"),
+            ("均分", "0.225", "90%", "75%", "平方距离"),
+            ("105", "竞争接法", "105对", "0.05%", "0.025%", "方向"),
         ]
     else:
         for k in ("title", "author"):
@@ -118,9 +121,10 @@ def content(folder, doc, notes, texts):
             == [
                 ("Introduction", 1),
                 ("Related Work", 1),
-                ("Model", 1),
-                ("The Hardest Pair Is a Cut", 2),
-                ("Algorithm and Bounds", 3),
+                ("Robust Model", 1),
+                ("From a Common Refit to a Minimum Cut", 2),
+                ("When Equal Effort Suffices", 3),
+                ("Algorithm and Optimality Check", 3),
                 ("Evaluation", 3),
                 ("Conclusion", 5),
                 ("References", 5),
@@ -131,63 +135,94 @@ def content(folder, doc, notes, texts):
             re.findall(r"^Fig\. (\d+)\.", text, re.M) == ["1", "2", "3"],
             "Figure captions",
         )
-        require(
-            re.findall(r"^TABLE ([IV]+)$", text, re.M) == ["I", "II"], "Numbered tables"
-        )
+        require(re.findall(r"^TABLE ([IV]+)$", text, re.M) == ["I"], "Numbered tables")
         require(
             re.findall(r"\[(\d+)\]", texts[-1].split("REFERENCES")[-1])
             == list(map(str, range(1, 12))),
             "Numbered references",
         )
         markers = [
-            ("Abstract", "RELATEDWORK", "192", "10.9%", "Kron"),
-            ("200kVA", "Proposition1.", "weightedvariance", "sharp"),
-            ("singleton", "saturation", "contraction", "probability", "candidate"),
-            (
-                "Proposition2.",
-                "HiGHS",
-                "TABLEI",
-                "0.0732",
-                "0.2336",
-                "0.2086",
-                "105-pair",
-            ),
-            ("TABLEII", "1,800", "30,000", "6,000", "17.2%", "OpenAICodex"),
+            ("Abstract", "RELATEDWORK", "105", "9.38%", "Kron"),
+            ("200kVA", "Claim1.", "least-squares", "affine", "mean"),
+            ("singleton", "Claim2.", "90%", "budget", "solver"),
+            ("3.92752", "70.9%", "0.07607", "0.690", "0.04917"),
+            ("TABLEI", "1,800", "30,000", "6,000", "7,544", "7,050", "OpenAICodex"),
         ]
     for page, (items, t) in enumerate(zip(markers, texts, strict=True), 1):
         for w in items:
             require(compact(w) in compact(t), f"Missing on page {page}: {w}")
-    # Read both sets of numerical rows from the generated commands.
-    for command, n in [("ReplayZh" if notes else "ReplayEn", 6), ("SpeedRows", 3)]:
-        data = macro.split("\\" + command + "}{", 1)[1].split("}", 1)[0]
-        cells = [compact(t).replace("&", "") for t in data.split(r"\\") if t.strip()]
-        require(len(cells) == n, f"Expected {n} rows for {command}")
-        for cell in cells:
-            require(cell in raw, f"Missing result row: {cell}")
+    lang = "Zh" if notes else "En"
+    table = compact(texts[7] if notes else texts[4])
+    # Compare all 12 rendered rows with their macros and the two noise levels.
+    with (Path(__file__).parent / "results" / "device_errors.csv").open(
+        encoding="utf8"
+    ) as f:
+        errors = {
+            (r["m"], r["percent"], r["plan"], float(r["sigma"])): r
+            for r in DictReader(f)
+        }
+    plans = ("solos", "transfers", "equal", "fitted", "robust", "reuse")
+    for base, m, pct in [("Six", "2", "100"), ("Ten", "4", "60")]:
+        command = base + "Rows" + lang
+        data = (
+            macro.split("\\" + command + "}{", 1)[1]
+            .split("}", 1)[0]
+            .replace(r"\midrule", "")
+            .replace("%", "")
+        )
+        rows = [s.strip() for s in data.split(r"\\") if s.strip()]
+        for row, plan in zip(rows, plans, strict=True):
+            cell = compact(row).replace("&", "")
+            require(cell in table, f"Missing result row: {cell}")
+            table = table.split(cell, 1)[1]
+            normal = errors[m, pct, plan, 0.0005]
+            half = errors[m, pct, plan, 0.00025]
+            observed = [s.strip() for s in row.split("&")][2:]
+            expected = [
+                f"{float(normal['phi']):.5f}",
+                f"{int(normal['wrong']):,}",
+                f"{100 * float(normal['rate']):.2f}",
+                f"{int(half['wrong']):,}",
+            ]
+            require(
+                observed == expected and normal["ties"] == half["ties"] == "0",
+                f"{command}, {plan}",
+            )
     values = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^{}$]+)\}", macro))
-    fields = (
-        "LPCount",
-        "WorstLow",
-        "WorstHigh",
-        "SolvedRef",
-        "HistCap",
-        "HistSlack",
-        "Gain",
-        "RadGain",
-        "UpperOld",
-        "Price",
-        "VMin",
-        "VMax",
-        "RobustAC",
-        "FitAC",
-        "EqualAC",
-        "RingAC",
-    )
-    fields += (
-        ("ExtraErrors",)
-        if notes
-        else ("FlatWrong", "PathOpt", "Radius", "SixErrors", "RingGain")
-    )
+    fields = [
+        "SixPhi",
+        "TenPhi",
+        "TenEq",
+        "TenPredict",
+        "TenNom",
+        "TenGain",
+        "TenRad",
+        "SixSlack",
+        "TenSlack",
+        "AllFit",
+        "CapacitySwitch",
+        "TotalCap",
+        "MiddleDelta",
+    ]
+    if notes:
+        fields.extend(
+            [
+                "SixHist",
+                "TenHist",
+                "OldBaseEq",
+                "OldHalfEq",
+                "OldBaseRob",
+                "OldHalfRob",
+                "GeoBaseEq",
+                "GeoBaseRob",
+                "GeoHalfEq",
+                "GeoHalfRob",
+                "GeoMeanEq",
+                "GeoMeanRob",
+            ]
+        )
+    else:
+        fields.extend(["LowPhi", "LowEff", "MiddleMapsImproved", "HighFlatDelta"])
     for k in fields:
         require(compact(values[k]) in raw, f"Missing generated field {k}")
     names = re.findall(
@@ -210,7 +245,7 @@ def inspect(folder, compare=None, render=None):
     hashes, tags, fonts, links = [], [], set(), 0
     with fitz.open(path) as doc:
         require(
-            len(doc) == (8 if notes else 5) and not doc.needs_pass,
+            len(doc) == (10 if notes else 5) and not doc.needs_pass,
             "Page count or encryption",
         )
         texts = [p.get_text() for p in doc]
@@ -275,7 +310,7 @@ def inspect(folder, compare=None, render=None):
                 pix.save(render / f"page-{p.number + 1:02}.png")
         if not notes:
             require(
-                sorted(tags) == list(range(1, 16)) and links, f"Equation tags {tags}"
+                sorted(tags) == list(range(1, 17)) and links, f"Equation tags {tags}"
             )
         if compare:
             with fitz.open(compare) as other:
@@ -297,12 +332,12 @@ def inspect(folder, compare=None, render=None):
             receipt.update(
                 equations=len(tags),
                 figures=3,
-                numbered_tables=2,
-                checked_rows=9,
+                numbered_tables=1,
+                checked_rows=12,
                 references=11,
             )
         else:
-            receipt.update(figures=4, checked_rows=9)
+            receipt.update(figures=4, checked_rows=12)
         return receipt
 
 

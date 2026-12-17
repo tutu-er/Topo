@@ -1,79 +1,76 @@
 \begin{abstract}
-A utility suspects that one metered lateral shares an unrecorded line
-with an unknown subset of its neighbors. A load change on a neighbor
-can expose that line, but a different estimate of the trunk resistance
-can also explain the voltage response. I allocate a fixed squared
-power budget between individual load changes and pairwise transfers.
-The objective maximizes the smallest distance between wiring models
-after each refits its impedances. Under a checkable condition on the
-historical fits, the worst distance squared equals a global minimum
-cut. On any tree of approved transfers with at least four controls
-and all individual tests available, an optimum must use both.
-One linear program and one cut per round suffice.
-With four controllable laterals, the algorithm reaches a gap below
-$10^{-7}$ in \LPCount{} rounds. The guaranteed noise radius exceeds
-that of a point-estimate design by \RadGain\%. Equal spending yields
-a slightly lower mean error in nonlinear simulations.
+A short line missing from a feeder drawing can change which homes
+experience a voltage drop together. A utility can test a suspected
+line by changing demand, but a different trunk resistance can mimic
+the response at its only fast customer meter. I choose the amplitudes
+of individual and paired changes to maximize the smallest separation
+between wiring models that each refit their impedances. Eliminating
+one common trunk error turns separate tests into weighted edges.
+Under a check on historical fits, a minimum cut gives the exact worst
+squared distance. With one slot per test, the weakest device determines
+when equal transfers are optimal and when every optimum must also use
+individual changes. The ten-home problem needs seven second-order
+cones. At 60\% curtailable demand, optimization raises worst squared
+distance by \TenGain\% over capped equal spending. Mean error in
+30,000 nonlinear trials falls from 26.72\% to 26.34\%.
 \end{abstract}
 
 \section{Introduction}
-Consider a junction with one fast voltage meter on lateral B.
-The utility knows the customer groups downstream of the junction.
-An old drawing may have omitted a short line feeding B and some
-neighbors. Which neighbors are they? This distinction matters for
-predicting how a load increase on one lateral changes the voltage on
-another. In the example of Fig.~\ref{fig:network}, all 15 possible
-answers pass a common fit test on 192 hours of simulated data.
+Suppose an old drawing shows three laterals A, B and C meeting
+at one junction. A technician suspects that B actually shares a short
+line with A or C. Knowing which loads share that line matters when
+predicting the voltage at B during a load change. In Fig.~\ref{fig:network},
+a test on A changes the drop on both the trunk and the suspect
+line. A longer trunk alone could explain the same observation.
 
-A natural first experiment raises demand on lateral 1. The observed
-drop at B includes the resistance of their common supply path.
-A large drop could indicate either a shared line or a longer trunk.
-A separate test on lateral 4 supplies a reference. A transfer
-from 4 to 1 cancels the trunk directly. It requires a controller
-authorized to coordinate both sites.
+There are two ways to resolve this ambiguity. Change
+A and C separately and compare their responses, or increase demand
+on A while decreasing it equally on C. The latter cancels the trunk in
+one step. Yet the first adjustable home on A draws only 1.49~kW
+at the forecast. Asking it to reduce by 2.12~kW when the command
+reverses would require export.
 
-Given the approved pairs, how should the utility allocate
-effort? Each map must explain all tests with the same impedances. This requirement gives even
-\emph{separate} changes a joint value. I derive that value, show
-how to find the hardest pair of maps without listing them and price
-the benefit of adding a single synchronization link. Under the stated historical condition, a disconnected
-experiment graph leaves an ambiguity even without noise.
+How should a controller spend a fixed adjustment budget when every
+pair can coordinate but each device has limited range? I derive the
+worst comparison over both line membership and impedances. This
+leads to a small convex program and a rule for deciding when equal
+spending suffices. I then test which conclusions survive if the
+controller can reassign time slots.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=.98\columnwidth]{figures/feeder.pdf}
-\caption{Two graphs with different roles. Top, the physical feeder
-if B, 1 and 2 share the highlighted line. Each symbol represents a
-lateral with two homes. Bottom, the solid links are pairs that can
-transfer load. Adding the dashed link leaves the feeder unchanged.}
+\includegraphics[width=.99\columnwidth]{figures/feeder.pdf}
+\caption{Two possible feeder drawings. Each endpoint represents
+a two-home lateral. The source (0) and B report fast voltages.
+The highlighted line of resistance $r$ serves B and A on the
+left, B and laterals 1 and 2 on the right. The trunk has resistance
+$\tau$.}
 \label{fig:network}
 \end{figure}
 
 \section{Related Work}
-\emph{What can be learned?}
-Cavraro and Kekatos~\cite{cavraro,graphs} give a sufficient
-noiseless recovery condition with full-rank probes at all leaves
-and voltages at all buses. Their graph algorithms also recover a
-reduced tree with partial observations under leaf access.
-Here one lateral reports in addition to the source. This limits
-the question to a line known to serve B if present. A line serving
-only other laterals is invisible at B in the linear model.
+\emph{Observability.}
+Cavraro and Kekatos~\cite{cavraro,graphs} give a noiseless
+recovery condition with full-rank probing at the leaves and
+voltages at all buses. Their graph methods also recover reduced
+trees under partial observation and leaf access. Here the acting
+customers supply no fast voltages. I therefore ask about one line
+on the path to B. A line serving only A and C can be invisible at B.
 
-\emph{What should be excited?}
-Bhela et al.~\cite{bhela} screen injections for voltage feasibility
-and maximize diversity to learn loads. Diverse commands can still
-miss a particular group of customers. For model discrimination,
-Harman and M\"uller~\cite{harman} allow both models to refit
-parameters and obtain concavity in design weights. Skanda and
-Lebiedz~\cite{skanda} successively add adverse parameters in
-robust dynamic experiments. These methods address uncertain
-parameters. Searching over two groups as well would require
-up to $\binom{2^m-1}{2}$ separate fits for $m$ controls.
+\emph{Experimental design.}
+Bhela et al.~\cite{bhela} screen feasible injections and promote
+diverse responses to infer loads. Exciting every customer can still
+leave some groups indistinguishable. Harman and M\"uller~\cite{harman}
+allow both models to refit their parameters, yielding a concave
+criterion in the design weights. Skanda and Lebiedz~\cite{skanda}
+iteratively add adverse parameters in dynamic experiments.
+Here a direct search would also compare every pair of possible
+customer groups. There are already 105 pairs for four controls.
 
-\emph{Where does the graph enter?}
-Chakrabarty et al.~\cite{design} use a minimization oracle to
-separate constraints in budgeted maximin design. Here that
-oracle must choose and refit two trees. Eliminating the trunk
-error creates a clique by Kron reduction~\cite{kron}. I prove
-that the lightest cut is attained by two admissible maps. This
-makes the Stoer--Wagner algorithm~\cite{stoer} an exact oracle.
+\emph{Network optimization.}
+Chakrabarty et al.~\cite{design} use a minimization oracle for
+budgeted maximin design. Eliminating a star center by a Schur
+complement creates a clique in Kron reduction~\cite{kron}. In my
+model, the center is a common estimation error. The resulting
+edges cannot be bought independently. The key step is to construct
+two feasible wiring models that attain the cut bound.

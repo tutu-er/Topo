@@ -1,118 +1,188 @@
-\subsection{Why two arbitrary alternatives cannot be closer}
-\emph{Proof.} Relax the trunk difference to any real number.
-For $P>0$ its minimizing value is the weighted mean of the $f_i$.
-Expanding the resulting weighted variance gives
+\section{From a Common Refit to a Minimum Cut}
+\subsection{Why individual tests create edges}
+First let the trunk difference $b$ vary freely. This can only
+decrease the worst distance. For $P>0$, its least-squares value
+is $\bar f=\sum_i p_i f_i/P$. Completing the square gives
 \begin{equation}
- \min_{b_0\in\RR}\sum_i p_i(f_i-b_0)^2
-     =\sum_{i<j}\frac{p_i p_j}{P}(f_i-f_j)^2 .
+ \begin{aligned}
+ \min_b\sum_i p_i(f_i-b)^2
+ &=\sum_i p_i f_i^2-\frac{(\sum_i p_i f_i)^2}{P}\\
+ &=\sum_{i<j}\frac{p_i p_j}{P}(f_i-f_j)^2 .
+ \end{aligned}
  \label{eq:variance}
 \end{equation}
-The identity also holds at $P=0$ by convention. This elimination
-is the star reduction in~\eqref{eq:graph}. Each change in membership
-across an edge is $0$ or $\pm1$. Therefore, with $g_i=s_i-t_i$,
+In the six-home example, compare AB with the flat map at
+$r=1$. Two equal solo weights of $1/2$ give
+$\min_b [(1-b)^2+b^2]/2=1/4$ before device limits.
+Separate trunk choices of 1 and 0 would erase both responses.
+A common trunk leaves a measurable contrast.
+
+Thus the reduced distance is $\sum_{i<j}c_{ij}(f_i-f_j)^2$ on a
+graph whose vertices are the controls and whose edge weights are
 \begin{equation}
- |r(s_i-s_j)-r'(t_i-t_j)|\ge |g_i-g_j|.
- \label{eq:sign}
+ c_{ij}=w_{ij}+p_i p_j/P .
+ \label{eq:edges}
 \end{equation}
-Indeed, one nonzero change has magnitude at least one,
-opposite changes add, and equal changes give a zero right side.
-The flat map contributes no changes. Since the full set is
-excluded, $g$ is a nonconstant vector in $\{-1,0,1\}^m$.
-Separate its largest level from the rest. Every crossing edge
-contributes at least its capacity to~\eqref{eq:distance}. Thus no
-pair beats the minimum cut.
+Set missing $w_{ij}$ to zero and omit the second term when $P=0$.
+The new term measures the value of comparing two separate tests.
+It creates no physical wire or synchronization requirement.
 
-For the reverse bound take a lightest cut and call the side with
-smaller solo mass $S$. Compare $S$ at $(a,1)$ against the flat
-map at $(a+p(S)/P,0)$, taking the shift to be zero if $P=0$.
-The shift is at most half a unit. Condition~\eqref{eq:witness}
-makes both fits feasible, and~\eqref{eq:variance} gives precisely
-the cut weight. \hfill$\square$
-
-The graph is connected exactly when the design separates
-all maps. With only two controllable laterals A and C, the
-three possible maps are flat, AB and BC. Equal solo shares yield
-$1/4$. Either solo alone gives zero. Spending everything on the
-transfer gives $1/2$. If AC alone could share a line without B, its
-effect at B would vanish, and the guarantee would be zero.
-
-\subsection{How much uncertainty matters?}
-For a common trunk interval of width $D$ in line units, independent
-of $r\in[1,4]$, a narrower interval can improve the guarantee.
-Write $[x]_+=\max(x,0)$ and set $u_0=\min\{p(S),P-p(S)\}$. The exact solo term in
-\eqref{eq:cut} becomes, for $P>0$,
+\subsection{When the cut bound is exact}
+For a nonempty proper subset $S$, let $\pd S$ consist of pairs
+with exactly one endpoint in $S$. Write $u_S=\sum_{i\in S}p_i$
+and $W_S=\sum_{ij\in\pd S}w_{ij}$. Suppose that
+some trunk value $\tau_0$ satisfies
 \begin{equation}
- \frac{u_0(P-u_0)}P+P\pos{u_0/P-D}^2.
- \label{eq:width}
+ \begin{aligned}
+  (\tau_0,1)&\in\mathcal H_S &&\text{for every nonflat map},\\
+  (\tau_0+b,0)&\in\mathcal H_\varnothing &&(0\le b\le1/2).
+ \end{aligned}
+ \label{eq:witness}
 \end{equation}
-To see why flat comparisons still suffice, order any pair with
-$S\setminus T\ne\varnothing$. Apply
-$h(v)=\min\{1,\pos{v-\pos{r-r'}}\}$ to each $f_i$ and $b_0$,
-using $r'=1$ for an empty $T$. It maps the vector to the indicator
-of $S\setminus T$, fixes zero and cannot increase any difference
-in~\eqref{eq:distance}. The transformed shift lies in $[0,D]$.
-For this binary comparison, minimizing the solo sum clips the
-weighted mean at $D$. Choosing the lighter orientation gives
-\eqref{eq:width}. A width of $r_0/2$ suffices for saturation for
-every menu. This threshold is sharp.
-Two equal solo probes and no transfer yield $1/4+[1/2-D]_+^2$
-with two controls.
+Convexity means two endpoint checks suffice on the second line.
 
-\section{Algorithm and Bounds}
-\subsection{One LP and one minimum cut}
-Although a single capacity in~\eqref{eq:graph} need not be concave,
-each cut is concave. It is the minimum over $b_0$ of
+\emph{Claim 1.} Under~\eqref{eq:witness} the worst squared
+distance equals the global minimum cut,
 \begin{equation}
- F_{S,b_0}(p,w)=w(\pd S)+(1-b_0)^2p(S)
-                              +b_0^2p(V\setminus S).
- \label{eq:row}
+ \boxed{\displaystyle
+ \Phi(x)=\min_{\varnothing\ne S\subsetneq V}
+       \left\{W_S+u_S-\frac{u_S^2}{P}\right\}.}
+ \label{eq:cut}
 \end{equation}
-Under~\eqref{eq:witness} each such row for $0\le b_0\le1/2$
-is an admissible comparison. The lighter orientation gives equality.
-This yields a constraint generation algorithm~\cite{course}.
+The solo contribution is zero at $P=0$.
 
-\begin{enumerate}
- \item Start with the $m$ singleton rows at $b_0=1/2$.
- Maximize $z$ over~\eqref{eq:budget} and $z\le F_{S,b_0}$ for
- the stored rows. Record the best upper bound.
- \item Compute a global minimum cut of~\eqref{eq:graph} at this
- allocation. Its value is feasible. Retain the largest such lower
- bound and the corresponding allocation.
- \item If the bounds differ by at most $\varepsilon$, return that
- allocation. Otherwise add the lighter side and its minimizing
- shift from Proposition~1, then repeat.
-\end{enumerate}
+\emph{Lower bound.}
+For any different maps, $g=s-t$ takes at least two values.
+A constant nonzero difference would require the excluded full
+map. Across an edge, a change of one membership contributes at
+least one unit of resistance. When the memberships change in
+opposite directions their contributions add. Hence
+$|f_i-f_j|\ge|g_i-g_j|$. Separate the largest level of $g$ from
+the rest. Every crossing has squared difference at least one.
+Even the relaxed distance is at least the weight of this cut,
+which is at least the minimum cut.
 
-At each separation I start with any vertex, then add the
-vertex most strongly connected to those already chosen.
-The last vertex gives a candidate cut. Merge it with the
-previous vertex, adding parallel capacities. The lightest cut
-over all phases is global~\cite{stoer}, including zero for a
-disconnected graph.
+\emph{Attainment.}
+Orient a minimum cut so that its side $S$ has $u_S\le P/2$.
+Compare this map at $(\tau_0,1)$ against the flat map at
+$(\tau_0+u_S/P,0)$, using zero shift when $P=0$.
+Both are admissible by~\eqref{eq:witness}. Now $f=s$ and the
+trunk shift is exactly the minimizing mean. Only crossing edges
+contribute, each once. Their solo terms total $u_S(P-u_S)/P$.\hfill$\square$
 
-For numerical verification write expenditures as $x=(p,2w)$
-and each row as $a_k^\T x$. Any probability vector $\lambda$
-on the stored rows bounds the full optimum by
+Thus $\Phi>0$ exactly when the effective graph is connected.
+Checking only singleton cuts could miss a split. For example,
+$w_{12}=w_{34}=1/4$ with all other weights zero gives each
+singleton weight $1/4$ but no information across $12\mid34$.
+Without~\eqref{eq:witness}, the cut remains a lower bound.
+If both trunks are known and equal, the preceding two-solo
+example gives $1/2$ instead of $1/4$.
+
+\section{When Equal Effort Suffices}
+Assume all pairs are available and let $a=\min_i a_i$.
+Summing the $m$ singleton cuts counts each edge twice.
+By Cauchy--Schwarz and~\eqref{eq:budget},
 \begin{equation}
- z^\star\le \max_j\sum_k \lambda_k a_{kj}.
- \label{eq:dual}
+ m\Phi\le 2\sum_{i<j}w_{ij}+P-\frac{\sum_i p_i^2}{P}
+       \le 1-P/m\le1 .
+ \label{eq:ceiling}
 \end{equation}
-Indeed, the minimum is bounded by the weighted average,
-and the budget is a simplex. I normalize the LP multipliers and
-the proposed expenditures separately, then reprice both with
-rational arithmetic. The lower bound uses integer cut capacities
-after clearing denominators.
 
-\subsection{Termination and work}
-In an exact LP round with gap above $\varepsilon$, a newly
-selected side and shift $b_*$ violate a row by more than
-$\varepsilon$. For any previous shift $b$ on that same side,
-$F_{S,b}-F_{S,b_*}=P(b-b_*)^2$ at the current allocation.
-Hence successive shifts on that side must be more than
-$\sqrt{\varepsilon}$ apart. If $P=0$, one row suffices there.
-Only finitely many such points fit in $[0,1/2]$ for each of
-$2^m-2$ sides. This bound allows exponentially many rounds.
-After $k$ additions the LP has at most $m+|E|+1$ variables
-and $m+k$ cut rows. Dense contraction~\cite{stoer} takes
-$O(m^3)$ arithmetic operations and $O(m^2)$ storage per
-separation. This cost excludes fitting the candidate histories.
+\emph{Claim 2.} Equal transfers alone attain the global optimum
+if $d_{\min}\ge K/\sqrt{m(m-1)}$. Below this threshold, with
+all $d_i>0$, every optimal fixed-slot plan mixes both test types.
+
+\emph{Proof.}
+Each of the $m-1$ transfers at the weakest device has weight
+at most $a$, so transfers alone achieve at most
+$\min\{1/m,(m-1)a\}$. Set
+\begin{equation}
+ w_{ij}=\min\{a,1/[m(m-1)]\},\qquad p_i=0 .
+ \label{eq:pairs}
+\end{equation}
+Every size-$k$ cut crosses $k(m-k)\ge m-1$ pairs, attaining
+the bound. At or above the threshold this reaches~\eqref{eq:ceiling}.
+Below it, the plan leaves $1-m(m-1)a>0$ unspent. A small
+equal positive solo weight at every vertex strictly raises all cuts.
+A solo-only plan achieves at most $a$ by the weakest singleton.
+Both types are necessary.\hfill$\square$
+
+In fact $\Phi^\star\le ma$ by that same singleton, so equal
+transfers guarantee at least $(m-1)/m$ of the optimum even
+under caps. A zero limit isolates one vertex and forces $\Phi=0$.
+
+\emph{Equal spending across all actions} is a different policy.
+Increase each cost $x_j$ to a common level $\lambda$ or its cap
+$\bar x_j$, whichever comes first, until the budget or all
+actions are exhausted. Let $q=\min(a,\lambda)$ and
+$t=\min(a,\lambda/2)$. Each cut has at least $m-1$ crossing
+transfers of weight at least $t$ and at least $q$ solo weight on
+each side. The weakest singleton attains both bounds, giving
+\begin{equation}
+ \Phi_{\rm eq}=(m-1)t+q(1-q/P).
+ \label{eq:equal}
+\end{equation}
+For $P=0$ omit the solo term. Without binding caps,
+$m\Phi_{\rm eq}=1-2/[m(m+1)]$. For $m=4$ this is already
+90\% of the ceiling. At the opposite extreme, if all caps together
+fit the budget, spending to every cap is optimal because every
+term in~\eqref{eq:distance} is nondecreasing in effort.
+
+Even with unequal limits, capped equal spending guarantees
+$(m-1)/m$ of optimum. If $t=a$, the first term alone is
+$(m-1)a$ and $\Phi^\star\le ma$. Otherwise, when the budget
+binds, $t=\lambda/2\ge1/[m(m+1)]$ because there are
+$m(m+1)/2$ actions. Since $q\ge t$ and $P\ge mq$,
+\eqref{eq:equal} gives $\Phi_{\rm eq}\ge(m-1)(1+1/m)t
+\ge(m-1)/m^2$. Apply~\eqref{eq:ceiling}.
+
+\section{Algorithm and Optimality Check}
+\subsection{One second-order cone program}
+A cut and its complement have equal weight. Keep one orientation
+of each of the $J=2^{m-1}-1$ cuts. With $v_S=W_S+u_S-z$,
+solve
+\begin{equation}
+ \begin{aligned}
+ \max_{x\in\mathcal X,\,z}\quad & z\\
+ \st\quad&\norm{(2u_S,P-v_S)}_2\le P+v_S
+              \quad\forall S .
+ \end{aligned}
+ \label{eq:soc}
+\end{equation}
+Squaring shows this is $Pv_S\ge u_S^2$ with $P,v_S\ge0$.
+At $P=0$ it imposes $z\le W_S$. Thus no approximation or
+outer search is needed. Apply amplitudes $K\sqrt{p_i}$ and
+$K\sqrt{w_{ij}}$ in the reserved slots.
+
+\subsection{How to verify a solution}
+Reduce any numerical excess over a cap or the budget, then
+evaluate the feasible plan's minimum cut for a lower bound $L_{\rm b}$.
+For any fixed cut and $0\le b\le1/2$, the comparison
+in~\eqref{eq:witness} gives the affine upper bound
+\begin{equation}
+ \Phi(x)\le W_S+(1-b)^2u_S+b^2(P-u_S).
+ \label{eq:price}
+\end{equation}
+Average such rows with nonnegative weights summing to one.
+Maximize this linear average over $\mathcal X$ by filling the
+highest coefficient per unit cost first, up to each cap. The
+result is an upper bound $U_{\rm b}$. The solver's cone multipliers
+suggest weights and shifts. Repricing with rational arithmetic
+makes the bounds independent of dual accuracy. Require
+$U_{\rm b}-L_{\rm b}\le10^{-7}$. For an active cut with
+$0<u_S\le P/2$, choosing $b=u_S/P$ makes~\eqref{eq:price}
+tight. When cuts tie, the weights price their relative influence.
+
+The program uses $m+|E|+1$ variables and $O(J(m+|E|))$
+dense data. With positive limits a small interior allocation and
+negative $z$ give strict feasibility and hence zero duality
+gap. I use a primal-dual interior-point solver and accept a
+result only with the preceding gap check. A dense Newton system
+of order $O(J+m+|E|)$ can be factored in cubic time per step.
+
+To avoid storing all
+cuts, one can start with a subset and add a violated global
+minimum cut. Each exact addition is new, so at most $J$ are
+needed. A dense Stoer--Wagner call~\cite{stoer} takes $O(m^3)$
+time and $O(m^2)$ space. This bounds one separation. Listing
+all historical fits and decoding all maps still scale exponentially.

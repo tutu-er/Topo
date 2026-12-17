@@ -1,42 +1,28 @@
-\parttitle{7}{每轮求一次线性规划和一次最小割}
+\parttitle{7}{算法只解一个二阶锥规划}
 
-\sub{为什么不用枚举所有接法对}
-对每个非空真子集 $S$，把它与无额外线路比较。固定主干偏移 $b\in[0,1/2]$，得到
+\sub{把每个割的下限写成一个锥约束}
+固定时隙下，设计量始终是 $p,w$。第 3 页给出每个割都应满足 $z\le W_S+u_S-u_S^2/P$。令 $v_S=W_S+u_S-z$，这条约束等价于 $Pv_S\ge u_S^2$ 且 $P,v_S\ge0$。平方展开即可验证如下标准形式，
 \[
- F_{S,b}=\sum_{ij\in\partial S}w_{ij}+(1-b)^2 p(S)+b^2 p(V\setminus S).
+ \boxed{\begin{aligned}
+ \max_{x\in\mathcal X,\,z}\quad &z\\
+ \text{约束}\quad &\norm{(2u_S,P-v_S)}_2\le P+v_S\qquad\text{对每一个无向割。}
+ \end{aligned}}
 \]
-第 3 页证明了只要相应参数可行，原问题就等价于在预算约束下最大化 $z$，对所有 $S,b$ 要求 $z\le F_{S,b}$。这是一族线性约束。整个割的凹性来自对 $b$ 取最小值。
+$P=0$ 时范数约束化成 $v_S\ge0$，即 $z\le W_S$，无需除零。集合和补集是同一个割，只保留一侧。六户只有 1 条，十户只有 7 条。求解后开平方再乘 3 就得到实际指令。用 $2w$ 记账时，应先除以 2 再开平方。
 
-\tagline{1\quad 求上界。} 从每个单点 $S=\{i\}$、$b=1/2$ 开始。只用已有约束求线性规划。因为省略了约束，精确最优值给原问题上界。
+\sub{检查两个方向，防止把求解器状态当作最优性证明}
+\tagline{可行下界 $L$}\quad 把浮点解截在限额内，若超预算再按比例缩小。将份额转成有理数，等效边权通分后用整数求最小割，得到方案确实能保证的值。
 
-\tagline{2\quad 求下界。} 用当前解建立等效图，求全局最小割。割容量就是本方案实际能保证的值。保留迄今最好的可行解和最大的下界。
-
-\tagline{3\quad 补充约束。} 上下界差不超过容差就停止。否则取最轻割中单户份额较小的一侧 $S$，以 $b_*=p(S)/P$ 加入对应的线性约束，再解一次。$P=0$ 时取 $b_*=0$。
-
-\tagline{一个实际约束。} 若当前割为 $\{1,2\}$ 与 $\{3,4\}$，且两侧单户份额相等，就加入 $z\le w_{23}+P/4$。这能直接排除第 6 页那个只保护单点的方案。
-
-\sub{上界能否独立检查，算法会不会无限循环}
-设 $x=(p,2w)$，每条约束为 $z\le a_k^\T x$。任取 $\lambda_k\ge0$ 且和为 1，
+\tagline{全局上界 $U$}\quad 固定一个割和一个可行主干差 $0\le b\le1/2$，比较它与无额外线路，就有
 \[
- z^\star\le\max_{x\ge0,\,\one^\T x\le1}\sum_k\lambda_k a_k^\T x
- =\max_j\sum_k\lambda_k a_{kj}.
+ \Phi(x)\le W_S+(1-b)^2 u_S+b^2(P-u_S).
 \]
-代码将线性规划的对偶乘子归一化，按上式用有理数核算上界。下界则把预算份额化成有理数，将割容量乘以共同分母后用整数求解。
+取若干这样的线性上界，按非负且和为 1 的权重求平均。锥约束的对偶变量只用来选择权重与偏移。按平均后每单位 $x_j$ 的收益从高到低填满各项上限，预算用完即止。这个线性问题的最大值就是上界。用有理数重算，所以即便乘子有数值误差，上界仍有效。
 
-精确求解时，若还有大于 $\varepsilon$ 的间隙，同一侧集的旧偏移 $b$ 与新偏移必须满足
-$P(b-b_*)^2>\varepsilon$。这是因为该差正好等于 $F_{S,b}-F_{S,b_*}$。所以同一侧集的新旧偏移相距大于 $\sqrt\varepsilon$。区间有限，侧集也有限，算法在正容差下有限停止。稠密最小割每轮需要 $O(m^3)$ 运算，外层轮数仍可能随 $m$ 指数增长。
+\cen{\includegraphics[width=.99\linewidth]{figures/performance.pdf}}
+\hint{十户改变可削减比例，每组都解同一个七锥模型。总份额上限为 $\TotalCap\,\eta^2$。当 $\eta\le\AllFit\%$ 时，各动作全到上限仍可行。到 \CapacitySwitch\% 时，双户均分开始达到 $1/4$。右图是求解器内部迭代次数。}
 
-\medskip
-\noindent\begin{minipage}[c]{.54\linewidth}\includegraphics[width=\linewidth]{figures/convergence.pdf}\end{minipage}\hfill
-\begin{minipage}[c]{.44\linewidth}\centering\small
-\begin{tabular}{@{}rrrrrr@{}}
-\toprule
-户数 & 接法 & 链 & 轮 & 环 & 轮\\\midrule
-\SpeedRows\\\bottomrule
-\end{tabular}
-\par\smallskip\raggedright
-第一列为可调户数。链、环两列给出最优平方距离。左图给出四户链上下界和三种规模的上下界差。
-\end{minipage}
+\sub{能否用于任意规模}
+六户 1 组、十户 11 组共 \NSettings{} 组，Clarabel 用 \MinIt{} 至 \MaxIt{} 次内部迭代，最大 $U-L<1.11\times10^{-10}$，小于验收容差 $10^{-7}$。另用保留全部接法对、直接处理工程阻抗范围的极小极大对偶模型核验，最优值之差均小于 $6\times10^{-10}$。
 
-\smallskip
-四户链第 \LPCount{} 轮的区间为 $[\WorstLow,\WorstHigh]$。保留全部 105 对接法的独立锥规划给出 $\SolvedRef$。8、16 个可调户只检查工程区间下的图模型。历史筛查与回放解码的成本另计。
+推导适用于任意 $m$，直接列出 $2^{m-1}-1$ 个割只适合局部问题。规模增大时可先列部分割，用一次全局最小割寻找违反约束的割，再补入重解。稠密图单次检查用时 $O(m^3)$。历史筛选和当前判别器仍要枚举接法，尚无整个流程的多项式规模保证。

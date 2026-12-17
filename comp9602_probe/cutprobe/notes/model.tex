@@ -1,33 +1,35 @@
-\parttitle{2}{从电压响应写出原始鲁棒模型}
+\parttitle{2}{先选功率，再让两种接法各自重估阻抗}
 
-\sub{决策变量是每次调多少功率}
-记 $V=\{1,\ldots,m\}$ 为可调侧支，$E$ 是能同步转移的户对。每个动作预留两个等长窗口，分别执行 $+3u$ 和 $-3u$ kW。向量 $u$ 的坐标以增加需求为正。背景工况和无功保持一致。单户试验与转移试验各自使用
-\[
- u=\sqrt{p_i}\,e_i,\qquad u=\sqrt{w_{ij}}\,(e_i-e_j).
-\]
-$e_i$ 是第 $i$ 个单位向量。$p_i$ 表示单户使用的功率平方份额，$w_{ij}$ 是转移时\textbf{一端}的份额。每个正反试验计一次，总额 $9\,\mathrm{kW}^2$，于是
-\[
- \mathcal X=\left\{p,w\ge0:\ \sum_i p_i+2\sum_{ij\in E}w_{ij}\le1\right\}.
-\]
-因子 2 来自两端都要调节。预算也保证每户幅度不超过 3 kW。取零则该时段闲置，无需把连续解取整排程。这是调节强度的预算，不等同于电费。
+\sub{一次试验测什么}
+令 $V=\{1,\ldots,m\}$ 为可调侧支集，$m\ge2$。$s_i=\mathbf1\{i\in S\}$ 表示第 $i$ 户是否与 B 共线。以 $4\,\ohm$ 为单位，$\tau\in[0,15]$，有额外线路时 $r\in[1,4]$，空集时 $r=0$。$4\,\ohm$ 是本题设定的最小辨识目标。若允许 $r=0$，有线接法可以退化成无额外线路。
 
-\sub{树决定每次能看到的信号}
-$S\subsetneq V$ 表示哪些侧支和 B 共线，空集即无额外线路。令 $s_i=\mathbf1\{i\in S\}$。电阻以 $4\,\ohm$ 为单位，旧主干 $\tau\in[0,15]$，存在额外线路时 $r\in[1,4]$，无额外线路时 $r=0$。两种接法可以各自拟合旧电阻，同一接法在各轮共用一组电阻。
-
-令 $L^\pm$ 为各窗口 $V_0^2-V_{\mathrm B}^2$ 的平均值。按 200 kVA、$0.8\,\Omega$ 基准，正反作差后的归一化响应为
+在两个等长窗口执行 $+Ku,-Ku$，其中 $K=3$ kW，$u\in\mathbb R^m$。其他有功负荷、无功和背景工况不变。记 $L^\pm$ 为窗口内 $V_0^2-V_{\rm B}^2$ 的均值。线性平方电压模型只保留调节户与 B 的共同路径，得到
 \[
  y=\frac{L^+-L^-}{2\Delta}=\tau\one^\T u+r s^\T u+\epsilon,\qquad
- \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015.
+ \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015 .
 \]
-平方电压模型产生一个 2，正反试验再产生一个 2。$\epsilon$ 表示误差。只有 B 与调节户的共同路径会影响响应。
+基准为 200 kVA 和 $0.8\,\Omega$。$\Delta$ 中的 2 来自平方电压，对两个窗口作差再产生一个 2。$\epsilon$ 汇总测量误差和模型偏差。
 
-\sub{把所有接法和允许的电阻都考虑进来}
-比较 $S,T$。令 $f_i=rs_i-r't_i$，$t$ 为 $T$ 的指示向量，$b=\tau'-\tau$。单户试验的均值差为 $\sqrt{p_i}(f_i-b)$，转移的均值差为 $\sqrt{w_{ij}}(f_i-f_j)$。设 $\mathcal H_S$ 为接法 $S$ 在工程范围和历史拟合门槛内允许的 $(\tau,r)$，原问题为
+\sub{同一控制器能协调任意两户，每个动作预留一个时隙}
+时隙包括上述两个窗口。设 $e_i$ 是坐标单位向量。单户试验用 $u=\sqrt{p_i}e_i$，双户转移用 $u=\sqrt{w_{ij}}(e_i-e_j)$。转移指两处需求同时反向变化。每次只做一个动作，幅值为零则时隙闲置。若实际只能协调部分户对，就把其他 $w_{ij}$ 固定为零。
+
+第 $i$ 户向上、向下的设备余量为 $R_i^+,R_i^-$，午间预测需求为 $\hat\ell_i$。最多能削减其中的比例 $\eta$，在预测工况不允许反送。由于两种方向都要执行，取
 \[
-\boxed{\begin{aligned}
-\max_{(p,w)\in\mathcal X,\,z}\quad &z\\
-\text{约束}\quad &z\le\sum_i p_i(f_i-b)^2+\sum_{ij\in E} w_{ij}(f_i-f_j)^2\\
-&\forall S\ne T,\quad(\tau,r)\in\mathcal H_S,\quad(\tau',r')\in\mathcal H_T .
-\end{aligned}}
+ d_i=\min(R_i^+,R_i^-,\eta\hat\ell_i),\qquad a_i=(d_i/K)^2 .
 \]
-固定对手和参数后，约束对 $p,w,z$ 是线性的。所有半空间的交集仍然凸。记给定方案能保证的最小平方距离为 $\Phi$。按最近集合判别时，误差向量范数小于 $\sqrt\Phi/2$ 就不会选错。在两集合最近点的中点，两种接法都说得通。
+把每个动作的预算份额写成 $x=(p,2w)$，记 $P=\sum_i p_i$。各动作对应上限记为 $\bar x_j$。可行域 $\mathcal X$ 为
+\[
+ 0\le p_i\le a_i,\qquad 0\le w_{ij}\le\min(a_i,a_j),\qquad P+2\sum_{i<j}w_{ij}\le1 .
+\]
+两端都调节，所以一对消耗 $2w_{ij}$。每个时隙只计一个方向，总功率平方上限为 $9\,\mathrm{kW}^2$。限额和预算对平方份额都是线性约束。
+
+\sub{原始鲁棒优化问题}
+令 $\mathcal H_S$ 是接法 $S$ 满足工程范围和历史拟合要求的 $(\tau,r)$ 集合。比较 $S,T$ 时令 $f_i=rs_i-r't_i$，$t$ 是 $T$ 的指示向量，$b=\tau'-\tau$。单户响应差为 $\sqrt{p_i}(f_i-b)$，双户响应差为 $\sqrt{w_{ij}}(f_i-f_j)$。将所有时隙的差平方后相加，得到
+\[
+ \boxed{\begin{aligned}
+ \max_{x\in\mathcal X,\,z}\quad &z\\
+ \text{约束}\quad & z\le D_x(f,b)=\sum_i p_i(f_i-b)^2+\sum_{i<j} w_{ij}(f_i-f_j)^2\\
+ &\forall S\ne T,\quad\forall(\tau,r)\in\mathcal H_S,\quad\forall(\tau',r')\in\mathcal H_T .
+ \end{aligned}}
+\]
+\key{同一接法必须用同一套阻抗解释所有时隙。} 固定一对接法和两组阻抗后，上式对 $(x,z)$ 是线性的。无限多个半空间相交仍为凸集。记 $\Phi(x)=\min D_x$，它是一族线性函数的逐点最小值，因而是凹函数。最大化它是凸优化。
