@@ -55,7 +55,7 @@ tree ~0.25 h; the long M2p cases set the tails.
 | 2 | **D + D3 pilot s81 (this PC)** | One loop + no intraday Climb, closed loop | 1's ORIG starts | - | D + D0 = 1's ORIG | 16 days + 16 D ends | ~19 |
 | 3 | D + D3 seeds 82-86 (server) | The 96-case verdict for #2 | 2 satisfactory; 4's ORIG chain | - | D starts, D + D0 from 4 | 80 days + 80 D ends | ~95 |
 | 4 | P2 study seeds 82-86 (server, phaseP2.sh) | Line price verdict; D + D0 base on 96 | 1's interim | - | - | 3 arms x 80 (start, day, end, 8 + 0, 6 + 0) | ~490 (ORIG alone ~165) |
-| 5 | W0-W2 node-level complexity on D (registration by the Repository overview session) | Wide-node price: keep, change or drop | 1 (W0 = ORIG = the base) | - | W0 = 1/4's ORIG rows | W1, W2: s81 first, then 82-86 | s81 ~65; all ~390 |
+| 5 | W0-W2 node-level complexity on D (registration by the Repository overview session): W0 = no node price, W1 = D's price (0.5 ln(2^c-c-2) at nodes with c > 9) = ORIG = the base, W2 = that price at every node with c >= 3 | Wide-node price: keep, change or drop | 1 (W1 = the base) | - | s81: W1 rerun on the server beside W0, W2 (the PC's ORIG rows read as a cross-machine repeat: time-limited solves make PC and server rows differ); 82-86: W1 = 4's ORIG server rows | s81: W0, W1, W2 on the server (~33); 82-86: W0, W2 | s81 ~33; 82-86 ~260 |
 | 6 | The combination (only the changes that passed 3, 4, 5) | One final framework, 4 points, 96 dev cases, SB and best builder beside | 3, 4, 5 | - | each passing arm's rows if only one change passed | 96 x (8 + 0, 6 + 0, 5 + 0, 5 + 1) if two or more changes combine | 0 to ~210 |
 | 7 | Solver variability (only if a verdict rests on certificates) | Run-to-run spread of the time-limited order MIQP | 2 or 3 | S8 s81 | - | one repeat of the days in question | ~15-90 |
 | 8 | Paper tables on the final framework (dev 81-86): I (E1), II (E4 ladder x = 3-7), III census, IV ablations (E2, on the final structure), E3/N1 solve times, E4b (s81 hourly logs), E5 hidden load (72 twins + 12 days), E10 data/noise curve (+ E6 cables), E12 one day, E13 baselines on probed data, E14 cost frontier (6 + 2, 5 + 3), random baseline at matched CNY, R3 margins (offline `cert_margin.py`) | The paper's development evidence | 6 | for VAL0 / X240 only | 6's rows (Table I, II at x = 5, 6, 8), all logs for E3/N1, E4b, E12, III; R3 offline from the certificates | the ladder x = 3, 4, 6, 7; E2's arms; E5; E10; E13; E14; random baseline | ~900-1300 |
@@ -66,6 +66,9 @@ Climb and S0 already measured the second start (B vs A), so they answer a questi
 M days), R3 and R5a (margins and day-end rules under VAL0) and the random baseline's M days under VAL0: their
 results would be rerun on the final framework in #8 anyway (R3 offline from its certificates). Holding them frees the
 server for #3-#5. They are not deleted; any can run later if the final framework keeps VAL0's day end.
+
+Same machine for paired arms: the hourly order MIQP and other limits are time-bound, so a control is reused only from
+the same machine (D + D3 and D + D0 both on this PC for seed 81; both on the server for 82-86).
 
 Rules kept: one change per arm against the same base, seed 81 first for every new variant, no new arms beyond this
 table without the user's word, MAST first, solver check in every report, seeds 93-94 untouched, nothing frozen.
