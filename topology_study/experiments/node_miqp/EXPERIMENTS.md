@@ -4852,6 +4852,28 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
   *Run:* launched 2026-12-17 17:04 UTC by the coordinator on the user's "test it" (coordinator session); preflight
   passed (14 tests); `~/runs/W/chain_OPTW0_s81.log`.
 
+**OPT, OPT-W0 and D on seeds 82-86, and SB under P2 (registered 2026-12-17 17:38 UTC, before any row of these runs).**
+The user (coordinator session, relayed 17:21): "keep testing and running, keep the server busy". OPT's and OPT-W0's
+registrations run seeds 82-86 only on the user's word, so this launch needs the user's own yes to it in the coordinator
+session.
+- *Arms,* exactly as on seed 81 (the same commands; study code 8190842 in `~/Topo_W`): OPT, OPT-W0, and D = the W
+  pilot's stage 2 W1 (VLPE, ORIG, VAL0's day with the Climb, D's day end through the W1 loop; no P2 study ORIG rows of
+  these seeds exist on the server, so D runs here, as W's amendment of 13:26 says). The 80 cases of seeds 82-86 (8
+  layouts x 2 per seed) at 8 + 0, 6 + 0, 5 + 0, 5 + 1; with seed 81's 16 rows, the 96 development cases.
+- *SB under P2:* the rule "every x + 0 run of the proposed method gets the best builder and SB on the same cases and
+  days". SB (`main_cases` arm SB: Algorithm 1 without the node MIQP) under `PTID_PENALTY=p2` at 8 + 0 and 6 + 0 on seeds
+  81-86 (96 cases), beside OPT and OPT-W0. The best builder is price-free and is in every d8/d6 row.
+- *Queue* `phaseW/phaseOPT86.sh`: one chain per arm (OPT, OPT-W0, D, SB-P2), steps one at a time, the passive points
+  first (as W's stage 2), then the 5 + 0 starts, the 5 + 1 day, the participants and switch checks, D's day end, and
+  the wrong-certificate full checks. Workers per step min(20, free slots), at least 8, within 62 busy processes and
+  load 64, so no solve is slowed by an oversubscribed box (worker counts change no row). Seed 81's queues keep
+  priority: a step here does not start while a seed-81 queue waits for slots. Pause: `~/runs/W/.stop_opt86`.
+- *Readings,* as OPT's and OPT-W0's (MAST first, then right paths, behind cabinets, exact trees and cabinet lines,
+  false and missed lines, certified lines and wrong certificates, runtime and the solver check; R1's criteria against
+  D at each point), pooled over the 96 and per set A / M: OPT vs D, OPT-W0 vs D, OPT vs OPT-W0 (the node price alone
+  under P2 and D3), SB-P2 and the best builder beside at 8 + 0 and 6 + 0. No new arm; not adopted, frozen or run on
+  93-94 without the user's word.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
