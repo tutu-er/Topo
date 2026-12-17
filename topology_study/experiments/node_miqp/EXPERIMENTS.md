@@ -4874,7 +4874,7 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
   user's word.
   *Run:* launched 2026-12-17 17:04 UTC by the coordinator on the user's "test it" (coordinator session); preflight
   passed (14 tests); `~/runs/W/chain_OPTW0_s81.log`.
-  *Result, seed 81, 5 + 0 and 5 + 1 (2026-12-17 22:50 UTC; rows `phaseW/{starts,x5}_OPTW0_s81.jsonl`,
+  *Result, seed 81, 5 + 0 and 5 + 1 (2026-12-17 22:33 UTC; rows `phaseW/{starts,x5}_OPTW0_s81.jsonl`,
   `end_OPTW0_s81.json`; three-arm report `phaseW/OPT_REPORT_s81.md`; 8 + 0 and 6 + 0 still running; MAST first):*
   - 5 + 0 start: OPT-W0 95.8% (954 / 996) against D 94.7% (943) and OPT 93.7% (933); against D better 3 / worse 4:
     M2p_1 +21 (both cabinet lines, as the W pilot's W0 at 8 + 0), M0_0 +2, M2s_0 +1; M1_0 -8, M2s_1 -2, M1_1 -2,
