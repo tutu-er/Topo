@@ -4849,6 +4849,8 @@ M1_1 s81, where W2's node price turned away a true line: "ok, remember to test W
   applies); at 8 + 0 the ORIG W0 rows of the W pilot differ from W1 on M0_1 (-14 meters, one false line) and M2p_1
   (+23, both cabinet lines), so under P2 the same two cases may move. Not adopted, frozen or run on 93-94 without the
   user's word.
+  *Run:* launched 2026-12-17 17:04 UTC by the coordinator on the user's "test it" (coordinator session); preflight
+  passed (14 tests); `~/runs/W/chain_OPTW0_s81.log`.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
