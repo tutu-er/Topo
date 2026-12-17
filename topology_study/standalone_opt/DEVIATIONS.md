@@ -137,3 +137,27 @@ intent. One entry per deviation: file, what the design said, what the code needs
     until `run.Point` exists at step 10), `never()`, `cast()` and `dev_settings()`. `Options.settings` is stored cast
     and sorted by field, so two orders of the same development values are one Options (key and digest
     order-independent). The show-config round trip of test_options waits for the CLI (step 11).
+
+23. **`opt/alg1.py`, `Fit`.** Design (5.2): `moves: int`. Code: the list of refit's polish moves (`{meter, dest,
+    gain}`), as refit returns it and the study's start rows store it (`splits['1'].start.moves`); its length is the
+    count. `Fit.tree` is canonical, as plain int tuples. The module adds `lines()`, `solves()` (`leader_fixed.solves`)
+    and `pass_summary()` (`leader_fixed.refine`'s per-pass record), shared by `search_of` and `loop_from`; `loop_from`
+    also returns `moves` (the 1e-3 polish after the loop under `polish="after"`, else `[]`).
+
+24. **`opt/cases.py`, the accuracy.** Design (3, 5.4, 11 step 7): `records.accuracy`, written with records at step 11.
+    Code: `cases.accuracy` now (the phase's task names cases.py), with `meters_only` (the labels.grouping convention)
+    and `right_paths(tree, true, meters)` on a given truth; `records.accuracy` at step 11 is to be this function. It
+    returns, besides the design's fields, `mast_distance`, `right_n`, `behind_n`, `lines`, `true_lines`, `exact` and
+    `convention = "grouping"`. `CaseId` of another pool than "dev" is written with an `@pool` suffix; `readings(f,
+    days=None)` reads all the case's hours by default (standalone/cases.py: 8 days).
+
+25. **`checks/feeders.py`, SMOKE.** Design (9.2): "SMOKE = `alg2_smoke.FEEDER` (...), `LOAD=(1, .10)`, budget". Code:
+    SMOKE is `Feeder(**alg2_smoke.FEEDER)` without the load, alg2_smoke's default run (its `--load` run is the
+    feeder FL); `LOAD` and `BUDGET` are module constants. Whether checks 6 and 7 also run the loaded SMOKE is settled at
+    step 9. `build(name, ns)` builds a feeder with either side's classes (`opt.core` or the study's `node_study`), and
+    `data_digest()` shows that both sides ran on the same readings.
+
+26. **Check 4, the study's Model.** Design (9.2): the kernel `Model(..., price=(k, h))` against the oracle's `Model`.
+    Code: both sides build it through `model_of(data)` (the gate deciding the load, then `Model(...)`), on the same
+    data (equal digests); besides eta, beta, alpha and N (==) the kind, eta hours, leaves and load gate are compared,
+    and for p2 with h > T the two ValueError messages (equal: S1b keeps the guard's text).

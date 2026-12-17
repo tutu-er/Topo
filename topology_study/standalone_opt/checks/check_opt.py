@@ -1,7 +1,8 @@
 """The equivalence checks of DESIGN.md section 9.2.
 
-    python checks/check_opt.py --quick       # checks 0-3 (4 is added at design step 7)
+    python checks/check_opt.py --quick       # checks 0-4
     python checks/check_opt.py 0 2           # the named checks only
+    python checks/check_opt.py 5 [--feeders F12[,FL,F28]] [--settings OPT,D,...]
 
 Exit code 0 when every check passes, 1 on any failure, 2 when a check is skipped or inconclusive (as the frozen
 standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
@@ -25,6 +26,9 @@ standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
 3. Settings: asdict(settings(o)) equals asdict of the study's arm (W2, W0, W1 = VLPE, VLP, VAL0 and the reselect,
    polish and node_price flips; oracle subprocess) field for field and type for type, first_settings(o) equals
    replace(arm, reselect_every=False), settings(VAL0) is end_val0's VAL0; the folded keys hold the fold's values.
+4. Price: the kernel Model(..., price=(kind, eta_hours)) against the study's Model under PTID_PENALTY / PTID_ETA_HOURS
+   (one oracle subprocess per pair) on F12's and F28's data: kind, eta hours, eta, beta, alpha, N (==), leaves, load;
+   p2 with eta hours above T raises ValueError on both sides, orig and bic do not.
 """
 from __future__ import annotations
 
@@ -682,33 +686,125 @@ def check3():
             f"Settings of all {len(options.PRESETS)} presets")
 
 
-CHECKS = {0: check0, 1: check1, 2: check2, 3: check3}
-QUICK = (0, 1, 2, 3)
+# ======================================================================================================================
+# check 4: the line price, kernel Model(..., price=(kind, eta_hours)) against the study's Model under PTID_*
+# ======================================================================================================================
+
+PRICE_FEEDERS = ("F12", "F28")
+ETA_HOURS = (None, 48, 120)
+PRICE_FIELDS = ("eta", "beta", "alpha", "N")             # compared with == (DESIGN.md 9.2 check 4)
 
 
-def run(numbers):
+def price_record(data, price):
+    """The record oracle.prices makes, on the kernel's side: the Model of core.model_of(data, price=price) (the gate
+    deciding the load), or the exception it raises; eta_hours: the Model's own record of it (S1b, logging only)."""
+    from checks import feeders
+    from opt import core
+    rec = dict(data=feeders.data_digest(data), T=int(len(data["P"])), raises=None)
+    try:
+        m, load = core.model_of(data, price=price)
+        rec.update(kind=m.penalty, eta_hours=m.eta_hours, eta=m.eta, beta=m.beta, alpha=m.alpha, N=m.N,
+                   leaves=m.leaves, load=bool(load))
+    except ValueError as e:
+        rec.update(raises=type(e).__name__, message=str(e))
+    return json.loads(json.dumps(rec, default=str))      # as the oracle's answer (through JSON)
+
+
+def check4():
+    """For each price kind (orig, bic, p2) and eta hours (None, 48, 120), one oracle subprocess (PTID_PENALTY,
+    PTID_ETA_HOURS set, every other PTID_* scrubbed) builds the study's Model on F12's and F28's data; the kernel's
+    Model(..., price=(kind, eta_hours)) on the same data (same digest) has the same kind, eta hours, eta, beta, alpha
+    and N (==), leaves and load gate. p2 with eta hours above T (120 on F12's 72 h) raises ValueError on both sides;
+    orig and bic with 120 on F12 raise on neither and have eta None. Data building only, no solver."""
+    from checks import feeders, oracle
+    from opt import core
+    datas = {name: core.Simulator(feeders.build(name, core)).history() for name in PRICE_FEEDERS}
+    bad, rows = [], []
+    with source.source(STUDY_REV) as tree:
+        for kind in oracle.PRICE_KINDS:
+            for h in ETA_HOURS:
+                theirs = oracle.study(tree, "prices", list(PRICE_FEEDERS), kind=kind, eta_hours=h)
+                for name in PRICE_FEEDERS:
+                    mine = price_record(datas[name], (kind, h))
+                    s = theirs[name]
+                    what = f"{name} ({kind}, {h})"
+                    if mine["data"] != s["data"]:
+                        bad.append(f"{what}: the data differ (digest {mine['data']} vs {s['data']})")
+                        continue
+                    expect_raise = kind == "p2" and h is not None and h > mine["T"]
+                    for side, r in (("kernel", mine), ("study", s)):
+                        if bool(r["raises"]) != expect_raise:
+                            bad.append(f"{what}: the {side} side {'raised ' + r['raises'] if r['raises'] else 'did not raise'}"
+                                       f" ({'p2 with eta hours > T must raise' if expect_raise else 'must not raise'})")
+                    if expect_raise:
+                        if mine["raises"] != s["raises"]:
+                            bad.append(f"{what}: raised {mine['raises']} vs the study's {s['raises']}")
+                        rows.append(dict(feeder=name, kind=kind, eta_hours=h, T=mine["T"], raises=mine["raises"],
+                                         same_message=mine.get("message") == s.get("message")))
+                        continue
+                    diff = [k for k in ("kind", "eta_hours", *PRICE_FIELDS, "leaves", "load")
+                            if mine.get(k, "missing") != s.get(k, "missing")]
+                    if diff:
+                        bad.append(f"{what}: {', '.join(f'{k} {mine.get(k)!r} vs {s.get(k)!r}' for k in diff)}")
+                    if kind != "p2" and (mine.get("eta") is not None or s.get("eta") is not None):
+                        bad.append(f"{what}: eta is not None under {kind}")
+                    rows.append(dict(feeder=name, kind=kind, eta_hours=h, T=mine["T"], raises=None,
+                                     **{k: mine.get(k) for k in (*PRICE_FIELDS, "load")}))
+    if bad:
+        raise AssertionError("; ".join(bad[:8]))
+    raised = [f"{r['feeder']} ({r['kind']}, {r['eta_hours']})" for r in rows if r["raises"]]
+    return dict(message=(
+        f"{len(rows)} (feeder, kind, eta hours) cases on {', '.join(PRICE_FEEDERS)} ({len(oracle.PRICE_KINDS)*len(ETA_HOURS)}"
+        f" oracle subprocesses): the kernel Model's kind, eta hours, eta, beta, alpha, N, leaves and load gate equal the "
+        f"study's (==, same data digests); ValueError on both sides for {', '.join(raised)} "
+        f"(same message: {all(r['same_message'] for r in rows if r['raises'])}); orig and bic with 120 h on F12 raise "
+        f"on neither side, eta None"), details=dict(rows=rows))
+
+
+CHECKS = {0: check0, 1: check1, 2: check2, 3: check3, 4: check4}
+QUICK = (0, 1, 2, 3, 4)
+
+
+class CheckFailed(AssertionError):
+    """A failed check that still has details to write (check 5's per-setting verdicts)."""
+
+    def __init__(self, message, details):
+        super().__init__(message)
+        self.details = details
+
+
+def run(numbers, kwargs=None):
+    """Run the checks; each writes results/checks/<n>.json. A check returns its message, or a dict with message,
+    details and status ("pass", or "inconclusive": differences explained by stopped solves only, 9.3); it raises
+    AssertionError (CheckFailed with details) on a failure."""
     out_dir = HERE/"results"/"checks"
     out_dir.mkdir(parents=True, exist_ok=True)
     codes = []
     for n in numbers:
         t0 = time.perf_counter()
+        details = None
         try:
-            msg = CHECKS[n]()
-            status = "skip" if msg.startswith("skipped") else "pass"
+            got = CHECKS[n](**(kwargs or {}).get(n, {}))
+            if isinstance(got, dict):
+                msg, details, status = got["message"], got.get("details"), got.get("status", "pass")
+            else:
+                msg, status = got, "skip" if got.startswith("skipped") else "pass"
         except AssertionError as e:
-            msg, status = str(e), "fail"
+            msg, status, details = str(e), "fail", getattr(e, "details", None)
         except (Exception, SystemExit):                  # an error is a failure, with its traceback (the engine
                                                          # stops with SystemExit, as make_topo.py does)
             msg, status = traceback.format_exc().strip().splitlines()[-1], "fail"
             traceback.print_exc()
         secs = time.perf_counter()-t0
-        (out_dir/f"{n}.json").write_bytes(json.dumps(dict(check=n, status=status, message=msg, seconds=round(secs, 1),
-                                                          study_rev=STUDY_REV), indent=1).encode("utf-8")+b"\n")
+        rec = dict(check=n, status=status, message=msg, seconds=round(secs, 1), study_rev=STUDY_REV)
+        if details is not None:
+            rec["details"] = details
+        (out_dir/f"{n}.json").write_bytes(json.dumps(rec, indent=1, default=str).encode("utf-8")+b"\n")
         print(f"[{status}] check {n} ({secs:.1f} s): {msg}", flush=True)
         codes.append(status)
-    passed, skipped, failed = (codes.count(x) for x in ("pass", "skip", "fail"))
-    print(f"{passed} passed, {skipped} skipped, {failed} failed")
-    return 1 if failed else 2 if skipped else 0
+    passed, skipped, unsure, failed = (codes.count(x) for x in ("pass", "skip", "inconclusive", "fail"))
+    print(f"{passed} passed, {skipped} skipped, {unsure} inconclusive, {failed} failed")
+    return 1 if failed else 2 if skipped or unsure else 0
 
 
 def main(argv=None):
