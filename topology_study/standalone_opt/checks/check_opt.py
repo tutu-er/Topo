@@ -1,6 +1,6 @@
 """The equivalence checks of DESIGN.md section 9.2.
 
-    python checks/check_opt.py --quick       # checks 0-2 (3 and 4 are added at design steps 6 and 7)
+    python checks/check_opt.py --quick       # checks 0-3 (4 is added at design step 7)
     python checks/check_opt.py 0 2           # the named checks only
 
 Exit code 0 when every check passes, 1 on any failure, 2 when a check is skipped or inconclusive (as the frozen
@@ -22,6 +22,9 @@ standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
    Python files; (e) every core.<name> / core.<module>.<attr> used is in opt/core.py and resolves (core reached as an
    alias, as opt.core, or through names imported from it, kernel modules included); (f) only opt/core.py imports
    kernel. Then the kernel's kept modules import, and Model needs its price.
+3. Settings: asdict(settings(o)) equals asdict of the study's arm (W2, W0, W1 = VLPE, VLP, VAL0 and the reselect,
+   polish and node_price flips; oracle subprocess) field for field and type for type, first_settings(o) equals
+   replace(arm, reselect_every=False), settings(VAL0) is end_val0's VAL0; the folded keys hold the fold's values.
 """
 from __future__ import annotations
 
@@ -605,8 +608,82 @@ def check2():
             f"and p2 eta_hours > T raise ValueError")
 
 
-CHECKS = {0: check0, 1: check1, 2: check2}
-QUICK = (0, 1, 2)
+# ======================================================================================================================
+# check 3: the options' Settings against the study's arms
+# ======================================================================================================================
+
+def option_forms():
+    """[(name, Options, the study's arm, the changes that make the study's form of it)] (DESIGN.md 9.2 check 3): the
+    presets, VLPE, VLP and VAL0, and the node_price, reselect and polish flips."""
+    from dataclasses import replace
+    from opt.options import PRESETS
+    O, D = PRESETS["OPT"], PRESETS["D"]
+    off, after = {"reselect_every": False}, {"loop_polish": False, "end_polish": True}
+    return [("OPT", O, "W2", {}), ("OPT-W0", PRESETS["OPT-W0"], "W0", {}), ("D", D, "W1", {}),
+            ("D (VLPE)", D, "VLPE", {}), ("D3", PRESETS["D3"], "W1", {}), ("P2", PRESETS["P2"], "W1", {}),
+            ("VAL0 (also end_val0)", PRESETS["VAL0"], "VAL0", {}),
+            ("D reselect=conditional (VLP)", replace(D, reselect="conditional"), "VLP", {}),
+            ("D reselect=conditional polish=after (VAL0)", replace(D, reselect="conditional", polish="after"), "VAL0",
+             {}),
+            ("OPT node_price=wide", replace(O, node_price="wide"), "W1", {}),
+            ("OPT node_price=none", replace(O, node_price="none"), "W0", {}),
+            ("OPT reselect=conditional", replace(O, reselect="conditional"), "W2", off),
+            ("OPT polish=after", replace(O, polish="after"), "W2", after),
+            ("OPT reselect=conditional polish=after", replace(O, reselect="conditional", polish="after"), "W2",
+             {**off, **after}),
+            ("D node_price=none", replace(D, node_price="none"), "W0", {}),
+            ("D node_price=general", replace(D, node_price="general"), "W2", {}),
+            ("D polish=after", replace(D, polish="after"), "W1", after)]
+
+
+def same_settings(mine: dict, theirs: dict) -> bool:
+    """Field for field and type for type: equal dicts and equal sorted JSON (60 and 60.0 differ there)."""
+    text = lambda d: json.dumps(d, sort_keys=True)
+    return mine == theirs and text(mine) == text(theirs)
+
+
+def check3():
+    """asdict(settings(o)) == asdict(study arm) and first_settings(o) == replace(arm, reselect_every=False) for every
+    option form (oracle subprocess on the pinned tree); the folded keys hold the fold's values in every preset."""
+    from dataclasses import asdict
+    from checks import oracle
+    from opt import options
+    forms = option_forms()
+    specs = [s for _, _, arm, ch in forms for s in ([arm, ch], [arm, {**ch, "reselect_every": False}])]
+    plain = lambda st: json.loads(json.dumps(asdict(st)))
+    with source.source(STUDY_REV) as tree:
+        theirs = oracle.study(tree, "forms", specs)
+    bad = []
+    for i, (name, o, arm, ch) in enumerate(forms):
+        loop, first = theirs[2*i], theirs[2*i+1]
+        if not same_settings(plain(options.settings(o)), loop):
+            d = {k for k in loop if plain(options.settings(o)).get(k, "missing") != loop[k]}
+            bad.append(f"{name}: settings(o) is not the study's {arm}{ch or ''} (fields {sorted(d) or 'types'})")
+        if not same_settings(plain(options.first_settings(o)), first):
+            bad.append(f"{name}: first_settings(o) is not replace({arm}, reselect_every=False)")
+    if options.FOLDED != tuple(profiles.KERNEL_SETTINGS):
+        bad.append("options.FOLDED is not the KERNEL profile's SETTINGS keys")
+    end_val0 = plain(options.settings(options.PRESETS["VAL0"]))
+    for name, o in options.PRESETS.items():
+        for what, st in (("loop", plain(options.settings(o))), ("first", plain(options.first_settings(o))),
+                         ("end_val0", end_val0)):
+            got = {k: st[k] for k in profiles.KERNEL_SETTINGS}
+            if got != profiles.KERNEL_SETTINGS:
+                bad.append(f"{name} {what}: folded keys {sorted(k for k in got if got[k] != profiles.KERNEL_SETTINGS[k])}"
+                           f" differ from the fold")
+    if set(options.OWNED) & set(profiles.KERNEL_SETTINGS):
+        bad.append("an option-owned field is folded")
+    if bad:
+        raise AssertionError("; ".join(bad[:8]))
+    return (f"{len(forms)} option forms: asdict(settings(o)) and asdict(first_settings(o)) equal the study's "
+            f"{', '.join(sorted({a for _, _, a, _ in forms}))} forms (presets, VLP, the node_price, reselect and polish "
+            f"flips) field for field and type for type (oracle); end_val0 = VAL0; the "
+            f"{len(profiles.KERNEL_SETTINGS)} folded keys hold the fold's values in the loop, first and end_val0 "
+            f"Settings of all {len(options.PRESETS)} presets")
+
+
+CHECKS = {0: check0, 1: check1, 2: check2, 3: check3}
+QUICK = (0, 1, 2, 3)
 
 
 def run(numbers):

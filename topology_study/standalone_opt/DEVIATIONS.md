@@ -99,3 +99,41 @@ intent. One entry per deviation: file, what the design said, what the code needs
     package is LF in every checkout, whatever `core.autocrlf` says (Git for Windows defaults it to true), so check 1's
     byte-for-byte regeneration and the KERNEL.json hashes hold on any clone (R8). `make_kernel.differences` names a
     file that differs only in its line ends.
+
+## Phase 2a (section 11 steps 6-8, check 5 on F12)
+
+18. **`opt/options.py`, `registration()`.** Design (4.6): `{registered, study, files, rev, machine, reading, dev}`.
+    Code adds `rows` (whether the study rows existed when the names were pinned) and `why` (the reason a row is not
+    registered: a development setting, one of the "never" rules, or no study rows at that point).
+
+19. **`opt/options.py`, the "never" rules at x + 0.** Design (4.6): "Not registered at any point: `day_end="single"`;
+    `polish="after"` with the dual or single end; `climb="D1"` outside the VAL0 preset; any k >= 2 with D's in-day end;
+    any `dev` row", and `effective()` drops climb and day_end at k = 0. Code applies the list before the table lookup,
+    at every point (`never()`), as the design's words say: so `day_end="single"` or `climb="D1"` at 8 + 0 is not
+    registered although its run equals the registered preset's there (the day end and the climbs do not run at x + 0).
+
+20. **`opt/options.py`, the names pinned at step 6.** Design (4.6): OPT-W0's names "pinned at step 6 when the rows
+    exist"; the D + D3 pilot's "file names pinned at step 6"; P2's "names as `P2/PROTOCOL.md` section 4:
+    `p2_P2_8d_s81`, `starts_P2_s81`, `x5_P2_s81`, `end_P2_s81.json`". Code:
+    - OPT-W0: `~/runs/W/{d8,d6,starts,x5}_OPTW0_s81.jsonl`, `end_OPTW0_s81.json`, `chain_OPTW0_s81.log`, the names
+      `phaseW/phaseOPTW0.sh` (83b3561) writes. The server was not reached in this phase, so the rows' existence is
+      not verified (`rows`: "queued ... not verified at step 6"); the names are pinned now, before any row is read.
+    - D + D3: `experiments/node_miqp/DD3/s81/starts_D.jsonl` (P2's ORIG starts, copied), `x5_DD3.jsonl`,
+      `end_DD3.json`, the names `DD3/run_s81.sh` (4fe2b44) writes; only `run.log` existed at step 6.
+    - P2: the PC run's script `P2/run_local.sh` (cf9eb02) writes `P2/s81/{d8,d6,starts,x5}_p2.jsonl` and
+      `end_p2.json`, not PROTOCOL.md's `p2_<arm>_8d_<g>` pattern; the code pins the script's names. Only
+      `starts_p2.jsonl` existed at step 6.
+    - VAL0 at 8 + 0, 6 + 0 and 5 + 0 keeps the design's description (VA's phase O rows, `starts_o_VA_*`); those rows
+      are read tolerant (cross-revision) and were not marked "pinned at step 6".
+
+21. **`opt/options.py`, `FOLDED`.** Design (4.1): the dev hook refuses "every key of the KERNEL SETTINGS fold". Code:
+    the 21 keys are a literal tuple in options.py, so the runtime imports nothing from `gen/`; check 3 and
+    test_options compare it with `gen.profiles.KERNEL_SETTINGS`.
+
+22. **`opt/options.py`, helpers.** Design lists `Options, PRESETS, BASE, settings(), first_settings(), climbs(),
+    price(), key(), digest(), effective(), DEV_REFUSED, REGISTERED, registration()`. Code adds `name()` (the preset
+    of an Options, for the record's "preset name or null"), `resolve()` (a preset with `--set` / `--set-setting`
+    strings, for the CLI of step 11), `from_key()` (the key's inverse, for the round trip), `xk()` (a point's x and k,
+    until `run.Point` exists at step 10), `never()`, `cast()` and `dev_settings()`. `Options.settings` is stored cast
+    and sorted by field, so two orders of the same development values are one Options (key and digest
+    order-independent). The show-config round trip of test_options waits for the CLI (step 11).

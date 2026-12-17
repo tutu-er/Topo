@@ -15,7 +15,9 @@ at 8190842). Every answer carries where the subprocess imported ptid from and th
 Queries (run in the subprocess):
     arms(names)               {arm: asdict(main_cases.arm_settings(limits("mid"))[arm])} (check 1: the SETTINGS fold;
                               check 3 compares the options' Settings with them)
-The later checks (3-7, DESIGN.md steps 6-10) add their queries here.
+    forms(specs)              [asdict(replace(arm, **changes)) for each [arm, changes]] (check 3: the study's Settings
+                              of each option form, e.g. W2 with reselect_every False for OPT with reselect "conditional")
+The later checks (4-7, DESIGN.md steps 7-10) add their queries here.
 """
 from __future__ import annotations
 
@@ -68,7 +70,14 @@ def arms(names):
     return {a: asdict(all_arms[a]) for a in names}
 
 
-QUERIES = {"arms": arms}
+def forms(specs):
+    from dataclasses import asdict, replace
+    from ptid.runs import main_cases as mc
+    all_arms = mc.arm_settings(mc.limits("mid"))
+    return [asdict(replace(all_arms[a], **changes)) for a, changes in specs]
+
+
+QUERIES = {"arms": arms, "forms": forms}
 
 
 def _child(argv):
