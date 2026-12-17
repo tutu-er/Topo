@@ -10,7 +10,7 @@ from scipy.special import ndtr
 from waveform.check import checked, dual, feasible
 from waveform.normal import Q, gaussian
 from waveform.model import Channel, Panel, factor, siblings
-from waveform.prices import equilibrium, frozen_commands
+from waveform.prices import angle_bound, equilibrium, frozen_commands
 from waveform.reference import compare
 from waveform.solve import MODES, solve
 
@@ -111,6 +111,18 @@ def test_sequential_thresholds_and_value_of_energy(designs):
     assert .0376593<alt['lower']<.0376594 and alt['upper']-alt['lower']<1.e-8
     with pytest.raises(ValueError,match='certified range'):
         frozen_commands(siblings(),designs['profiles']['plan'],.01)
+
+
+def test_full_design_must_have_negative_cross_term(designs):
+    cert = angle_bound(designs['thresholds'],8)
+    assert -.0181<cert['max_cross'][0]<=cert['max_cross'][1]<-.018
+    low,slope = cert['intercept'][0],cert['slope'][1]
+    assert low-.018*slope>.05
+    for r in designs.values():
+        t = r['plan']['X'][0,1]
+        assert t<=0 and r['upper']>=low+slope*t
+    with pytest.raises(ValueError,match='freely optimized'):
+        angle_bound(designs['base'],8)
 
 
 def test_no_line_and_screening_limits():

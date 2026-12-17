@@ -12,7 +12,7 @@ import numpy as np
 from scipy.optimize import root
 from scipy.special import ndtr,softmax
 
-from .check import difference, exact, feasible, gain
+from .check import difference, dual, exact, feasible, gain
 from .model import Channel, require, siblings
 from .normal import Q, floor_sqrt, gaussian
 
@@ -101,6 +101,41 @@ def equilibrium(solution):
     return dict(weights=lam,matrix=value,largest_split_residual=max(residuals))
 
 
+def angle_bound(restricted,inner):
+    """Reuse the diagonal-X prices after freeing its off-diagonal entry.
+
+    Every finite row used by the diagonal master is the restriction
+    of a valid full row. Keeping X_AC=z fixed, add back its exact
+    coefficient without minimizing over it. Other domains in the
+    Lagrangian bound are unchanged. Any trace slack can first be put
+    on the diagonal, leaving z unchanged.
+    """
+    p = siblings()
+    require(restricted['mode']=='thresholds','Need freely optimized splittings at z=0')
+    cert = restricted['certificate']
+    intercept,_ = dual(p,'thresholds',cert,inner)
+    require(intercept>0,'Need a positive untruncated lower bound')
+    slope = Fraction(0)
+    for row,price in cert:
+        if row[0]=='pair':
+            _,l,_,params = row
+            d = difference(p,p.pairs[l],params,inner)
+            a,b = zip(*d,strict=True)
+            entry = sum(x*y for x,y in d)-sum(a)*sum(b)/3
+            slope -= 2*exact(price)*gain(p)*entry
+        elif row[0]=='psd':
+            v,w = row[1]
+            slope -= 2*exact(price)*exact(v)*exact(w)
+    target = Fraction(1,20)
+    require(slope>0 and intercept>target,'No directional conclusion')
+    cutoff = (target-intercept)/slope
+    require(cutoff < Fraction(-18,1000),'Check the illustrative five-percent criterion')
+    def enclose(x):
+        scale = 10**12
+        return [int(x*scale//1)/scale,int(-(-x*scale//1))/scale]
+    return dict(intercept=enclose(intercept),slope=enclose(slope),max_cross=enclose(cutoff))
+
+
 def diagnostics(data):
     p = siblings()
     rows = {row['solution']['mode']:row['solution'] for row in data
@@ -109,7 +144,8 @@ def diagnostics(data):
     result = frozen_commands(p,rows['profiles']['plan'],INNER)
     require(rows['joint']['upper']<result['lower']<result['upper']<.05,
             'Sequential comparison')
-    return dict(equilibrium=equilibrium(rows['joint']),sequential=result)
+    return dict(equilibrium=equilibrium(rows['joint']),sequential=result,
+                angle=angle_bound(rows['thresholds'],INNER))
 
 
 def main():
@@ -133,6 +169,7 @@ def main():
     print('Fix midpoint-designed profiles, then retune only the margins.',
           'Bound in', (pair['lower'],pair['upper']))
     print('Weighted matrix from the joint LP cuts:\n',out['equilibrium']['matrix'])
+    print('Upper limit on X_AC for a 5 percent bound:',out['angle']['max_cross'])
 
 
 if __name__=='__main__':
