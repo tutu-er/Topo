@@ -4324,6 +4324,99 @@ launching reruns."
   2. R3's C arms changed probe_cert.M while the order solver kept 4.6.
 - Nothing is fixed or rerun until the user decides.
 
+### P0 corrections (2026-12-17; P1 and P2 pre-registered ~04:10 UTC, before any P0 row)
+
+The user, 2026-12-17 (after the review, `P0_REVIEW_2026-12-17.md`): "Please proceed with both P0 fixes. Pause any jobs
+that would continue producing invalid results, while preserving valid A-set and passive runs ... Run P1 first,
+followed by P2. Re-evaluate B, B3, R4-C and R4-W on the corrected M days, retaining the valid A results ... Use VAL0
+as the current reference. Do not rerun historical X240 variants solely for completeness ... Record all corrections
+and affected results. Keep seeds 93-94 untouched until the revised method is finalised. Report the corrected P1 and P2
+results before proceeding with the full rerun." And: "check the code carefully".
+
+**Paused (03:00 UTC, the user: "Yes, stop them"; done by the coordinator, by PID):**
+- phase R's scheduler (phaseR.sh, PID 2446): no new group starts.
+- r3_C1000_s8283 (its subshell and 17 workers): 12 rows kept on disk, invalid by issue 2.
+- Kept running: r3_K100_s8486 and r3_S10_s8486 (their A halves are valid; their M halves are rerun like every M day).
+- Never started: r3_{S30,S300,S1000,C10,C30,C300,C1000}_s8486, r1_wrong, the 9 r3_wrong_* and the 5 q_wrong_*.
+- R2 was already stopped (02:48 UTC; phaseR2c.sh never launched).
+- ~/runs/R and ~/runs/R2 as of 03:01 UTC copied to the PC (runs_mirror/runs_R_R2_20261217a.tgz, 128 files, md5
+  fff9aec8..., equal on both sides).
+
+**The corrections (code d4dcee6 on exp/val0_variants_20261216; full pytest 544 passed):**
+1. **The M set's participants** (issue 1). `households.mg_rating(f)` (the microgrids at their batteries' power, 3-6 kW
+   each way, 0 at plain homes) is the M set's rating in every world:
+   - `Rooms.rating()` (the probing day's questions and orders), the module `rating()` (the end climb's
+     `node_probe.participants`), and `flat_rating()` (the first freeze's world used the microgrids then).
+   - `Rooms.deliver` holds each order within the battery's power (nothing at a plain home) and logs `room_cut` (kWh)
+     when that binds. It never binds for an order the day's menu offers.
+   - `probe_cert.rebuild_day` replays a logged day as it ran (`hold_room` off).
+   - Temporary devices (a first-freeze sensitivity, off) refuse the M world.
+2. **The closure margin in the order** (issue 2). `exact()`, `order_miqp()`, `order_value()`, `checked_score()` and
+   the bench greedy read the margin from the case (`probe_order_exact.margin_of`). `probe_cert.order` and
+   `probe_cert.day_estimate` (PHI's `order_rate`) set it from `probe_cert.M` when they are called. So the solver's
+   delta is the question's own shortfall at any m.
+   - ψ stays 20,000 / 4.6 at every margin (the user: "Keep ψ fixed at 20,000/4.6 across the C arms"; it is set once
+     from node_probe.M, which no arm changes).
+   - At m = 4.6 the order is the same, bit for bit: VAL0's day, its A days and every arm at 4.6 are unchanged.
+- **What changes, and what does not:**
+  - Fix 1 changes the simulated M world (who can be asked and ordered, and how much), not Algorithm 1 or the probing
+    method. VAL0 is not modified. Fix 2 changes only runs that set probe_cert.M (R3's C arms).
+  - The A set and every passive run are untouched.
+- **Tests** (11 of the 17 new cases fail on the old code; the A cases pass on both):
+  - the day and its end climb share the participants (4 M and 3 A layouts, both worlds);
+  - the M set delivers within each battery, and a logged day is replayed as it ran;
+  - the same shortfalls give the same order in every path at m = 4.6 and at the C arms' four margins, with ψ fixed;
+  - order_rate counts against the day's margin.
+- **Standalone:** regenerated (make_topo.py). Phase R's development settings (loop_polish, end_polish) are folded to
+  VAL0's values, so the standalone stays VAL0 with the two fixes. `check_equivalence --quick`: 5 passed (no data on
+  this PC, so its runs were not part of the check).
+- **New check:** `diagnostics/participants_check.py`. Every logged order must be on a participant, within its room,
+  with no room cut. On the old rows it fails: r3_K100_s81 has 333 of its 728 M orders at homes without a battery,
+  and 0 of 1,339 A orders flagged.
+- **Replays of rows made before the fix:**
+  - `rebuild_day` still reproduces their data.
+  - `leader_fixed.py`'s check (b) no longer rebuilds an old M day's last questions: they were built from the flat
+    share. This is expected; those days are rerun.
+  - The stored 5 + 0 starts are reused. Their tree, undecided lines and certificate come from passive hours alone.
+    Only their logged start questions (`attached_status`, `questions`: log fields) used the flat share for M.
+- **Affected results:** as listed in `P0_REVIEW_2026-12-17.md`. The M half of every x + 1 result since 2d01719
+  (61 committed row files in phases G-R, phase R and R2's server rows), paper Table II's M block and Table III's
+  5 + 1 rows. R3's C arms are affected by both issues.
+
+**P1 and P2 (`P0/phaseP0.sh`; checkout ~/Topo_P0 at d4dcee6; rows in ~/runs/P0):**
+- **P1 (first):** VAL0's 8 M days on seed 81 with the corrected code, in phase R's K100 form (VAL0's day from VAL0's
+  own 5 + 0 starts, phase R's STARTS; `day_replay.py ... M1,M2s,M2p,M0 --arm VAL0`). Its gate is
+  `participants_check.py`: 8 rows, every order on a microgrid within its battery's power, no room cut.
+- **P2 (after P1's gate):**
+  - the 40 M days on seeds 82-86 the same way (16 on 82-83, 24 on 84-86), each file checked the same way;
+  - then B, B3, R4-C and R4-W's endings (`leader_fixed.py --r4 --arms B,B3,R4C,R4W --certs`, R5a's form) on all 48
+    corrected M day ends.
+- **Measures (MAST first, as every table):**
+  - case by case, VAL0's 5 + 1 tree against its 5 + 0 start and against VAL0's 6 + 0 tree (the passive rows phase R
+    used: VA's / VAS's 6 + 0, the same end steps for a new tree): better / worse / equal and the sign test;
+  - then right path %, behind cabinets %, F1, extra lines; the certificates second;
+  - CNY a day, orders and the microgrids used;
+  - the solver check;
+  - beside them, the best builder and SB on the same cases and days (the passive rows, unchanged);
+  - the old M days (K100's rows from before the fix: seed 81 and seeds 82-83 done; 84-86 as far as they ran), case by
+    case: the size and direction of the fix's effect.
+- **Day-end rules:**
+  - B, B3, R4-C and R4-W case by case on the 48 corrected M day ends;
+  - pooled with the 48 A day ends of R4-W's run (r4w_s8186, valid) to 96;
+  - the recorded rules re-applied unchanged: B3's (R2: better than B by R1's criteria) and R4-W's (comparable to B3,
+    net MAST against B3 of at least 0);
+  - reported per set (A, M) and pooled.
+- **Report P1 and P2 before any full rerun** (P3 onwards: Table II's M block, the random baseline and the open
+  development questions), as the user asked. Nothing is adopted.
+- **Cost (estimates):** P1 8-14 job-hours (about 1.5-2 h at 8 workers). P2's days 40-72 job-hours and its endings
+  about 17. On the box's free slots, beside r3_K100_s8486 and r3_S10_s8486.
+- **After the report, in the user's order:**
+  - the remaining method-selection experiments and the budget-matched random baseline, with VAL0 as the reference;
+  - no historical X240 variant rerun for completeness;
+  - the paper tables regenerated with the final selected method (passive results and start trees kept);
+  - the SoC-constrained replay kept as a separate physical-feasibility check.
+- **Seeds 93-94:** untouched until the revised method is finalised.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
