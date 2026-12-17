@@ -70,5 +70,11 @@ server for #3-#5. They are not deleted; any can run later if the final framework
 Same machine for paired arms: the hourly order MIQP and other limits are time-bound, so a control is reused only from
 the same machine (D + D3 and D + D0 both on this PC for seed 81; both on the server for 82-86).
 
+**Hold applied (the user: "Yes, pause it"; coordinator, 13:08 UTC):** phase S's scheduler 5639 paused (kill -STOP), S8's
+running groups left to finish. Already ended before the pause, so their rows are reusable: S1/S2 (s12_A_*, s12_M_*, all
+6), S3 (s3_VLP_s81, s3_VLP_s8286) and the random baseline's q_M_s81_r1. Not started: the other random repetitions,
+R3, R5a. S8's wrong-cert checks (d1_wrong, d3_wrong) sit behind them in the queue and need a separate launch (the
+user's call in the coordinator session).
+
 Rules kept: one change per arm against the same base, seed 81 first for every new variant, no new arms beyond this
 table without the user's word, MAST first, solver check in every report, seeds 93-94 untouched, nothing frozen.
