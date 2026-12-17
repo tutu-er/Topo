@@ -4558,6 +4558,51 @@ of whether any new line has been generated ... including the final pass before d
   criteria (VAL0's 5 + 1: K100's A days and P0's M days). The day end's code in `probe_cert` is written for this step.
 - Seeds 93-94 untouched. Nothing is adopted or frozen before the user reads the report.
 
+**S0 RESULT, first step (2026-12-17 10:20 UTC; all 96 fixed day ends; rows `phaseS/s0_*.json`, report
+`phaseS/S0_REPORT.md`; server ~/runs/S2, code dc8faa7; the standalone's full equivalence check passed 7 of 7, `equiv.log`).**
+- *Reproduction:* check (a) 96 of 96 (the logged T_N's H within 0.0005); VAL0's search settings in all 96; the first tree
+  MIQP optimal in all 96.
+- *MAST first* (pooled 96; A / M sets in the report):
+
+  | Arm | MAST | vs A: net (better / worse / equal) | cabinet lines | false lines | exact | right paths (behind cabinets) | certified (wrong, full check) | s / day end |
+  |---|---:|---|---:|---:|---:|---|---:|---:|
+  | A | 98.6% (5895/5976) | - | 109/120 | 13 | 78 | 93.6% (88.9%) | 67 (0) | 768 |
+  | B | 99.1% (5922) | +27 (3 / 1 / 92) | 110 | 12 | 79 | 94.8% (91.4%) | 67 (0) | 978 |
+  | C | 98.8% (5906) | +11 (2 / 0 / 94) | 109 | 11 | 80 | 94.7% (90.7%) | 67 (0) | 792 |
+  | D | 99.1% (5922) | +27 (3 / 1 / 92) | 110 | 12 | 79 | 94.8% (91.4%) | 67 (0) | 1027 |
+  | VAL0 (rule B) | 99.0% (5919) | +24 (3 / 2 / 91) | 109 | 13 | 79 | 94.5% (90.7%) | 67 (0) | 673 (logged) |
+  | B3 | 99.1% (5920) | +25 (3 / 2 / 91) | 110 | 12 | 79 | 94.8% (91.4%) | 67 (0) | - |
+  | R4-W | 99.2% (5928) | +33 (3 / 0 / 93) | 110 | 11 | 80 | 95.0% (91.4%) | 67 (0) | - |
+
+- *The registered comparisons:* 1. B against A: comparable and BETTER (net +27; 3 better / 1 worse), so the second start
+  is kept. 2. C against A: comparable and better (+11; 2 / 0), time 1.03 x; D against B: comparable, the final trees
+  identical in 96 of 96, time 1.05 x; so the every-pass re-selection is kept. **The selected arm by the registered
+  rules is D** (two starts, re-selection in every pass; its trees equal B's on these 96). 3. D against the references:
+  against VAL0 comparable and better (+3; 2 / 0 / 94); against B3 comparable and better (+2; 1 / 0 / 95); against R4-W
+  comparable, not better (-6; 0 / 1 / 95). The one loss, M0_0_n55_s84: T_L's path has the lower H (4020.2 against
+  4024.4) and the less accurate tree (49 against 55 of 55); VAL0 and B3 keep the same 49 meters, R4-W's wide-node price
+  keeps 55. A alone is not comparable to VAL0 (behind cabinets -1.8 pt).
+- *The two starts:* T_L^0 = T_N^0 at the start in 19 cases; T_L^0 had lines outside the vote pool in 77. The refined
+  trees differ in 13 of 96 with the conditional re-selection and in 6 of 96 with it in every pass (none within
+  10^-3 H). The lower-H path was the more accurate in 12 of 13 and in 5 of 6 (the exception: M0_0_n55_s84). Each start's
+  own contribution: T_L's path alone gives M2p_1_n74_s84 (73 against 51 of 74, under both re-selection forms); with
+  the conditional re-selection also A1_0_n52_s86 (52 against 45) and A2s2_0_n68_s81 (68 against 64), which the
+  every-pass re-selection recovers from T_N^0 alone (C).
+- *Re-selection in every pass:* removed 7 redundant lines, in 7 of 173 loops. Profitable single-line deletions left
+  (plain H, above 10^-3): A 2 trees, B, C, D none, VAL0's logged trees 1; with the wide-node refund: A 4, B 3, C 2,
+  D 3, VAL0's 4.
+- *Passes and stop reasons* (limit 8; a stable pass is counted): every loop stopped on stability; none at the limit.
+  Re-selection in every pass: T_N^0, 96 loops, passes 1: 20, 2: 72, 3: 4 (mean 1.83, max 3); T_L^0, 77 loops,
+  1: 55, 2: 18, 3: 4 (mean 1.34, max 3). Conditional: T_N^0 mean 1.81, max 3; T_L^0 mean 1.31, max 3.
+- *Time:* T_N^0 (builders, pool, first tree MIQP) 236 s mean; per day end A 768 s, B 978, C 792, D 1027 (1.53 x VAL0's
+  logged 673 s, which includes no T_L loop).
+- *Solver check:* 58 of 7,963 node MIQPs stopped (gaps at most 0.05 H, none near m); every re-selection MIQP optimal.
+  The stopped solves sit in T_N's loop of A2p_1_n74_s83, M2p_1_n74_s84 and M2p_1_n74_s86 (3 each, gaps at most
+  0.03 H); where the two paths differ there, their H differ by 15.8 H or more, so no difference rests on a stopped solve.
+- *Not yet:* the second step (D's loop at 8 + 0, 6 + 0, 5 + 0 and D's day end in the closed loop 5 + 1) needs D's day
+  end in `probe_cert`; it waits for the user's word (the user, 2026-12-17, before this result: "Wait for D3" on combining the day end with
+  S8's D3). Nothing adopted; 93-94 untouched.
+
 **S8, the intraday Climb ablation (registered 2026-12-17 07:57 UTC, before any S8 row).** The user: "Please add an
 ablation of the intraday Climb, prioritizing D1 and D3 ... Keep all other settings identical, including the
 Leader-switch margin, question generation, order optimization and day-end procedure. Run closed-loop probing on the
