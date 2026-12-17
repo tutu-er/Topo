@@ -4454,6 +4454,180 @@ Launch: P0 launched 03:28 UTC on the user's yes in the coordinator session ("Yes
 - r3_K100_s8486 and r3_S10_s8486 ended 04:30 and 04:51 UTC (48 rows each, exit 0; A halves valid, M halves from
   before the fix), copied to `phaseR/`. P2 started 04:56 UTC.
 
+### Phase S: simplification checks on the corrected development cases (registered 2026-12-17 07:44 UTC, before any phase S row)
+
+The user (2026-12-17, during P2): "Please proceed with the following additional experiments using the corrected
+development cases. The main objective is to simplify and unify the method while preserving topology identification
+accuracy ... a clear mathematical interpretation, as few independent heuristic rules as possible, and a consistent
+search procedure across Algorithms 1 and 2 ... Register the additional experimental comparisons before generating
+their results ... Do not freeze a new version or launch the formal confirmation experiments yet."
+
+- **Reference:** VAL0 (frozen 452c6be) with the P0 fixes (code d4dcee6). Nothing is adopted; seeds 93-94 untouched.
+- **Order:** P2's report first; then S0 (the user's later priority, registered below), then S1 and S2
+  (fixed data), then R1's completion (S3), then S4-S5, then R3, R5a and the random baseline with the corrected code
+  (S6). Structural, tolerance and probing-policy changes stay in separate
+  arms.
+- **Criteria:** the existing experiments (R1, R3, R5a, B3's and R4-W's rules) keep their recorded criteria unchanged.
+  The new comparisons are read by MAST first, then structure (exact trees, cabinet lines, right paths, false lines),
+  reliability (wrong certificates, full check; stopped solves), cost, and simplicity. "Comparable" and "better" are
+  R1's criteria (above), on the 96 cases pooled; where two rules are comparable, the simpler is preferred.
+
+**The 96 fixed day ends (S1, S2).** 5 + 1 at seeds 81-86, VAL0's probing days held fixed and rebuilt from their
+logged orders (`leader_fixed.py --r4`, as R4 and P2): the 48 A days of R4-W's run (VAS's day rows; the day's data are
+VAL0's, the day ends differ only after the data), and the 48 corrected M days of P0 (`m_VAL0_*`). Two of the A days
+differ from VAL0's own replays of the same days (K100: A2p_1 s83, A2s2_1 s84; time-limited solves); the fixed-data
+comparisons hold one copy, R4-W's, as P2 does. No new probing order is made.
+
+**S0, the dual initialisation with one refinement loop: a 2 x 2 (registered 2026-12-17 07:44 UTC, before any S0
+row; it goes first, before S1-S6).** The user (2026-12-17, during P2's last group): "Please prioritise testing a dual-initialisation
+approach with a shared Algorithm 1 refinement loop ... Run both initial topologies through exactly the same Algorithm 1
+refinement procedure ... Polish must be inside the main loop. Remove the independent End Climb and all additional
+out-of-loop day-end Polish operations ... Return the refined tree with the lowest H, followed by independent
+certification. Keep the daytime probing policy unchanged." Clarification: "In arms C and D, execute the Tree MIQP
+Re-selection exactly once in every refinement pass, immediately after Line Generation and before Line Swaps, regardless
+of whether any new line has been generated ... including the final pass before declaring convergence."
+- *The loop* (every arm, both starts): VAL0's search settings with the Polish inside the loop (VLP's loop: line
+  generation with the wide-node price, re-selection, line swaps, the one-meter Polish at 10⁻³ H; repeat until a whole
+  pass leaves the tree unchanged, at most 8 passes). No End Climb, no out-of-loop Polish, no root swap, prune or decided
+  step. Tolerances as they are (S4's ε stays a separate test).
+- *Starts.* T_N^0: the gate, the model, the builders, the vote pool and the first tree MIQP on all the data
+  (`identify.first_tree`). T_L^0: the probing leader after hour 24's ordinary update (the logged `targets.lead_tree`:
+  after the daytime leader check at m, before any day-end step), on the model's leaves; it enters the loop directly
+  with all its lines, also lines outside the vote pool (the re-selection solves over the pass's own lines and the lines
+  generation added, as in Algorithm 1); it is not a warm start of the first tree MIQP. Same data, score, prices,
+  tolerances and stopping rule for both.
+- *Arms.*
+
+  | Arm | Initialisation | Re-selection |
+  |---|---|---|
+  | A | T_N^0 only | after generation added a line (as now) |
+  | B | T_N^0 and T_L^0, the lower H of the two refined trees | as now |
+  | C | T_N^0 only | in every pass (`Settings.reselect_every`) |
+  | D | T_N^0 and T_L^0, the lower H | in every pass |
+
+  Equal H (within 10⁻⁹) keeps T_N's path; different trees within 10⁻³ H are counted apart.
+- *Data, first step (fixed):* the 96 fixed 5 + 1 day ends of S1-S2 (48 A, 48 corrected M), `leader_fixed.py --dual`
+  (code on exp/val0_variants_20261216, recorded at launch). Shared work: T_N^0 once per case; each loop's T_N path once
+  (A with B, C with D); a T_L^0 equal to T_N^0 is not refined twice. Check (a): the logged T_N's H on the rebuilt model.
+  References on the same days: VAL0 (rule B), B3 and R4-W (R4-W's run `r4w_s8186` for A; P2's `ends_M_*` for M).
+- *Measures:* MAST first (net, better / worse / equal, paired); exact trees, cabinet lines exact, right paths (all and
+  behind cabinets), false lines; certified cabinet lines and wrong certificates (full check); seconds (T_N^0, each
+  path) and solver status (first tree MIQP, each re-selection's status, node MIQPs proved / stopped with the stopped
+  gaps); how often the two starts end in identical or different trees, and where they differ, each path's MAST, which
+  one the arm keeps and whether it is the more accurate (each start's own contribution); the lines removed by the
+  re-selection in passes that added no line (C, D); the single-line deletions left in every final tree (plain H and
+  with the wide-node refund, above 10⁻³ H), VAL0's trees beside them.
+- *Comparisons and criteria* (R1's "comparable" and "better", pooled over the 96, each set shown):
+  1. B against A (the second start): B is kept when it is better than A; when only comparable, A (one start, the
+     simpler: Algorithm 2's day end is Algorithm 1 on all the data). The unique contributions are reported either way.
+  2. C against A and D against B (every-pass re-selection, the simpler statement: no condition): kept when C is
+     comparable to A and D to B, with time at most 1.5 x the conditional arm's; otherwise the conditional re-selection
+     stays.
+  3. The selected arm against VAL0, B3 and R4-W on the same days (R1's criteria; reported, the user decides).
+- *Second step, the selected procedure* (after the fixed-data report, no new criteria): 8 + 0, 6 + 0 and 5 + 0 at
+  seeds 81-86 with its loop (A's loop is VLP's: R1's rows are reused; every-pass re-selection needs new rows), and
+  5 + 1 closed loop from its own 5 + 0 starts with its day end (A's or B's), against VAL0 at the four points by R1's
+  criteria (VAL0's 5 + 1: K100's A days and P0's M days). The day end's code in `probe_cert` is written for this step.
+- Seeds 93-94 untouched. Nothing is adopted or frozen before the user reads the report.
+
+**S1, the day-end dual-path ablation.**
+- *Paths.* T_N: Algorithm 1 on all the day's data (the logged new tree, rebuilt: reproduction check (a)). T_L: the
+  previous leader after the rule's final leader check, End Climb and Polish. N-only returns T_N; L-only returns T_L;
+  dual-path returns the lower H of the two (a tie keeps T_L, as VAL0). Under each S2 rule; B, B3 and R4-W in the main
+  table.
+- *Measures,* per path and rule: MAST (net, better / worse / equal against the dual-path and against each other path);
+  exact trees, cabinet lines exact, right paths, false lines; certified cabinet lines and wrong certificates (full
+  check, every path's tree); the time of each path: T_N = the logged seconds of Algorithm 1's rerun (search and end
+  steps), T_L = End Climb and Polish here (the check reads the day's own question set).
+- *Selection counts,* per rule: identical trees (T_L = T_N on meters); T_L strictly lower in H; T_N strictly lower;
+  different trees with |H_L - H_N| <= 10⁻³ (a numerical tie, counted apart, not as a T_L choice). On the cases where
+  the trees differ: each path's MAST and the dual-path's, i.e. what each path adds.
+- *Reading.* Both paths are kept on evidence when the dual-path is better than N-only (R1's "better"); when it is only
+  comparable, the probing-day search adds nothing an independent rerun of Algorithm 1 would lose, and N-only is the
+  simpler candidate.
+
+**S2, the End Climb ablation (ε = 10⁻³ H).**
+
+| Rule | Final leader check | End Climb | Previous leader Polish | Final choice |
+|---|---|---|---|---|
+| B (VAL0) | m | m | m | lowest H |
+| B3 | m | m | ε | lowest H |
+| SIMPLE | m | off | ε | lowest H |
+| R4-C | 0 | ε | ε | lowest H |
+| R4-W | 0 | ε, wide-node price | ε | lowest H |
+| R4WN (R4-W without Climb) | 0 | off | ε | lowest H |
+
+- *Pairs:* B3 vs SIMPLE (End Climb under the original leader check); R4-W vs R4WN (End Climb after a zero-margin
+  check); SIMPLE vs R4-W (whether the added search and price pay); B vs B3 (one Polish tolerance), each by R1's
+  criteria.
+- *Each case where End Climb changes the tree:* the lines added and removed and the meters moved; whether it reaches
+  T_N; whether it changes the final tree (against its no-climb partner); the MAST change; whether it only undoes the
+  final check's switch; its extra seconds and node MIQPs (proved / stopped). Polish moves after End Climb are counted.
+- *Reading.* End Climb has an independent contribution when a rule with it is better than its no-climb partner (R1's
+  "better"); comparable means it can go.
+
+**Implementation checks before reading S2** (recorded separately; no result is changed by them unless measured):
+- *(a) the window under R4-W's refund.* End Climb takes as rivals only trees within m of the working tree on plain H
+  (`probe_cert.questions`, within = m). R4-W's removal of a line earns the wide-node refund, gamma ln(2^c - c - 2) at a
+  parent with c > K = 9 children; it exceeds m = 4.6 when c >= 14, so a removal more than m worse on plain H but
+  profitable after its refund is never a rival. The run logs, in every R4-W pass, the removals so left out and their
+  priced gains (`excluded_removals`).
+- *(b) the iteration limit.* `probe_cert.climb` (and R4-W's `climb_priced`) returns the rivals built before the last
+  move, so a climb whose 10th pass (CLIMB) moves drops that move. Recorded day-end climbs: R4-W ran 1-3 passes in all
+  120 recorded cases. The run logs every day-end climb's passes (`limit_hit`); new probing days log their daytime
+  climbs (`targets.climbs`, log only).
+- If (a) or (b) occurs, a corrected R4-W (removals priced past the window; a climb that keeps its last move) runs on
+  the cases where it occurs and is reported apart, with the existing results it touches.
+
+**S3, R1 completed (VLP against VAL0).**
+- 8 + 0, 6 + 0 and the 5 + 0 starts at 81-86: VLP's rows are complete (`r1_*_VLP_s81`, `_s8286`, passive: no fix
+  touches them); VAL0's as R1 registered.
+- 5 + 1: VLP's 48 M days rerun with the corrected code from VLP's own 5 + 0 starts (closed loop); VLP's 48 A days are
+  kept (`r1_x5_VLP`). VAL0's 5 + 1: K100's A days and P0's corrected M days.
+- R1's registered verdict is reported first, unchanged. Then apart: whether VLP is the cleaner structure (one loop of
+  generation, selection after generation, swaps and Polish; no Polish after it) at comparable accuracy and cost.
+
+**S4, numerical tolerances.**
+- *Audit* (code at d4dcee6), each improvement threshold and its unit:
+  - local search: crit falls by more than 10⁻¹² (search.py); the selection's re-solve kept when crit falls by more than
+    10⁻¹² (identify.price);
+  - line generation, the swaps and the node search's bound: PRICING_TOL = 10⁻⁷ in crit (H = N crit / 2, so N·5·10⁻⁸
+    in H: it depends on the data's length);
+  - Polish: 10⁻³ in H; the previous leader's Polish in VAL0: m;
+  - prune and root swap (not in VAL0): any fall in H;
+  - End Climb: m (VAL0, B3) or 10⁻³ (R4); the final leader check: m (VAL0) or 0 (R4); T_L against T_N: lowest H, a tie
+    keeps T_L;
+  - evidence margins (unchanged by S4): the daytime leader (LEAD_MARGIN = SWITCH_MARGIN = m), the questions' window m,
+    question closure m, the load's place m + ln 50, certification m;
+  - computational settings (unchanged): MIQP gaps (tree 10⁻⁴ relative, 10⁻⁷ absolute; node 10⁻⁴), time limits, pass
+    limits.
+- *Where one ε changes a meaning:* PRICING_TOL also defines the node search's proof ("no single-line improvement above
+  the tolerance"), which becomes "none above ε H"; the leader's Polish at m and End Climb at m are evidence margins
+  used as optimisation steps (B against B3, and S2, test them); the rest are numerical.
+- *Test:* arm VAL0E = VAL0 with ε = 10⁻³ H (converted to crit with N) in the local search, line generation, the
+  selection's re-solve and the swaps; nothing else. Seed 81 at 8 + 0 first; then 82-86 at 8 + 0; at 6 + 0 and 5 + 0
+  only if a final tree differs from VAL0's. Tolerance changes stay apart from VLP (structure) and S2 (day end).
+
+**S5, the completeness of Algorithm 1's final local search.** On Algorithm 1's final trees with their data (VAL0's and
+VLP's at 8 + 0 and 5 + 0, and the 96 T_N at 5 + 1), a read-only check of the improvements left: the best priced line
+addition at every node (line generation's scan), every single-line deletion with its wide-node refund (unnecessary
+lines, also after swaps or Polish), the best replacement of every line at its node (the swap's scan), and the best
+single-meter move. Reported: the number and size (H) of improvements above ε and above m, proved and time-limited
+apart, and the MAST of the tree after the best one. No new pruning stage unless this shows a meaningful deficiency.
+
+**S6, R3, R5a and the random baseline with the corrected code.**
+- R3: the M days of the S arms (S10, S30, S300, S1000) and every day of the C arms (C10-C1000, both issues), from
+  VAL0's starts with psi fixed at 20,000/4.6; K100's M days are P0's. The A days of the S arms are kept.
+- R5a: B, B3, R4-C and R4-W on every R3 arm's corrected days, as registered.
+- The random baseline: the branch synchronised to the fixed code; its M days rerun at the corrected budgets (the
+  hourly CNY of P0's corrected VAL0 days), 5 repetitions; its A days are kept.
+- The standalone's numerical equivalence on the server, on representative A and M cases.
+
+**S7, the recommendation.** After S1-S6: one consolidated recommendation on the final structure (Algorithm 1's loop;
+the day end's candidates and their treatment) and the parameters by role (the structural prior p_s = 2, lambda = 1.96;
+the base line price beta = ln N - lambda; the wide-node price; ε; the evidence margin m = ln 100; psi; the computational
+limits). No freeze and no confirmation run until the user decides.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
