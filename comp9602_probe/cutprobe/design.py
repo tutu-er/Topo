@@ -187,6 +187,7 @@ class Solution:
     active: tuple
     trace: list
     seconds: float
+    elapsed: list
 
 
 def solve(menu, tol=1.0e-7, limit=2000, width=Q(1, 2)):
@@ -198,7 +199,7 @@ def solve(menu, tol=1.0e-7, limit=2000, width=Q(1, 2)):
     cuts = [Cut(1 << i, width) for i in range(menu.n)]
     rows = [tuple(map(float, h.row(menu))) for h in cuts]
     a = menu.size
-    lo, hi, history = -1, 2, []
+    lo, hi, history, elapsed = -1, 2, [], []
     for k in range(1, limit + 1):
         lp = linprog(
             np.r_[np.zeros(a), -1.0],
@@ -239,8 +240,9 @@ def solve(menu, tol=1.0e-7, limit=2000, width=Q(1, 2)):
                 b=float(cut.b),
             )
         )
+        elapsed.append(perf_counter() - start)
         if hi - lo <= tol:
-            return Solution(incumbent, lo, hi, proof, history, perf_counter() - start)
+            return Solution(incumbent, lo, hi, proof, history, elapsed[-1], elapsed)
         if cut in cuts:
             raise ArithmeticError(f"Stall with gap {float(hi - lo)}")
         cuts.append(cut)
