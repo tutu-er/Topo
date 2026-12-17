@@ -15,14 +15,19 @@ def _cones(P, u, linear, budget, constraints):
     z = cp.Variable()
     d = linear - z
     constraints += [budget <= 1, cp.SOC(P + d, cp.vstack([2 * u, P - d]), axis=0)]
-    model = cp.Problem(cp.Maximize(z), constraints)
+    return cp.Problem(cp.Maximize(z), constraints)
+
+
+def _solution(model):
+    import cvxpy as cp
+
     model.solve(solver="CLARABEL", tol_gap_abs=1e-9, tol_feas=1e-9, tol_gap_rel=1e-9)
     if model.status != cp.OPTIMAL:
         raise ArithmeticError(model.status)
-    return float(z.value)
+    return float(model.value)
 
 
-def all_cuts(menu, caps=None):
+def cut_program(menu, caps=None):
     """One cone per unordered cut, optional bounds on x=(p,2w). Small menus only."""
     import cvxpy as cp
 
@@ -32,7 +37,7 @@ def all_cuts(menu, caps=None):
     # Bound the size of this diagnostic's two dense arrays, not the model size.
     if count * (n + menu.size) > 10_000_000:
         raise ValueError(
-            "Use design.solve for large menus instead of materializing all cuts"
+            "Large menu: generate cuts lazily instead of materializing every subset"
         )
     mask = np.arange(1, 2**n - 1, 2, dtype=np.int64)
     sides = (mask[:, None] >> np.arange(n)) & 1
@@ -54,13 +59,16 @@ def all_cuts(menu, caps=None):
     # With no solo option this reduces to a finite LP.
     if not k:
         q = cp.Problem(cp.Maximize(cp.min(M @ x)), bounds + [cp.sum(x) <= 1])
-        q.solve(solver="CLARABEL", tol_gap_abs=1e-9, tol_feas=1e-9, tol_gap_rel=1e-9)
-        if q.status != cp.OPTIMAL:
-            raise ArithmeticError(q.status)
-        return float(q.value), x.value
+        return q, x, mask, None
     u = M[:, :k] @ x[:k]
-    val = _cones(cp.sum(x[:k]), u, M @ x, cp.sum(x), bounds)
-    return val, x.value
+    model = _cones(cp.sum(x[:k]), u, M @ x, cp.sum(x), bounds)
+    return model, x, mask, model.constraints[-1]
+
+
+def all_cuts(menu, caps=None):
+    """Numerical optimum and proposed budget shares on a small graph."""
+    model, x, _, _ = cut_program(menu, caps)
+    return _solution(model), x.value
 
 
 def _sizes(sizes):
@@ -122,7 +130,7 @@ def controller_groups(sizes):
         groups = cp.multiply(n, a)
         mass = cp.hstack([a, groups])
         linear = cp.hstack([linear, groups])
-    val = _cones(P, mass, linear, P + cp.sum(b), constraints)
+    val = _solution(_cones(P, mass, linear, P + cp.sum(b), constraints))
     return val, a.value, b.value
 
 
