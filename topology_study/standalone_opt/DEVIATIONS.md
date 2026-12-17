@@ -452,5 +452,40 @@ intent. One entry per deviation: file, what the design said, what the code needs
     difference: FAIL, stopped: explained, equal: exact; a stopped "questions" solve of the starts row explains
     nothing; an 8 + 0 row compared exact with its wrong-certificate log unread: inconclusive). Planted faults, each
     on a scratch copy: a node-price term in `loop_from`'s H fails 24 test_alg1 tests (the new test, every form); the
-    effective digest in `records.file_name` fails 2 (test_records, test_cli); the climbs swapped in run_day's unpacking or in probe_day's keywords fail 12
-    test_day_end tests (besides test_run's 3); `table` keyed without the digest fails 2.
+    effective digest in `records.file_name` fails 2 (test_records, test_cli); the climbs swapped in run_day's
+    unpacking or in probe_day's keywords fail 12 test_day_end tests (besides test_run's 3); `table` keyed without the
+    digest fails 2.
+
+58. **The solver checks of the step 12 fixes: results.** Design (9.2 checks 5-7). Run on commit 55a6364 unchanged (the
+    runner recorded HEAD and no change under standalone_opt before and after), on the PC, one process at a time;
+    results/ is not committed, so the lines are quoted here.
+    - Check 5 (a) on F12 and FL (`check_opt.py 5 --feeders F12,FL`): 18 of 18 pairs exact (every captured solve
+      proved, the pass logs equal on both sides), 398 s. Node price on both feeders: general against wide and against
+      none, the same tree, H and pass logs; OPT's narrow-node scan entries 0.
+    - Check 5 (a) on F28 (`check_opt.py 5 --feeders F28 --settings OPT,node_price=wide,node_price=none`): 3 of 3 exact
+      (H 2728.335473 on both sides, 15 lines, 20 search and 2 certificate log entries proved per side and setting,
+      none stopped), the same tree, H and pass logs under the three settings, OPT's narrow-node scan entries 0; 793 s
+      (about 131 s per side and setting). Kept as `results/checks/5_F28_node_price.json`. This replaces the
+      log-only node_price verdicts of entry 52; F28's six other settings stand from the step 12 run (before the
+      pass-log comparison) and were not rerun.
+    - Check 6 on SMOKE (`check_opt.py 6`): 7 of 7 exact, 566 s. Proved / stopped per stage, equal on both sides:
+      hours 8 / 0 (orders 24 optimal), end 15 / 0 (single 9 / 0, val0 5 / 0, conditional 3 / 0), end certificate
+      0 / 0 (empty on both sides). Separation on the opt side: D3, D1 and D0 differ in the climb records only (D1's
+      start Climb and D0's four Climbs ran one pass each and moved nothing, so the hours, trees and H are the same);
+      single, val0 and conditional differ from dual in the end loops' pass logs (val0 also has no path); "D3 dual
+      wide" differs from "D3 dual" in the end loop's pass logs only: the general price keeps the line [4, 5] at a
+      3-child node out of a scan (raw gain 0.4993 h, price 0.5493 h), wide accepts it (best [4, 5], price 0), and the
+      kept tree and H (431.07962444605727) stay the same. Every dual end has H_L = H_N: path N, the L path never wins.
+    - Check 6 on FL (`check_opt.py 6 --feeder FL`, one form timed first at 106 s, then all 7): 7 of 7 exact, 663 s;
+      the same separation as SMOKE except "D3 dual wide" against "D3 dual": none (no narrow-node entry in any FL end
+      loop); H_L = H_N and path N in every dual end.
+    - Check 7 on SMOKE (`check_opt.py 7`): 2 of 2 exact, 973 s. val0: the start 5 / 0 on both sides; day 1 hours
+      12 / 0, end 8 / 0, end certificate 4 / 0 (opt) against 2 / 0 (study): the opt's certificate capture also holds
+      its full check, which split_rung does not run (entry 48); day 2 hours 10 / 0, end 5 / 0, certificate 0 / 0;
+      chain ok, the final tree the same; each day's end climb one pass, no hourly climb (D3). dual: day 1 hours
+      12 / 0, end 12 / 0, certificate 0 / 0; chain ok; paths N, N.
+    So neither PC feeder separates the probing-day forms at the hours, the kept tree or H: the L path, the end
+    choice, the climbs' effect on a day and the general price's effect on a tree stay guarded by the unit tests and
+    by the stage-by-stage identity of the code paths, until the server's x + 1 rows (check 8: OPT, D and the D + D3
+    pilot at 5 + 1; S8's D1 / D3 rows) compare them where they act. F28 cannot be check 6's 2 + 1 feeder (it has
+    192 h; 7 + 1 on F28 would be a server item).
