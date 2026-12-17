@@ -4454,6 +4454,30 @@ Launch: P0 launched 03:28 UTC on the user's yes in the coordinator session ("Yes
 - r3_K100_s8486 and r3_S10_s8486 ended 04:30 and 04:51 UTC (48 rows each, exit 0; A halves valid, M halves from
   before the fix), copied to `phaseR/`. P2 started 04:56 UTC.
 
+**P2 RESULT (2026-12-17 07:41 UTC, phaseP0 all done, no group failed; rows `P0/m_VAL0_s8*.jsonl`, day ends
+`P0/ends_M_s*.json`, report `P0/REPORT_P1_P2.md`; 48 M cases, 2,988 meters):**
+- **Gate passed in every group:** 3,008 orders, all on microgrids within their batteries' power, none at a plain home
+  (before the fix 4,249, 1,646 at homes without a battery).
+- **MAST: corrected 5 + 1 99.4%** (2970 of 2988): against 5 + 0 (92.3%) +213, 39 better / 1 worse / 8 equal; against
+  6 + 0 (96.6%) +83, 28 / 0 / 20; against 5 + 1 before the fix (98.6%) +24, 10 / 4 / 34. Best builder at 6 + 0 (chosen
+  with the truth) 15.4%; SB at 6 + 0 (84-86) 52.1%.
+- **Trees:** exact 39 of 48 (before 35; 6 + 0 18); cabinet lines 54 of 60 (52; 43); false lines 9 (9; 24); right paths
+  93.8%, behind cabinets 90.0%; certified 35 (before 20), 0 wrong.
+- **Cost:** 26,616 CNY (554 a day) against 28,243 (588); 11,117 kWh against 11,557; microgrids used 869 against 750;
+  minutes a day 45.0 mean against 52.0.
+- **The worse cases against before the fix:** M0_0 s84 (55 -> 49: the end climb added a false root line to the leader;
+  rule B kept T_L, H 4020.197, over the exact T_N, 4024.359; no stopped solve), M1_0 s84 and M2p_0 s83 (-1 each, no
+  stopped solve), M0_1 s83 (-1, one node solve stopped at a 1.6 H gap).
+- **Day ends on the fixed corrected M days** (`leader_fixed.py --r4`; checks (a)-(d) 48 of 48): B 99.4%, B3 99.4% (+1,
+  1 better), R4-C 98.5% (-27, 1 better / 3 worse), R4-W 99.6% (+7, 2 better / 0 worse; M0_0 s84 back to 55). Pooled
+  with the 48 A days (R4-W's run): B 99.0%, B3 99.1% (+1), R4-C 98.6% (-28, 3 / 6), R4-W 99.2% (+9, 3 / 0); wrong
+  certificates 0 everywhere (full check). By the recorded rules, unchanged: B3 better than B; R4-W comparable to B3
+  with net +8, so **R4-W recommended**; R4-C not comparable. Solver: no MAST difference of R4-W from B rests on a
+  stopped climb solve; 6 of R4-C's 9 do.
+- **Reading:** the corrected participants cost no accuracy and less money; the M set's results stand with the fix.
+  The day-end ranking is unchanged (R4-W first). Phase S's S0 now tests whether one loop from two starts can replace
+  these day-end steps.
+
 ### Phase S: simplification checks on the corrected development cases (registered 2026-12-17 07:44 UTC, before any phase S row)
 
 The user (2026-12-17, during P2): "Please proceed with the following additional experiments using the corrected
