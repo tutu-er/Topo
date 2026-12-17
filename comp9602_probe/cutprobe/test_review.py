@@ -1,7 +1,9 @@
 """Small independent checks for the optional analysis in REVIEW.md."""
 
+from csv import DictReader
 from fractions import Fraction as Q
 from itertools import product
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -15,8 +17,9 @@ from .alternatives import (
     uniform_profile,
 )
 from .design import Menu, path, simplex, solve, worst
+from .dispatch import ReusedSlots, command_value, limits, six_fixed, split_slots
 from .feeder import decide, K
-from .reference import groups
+from .reference import all_pairs, groups
 
 
 @pytest.mark.parametrize(
@@ -36,6 +39,89 @@ def test_direct_design(menu):
     value, x = all_cuts(menu)
     assert abs(value - float(worst(menu, simplex(x))[0])) <= 2e-8
     assert float(expected.lower) - 1e-8 <= value <= float(expected.upper) + 1e-8
+
+
+@pytest.mark.parametrize(
+    "a,c", [(0.10, 0.75), (0.20, 0.50), (0.246762301294, 0.7299443154), (0.25, 0.25)]
+)
+def test_six_fixed_caps(a, c):
+    menu = path(2)
+    headroom = K * np.sqrt([a, c])
+    x = six_fixed(headroom)
+    cap = limits(menu, headroom)
+    optimum = 2 * a - a * a / (1 - 2 * a)
+    np.testing.assert_allclose(cap, [a, c, 2 * a], atol=1e-13, rtol=0)
+    assert max(x - cap) < 1e-12
+    assert sum(x) == pytest.approx(1.0, abs=1e-13)
+    assert all_cuts(menu, cap)[0] == pytest.approx(optimum, abs=2e-8)
+    assert command_value(K * menu.profiles() * np.sqrt(x)[:, None]) == pytest.approx(
+        optimum, abs=1e-13
+    )
+    # A single transfer may leave part of the budget unspent.
+    assert all_cuts(path(2, solos=()), [2 * a])[0] == pytest.approx(a, abs=2e-8)
+
+
+def test_reusing_idle_slots_and_infeasible_splits():
+    menu = path(2)
+    headroom = np.array([1.49025525, 2.56310336])
+    cap = limits(menu, headroom)
+    required, (bank, cost) = split_slots(menu, [0, 0, 1], cap)
+    assert required == 3
+    q = K * bank.profiles() * np.sqrt(cost)[:, None]
+    assert (abs(q) < headroom).all()
+    assert command_value(q) == pytest.approx(0.5, abs=1e-14)
+    assert split_slots(menu, [1 / 3] * 3, cap) == (4, None)
+    assert split_slots(menu, [0, 0, 1], [1, 1, 0]) == (np.inf, None)
+    assert split_slots(menu, [1, 0, 0], [1, 0, 0])[0] == 1
+    with pytest.raises(ValueError):
+        limits(menu, [-0.1, 0.2])
+    with pytest.raises(ValueError):
+        all_cuts(menu, [0.1, 0.2])
+    with pytest.raises(ValueError):
+        six_fixed([2, 2])
+
+
+def test_reassignment_keeps_matrix_and_budget():
+    menu = path(4, close=True)
+    x = np.array([0.2, 0.2, 0.2, 0.2, 0.1, 0, 0.1, 0])
+    headroom = np.array([1.6592, 1.2215, 2.2177, 1.5314])
+    required, (bank, cost) = split_slots(menu, x, limits(menu, headroom))
+    old = K * menu.profiles() * np.sqrt(x)[:, None]
+    new = K * bank.profiles() * np.sqrt(cost)[:, None]
+    assert required == 7 and len(new) == len(old) == 8
+    assert np.any(abs(old) > headroom) and np.all(abs(new) <= headroom)
+    np.testing.assert_allclose(old.T @ old, new.T @ new, atol=1e-14, rtol=0)
+    assert command_value(new) == pytest.approx(0.2, abs=1e-14)
+
+
+def test_saved_commands_against_direct_bounded_refits():
+    path_to_csv = Path(__file__).with_name("results") / "noexport.csv"
+    with path_to_csv.open(encoding="utf8") as f:
+        rows = list(DictReader(f))
+    assert len(rows) == 21
+    pairs = 0
+    for row in rows:
+        q = np.array(
+            [
+                [float(v) for v in slot.split()]
+                for slot in row["commands_kw"].split(" | ")
+            ]
+        )
+        m = int(row["controls"])
+        assert q.shape == (int(row["slots"]), m)
+        assert (q * q).sum() <= K**2 and abs((q * q).sum() - float(row["kw2"])) < 1e-12
+        base = np.array([float(row[f"base_{i + 1}_kw"]) for i in range(m)])
+        minimum = np.min(base - abs(q).max(axis=0))
+        assert minimum == pytest.approx(float(row["min_net_kw"]), abs=1e-13)
+        assert (minimum >= 0) == bool(int(row["no_export"]))
+        if row["plan"].endswith(("_capped", "_split")):
+            assert minimum >= 0 and int(row["required_slots"]) <= len(q)
+        # Rows already include their amplitudes. Use unit multipliers and refit
+        # both rival resistances plus a single trunk difference across slots.
+        fit = all_pairs(ReusedSlots(q / K), np.ones(len(q)))
+        pairs += fit["count"]
+        assert abs(float(row["phi"]) - fit["value"]) < 1e-11
+    assert pairs == 1389
 
 
 def test_three_controls_without_a_connected_graph():

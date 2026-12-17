@@ -22,8 +22,8 @@ def _cones(P, u, linear, budget, constraints):
     return float(z.value)
 
 
-def all_cuts(menu):
-    """One cone per unordered cut. Use for small menus only."""
+def all_cuts(menu, caps=None):
+    """One cone per unordered cut, optional bounds on x=(p,2w). Small menus only."""
     import cvxpy as cp
 
     n, k = menu.n, len(menu.solos)
@@ -41,15 +41,25 @@ def all_cuts(menu):
     for j, (a, b) in enumerate(menu.edges, k):
         M[:, j] = (sides[:, a] ^ sides[:, b]) / 2
     x = cp.Variable(menu.size, nonneg=True)
+    bounds = []
+    if caps is not None:
+        limits = np.asarray(caps, dtype=float)
+        if (
+            limits.shape != (menu.size,)
+            or not np.isfinite(limits).all()
+            or min(limits) < 0
+        ):
+            raise ValueError("Use one finite nonnegative spending limit per action")
+        bounds.append(x <= limits)
     # With no solo option this reduces to a finite LP.
     if not k:
-        q = cp.Problem(cp.Maximize(cp.min(M @ x)), [cp.sum(x) <= 1])
+        q = cp.Problem(cp.Maximize(cp.min(M @ x)), bounds + [cp.sum(x) <= 1])
         q.solve(solver="CLARABEL", tol_gap_abs=1e-9, tol_feas=1e-9, tol_gap_rel=1e-9)
         if q.status != cp.OPTIMAL:
             raise ArithmeticError(q.status)
         return float(q.value), x.value
     u = M[:, :k] @ x[:k]
-    val = _cones(cp.sum(x[:k]), u, M @ x, cp.sum(x), [])
+    val = _cones(cp.sum(x[:k]), u, M @ x, cp.sum(x), bounds)
     return val, x.value
 
 
