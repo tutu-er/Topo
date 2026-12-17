@@ -29,6 +29,11 @@ standalone/check_equivalence.py). Each check writes results/checks/<n>.json.
 4. Price: the kernel Model(..., price=(kind, eta_hours)) against the study's Model under PTID_PENALTY / PTID_ETA_HOURS
    (one oracle subprocess per pair) on F12's and F28's data: kind, eta hours, eta, beta, alpha, N (==), leaves, load;
    p2 with eta hours above T raises ValueError on both sides, orig and bic do not.
+5. Algorithm 1: alg1.algorithm1 + certify.certificate against the study's start (node_probe2.refit with ST = the
+   arm, then leader_fixed.certs; oracle subprocess under PTID_PENALTY) for OPT, its single flips (node_price wide and
+   none, reselect conditional, polish after, penalty orig and bic), D and VAL0, each side in its own subprocess, one
+   at a time (--feeders, default F12). Exact where every captured solve on both sides is proved (canonical tree,
+   |dH| <= 1e-9, moves, stop, passes, certificate fields), else 9.3's attribution to stopped solves.
 """
 from __future__ import annotations
 
@@ -37,6 +42,7 @@ import ast
 import difflib
 import json
 import math
+import subprocess
 import sys
 import tempfile
 import time
@@ -761,7 +767,193 @@ def check4():
         f"on neither side, eta None"), details=dict(rows=rows))
 
 
-CHECKS = {0: check0, 1: check1, 2: check2, 3: check3, 4: check4}
+# ======================================================================================================================
+# check 5: Algorithm 1 and the certificate against the study's start (node_probe2.refit with ST = the arm, then
+# leader_fixed.certs), each side in its own subprocess, one at a time
+# ======================================================================================================================
+
+FEEDERS5 = ("F12", "FL", "F28")
+PASS_KEYS = ("added", "reselect", "removed", "swaps", "polish")     # the oracle's per-pass record
+STAGES = ("search", "certificate")
+H_TOL = 1e-9                                                        # |H difference| (DESIGN.md 9.3)
+
+
+def check5_forms():
+    """[(name, Options, the study's arm, the changes that make its form)]: OPT, its single flips (node_price wide and
+    none, reselect conditional, polish after, penalty orig and bic), D and VAL0 (DESIGN.md 9.2 check 5 (a)). The study
+    side runs under PTID_PENALTY = the options' penalty, PTID_ETA_HOURS unset (x + 0: eta from all hours)."""
+    from dataclasses import replace
+    from opt.options import PRESETS
+    O = PRESETS["OPT"]
+    off, after = {"reselect_every": False}, {"loop_polish": False, "end_polish": True}
+    return [("OPT", O, "W2", {}), ("node_price=wide", replace(O, node_price="wide"), "W1", {}),
+            ("node_price=none", replace(O, node_price="none"), "W0", {}),
+            ("reselect=conditional", replace(O, reselect="conditional"), "W2", off),
+            ("polish=after", replace(O, polish="after"), "W2", after),
+            ("penalty=orig", replace(O, penalty="orig"), "W2", {}), ("penalty=bic", replace(O, penalty="bic"), "W2", {}),
+            ("D", PRESETS["D"], "W1", {}), ("VAL0", PRESETS["VAL0"], "VAL0", {})]
+
+
+def opt_side(feeder, key):
+    """The opt side of check 5 (in its own subprocess): core.reset(); the feeder's readings; alg1.algorithm1 with
+    the options' Settings and price (kind, None); certify.certificate of its tree (in solvelog stage "certificate",
+    as the study's start_job); the record oracle.refit makes, from opt and core only."""
+    from dataclasses import asdict
+    from checks import feeders
+    from opt import alg1, certify, core, options
+    o = options.from_key(key)
+    core.reset()
+    f = feeders.build(feeder, core)
+    data = core.Simulator(f).history()
+    with core.Capture("search") as cs:
+        fit = alg1.algorithm1(data, o, price=options.price(o, None))
+    with core.Capture("certificate") as cc, core.stage("certificate"):
+        o_cert, summary = certify.certificate(fit.model, fit.tree, f)
+    m = fit.model
+    return dict(side="opt", settings=asdict(options.settings(o)), data=feeders.data_digest(data),
+                tree=[list(C) for C in fit.tree], H=fit.H, moves=fit.moves, load=bool(fit.gate["load"]),
+                stop=fit.stop, passes=[{k: p[k] for k in PASS_KEYS} for p in fit.passes],
+                price=dict(kind=m.penalty, eta_hours=m.eta_hours, eta=m.eta, beta=m.beta, alpha=m.alpha, N=m.N, T=m.T,
+                           leaves=m.leaves),
+                outcome=o_cert, summary=summary, log=dict(search=cs.log, certificate=cc.log),
+                solves=dict(search=[list(x) for x in cs.solves], certificate=[list(x) for x in cc.solves]),
+                seconds=dict(search=cs.seconds, certificate=cc.seconds), log_full=cs.log_full or cc.log_full,
+                M=core.M)
+
+
+def opt_child(feeder, key):
+    """opt_side in a subprocess of this script (its environment as this process's: the kernel reads none)."""
+    r = subprocess.run([sys.executable, "-B", str(Path(__file__).resolve()), "--opt-side", json.dumps([feeder, key])],
+                       cwd=str(HERE), capture_output=True, text=True, encoding="utf-8")
+    if r.returncode:
+        raise AssertionError("the opt side's subprocess failed: "+(r.stderr.strip().splitlines() or ["?"])[-1])
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def solver_status(rec, M):
+    """Per stage: the solver log's entries proved (status 2) and not, by kind; the node MIQPs (search.SOLVES) proved
+    and not; the stopped entries with their gap in H and in units of m, in log order."""
+    out = {}
+    for stage in STAGES:
+        log, solves = rec["log"][stage], rec["solves"][stage]
+        kinds = {}
+        for e in log:
+            k = kinds.setdefault(e["kind"], [0, 0])
+            k[e["status"] != 2] += 1
+        stopped = [dict(step=e["step"], pass_=e["pass"], kind=e["kind"], size=e["size"], status=e["status"],
+                        seconds=e["seconds"], gap_H=e["gap"], gap_m=None if e["gap"] is None else round(e["gap"]/M, 4))
+                   for e in log if e["status"] != 2]
+        out[stage] = dict(log=len(log), proved=sum(k[0] for k in kinds.values()),
+                          stopped=sum(k[1] for k in kinds.values()), by_kind={k: dict(proved=a, stopped=b)
+                                                                              for k, (a, b) in sorted(kinds.items())},
+                          node_miqps=len(solves), node_stopped=sum(s[2] != 2 for s in solves), first_stopped=stopped[:1],
+                          stopped_entries=stopped[:20])
+    return out
+
+
+def solve_sequence(rec, stage):
+    """The stage's solves as (step, pass, kind, size, status): equal on both sides when they took the same path."""
+    return [(e["step"], e["pass"], e["kind"], e["size"], e["status"]) for e in rec["log"][stage]]
+
+
+def compare5(mine, theirs):
+    """The verdict of one (feeder, setting) by DESIGN.md 9.3: "exact" when every captured solve on both sides is
+    proved and the canonical trees, H (within 1e-9), the polish moves, stop, passes and certificate fields are equal
+    (any difference: FAIL); otherwise "equal" (nothing differs), "explained" (each difference has a stopped solve in
+    its stage on either side; a certificate difference of different trees is explained with the trees) or FAIL. The
+    solver-free fields (data, Settings, price, load gate) and H of equal trees must be equal in every case."""
+    M = mine["M"]
+    status = {"opt": solver_status(mine, M), "study": solver_status(theirs, M)}
+    proved = all(s[st]["stopped"] == 0 and s[st]["node_stopped"] == 0 for s in status.values() for st in STAGES)
+    fixed = [k for k in ("data", "settings", "price", "load") if mine[k] != theirs[k]]
+    same_tree = sorted(map(tuple, mine["tree"])) == sorted(map(tuple, theirs["tree"]))
+    dH = abs(mine["H"]-theirs["H"])
+    search = [k for k in ("moves", "stop", "passes") if mine[k] != theirs[k]]
+    search = (["tree"] if not same_tree else [])+(["H"] if dH > H_TOL else [])+search
+    cert = [k for k in ("outcome", "summary") if mine[k] != theirs[k]]
+    fail, explained = [], []
+    if fixed:
+        fail.append(f"solver-free fields differ: {fixed}")
+    if same_tree and dH > H_TOL:
+        fail.append(f"the same tree has H {mine['H']!r} vs {theirs['H']!r} (no solver explains it)")
+    stopped_in = lambda st: [dict(side=side, **status[side][st]["first_stopped"][0]) for side in status
+                             if status[side][st]["first_stopped"]] or [dict(side=side, node_miqp_stopped=True)
+                                                                         for side in status
+                                                                         if status[side][st]["node_stopped"]]
+    if search:
+        if proved:
+            fail.append(f"every solve proved, but {search} differ")
+        elif stopped_in("search"):
+            explained.append(dict(fields=search, stage="search", first_stopped=stopped_in("search")))
+        else:
+            fail.append(f"{search} differ with no stopped solve in the search on either side")
+    if cert:
+        if proved:
+            fail.append(f"every solve proved, but the certificate's {cert} differ")
+        elif not same_tree:
+            explained.append(dict(fields=cert, stage="certificate", because="the trees differ (search, above)"))
+        elif stopped_in("certificate"):
+            explained.append(dict(fields=cert, stage="certificate", first_stopped=stopped_in("certificate")))
+        else:
+            fail.append(f"the certificate's {cert} differ on the same tree with no stopped certificate solve")
+    verdict = "FAIL" if fail else "exact" if proved else "explained" if explained else "equal"
+    return dict(verdict=verdict, all_proved=proved, H_opt=mine["H"], H_study=theirs["H"], dH=dH, same_tree=same_tree,
+                lines=len(mine["tree"]), lines_study=len(theirs["tree"]), differ=dict(fixed=fixed, search=search,
+                                                                                         certificate=cert),
+                fail=fail, explained=explained, solver=status,
+                same_solves={st: solve_sequence(mine, st) == solve_sequence(theirs, st) for st in STAGES},
+                certificate=dict(opt=mine["summary"], study=theirs["summary"]),
+                passes=dict(opt=len(mine["passes"]), study=len(theirs["passes"])), stop=mine["stop"],
+                price=mine["price"], log_full=mine["log_full"])
+
+
+def check5(feeders=("F12",), only=None):
+    """Algorithm 1 + the certificate against the oracle for the 9 settings of check5_forms on each feeder: per
+    (feeder, setting) the opt side (opt_side) and the study side (oracle.refit under PTID_PENALTY = the penalty) each in
+    its own subprocess, one after the other; compare5's verdict. Pass when every verdict is exact or equal;
+    inconclusive (exit 2) when some are explained by stopped solves; FAIL otherwise."""
+    from checks import oracle
+    from opt import options
+    forms = [x for x in check5_forms() if only is None or x[0] in only]
+    if only is not None and len(forms) != len(only):
+        raise AssertionError(f"unknown settings {sorted(set(only)-{x[0] for x in forms})}")
+    rows, wall = [], 0.
+    with source.source(STUDY_REV) as tree:
+        for feeder in feeders:
+            for name, o, arm, changes in forms:
+                t0 = time.perf_counter()
+                mine = opt_child(feeder, options.key(o))
+                t1 = time.perf_counter()
+                theirs = oracle.study(tree, "refit", feeder, arm, changes, kind=o.penalty, eta_hours=None)
+                t2 = time.perf_counter()
+                v = compare5(mine, theirs)
+                v.update(feeder=feeder, setting=name, options=options.key(o), arm=arm, changes=changes,
+                         wall=dict(opt=round(t1-t0, 1), study=round(t2-t1, 1)),
+                         inner=dict(opt={k: round(x, 1) for k, x in mine["seconds"].items()},
+                                    study={k: round(x, 1) for k, x in theirs["seconds"].items()}))
+                wall += t2-t0
+                rows.append(v)
+                s = v["solver"]
+                print(f"  check 5 {feeder} {name:22s} {v['verdict']:9s} H opt {v['H_opt']:.6f} study "
+                      f"{v['H_study']:.6f} (dH {v['dH']:.1e}), lines {v['lines']}/{v['lines_study']}, solves "
+                      f"proved/stopped opt {s['opt']['search']['proved']}/{s['opt']['search']['stopped']}+"
+                      f"{s['opt']['certificate']['proved']}/{s['opt']['certificate']['stopped']} study "
+                      f"{s['study']['search']['proved']}/{s['study']['search']['stopped']}+"
+                      f"{s['study']['certificate']['proved']}/{s['study']['certificate']['stopped']}; wall opt "
+                      f"{t1-t0:.1f} s, study {t2-t1:.1f} s", flush=True)
+    count = {k: sum(r["verdict"] == k for r in rows) for k in ("exact", "equal", "explained", "FAIL")}
+    details = dict(feeders=list(feeders), settings=[x[0] for x in forms], wall_seconds=round(wall, 1), counts=count,
+                   rows=rows)
+    msg = (f"{len(rows)} (feeder, setting) pairs on {', '.join(feeders)}: {count['exact']} exact, {count['equal']} "
+           f"equal with stopped solves, {count['explained']} explained by stopped solves, {count['FAIL']} FAIL; "
+           f"{wall:.0f} s wall in all (both sides)")
+    if count["FAIL"]:
+        bad = [f"{r['feeder']} {r['setting']}: {'; '.join(r['fail'])}" for r in rows if r["verdict"] == "FAIL"]
+        raise CheckFailed(msg+"; "+" | ".join(bad[:4]), details)
+    return dict(message=msg, details=details, status="inconclusive" if count["explained"] else "pass")
+
+
+CHECKS = {0: check0, 1: check1, 2: check2, 3: check3, 4: check4, 5: check5}
 QUICK = (0, 1, 2, 3, 4)
 
 
@@ -811,12 +1003,22 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("numbers", nargs="*", type=int, help="the checks to run (default: --quick)")
     ap.add_argument("--quick", action="store_true", help=f"checks {', '.join(map(str, QUICK))}")
+    ap.add_argument("--feeders", default="F12", help=f"check 5's feeders, of {', '.join(FEEDERS5)} (default F12)")
+    ap.add_argument("--settings", default=None, help="check 5's settings (default all 9: OPT, node_price=wide, ...)")
+    ap.add_argument("--opt-side", default=None, help=argparse.SUPPRESS)     # check 5's opt subprocess
     a = ap.parse_args(argv)
+    if a.opt_side is not None:
+        print(json.dumps(opt_side(*json.loads(a.opt_side)), default=str), flush=True)
+        return 0
     numbers = a.numbers or list(QUICK)
     unknown = [n for n in numbers if n not in CHECKS]
     if unknown:
         ap.error(f"no check {unknown} (written so far: {sorted(CHECKS)})")
-    return run(numbers)
+    feeders = tuple(a.feeders.split(","))
+    if set(feeders)-set(FEEDERS5):
+        ap.error(f"--feeders: of {', '.join(FEEDERS5)}")
+    only = None if a.settings is None else tuple(a.settings.split(","))
+    return run(numbers, {5: dict(feeders=feeders, only=only)})
 
 
 if __name__ == "__main__":

@@ -161,3 +161,24 @@ intent. One entry per deviation: file, what the design said, what the code needs
     Code: both sides build it through `model_of(data)` (the gate deciding the load, then `Model(...)`), on the same
     data (equal digests); besides eta, beta, alpha and N (==) the kind, eta hours, leaves and load gate are compared,
     and for p2 with h > T the two ValueError messages (equal: S1b keeps the guard's text).
+
+27. **Check 5 (b) not written in this phase.** Design (9.2 check 5): (a) `algorithm1` vs the oracle's `refit`, and
+    (b) on F12 and FL also the oracle's `main_cases.one` (the path of the registered d8/d6 rows) for OPT, D + none, D
+    and VAL0. Code: (a) only, on F12 (the phase's task); (b) and the feeders FL and F28 are left for later
+    (`--feeders` takes them for (a)).
+
+28. **Check 5, the two sides.** Design (9.2): `algorithm1` + `certificate` vs `node_probe2.refit` with ST = the arm and
+    `leader_fixed.certs`. Code: each side in its own subprocess, one after the other: the opt side is check_opt.py
+    itself (`--opt-side`, after `core.reset()`), the study side `oracle.refit` (PTID_PENALTY = the option's penalty,
+    PTID_ETA_HOURS unset: x + 0, eta from all hours). Both certify inside solvelog stage "certificate", as the study's
+    start (`day_replay.start_job`); `certify.certificate` itself sets no stage (as `leader_fixed.certs`).
+
+29. **Check 5, the verdicts.** Design (9.3): exact (every solve proved; then any difference is a FAIL) or tolerant
+    (a difference with a stopped solve before it in its stage is explained, else FAIL). Code: verdicts "exact",
+    "equal" (some solve stopped but nothing differs: nothing to explain), "explained" and "FAIL". Compared besides the
+    tree, H and the certificate fields: refit's polish moves, the stop and the per-pass records (search stage). Always
+    FAIL whatever the solvers did: a difference in a solver-free field (the data digest, the Settings, the Model's
+    price, the load gate) and a different H of the same tree. A certificate difference of different trees is
+    explained with the trees (the search stage). The solve sequences (step, pass, kind, size, status) are reported
+    (`same_solves`), not judged. The check's status: pass when every verdict is exact or equal, inconclusive (exit 2)
+    when some are explained, else fail.
