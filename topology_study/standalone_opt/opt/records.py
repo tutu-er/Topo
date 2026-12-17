@@ -93,7 +93,8 @@ def case_record(cid, f, point) -> dict:
     """The case: its id fields, days, n, hours, power factors and feeder_dict(f)."""
     ids = (dict(name=cid.name, synthetic=True) if isinstance(cid, cases.Synthetic) else
            dict(layout=cid.layout, seed=cid.seed, draw=cid.draw, pool=cid.pool, hidden=list(cid.hidden)))
-    return plain(dict(id=str(cid), **ids, days=point.days, n=f.n, hours=f.hours, pf=list(getattr(f, "pf", ()) or ()),
+    pf = getattr(f, "pf", ())                   # main cases: (low, high) or (); synthetic feeders: none
+    return plain(dict(id=str(cid), **ids, days=point.days, n=f.n, hours=f.hours, pf=list(pf) if len(pf) else [],
                       feeder=core.feeder_dict(f)))
 
 
@@ -176,7 +177,7 @@ def accuracy(f, tree, outcome=None, summary=None) -> dict:
 def fit_record(fit, cert, f, cap) -> dict:
     """The start (5.4): Algorithm 1's Fit, its certificate (outcome and summary) and the start's solver capture."""
     o, summary = cert
-    return plain(dict(tree=fit.tree, H=fit.H, moves=fit.moves, load=bool(fit.gate["load"]), gate=fit.gate,
+    return plain(dict(tree=fit.tree, H=fit.H, moves=fit.moves, load=fit.model.leaves > f.n, gate=fit.gate,
                       stop=fit.stop, passes=fit.passes, trace=fit.trace, accuracy=accuracy(f, fit.tree, o, summary),
                       certificate=summary, outcome=o, price=price_record(fit.model), solver=cap.record(),
                       seconds=fit.seconds, settings=fit.settings))
