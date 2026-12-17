@@ -10,6 +10,7 @@ from scipy.special import ndtr
 from waveform.check import checked, dual, feasible
 from waveform.normal import Q, gaussian
 from waveform.model import Channel, Panel, factor, siblings
+from waveform.prices import equilibrium, frozen_commands
 from waveform.reference import compare
 from waveform.solve import MODES, solve
 
@@ -99,6 +100,17 @@ def test_competition_for_margin(designs):
         d = f['separation']
         assert abs(f['margins'][0]-d/2-np.log(prices[i]/prices[j])/d)<.002
     assert p['X'][0,1]<0 and np.linalg.det(p['X'])>.1
+
+
+def test_sequential_thresholds_and_value_of_energy(designs):
+    prices = equilibrium(designs['joint'])
+    np.testing.assert_allclose(prices['matrix'],np.eye(2)*.082917,atol=1.e-6)
+    alt = frozen_commands(siblings(),designs['profiles']['plan'],8)
+    assert designs['joint']['upper']<alt['lower']<alt['upper']<.05
+    assert .05<designs['profiles']['lower']
+    assert .0376593<alt['lower']<.0376594 and alt['upper']-alt['lower']<1.e-8
+    with pytest.raises(ValueError,match='certified range'):
+        frozen_commands(siblings(),designs['profiles']['plan'],.01)
 
 
 def test_no_line_and_screening_limits():
