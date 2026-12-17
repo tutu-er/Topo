@@ -42,3 +42,20 @@ def test_information_ratio_invariance():
     assert M.information_ratio(c*P-s*Q, s*P+c*Q) == pytest.approx(e)
     assert M.information_ratio(P, 3*Q) != pytest.approx(e)             # scaling P and Q apart changes it
     assert M.information_ratio(P, 2*P) == pytest.approx(0., abs=1e-12)  # collinear: one direction
+
+
+def test_vlpe_is_vlp_with_reselection_every_pass():
+    from dataclasses import asdict
+    from ptid.runs.main_cases import arm_settings, limits
+    arms = arm_settings(limits("mid"))
+    a, b = asdict(arms["VLP"]), asdict(arms["VLPE"])
+    assert {k for k in a if a[k] != b[k]} == {"reselect_every"} and arms["VLPE"].reselect_every is True
+
+
+def test_default_penalty_is_the_method():
+    assert M.PENALTY == "orig"
+    rng = np.random.default_rng(2)
+    P, Q = rng.normal(size=(48, 4))+2, rng.normal(size=(48, 4))+1
+    Y, V0 = .01*rng.random((48, 4)), np.ones(48)
+    m = M.Model(P, Q, Y, V0)
+    assert m.alpha == (m.p_s*math.log(m.N)-2*1.96)/m.N and m.eta is None

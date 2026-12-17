@@ -83,7 +83,7 @@ def test_val0_is_val_with_margin_zero_at_the_day_end():
     assert diff(ARMS["VAL"], ARMS["VAL0"]) == {"prev_margin"} and ARMS["VAL0"].prev_margin is False
     assert diff(ARMS["VAS"], ARMS["VAL0"]) == {"prev_root_swap", "prev_margin"}
     assert diff(ARMS["XD"], ARMS["VAL0"]) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
-    assert all(st.prev_margin is True for name, st in ARMS.items() if name not in ("VAL0", "VLP")) and \
+    assert all(st.prev_margin is True for name, st in ARMS.items() if name not in ("VAL0", "VLP", "VLPE")) and \
         Settings().prev_margin                  # VLP: phase R's variant of VAL0
 
 

@@ -109,7 +109,7 @@ Write g(η) = ln(1 + (N − 1)η) for N ≥ 2.
    change of prior shape (section 5). Hence "consistent pu scales" is a real assumption [A].
 5. **Asymptotics.** For fixed η > 0 and N → ∞: β_P2 = ln N + ½ ln η + O(1/(Nη)), so p_eff → 2 (slowly: the deficit
    is ln(1/η)/ln N). For η = 0, β = ½ ln N for every N. The approximation needs Nη ≫ 1; on the development cases
-   Nη ≈ 90 – 600 (A, M), so the O(1/(Nη)) term is below 0.006 H.
+   Nη ≈ 85 – 860 at the 5 + 1 day end, so the exact and asymptotic λ_eff differ by at most 0.006 H (means: 2.137 vs 2.141 on A, 1.594 vs 1.595 on M).
 6. **Relation to the structural discount.** Exactly, β_P2 = ln N − λ_eff with
 
        λ_eff = −½ ln[ η + (1 − η)/N ]  ≈ −½ ln η_s   (when Nη ≫ 1).
@@ -210,7 +210,7 @@ and enters crit only through α = 2β/N, exactly as β_orig does. Nothing in the
 
 ## 7. Development numbers (preliminary verification; `PROTOCOL.md` part 3 gives the full tables)
 
-Filled in from `P2/eta_dev96.jsonl` before any identification row: see `PRELIMINARY.md`.
+From `P2/eta_dev96.jsonl` before any identification row (`PRELIMINARY.md`), at the 5 + 1 day end (N = 144 n): mean η_s A 0.0139 / M 0.0428; p_eff 1.530 / 1.649; ORIG 7.130 / 7.130; P2 6.953 / 7.497 (the task's numbers, reproduced; P2 is below ORIG in all 48 A cases, by 0.03-0.28, and above it in all 48 M cases, by 0.08-0.71); BIC 9.090. The lowest P2 is 6.699 (no price below m = 4.605). λ_eff = 2.14 (A) and 1.59 (M) against the method's 1.96.
 
 ## References
 
