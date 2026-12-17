@@ -3,6 +3,9 @@
 [English report](report/main.tex) · [中文推导](notes/main.tex) ·
 [Protocol](PROTOCOL.md) · [Prior work and lecture pages](READING.md)
 
+[中文补充审查](REVIEW.md) 从六户与十户解释最小割、树形权限的替代条件、
+大规模简化和噪声敏感性。补充结果与下文的原始主表分开记录。
+
 One fast customer meter reports from lateral B, along with the source.
 If a line is missing from the drawing, it serves B and some but not all
 of the other laterals. The utility can adjust demand on any one lateral.
