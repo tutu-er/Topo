@@ -675,7 +675,7 @@ def job_dual(row, with_certs, arms=DUAL_ARMS):
     L0 = canonical(node_probe2.on_leaves(T(tg["lead_tree"]), model))      # T_L^0: the leader after hour 24's update
     inpool = set(canonical(pool))
     runs = {}
-    for every in (False, True):
+    for every in sorted({DUAL_FORM[a][0] for a in arms}):     # the P2 study: --arms D runs the every-pass loops only
         runs[("N", every)] = refine(model, N0, st[every])
         runs[("L", every)] = dict(runs[("N", every)], shared=True) if key(L0) == key(N0) else \
             dict(refine(model, L0, st[every]), shared=False)
@@ -689,8 +689,9 @@ def job_dual(row, with_certs, arms=DUAL_ARMS):
         why[arm] = dict(path=p, H=round(r["H"], 3), H_N=round(rn["H"], 3), H_L=round(rl["H"], 3),
                         identical=key(rn["tree"]) == key(rl["tree"]),
                         seconds=round(first_s+rn["seconds"]+(rl["seconds"] if dual and not rl["shared"] else 0.), 1))
-    paths = {f"{p}:{'every' if e else 'cond'}": runs[(p, e)]["tree"] for p in "NL" for e in (False, True)}
+    paths = {f"{p}:{'every' if e else 'cond'}": runs[(p, e)]["tree"] for p, e in runs}
     rec = dict(feeder=row["feeder"], n=f.n, load=gate["load"], same_search=same_search, err_new=err_new, ok_a=ok_a,
+               penalty=dict(kind=model.penalty, eta=model.eta, beta=model.beta, N=model.N),
                first=dict(status=first.get("status"), seconds=first_s, pool=len(inpool)),
                start=dict(identical=key(L0) == key(N0), L0_outside_pool=sum(C not in inpool for C in L0),
                           L0_lines=len(L0), N0_lines=len(N0), H_N0=round(sc(N0), 3), H_L0=round(sc(L0), 3)),
@@ -739,6 +740,7 @@ def main(argv):
     ap.add_argument("--sets", default="AM", help="phase S: the case sets to run, A (A and N layouts) and / or M")
     ap.add_argument("--dual", action="store_true", help="phase S: the 2 x 2 dual-initialisation arms (job_dual)")
     a = ap.parse_args(argv)
+    a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
     rows = [json.loads(line) for p in a.rows for line in open(p, encoding="utf-8") if line.strip()]
     rows = list({r["feeder"]: r for r in rows}.values())         # a feeder once (the last row)
@@ -749,7 +751,7 @@ def main(argv):
     arms = tuple(a.arms.split(","))
     out = {}
     with ProcessPoolExecutor(a.workers) as pool:
-        futs = [pool.submit(job_dual, r, a.certs) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
+        futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
                 pool.submit(job, r, a.certs) for r in rows]
         for fut in as_completed(futs):
             rec = fut.result()

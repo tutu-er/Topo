@@ -1064,6 +1064,9 @@ def arm_settings(st):
     # Phase R (2026-12-16, the user): VAL0 with the polish inside Algorithm 1's loop, after the swaps and before the
     # stability check, and no polish after the loop; everything else VAL0's (no prune, no root swap)
     arms["VLP"] = replace(arms["VAL0"], loop_polish=True, end_polish=False)
+    # Phase S's arm D at x + 0 (one start: no probing leader exists) = S0's C: VLP's loop with the re-selection in every
+    # pass (the P2 study's common framework, 2026-12-17; leader_fixed.job_dual's st[True])
+    arms["VLPE"] = replace(arms["VLP"], reselect_every=True)
     return arms
 
 
@@ -1092,6 +1095,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     h_true = score(model, true)
     row = dict(feeder=feeder_dict(f), code=code_version(),     # the commit and p_s (F3, 2026-12-04): the setting
                p_s=dict(setting=model_module.P_S, used=model.p_s),  # (None: the measured rule) and the value used
+               penalty=dict(kind=model.penalty, eta=model.eta, beta=model.beta, N=model.N,      # the P2 study
+                            eta_hours=model_module.ETA_HOURS),
                load_modelled=load, limits=limit,
                roots=[dict(line=list(rl), share=len(rl)/f.n, evidence=score(model, [C for C in true if C != rl])-h_true,
                            in_pool=rl in pool, builders=[n for n, t in zip(NAMES, trees) if rl in t]) for rl in roots],

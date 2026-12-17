@@ -67,6 +67,14 @@ def settings_of(row, settings=()):
             setattr(mod, name, type(getattr(mod, name))(float(value)))
 
 
+def penalty_of(passive):
+    """The P2 study (2026-12-17): the line price's kind (model.PENALTY), its eta hours and eta_s of the passive history."""
+    from ptid.method import model as model_module
+    h = model_module.ETA_HOURS or len(passive["P"])
+    return dict(kind=model_module.PENALTY, eta_hours=model_module.ETA_HOURS,
+                eta=model_module.information_ratio(passive["P"][:h], passive["Q"][:h]))
+
+
 def hours_of(row, k, days):
     """The case's hours: the rung's own (rows since 2026-12-06), else --days; None when neither says."""
     h = row["splits"][str(k)].get("hours")
@@ -103,6 +111,7 @@ def job(row, k, hours, settings=(), arm=None, random=None):
                               attached=[u["line"] for u in S.get("undecided", [])])
     split = dict(row["splits"][str(k)], days=[day], seconds=time.perf_counter()-t0, switches=P.run_switches(),
                  start_switches=row["splits"][str(k)].get("switches"), hours=f.hours)  # the replay's own switches
+    split["penalty"] = penalty_of(sim.hours(0, start))   # the P2 study: eta_s of the passive history
     over = {x[0]: float(x[1]) for x in settings if len(x) == 2}
     if over or added(settings):                 # phase R: the replay's own probe_cert values (m's roles) and switches
         split["overrides"] = dict(over, added=added(settings))
@@ -147,6 +156,7 @@ def start_job(row, k, hours, search=None, shared=None):
     S["solve_log"] = list(solvelog.LOG)         # the start's solves: search (shared or not), end steps, certificate
     S["attached_status"] = fates
     S["questions"] = len(trees)-1
+    S["penalty"] = penalty_of(data)              # the P2 study: the line price's kind and eta_s
     split = dict(start=S, days=[], switches=P.run_switches(), hours=f.hours, pf=list(f.pf),
                  seconds=time.perf_counter()-t0+(search[1] if search is not None else 0.))
     old = row["splits"][str(k)]["start"]
