@@ -4648,6 +4648,24 @@ start climb ended after 1 pass). The differences come from the hourly order MIQP
 in most hours (M days 182 of 192 in D0), so a repeated day orders other homes from the first time-limited hour: D1
 repeats D0 on only 5 of the 9 days without a switch in either arm. 2 of D1's 3 lost certificates (and 2 of D3's 4)
 are on such a day (M2p_0 s81, the same tree; D1 = D0 by construction there).
+*S8 result, all 96 cases (2026-12-17 15:08 UTC; all six groups exit 0, participants check passed; report
+`phaseS/S8_REPORT.md`; the wrong-certificate full checks d1_wrong / d3_wrong are held, the user: "Not now").*
+MAST: D0 99.0% (5917 of 5976), D1 99.0% (-1 meter; better 4 / worse 3, p 0.77), D3 98.9% (-8; better 2 / worse 2,
+p 0.69); exact trees 80 / 79 / 80; right paths 95.2 / 93.2 / 94.3%, behind cabinets 92.1 / 88.4 / 90.5%; cabinet lines
+111 / 106 / 109 of 120; false lines 12 / 16 / 14; certified 69 / 61 / 60; wrong certificates (rows) 0 in all; cost 573 /
+567 / 575 CNY a day; minutes a day 43.8 / 51.1 / 49.3. R1 against D0: D1 fails right paths, behind cabinets, false
+lines, cabinet lines, certified and search-stopped; D3 fails behind cabinets (-1.6 pt), cabinet lines (-2) and
+certified (-9); so by the registered rule neither is comparable (D3 vs D1: comparable). *Noise, measured on the same
+rows:* on the 52 days with no leader switch in D0 or D1, where D1 = D0 by construction, D1 still differs from D0 in 3
+trees, -4 certified lines, -4 cabinet lines, -92 behind-cabinet right paths (identical tree, orders and cost on only
+26 of the 52 days). So repeat-run noise alone (the 20-second order MIQP stops in most hours; D0's rows are older runs,
+K100 and P0) fails R1's secondary criteria at this size; D3's differences (-2 cabinet lines, -9 certified, -53 right
+paths behind cabinets over 96 days) are within it. 3 of the 4 days where D3's MAST differs from D0 have a stopped
+search solve in every arm (A2p_1 s83, M2p_1 s84, M2p_1 s86); the fourth is M2s_0 s86 (D3 +2 meters). The Climb's own
+work: D1's 96 start climbs ended after 1 pass on 95 days; D3 rebuilt questions 107 times (D0 76, D1 104). Reading,
+for the user: no MAST effect of removing the intraday Climb; the registered rule says "not comparable", on secondary
+criteria that the same rows show to be noise of this size. OPT (D3 in its day) is unaffected as a test; whether D3 is
+adopted stays the user's call.
 *Phase S's queue paused after S8 (2026-12-17).* At 13:08 UTC the coordinator paused phase S's scheduler on the user's
 words in the coordinator session ("We may stop the current task, and quickly check our W0-W2, P2, D3 and so on, which
 is probably more basic"). The user then let the three running S8 groups finish ("Let them finish": d3_s8283,
