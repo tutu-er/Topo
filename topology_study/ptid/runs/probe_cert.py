@@ -799,15 +799,23 @@ def climb(model, tree, seconds=SECONDS, up=None):
     (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
     Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
     step = SWITCH_MARGIN if STEADY else 0.      # a change of the working tree needs this much
+    passes, last_moved = 0, False
     for _ in range(CLIMB):
+        passes += 1
         tree, _ = polish(model, tree, model.n, max(step, 1e-3))
         trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
         H = {k: score(model, T) for k, T in trees.items()}
         best = min(H, key=H.get)
         if best == "T" or H["T"]-H[best] < step:
+            last_moved = False
             break
+        last_moved = True
         tree = trees[best]
-    return trees, meters, H
+    CLIMBS.append((passes, last_moved))              # phase S (log only): a climb that ends on CLIMB passes with a move
+    return trees, meters, H                     # returns the rivals built before that last move
+
+
+CLIMBS = []     # phase S (log only, 2026-12-17): (passes, the last pass moved) of each climb of the current day
 
 
 def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None):
@@ -1142,11 +1150,14 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(
     `world` (None: households.world), then the end of the day's Algorithm 1 (kept only by m), whose undecided lines
     go into `undecided` (a list; the next day's attached questions) and the row. Returns (data with the day, the
     day's tree, the day's row)."""
+    CLIMBS.clear()                              # phase S (log only): the day's climbs
     data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
     undecided = [] if undecided is None else undecided
     from ptid.method import solvelog
     solvelog.LOG.clear()                        # phase O (logging only): the day end's solves, apart from the hours'
     tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
+    targets["climbs"] = dict(n=len(CLIMBS), max_passes=max((p for p, _ in CLIMBS), default=0),
+                             limit_hit=sum(1 for p, mv in CLIMBS if p >= CLIMB and mv), passes=[p for p, _ in CLIMBS])
     end_trace = dict(node_probe2.LAST_REFIT, solve_log=list(solvelog.LOG))   # the new tree's and the leader's steps
     orders = [e for e in log if e["order"] is not None]
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,

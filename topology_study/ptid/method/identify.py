@@ -139,6 +139,10 @@ class Settings:
     loop_polish: bool = False    # True: each pass ends with the one-meter polish (moves gaining more than 1e-3), after
                                  # the swaps and before the stability check (loop_prune's polish without its prune)
     end_polish: bool = True      # False: a new tree's end steps skip the polish (node_probe2.end_margin: no move taken)
+    # Phase S (2026-12-17, the user: "execute the Tree MIQP Re-selection exactly once in every refinement pass,
+    # immediately after Line Generation and before Line Swaps, regardless of whether any new line has been generated")
+    reselect_every: bool = False  # True: price()'s re-selection runs in every pass, over the pass's own lines when line
+                                  # generation added none (a line the swaps or the polish made redundant can go)
 
 
 END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin",  # read only after the search
@@ -242,17 +246,19 @@ def price(model, tree, universe, require, seconds, st):
             added += new
             best, info = scan(tree)
             scans.append(info)
-    if added and st.select:
-        t1 = time.perf_counter()
+    removed = []
+    if (added or st.reselect_every) and st.select:      # phase S: reselect_every, also when nothing was added (over
+        t1 = time.perf_counter()                        # the pass's own lines: a line made redundant can go)
         with solvelog.stage("reselect"):
             again, re_solve = solve(model, [*universe, *tree], [frozenset(tree)], seconds, st, require)
         re_solve["seconds"] = time.perf_counter()-t1
         fit = Fitter(model, [*again, *tree])
         if fit.crit(again) < fit.crit(tree)-1e-12:
+            removed = [list(C) for C in tree if C not in set(again)]
             tree, best = again, None
             info = dict(info, certified=False)          # the scan was of the tree before the selection
     return tree, dict(info, scans=scans, added=[list(C) for C in added], still_paying=None if best is None else list(best),
-                      re_solve=re_solve)
+                      re_solve=re_solve, reselect_removed=removed)
 
 
 def swaps(model, tree, require, st):
@@ -306,6 +312,31 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         raise ValueError("the revised Algorithm 1 (select_loop) has no labels, first-solve price or shared first solve")
     say = log or (lambda *_: None)
     started = time.perf_counter()
+    model, gate, pool, tree, first, timing = first_tree(P, Q, Y, V0sq, Ppcc, Qpcc, st, say)    # lines 1-6
+    n, load = model.n, gate["load"]
+    seconds = st.short_seconds if n <= st.large_n else st.long_seconds
+    tree, pool, rounds, stop = passes(model, tree, pool, st, say)            # lines 7-14
+    meter_tree = canonical(g for g in (grouping(C, n) for C in tree) if g)
+    out = dict(gate=gate, tree=meter_tree, lines=tree, pool=pool, first=first, anchors=(), rounds=rounds, stop=stop,
+               scope=None, labels=[],
+               model=dict(sigma2=model.sigma2, alpha=model.alpha, gamma=model.gamma, p_s=model.p_s, N=model.N,
+                          crit=Fitter(model, tree).crit(tree)), settings=asdict(st))
+    if load:                                                                 # with a load: its path, places, evidence
+        out["places"] = [(gap, str(D)) for gap, D, _ in place_costs(model, meter_tree)]
+        out["path"] = [list(tuple(i for i in C if i < n)) for C in sorted(tree, key=len, reverse=True) if n in C]
+        if st.evidence:
+            with solvelog.stage("evidence"):
+                out["evidence"] = evidence(model, tree, pool, seconds, st)
+    timing["total"] = time.perf_counter()-started
+    out["timing"] = timing
+    return out
+
+
+def first_tree(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), say=lambda *_: None):
+    """Lines 1-6 of the revised Algorithm 1: the gate, the model, the builders and their votes, the pool and the first
+    tree (solve). identify runs the passes on it; phase S (2026-12-17) also starts them from a second tree on the same
+    model (the dual initialisation at a probing day's end). Returns (model, gate, pool, tree, first, timing)."""
+    started = time.perf_counter()
     _search.THREADS = st.node_threads
     P, Q, Y, V0sq = (np.asarray(a, float) for a in (P, Q, Y, V0sq))
     n = P.shape[1]
@@ -339,22 +370,7 @@ def identify(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), log=None, *, pa
         tree, first = solve(model, pool, list(dict.fromkeys(starts)), st.first_seconds or seconds, st)   # lines 5-6
     timing["first_tree"] = time.perf_counter()-t0
     say(f"  first tree: {len(tree)} lines over {first['pool']} candidates, MIQP status {first['status']}")
-
-    tree, pool, rounds, stop = passes(model, tree, pool, st, say)            # lines 7-14
-    meter_tree = canonical(g for g in (grouping(C, n) for C in tree) if g)
-    out = dict(gate=gate, tree=meter_tree, lines=tree, pool=pool, first=first, anchors=(), rounds=rounds, stop=stop,
-               scope=None, labels=[],
-               model=dict(sigma2=model.sigma2, alpha=model.alpha, gamma=model.gamma, p_s=model.p_s, N=model.N,
-                          crit=Fitter(model, tree).crit(tree)), settings=asdict(st))
-    if load:                                                                 # with a load: its path, places, evidence
-        out["places"] = [(gap, str(D)) for gap, D, _ in place_costs(model, meter_tree)]
-        out["path"] = [list(tuple(i for i in C if i < n)) for C in sorted(tree, key=len, reverse=True) if n in C]
-        if st.evidence:
-            with solvelog.stage("evidence"):
-                out["evidence"] = evidence(model, tree, pool, seconds, st)
-    timing["total"] = time.perf_counter()-started
-    out["timing"] = timing
-    return out
+    return model, gate, pool, tree, first, timing
 
 
 def passes(model, tree, pool, st, say=lambda *_: None):

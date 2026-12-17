@@ -121,8 +121,10 @@ def _lf():
 def test_r4_arms_are_the_registered_table():
     """EXPERIMENTS.md, phase R second part: (1) final leader check, (2) end climb, (3) the leader's polish."""
     s = _lf().r4_steps(4.6)
-    assert s == {"B": (4.6, 4.6, 4.6), "B3": (4.6, 4.6, 1e-3), "R4A": (0., 4.6, 1e-3), "R4B": (4.6, 1e-3, 1e-3),
-                 "R4C": (0., 1e-3, 1e-3), "R4W": (0., 1e-3, 1e-3)}       # R4W: amended 2026-12-16
+    rec = {"B": (4.6, 4.6, 4.6), "B3": (4.6, 4.6, 1e-3), "R4A": (0., 4.6, 1e-3), "R4B": (4.6, 1e-3, 1e-3),
+           "R4C": (0., 1e-3, 1e-3), "R4W": (0., 1e-3, 1e-3)}             # R4W: amended 2026-12-16
+    assert {k: s[k] for k in rec} == rec                                   # phase S (2026-12-17) adds two arms
+    assert set(s) == {*rec, "SIMPLE", "R4WN"} and s["SIMPLE"] == (4.6, None, 1e-3) and s["R4WN"] == (0., None, 1e-3)
     assert _lf().R4_ARMS == ("B", "B3", "R4A", "R4B", "R4C")
     assert _lf().R4_PRICE == {"R4W": .5} and _lf().K_WIDE == 9                # VAL0's node_gamma and K
 
@@ -150,8 +152,8 @@ def test_own_settings_restore_a_replays_overrides():
 
 def test_climb_at_sets_the_step_and_window_then_restores(monkeypatch):
     lf, seen = _lf(), []
-    monkeypatch.setattr(P, "climb", lambda model, tree, seconds, up: seen.append(
-        (P.SWITCH_MARGIN, P.M, round(P.PLACE_MARGIN, 6))) or ({"T": tree}, {}, {}))
+    monkeypatch.setattr(lf, "climb_priced", lambda model, tree, seconds, up, gamma: seen.append(   # phase S: every
+        (P.SWITCH_MARGIN, P.M, round(P.PLACE_MARGIN, 6))) or ({"T": tree}, []))     # climb goes through climb_priced
     before = (P.SWITCH_MARGIN, P.M, P.PLACE_MARGIN)
     assert list(lf.climb_at(None, [(0, 1)], 1e-3, 1., None, 4.6)) == [(0, 1)]
     assert seen == [(1e-3, 4.6, round(4.6+math.log(50), 6))]
@@ -217,13 +219,14 @@ def test_the_price_keeps_a_cheap_wide_line_out_and_credits_a_removal(monkeypatch
     lf, w = _lf(), _wide()
     price = .5*math.log(2**13-13-2)                                            # (2, 3) beside (0, 1) at the root
     t0, new, move = [(0, 1)], [(0, 1), (2, 3)], [(0, 1, 4)]
-    _fake_climb(monkeypatch, {((0, 1),): 10., ((0, 1), (2, 3)): 7., ((0, 1, 4),): 9.5},
+    _fake_climb(monkeypatch, {((0, 1),): 10., ((0, 1), (2, 3)): 7., ((0, 1, 4),): 9.5, (): 20.},
                 {((0, 1),): {"new": new, "move": move}})
     trees, log = lf.climb_priced(w, t0, 1., None, .5)
     assert trees["T"] == move and log[0]["plain"] == "new" and log[0]["best"] == "move"     # 3 < its price 4.5
     assert abs(log[0]["plain_price"]-round(price, 3)) < 1e-9
     # a removal is credited: (2, 3) raises H by 2 when removed, less than its price, so the priced climb drops it
-    _fake_climb(monkeypatch, {((0, 1), (2, 3)): 10., ((0, 1),): 12.}, {((0, 1), (2, 3)): {"L1 removed": [(0, 1)]}})
+    _fake_climb(monkeypatch, {((0, 1), (2, 3)): 10., ((0, 1),): 12., ((2, 3),): 13., (): 20.},   # phase S: the
+                {((0, 1), (2, 3)): {"L1 removed": [(0, 1)]}})                   # removals left out are scored too
     trees, log = lf.climb_priced(w, [(0, 1), (2, 3)], 1., None, .5)
     assert trees["T"] == [(0, 1)] and log[0]["best"] == "L1 removed"
 
@@ -246,3 +249,48 @@ def test_the_check_at_m_on_an_s_arms_rows_and_check_d():
     assert lf.check_at({"T": 10.}, 4.6, .001, True, None) == "T"              # switched by more than 2m: holds
     assert lf.check_at({"T": 10.}, 4.6, .001, True, 5.0) == "T"               # S0 switched by 5 > m: holds
     assert lf.check_at({"T": 10.}, 4.6, .001, True, 3.0) is None              # S0 switched by 3 <= m: (d) fails
+
+
+# ---------------------------------------------------------------- phase S (2026-12-17): unconditional re-selection
+def _price_stub(monkeypatch, removable=True):
+    """price() on a stub: line generation finds nothing; the tree MIQP over the given lines drops (2, 3) when allowed;
+    crit = the number of lines. Returns the pools the re-selection was asked to solve over."""
+    from dataclasses import replace  # noqa: F401  (kept for the callers' replace)
+    asked = []
+    monkeypatch.setattr(identify, "best_addition", lambda *a, **k: (None, dict(certified=True)))
+
+    def solve(model, pool, starts, seconds, st, require=(), extra=None):
+        asked.append(sorted(set(pool)))
+        return ([(0, 1)] if removable else list(starts[0])), dict(status=2)
+    monkeypatch.setattr(identify, "solve", solve)
+
+    class Fit:
+        def __init__(self, model, family):
+            pass
+
+        def crit(self, lines):
+            return float(len(list(lines)))
+    monkeypatch.setattr(identify, "Fitter", Fit)
+    return asked
+
+
+def test_reselection_in_every_pass_runs_without_new_lines(monkeypatch):
+    from dataclasses import replace
+    model = type("M", (), {"n": 4, "leaves": 4})()
+    tree0 = [(0, 1), (2, 3)]
+    asked = _price_stub(monkeypatch)
+    tree, info = identify.price(model, tree0, tree0, [], 1., ARMS["VLP"])         # conditional: nothing added, no
+    assert asked == [] and tree == tree0 and info["reselect_removed"] == []      # re-selection
+    tree, info = identify.price(model, tree0, tree0, [], 1., replace(ARMS["VLP"], reselect_every=True))
+    assert asked == [[(0, 1), (2, 3)]]                  # over the pass's own lines alone
+    assert tree == [(0, 1)] and info["reselect_removed"] == [[2, 3]] and info["certified"] is False
+    assert Settings().reselect_every is False and "reselect_every" not in END_ONLY      # it changes the search
+
+
+def test_reselection_keeps_the_tree_when_no_subset_is_lower(monkeypatch):
+    from dataclasses import replace
+    model = type("M", (), {"n": 4, "leaves": 4})()
+    tree0 = [(0, 1), (2, 3)]
+    _price_stub(monkeypatch, removable=False)
+    tree, info = identify.price(model, tree0, tree0, [], 1., replace(ARMS["VLP"], reselect_every=True))
+    assert tree == tree0 and info["reselect_removed"] == []

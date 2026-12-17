@@ -11,7 +11,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | method/identify.py | identify | `if 'st.evidence': dropped` |
 | method/identify.py | identify | `test 'st.labels or st.first_extra > 0. or paired_first is not None' -> 'st.first_extra > 0. or paired_first is not None'` |
 | method/identify.py | identify | `if 'not st.select_loop': dropped` |
-| method/identify.py | price | `test 'added and st.select' -> 'added'` |
+| method/identify.py | price | `test '(added or st.reselect_every) and st.select' -> 'added or st.reselect_every'` |
 | method/identify.py | price | `if 'not st.node_refinement': dropped` |
 | method/identify.py | solve | `'st.tighten' ? -> 'value'` |
 | method/identify.py | passes | `if 'st.loop_polish': dropped` |

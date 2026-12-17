@@ -36,3 +36,46 @@ def test_a_switch_needs_more_than_the_margin():
     assert lf.choose(H, ("L", "N"), 4.6) == "L"        # a fall of exactly m keeps the leader, as refit's keep rule
     assert lf.choose(H, ("L", "N"), 4.59) == "N"
     assert lf.pick(H, M, False)["VAL"] == lf.pick(H, M, False)["A"] == "L"
+
+
+# phase S (2026-12-17): the End Climb ablation's arms and the two implementation checks
+def test_phase_s_arms_turn_only_the_climb_off():
+    s = lf.r4_steps(4.6)
+    assert s["SIMPLE"] == (4.6, None, lf.TOL) and s["B3"] == (4.6, 4.6, lf.TOL)
+    assert s["R4WN"] == (0., None, lf.TOL) and s["R4W"] == (0., lf.TOL, lf.TOL)
+    assert {k: s[k] for k in ("B", "B3", "R4A", "R4B", "R4C", "R4W")} == {
+        "B": (4.6, 4.6, 4.6), "B3": (4.6, 4.6, lf.TOL), "R4A": (0., 4.6, lf.TOL), "R4B": (4.6, lf.TOL, lf.TOL),
+        "R4C": (0., lf.TOL, lf.TOL), "R4W": (0., lf.TOL, lf.TOL)}       # the recorded arms unchanged
+
+
+def test_a_removal_beyond_the_window_that_its_refund_pays():
+    rem = {(1, 2): (105.0, -5.2),      # gap 5.0 >= 4.6, refund 5.2: priced gain 0.2, left out
+           (3, 4): (104.0, -6.0),      # gap 4.0 < 4.6: inside the window, a rival already
+           (5, 6): (106.0, -5.0),      # gap 6.0, refund 5.0: no gain
+           (7, 8): (104.6, -4.6005)}   # gap 4.6 (= the window), priced gain 5e-4 < the step 1e-3
+    assert lf.excluded_removals(100., rem, 4.6, 1e-3) == [((1, 2), 5.0, 5.2, 0.2)]
+
+
+def test_the_iteration_limit_with_a_move_in_the_last_pass():
+    moved = [dict(moved=True)]*10
+    assert lf.limit_hit(moved, 10)
+    assert not lf.limit_hit([*moved[:9], dict(moved=False)], 10)
+    assert not lf.limit_hit(moved[:3], 10) and not lf.limit_hit([], 10)
+
+
+# ---- phase S (2026-12-17): the 2 x 2 dual initialisation
+def test_the_dual_arms_are_the_registered_2x2():
+    assert lf.DUAL_ARMS == ("A", "B", "C", "D")
+    assert lf.DUAL_FORM == {"A": (False, False), "B": (False, True), "C": (True, False), "D": (True, True)}
+
+
+def test_single_line_deletions_plain_and_priced(monkeypatch):
+    from types import SimpleNamespace
+    from ptid.runs import node_probe2
+    w = SimpleNamespace(leaves=14, n=14)
+    k = lambda X: tuple(sorted(map(tuple, X)))
+    H = {((0, 1), (2, 3)): 10., ((2, 3),): 9., ((0, 1),): 12.}             # removing (0, 1) lowers H by 1
+    monkeypatch.setattr(node_probe2, "score", lambda model, X: H[k(X)])
+    out = lf.deletions(w, [(0, 1), (2, 3)])
+    assert out["lines"] == 2 and out["plain"] == 1 and out["best_plain"] == -1.
+    assert out["profitable"][0][0] == [0, 1]
