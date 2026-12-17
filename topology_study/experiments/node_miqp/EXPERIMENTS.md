@@ -4793,6 +4793,9 @@ switcher for No node price"; "We need to run more quickly for these experiments,
   (0.55-3.11 H); S8's seed 81 found D3's MAST equal to D0's; so OPT is expected comparable to D at 8 + 0 and 6 + 0, with
   any difference from W2 at nodes of 3-9 children (weak true terminal lines at risk), and at 5 + 1 within the noise.
   Not adopted, frozen or run on 93-94 without the user's word.
+  *Run (2026-12-17):* launched 14:13 UTC (coordinator, the user's "Yes, launch OPT"). At 14:27 the user said "put all
+  the effort to run opt first", so its steps after 8 + 0 go to `phaseW/phaseOPT2.sh` (9ea84af). Same commands and rows,
+  run side by side where they do not depend on each other. W0 and W2 of the W pilot were stopped at 14:13.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
