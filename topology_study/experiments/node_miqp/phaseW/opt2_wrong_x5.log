@@ -1,0 +1,8 @@
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/W/x5_OPT_s81.jsonl --workers 16
+  begin 2026-12-17T17:15:23Z (16 workers, 46 busy before)
+== /home/ubuntu/runs/W/x5_OPT_s81.jsonl: 0 Algorithm 1 rows, 16 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| start | 16 | 7 | 0 | 0 / 0 | 3 |
+| day 1 | 16 | 1 | 0 | 0 / 0 | 1 |
+exit 0

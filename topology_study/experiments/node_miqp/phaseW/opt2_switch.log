@@ -1,0 +1,14 @@
++ PTID_ETA_HOURS=120 python -B - /home/ubuntu/runs/W/x5_OPT_s81.jsonl <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+assert len(rows) == 16, len(rows)
+for r in rows:
+    S = r['splits']['1']
+    o = S.get('overrides') or {}
+    assert float(o.get('START_CLIMB', 1)) == 0 and float(o.get('SWITCH_CLIMB', 1)) == 0, (r['feeder'], o)
+    assert (S.get('penalty') or {}).get('kind') == 'p2' and (S.get('penalty') or {}).get('eta_hours') == 120, (r['feeder'], S.get('penalty'))
+print('switch check passed:', len(rows), 'days ran P2 (eta 120 h) with the intraday Climb off')
+PY
+  begin 2026-12-17T17:07:52Z (1 workers, 14 busy before)
+switch check passed: 16 days ran P2 (eta 120 h) with the intraday Climb off
+exit 0

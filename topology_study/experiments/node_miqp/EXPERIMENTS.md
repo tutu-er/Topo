@@ -4830,6 +4830,29 @@ switcher for No node price"; "We need to run more quickly for these experiments,
   The W pilot's stopped arms at 8 + 0 (exploratory, ORIG): W2 = W1 on its 14 cases (its 2 missing include M2p_1);
   W0 (no node price) differs from W1 on 2 cases, M0_1 (-14 meters, one false line) and M2p_1 (+23, both cabinet lines
   found where W1 finds none): 1 better / 1 worse.
+  *Result, seed 81, all four points (2026-12-17 21:10 UTC; rows `phaseW/{starts,x5}_{OPT,W1}_s81.jsonl`,
+  `end_{OPT,W1}_s81.json`; report `phaseW/OPT_REPORT_s81.md` by `opt_report.py`; MAST first):*
+  - 8 + 0: OPT = D on 16 of 16 trees (96.9%). 6 + 0: 15 of 16; M1_1 -3 meters (W2's node price, the logged gains above).
+  - 5 + 0 start: OPT 93.7% (933 / 996) against D 94.7% (943 / 996), better 0 / worse 4 (sign test p = 0.06); R1: not
+    comparable (MAST, right paths -1.8 pt, behind cabinets -1.6 pt, exact trees -3). The four cases, by the gain log
+    of a PC re-run of OPT's 5-day search (`d5_OPT_mech_s81.jsonl`; all four trees equal the server's starts):
+    A1_1 (-5) W2's node price (terminal lines at a 6-child node, raw gain 0.4-1.6 H against w = 2.01 H, and at a
+    7-child node, 1.0 H against 2.39 H); M0_1 (-1) and M1_1 (-2) P2's line price (no node of their size shows a
+    positive gain under P2, whose line price is 0.63 and 0.47 H above ORIG's there; every search solve proved);
+    M2s_1 (-2) most likely the line price too (P2 +0.19 H; one line-generation solve stopped on OPT's side).
+    OPT-W0's start (no node price, P2) loses the same three line-price cases and keeps A1_1, which agrees. So at 5
+    days of data P2's line price, not only W2, turns weak true 3-meter lines away; at 6 + 0 the M1_1 line beat the
+    line price but not W2.
+  - 5 + 1 (each arm's own D day end): OPT = D on 16 of 16 trees: 99.9% (995 / 996), 20 / 20 cabinet lines, 15 exact,
+    0 false lines; certified 10 against 8 (A1_1 +1, M2p_0 +2, M2p_1 -1: different probing days; S8 saw differences
+    of this size between repeats of one arm); R1: comparable, not better. The day's own end (VAL0's; diagnostic):
+    OPT 993 against D 995 (A1_1: one cabinet line missed, a false 38-meter line kept), which D's end recovers. Full
+    wrong-certificate check: 0 certified wrong at every point in both arms. Probing: 579 against 561 CNY a day, 369
+    against 370 order hours; OPT's days 34 against 48 minutes on average (no intraday Climb). Solver: OPT's start
+    stopped 9 line-generation and 9 swap node solves (D 8 and 6), none on A1_1, M0_1 or M1_1.
+  - Reading: on seed 81 OPT ends the 5 + 1 rung exactly where D does; its passive starts are weaker, from W2's node
+    price (A1_1; M1_1 at 6 + 0) and from P2's line price at 5 days (M0_1, M1_1, likely M2s_1). Seeds 82-86 (running)
+    decide. Not adopted.
 
 **OPT-W0, the optimal version without the node price (registered 2026-12-17 15:37 UTC, before any OPT-W0 row).** The
 user (2026-12-17): "General price, but remember to leave a switcher for No node price"; after OPT's 6 + 0 loss on

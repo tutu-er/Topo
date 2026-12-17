@@ -1,0 +1,6 @@
++ python -B experiments/node_miqp/diagnostics/participants_check.py /home/ubuntu/runs/W/x5_OPT_s81.jsonl --expect 16
+  begin 2026-12-17T17:02:52Z (1 workers, 1 busy before)
+/home/ubuntu/runs/W/x5_OPT_s81.jsonl {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 2091, 'A orders': 1536, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 555, 'M no room': 0, 'M over room': 0}
+TOTAL {'rows': 16, 'days': 16, 'A days': 8, 'world menus': 16, 'A room_cut': 0, 'orders': 2091, 'A orders': 1536, 'A no room': 0, 'A over room': 0, 'M days': 8, 'M room_cut': 0, 'M orders': 555, 'M no room': 0, 'M over room': 0}
+PARTICIPANTS CHECK PASSED
+exit 0
