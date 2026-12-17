@@ -4540,7 +4540,11 @@ of whether any new line has been generated ... including the final pass before d
   gaps); how often the two starts end in identical or different trees, and where they differ, each path's MAST, which
   one the arm keeps and whether it is the more accurate (each start's own contribution); the lines removed by the
   re-selection in passes that added no line (C, D); the single-line deletions left in every final tree (plain H and
-  with the wide-node refund, above 10⁻³ H), VAL0's trees beside them.
+  with the wide-node refund, above 10⁻³ H), VAL0's trees beside them. Added before any S0 row (the user, later the
+  same day: "for Algorithm 1 with unconditional Re-selection in every pass, record the actual iteration counts and
+  termination reasons for both initialization paths"): for each start and each re-selection form, the passes per loop
+  (distribution, mean, maximum, how often the 8-pass limit ends it) and the stop reasons (`leader_fixed.py --dual`
+  logs every pass; a T_L^0 equal to T_N^0 is one loop).
 - *Comparisons and criteria* (R1's "comparable" and "better", pooled over the 96, each set shown):
   1. B against A (the second start): B is kept when it is better than A; when only comparable, A (one start, the
      simpler: Algorithm 2's day end is Algorithm 1 on all the data). The unique contributions are reported either way.
@@ -4553,6 +4557,42 @@ of whether any new line has been generated ... including the final pass before d
   5 + 1 closed loop from its own 5 + 0 starts with its day end (A's or B's), against VAL0 at the four points by R1's
   criteria (VAL0's 5 + 1: K100's A days and P0's M days). The day end's code in `probe_cert` is written for this step.
 - Seeds 93-94 untouched. Nothing is adopted or frozen before the user reads the report.
+
+**S8, the intraday Climb ablation (registered 2026-12-17 07:57 UTC, before any S8 row).** The user: "Please add an
+ablation of the intraday Climb, prioritizing D1 and D3 ... Keep all other settings identical, including the
+Leader-switch margin, question generation, order optimization and day-end procedure. Run closed-loop probing on the
+corrected 96 development cases, starting with seed 81 ... The objective is to determine whether we can eliminate the
+intraday Climb and rely primarily on topology stability as Algorithm 1's stopping criterion."
+- *What the Climb is* (`probe_cert.climb`, called by `ask`): Polish the tree (moves of m or more), build its one-edit
+  questions within m, move to a question lower by m and repeat (at most 10 passes); the questions are the climbed
+  tree's. `ask` runs it at the day's start (from the 5 + 0 start tree) and after every leader switch that rebuilds the
+  questions (a leader lower by m than the questions' tree).
+- *Arms* (code: `probe_cert.START_CLIMB`, `SWITCH_CLIMB`; off = `built`: the questions of the tree itself, no Polish,
+  no climb):
+
+  | Arm | At the start | After a leader switch |
+  |---|---|---|
+  | D0 (control, VAL0's day) | Climb | Climb |
+  | D1 | Climb | the questions of the new leader directly |
+  | D3 | the questions of the start tree directly | the questions of the new leader directly |
+
+  Everything else is VAL0's: LEAD_MARGIN = SWITCH_MARGIN = m, the questions' window, the attached and earlier-leader
+  rivals, the evidence and order optimisation, psi fixed, the corrected participants, and the day end (End Climb,
+  the leader's Polish at m, rule B).
+- *Runs:* closed loop, 5 + 1 from VAL0's 5 + 0 starts, `day_replay.py ... SWITCH_CLIMB=0` (D1) and
+  `START_CLIMB=0,SWITCH_CLIMB=0` (D3), `--arm VAL0`, all 96 cases: seed 81 first (16 cases each), then 82-86 once
+  seed 81's group ends with exit 0 and passes the participants check. D0's rows are VAL0's own days, reused: K100's A
+  days (`~/runs/R/r3_K100_*`, the A set unchanged by P0) and P0's corrected M days. Wrong certificates by the full
+  check (`wrong_cert_check.py`) on D1's and D3's days.
+- *Measures* against D0, per set and pooled: MAST first (net, better / worse / equal), then cabinet lines exact,
+  false lines, exact trees, right paths (all, behind cabinets), certified and wrong certificates (rows' and full),
+  probing cost (CNY a day, orders, kWh), runtime (minutes a day); and what the Climb does in the hourly logs: leader
+  switches (questions rebuilt), questions per build, the climbs' passes (`targets.climbs`), and the day end's own
+  End Climb (whether it moves). Solver check as usual.
+- *Criteria:* R1's "comparable" and "better" against D0 on the 96 pooled. D3 (no intraday Climb) is preferred when
+  comparable to D0; otherwise D1 when comparable; otherwise the Climb stays. Cost and runtime are reported beside it
+  (no threshold); a difference resting on stopped solves is named. With S0's pass counts this answers whether the
+  intraday Climb can go and the loop's stability rule carry the stopping.
 
 **S1, the day-end dual-path ablation.**
 - *Paths.* T_N: Algorithm 1 on all the day's data (the logged new tree, rebuilt: reproduction check (a)). T_L: the
