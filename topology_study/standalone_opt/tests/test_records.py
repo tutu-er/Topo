@@ -224,6 +224,19 @@ def test_plain_and_file_name():
     assert ":" not in name and name.startswith("M2p_81_0_board_0.10_homes__5+1__") and name.endswith(".json")
 
 
+def test_file_name_ends_in_the_full_options_digest():
+    """The file name carries the digest of the full options, never the effective one (5.3): forms that share their
+    effective options at x + 0 (OPT and OPT with day_end val0 or climb D0; D and D3) get distinct files, so `run`
+    never overwrites one with the other."""
+    cid, point = cases.parse("A1:81:0"), run.Point(8, 0)
+    forms = (OPT, replace(OPT, day_end="val0"), replace(OPT, climb="D0"), PRESETS["D"], PRESETS["D3"])
+    for o in forms:
+        assert records.file_name(cid, point, o).endswith("__"+options.digest(o)+".json")
+    assert len({options.digest(options.effective(o, point)) for o in forms[:3]}) == 1
+    assert options.digest(options.effective(forms[3], point)) == options.digest(options.effective(forms[4], point))
+    assert len({records.file_name(cid, point, o) for o in forms}) == len(forms)
+
+
 def test_price_record_and_penalty_of(monkeypatch):
     m = SimpleNamespace(penalty="p2", eta_hours=120, eta=np.float64(.3), beta=1., alpha=.2, N=np.int64(40), T=144,
                         leaves=12)

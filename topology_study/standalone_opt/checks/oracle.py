@@ -120,13 +120,15 @@ def refit(feeder, arm, changes):
     """Check 5 (a): Algorithm 1 as the study's start runs it (day_replay.start_job: main_cases.probe_settings with the
     registered budget, node_probe2.ST = the arm, here with `changes` replaced; refit(data, SECONDS) with no previous
     leader), then leader_fixed.certs (in solvelog stage "certificate", as start_job's outcome). The canonical tree, raw
-    H = float(score(model, canonical(tree))), the polish moves, the gate, stop and passes of LAST_SEARCH, the Model's
-    price, the outcome and the full check, the solver log and node MIQPs of each stage, log_full (solvelog.LOG reached
-    solvelog.MAX, which drops later entries silently: the solver claims are then inconclusive) and the seconds."""
+    H = float(score(model, canonical(tree))), the polish moves, the gate, stop and passes of LAST_SEARCH (each with its
+    polish gain and identify.pass_log: H at each stage and the scans' node entries with the node price they paid), the
+    Model's price, the outcome and the full check, the solver log and node MIQPs of each stage, log_full (solvelog.LOG
+    reached solvelog.MAX, which drops later entries silently: the solver claims are then inconclusive) and the
+    seconds."""
     import time
     from dataclasses import asdict, replace
     import feeders
-    from ptid.method import model as mm, search, solvelog
+    from ptid.method import identify, model as mm, search, solvelog
     from ptid.method.sets import canonical
     from ptid.runs import main_cases as mc, node_probe2, node_study as ns
     diag = Path(mm.__file__).resolve().parents[2]/"experiments"/"node_miqp"/"diagnostics"
@@ -149,9 +151,11 @@ def refit(feeder, arm, changes):
     t2 = time.perf_counter()
     X = canonical(tree)
     rounds = [x for x in out.get("rounds", []) if "trees" in x]
-    passes = [dict(added=len(r["price"].get("added", [])), reselect=(r["price"].get("re_solve") or {}).get("status"),
-                   removed=r["price"].get("reselect_removed", []), swaps=len((r.get("swap") or {}).get("swaps", [])),
-                   polish=r.get("polish", 0)) for r in rounds]
+    passes = _plain([dict(added=len(r["price"].get("added", [])),
+                          reselect=(r["price"].get("re_solve") or {}).get("status"),
+                          removed=r["price"].get("reselect_removed", []),
+                          swaps=len((r.get("swap") or {}).get("swaps", [])), polish=r.get("polish", 0),
+                          polish_gain=r.get("polish_gain"), log=identify.pass_log(r)) for r in rounds])
     return dict(side="study", settings=asdict(node_probe2.ST), data=feeders.data_digest(data),
                 tree=[list(C) for C in X], H=float(ns.score(model, X)), moves=moves, kept=kept,
                 load=bool(out["gate"]["load"]), stop=out.get("stop"), passes=passes,

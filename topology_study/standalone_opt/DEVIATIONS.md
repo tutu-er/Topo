@@ -372,3 +372,85 @@ intent. One entry per deviation: file, what the design said, what the code needs
     node_probe2.refit, node_probe2.finish) with the calls unchanged, only to slice the solver logs per stage and keep
     the trees, inside the oracle's own process; the val0 day wraps probing_day's probe_day and day_end the same way.
     `check_opt.py`'s opt subprocesses go through one entry, `--opt-side [what, ...]` (`OPT_SIDES`).
+
+## Phase 2b review fixes (step 12 fixes)
+
+51. **The node price: no tree or H on the PC check feeders depends on it.** Design (4.2; 9.2 check 5, which picks F28
+    because "wide" and "general" "differ at the narrow nodes"): check 5's node_price settings check the node-price
+    switch (general = W2, `price_from` 3; wide = W1, c > 9; none = W0). Code and evidence: on F12, FL and F28 the
+    three settings give the same tree, H and pass logs on the opt side, and OPT's passes hold no narrow-node scan
+    entry (a node of 3 to 9 children whose best union lowers crit before the price: the only nodes where general
+    charges w(c) and wide does not), so in Algorithm 1 the switch never acts there. Check 5's node_price verdicts
+    therefore show that both sides run the same code where the switch is idle, not that the price is ported right,
+    and F28 does not separate general and wide as 9.2 expected. Check 5 (a) now also compares each pass's polish gain
+    and pass log (`identify.pass_log`: H at each stage and the scans' node entries with the price each paid; the
+    oracle's refit returns them, `PASS_LOG_KEYS`); its details say per feeder which outputs the switch changed
+    (`node_price_effect`) and how many narrow-node entries OPT priced and kept out (`narrow_scans`). Check 6 gets the
+    form "D3 dual wide" (W1's loop rule with the dual end, against the study's arm W1), set side by side with "D3
+    dual" (W2); its result on the PC feeders is in entry 58. The server's W pilot rows price narrow nodes (read on a
+    copy of `~/runs/W`): d8 OPT's `arms.W2` hold 25 narrow-node scan entries, all priced, one kept out by the price
+    (A2p_1); d6 OPT 30, five kept out (M1_1, M2p_0); `end_OPT_s81.json` 21, one kept out (A2p_1); W1's d8 rows and
+    end json 25 and 27, none priced; at d8 (orig) the W2 and W1 trees agree in all 14 cases (W0 differs from W1 in
+    2, M0_1 and M2p_1). So check 8b / 8c (OPT at 8 + 0 and 6 + 0 against the d8 / d6 rows) are the first comparisons
+    on cases where the general price kept a line out; check 8 counts per side the narrow-node lines the price kept
+    out at x + 0 (`node_price_kept_out`). README caveat.
+
+52. **Check 5 on F28: node_price wide and none as a kept result.** Design (9.2 check 5: F28 on the server, or on the
+    PC when one pair takes under 5 min). The earlier F28 verdicts for node_price=wide and none stood only in a log
+    of a run made while `check_opt.py`'s opt-subprocess entry was being edited (its JSON held a failed run). They are
+    rerun with OPT on the committed code of this step (entry 58), and the JSON is kept.
+
+53. **Checks 5-8: proved counts per stage and side; a one-sided capture is never exact.** Design (8.3, 9.3): exact
+    when every solve on both sides is proved. Code: each stage carries both sides' captured solves; a stage where
+    one side captured solves and the other none (a wrapper that sliced nothing, a log that names other steps) cannot
+    show "every solve on both sides proved": it is never exact (nothing differing reads "equal", a difference with no
+    stopped solve to attribute it to still FAILs) and keeps the check inconclusive (`capture`, `one_sided_captures`).
+    Check 6 and 7 rows keep per stage (hours, end, end certificate; check 7's val0 start) and side the proved,
+    stopped and captured counts and the order MIQPs proved / stopped (`capture_counts`); they are printed per stage.
+    A side's capture is its solver log plus its node MIQPs (`search.SOLVES`), as the d8 / d6 rows keep `solve_log`
+    and `node_solves`; every node MIQP is also a log entry of kind "node", so both sides count each node MIQP twice
+    alike. The starts rows keep only the solver log, so 5 + 0 reads both sides from the log alone (entry 54).
+
+54. **Check 8: 5 + 0 exact where proved; registered rows or files not compared keep it inconclusive.** Design (4.6,
+    9.4); amends entry 49. 5 + 0 (OPT, OPT-W0, D: "exact where proved") is judged by 9.3 (`check8_start`): the opt
+    start's solver log against the starts row's `solve_log` less its entries of step "questions" (`START_ONLY`:
+    `day_replay.start_job`'s `P.ask` on a separate Model, which the opt start does not run, 9.3; such a solve never
+    explains a start difference), so a difference with every solve proved FAILs and one with a stopped solve is
+    explained; entry 49's tolerant reading is withdrawn. Every registered row that got no comparison (VAL0's phase O
+    rows, P2's PC rows, the x + k rows' files, any file outside `~/runs/W`) is listed under `not_compared` with its
+    files and why, and every registered file a compared row did not read (the d8 / d6 rows' wrong-certificate logs,
+    whose pooled comparison is step 13's) under `files_not_read`; check 8 is inconclusive (exit 2) while either list
+    is not empty: it never passes on registered rows or files it did not read. M is the row's `constants.M` (no
+    default). At x + 0 each row keeps both sides' capture counts and narrow-node scan counts (entry 51).
+
+55. **`opt/cli.py`, `table`.** Design (5.3): the table per point and case, x + k against (x + k) + 0. Code: rows are
+    keyed by (case, point, options digest), so an ablation directory (one `--out` for every form) keeps every form;
+    each form is printed under its label (`label`: the preset's name, else the nearest preset and the changed
+    options, and any development settings) and digest. x + k pairs with the (x + k) + 0 row of the same case whose
+    effective options at (x + k) + 0 equal its own (climb and day_end do not run at x + 0), the same full digest
+    first (`x0_partner`; another form's partner is named). `--against DIR2` pairs the same options first, else the
+    single row of that case and point on each side (both labels printed) and counts the rows left unpaired. Two rows
+    with one key (a copied file) raise ValueError.
+
+56. **Checks 6 and 7 on FL; the forms side by side.** Design (9.2 checks 6, 7): SMOKE. Code: `--feeder SMOKE|FL`
+    (`FEEDERS67`; FL holds 72 h) for both, the day data `results/checks/tmp/<n>_<feeder>_<case>.npz`. Each check-6
+    row keeps the climbs (the hours' `targets.climbs`, the end's climb and the climbed flags on both sides), the end
+    loops' narrow-node scan counts and an `opt_record` (start tree, hourly, climbs, kept tree, H, path, end pass
+    logs); `separation` lists per pair of forms (`FORM_PAIRS6`) the outputs that differ on the opt side, an empty
+    list meaning the feeder does not separate the pair. Check 7 rows keep each day's climbs (hours and end) and path.
+    Results on SMOKE and FL: entry 58.
+
+57. **Tests added in the existing files.** `test_alg1.py`: core.score stubbed with a tree-dependent value and the loop
+    returning another tree than its start; `Fit.H` and `loop_from`'s H are the raw score of the returned tree for
+    every form (node_gamma 0 and > 0). `test_records.py`: the file name ends in `options.digest(o)+".json"`; OPT and
+    OPT with day_end val0 or climb D0, D and D3 at 8 + 0 share their effective digest and get distinct names.
+    `test_cli.py`: three such runs keep three files; `table` keeps every form and pairs within one; `--against`;
+    `label`; the `check --gates` test points `check_opt.HERE` at a temp dir (it wrote `results/checks/9.json` of the
+    checkout before). `test_day_end.py`: run_day's forms add OPT and VAL0 with climb D1 (start Climb only, so a swap
+    of the two climbs shows). `test_check_reading.py`: the one-sided capture rule, `capture_counts`, `narrow_scans`,
+    `node_price_effect`, `forms_effect`, and check 8 on stub rows (not compared: inconclusive; 5 + 0 proved
+    difference: FAIL, stopped: explained, equal: exact; a stopped "questions" solve of the starts row explains
+    nothing; an 8 + 0 row compared exact with its wrong-certificate log unread: inconclusive). Planted faults, each
+    on a scratch copy: a node-price term in `loop_from`'s H fails 24 test_alg1 tests (the new test, every form); the
+    effective digest in `records.file_name` fails 2 (test_records, test_cli); the climbs swapped in run_day's unpacking or in probe_day's keywords fail 12
+    test_day_end tests (besides test_run's 3); `table` keyed without the digest fails 2.

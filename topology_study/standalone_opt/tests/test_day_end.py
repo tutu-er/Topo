@@ -212,11 +212,16 @@ def passive(hours=48):
         {k: np.arange(hours, dtype=float) for k in ("Ppcc", "Qpcc")}
 
 
-@pytest.mark.parametrize("name", ["OPT", "D", "P2", "VAL0", "OPT-W0", "D3"])
+RUN_FORMS = dict(PRESETS, **{"OPT D1": replace(OPT, climb="D1"), "VAL0 D1": replace(PRESETS["VAL0"], climb="D1")})
+
+
+@pytest.mark.parametrize("name", ["OPT", "D", "P2", "VAL0", "OPT-W0", "D3", "OPT D1", "VAL0 D1"])
 @pytest.mark.parametrize("day_end", ["dual", "single", "val0"])
 @pytest.mark.parametrize("eta_hours", [48, None])
 def test_run_day_hands_every_model_the_price_and_probe_day_the_climbs(day_stubs, name, day_end, eta_hours):
-    o = replace(PRESETS[name], day_end=day_end)
+    """Every climb form (D3: no climb; D1: start Climb only, start_climb != switch_climb, so a swap of the two shows;
+    D0: both) reaches probe_day as its keyword arguments and the row's switches."""
+    o = replace(RUN_FORMS[name], day_end=day_end)
     core.reset()
     price = options.price(o, eta_hours)
     data, tree, row = day.run_day(F, "sim", passive(), N0, 48, 1, o, eta_hours=eta_hours)
@@ -237,6 +242,11 @@ def test_run_day_hands_every_model_the_price_and_probe_day_the_climbs(day_stubs,
                                    penalty=dict(kind=o.penalty, eta_hours=price[1], eta=.25))
     assert row["price"] == dict(kind="p2", eta_hours=48)                # the hour-24 Model's record (DAY_MODEL)
     assert len(data["P"]) == 49
+
+
+def test_run_forms_cover_every_climb():
+    assert {options.climbs(RUN_FORMS[n]) for n in ("OPT", "D", "OPT D1", "VAL0 D1")} == \
+        {(False, False), (True, True), (True, False)}
 
 
 @pytest.mark.parametrize("o", [replace(OPT, day_end="val0"), replace(PRESETS["D"], day_end="val0"), PRESETS["VAL0"],

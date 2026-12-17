@@ -10,7 +10,8 @@
     show-config  the resolved options, Settings (diff to Settings()), the end_val0 Settings, the price per stage, the
                  climbs, the end rule, the constants, the registration and the kernel, as JSON; --all: every option
                  and value with the Settings fields it sets (the README's table)
-    table        the rows of a directory, MAST first (5.3): per point and case, then x + k against (x + k) + 0
+    table        the rows of a directory, MAST first (5.3): per options form, point and case, then x + k against
+                 (x + k) + 0 of the same options; --against DIR2: case by case, the same options first
     check        checks/check_opt.py: --quick | --pc | --server --study-rows DIR [--rows DIR] | --gates DIR --expect N
 
 set_threads() is the only statement that touches the environment: OMP, MKL and OpenBLAS threads 1, before numpy is
@@ -171,50 +172,129 @@ def cmd_show_config(a) -> int:
 
 
 # ------------------------------------------------------------------ table
+def label(o) -> str:
+    """Options o in a few words: its preset's name, else the nearest preset (fewest changed options; OPT first) with
+    the changed options, and any development settings."""
+    from . import options
+    n = options.name(o)
+    if n is not None:
+        return n
+    near, changed = min(((k, [f"{f}={getattr(o, f)}" for f in options.NAMES if getattr(o, f) != getattr(v, f)])
+                         for k, v in options.PRESETS.items()), key=lambda x: len(x[1]))
+    out = near+(" + "+", ".join(changed) if changed else "")
+    if o.settings:
+        out += " + settings "+",".join(f"{k}={v}" for k, v in o.settings)
+    return out
+
+
+def _options_of(r):
+    from . import options
+    return options.from_key(r["options"]["key"])
+
+
+def index_rows(rows) -> dict:
+    """{(case, point, options digest): row}. The file name holds the full options' digest (5.3), so distinct forms of
+    one (case, point) never share a key; two rows with one key (copied or renamed files) raise ValueError."""
+    out = {}
+    for r in rows:
+        k = (r["key"]["case"], r["point"], r["key"]["options_digest"])
+        if k in out:
+            raise ValueError(f"two rows with the key {k}")
+        out[k] = r
+    return out
+
+
+def _verdict(r1, r0) -> str:
+    m1, m0 = r1["final"]["accuracy"], r0["final"]["accuracy"]
+    net = m1["mast_kept"]-m0["mast_kept"]
+    return f"{m1['mast']} vs {m0['mast']}: {'better' if net > 0 else 'worse' if net < 0 else 'equal'} ({net:+d} meters)"
+
+
+def x0_partner(by, key, r):
+    """The (x + k) + 0 row of the same case for an x + k row r: the rows at (x + k) + 0 whose effective options there
+    equal r's (climb and day_end do not run at x + 0, so OPT + climb=D0 at 5 + 1 pairs with OPT at 6 + 0, and OPT +
+    node_price=wide at 5 + 1 with OPT + node_price=wide at 6 + 0); the one with r's own options digest when it is
+    among them, else the first. Returns (row or None, the number of such rows)."""
+    from . import options
+    p0 = f"{r['x']+r['k']}+0"
+    want = options.digest(options.effective(_options_of(r), p0))
+    found = [b for (c, q, _), b in sorted(by.items()) if c == key[0] and q == p0
+             and options.digest(options.effective(_options_of(b), p0)) == want]
+    if not found:
+        return None, 0
+    return next((b for b in found if b["key"]["options_digest"] == key[2]), found[0]), len(found)
+
+
 def cmd_table(a) -> int:
-    """Per point and case: MAST, right paths, behind cabinets, F1, extra lines, then certified, wrong and full-check
-    wrong; the solver table; x + k against (x + k) + 0 case by case (MAST and net meters)."""
+    """Per options form (preset or preset + changes, with its digest), point and case: MAST, right paths, behind
+    cabinets, F1, extra lines, then certified, wrong and full-check wrong; the solver table; x + k against (x + k) + 0
+    case by case (MAST and net meters) within one form (x0_partner); with --against, case by case against another
+    directory: the same options first, else the one row of that case and point on each side (both forms named)."""
     from . import records
     rows = records.read_rows(a.dir)
     points = a.points.split(",") if a.points else sorted({r["point"] for r in rows})
-    by = {(r["key"]["case"], r["point"]): r for r in rows}
-    print("point  case                 MAST    right   behind  F1      extra  cert  wrong  full_wrong")
-    for p in points:
-        for (c, q), r in sorted(by.items()):
-            if q != p:
+    by = index_rows(rows)
+    names = {}
+    for (_, _, d), r in by.items():
+        names.setdefault(d, label(_options_of(r)))
+    forms = sorted(names, key=lambda d: (names[d] != "OPT", names[d], d))
+    for d in forms:
+        print(f"options: {names[d]} [{d}]")
+        print("point  case                 MAST    right   behind  F1      extra  cert  wrong  full_wrong")
+        for p in points:
+            for (c, q, dd), r in sorted(by.items()):
+                if q != p or dd != d:
+                    continue
+                acc, cert = r["final"]["accuracy"], r["final"]["certificate"] or {}
+                print(f"{p:6s} {c:20s} {acc['mast']:<7} {acc['right']:<7} {str(acc['behind']):7s} {acc['f1']:<7} "
+                      f"{acc['extra']:<6} {cert.get('certified', '-'):<5} {cert.get('wrong', '-'):<6} "
+                      f"{cert.get('full_wrong', '-')}")
+        print()
+    print("solver: options  point  case  capture proved/stopped (log)  node proved/stopped  max stopped gap H; orders "
+          "optimal/time limit")
+    for d in forms:
+        for (c, q, dd), r in sorted(by.items()):
+            if dd != d:
                 continue
-            acc, cert = r["final"]["accuracy"], r["final"]["certificate"] or {}
-            print(f"{p:6s} {c:20s} {acc['mast']:<7} {acc['right']:<7} {str(acc['behind']):7s} {acc['f1']:<7} "
-                  f"{acc['extra']:<6} {cert.get('certified', '-'):<5} {cert.get('wrong', '-'):<6} "
-                  f"{cert.get('full_wrong', '-')}")
-    print("\nsolver: capture  proved/stopped (log)  node proved/stopped  max stopped gap H; orders optimal/time limit")
-    for (c, q), r in sorted(by.items()):
-        s = r["solver"]
-        parts = [f"{n} {v['proved']}/{v['stopped']} {v['node_proved']}/{v['node_stopped']} {v['max_gap_H']}"
-                 for n, v in s["by_stage"].items()]
-        print(f"{q:6s} {c:20s} " + "; ".join(parts) + f"; orders {s['orders']['optimal']}/{s['orders']['time_limit']}"
-              + ("; LOG FULL" if s["log_full"] else ""))
-    print("\nx + k against (x + k) + 0 (MAST, net meters kept)")
-    for (c, q), r in sorted(by.items()):
-        if r["k"] and (c, f"{r['x']+r['k']}+0") in by:
-            b = by[(c, f"{r['x']+r['k']}+0")]
-            m1, m0 = r["final"]["accuracy"], b["final"]["accuracy"]
-            net = m1["mast_kept"]-m0["mast_kept"]
-            print(f"{q} vs {r['x']+r['k']}+0 {c:20s} {m1['mast']} vs {m0['mast']}: "
-                  f"{'better' if net > 0 else 'worse' if net < 0 else 'equal'} ({net:+d} meters)")
+            s = r["solver"]
+            parts = [f"{n} {v['proved']}/{v['stopped']} {v['node_proved']}/{v['node_stopped']} {v['max_gap_H']}"
+                     for n, v in s["by_stage"].items()]
+            print(f"{names[d]} | {q:6s} {c:20s} " + "; ".join(parts) +
+                  f"; orders {s['orders']['optimal']}/{s['orders']['time_limit']}" + ("; LOG FULL" if s["log_full"]
+                                                                                       else ""))
+    print("\nx + k against (x + k) + 0 (MAST, net meters kept; the same options, climb and day_end apart)")
+    for key, r in sorted(by.items(), key=lambda kv: (names[kv[0][2]] != "OPT", names[kv[0][2]], kv[0])):
+        if not r["k"]:
+            continue
+        b, n = x0_partner(by, key, r)
+        p0 = f"{r['x']+r['k']}+0"
+        if b is None:
+            print(f"{names[key[2]]} | {key[1]} vs {p0} {key[0]:20s} no {p0} row with these options")
+            continue
+        other = names[b["key"]["options_digest"]]
+        note = "" if other == names[key[2]] else f" (against {other}" + (f", 1 of {n} rows" if n > 1 else "") + ")"
+        print(f"{names[key[2]]} | {key[1]} vs {p0} {key[0]:20s} {_verdict(r, b)}{note}")
     if a.against:
-        other = {(r["key"]["case"], r["point"]): r for r in records.read_rows(a.against)}
-        print(f"\nagainst {a.against} (MAST, net meters kept; same case and point)")
-        for key in sorted(set(by) & set(other)):
-            if key[1] not in points:
+        other = index_rows(records.read_rows(a.against))
+        onames = {d: label(_options_of(r)) for (_, _, d), r in other.items()}
+        print(f"\nagainst {a.against} (MAST, net meters kept; same case and point: the same options, else the one row "
+              f"on each side)")
+        pairs = [(k, k) for k in sorted(set(by) & set(other))]
+        left = {k for k in by if k not in other}
+        right = {k for k in other if k not in by}
+        for cp in sorted({k[:2] for k in left} & {k[:2] for k in right}):
+            ls, rs = [k for k in left if k[:2] == cp], [k for k in right if k[:2] == cp]
+            if len(ls) == 1 and len(rs) == 1:
+                pairs.append((ls[0], rs[0]))
+                left.discard(ls[0])
+                right.discard(rs[0])
+        for k1, k0 in pairs:
+            if k1[1] not in points:
                 continue
-            m1, m0 = by[key]["final"]["accuracy"], other[key]["final"]["accuracy"]
-            net = m1["mast_kept"]-m0["mast_kept"]
-            print(f"{key[1]:6s} {key[0]:20s} {m1['mast']} vs {m0['mast']}: "
-                  f"{'better' if net > 0 else 'worse' if net < 0 else 'equal'} ({net:+d} meters)")
-        missing = sorted(set(by) ^ set(other))
-        if missing:
-            print(f"in one directory only: {len(missing)} (case, point) pairs")
+            print(f"{k1[1]:6s} {k1[0]:20s} {names[k1[2]]} vs {onames[k0[2]]}: {_verdict(by[k1], other[k0])}")
+        if left or right:
+            print(f"not paired: {len(left)} rows here, {len(right)} there (several forms of one case and point with no "
+                  f"same-options partner, or a case and point on one side only)")
     return 0
 
 

@@ -113,6 +113,79 @@ def test_run_error_writes_traceback(stub_run, tmp_path):
     assert len(err) == 1 and "RuntimeError: boom" in err[0].read_text() and not list(tmp_path.glob("*.json"))
 
 
+def test_run_keeps_forms_with_one_effective_digest_apart(stub_run, tmp_path):
+    """OPT, OPT + day_end=val0 and OPT + climb=D0 at 8 + 0 share their effective options but are three files: the
+    second run does not overwrite (nor skip) the first."""
+    for sets in ((), ("day_end=val0",), ("climb=D0",)):
+        argv = ["run", "--case", "A1:81:0", "--point", "8+0", "--out", str(tmp_path)]
+        assert cli.main(argv+[x for s in sets for x in ("--set", s)]) == 0
+    assert len(stub_run) == 3 and len(list(tmp_path.glob("*.json"))) == 3
+
+
+# ------------------------------------------------------------------ table
+def table_row(o, point, kept, case="A1:81:0", n=10):
+    p = run.Point.of(point)
+    cid = cases.parse(case)
+    return dict(schema=records.SCHEMA, key=records.key_of(cid, p, o), point=str(p), x=p.x, k=p.k,
+                options=dict(key=options.key(o), digest=options.digest(o), preset=options.name(o)),
+                final=dict(accuracy=dict(mast=round(kept/n, 4), mast_kept=kept, right=1., behind=None, f1=1., extra=0),
+                           certificate=None),
+                solver=dict(by_stage={}, orders=dict(optimal=0, time_limit=0), log_full=False))
+
+
+def put(d, o, point, kept, case="A1:81:0"):
+    records.write_row(d/records.file_name(cases.parse(case), run.Point.of(point), o), table_row(o, point, kept, case))
+
+
+def test_table_keeps_every_options_form_and_pairs_within_one(tmp_path, capsys):
+    """An ablation directory (one --out for every form): each form is printed under its own name, and x + k pairs with
+    the (x + k) + 0 row of the same options (climb and day_end apart), never with another form's."""
+    W, D0 = replace(OPT, node_price="wide"), replace(OPT, climb="D0")
+    for o, point, kept in ((OPT, "6+0", 6), (OPT, "5+1", 5), (W, "6+0", 9), (W, "5+1", 4), (D0, "5+1", 8)):
+        put(tmp_path, o, point, kept)
+    assert cli.main(["table", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    for name in ("OPT", "OPT + node_price=wide", "OPT + climb=D0"):
+        assert f"options: {name} [" in out
+    assert sum(" 0.9 " in x for x in out.splitlines() if x.startswith("6+0")) == 1       # wide's 6 + 0 row is shown
+    pairs = [x for x in out.splitlines() if " vs 6+0 " in x]
+    assert len(pairs) == 3
+    assert any(x.startswith("OPT | 5+1 vs 6+0") and "0.5 vs 0.6: worse (-1 meters)" in x for x in pairs)
+    assert any(x.startswith("OPT + node_price=wide | 5+1 vs 6+0") and "0.4 vs 0.9: worse (-5 meters)" in x
+               for x in pairs)
+    assert any(x.startswith("OPT + climb=D0 | 5+1 vs 6+0") and "0.8 vs 0.6: better (+2 meters)" in x
+               and "(against OPT)" in x for x in pairs)
+
+
+def test_table_against_pairs_same_options_then_single_rows(tmp_path, capsys):
+    here, there = tmp_path/"here", tmp_path/"there"
+    W = replace(OPT, node_price="wide")
+    put(here, OPT, "6+0", 6)
+    put(here, W, "6+0", 9)
+    put(there, OPT, "6+0", 7)
+    put(here, OPT, "8+0", 5, case="A1:81:1")
+    put(there, PRESETS["D"], "8+0", 3, case="A1:81:1")
+    assert cli.main(["table", str(here), "--against", str(there)]) == 0
+    out = capsys.readouterr().out.split("\nagainst ")[1]
+    assert "6+0    A1:81:0              OPT vs OPT: 0.6 vs 0.7: worse (-1 meters)" in out
+    assert "8+0    A1:81:1              OPT vs D: 0.5 vs 0.3: better (+2 meters)" in out
+    assert "OPT + node_price=wide vs" not in out and "not paired: 1 rows here, 0 there" in out
+
+
+def test_table_refuses_two_rows_with_one_key(tmp_path):
+    put(tmp_path, OPT, "6+0", 6)
+    row = table_row(OPT, "6+0", 6)
+    records.write_row(tmp_path/"copy.json", row)
+    with pytest.raises(ValueError):
+        cli.main(["table", str(tmp_path)])
+
+
+def test_label():
+    assert cli.label(OPT) == "OPT" and cli.label(replace(OPT, node_price="wide")) == "OPT + node_price=wide"
+    assert cli.label(replace(PRESETS["D"], node_price="none")) == "D + node_price=none"
+    assert cli.label(replace(OPT, settings=(("rounds", 4),))) == "OPT + settings rounds=4"
+
+
 # ------------------------------------------------------------------ the gates on stub rows
 def gate_row(order_kw, o=OPT, eta_hours=48, climbs=None, end_eta_hours=None):
     f = cases.case(cases.Synthetic("SMOKE"), days=3)
@@ -174,9 +247,16 @@ def test_switch_gate(tmp_path):
     assert gates.switches([gate_row({str(i): room/2}, o=o)]) == (True, [])
 
 
-def test_check_gates_command(tmp_path):
+def test_check_gates_command(tmp_path, monkeypatch):
+    """check_opt.run writes results/checks/9.json under its HERE: pointed at tmp_path, so the test never overwrites a
+    real check result."""
+    from checks import check_opt
+    monkeypatch.setattr(check_opt, "HERE", tmp_path/"here")
+    rows = tmp_path/"rows"
+    rows.mkdir()
     i, room, _ = smoke_room()
-    write(tmp_path, gate_row({str(i): room/2}))
-    assert cli.main(["check", "--gates", str(tmp_path), "--expect", "1"]) == 0
-    write(tmp_path, gate_row({str(i): room*2}))
-    assert cli.main(["check", "--gates", str(tmp_path), "--expect", "1"]) == 1
+    write(rows, gate_row({str(i): room/2}))
+    assert cli.main(["check", "--gates", str(rows), "--expect", "1"]) == 0
+    write(rows, gate_row({str(i): room*2}))
+    assert cli.main(["check", "--gates", str(rows), "--expect", "1"]) == 1
+    assert json.loads((tmp_path/"here"/"results"/"checks"/"9.json").read_text(encoding="utf-8"))["status"] == "fail"
