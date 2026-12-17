@@ -11,6 +11,13 @@ CP, CT = F(18, 5), F(78, 5)
 IDLE = -1       # unused second actuator, not a physical lateral
 
 
+def _solve(horizon, D, rho, minimum_pulses):
+    """Minimize CP*p+CT*t over p+rho*t >= D and the slot/pulse bounds."""
+    t = max(F(), (D-F(horizon))/(rho-1))
+    p = D-rho*t
+    return None if p < minimum_pulses else (p, t, CP*p+CT*t)
+
+
 def price(d, horizon, hits=2):
     """Return (pulse mass, transfer mass, minimum cost), or None.
 
@@ -20,9 +27,7 @@ def price(d, horizon, hits=2):
     if not isinstance(d, int) or d < 4 or horizon < 0 or hits <= 0:
         raise ValueError("Need d >= 4, nonnegative horizon and positive demand")
     A, D = d*F(hits)/2, comb(d, 2)*F(hits)/2
-    t = max(F(), D-F(horizon))
-    p = D-2*t
-    return None if p < A else (p, t, CP*p+CT*t)
+    return _solve(horizon, D, 2, A)
 
 
 def separation(d, horizon, budget):
@@ -42,12 +47,45 @@ def normalize(row):
     return a+tuple(sorted((k, l)))
 
 
-def six(active=(0, 2)):
+def six(active=(0, 2), losses=1):
     """Two actuated laterals each need two pulses, or use three once."""
     a = tuple(sorted(set(active)))
     if len(a) < 2 or not set(a) <= set(range(3)):
         raise ValueError("A passive pair is invisible")
-    return [(i, IDLE, *sorted(set(range(3))-{i})) for i in a]*(4-len(a))
+    if losses not in (0, 1):
+        raise ValueError("Use zero losses or one loss")
+    if not losses:
+        a = a[:2]
+    return [(i, IDLE, *sorted(set(range(3))-{i})) for i in a]*(4-len(a) if losses else 1)
+
+
+def integer_bound(d, horizon, losses):
+    """Aggregate LP plus 3P+5T >= 2M for the integral one-hit problem.
+
+    Each action owns at most one singly seen pair. Critical admission now
+    includes triples. At two hits the added cut is redundant.
+    """
+    if not isinstance(d, int) or d < 4 or horizon < 0 or losses not in (0, 1):
+        raise ValueError("Use d >= 4 and zero losses or one loss")
+    if losses:
+        return price(d, horizon, 2)
+    # The cut implies the ordinary pair bound. P >= d/2 is independent.
+    return _solve(horizon, F(2*comb(d, 2), 3), F(5, 3), F(d, 2))
+
+
+def lossless(active=range(12)):
+    """44 pulses from 22 paths of length three, no erased trial."""
+    active = sorted(set(active))
+    passive = sorted(set(range(12))-set(active))
+    if len(passive) > 1 or len(active)+len(passive) != 12:
+        raise ValueError("At most one lateral may be passive")
+    labels = active+passive
+    rows = []
+    for seed in [(11, 0, 1, 3), (0, 3, 7, 1)]:
+        for shift in range(11):
+            a, b, c, d = [labels[(v+shift) % 11 if v < 11 else 11] for v in seed]
+            rows += [normalize((b, IDLE, a, c)), normalize((c, IDLE, b, d))]
+    return rows
 
 
 def template(missing=False):

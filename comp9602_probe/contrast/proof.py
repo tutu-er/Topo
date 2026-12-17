@@ -9,7 +9,9 @@ import numpy as np
 from scipy.optimize import linprog
 
 from multi.algebra import mask, proper, require
-from .design import CP, CT, IDLE, counts, normalize, price, separation, six, twelve
+from .design import (CP, CT, IDLE, counts, integer_bound, lossless, normalize,
+                     price, separation, six, twelve)
+from .risk import assess, no_loss, scales
 
 
 def menu(d, active):
@@ -60,7 +62,7 @@ def cover(d, g):
     return {int(s): int(t) for s, t in zip(groups, touch) if int(s).bit_count() in (2, d-1)}
 
 
-def direct_lp(d, horizon, hits, metric="hit", active=None):
+def direct_lp(d, horizon, hits, metric="hit", active=None, cut=False):
     """Reference with one LP row per pair, no prior grouping of actions."""
     if d > 7:
         raise ValueError("Use only for small reference checks")
@@ -82,9 +84,13 @@ def direct_lp(d, horizon, hits, metric="hit", active=None):
     diff = (g[lo] != g[hi]).astype(float) if metric == "hit" else (g[lo]-g[hi])**2
     A = np.vstack([-diff, np.ones(len(rows))])
     b = np.r_[np.full(len(lo), -float(hits)), float(horizon)]
+    if cut:
+        require(d >= 4 and metric == "hit" and hits == 1, "Use cut for integer one-hit plans")
+        A = np.vstack([A, [-3 if j == IDLE else -5 for i, j, k, l in rows]])
+        b = np.r_[b, -2*comb(d, 2)]
     p = linprog(cost, A_ub=A, b_ub=b, method="highs-ds",
                 options={"primal_feasibility_tolerance": 1e-9, "dual_feasibility_tolerance": 1e-9})
-    out = dict(d=d, horizon=horizon, demand=hits, metric=metric, actions=len(rows),
+    out = dict(d=d, horizon=horizon, demand=hits, metric=metric, cut=cut, actions=len(rows),
                cost=p.fun, pairs=len(lo), status=p.status, iterations=p.nit,
                seconds=perf_counter()-t0)
     require(p.status in (0, 2), "Reference solver did not finish")
@@ -141,6 +147,25 @@ def check_lift(d, rows, active):
                 rows=rows)
 
 
+def check_one(d, active):
+    rows = six(active, 0) if d == 3 else lossless(active)
+    g = signatures(d, rows)
+    n, length = g.shape
+    p, t, cost = counts(rows)
+    require(set(rows) <= set(menu(d, active)) and len(np.unique(g, axis=0)) == n,
+            "Missing command or coincident codes")
+    groups = proper(d)
+    incidence = g[[s.bit_count() == 2 for s in groups]] != 0
+    degree = incidence.sum(1)
+    singles = incidence[degree == 1].sum(0)
+    if d == 12:
+        require((p, t, cost) == integer_bound(d, 48, 0) and set(singles) == {1}
+                and set(degree) == {1, 2}, "Single-coverage argument")
+    return dict(d=d, active=sorted(active), rows=rows, p=p, t=t, n=length,
+                cost=float(cost), distinct=n, pairs_by_coverage=dict(Counter(map(int, degree))),
+                max_owned=int(max(singles)), risk=no_loss(g))
+
+
 def verify():
     small = []
     for metric in ("hit", "sq"):
@@ -153,10 +178,24 @@ def verify():
                 require(gap < 1e-7, "Full LP disagrees with the formula")
                 ans.update(formula=float(expected[-1]), gap=gap)
             small.append(ans)
+    for cut in (False, True):
+        for d, n in [(4, 3), (5, 6), (6, 9), (6, 12), (7, 14)]:
+            ans = direct_lp(d, n, 1, cut=cut)
+            expected = integer_bound(d, n, 0) if cut else price(d, n, 1)
+            require((ans["status"] == 2) == (expected is None), "Cut infeasibility differs")
+            if expected is not None:
+                gap = abs(ans["cost"]-float(expected[-1]))
+                require(gap < 1.e-7, "Strengthened LP disagrees with the formula")
+                ans.update(formula=float(expected[-1]), gap=gap)
+            small.append(ans)
     lifts = [check_lift(3, six(active), active) for active in ((0, 2), range(3))]
     for active in [range(12), range(1, 12)]:
         for horizon in (39, 48, 49, 66):
             lifts.append(check_lift(12, twelve(horizon, active), active))
+    for x in lifts:
+        if x["n"] <= 39:
+            x["risk"] = assess(signatures(3 if x["n"] < 39 else 12, x["rows"]))
+    once = [check_one(d, a) for d, a in [(3, (0, 2)), (12, range(12)), (12, range(1, 12))]]
     # Removing one transfer from the 48-slot plan costs only 15.6. Fill
     # the spare slot by a pulse. A single surviving hit is guaranteed.
     cheap = twelve()
@@ -165,5 +204,6 @@ def verify():
     require(counts(cheap)[2] <= 384 and len(np.unique(g, axis=0)) == len(g)
             and min(cover(12, g).values()) == 1 and separation(12, 48, 384) == Fraction(328, 165),
             "Expected a one-hit schedule with fractional upper bound below two")
-    return dict(small=small, lifts=lifts, bad=[check_alias(n) for n in (39, 48)],
+    return dict(small=small, lifts=lifts, once=once, scales=scales(),
+                bad=[check_alias(n) for n in (39, 48)],
                 budget_384=dict(rows=cheap, cost=float(counts(cheap)[2]), hits=1, after_loss=0))

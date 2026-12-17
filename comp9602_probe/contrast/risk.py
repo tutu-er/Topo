@@ -69,10 +69,34 @@ def assess(g):
             hi = mid
         else:
             lo = mid
-    require(bound(n, near, lo) > F(1, 20) >= bound(n, near, hi), "Union test")
+    previous_lower = near*tail(lo)[0]+(n-1-near)*tail(lo, 2)[0]
+    require(previous_lower > F(1, 20) >= bound(n, near, hi), "Union test")
     return dict(max_near=near, max_by_erasure=h.max(0), flat_by_erasure=h[0],
                 samples=FAST, upper_rational=str(val), upper=float(val), first_pass=hi,
                 previous=float(bound(n, near, lo)), first=float(bound(n, near, hi)))
+
+
+def no_loss(g):
+    """Exact numbers of rivals at squared distance one or two, without loss."""
+    n, length = g.shape
+    require(length < 1024 and np.isin(g, [-1, 0, 1]).all(), "Distance range")
+    # A mismatch with opposite signs contributes four. Use an integer
+    # Gram calculation to avoid floating-point decisions at one and two.
+    y = g.astype(np.int16)
+    norm = np.sum(y*y, axis=1, dtype=np.int16)
+    hist = np.empty((n, 2), dtype=int)
+    for start in range(0, n, 192):
+        sl = slice(start, start+192)
+        d = norm[sl, None]+norm-2*(y[sl]@y.T)
+        require(np.count_nonzero(d == 0) == len(d), "Duplicate codeword")
+        hist[sl] = np.stack([(d == r).sum(1) for r in (1, 2)], axis=1)
+    a, b = map(int, hist.max(0))
+    require(a+b < n, "Use row-wise bounds on this design")
+    terms = [tail(FAST, i)[1] for i in (1, 2, 3)]
+    err = a*terms[0]+b*terms[1]+(n-1-a-b)*terms[2]
+    require(err < F(1, 20), "No-loss guarantee inconclusive")
+    return dict(samples=FAST, max_one=a, max_two=b, flat=hist[0],
+                upper_rational=str(err), upper=float(err))
 
 
 def scales():

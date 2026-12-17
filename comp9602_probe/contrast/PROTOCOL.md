@@ -32,6 +32,24 @@ probability requirement in the specified cases. The tutorial also checks
 the corresponding robust squared-distance LP before losses. Dropping
 fractional weights is not the same physical operation as losing a trial.
 
+## Added comparison after the first design checks
+
+Measure the premium by also optimizing for reliable delivery (zero
+losses) under exactly the same menu, sample size and time limit. The
+original fractional one-hit optimum overstates what whole trials can
+achieve. Add 3P+5T >= 2 binom(d,2) using the fact that one experiment
+cannot be the only witness to two different lateral pairs. Construct an
+independent 44-pulse design by decomposing the edges of the complete
+graph into 22 three-edge paths. This comparison was added during design.
+Count squared distances one and two separately for its risk bound. The
+AC check remains focused on the original one-loss, 48-slot design.
+Explicitly verify one-hit LPs with and without this cut. To admit the
+new lower-bound witnesses, include the three-lateral alternatives in
+the history check. This requires 299 core fits including flat for d=12.
+The 79 needed for the two-hit price are a subset. Also verify the two
+maps in the counterexample. Check all 4,083 floor witnesses once on
+N6-67 with the line, for which a pilot checked the full family.
+
 ## Development checks
 
 The 12-lateral schedules were found by exploring cyclic orbits of triples

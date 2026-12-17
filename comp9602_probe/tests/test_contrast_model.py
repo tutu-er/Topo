@@ -1,14 +1,14 @@
 from fractions import Fraction as F
-from itertools import combinations
+from itertools import combinations, combinations_with_replacement
 from math import comb
 
 import numpy as np
 import pytest
 
-from contrast.design import counts, price, six, twelve, separation, CP, CT
+from contrast.design import counts, price, six, twelve, separation, CP, CT, integer_bound, lossless
 from contrast.proof import (alias, check_alias, check_lift, direct_lp, menu, proper,
                             signatures, distinct_after_deletion)
-from contrast.risk import FAST, SLOW, assess, neighbours, scales, tail
+from contrast.risk import FAST, SLOW, assess, neighbours, scales, tail, no_loss
 
 
 def test_units_and_six_homes():
@@ -123,3 +123,39 @@ def test_neighbour_counter():
         for i, k in np.ndindex(hist.shape):
             d = np.count_nonzero(np.delete(g != g[i], k, axis=1), axis=1)
             assert hist[i, k] == sum(d == 1)
+
+
+def test_cut_by_exhaustion():
+    # Every four-lateral multiset of <=4 actions, including repeated rows.
+    rows = list(menu(4, range(4)))
+    g = signatures(4, rows)
+    small = [i for i, s in enumerate(proper(4)) if s.bit_count() == 2]
+    best = F(100)
+    for k in range(1, 5):
+        for cols in combinations_with_replacement(range(len(rows)), k):
+            words = g[:, cols]
+            key = (words+1)@(3**np.arange(k))
+            if len(set(key)) != len(key):
+                continue
+            p, t, cost = counts([rows[j] for j in cols])
+            exposures = words[small] != 0
+            assert max(exposures[exposures.sum(1) == 1].sum(0)) <= 1
+            assert 3*p+5*t >= 12
+            best = min(best, cost)
+    assert best == integer_bound(4, 4, 0)[-1] == F("14.4")
+
+
+def test_strengthened_plan_and_risk():
+    assert counts(six(losses=0)) == (2, 0, F("7.2"))
+    assert price(12, 48, 1) == (33, 0, F("118.8"))
+    assert integer_bound(12, 48, 0) == (44, 0, F("158.4"))
+    assert integer_bound(12, 48, 1)[2]-integer_bound(12, 48, 0)[2] == F("230.4")
+    for a in (range(12), range(1, 12)):
+        rows = lossless(a)
+        assert set(rows) <= set(menu(12, a)) and counts(rows) == integer_bound(12, 48, 0)
+        r = no_loss(signatures(12, rows))
+        assert r["max_one"] == 44 and r["max_two"] == 55 and .0496 < r["upper"] < .04961
+    with pytest.raises(ValueError):
+        lossless(range(10))
+    assert integer_bound(4, 3, 0) is None
+    assert abs(direct_lp(6, 9, 1, cut=True)["cost"]-float(integer_bound(6, 9, 0)[2])) < 1e-7
