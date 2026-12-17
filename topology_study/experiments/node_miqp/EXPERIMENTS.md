@@ -4312,6 +4312,18 @@ The user, 2026-12-17, after R4-W's result (14d5cac): "Yes, add R4-W" (asked: "Ad
   - phaseR2b.sh is stopped by PID first; no group of it runs.
 - **Not changed:** VAL0; seeds 93-94 held; the post-hoc +26 rule deferred.
 
+**HELD (2026-12-17 02:50 UTC): P0 review first.** The user: "Please prioritise verifying these two potential P0 issues
+before proceeding with further experiments ... Please report the findings before modifying the frozen method or
+launching reruns."
+- phaseR2c.sh was never launched. phaseR2b.sh (waiting at the gate) was stopped by PID; no R2 group runs.
+- Phase R still runs.
+- Both issues are confirmed (`P0_REVIEW_2026-12-17.md`):
+  1. Since 2d01719 (2026-12-06), the M set's probing days ordered from the flat participants (40% of meters, 3 kW)
+     instead of the microgrids' batteries. This affects the M half of every x + 1 result since then, paper
+     Table II's M block, and R4-W's recommendation (+17 of its +19 on M).
+  2. R3's C arms changed probe_cert.M while the order solver kept 4.6.
+- Nothing is fixed or rerun until the user decides.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
