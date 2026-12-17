@@ -291,7 +291,7 @@ def greedy_union(model, tree, kids, start=None):
 
 
 def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_node_miqp=True, node_gamma=0.,
-                  wide_greedy=False, node_warm=False, node_pairs=False):
+                  wide_greedy=False, node_warm=False, node_pairs=False, price_from=0):
     """Find an improving line compatible with the tree. A wide-node time limit can leave better lines untested.
     info["certified"] means all nodes exclude any single-line improvement larger than PRICING_TOL in crit.
     node_gamma > 0 charges a line found at a node with c > max_children children the extra price node_price(c): it must
@@ -301,22 +301,46 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
     node_pairs: at a wide node, also the best two sibling lines in one solve (node_miqp_multi, started from the best
     single line), each paying its price; when the pair gains more than every single line, best is its first line and
     info["pair"] its second. Two cabinets side by side pay more together than apart, and their best single line can
-    be a compromise across both that then blocks both (M2p_1 on 8 days, diagnostics/m2p1_sibling_check.py)."""
+    be a compromise across both that then blocks both (M2p_1 on 8 days, diagnostics/m2p1_sibling_check.py).
+    price_from (W0-W2, 2026-12-17): 0 charges node_price at nodes of more than max_children children only (the method,
+    W1); k > 0 charges it at every node of k or more children (W2: 3), so the statistical rule is set apart from the
+    computational cutoff max_children (enumeration up to it, the node MIQP above it), which stays as it is.
+    info["node_gains"] (logging only): every node whose best union lowers crit before the price, with that raw gain
+    (H), the arm's price there (H), w_h = 0.5 ln(2^c - c - 2) (H, the registered price whatever the arm's), whether
+    the arm's price kept it out, and the union itself when its gain is at most w_h or the arm's price;
+    info["raw_best"] the best union before any price, info["best"] the accepted one with its raw gain and price."""
     leaves = model.leaves
     tree = lines_of(tree, leaves)
     family = canonical([*basis(leaves), *tree])
     current = Fitter(model, family).crit(tree)
     best, gain, pair = None, 0., None
     info = dict(enumerated=0, by_miqp=0, by_greedy=0, unproved=0, evaluated=0, tolerance=PRICING_TOL,
-                wide_nodes=[], tree_crit=current, node_gamma=node_gamma)
+                wide_nodes=[], tree_crit=current, node_gamma=node_gamma, price_from=price_from)
     half = getattr(model, "N", None)          # crit -> H for the wide nodes' log (phase N; None in test doubles)
     half = None if half is None else half/2
+    priced = (lambda c: c >= price_from) if price_from else (lambda c: c > max_children)
+    log_nodes, raw_best, best_raw, best_extra = [], None, None, None
+
+    def note(c, line, raw, extra):            # W0-W2 (logging only): a node's best union before the price
+        nonlocal raw_best
+        if half is None or line is None or raw <= PRICING_TOL:
+            return
+        gain_h, price_h, w = raw*half, extra*half, .5*math.log(2**c-c-2)
+        e = dict(children=c, wide=c > max_children, gain_h=round(gain_h, 4), price_h=round(price_h, 4),
+                 w_h=round(w, 4), priced_out=bool(raw-extra <= PRICING_TOL))
+        if gain_h <= max(w, price_h)+1e-9:    # a union some rule keeps out: kept, to see whether it enters later
+            e["line"] = list(line)
+        log_nodes.append(e)
+        if raw_best is None or gain_h > raw_best["gain_h"]:
+            raw_best = dict(line=list(line), gain_h=round(gain_h, 4), children=c)
+
     for node, kids in children(family, leaves).items():
         if len(kids) < 3:
             continue
         # the wide-node price, at nodes of more than max_children children only (prune and the root swap likewise;
-        # until 2026-12-02 it was charged at every node, so narrow nodes priced lines above basic's and prune's price)
-        extra = node_price(model, len(kids), node_gamma) if len(kids) > max_children else 0.
+        # until 2026-12-02 it was charged at every node, so narrow nodes priced lines above basic's and prune's price);
+        # with price_from at every node of price_from or more children (W2)
+        extra = node_price(model, len(kids), node_gamma) if priced(len(kids)) else 0.
         if len(kids) > max_children and wide_greedy:       # the greedy baseline: no bound, never proved
             line = greedy_union(model, tree, kids)
             info["by_greedy"] += 1
@@ -326,6 +350,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 improves = current-value-extra > PRICING_TOL
                 if current-value-extra > max(gain, PRICING_TOL):
                     best, gain, pair = line, current-value-extra, None
+                    best_raw, best_extra = current-value, extra
+                note(len(kids), line, current-value, extra)
             info["unproved"] += not improves
             info["wide_nodes"].append(dict(node=node, children=len(kids), status="greedy", upper=None, bound=None,
                                            no_improvement=False,
@@ -353,6 +379,8 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 improves = current-value-extra > PRICING_TOL
                 if current-value-extra > max(gain, PRICING_TOL):
                     best, gain, pair = line, current-value-extra, None
+                    best_raw, best_extra = current-value, extra
+                note(len(kids), line, current-value, extra)
             if node_pairs:                                 # two sibling lines that may pay only together
                 first = {a for a, kid in enumerate(kids) if line is not None and set(kid) <= set(line)}
                 found, _, _, _ = node_miqp_multi(model, tree, kids, node_seconds, lines=2, gamma=node_gamma,
@@ -362,6 +390,7 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                     two = Fitter(model, [*family, *found]).crit([*tree, *found])
                     if current-two-2*extra > max(gain, PRICING_TOL):
                         best, gain, pair = found[0], current-two-2*extra, found[1]
+                        best_raw, best_extra = current-two, 2*extra
             if bound is not None and bound > upper+PRICING_TOL:
                 status, bound = gp.GRB.NUMERIC, None
             if bound is not None:
@@ -377,6 +406,7 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
             continue
         info["enumerated"] += 1
         new = [U for U in unions(kids) if U not in set(family)]
+        node_best, node_raw = None, 0.
         for k in range(0, len(new), chunk):
             part = new[k:k+chunk]
             fit = Fitter(model, [*family, *part])
@@ -385,7 +415,14 @@ def best_addition(model, tree, max_children=9, node_seconds=60., chunk=200, *, w
                 g = current-fit.crit([*tree, U])-extra
                 if g > max(gain, PRICING_TOL):
                     best, gain, pair = U, g, None
-    info.update(gain=gain, pair=pair, certified=best is None and info["unproved"] == 0)
+                    best_raw, best_extra = g+extra, extra
+                if g+extra > node_raw:
+                    node_best, node_raw = U, g+extra
+        note(len(kids), node_best, node_raw, extra)
+    info.update(gain=gain, pair=pair, certified=best is None and info["unproved"] == 0, node_gains=log_nodes,
+                raw_best=raw_best, best=None if best is None else list(best),
+                best_raw_h=None if best is None or half is None else round(best_raw*half, 4),
+                best_price_h=None if best is None or half is None else round(best_extra*half, 4))
     return best, info
 
 

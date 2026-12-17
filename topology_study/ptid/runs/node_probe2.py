@@ -494,9 +494,11 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
     LAST_REFIT.clear()
     new = LAST_REFIT.setdefault("new", dict(before=lst(tuple(g) for g in start)))
     if ST.loop_polish:                          # phase R (logging only): the passes of the search with the polish in it
+        from ptid.method.identify import pass_log
         new.update(stop=out.get("stop"), passes=[dict(added=len((x.get("price") or {}).get("added", [])),
                                                       swaps=len((x.get("swap") or {}).get("swaps", [])),
-                                                      polish=x.get("polish"), polish_gain=x.get("polish_gain"))
+                                                      polish=x.get("polish"), polish_gain=x.get("polish_gain"),
+                                                      log=pass_log(x))          # W0-W2 (logging only)
                                                  for x in out.get("rounds", []) if "trees" in x])
     with solvelog.stage("root_swap"):
         tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, end_margin(ST), gamma=ST.root_gamma,

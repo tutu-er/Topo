@@ -591,9 +591,10 @@ DUAL_FORM = {"A": (False, False), "B": (False, True), "C": (True, False), "D": (
 DUAL_TIE = 1e-9
 
 
-def deletions(model, tree, gamma=.5, K=K_WIDE, eps=TOL):
+def deletions(model, tree, gamma=.5, K=K_WIDE, eps=TOL, K3=None):
     """Every single-line deletion from `tree` (the line's meters go to its parent): ΔH = H(tree less the line) - H(tree)
-    and the priced gain H(tree) - H(X) - edit_price (R4-W's wide-node refund), counted where profitable beyond eps."""
+    and the priced gain H(tree) - H(X) - edit_price (R4-W's wide-node refund), counted where profitable beyond eps.
+    K3 (W0-W2): also the refund at every node of more than K3 children (K3 = 2: W2's rule), counted as priced3."""
     from ptid.method.sets import canonical
     from ptid.runs import node_probe2
     h = float(node_probe2.score(model, tree))
@@ -602,10 +603,12 @@ def deletions(model, tree, gamma=.5, K=K_WIDE, eps=TOL):
         if 2 <= len(L) < model.leaves:
             X = canonical(C for C in tree if C != L)
             dh = float(node_probe2.score(model, X))-h
-            out.append((list(L), round(dh, 3), round(-dh-edit_price(model, tree, X, gamma, K), 3)))
+            out.append((list(L), round(dh, 3), round(-dh-edit_price(model, tree, X, gamma, K), 3),
+                        None if K3 is None else round(-dh-edit_price(model, tree, X, gamma, K3), 3)))
     plain = [x for x in out if x[1] < -eps]
     priced = [x for x in out if x[2] > eps]
-    return dict(lines=len(out), plain=len(plain), priced=len(priced),
+    extra = {} if K3 is None else dict(priced3=sum(x[3] > eps for x in out))
+    return dict(lines=len(out), plain=len(plain), priced=len(priced), **extra,
                 best_plain=min((x[1] for x in out), default=None), best_priced=max((x[2] for x in out), default=None),
                 profitable=sorted({tuple(x[0]): x for x in plain+priced}.values(), key=lambda x: x[1]))
 
@@ -625,17 +628,20 @@ def refine(model, tree, st):
                     reselect=(r["price"].get("re_solve") or {}).get("status"),
                     removed=r["price"].get("reselect_removed", []),
                     swaps=len((r.get("swap") or {}).get("swaps", [])), polish=r.get("polish", 0),
-                    polish_gain=r.get("polish_gain"), seconds=round(r.get("search_seconds", 0.), 1)) for r in rounds]
+                    polish_gain=r.get("polish_gain"), seconds=round(r.get("search_seconds", 0.), 1),
+                    log=identify.pass_log(r)) for r in rounds]          # W0-W2 (logging only)
     return dict(tree=X, H=float(node_probe2.score(model, X)), passes=summary, stop=stop,
                 node=solves(search.SOLVES[n0:]), seconds=round(time.perf_counter()-t1, 1),
                 redundant=sum(len(x["removed"]) for x in summary if x["added"] == 0),
                 removed=sum(len(x["removed"]) for x in summary))
 
 
-def job_dual(row, with_certs, arms=DUAL_ARMS):
+def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
     """The 2 x 2 on one fixed day (the row's observations and orders): T_N^0 and T_L^0 on all data, each through the
     loop with conditional and with every-pass re-selection; the arms' trees, their accuracy, certificates (full check),
-    single-line deletions left, seconds and solver status; check (a): the logged T_N's H on this model as logged."""
+    single-line deletions left, seconds and solver status; check (a): the logged T_N's H on this model as logged.
+    loop_arm (W0-W2): the loops use main_cases' arm of that name (its every-pass form; the conditional form is the same
+    with reselect_every off) in place of VAL0's loop; rec["loop_same_as_D"] says whether it equals D's loop."""
     from dataclasses import asdict, replace
     from day_replay import settings_of
     from probed_baselines import case, probed_data
@@ -651,6 +657,11 @@ def job_dual(row, with_certs, arms=DUAL_ARMS):
     vas, keep = node_probe2.ST.prev_root_swap, node_probe2.KEEP_MARGIN if node_probe2.ST.prev_margin else 0.
     st = {False: replace(val0, loop_polish=True, end_polish=False),                    # VLP's loop
           True: replace(val0, loop_polish=True, end_polish=False, reselect_every=True)}
+    d_loop = st[True]
+    if loop_arm:                                        # W0-W2: the arm's own loop (its node price), all else D's
+        base = mc.arm_settings(mc.limits("mid"))[loop_arm]
+        assert base.reselect_every and base.loop_polish and not base.end_polish, loop_arm
+        st = {False: replace(base, reselect_every=False), True: base}
     d = S["days"][0]
     tg, pv, nw = d["targets"], d["end_trace"]["prev"], d["end_trace"]["new"]
     f = case(row["feeder"], S["hours"]//24, mc.pf_of(S))
@@ -697,7 +708,8 @@ def job_dual(row, with_certs, arms=DUAL_ARMS):
                           L0_lines=len(L0), N0_lines=len(N0), H_N0=round(sc(N0), 3), H_L0=round(sc(L0), 3)),
                runs={f"{p}:{'every' if e else 'cond'}": {k: v for k, v in r.items() if k != "tree"}
                      for (p, e), r in runs.items()},
-               why=why, H_logged=round(sc(logged), 3),
+               why=why, H_logged=round(sc(logged), 3), loop_arm=loop_arm, loop_same_as_D=st[True] == d_loop,
+               loop_rule=dict(node_gamma=st[True].node_gamma, node_price_from=st[True].node_price_from, K=st[True].K),
                seconds_logged=dict(N=round(float(nw.get("seconds_search", 0.))+float(nw.get("seconds_end", 0.)), 1),
                                    prev=pv.get("seconds")),
                trees={k: [list(C) for C in X] for k, X in {**trees, **paths, "N0": N0, "L0": L0,
@@ -708,7 +720,7 @@ def job_dual(row, with_certs, arms=DUAL_ARMS):
     rec["deletions"] = {}
     for k, X in {**trees, "logged": logged}.items():
         if key(X) not in done_del:
-            done_del[key(X)] = deletions(model, X)
+            done_del[key(X)] = deletions(model, X, K3=2)
         rec["deletions"][k] = done_del[key(X)]
     rec["outcomes"] = {}
     if with_certs:              # an arm's tree other than the logged one: its outcome and the full check
@@ -739,6 +751,7 @@ def main(argv):
     ap.add_argument("--only", default="", help="feeders to run (comma-separated substrings; smoke tests)")
     ap.add_argument("--sets", default="AM", help="phase S: the case sets to run, A (A and N layouts) and / or M")
     ap.add_argument("--dual", action="store_true", help="phase S: the 2 x 2 dual-initialisation arms (job_dual)")
+    ap.add_argument("--loop-arm", default=None, help="W0-W2, with --dual: the loops use this main_cases arm (W0, W1, W2)")
     a = ap.parse_args(argv)
     a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
@@ -751,7 +764,7 @@ def main(argv):
     arms = tuple(a.arms.split(","))
     out = {}
     with ProcessPoolExecutor(a.workers) as pool:
-        futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
+        futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS, a.loop_arm) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
                 pool.submit(job, r, a.certs) for r in rows]
         for fut in as_completed(futs):
             rec = fut.result()

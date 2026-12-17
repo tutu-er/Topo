@@ -61,6 +61,9 @@ class Settings:
     wide_node_miqp: bool = True  # False keeps narrow pricing and records wide nodes as untested
     node_gamma: float = 0.       # > 0: a line found at a node with c children pays gamma ln(2^c - c - 2) more
                                  # (extended BIC; search.node_price). 0 keeps the draft's price.
+    node_price_from: int = 0     # W0-W2 (2026-12-17): where line generation charges node_gamma's price. 0: at nodes of
+                                 # more than K children (the method, W1); k > 0: at every node of k or more children
+                                 # (W2: 3). K, the enumeration / node-MIQP cutoff, is set apart and stays 9
     node_swap: bool = False      # True: after pricing, swap each tree line for the best union at its own node while
                                  # one lowers the score (search.node_swap; node MIQP beyond K children unless
                                  # wide_node_miqp is False). False keeps the draft's Algorithm 1.
@@ -236,7 +239,7 @@ def price(model, tree, universe, require, seconds, st):
     added, re_solve = [], None
     scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp,
                                    node_gamma=st.node_gamma, wide_greedy=st.wide_node_greedy, node_warm=st.node_warm,
-                                   node_pairs=st.node_pairs)
+                                   node_pairs=st.node_pairs, price_from=st.node_price_from)
     with solvelog.stage("generation"):
         best, info = scan(tree)
         scans = [info]
@@ -373,6 +376,31 @@ def first_tree(P, Q, Y, V0sq, Ppcc=None, Qpcc=None, st=Settings(), say=lambda *_
     return model, gate, pool, tree, first, timing
 
 
+def _H(model, tree):
+    """H of a tree (half-BIC units, node_study.score) for the passes' log; None for a test double without N."""
+    N = getattr(model, "N", None)
+    if N is None:
+        return None
+    T = lines_of(tree, model.leaves)
+    return round(float(Fitter(model, T).crit(T))*N/2, 4)
+
+
+def pass_log(x):
+    """W0-W2 (2026-12-17, logging only): one pass's record for the rows. H at its stages (start; after generation and
+    the selection; after the swaps; after the polish), its trees at those stages, the lines added and the lines the
+    selection removed, the swaps (gains in crit units) and polish moves, and every generation scan (the accepted line
+    with its raw gain and price in H, the best union before any price, and search.best_addition's node_gains)."""
+    p = x.get("price") or {}
+    return dict(H=x.get("H"), trees=x.get("trees"), added=p.get("added", []), removed=p.get("reselect_removed", []),
+                reselect=(p.get("re_solve") or {}).get("status"),
+                swaps=[{k: s.get(k) for k in ("old", "new", "gain", "children")}
+                       for s in (x.get("swap") or {}).get("swaps", [])],
+                polish_moves=x.get("polish_moves"),
+                scans=[dict(best=s.get("best"), raw_h=s.get("best_raw_h"), price_h=s.get("best_price_h"),
+                            raw_best=s.get("raw_best"), nodes=s.get("node_gains", []))
+                       for s in p.get("scans", [])])
+
+
 def passes(model, tree, pool, st, say=lambda *_: None):
     """Lines 7-14 of the revised Algorithm 1: at most st.rounds passes. A pass is line generation and the selection
     (price, over the pass's starting lines and the lines it added), the swaps (Settings.node_swap), and with
@@ -385,8 +413,10 @@ def passes(model, tree, pool, st, say=lambda *_: None):
         t0 = time.perf_counter()
         round_start, start_lines = set(canonical(tree)), lines_of(tree, model.leaves)
         record, snap = dict(round=rnd), {"start": [list(C) for C in start_lines]}   # start: phase N, for the rows
+        hs = {"start": _H(model, tree)}         # W0-W2 (logging only): H at each stage of the pass
         tree, pinfo = price(model, tree, start_lines, [], seconds, st)       # generation, then the selection
         snap["price"] = [list(C) for C in tree]
+        hs["price"] = _H(model, tree)
         t1 = time.perf_counter()
         sel = (pinfo.get("re_solve") or {}).get("seconds", 0.)
         times = dict(generation=t1-t0-sel, selection=sel)                     # where the pass's time goes
@@ -394,6 +424,7 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             with solvelog.stage("swap"):
                 tree, record["swap"] = swaps(model, tree, [], st)
             snap["swap"] = [list(C) for C in tree]
+            hs["swap"] = _H(model, tree)
         times["swap"] = time.perf_counter()-t1
         t1 = time.perf_counter()
         if st.loop_prune:                                               # S2 (with the load too: leaf moves)
@@ -412,8 +443,10 @@ def passes(model, tree, pool, st, say=lambda *_: None):
             record.update(polish=len(moves), polish_gain=round(h0-score_of(model, tree), 3),
                           polish_moves=[dict(m, gain=round(m["gain"], 3)) for m in moves])
             snap["polish"] = [list(C) for C in tree]
+            hs["polish"] = _H(model, tree)
         times["polish_prune"] = time.perf_counter()-t1
         record["times"] = times
+        record["H"] = hs
         pool = lines_of([*pool, *pinfo["added"], *tree], model.leaves)
         record.update(trees=snap, universe={}, solve=pinfo["re_solve"] or dict(gap_closed=False, status=None),
                       price=pinfo, search_seconds=time.perf_counter()-t0)

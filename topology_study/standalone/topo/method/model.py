@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import math
+import os
 
 import gurobipy as gp
 import numpy as np
@@ -26,7 +27,36 @@ from .sets import basis, canonical, is_line
 BOUND = 1.                    # upper bound of every r_C and x_C (pu: 0.8 ohm at 0.4 kV, 200 kVA); the registered code's 2,
                               # whose r_C, x_C stand for 2 r_C, 2 x_C (the same bound)
 GATE = .01                    # the unmetered power is modelled when |its mean| >= 1% of the metered mean power
+PENALTY = os.environ.get("PTID_PENALTY", "orig")   # the P2 study (2026-12-17; experiments/node_miqp/P2/PROTOCOL.md):
+                              # the base line price beta (H units, per line) of every Model. "orig": p_s ln N / 2 - lam
+                              # (the method: ln N - 1.96 with p_s = 2); "bic": p_s ln N / 2 (pure BIC, lam = 0); "p2":
+                              # 1/2 ln[N (1 + (N - 1) eta_s)], eta_s = mu_2 / mu_1 of G_s = sum_i X_i'X_i, X_i = meter
+                              # i's time-centred (P_i, Q_i) (pu). Read once per process; worker processes inherit the
+                              # environment
+ETA_HOURS = int(os.environ.get("PTID_ETA_HOURS", "0")) or None   # "p2": eta_s from the first ETA_HOURS hours only (the
+                              # passive history of a probing day, held fixed while N grows); None: all the Model's hours
+if PENALTY not in ("orig", "bic", "p2"):
+    raise ValueError(f"PTID_PENALTY must be orig, bic or p2, not {PENALTY!r}")
 _ENV = None
+
+
+def information_ratio(P, Q):
+    """eta_s = mu_2 / mu_1 of the feeder's information matrix G_s = sum_i X_i'X_i, X_i = (P_i, Q_i) of meter i centred in
+    time (T x 2, pu): the ratio of the weakest to the strongest direction of the (r, x) information. Invariant to a
+    common scale of P and Q, not to scaling P and Q apart."""
+    Pc, Qc = P-P.mean(0), Q-Q.mean(0)
+    G = np.array([[np.sum(Pc*Pc), np.sum(Pc*Qc)], [np.sum(Pc*Qc), np.sum(Qc*Qc)]])
+    w = np.linalg.eigvalsh(G)
+    return float(max(w[0], 0.)/w[1]) if w[1] > 0 else 0.
+
+
+def line_price(kind, N, p_s, lam, eta=None):
+    """beta, the price of one line in H units (half-BIC): crit's alpha = 2 beta / N."""
+    if kind == "orig":
+        return p_s*math.log(N)/2-lam
+    if kind == "bic":
+        return p_s*math.log(N)/2
+    return .5*math.log(N*(1.+(N-1.)*eta))
 
 
 def env():
@@ -130,7 +160,16 @@ class Model:
         self.yy = float(np.sum(self.Yt**2))/self.sigma2
         self.p_s = parameters_per_line(P, Q, pq_sigma) if p_s is None else int(p_s)
         self.lam = lam
-        self.alpha = (self.p_s*math.log(self.N)-2*lam)/self.N
+        self.penalty = PENALTY
+        self.eta = None
+        if PENALTY == "p2":
+            if ETA_HOURS is not None and T < ETA_HOURS:
+                raise ValueError(f"P2: a model of {T} hours, fewer than the passive history's {ETA_HOURS}")
+            h = ETA_HOURS or T
+            self.eta = information_ratio(P[:h], Q[:h])
+        self.beta = line_price(PENALTY, self.N, self.p_s, lam, self.eta)
+        self.alpha = (self.p_s*math.log(self.N)-2*lam)/self.N if PENALTY == "orig" else 2*self.beta/self.N   # orig:
+        # the method's expression, bit for bit
         if self.alpha <= 0:
             raise ValueError("the structural prior is larger than the BIC price")
 

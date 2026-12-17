@@ -1067,6 +1067,12 @@ def arm_settings(st):
     # Phase S's arm D at x + 0 (one start: no probing leader exists) = S0's C: VLP's loop with the re-selection in every
     # pass (the P2 study's common framework, 2026-12-17; leader_fixed.job_dual's st[True])
     arms["VLPE"] = replace(arms["VLP"], reselect_every=True)
+    # W0-W2 (2026-12-17, the user: node-level complexity regularisation on top of D): D's loop at x + 0 (VLPE) with the
+    # node price nowhere (W0), at nodes of more than K children (W1 = VLPE, the method), or at every node of 3 or more
+    # children (W2: Settings.node_price_from); gamma 0.5 and the enumeration / node-MIQP cutoff K = 9 in all three
+    arms["W1"] = arms["VLPE"]
+    arms["W0"] = replace(arms["VLPE"], node_gamma=0.)
+    arms["W2"] = replace(arms["VLPE"], node_price_from=3)
     return arms
 
 
@@ -1080,7 +1086,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
     test and the one-meter check) for D's root lines and for its extra lines over half the meters."""
     import time
     from ptid.method.builders import NAMES, builder_trees
-    from ptid.method.identify import identify
+    from ptid.method.identify import identify, pass_log
     from ptid.method.labels import grouping
     from ptid.method.model import Model
     from ptid.runs.node_probe2 import certify
@@ -1200,7 +1206,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                   polish=x.get("polish"), polish_gain=x.get("polish_gain"),   # phase R (VLP)
                                   seconds=round(x.get("search_seconds", 0.), 1),
                                   pair_swap=(x.get("pair_swap") or {}).get("swap"),
-                                  times={k: round(v, 1) for k, v in x.get("times", {}).items()})
+                                  times={k: round(v, 1) for k, v in x.get("times", {}).items()},
+                                  log=pass_log(x))                 # W0-W2 (logging only)
                             for x in out["rounds"] if "trees" in x]
         t_cert = time.perf_counter()
         if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
