@@ -4814,6 +4814,22 @@ switcher for No node price"; "We need to run more quickly for these experiments,
   *Run (2026-12-17):* launched 14:13 UTC (coordinator, the user's "Yes, launch OPT"). At 14:27 the user said "put all
   the effort to run opt first", so its steps after 8 + 0 go to `phaseW/phaseOPT2.sh` (9ea84af). Same commands and rows,
   run side by side where they do not depend on each other. W0 and W2 of the W pilot were stopped at 14:13.
+  *Interim, 8 + 0 and 6 + 0 (2026-12-17 15:27 UTC; rows `phaseW/d{8,6}_{OPT,W1}_s81.jsonl`, table
+  `phaseW/OPT_interim_x0.md`; the 5 + 1 day and its end are still running):*
+  8 + 0: OPT's 16 trees are identical to D's (MAST 96.9% both; cabinet lines 18 / 20, certified 8; extra lines 2;
+  mean 15 vs 16 minutes); the only trace of the change is one false line fewer added and then dropped by the passes.
+  The wrong-certificate full check: 1 false cabinet line, 0 certified wrong. 6 + 0: 15 of 16 trees identical; on
+  M1_1 s81 OPT keeps 49 of 52 meters against D's 52 (exact): it misses the true cabinet line (10, 11, 12), so 40
+  meters take a wrong path and one false line stays (pooled MAST 98.1% vs 98.4%; cabinet lines 15 vs 16; sign test
+  0 / 1 / 15). Every search solve of that case is proved on both sides (only OPT's certificate scan stopped), so it is
+  not solver noise. The true line was a candidate in both of OPT's passes, raw gain 1.67 then 2.42 H, and W2's node
+  price at its node of 7 then 8 children (2.39 then 2.75 H) turned it away; D, with no price at nodes of 9 or fewer
+  children, added it at 2.14 H. P2 lowers that gain by 0.47 H here (beta 7.43 vs ORIG 6.96), but W2 alone would have
+  turned it away: the registered risk (a weak true line at a node of 3-9 children). The 6 + 0 wrong-certificate full
+  check: 5 false cabinet lines, 0 certified wrong.
+  The W pilot's stopped arms at 8 + 0 (exploratory, ORIG): W2 = W1 on its 14 cases (its 2 missing include M2p_1);
+  W0 (no node price) differs from W1 on 2 cases, M0_1 (-14 meters, one false line) and M2p_1 (+23, both cabinet lines
+  found where W1 finds none): 1 better / 1 worse.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

@@ -1,0 +1,18 @@
+start 2026-12-17T13:28:18Z arm W2 part pilot seeds 81 commit 81908429
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81 --arms W2 --out /home/ubuntu/runs/W/d8_W2_s81.jsonl --workers 16
+  begin 2026-12-17T13:41:53Z (16 workers, 43 busy before)
+16 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/W/d8_W2_s81.jsonl
+main_edp_dev_A1_0_n52_s81: evidence [60.5]; W2 [True] F1 0.971 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s81: evidence [68.2]; W2 [True] F1 1.000 extra 0 certified [False]; 7 min
+main_edp_dev_M1_0_n52_s81: evidence [29.3]; W2 [True] F1 0.971 extra 0 certified [False]; 9 min
+main_edp_dev_N0_1_n55_s81: evidence []; W2 [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_M0_1_n55_s81: evidence []; W2 [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_N0_0_n55_s81: evidence []; W2 [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M1_1_n52_s81: evidence [45.8]; W2 [True] F1 1.000 extra 0 certified [False]; 12 min
+main_edp_dev_A2s2_0_n68_s81: evidence [87.9, 67.7]; W2 [True, True] F1 1.000 extra 0 certified [True, True]; 15 min
+main_edp_dev_M2s_1_n68_s81: evidence [83.9, 56.0]; W2 [True, True] F1 0.960 extra 1 certified [True, True]; 18 min
+main_edp_dev_A2s2_1_n68_s81: evidence [86.4, 60.2]; W2 [True, True] F1 1.000 extra 0 certified [True, True]; 18 min
+main_edp_dev_M2s_0_n68_s81: evidence [55.7, 36.1]; W2 [True, True] F1 0.980 extra 0 certified [True, False]; 22 min
+main_edp_dev_M0_0_n55_s81: evidence []; W2 [] F1 1.000 extra 0 certified []; 24 min
+main_edp_dev_A2p_0_n74_s81: evidence [68.8, 32.8]; W2 [True, True] F1 1.000 extra 0 certified [False, False]; 26 min
+main_edp_dev_M2p_0_n74_s81: evidence [53.6, 34.5]; W2 [True, True] F1 1.000 extra 0 certified [False, False]; 27 min

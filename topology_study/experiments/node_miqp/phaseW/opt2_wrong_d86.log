@@ -1,0 +1,11 @@
++ python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/W/d8_OPT_s81.jsonl /home/ubuntu/runs/W/d6_OPT_s81.jsonl --workers 16
+  begin 2026-12-17T15:10:50Z (16 workers, 6 busy before)
+== /home/ubuntu/runs/W/d8_OPT_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| W2 | 16 | 1 | 0 | 0 / 0 | 1 |
+== /home/ubuntu/runs/W/d6_OPT_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| W2 | 16 | 5 | 0 | 0 / 0 | 2 |
+exit 0
