@@ -4639,6 +4639,16 @@ intraday Climb and rely primarily on topology stability as Algorithm 1's stoppin
   (no threshold); a difference resting on stopped solves is named. With S0's pass counts this answers whether the
   intraday Climb can go and the loop's stability rule carry the stopping.
 
+*S8, seed 81 only (interim, 2026-12-17 11:10 UTC; `phaseS/S8_s81_REPORT.md`, rows `phaseS/d{1,3}_s81.*`; both groups
+exit 0, participants check passed; seeds 82-86 running, the verdict waits for all 96):* MAST identical in all three arms
+(99.9%, 995 of 996; 16 equal days each); cabinet lines 20 / 20, false lines 0, exact 15 in all three; certified D0 11,
+D1 8, D3 7 (R1's certified criterion fails at this stage: -3 and -4); cost 564 / 565 / 562 CNY a day; leader switches
+12 / 15 / 15. The start Climb changed no question on any of the 16 days (D1 and D3 ask the same at hour 0; every D1
+start climb ended after 1 pass). The differences come from the hourly order MIQP, which stops at its 20-second limit
+in most hours (M days 182 of 192 in D0), so a repeated day orders other homes from the first time-limited hour: D1
+repeats D0 on only 5 of the 9 days without a switch in either arm. 2 of D1's 3 lost certificates (and 2 of D3's 4)
+are on such a day (M2p_0 s81, the same tree; D1 = D0 by construction there).
+
 **S1, the day-end dual-path ablation.**
 - *Paths.* T_N: Algorithm 1 on all the day's data (the logged new tree, rebuilt: reproduction check (a)). T_L: the
   previous leader after the rule's final leader check, End Climb and Polish. N-only returns T_N; L-only returns T_L;
