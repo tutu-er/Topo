@@ -4873,6 +4873,10 @@ session.
   D at each point), pooled over the 96 and per set A / M: OPT vs D, OPT-W0 vs D, OPT vs OPT-W0 (the node price alone
   under P2 and D3), SB-P2 and the best builder beside at 8 + 0 and 6 + 0. No new arm; not adopted, frozen or run on
   93-94 without the user's word.
+  *Run:* launched 2026-12-17 19:26 UTC by the coordinator on the user's "Yes, launch the 82-86 runs" (coordinator
+  session); preflight passed (14 tests). `CHAINS="OPT OPTW0 SBP2"`: the P2 study's ORIG chain runs seeds 82-86 on the
+  same server (`~/Topo_P2` at 805c6c3, `phaseP2.sh`), and it is D here (W's amendment of 13:26), so no second D runs.
+  Logs `~/runs/W/chain_{OPT,OPTW0}_s8286.log`, `chain_SBP2_s8186.log`.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
