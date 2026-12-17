@@ -4917,6 +4917,17 @@ session.
   session); preflight passed (14 tests). `CHAINS="OPT OPTW0 SBP2"`: the P2 study's ORIG chain runs seeds 82-86 on the
   same server (`~/Topo_P2` at 805c6c3, `phaseP2.sh`), and it is D here (W's amendment of 13:26), so no second D runs.
   Logs `~/runs/W/chain_{OPT,OPTW0}_s8286.log`, `chain_SBP2_s8186.log`.
+  *Amendment (2026-12-17 22:40 UTC, before any row of D at 8 + 0 or 6 + 0 on seeds 82-86):* the P2 study's ORIG chain
+  (`~/runs/P2/chain_orig.log`) runs only the 5 + 0 starts, the 5 + 1 day and D's day end, so it gives D no 8 + 0 or
+  6 + 0 rows on seeds 82-86, and no such rows of arm W1 (VLPE under ORIG) exist from earlier phases. The readings above
+  need D at every point, so the rest of the W1 chain runs as registered (arms line): arm W1 under `PTID_PENALTY=orig` at
+  8 + 0 and 6 + 0 on the 80 cases and their wrong-certificate check, by `phaseW/phaseOPT86D.sh` (a copy of
+  `phaseOPT86.sh` with that chain's other steps removed; same commands, slots, seed-81 priority, lock and pause file;
+  rows `~/runs/W/d{8,6}_W1_s8286.jsonl`). Until they exist the 8 + 0 and 6 + 0 readings are OPT against SB-P2 and
+  the builders only. Measured 22:36 UTC: OPT at 8 + 0 over the 96 cases 98.3% MAST (A 98.8%, M 97.7%), 103 of 120
+  cabinet lines; SB-P2 57.0% (A 57.9%, M 56.0%), no cabinet line (its earlier ORIG rows: 56.5-59.0%); the best
+  builder per case, chosen with the truth, 17.5%; OPT better than SB on 76 cases, worse on none (p = 1.3e-23);
+  2676 of 2698 node MIQPs proved (22 stopped, on 15 trees). No new arm; nothing adopted.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
