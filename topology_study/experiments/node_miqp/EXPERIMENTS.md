@@ -4278,6 +4278,40 @@ the records `r4w_s8186.json` with every arm's trees and measures, the log, R4-W'
   - 12 of the +19 come from one case.
   - ① at 0 is still unpriced; each of the 4 wide-node lines it let in was removed by the priced climb.
 
+#### R5a amended: R4-W added (pre-registered 2026-12-17 02:20 UTC, before any R5a row)
+
+The user, 2026-12-17, after R4-W's result (14d5cac): "Yes, add R4-W" (asked: "Add R4-W to R5a before it starts?").
+
+- **The change:** R5a's 30 groups (the 9 R3 arms' days and S0's, seeds 81-86) run `--arms B,B3,R4C,R4W` in place of
+  `B,B3,R4C`. Nothing else changes:
+  - R4-C stays R5a's primary reading, with B and B3 beside it, as registered;
+  - check (d) and its exclusions are unchanged;
+  - code 576d7e3 is unchanged.
+- **Why:**
+  - R4-W's result comes from the 96 day ends on which R4 found the losses that motivated it.
+  - R5a's day ends (about 960) were not used to design R4-W. They come from the same feeders and seeds with other day
+    settings, so this is a fairer test, but not an independent one. Seeds 93-94 stay held.
+- **The criterion for R4-W, recorded now:**
+  - On R5a's day ends pooled, R4-W against B3 by R1's criteria.
+  - **R4-W's recommendation in place of B3 holds** if R4-W is comparable to B3 with net MAST of at least 0 against it.
+    Otherwise B3 stands, and R4-W's recommendation is withdrawn.
+- **Reported beside the criterion (not part of the rule):**
+  - R4-W against B and R4-C;
+  - each R3 arm and seed group apart, case by case;
+  - the price log (moves kept out, removals);
+  - the solver check and the certificates (apart);
+  - the same comparison without the day ends whose B tree equals that case's B tree in R4-W's run (r4w_s8186), as a
+    sensitivity.
+- **Cost:** one more priced climb per day end (about 280 s), so about 75 job-hours more, or about 1-1.5 h more at the
+  end.
+- **Runs:**
+  - `phaseR/phaseR2c.sh` replaces phaseR2b.sh. That scheduler waits at the gate; its only started group, r4w_s8186,
+    is done.
+  - It uses the same checkout (~/Topo_R2b at 576d7e3) and the same 32 later groups (r6_8d, r5a_*, r5b_wrong), with
+    the same gate and dependencies.
+  - phaseR2b.sh is stopped by PID first; no group of it runs.
+- **Not changed:** VAL0; seeds 93-94 held; the post-hoc +26 rule deferred.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
