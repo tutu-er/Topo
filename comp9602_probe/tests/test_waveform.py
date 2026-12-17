@@ -7,7 +7,8 @@ import numpy as np
 import pytest
 from scipy.special import ndtr
 
-from waveform.check import checked, dual, feasible, gaussian, Q
+from waveform.check import checked, dual, feasible
+from waveform.normal import Q, gaussian
 from waveform.model import Channel, Panel, factor, siblings
 from waveform.reference import compare
 from waveform.solve import MODES, solve

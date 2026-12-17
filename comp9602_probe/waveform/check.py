@@ -6,9 +6,8 @@ Gaussian functions, and minimizes the remaining linear expression over
 the bounded variable box. No solver feasibility status is used here.
 """
 from fractions import Fraction as F
-from functools import lru_cache
 
-from multi.reliability_check import LOW, HIGH, Q, S, cdf, floor_sqrt
+from .normal import Q, floor_sqrt, gaussian, tail_upper
 from .model import require
 from .solve import Layout, MODES
 
@@ -19,25 +18,6 @@ def exact(x):
 
 def gain(p):
     return 2*p.samples*(F(3,20000)/F(2601,2500000))**2
-
-
-@lru_cache(maxsize=4096)
-def gaussian(v):
-    """Lower normal tail and bounds on the standard normal density at v/Q."""
-    require(0 <= v <= 8*Q, 'Density range')
-    a = b = left = right = S
-    for n in range(1,193):
-        u,den = v*v,2*n*Q*Q
-        a,b = a*u//den, (b*u+den-1)//den
-        if n % 2:
-            left -= b
-            right -= a
-        else:
-            if n < 192:
-                left += a
-            right += b
-    require(0 <= left <= right and right-left < 10**18,'Density enclosure')
-    return F(cdf(-v)[0],S),F(left*LOW,S*S),F(right*HIGH,S*S)
 
 
 def patterns(p):
@@ -170,7 +150,7 @@ def feasible(p,mode,plan,radius=15):
         # Cover the exact midpoint or split and its stored implementation.
         for owner,dist in [(i,lo-max(rounded,b)),(j,min(rounded,b)-hi)]:
             z = floor_sqrt(dist**2/sd2,Q)
-            sums[owner] += F(cdf(-z)[1],S)
+            sums[owner] += tail_upper(z)
     return max(sums),energy
 
 
