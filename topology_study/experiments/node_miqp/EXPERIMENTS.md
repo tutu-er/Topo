@@ -5396,6 +5396,21 @@ methodological problem is reported at once; independent work continues.
   OPT-W0's 5 + 1 (DUAL) result (wgs_full_report.py merges the x5 full check into reused certificates). All four
   certified-wrong lines seen so far on 82-86 have their smaller gap within 0.4 H of m = 4.6 (4.78, 4.88, 4.93), the
   margin region D4's m-sensitivity reads. DUAL: all 80 cases ok_a, same search.
+- *D21's baseline set decided (the user, 2026-12-18 ~12:26 UTC, on the review `P0/BASELINE_REVIEW.md`, 1ff8635:
+  "Park + Flynn").* Two passive baselines join RNJ and RG (and RG-t, RNJ-t) in P1.1 and the transfer matrix (P1.5):
+  - Park, Deka and Chertkov 2018 (PSCC; TCNS 2020 extension): meter |V|, P, Q, a tree with latent nodes and line
+    parameters; already coded (`ptid/runs/passive_baselines.py`, park_moments and park_grouping), to be wired into
+    the P1 builder runner beside RNJ and RG.
+  - Flynn, Pengwah, Razzaghi and Andrew 2023 (IEEE TSG 14(5):3850-3861; with Pengwah et al. 2022, IEEE Syst. J.): the
+    closest published passive method (smart-meter voltage sensitivities and the transformer voltage estimated by a
+    constrained quadratic program, then recursive grouping with backtracking into a tree with unmetered internal
+    nodes); implemented from the publication in P0, its equations and default values recorded before any row.
+  - Each is reported as published ("original": the publication's default parameters) and, where it has a tuning
+    parameter, "calibrated" by D21's protocol (seeds 81-83 only, the value fixed and committed before any 84-86 row),
+    as for RG-t and RNJ-t; truth-selected rows are never used as deployable ones. Quadratic programs go to Gurobi.
+  - Not run, and the paper says why: Karunarathne et al. 2025 (not reproducible from the publication: closed access,
+    data-tuned clustering thresholds, all customers metered); Deka et al. 2018, Bolognani et al. 2013 and Weng et
+    al. 2017 (no latent nodes, or need line impedances and hidden-node covariances we do not have).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
