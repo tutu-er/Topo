@@ -1,5 +1,7 @@
 # Consolidated experimental plan for the paper, with WG as the provisional reference (final, for your review)
 
+> **Decisions of 2026-12-18 (the user; they supersede this plan where they differ; full text in EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0").** The M-set battery model is corrected now, without waiting for the audit (D20); EXC is approved and moves into P1 (D22); 4 + 1 vs 5 + 0 is the short-data comparison and 3 + 1 vs 4 + 0 is supplementary (D7); the transfer matrix (P1.5) gains an EXC column and the dual-path ending as a row; RAND-H x 5 and RAND-F x 2 match settled expenditure (median day ratio >= 95%; D6); the 5 + 1 point keeps its weight in WG's evaluation (D1); unchecked certificates are never counted as correct (D4); the confirmation, the new layouts and the standalone are prepared on paper only (D12, D13, D15); HG-W weights can exceed 1 (D9). After P0 passes, P1 starts without a further approval.
+
 - Written 2026-12-18; clock read at 07:54 UTC. This was a read-only pass: no run, no server access, no file changed in any repository. Seeds 93-94 were not touched.
 - Built from the draft (not kept), a fact check of 36 of its claims (25 confirmed, 1 refuted, 10 uncertain) and a referee review (verdict: major revision). Appendix A lists every correction and which referee points were adopted.
 - State of the box, from the server board SERVER_STATUS.md, kept outside the repo (not checked on the server):
@@ -159,7 +161,7 @@ Seed-81 row evidence (phaseW/d8_WG_s81.jsonl, d6_WG_s81.jsonl, 16 + 16 rows; ver
    - new lines from a 60 s node MIQP at nodes with 5 or more children;
    - load places.
    Rivals are kept within m. Earlier leaders stay as rivals.
-4. **Question valuation.** HG-W weights w_R = 2/(1 + e^{g_R/2}), at most 1 (probe_cert.py:592). They are recomputed hourly, with kappa feedback bounded to [0.25, 1]. Closure is at m, and at m + ln 50 for a load's place.
+4. **Question valuation.** HG-W weights w_R = 2/(1 + e^{g_R/2}) (probe_cert.py:592): below 1 when g_R > 0, between 1 and 2 when a rival scores below the leader (g_R < 0; corrected 2026-12-18, the user). They are recomputed hourly, with kappa feedback bounded to [0.25, 1]. Closure is at m, and at m + ln 50 for a load's place.
 5. **Procurement.**
    - The order maximises J = psi Σ_R w_R [kappa(δ_R, q_R(u)) - kappa(δ_R, q_R(0))] - cost(u).
    - It is solved by the per-rival MIQP (20 s or 1% gap), warm-started from the exact 6-customer shortlist. No order is placed unless J > 0.
@@ -197,7 +199,7 @@ Seed-81 row evidence (phaseW/d8_WG_s81.jsonl, d6_WG_s81.jsonl, 16 + 16 rows; ver
 Checked again (where audits disagreed or the referee raised a point):
 - **Uniform weights exist without code.**
   - `STAKES=0` sets `weight=None` (probe_cert.py:1005). order() passes `weight or {}` (about :633-636), and probe_order_exact.weight() returns 1 for every rival (probe_order_exact.py:83-85).
-  - Caveat: HG-W weights are at most 1, so uniform weight 1 raises the total question value. UW will spend more, which confounds it with psi. Report its spend and read it against the psi curve.
+  - Caveat (corrected 2026-12-18, the user): HG-W weights are not bounded by 1 (between 1 and 2 when g_R < 0), so UW's change in question value and spend can go either way. Measure its spend and accuracy and read them against the psi curve; assume no direction.
 - **The no-order control exists without code.**
   - The hourly budget is min(cap_hour, cap_day - spent) (probe_cert.py:971). With cap_day = 0, the order branch (:990) is skipped, while scoring, leader switches and rebuilds still run (:936-951).
   - day_replay reads the budget only from the start rows (day_replay.py:55-59), so NOORD is set on copies of `starts_WG`.
@@ -764,7 +766,7 @@ Never cut A1, NOORD, RAND-H, the EDP probing rung (N7) or the 93-94 confirmation
 | Random spend | 73.7% / 80.3% of plan; "585 of 1,474 plan hours below 90%"; "VAL0 starts" | Mean day ratios 0.737 / 0.803; pooled 67.9% / 79.3%; 207/240 A and 214/240 M days below 90% (recomputed in this pass with spend_ref.py); the hour count removed; starts VA (81-83) and VAS (84-86) with VAL0 refit, plans from VAS's x5 days |
 | EDP hold-out rule | "14 screened feeders with 40-80 customers and a cabinet line" | 33 such feeders; 14 not reserved for Stage M; 7 of those never used; all single-cabinet, 4 with ill lines |
 | EDP 5 + 1 framing | "below 6 + 0 on 8 of 14" | Own loads 63.3% vs 62.3% (4/2/8); development loads clearly better (EXPERIMENTS.md:777-783) |
-| UW | No caveat | HG-W weights ≤ 1, so UW raises question value and spend; report and read on the psi curve |
+| UW | No caveat | Spend caveat, read on the psi curve (the bound "weights ≤ 1" stated here was wrong: weights reach up to 2 when g_R < 0; corrected 2026-12-18) |
 | N1 exactness | Reusable | Rows at bfdb23f predate 7c989bf and P2; cheap recheck (N26) |
 | Stress layouts | "Answers layouts dropped" | They share topologies; expect ties; no structural diversity (regime panel) |
 | 3 + 1 history | Not mentioned | Your 2026-12-06 switch to 4 + 1 / 6 + 1 disclosed (EXPERIMENTS.md:1919) |

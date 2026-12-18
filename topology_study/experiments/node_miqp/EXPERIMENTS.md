@@ -5232,6 +5232,134 @@ seeds 93-94 yet."
   of its own dispatch, and the state of charge is not tracked (households.py:186, 198); an offline replay (A1)
   is proposed before any new closed-loop batch. Nothing registered, launched or adopted; seeds 93-94 untouched.
 
+**Decisions on the consolidated plan and phase P0 (registered 2026-12-18 08:40 UTC, before any P0 row; the user's
+instructions of 2026-12-18 on `PAPER_PLAN_2026-12-18.md`).** The user: "The immediate priority is to complete P0,
+directly correct the M-set battery model, validate the experimental pipeline, and then proceed to P1." WG stays the
+provisional reference; "Do not freeze the method, create a new freeze tag, launch independent confirmation experiments
+or access confirmation seeds 93-94 yet." WGS PART=full finishes normally. "Once the P0 checks pass, proceed directly
+to P1. A separate approval between P0 and P1 is unnecessary." A genuine implementation failure or a material
+methodological problem is reported at once; independent work continues.
+- *The 23 decisions (each as the user set it; where it differs from the plan, the plan is superseded).*
+  - D1: WG judged by the registered R1 rule (c857b2e) at 8 + 0, 6 + 0, 5 + 0 and 5 + 1; seeds 82-86 reported apart
+    from 81; accuracy differences told apart from solver variability; 5 + 1 is not downgraded; a material deficiency
+    is reported before any change of reference; no new penalty variant.
+  - D2: WG's price is a complexity correction for newly generated lines in the joint Re-selection, outside H; plain H
+    for leader switching, rivals, the dual-path choice and certificates. DUAL path audit: how often a line WG's price
+    rejects on the new-tree path returns through the leader path, how often that changes the final tree, and whether
+    it helps or hurts accuracy. No other scoring rule unless the audit shows a material problem.
+  - D3: the pipeline stays for now; every reported WG 5 + 1 result comes from the DUAL day end; the VAL0 day end in
+    the probing-day (x5) rows is never a WG result; before the freeze the WG dual ending moves into the main code and
+    the standalone and the obsolete end is no longer run.
+  - D4: the full certification analysis (correct cabinet lines, correctly certified, wrong certificates, precision
+    and coverage with intervals that acknowledge dependence, m-sensitivity); the full false-certificate check, lines
+    once left out by restricted counting included; an UNCHECKED certificate is never counted as verified correct;
+    certificates recomputed where the unmetered-load placement or other structure differs; local and
+    model-conditional scope stated.
+  - D5: E2 batch WG-r2, W0, W0N, WGB, SB-P2 on identical cases under controlled solver conditions; comparisons WGB vs
+    WG (wide-node search), W0N vs W0 (joint Re-selection), W0 vs WG (regularisation), SB-P2 vs WG (basic framework);
+    each ablation verified to change only its own components, dependent end steps included; W2, WS and historical
+    versions stay out of the main table.
+  - D6: RAND-H (the proposed hours, 5 repetitions) and RAND-F (random timing and allocation under the same daily
+    expenditure target, 2 repetitions); a feasible spend-filling procedure registered before any row; settled
+    expenditure is the primary economic measure (committed, delivered kWh, meters and hours also reported); target
+    median daily expenditure ratio at least 95%, full distribution reported; identical exogenous conditions and
+    resource constraints; each policy updates its own device states and builds its own feasible menus; repetitions
+    averaged within a case before pairing.
+  - D7: 4 + 1 against 5 + 0 is the short-data comparison (all 96 cases); 5 + 1 against 6 + 0 stays the principal
+    one; 7 + 1 against 8 + 0 extended; 3 + 1 against 4 + 0 supplementary, with the cases where the noise estimate is
+    undefined named.
+  - D8: FQ keeps the hour-0 question set all day while the leader may change within it; the switch is checked to do
+    exactly this and nothing else; read as the value of adaptive question rebuilding.
+  - D9: psi in {0, 5000, 20000, 80000}/4.6 (reference 20000/4.6); settled CNY on the horizontal axis, accuracy on the
+    vertical, with the passive, random and EXC points. Correction of the plan: HG-W weights are not bounded by 1;
+    probe_cert.question_weights computes w_R = 2/(1 + e^(min(50, g_R/2))) with no clip, so a rival scoring below the
+    leader (g_R < 0, allowed since D9 of 2026-12-06) has a weight between 1 and 2. UW's spend and accuracy are
+    measured, their direction not assumed.
+  - D10: ETA_HOURS = 24 x passive days, estimated from the passive history and held fixed through the probing day;
+    the same convention in every transfer cell; an explicit preflight assertion in every script.
+  - D11: the paired framework (the case the pairing unit, A/M twins in one block, shared layouts accounted for;
+    pooled MAST, case effects, wins/losses/ties, intervals; catastrophic failures apart; development tests
+    descriptive); fewer primary confirmatory hypotheses; the power analysis before the confirmation design; 96
+    operating scenarios are not 96 networks.
+  - D12: the confirmation design is prepared on paper only; no confirmation case is generated, inspected or run;
+    seeds 93-94 and any other unused seed untouched.
+  - D13: a standalone of the final method (P2, WG Re-selection, loop polish, D3, the dual day end, the corrected
+    resources, certification) is required before confirmation; its plan and equivalence checks (simulated check
+    feeders and representative A/M development cases) are prepared; it does not block P0 or P1.
+  - D14: the retained EDP own-load and IEEE feeder runs move to P1 (8 + 0, 6 + 0, proposed 5 + 1, NOORD 5 + 1,
+    conventional and basic baselines); FIEEE and F36 reported openly; nonlinear and unbalanced modelling evaluated
+    where practical; the seven unused EDP feeders stay reserved, their outcomes not accessed.
+  - D15: eight new synthetic layouts for the eventual confirmation: a generation protocol only (size, node width,
+    depth, parallel and nested cabinets, uneven subtrees, weak shared lines), rules fixed independently of algorithm
+    performance; nothing generated or evaluated yet.
+  - D16: P2 against ORIG and BIC stays supplementary (the P2 study reused where valid); a WG BIC run only for a
+    specific empirical claim; no penalty development.
+  - D17: swaps and polish analysed from the pass logs first (tree changes, score reductions, cabinet lines, runtime,
+    later search); a combined local-refinement ablation only if needed.
+  - D18: before the P1 launch every completed WG, WS and control result is copied, verified (md5), committed and
+    pushed with commit ids, settings and solver information; every table traceable to rows; historical, corrected
+    and current-reference results kept apart; nothing overwritten.
+  - D19: the paper by claims C1-C6 (passive identification by structural search and joint estimation; active
+    acquisition by economically optimised procurement; their integration; reliability and practice); penalty
+    placement secondary.
+  - D20 (highest priority): correct the M-set battery model now (approved; no threshold waited for); the offline
+    audit of the existing WG M probing days is kept to measure the original discrepancy.
+  - D21: RG-t and RNJ-t tuned on seeds 81-83 by a documented protocol, then fixed before the other cases; original
+    and calibrated rows both reported; truth-selected rows told apart from deployable ones; the baseline set
+    reviewed for competitive methods with comparable data and targets.
+  - D22: EXC approved and moved into P1: max sum_i |u_i,t| over the same feasible offers, expenditure targets and
+    constraints, with no rival-specific topology information and only what is known at procurement time.
+  - D23: wall-clock limits kept; paired runs pin workers and solver threads and interleave arms where practical;
+    incumbents, bounds, gaps in H and stop reasons recorded; proved-only sensitivities; run-to-run variability from
+    repeated controls; deterministic work limits only if solver load changes a conclusion.
+- *The corrected M-set world (D20; to be implemented as specified here).* F1's state-of-charge world
+  (PHASE_F_MODEL.md; `diagnostics/battery_replay.py`, arm "soc", built 2026-12-05 and run then only as a replay)
+  becomes the M set's world in `households` (a new world kind recorded in every row; rows of the old kind rebuild
+  as they ran):
+  - Battery: `main_cases.Case.mg_net`'s self-consumption controller step by step, with the existing parameters
+    (power and energy per microgrid, ideal: no conversion losses, as mg_net; the efficiencies of the user's equation
+    are 1 here), the charge carried from the passive history at the day's first quarter-hour; the passive series
+    must equal mg_net's to 1e-12 (asserted every day).
+  - Each quarter-hour of the probing day: the counterfactual track (the controller's dispatch b0 from the hour's
+    starting charge, no order) and the executed track b = b0 + u, limited to -P <= b <= P and a charge in [0, E],
+    then the contracted import (never above max(limit, net + b0): F1's correction 1). The charge after the hour is
+    the executed one; the controller acts on it in later hours, so the meters see its rebound (also at meters with
+    no order that hour, also in hours with no order). Battery orders at unity power factor (Q unchanged).
+  - Offers: each hour, per microgrid and direction, the largest change it can hold in all four quarter-hours under
+    its own forecast of its net power before the battery (the same quarter-hour's mean over the earlier days) from
+    its exact charge, at most its battery power; the order code cuts each range into the existing four sizes
+    (probe.feasible_blocks) at the current flat prices; homes without a battery offer nothing. The procurement sees
+    only these ranges, never the charge. No rolling horizon, price forecasts, time-of-use, reserves or new value
+    parameters; Algorithm 2's decision logic unchanged (the order code receives the hour's ranges in place of the
+    static room; the questions keep each meter's largest possible offer).
+  - Delivered = executed minus counterfactual net power per quarter-hour; settled pay-as-delivered at the flat
+    prices. Each hour logs the charge at its start, the offered ranges, accepted, delivered per quarter-hour,
+    shortfall, over- and reverse delivery, committed and settled CNY and the import-limit report.
+  - The A set (Households) is unchanged, so A probing days and every passive row keep their validity.
+- *Validation before any large closed-loop run (the user's seven checks).* V1 M2p_1 s81, meter 50 (F1's first
+  case) included: the corrected day runs and meter 50's orders stay within its hourly ranges and limits. V2 a day
+  with no order in any hour reproduces the passive data (the 6 + 0 case's sixth day) to 1e-12 (also NOORD's
+  equivalence). V3 no quarter-hour with a battery outside [-P, P] or a charge outside [0, E] (asserted and counted).
+  V4 a meter without a battery offers and delivers nothing. V5 offers use no future information (a test that changes
+  the later net power and finds the same ranges). V6 random, EXC and NOORD days go through the same world class.
+  V7 pytest, rebuild_day of a corrected day equal to the live day's data, participants and switch checks.
+- *Audit A1 (kept, not a gate).* The logged M orders of the old world replayed through the corrected physics: share
+  of ordered kWh not deliverable, orders above the corrected hourly range, the old shadow charge outside [0, E],
+  import over the limit; first on the OPT, OPT-W0 and W1 seed-81 M days already copied, then on WG's 48 M days.
+- *Reuse after the correction.* Every passive row (x + 0, 5 + 0 starts) and the A-set probing days stay valid; every
+  M-set probing day of the old world (x5 and DUAL ends of WG, OPT, OPT-W0, W1 and earlier) is superseded as a
+  result and kept as history. WG's M days at 5 + 1 are rerun in the corrected world as P1.2's proposed arm; for D1's
+  5 + 1 judgement OPT's 48 M days are rerun beside them in the same batch (about 50 job-h).
+- *P0 list* (the user's): complete and preserve WG and WS; apply the original criteria; audit the 48 WG M days;
+  implement and validate the corrected battery model; establish reusable results; correct and validate the DUAL
+  extraction and certificate handling; a common preflight (P2, eta, WG, D3, the corrected world); NOORD equivalence;
+  RAND-H, RAND-F and EXC built and smoke-tested; the EDP pipeline checked; regression tests and provenance; a short
+  P0 report (the correction, its measured impact, limitations, reusable results, revised costs). Then P1 in the
+  user's order: P1.1 passive (WG, SB-P2, builders, RG-t, RNJ-t at 8, 6 and 5 + 0); P1.2 the 96 cases at 5 + 0,
+  6 + 0, NOORD 5 + 1 and proposed 5 + 1 with DUAL, corrected world; P1.3 RAND-H x 5, RAND-F x 2, EXC, proposed;
+  P1.4 EDP own loads and FIEEE; P1.5 the transfer matrix (passive, random, EXC, proposed data x RNJ/RG, SB-P2,
+  Algorithm 1, the dual-path ending).
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
