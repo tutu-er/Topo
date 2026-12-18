@@ -4963,6 +4963,45 @@ session.
   best builder 16.1%. OPT better than SB-P2 on 81 cases, worse on none (p = 4e-25). Solver: 3501 of 3567 node MIQPs
   proved (66 stopped, on 31 trees). D's and OPT-W0's 6 + 0 rows on 82-86 are still running. No new arm; nothing
   adopted.
+  *6 + 0, every arm over the 96 cases (measured 2026-12-18 02:30 UTC; `phaseW/W4_d6_s8186.md`; phaseOPT86D ended
+  02:09 UTC, exit 0):* MAST D 97.7% (5836 of 5976 meters), OPT 97.1% (5805), OPT-W0 96.9% (5793), SB-P2 54.1%, the
+  best builder 16.1%. Here D leads.
+  - OPT vs D: better on 2 (M0_0 s84 +6, every solve proved; M2p_0 s84 +2), worse on 8 (M2p_1 s84 -23, M2p_1 s86 -4,
+    M1_1 s81 -3, M2p_0 s82 -2, M2p_1 s82 -2, M2s_0 s84 -2, M2s_1 s84 -2, M2s_1 s86 -1), equal on 86; net -31 meters
+    (p = 0.055). Right paths 81.6% vs 83.4%, behind cabinets 68.8% vs 72.2%, exact trees 50 vs 53, false lines 38 vs
+    36, cabinet lines 88 vs 91, certified 34 vs 35, trees with a stopped node MIQP 31 vs 30. R1 against D fails on MAST
+    (-0.52%, limit -0.5%), worse > better + 2, right paths, behind cabinets, exact trees and cabinet lines.
+  - Solver: 7 of the 8 losses have a node MIQP stopped by its limit in one arm or both; the largest, M2p_1 s84, has 12
+    stopped in OPT against 4 in D (gaps 20-349 H). On the 63 cases where every node MIQP proved in both arms, OPT is
+    better on 1 and worse on 1 (M2s_1 s84, -2).
+  - The source, read through OPT-W0 (P2 without the node price): on 6 losses (M1_1 s81, M2p_0 s82, M2p_1 s82, M2p_1
+    s86, M2s_0 s84, M2s_1 s84) OPT-W0 equals D, so they come from OPT's node price; on M2s_1 s86 OPT-W0 equals OPT
+    (P2); M2p_1 s84 from both (D 70, OPT-W0 61, OPT 47). The gains: M0_0 s84 from the node price, M2p_0 s84 from P2.
+    OPT's M2p_1 s86 tree is XD's 6 + 0 tree of phase M (meter 28 right, the lateral 53-57 on the wrong cabinet line).
+  - OPT-W0 vs D: better on 5, worse on 9, net -43 meters; 7 of the 9 losses carry one false line more than D (A1_0
+    s82, A2s2_0 s85, M0_0 s83, M0_1 s81, N0_0 s83, N0_0 s84, N0_1 s81). False lines 42 vs 36, cabinet lines 94 vs 91,
+    certified 37 vs 35, exact trees 51 vs 53. R1 fails on MAST (-0.72%), worse > better + 2 and false lines.
+  - SB-P2: D better on 81 cases, worse on 1; OPT 81 / 0; OPT-W0 77 / 7. Node MIQPs proved: D 3496 of 3553, OPT 3501 of
+    3567, OPT-W0 3466 of 3515.
+  *Wrong certificates, D on seeds 82-86 (full check, `chain_W1_s8286.log`):* 8 + 0: 17 false cabinet lines, 1
+  certified; 6 + 0: 25 false, none certified; controls 0 / 0 and 1 / 0. The certified one is the known case, not a new
+  one: M2p_1 s86 at 8 + 0, the 21-meter line without meter 28 (gaps 9.05, 4.88). D's tree there equals E11's X240 tree
+  line for line (`phaseH/e11_8d.jsonl`), and the same line was certified for X240, XSF, XD, X0F, VAS and K = 100
+  (investigated 58388b2, meter 28 moved by meter noise; reported as measured on the user's word, 2026-12-10). Checked
+  by a workflow of two independent readers and an adversarial checker (2026-12-18 ~02:45 UTC, read-only):
+  - OPT and OPT-W0 build the identical 8 + 0 tree on this case, so they hold the same false line; their own checks
+    (under P2) run at their chains' ends. P2's line price is higher there (beta 8.016 vs 7.602), so P2 could only lose
+    this certificate, apart from solver slack; the 4.88 move keeps the line count, so the price does not change it,
+    and the 9.05 flip gap is far above m: the line is most likely certified again. At 6 + 0 D and OPT-W0 keep the same
+    false line uncertified; OPT's 6 + 0 tree has no such line.
+  - The same 21 / 32-meter pattern (meter 28 on the wrong line) is in M2p_0 s83 and A2p_1 s86 at 8 + 0, identical in
+    the three arms; D's check certified neither.
+  - The certificate's price comes from the checking process's environment (`PTID_PENALTY`, `PTID_ETA_HOURS`, read at
+    import), not from the row's recorded `penalty`. The queues set it per arm (`phaseOPT86.sh` line 137,
+    `phaseOPT86D.sh` line 108; the x + 0 checks without the 5-day horizon, the x5 check with it), so the rows' checks
+    are right; a check run by hand from the main checkout would use ORIG's price without warning. The node price
+    never enters the certificate; the line price enters the flip gap and any one-meter move that drops lines.
+  No new arm; nothing adopted.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
