@@ -4935,6 +4935,34 @@ session.
   cabinet lines; SB-P2 57.0% (A 57.9%, M 56.0%), no cabinet line (its earlier ORIG rows: 56.5-59.0%); the best
   builder per case, chosen with the truth, 17.5%; OPT better than SB on 76 cases, worse on none (p = 1.3e-23);
   2676 of 2698 node MIQPs proved (22 stopped, on 15 trees). No new arm; nothing adopted.
+  *8 + 0, every arm over the 96 cases (measured 2026-12-18 01:03 UTC; table `phaseW/W4_d8_s8186.md`; D's rows of
+  seeds 82-86 from `phaseOPT86D.sh`):* MAST OPT 98.3% (5872 of 5976 meters), D 98.0% (5859), OPT-W0 96.8% (5786),
+  SB-P2 57.0%, the best builder per case (chosen with the truth) 17.5%. Exact trees = every meter kept, every path
+  right, no false line.
+  - OPT vs D: better on 2 cases (A2p_1 s83 74 vs 65 and M2p_1 s83 72 vs 63 meters: both cabinet lines exact where D
+    keeps one false line), worse on 3 (M2p_0 s84 70 vs 72, M2s_1 s84 66 vs 68, M2s_1 s86 67 vs 68), equal on 91; net
+    +13 meters. On all five OPT-W0 equals D, and OPT-W0 differs from OPT only by the node price, so these differences
+    come from OPT's node price, not from P2's line price. Right paths 90.8% vs 90.5%, behind cabinets 83.9% vs 83.2%,
+    exact trees 68 vs 69, false lines 19 vs 21, cabinet lines 103 vs 103, certified 60 vs 62 (A2p_1 s83, M2p_0 s84),
+    trees with a stopped node MIQP 15 vs 15. R1 against D: every criterion holds but certified (-2, limit -1). Solver:
+    the M2p_1 s83 gain rests on stopped solves (2 in each arm, gaps 144-229 H); the other gain and the 3 losses are
+    proved.
+  - OPT-W0 vs D: better on 4 (A2p_1 s84 +22 and M2p_1 s81 +23, both cabinet lines found where D keeps a false line;
+    A1_0 s84 +2; M2p_1 s85 +1 meter in MAST, but 0 of 2 cabinet lines and 3 false lines against D's 2 and 0), worse on
+    8 (A1_0 s82 -13, A2s2_0 s85 -8, M0_0 s82 -16, M0_0 s83 -27, M1_0 s85 -9, M1_1 s82 -7, N0_0 s83 -27, N0_1 s81 -14),
+    each with one false line where D has none (on seed 81 that line was a merge under the root that the wide-node
+    price keeps out; not yet traced on 82-86); net -73 meters. Right paths 88.9%, exact trees 65, false lines 30,
+    cabinet lines 105, certified 62. R1 against D fails on MAST, worse > better + 2, right paths, exact trees and false
+    lines. Two losses (M0_0 s83, N0_0 s83) have a stopped solve in OPT-W0 (gaps 20 and 11 H, above m).
+  - OPT vs OPT-W0: better on 10, worse on 7 (p = 0.32).
+  - SB-P2: OPT and D better on 76 cases, worse on none; OPT-W0 better on 74, worse on 5.
+  - Solver: node MIQPs proved OPT 2676 of 2698, D 2687 of 2710, OPT-W0 2657 of 2674; 15 trees with a stopped solve in
+    each arm. Wrong certificates on 82-86: the full checks run at the chains' ends (seed 81: none).
+  *6 + 0, OPT and SB-P2 over the 96 cases (measured 01:03 UTC; `phaseW/OPT_SB_d6_s8186.md`):* OPT 97.1% (A 98.4%, M
+  95.9%), 88 of 120 cabinet lines, 34 certified, 38 false lines; SB-P2 54.1% (A 55.1%, M 53.1%), no cabinet line; the
+  best builder 16.1%. OPT better than SB-P2 on 81 cases, worse on none (p = 4e-25). Solver: 3501 of 3567 node MIQPs
+  proved (66 stopped, on 31 trees). D's and OPT-W0's 6 + 0 rows on 82-86 are still running. No new arm; nothing
+  adopted.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
