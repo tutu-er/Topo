@@ -21,7 +21,16 @@ from ptid.runs import passive_baselines as pb
 GOLDEN = Path(__file__).resolve().parent/"golden"/"passive_baselines_96071c4.json"
 GOLDEN_METHODS = ("park", "rg", "nj", "rnj")
 GOLDEN_PLATFORM = "win32"        # the golden file was written on this project's Windows PC (sys.platform there)
-GOLDEN_FLOAT_TOL = 1e-12         # elsewhere (other BLAS / CPU, e.g. the Linux server) floats within this, rest exact
+# Elsewhere (another BLAS / CPU, e.g. the Linux server; P1 review F1) statuses, trees, errors and ints stay exact and
+# floats agree within a relative GOLDEN_FLOAT_TOL, or within GOLDEN_FLOAT_ABS absolutely (rounding noise of a value
+# that is 0 in exact arithmetic: selfcheck/park's max_abs_cross_meter_pq_corr 1.6e-15 of QR-orthogonal inputs and
+# max_raw_resistance_asymmetry 9.1e-13), and a condition number (a key holding "condition") at or above GOLDEN_SINGULAR,
+# nonfinite or None on both sides is "singular" on both (fixed_pf/park's pq_condition: 8.0e17 on the PC, 1.4e17 under
+# MKL_CBWR=COMPATIBLE on the same PC; Park refuses at 1/eps = 4.5e15 either way). Under MKL_CBWR=COMPATIBLE and
+# MKL_ENABLE_INSTRUCTIONS=SSE4_2 on the PC only these keys went beyond a relative 1e-12 (the review's measurement).
+GOLDEN_FLOAT_TOL = 1e-9
+GOLDEN_FLOAT_ABS = 1e-12
+GOLDEN_SINGULAR = 1e12
 
 
 # ------------------------------------------------------------------ fixed inputs
@@ -159,22 +168,39 @@ def write_golden(commit):
                       encoding="utf-8", newline="\n")
 
 
-def float_gap(a, b):
+def singular(v):
+    """A golden-form condition number that says "numerically singular": None (a nonfinite cond), nonfinite, or at or
+    above GOLDEN_SINGULAR."""
+    if v is None:
+        return True
+    if not (isinstance(v, str) and v.startswith("float:")):
+        return False
+    x = float(v[6:])
+    return not math.isfinite(x) or x >= GOLDEN_SINGULAR
+
+
+def float_gap(a, b, key=""):
     """The largest relative difference between two golden-form values (floats as "float:repr"), or None when they
-    differ in anything else (keys, lengths, statuses, trees, errors, ints, a nonfinite float)."""
+    differ in anything else (keys, lengths, statuses, trees, errors, ints, a nonfinite float). Floats within
+    GOLDEN_FLOAT_ABS of each other count 0 (rounding noise around 0), and so do two singular condition numbers (`key`,
+    the innermost dict key, holds "condition"; singular())."""
     if isinstance(a, dict) and isinstance(b, dict):
         if sorted(a) != sorted(b):
             return None
-        gaps = [float_gap(a[k], b[k]) for k in a]
+        gaps = [float_gap(a[k], b[k], str(k)) for k in a]
     elif isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return None
-        gaps = [float_gap(x, y) for x, y in zip(a, b)]
+        gaps = [float_gap(x, y, key) for x, y in zip(a, b)]
+    elif "condition" in key and singular(a) and singular(b):
+        return 0.
     elif isinstance(a, str) and isinstance(b, str) and a.startswith("float:") and b.startswith("float:"):
         x, y = float(a[6:]), float(b[6:])
         if x == y or (math.isnan(x) and math.isnan(y)):
             return 0.
-        return abs(x-y)/max(abs(x), abs(y)) if math.isfinite(x) and math.isfinite(y) else None
+        if not (math.isfinite(x) and math.isfinite(y)):
+            return None
+        return 0. if abs(x-y) <= GOLDEN_FLOAT_ABS else abs(x-y)/max(abs(x), abs(y))
     else:
         return 0. if a == b else None
     return None if any(g is None for g in gaps) else max(gaps, default=0.)
@@ -184,7 +210,8 @@ def test_existing_passive_baselines_bit_identical():
     """park, rg, nj, rnj and the nine builder trees give exactly the golden outputs (status, trees, errors and every
     diagnostic, floats compared by repr), and passive_baselines' own selfcheck still passes. Bit-identity is asserted
     on the platform the golden file was written on; elsewhere (another BLAS / CPU) statuses, trees, errors and ints
-    stay exact and floats must agree to GOLDEN_FLOAT_TOL, the largest difference reported as a warning."""
+    stay exact and floats must agree to GOLDEN_FLOAT_TOL (float_gap: rounding noise around 0 and singular condition
+    numbers aside), the largest difference reported as a warning."""
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))["outputs"]
     now = golden_outputs()
     assert sorted(now) == sorted(golden)
@@ -204,13 +231,25 @@ def test_existing_passive_baselines_bit_identical():
 
 
 def test_golden_float_gap():
-    """The comparison used off the golden platform: floats within a relative gap, everything else exact."""
-    a = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1.0", "y": [3, "float:nan"]}}
-    b = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1.0000000000001", "y": [3, "float:nan"]}}
+    """The comparison used off the golden platform: floats within a relative gap, everything else exact; rounding
+    noise around 0 (GOLDEN_FLOAT_ABS) and two singular condition numbers count 0, nothing else does."""
+    a = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1000.0", "y": [3, "float:nan"]}}
+    b = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1000.0000000001", "y": [3, "float:nan"]}}
     assert 0 < float_gap(a, b) < 1e-12 and float_gap(a, a) == 0.
-    for change in (dict(tree=[[0, 2]]), dict(status="failed"), dict(d={"x": "float:1.0", "y": [4, "float:nan"]}),
+    for change in (dict(tree=[[0, 2]]), dict(status="failed"), dict(d={"x": "float:1000.0", "y": [4, "float:nan"]}),
                    dict(d={"x": "float:inf", "y": [3, "float:nan"]})):
         assert float_gap(a, {**b, **change}) is None, change
+    assert float_gap(a, {**b, "d": {"x": "float:1000.001", "y": [3, "float:nan"]}}) > GOLDEN_FLOAT_TOL
+    noise = {"max_abs_cross_meter_pq_corr": "float:1.5608966609676641e-15", "r": "float:9.076252195935172e-13"}
+    assert float_gap(noise, {"max_abs_cross_meter_pq_corr": "float:1.592e-15", "r": "float:9.0765e-13"}) == 0.
+    assert float_gap(noise, {**noise, "r": "float:3e-12"}) > GOLDEN_FLOAT_TOL               # beyond the floor
+    cond = {"pq_condition": ["float:8.004972391762501e+17"], "max_pq_condition": "float:96.9"}
+    for other in ("float:1.41e+17", "float:inf", None):
+        assert float_gap(cond, {**cond, "pq_condition": [other]}) == 0., other
+    for other in ("float:1e+11", "float:96.9"):                                             # one side regular
+        assert float_gap(cond, {**cond, "pq_condition": [other]}) > GOLDEN_FLOAT_TOL, other
+    assert float_gap(cond, {**cond, "max_pq_condition": "float:97.0"}) > GOLDEN_FLOAT_TOL     # only singular ones
+    assert float_gap({"x": "float:1e+17"}, {"x": "float:2e+17"}) > GOLDEN_FLOAT_TOL         # only "condition" keys
 
 
 # ------------------------------------------------------------------ Flynn: our own AC power flow, noiseless

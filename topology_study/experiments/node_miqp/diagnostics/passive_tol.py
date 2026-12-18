@@ -46,12 +46,15 @@ Modes (one per run):
            failed; WG / SB-P2 from main_cases rows (--x0), WG's 5 + 0 starts
            (--starts), the builders (rnj, rg original; RNJ-t / RG-t calibrated; the best of the nine, truth-selected)
            from builder_tol rows (--bt), Park, Flynn (original, calibrated, labelled readings); then the Flynn programs'
-           solver statuses and the candidate cap / wall-guard hits.
+           solver statuses and the candidate cap / wall-guard hits. RNJ-t / RG-t are one method per builder and length,
+           labelled (cal_label) by the seeds and layouts of the case-points the table shows (after --common).
   samedata --a ROWS ... --b ROWS ... [--expect N] [--subset]: both sides hold the same data per (case, days): the
            information ratio eta (main_cases x + 0 rows, day_replay starts), the data md5 (builder_tol, passive_tol
            rows); exit 1 otherwise. The nine builder trees of two main_cases sides are counted (information).
   x0settings --a ROWS ... --b ROWS ... [--days D]: two sets of main_cases run rows recorded the same run settings
            (RUN_KEYS; e.g. the regime panel's rows against the 96-case rows of the same arm); exit 1 otherwise.
+  x0trees  --a ROWS ... --b ROWS ... [--expect N]: two sets of main_cases rows give the same tree for every arm both
+           record on the case-points in common (e.g. SB at this commit against stored SB-P2 rows); exit 1 otherwise.
 Fits: --save-fits DIR keeps each fit (R, X, delta and its program record) as DIR/<case>_d<days>_<arm>_a<alpha>.npz;
 --fits DIR [DIR ...] reads earlier fits (read only), each reused only for the same data (md5), arm and alpha. One fit
 per (case-point, arm, alpha) serves every eps_r, beta and pair rule (flynn.library(..., fitted=...)).
@@ -455,13 +458,28 @@ def point(args, f, days, mode):
     return row
 
 
+def cal_label(seeds, layouts, probed=False):
+    """A calibrated method's label by the seeds and the layouts of its case-points (D21: in-sample on the tuning cases,
+    held out elsewhere): in-sample only on the tuning cases (seeds 81-83 and layouts L8); held-out dev on seeds 84-86
+    (L8); held-out layouts on layouts the tuning never saw (the regime panel), whatever the seeds; EDP; mixed otherwise
+    (P1 review F5: other layouts on 81-83 are not in-sample)."""
+    s, lay = set(seeds), set(layouts)
+    if any(x.startswith("F") for x in lay):
+        out = "calibrated, EDP"
+    elif lay <= set(L8):
+        out = ("calibrated, tuning seeds (in-sample)" if s <= set(TUNING_SEEDS) else
+               "calibrated, held-out dev" if not s & set(TUNING_SEEDS) else "calibrated, mixed seeds")
+    elif not lay & set(L8):
+        out = "calibrated, held-out layouts (not tuned)"
+    else:
+        out = "calibrated, mixed layouts (tuned and not tuned)"
+    return out + (", probed data" if probed else "")
+
+
 def label_of(seeds, layouts, meta=None):
-    """The calibrated rows' label by the seeds (tuning seeds in-sample / held-out dev / mixed)."""
+    """The calibrated rows' label (cal_label), marked when the tuning file is partial (a smoke)."""
     part = " (a partial tuning: a smoke)" if meta is not None and meta.get("partial") is not False else ""
-    s = set(seeds)
-    lay = "" if set(layouts) <= set(L8) else ", other layouts"
-    return ("calibrated, tuning seeds (in-sample)" if s <= set(TUNING_SEEDS) else
-            "calibrated, held-out dev" if not s & set(TUNING_SEEDS) else "calibrated, mixed seeds") + lay + part
+    return cal_label(seeds, layouts) + part
 
 
 def run_mode(args, mode):
@@ -493,8 +511,19 @@ def run_mode(args, mode):
         out.parent.mkdir(parents=True, exist_ok=True)
         with open(out, "a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, default=jsonable)+"\n")
-        print(f"{f.name} {d} d: {summary(row)}; {row['seconds']:.0f} s", flush=True)
-    print(f"PASSIVE_TOL {mode.upper()} DONE: {len(todo)} case-points, methods {','.join(args.methods)}")
+        print(f"{f.name} {d} d: {summary(row)}; {row['seconds']:.0f} s{peak_rss()}", flush=True)
+    print(f"PASSIVE_TOL {mode.upper()} DONE: {len(todo)} case-points, methods {','.join(args.methods)}{peak_rss()}")
+
+
+def peak_rss():
+    """The text "; peak RSS x.xx GB": this process's peak so far (Gurobi runs in it; Linux ru_maxrss in KiB); empty
+    where the resource module is missing (Windows). Printed, never in a row (P1 review F8: the Flynn spec asks for the
+    largest feeder's memory on the server)."""
+    try:
+        import resource
+    except ImportError:
+        return ""
+    return f"; peak RSS {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss/2**20:.2f} GB"
 
 
 def summary(row):
@@ -718,10 +747,11 @@ def collect(args):
         d, name = r["days"], r["feeder"]
         for b in BT.BUILDERS:
             put(d, b, name, r["metrics"][b]["0"])
-            if tols:
+            if tols:                                # labelled by the case-points the table shows (shown(); review F3)
                 t = BT.tol_for(tols, b, d)
                 if key(t) in r["metrics"][b]:
-                    put(d, f"{b.upper()}-t ({BT.label([r])}, tol {key(t)})", name, r["metrics"][b][key(t)])
+                    probed = ", probed data" if r.get("data") == "probed" else ""
+                    put(d, f"{b.upper()}-t (tol {key(t)}{probed})", name, r["metrics"][b][key(t)])
         best = max(r["nine_metrics"].values(), key=lambda m: (m["kept"], BT.f1_exact(m)))
         put(d, "best of the nine builders (truth-selected, not deployable)", name, best)
     for r in read(args.x0 or ()):
@@ -751,6 +781,18 @@ def order(label):
     return next((i for i, p in enumerate(ORDER) if label.startswith(p)), len(ORDER)), label
 
 
+def shown(label, names):
+    """A tolerance builder's label (collect: "RNJ-t (tol 0.04)") with cal_label of the case-points it is shown on
+    ("RNJ-t (calibrated, held-out dev, tol 0.04)"): one method per builder and length whatever seeds its rows came
+    from, so that --common keeps it (P1 review F3: labelled per row, the in-sample and held-out halves were two methods
+    and the common case-points none); other labels unchanged."""
+    head, sep, rest = label.partition(" (tol ")
+    if not sep or head not in {f"{b.upper()}-t" for b in BT.BUILDERS}:
+        return label
+    parts = [BT.parse_name(n) for n in names]
+    return f"{head} ({cal_label({x[3] for x in parts}, {x[1] for x in parts})}, tol {rest}"
+
+
 def table(args):
     got, solver, tune = collect(args)
     for d in sorted({d for d, _ in got}, reverse=True):
@@ -770,7 +812,7 @@ def table(args):
                 ms = [m for n, m in sorted(got[(d, lab)].items()) if lay is None or BT.parse_name(n)[1] in lay]
                 if ms:
                     p = pooled(ms)
-                    print(f"| {lab} | {p['cases']} | {fmt(p)} |")
+                    print(f"| {shown(lab, got[(d, lab)])} | {p['cases']} | {fmt(p)} |")
         rows = [(lab, [e for n, e in sorted(es.items()) if n in names]) for (dd, lab), es in solver.items() if dd == d]
         if rows:
             print("\nFlynn programs (solver check) and the grouping's search limits (not F23's own):\n| method | "
@@ -894,6 +936,34 @@ def x0settings(args):
           f"{sum(bool(r.get('load_modelled')) for r in A)} (A) and {sum(bool(r.get('load_modelled')) for r in B)} (B)")
 
 
+def x0trees(args):
+    """Side A's main_cases rows give the same trees as side B's for every arm both record, on the case-points (name,
+    hours) in common (canonical lines): e.g. SB at this commit against the stored SB-P2 rows of an earlier commit (P1
+    review F9; a difference may also be wall-clock solver noise, so the script runs it as information); --expect N:
+    side A's case-points, all in common. Exit 1 otherwise."""
+    from ptid.method.sets import canonical
+    A = {(r["feeder"]["name"], r["feeder"]["hours"]): r for r in read(args.a)}
+    B = {(r["feeder"]["name"], r["feeder"]["hours"]): r for r in read(args.b)}
+    common = sorted(set(A) & set(B))
+    n, same, diff = 0, 0, []
+    for k in common:
+        for arm in sorted(set(A[k]["arms"]) & set(B[k]["arms"])):
+            n += 1
+            ta, tb = (canonical([tuple(C) for C in X[k]["arms"][arm]["tree"]]) for X in (A, B))
+            same += ta == tb
+            if ta != tb:
+                diff.append(f"{k[0]} {k[1]//24} d {arm}: {len(set(ta)-set(tb))} lines only in A, "
+                            f"{len(set(tb)-set(ta))} only in B")
+    text = f"{same} of {n} arm trees identical on {len(common)} case-points in common (A {len(A)}, B {len(B)})"
+    bad = diff+([] if n else ["no arm tree on both sides"])
+    if args.expect and (len(A) != args.expect or len(common) != args.expect):
+        bad.append(f"{len(A)} case-points on side A, {len(common)} in common, not {args.expect}")
+    if bad:
+        print(f"X0TREES DIFFER: {text}; " + "; ".join(bad[:20]) + (f"; ... {len(bad)-20} more" if len(bad) > 20 else ""))
+        raise SystemExit(1)
+    print(f"X0TREES SAME: {text}")
+
+
 # ------------------------------------------------------------------ main
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -943,11 +1013,16 @@ def main(argv=None):
     x.add_argument("--a", nargs="+", required=True)
     x.add_argument("--b", nargs="+", required=True)
     x.add_argument("--days", type=int, default=0)
+    y = sub.add_parser("x0trees")
+    y.add_argument("--a", nargs="+", required=True)
+    y.add_argument("--b", nargs="+", required=True)
+    y.add_argument("--expect", type=int, default=0)
     a = p.parse_args(argv)
     if a.command in ("run", "grid", "apply"):
         run_mode(a, a.command)
     else:
-        {"choose": choose, "table": table, "samedata": samedata, "x0settings": x0settings}[a.command](a)
+        {"choose": choose, "table": table, "samedata": samedata, "x0settings": x0settings,
+         "x0trees": x0trees}[a.command](a)
 
 
 if __name__ == "__main__":

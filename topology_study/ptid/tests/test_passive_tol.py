@@ -388,7 +388,21 @@ def test_apply_takes_the_tuned_values_and_reuses_the_fits(tmp_path, synthetic):
                                                                                      beta=(0., 1., 0., 0.)))
     assert [tuple(C) for C in c["flynn"]["tree"]] == list(want["trees"][want["selected"]])
     assert PT.label_of([84, 85], ["A1"]) == "calibrated, held-out dev"
-    assert PT.label_of([84], ["A2s"], dict(partial=True)).endswith("other layouts (a partial tuning: a smoke)")
+    assert PT.label_of([84], ["A2s"], dict(partial=True)) == \
+        "calibrated, held-out layouts (not tuned) (a partial tuning: a smoke)"
+
+
+def test_calibrated_labels_by_seeds_and_layouts():
+    """D21: in-sample only on the tuning cases (81-83 and L8); the regime panel's layouts are held out on any seed
+    (review F5); EDP; mixed sets say so."""
+    assert PT.cal_label([81, 83], ["A1", "M0"]) == "calibrated, tuning seeds (in-sample)"
+    assert PT.cal_label([84, 86], ["A1"]) == "calibrated, held-out dev"
+    assert PT.cal_label([81, 84], ["A1"]) == "calibrated, mixed seeds"
+    for seeds in ([81], [84], [81, 86]):
+        assert PT.cal_label(seeds, ["A2s", "A1b", "A2s3", "A2p2"]) == "calibrated, held-out layouts (not tuned)"
+    assert PT.cal_label([81], ["A1", "A2s"]) == "calibrated, mixed layouts (tuned and not tuned)"
+    assert PT.cal_label([81], ["F1"]) == "calibrated, EDP"
+    assert PT.cal_label([84], ["A1"], probed=True) == "calibrated, held-out dev, probed data"
 
 
 def test_beta_picks_the_informative_feature():
@@ -471,3 +485,86 @@ def test_x0settings_compares_the_recorded_run_settings(tmp_path):
                     ([row("x"), row("y", limits="short")], [row("z"), row("w", limits="short")], 8)):
         with pytest.raises(SystemExit):
             run(a, b, d)
+
+
+# ------------------------------------------------------------------ the table (review F3, F6)
+def measures(kept, n=52, false=3):
+    return dict(kept=kept, n=n, right=30, rb=10, nb=12, f1=.5, f1_num=10, f1_den=20, false=false, cab=0, ncab=1, exact=0)
+
+
+def bt_row(layout, seed, days=8, kept=40, tol_kept=44):
+    name = f"main_edp_dev_{layout}_0_n52_s{seed}"
+    return dict(feeder=name, days=days, hours=24*days, n=52, seed=seed, layout=layout, data="passive", data_md5="m",
+                metrics={b: {"0": measures(kept), "0.04": measures(tol_kept)} for b in BT.BUILDERS},
+                nine_metrics={b: measures(kept) for b in ("rnj", "nj", "rg")})
+
+
+def fl_row(layout, seed, days=8, status="ok", label="calibrated, held-out dev"):
+    e = lambda: dict(status=status, metrics=measures(30), lambda_reading=dict(metrics=measures(31)),
+                     program=dict(program=dict(status_name="OPTIMAL" if status == "ok" else "NUMERIC")),
+                     grouping=dict(cap_hit=True, wall_hit=False), **({} if status == "ok" else dict(failure="solver")))
+    return dict(feeder=f"main_edp_dev_{layout}_0_n52_s{seed}", days=days, hours=24*days, n=52, seed=seed,
+                layout=layout, mode="apply", label=label, calibrated={"flynn": e()})
+
+
+def table_text(tmp_path, capsys, fl, bt, common, tol=True):
+    argv = ["table", write_rows(tmp_path/"fl.jsonl", fl), "--bt", write_rows(tmp_path/"bt.jsonl", bt)]
+    if tol:
+        (tmp_path/"tol.json").write_text(json.dumps(dict(kind="builder_tol", chosen={b: {"8": .04, "6": .04}
+                                                                                     for b in BT.BUILDERS})))
+        argv += ["--tol-file", str(tmp_path/"tol.json")]
+    capsys.readouterr()
+    PT.main(argv+(["--common"] if common else []))
+    return capsys.readouterr().out
+
+
+def test_table_common_keeps_the_held_out_case_points_of_mixed_seed_builder_rows(tmp_path, capsys):
+    """apply's held-out table: builder_tol rows of seeds 81-86 (one run) beside Flynn rows of 84-86, --common: the
+    common case-points are 84-86's, and RNJ-t / RG-t are one method each, labelled held-out on them (labelled per row,
+    the in-sample half had been a method of its own and the common set empty: review F3)."""
+    bt = [bt_row(x, s) for x in ("A1", "M1") for s in (81, 84)]
+    fl = [fl_row(x, 84) for x in ("A1", "M1")]
+    out = table_text(tmp_path, capsys, fl, bt, common=True)
+    assert "### 8 passive days: 2 case-points (common to every method), seeds [84]" in out
+    assert "| RNJ-t (calibrated, held-out dev, tol 0.04) | 2 | 84.6% (88/104) |" in out
+    assert "| RG-t (calibrated, held-out dev, tol 0.04) | 2 |" in out
+    assert "in-sample" not in out and "mixed" not in out
+    assert "| flynn (calibrated, held-out dev) | 2 | 57.7% (60/104) |" in out
+    every = table_text(tmp_path, capsys, fl, bt, common=False)
+    assert "### 8 passive days: 4 case-points, seeds [81, 84]" in every
+    assert "| RNJ-t (calibrated, mixed seeds, tol 0.04) | 4 |" in every and "| rnj | 4 |" in every
+    assert "| flynn (calibrated, held-out dev) | 2 |" in every
+
+
+def test_table_labels_the_regime_panel_held_out_and_the_tuning_cases_in_sample(tmp_path, capsys):
+    regime = [bt_row(x, s) for x in ("A2s", "A1b") for s in (81, 84)]
+    out = table_text(tmp_path, capsys, [], regime, common=False)
+    assert "| RNJ-t (calibrated, held-out layouts (not tuned), tol 0.04) | 4 |" in out
+    tuning = [bt_row(x, s) for x in ("A1", "M0") for s in (81, 83)]
+    out = table_text(tmp_path, capsys, [fl_row("A1", 81, label="calibrated, tuning seeds (in-sample)")], tuning,
+                     common=True)
+    assert "### 8 passive days: 1 case-points (common to every method), seeds [81]" in out
+    assert "| RNJ-t (calibrated, tuning seeds (in-sample), tol 0.04) | 1 |" in out
+    assert "| flynn (calibrated, tuning seeds (in-sample)) | 1 |" in out
+    plain = table_text(tmp_path, capsys, [], tuning, common=False, tol=False)
+    assert "-t (" not in plain and "| rg | 4 |" in plain
+
+
+def test_table_flynn_solver_block_counts_statuses_failures_and_limits(tmp_path, capsys):
+    fl = [fl_row("A1", 84), fl_row("M1", 84, status="failed")]
+    out = table_text(tmp_path, capsys, fl, [bt_row("A1", 84), bt_row("M1", 84)], common=True)
+    assert "Flynn programs (solver check)" in out
+    assert "| flynn (calibrated, held-out dev) | 2 | 1 | 1 NUMERIC, 1 OPTIMAL | 1 solver | 0 | 2 | 0 |" in out
+    assert "MAST accuracy" in out.split("Flynn programs")[0]
+
+
+def test_x0trees_compares_the_arms_trees(tmp_path):
+    row = lambda name, tree, hours=192, arm="SB": dict(feeder=dict(name=name, hours=hours), arms={arm: dict(tree=tree)})
+    w = lambda name, rows: write_rows(tmp_path/name, rows)
+    run = lambda a, b, expect=0: PT.x0trees(Namespace(a=[w("a.jsonl", a)], b=[w("b.jsonl", b)], expect=expect))
+    ref = [row("c1", [[0, 1], [2, 3, 4]]), row("c2", [[1, 2]]), row("c3", [[0, 4]])]
+    run([row("c1", [[4, 3, 2], [1, 0]]), row("c2", [[2, 1]])], ref, expect=2)       # canonical lines, A within B
+    for a, kw in (([row("c1", [[0, 1]])], {}), ([row("c2", [[1, 2]])], dict(expect=2)),
+                  ([row("c2", [[1, 2]], hours=144)], {}), ([row("c2", [[1, 2]], arm="WG")], {})):
+        with pytest.raises(SystemExit):
+            run(a, ref, **kw)

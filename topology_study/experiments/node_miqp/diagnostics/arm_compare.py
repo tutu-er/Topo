@@ -4,8 +4,13 @@ accuracy; 1 - the root-preserving MAST distance to the truth / meters, ptid.meth
 same behind cabinet lines, cabinet lines found / certified, F1, extra lines, minutes, and the stop reason; then the
 steps (lines the passes added and the decided step dropped, true or false) and paired sign tests. An arm's tree that
 crosses (not laminar: no network) is abandoned, listed and left out (the user, 2026-12-04). Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...]   (rows of main_cases run; arms merged by
-                                                                                  feeder, a later file's arm wins)
+    python -B experiments/node_miqp/diagnostics/arm_compare.py ROWS [ROWS ...] [--builders]   (rows of main_cases run;
+                                                                    arms merged by feeder, a later file's arm wins)
+--builders (2026-12-07, for E7's predictions 1, 4 and 5: SB and the builders beside the proposed tree): each builder's
+tree in the rows (`builder_trees`) is one more arm, b:NAME, its cabinet lines found from the rows' `roots` (the builders
+whose tree holds the line), its F1 and extra lines from `builder_f1` and `builder_extra`; and b:best by truth, per case
+the builder whose tree keeps the most meters in the MAST (chosen with the truth: an upper bound, no method). Then the
+cabinet lines found per layout (prediction 5).
 """
 import sys
 from collections import defaultdict
@@ -14,16 +19,25 @@ from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
 from ptid.runs.node_study import read_rows
 
+builders = "--builders" in sys.argv
+short = lambda name: name.replace("main_edp_dev_", "").replace("main_edp_test_", "test_")
 arms_of, feeders = defaultdict(dict), {}
-for arg in sys.argv[1:]:                    # ROWS or ROWS:SUFFIX (the file's arms renamed, e.g. S -> S_fix)
-    path, _, suffix = arg.partition(":") if not arg[1:3] == ":\\" else (arg, "", "")
+for arg in [x for x in sys.argv[1:] if x != "--builders"]:     # ROWS or ROWS:SUFFIX (the file's arms renamed, e.g.
+    path, _, suffix = arg.partition(":") if not arg[1:3] == ":\\" else (arg, "", "")     # S -> S_fix)
     if arg[1:3] == ":\\" and arg.count(":") > 1:
         path, suffix = arg.rsplit(":", 1)
     for r in read_rows(path):
         name = r["feeder"]["name"]
         feeders[name] = r["feeder"]
         arms_of[name].update({a+suffix: x for a, x in r["arms"].items()})
-abandoned = sorted(f"{name.replace('main_edp_dev_', '')} {a}" for name, A in arms_of.items() for a, x in A.items()
+        if builders and "builder_trees" in r:
+            f = mc.case_of(r["feeder"])
+            bs = {f"b:{b}": dict(tree=t, found=[b in x["builders"] for x in r["roots"]], f1=r["builder_f1"][b],
+                                 extra=[None]*r["builder_extra"][b]) for b, t in r["builder_trees"].items()}
+            best = min(bs, key=lambda b: mc.mast_metrics(bs[b]["tree"], f)["mast_distance"])
+            bs["b:best by truth"] = bs[best]
+            arms_of[name].update(bs)
+abandoned = sorted(f"{short(name)} {a}" for name, A in arms_of.items() for a, x in A.items()
                    if not laminar(x["tree"]))
 for name, A in arms_of.items():             # a crossing tree is no network: abandoned, not scored
     for a in [a for a, x in A.items() if not laminar(x["tree"])]:
@@ -68,7 +82,7 @@ for name in sorted(feeders, key=lambda s: (s.split("_")[2][0], s)):
         stop = "" if not m["stop"] else (" stable" if m["stop"].startswith("stable") else " limit")
         cells.append(f"MAST {m['kept']}/{m['n']}, path {m['right']}, cab {m['found']}/{m['cabs']}"
                      + ("" if m["cert"] is None else f" c{m['cert']}") + f", x{m['extra']}, {m['minutes']:.0f}m{stop}")
-    print(f"| {name.replace('main_edp_dev_', '')} | " + " | ".join(cells) + " |")
+    print(f"| {short(name)} | " + " | ".join(cells) + " |")
 
 for group in ("A", "M", "all"):
     print(f"\n{group}: | arm | MAST accuracy | right path | behind cabinets | cabinet lines found / certified | mean F1 | "
@@ -130,4 +144,68 @@ for a in order:
         if (cmp["kept"][0], cmp["found"][0]) > (cmp["kept"][1], cmp["found"][1]):   # each pair once, the arm that
             print(f"| {a} | {b} | " + " | ".join(                                     # wins more first
                 f"{'/'.join(map(str, cmp[k]))} | {sign_p(*cmp[k][:2]):.3g}" for k in ("kept", "found", "right")) + " |")
+if builders:                                # prediction 5: cabinet lines found per layout, each arm
+    lay = sorted({n.split("_")[3] for n in feeders})
+    print("\nCabinet lines found per layout (found of the layout's cabinet lines, pooled over its evaluations):")
+    print("| arm | " + " | ".join(lay) + " |")
+    print("| --- |" + " ---: |"*len(lay))
+    for a in order:
+        cells = []
+        for L in lay:
+            xs = [arms_of[n][a] for n in feeders if n.split("_")[3] == L and a in arms_of[n]]
+            cells.append(f"{sum(map(sum, (x['found'] for x in xs)))} of {sum(len(x['found']) for x in xs)}"
+                         if xs else "-")
+        print(f"| {a} | " + " | ".join(cells) + " |")
+# The solver (2026-12-11; the user: "remember to check how the solver working, whether they find the optimal or
+# satisfying results"): each node MIQP's Gurobi status in the row's node_solves (2 proved within MIPGap 1e-4, 9 stopped
+# by its time limit), the stopped ones' gap in H units as CF1 (solver_census.py: relative gap x N / 2, N = hours x
+# meters, the objective ~1 crit unit), against m = 4.6 (a stopped solve that far from its bound is unproved at the
+# margin of decision); the wide-node searches (miqp / greedy fallback / skipped); the first tree's minutes (its status
+# is not in the rows; its limit is Settings.first_seconds). A proved node MIQP proves one step, not the tree: Algorithm 1
+# is a search, so whether a better tree exists is error_census.py's question (data / margin / search), on the server.
+M_DECIDE = 4.6
+
+
+def solver_of(name, x):
+    f = feeders[name]
+    N = f.get("hours", 0)*f["n"]
+    ns = x.get("node_solves", [])
+    stopped = [g*N/2 for c, s, st_, g in ns if st_ == 9 and g is not None]
+    return dict(n=len(ns), proved=sum(s[2] == 2 for s in ns), stopped=sum(s[2] == 9 for s in ns),
+                far=sum(g >= M_DECIDE for g in stopped), gaps=stopped, first=x.get("timing", {}).get("first_tree", 0)/60,
+                wide=x.get("wide_searches", {}))
+
+
+solved = [a for a in order if any(arms_of[n].get(a, {}).get("node_solves") for n in feeders)]
+if solved:
+    print("\nSolver: | arm | trees | node MIQPs | proved (status 2) | stopped by the limit (9) | stopped with gap >= m "
+          "in H units | gap of the stopped in H: median / max | trees with a stopped node MIQP | first tree minutes: "
+          "mean / max | wide searches miqp / greedy / skipped |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | --- | --- |")
+    for a in solved:
+        S = [solver_of(n, arms_of[n][a]) for n in feeders if a in arms_of[n]]
+        n_ = sum(s["n"] for s in S)
+        g = sorted(x for s in S for x in s["gaps"])
+        w = {k: sum(s["wide"].get(k, 0) for s in S) for k in ("miqp", "greedy", "skipped")}
+        print(f"| {a} | {len(S)} | {n_} | {sum(s['proved'] for s in S)} ({100*sum(s['proved'] for s in S)/max(n_, 1):.1f}%) | "
+              f"{sum(s['stopped'] for s in S)} | {sum(s['far'] for s in S)} | "
+              + (f"{g[len(g)//2]:.0f} / {g[-1]:.0f}" if g else "-")
+              + f" | {sum(s['stopped'] > 0 for s in S)} | {sum(s['first'] for s in S)/len(S):.1f} / "
+              f"{max(s['first'] for s in S):.1f} | {w['miqp']} / {w['greedy']} / {w['skipped']} |")
+    print("\nMAST accuracy by whether every node MIQP proved (wins / losses / ties of the first arm; 'proved' = no node "
+          "MIQP stopped by its limit in either arm on that case):")
+    print("| first arm | second arm | all proved | a stopped node MIQP in either arm |")
+    print("| --- | --- | ---: | ---: |")
+    for i, a in enumerate(solved):
+        for b in solved[i+1:]:
+            both = [n for n in feeders if a in arms_of[n] and b in arms_of[n]]
+            cnt = {True: [0, 0, 0], False: [0, 0, 0]}
+            for n in both:
+                f = mc.case_of(feeders[n])
+                ka, kb = measures(f, arms_of[n][a])["kept"], measures(f, arms_of[n][b])["kept"]
+                proved = not (solver_of(n, arms_of[n][a])["stopped"] or solver_of(n, arms_of[n][b])["stopped"])
+                cnt[proved][0 if ka > kb else 1 if ka < kb else 2] += 1
+            if both:
+                print(f"| {b} | {a} | " + " | ".join("/".join(map(str, (c[1], c[0], c[2]))) for c in (cnt[True], cnt[False]))
+                      + " |")
 print("\nAbandoned (a crossing tree; not a network): " + (", ".join(abandoned) or "none"))
