@@ -204,8 +204,8 @@ def table(args):
     print("| case | n | method | MAST meters kept | right paths | right paths behind cabinet lines | line F1 | "
           "false lines | cabinet lines found | exact tree | seconds |")
     print("|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|")
-    total = {m: dict(all={k: 0 for k in keys}, ok={k: 0 for k in keys}, f1=0., seconds=0., cases=0, failed={})
-             for m in methods}
+    total = {m: dict(all={k: 0 for k in keys}, ok={k: 0 for k in keys}, f1=0., seconds=0., cases=0, failed={},
+                     cap=0, wall=0) for m in methods}
     for r in rows:
         solved = [e["metrics"] for e in r["methods"].values() if e.get("metrics") and not e["metrics"].get("failed")]
         for m in methods:
@@ -215,6 +215,9 @@ def table(args):
             t, x = total[m], e["metrics"]
             t["seconds"] += e["seconds"]
             t["cases"] += 1
+            g = (e.get("diagnostics") or {}).get("grouping") or e.get("grouping") or {}
+            t["cap"] += bool(g.get("cap_hit"))                # Flynn's search limits (not F23's own): counted apart
+            t["wall"] += bool(g.get("wall_hit"))
             if x is None or x.get("failed"):           # rows before the fix stored None: the feeder's denominators
                 ref = solved[0] if solved else dict(nb=0, ncab=0)
                 x = dict(kept=0, n=r["n"], right=0, rb=0, nb=ref["nb"], false=0, cab=0, ncab=ref["ncab"], exact=0,
@@ -233,14 +236,16 @@ def table(args):
             t["f1"] += x["f1"]
     print("\nPooled over every case-point (a failed case-point counts as nothing found: 0 meters kept, F1 0); then the "
           "solved case-points only. The lambda readings are a labelled sensitivity (FT26 2.5.4's pair rule on the "
-          "same fit), never an arm's row.\n")
+          "same fit), never an arm's row. Cap / wall hits: Flynn case-points whose library stopped at the candidate "
+          "cap or the wall guard (search limits that are not F23's own).\n")
     print("| method | case-points | MAST meters kept | MAST accuracy | right paths | right paths behind cabinet lines | "
-          "mean line F1 | false lines | cabinet lines found | exact trees | failed | seconds |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|")
+          "mean line F1 | false lines | cabinet lines found | exact trees | failed | cap / wall hits | seconds |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---:|---:|")
     for m in methods:
         t = total[m]
         nf = sum(t["failed"].values())
         failed = ", ".join(f"{v} {k}" for k, v in sorted(t["failed"].items())) or "0"
+        hits = f"{t['cap']} / {t['wall']}" if m.startswith("flynn") else ""
         for label, s, count in (("all", t["all"], t["cases"]), ("solved only", t["ok"], t["cases"]-nf)):
             if label == "solved only" and not nf:
                 continue
@@ -248,7 +253,7 @@ def table(args):
             print(f"| {m}{'' if label == 'all' else ' (solved only)'} | {count} | {s['kept']}/{s['n']} | "
                   f"{s['kept']/max(s['n'], 1):.3f} | {s['right']}/{s['n']} | {s['rb']}/{s['nb']} | {f1:.3f} | "
                   f"{s['false']} | {s['cab']}/{s['ncab']} | {s['exact']} | {failed if label == 'all' else ''} | "
-                  f"{t['seconds']:.0f} |")
+                  f"{hits if label == 'all' else ''} | {t['seconds']:.0f} |")
     flynn_rows = [(r["feeder"], m, r["methods"][m]) for r in rows for m in (*LAMBDA_ROWS, *LAMBDA_ROWS.values())
                   if m in r["methods"] and r["methods"][m].get("library")]
     if flynn_rows:

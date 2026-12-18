@@ -430,6 +430,13 @@ measure), MAST first; the grid mode on 81-83 only; apply mode only with a commit
 
 - Program (F): n(n+1) + (T-1) variables plus n(T-1) residuals, n(T-1) equality rows with 2n+1 non-zeros each,
   3n(n-1) inequality rows. For n = 50, T = 192: 2,741 + 9,550 variables, about 1e6 non-zeros; seconds with barrier.
+  Amended (Section 13), as built: no residuals; the dense fit Hessian is N x N with N = n(n+1) + (T-1) for `flynn`
+  (n(n+1) for `flynn_v0`), held in up to three dense copies while the factor is built (H, dpstrf's output, its first
+  rank rows), 8 N^2 bytes each: N = 2,947 (n = 52, T = 192) is 69 MB, N = 5,741 (n = 74) 264 MB, N = 6,353 (n = 78,
+  an EDP layout) 323 MB; 2n(n-1) order rows (C2). Seed 81, one thread, 8 days: about 70 s for `flynn` at n = 52 and
+  670 s at n = 74, `flynn_v0` about half; barrier time grows about as N^3, so n = 78 extrapolates to about 15
+  minutes, near the 20-minute limit of one local run (not measured). Check peak memory and time on the largest feeder before scheduling a calibration (server). eps_r,
+  beta and the pair rule reuse one fit (flynn.library(..., fitted=...)).
 - One forward grouping: sum over |K| of O(|K|^3) = O(n^4) (FT26 eq. 3.42). Backtracking restarts from the popped depth,
   so N_c candidates cost at most O(N_c n^4) (FT26 eq. 3.43), much less in practice (late decisions pop first).
 - Features: O(n^2 T) per candidate for each; F_pro is O(n^2 T) sign comparisons. FG24 5.2: in F23's own
@@ -537,3 +544,10 @@ row holds or how it is counted.
 - Test changes: the noiseless AC "wide" check lists the allowed junction splits explicitly (it accepted any line
   before); the real barrier status check replaces a stub; truly constant data; the guard's cases; LAMBDA and fit
   reuse; the golden test exact on its own platform, floats to a relative 1e-12 elsewhere.
+
+2026-12-18 (about 18:40 UTC), the same review round, completed (no change to either arm or to LAMBDA):
+- flynn_check.py's pooled table counts, per Flynn method, the case-points whose library stopped at the candidate cap
+  or the wall guard (search limits that are not F23's own), so they are read apart (tables).
+- Section 11: the as-built program size, memory and time, and the advice to check the largest feeder before a
+  calibration is scheduled.
+- The seed-81 check was rerun at the review-fix commit with the lambda readings (registration).
