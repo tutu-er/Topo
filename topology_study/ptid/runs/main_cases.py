@@ -1245,7 +1245,8 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
             pool_g = {grouping(tuple(C), f.n) for C in fst["domain"]["lines"]}-{None}
             sel = lambda s: None if not s or s.get("status") is None else dict(
                 status=s["status"], crit=H(s.get("crit")), bound=H(s.get("bound")), closed=s.get("gap_closed"),
-                pool=s.get("pool"), seconds=round(s.get("seconds", s.get("miqp_seconds", 0.)), 1))
+                pool=s.get("pool"), seconds=round(s.get("seconds", s.get("miqp_seconds", 0.)), 1),
+                **({"penalised": True} if s.get("penalised") else {}))   # WG, WS: crit and bound include prices
             trace.update(pool=len(fst["domain"]["lines"]), true_lines=len(true),
                          true_in_pool=sum(C in pool_g for C in true), roots_in_pool=[rl in pool_g for rl in roots],
                          first=dict(sel(fst), tree=meters(fst["tree"]), warm=H(fst.get("warm_crit")),

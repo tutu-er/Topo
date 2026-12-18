@@ -328,6 +328,7 @@ def price_select(model, tree, universe, require, seconds, st):
             scans.append(info)
     c_start = {C: parent_width(model, start, C) for C in added}     # its node's width in T_k
     width = c_gen if st.select_price == "gen" else c_start
+    other = c_start if st.select_price == "gen" else c_gen         # the other rule's widths (logging only)
     w = lambda c: node_price(model, c, st.node_gamma) if priced(c) else 0.     # crit units
     extra = {C: w(width[C]) for C in added}
     generated = current
@@ -336,20 +337,32 @@ def price_select(model, tree, universe, require, seconds, st):
                   lines=[dict(line=list(C), c_gen=c_gen[C], c_start=c_start[C], w_gen_h=round(w(c_gen[C])*half, 4),
                               w_start_h=round(w(c_start[C])*half, 4), charged_h=round(extra[C]*half, 4),
                               raw_h=raw_h[C]) for C in added],
-                  H_start=_H(model, start), H_generated=_H(model, generated))
+                  H_start=_H(model, start), H_generated=_H(model, generated),
+                  widths_differ=any(c_gen[C] != c_start[C] for C in added),
+                  cap_reached=len(added) >= st.repairs and best is not None)   # the last scan still had a line
     if added or st.reselect_every:          # the Re-selection (with reselect_every also when nothing was added)
         t1 = time.perf_counter()
         with solvelog.stage("reselect"):
             again, re_solve = solve(model, [*start, *generated], list(dict.fromkeys([frozenset(start), frozenset(generated)])),
                                     seconds, st, require, extra=extra)
         re_solve["seconds"] = time.perf_counter()-t1
-        re_solve["penalised"] = bool(extra)  # its crit and bound include the prices of the new lines it holds
+        re_solve["penalised"] = any(v > 0 for v in extra.values())  # its crit and bound include the new lines' prices
+        again = lines_of(again, leaves)
         fit = Fitter(model, [*start, *generated, *again], extra)
         pen_again, pen_start = fit.crit(again), fit.crit(start)      # no line of T_k is charged: pen(T_k) = H(T_k)
         if pen_again < pen_start-1e-12:
-            final = lines_of(again, leaves)
+            final = again
+        # logging only: the selection's tree (also when T_k is kept), and the generated and selected trees under the
+        # other rule's prices (a pass whose decision the other rule might change; its own optimum needs its own solve)
+        alt = Fitter(model, [*start, *generated, *again], {C: w(other[C]) for C in added})
         record.update(pen_selected_h=round(pen_again*half, 4), H_selected=_H(model, again),
-                      pen_generated_h=round(fit.crit(generated)*half, 4), status=re_solve.get("status"))
+                      pen_generated_h=round(fit.crit(generated)*half, 4), status=re_solve.get("status"),
+                      penalised=re_solve["penalised"],
+                      selection_new=[list(C) for C in again if C not in set(start)],
+                      selection_dropped=[list(C) for C in start if C not in set(again)],
+                      other_pen_selected_h=round(alt.crit(again)*half, 4),
+                      other_pen_generated_h=round(alt.crit(generated)*half, 4),
+                      other_accepts_selected=bool(alt.crit(again) < pen_start-1e-12))
     else:
         final = generated                  # nothing added and no Re-selection: T_k itself
     kept = set(final)

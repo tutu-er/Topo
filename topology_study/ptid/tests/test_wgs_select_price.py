@@ -112,6 +112,73 @@ def test_a_tie_with_t_k_keeps_t_k(monkeypatch):
     assert tree == () and info["priced_select"]["kept_start"]
 
 
+O = (4, 5)                                                          # an old line of a non-empty T_k
+
+
+def stub_tk(monkeypatch, H, again, seq):
+    """As stub, from T_k = {O}: the scans return `seq`; the selection returns `again`."""
+    seq = iter(seq)
+    calls = {}
+
+    def best_addition(model, T, *a, **kw):
+        return next(seq)
+
+    class Fit:
+        def __init__(self, model, universe, extra=None):
+            self.extra = extra or {}
+
+        def crit(self, family):
+            fam = lines_of(family, Model.leaves)
+            return H[frozenset(fam)]+sum(self.extra.get(C, 0.) for C in fam)
+
+    def solve(model, pool, starts, seconds, st, require=(), extra=None):
+        calls.update(pool=set(lines_of(pool, Model.leaves)), starts=list(starts), extra=dict(extra or {}))
+        return lines_of(again, Model.leaves), dict(status=2, crit=0., bound=0.)
+
+    monkeypatch.setattr(identify, "best_addition", best_addition)
+    monkeypatch.setattr(identify, "Fitter", Fit)
+    monkeypatch.setattr(identify, "solve", solve)
+    return calls
+
+
+@pytest.mark.parametrize("arm, c_b", [("WG", 4), ("WS", 5)])
+def test_a_non_empty_t_k_old_lines_are_free_and_may_be_dropped(monkeypatch, arm, c_b):
+    # T_k = {O}: the root has 5 children (0, 1, 2, 3, O); A at the root (c 5), then B inside A (c 4 at its scan, 5 in T_k)
+    H = {frozenset([O]): 10., frozenset([O, A]): 6., frozenset([O, A, B]): 4., frozenset([A, B]): 3.9}
+    calls = stub_tk(monkeypatch, H, [A, B], [(A, dict(best_raw_h=4.)), (B, dict(best_raw_h=2.)), (None, dict())])
+    tree, info = identify.price(Model(), (O,), (O,), [], 1., ARMS[arm])
+    assert calls["pool"] == {O, A, B} and set(calls["extra"]) == {A, B}          # O is never charged
+    assert calls["extra"] == pytest.approx({A: w_h(5), B: w_h(c_b)})
+    assert set(tree) == {A, B}                                                  # O dropped on H
+    rec = info["priced_select"]
+    assert rec["dropped_old"] == [list(O)] and rec["selection_dropped"] == [list(O)]
+    by = {tuple(x["line"]): x for x in rec["lines"]}
+    assert (by[B]["c_gen"], by[B]["c_start"]) == (4, 5) and rec["widths_differ"]
+    other = w_h(5)+w_h(5 if arm == "WG" else 4)                                 # the other rule's prices
+    assert rec["other_pen_selected_h"] == pytest.approx(3.9+other, abs=1e-3)
+    assert rec["other_accepts_selected"] is (3.9+other < 10.)
+    assert rec["penalised"] and not rec["cap_reached"]
+
+
+def test_a_pass_with_no_addition_is_w2s_unpriced_selection(monkeypatch):
+    H = {frozenset([O]): 10.}
+    calls = stub_tk(monkeypatch, H, [O], [(None, dict())])
+    tree, info = identify.price(Model(), (O,), (O,), [], 1., ARMS["WS"])
+    assert calls["extra"] == {} and calls["starts"] == [frozenset([O])]         # one start, no price
+    rec = info["priced_select"]
+    assert tree == (O,) and not rec["kept_start"] and not rec["penalised"] and rec["lines"] == []
+
+
+def test_the_cap_is_flagged(monkeypatch):
+    lines = [(0, 1), (2, 3), (4, 5), (0, 1, 2), (0, 1, 2, 3), (0, 1, 2, 3, 4)]  # nested, one per scan; the cap is 2
+    seq = [(C, dict(best_raw_h=1.)) for C in lines[:3]]
+    H = {frozenset(): 10., frozenset(lines[:1]): 9., frozenset(lines[:2]): 8.}
+    calls = stub_tk(monkeypatch, H, [], seq)
+    tree, info = identify.price(Model(), (), (), [], 1., replace(ARMS["WG"], repairs=2))
+    rec = info["priced_select"]
+    assert len(info["added"]) == 2 and rec["cap_reached"] and rec["kept_start"] and tree == ()
+
+
 @pytest.mark.parametrize("bad", [dict(select=False), dict(select_loop=False), dict(node_refinement=False),
                                  dict(select_price="x")])
 def test_the_guard_refuses_a_setting_that_would_charge_no_price(monkeypatch, bad):
@@ -160,6 +227,7 @@ def test_pass_0_generates_w0s_lines_and_every_pass_keeps_the_checks():
     for arm in ("WG", "WS"):
         tree, _, rounds, stop = run(arm, model, start)
         assert rounds
+        assert any(identify.pass_log(x)["priced"]["lines"] for x in rounds), arm          # not vacuous: lines priced
         assert rounds[0]["price"]["added"] == w0[2][0]["price"]["added"], arm      # check 5: W0's generation
         hs = []
         for x in rounds:
