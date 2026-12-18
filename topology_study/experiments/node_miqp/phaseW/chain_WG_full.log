@@ -1,0 +1,505 @@
+start 2026-12-18T06:20:08Z WG PART=full, PTID_PENALTY=p2 (PTID_ETA_HOURS=120 from the 5 + 0 start on), commit ea6c5b7a
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 82,83,84,85,86 --arms WG --out /home/ubuntu/runs/WGS/d8_WG_s8286.jsonl --workers 20
+  begin 2026-12-18T06:21:55Z (20 workers, 26 busy before)
+80 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d8_WG_s8286.jsonl
+main_edp_dev_A1_1_n52_s83: evidence [73.7]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_A1_0_n52_s83: evidence [80.3]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s82: evidence [60.6]; WG [True] F1 1.000 extra 0 certified [True]; 8 min
+main_edp_dev_A1_0_n52_s82: evidence [72.3]; WG [True] F1 1.000 extra 0 certified [True]; 8 min
+main_edp_dev_M1_0_n52_s82: evidence [38.1]; WG [True] F1 1.000 extra 0 certified [False]; 9 min
+main_edp_dev_N0_0_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_M1_1_n52_s82: evidence [40.7]; WG [True] F1 1.000 extra 0 certified [False]; 10 min
+main_edp_dev_M1_0_n52_s83: evidence [50.1]; WG [True] F1 1.000 extra 0 certified [False]; 7 min
+main_edp_dev_A2s2_1_n68_s82: evidence [73.1, 72.3]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 17 min
+main_edp_dev_M1_1_n52_s83: evidence [45.6]; WG [True] F1 1.000 extra 0 certified [False]; 8 min
+main_edp_dev_N0_1_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 18 min
+main_edp_dev_N0_0_n55_s83: evidence []; WG [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_M2s_1_n68_s82: evidence [61.8, 57.4]; WG [True, True] F1 0.960 extra 1 certified [True, False]; 19 min
+main_edp_dev_N0_1_n55_s83: evidence []; WG [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_A2s2_0_n68_s82: evidence [59.4, 92.2]; WG [True, True] F1 1.000 extra 0 certified [False, True]; 20 min
+main_edp_dev_A2s2_0_n68_s83: evidence [90.1, 104.1]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 20 min
+main_edp_dev_A2s2_1_n68_s83: evidence [77.6, 53.5]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 20 min
+main_edp_dev_M0_0_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 20 min
+main_edp_dev_M2s_0_n68_s82: evidence [48.4, 94.0]; WG [True, True] F1 1.000 extra 0 certified [False, True]; 21 min
+main_edp_dev_A2p_1_n74_s82: evidence [101.3, 16.2]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 23 min
+main_edp_dev_M0_1_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 23 min
+main_edp_dev_A1_1_n52_s84: evidence [94.7]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_M2s_0_n68_s83: evidence [70.4, 102.0]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 16 min
+main_edp_dev_A2p_0_n74_s82: evidence [129.9, 43.5]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 26 min
+main_edp_dev_A1_0_n52_s84: evidence [99.6]; WG [True] F1 0.971 extra 0 certified [True]; 8 min
+main_edp_dev_M2p_0_n74_s82: evidence [107.6, 29.9]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 28 min
+main_edp_dev_M2p_1_n74_s82: evidence [57.3, 16.8]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 28 min
+main_edp_dev_M0_1_n55_s83: evidence []; WG [] F1 0.947 extra 1 certified []; 12 min
+main_edp_dev_N0_0_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_M2s_1_n68_s83: evidence [62.8, 53.2]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 16 min
+main_edp_dev_M1_0_n52_s84: evidence [82.3]; WG [True] F1 0.971 extra 0 certified [True]; 9 min
+main_edp_dev_N0_1_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_A2p_0_n74_s83: evidence [100.6, 58.2]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 26 min
+main_edp_dev_M1_1_n52_s84: evidence [92.9]; WG [True] F1 1.000 extra 0 certified [True]; 9 min
+main_edp_dev_A2p_1_n74_s83: evidence [84.4, 30.8]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 28 min
+main_edp_dev_A1_0_n52_s85: evidence [95.0]; WG [True] F1 0.973 extra 1 certified [True]; 6 min
+main_edp_dev_M0_0_n55_s83: evidence []; WG [] F1 0.973 extra 0 certified []; 19 min
+main_edp_dev_A1_1_n52_s85: evidence [95.9]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_A2s2_0_n68_s84: evidence [137.5, 105.4]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 19 min
+main_edp_dev_M0_1_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M2s_1_n68_s84: evidence [96.0, 63.5]; WG [True, True] F1 0.980 extra 0 certified [True, False]; 18 min
+main_edp_dev_A2p_0_n74_s84: evidence [97.8, 69.9]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 24 min
+main_edp_dev_A2s2_1_n68_s84: evidence [138.5, 93.8]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 25 min
+main_edp_dev_M1_0_n52_s85: evidence [47.4]; WG [True] F1 0.971 extra 0 certified [False]; 8 min
+main_edp_dev_N0_1_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_M2s_0_n68_s84: evidence [84.4, 68.4]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 19 min
+main_edp_dev_A2s2_0_n68_s85: evidence [184.4, 80.1]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 14 min
+main_edp_dev_N0_0_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 12 min
+main_edp_dev_M1_1_n52_s85: evidence [64.9]; WG [False] F1 0.944 extra 1 certified [False]; 9 min
+main_edp_dev_M2p_0_n74_s83: evidence [77.6, 48.9]; WG [False, False] F1 0.929 extra 2 certified [False, False]; 32 min
+main_edp_dev_A2p_1_n74_s84: evidence [50.4, 46.0]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 29 min
+main_edp_dev_A2s2_1_n68_s85: evidence [87.6, 92.0]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 18 min
+main_edp_dev_M0_0_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 23 min
+main_edp_dev_A1_0_n52_s86: evidence [45.6]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s86: evidence [57.0]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_M2p_1_n74_s83: evidence [44.3, 16.7]; WG [True, True] F1 0.982 extra 0 certified [False, False]; 35 min
+main_edp_dev_M0_1_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M2p_1_n74_s84: evidence [34.3, 30.7]; WG [False, False] F1 0.929 extra 2 certified [False, False]; 27 min
+main_edp_dev_M2s_1_n68_s85: evidence [105.6, 90.2]; WG [True, True] F1 0.980 extra 0 certified [True, True]; 16 min
+main_edp_dev_M0_0_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 14 min
+main_edp_dev_M2s_0_n68_s85: evidence [112.5, 37.3]; WG [True, False] F1 0.939 extra 1 certified [True, False]; 19 min
+main_edp_dev_M1_0_n52_s86: evidence [27.5]; WG [True] F1 1.000 extra 0 certified [False]; 8 min
+main_edp_dev_A2p_1_n74_s85: evidence [72.9, 93.3]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 25 min
+main_edp_dev_N0_0_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_A2p_0_n74_s85: evidence [108.3, 92.0]; WG [False, True] F1 0.964 extra 1 certified [False, True]; 27 min
+main_edp_dev_N0_1_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_M1_1_n52_s86: evidence [41.0]; WG [True] F1 1.000 extra 0 certified [False]; 10 min
+main_edp_dev_A2s2_1_n68_s86: evidence [35.8, 56.4]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 15 min
+main_edp_dev_A2s2_0_n68_s86: evidence [92.1, 59.0]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 18 min
+main_edp_dev_M2p_0_n74_s84: evidence [60.3, 58.8]; WG [True, True] F1 0.963 extra 0 certified [False, False]; 39 min
+main_edp_dev_M0_0_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 13 min
+main_edp_dev_M0_1_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 12 min
+main_edp_dev_A2p_0_n74_s86: evidence [138.2, 39.7]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 23 min
+main_edp_dev_M2s_1_n68_s86: evidence [45.2, 50.9]; WG [True, True] F1 0.980 extra 0 certified [False, True]; 19 min
+main_edp_dev_A2p_1_n74_s86: evidence [88.3, 35.4]; WG [False, False] F1 0.929 extra 2 certified [False, False]; 22 min
+main_edp_dev_M2p_1_n74_s85: evidence [52.1, 56.3]; WG [True, True] F1 0.963 extra 0 certified [False, False]; 28 min
+main_edp_dev_M2p_0_n74_s85: evidence [64.9, 49.0]; WG [False, True] F1 0.964 extra 1 certified [False, True]; 29 min
+main_edp_dev_M2p_0_n74_s86: evidence [129.3, 31.6]; WG [True, False] F1 0.964 extra 1 certified [True, False]; 20 min
+main_edp_dev_M2s_0_n68_s86: evidence [84.8, 46.6]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 23 min
+main_edp_dev_M2p_1_n74_s86: evidence [73.9, 38.9]; WG [False, False] F1 0.929 extra 2 certified [False, False]; 24 min
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 6 --seeds 82,83,84,85,86 --arms WG --out /home/ubuntu/runs/WGS/d6_WG_s8286.jsonl --workers 15
+  begin 2026-12-18T07:42:15Z (15 workers, 47 busy before)
+80 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d6_WG_s8286.jsonl
+main_edp_dev_A1_0_n52_s82: evidence [49.9]; WG [True] F1 0.914 extra 1 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s82: evidence [50.9]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_M1_0_n52_s82: evidence [25.8]; WG [False] F1 0.944 extra 1 certified [False]; 8 min
+main_edp_dev_N0_0_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_N0_1_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M1_1_n52_s82: evidence [24.7]; WG [True] F1 0.971 extra 0 certified [False]; 12 min
+main_edp_dev_A1_0_n52_s83: evidence [60.6]; WG [True] F1 1.000 extra 0 certified [True]; 6 min
+main_edp_dev_A1_1_n52_s83: evidence [56.0]; WG [True] F1 1.000 extra 0 certified [False]; 6 min
+main_edp_dev_A2s2_1_n68_s82: evidence [53.4, 41.8]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 16 min
+main_edp_dev_A2s2_0_n68_s82: evidence [40.8, 68.8]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 17 min
+main_edp_dev_A2p_1_n74_s82: evidence [82.1, 14.3]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 22 min
+main_edp_dev_M2s_0_n68_s82: evidence [32.1, 73.4]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 22 min
+main_edp_dev_M2s_1_n68_s82: evidence [46.7, 29.3]; WG [True, True] F1 0.960 extra 1 certified [True, False]; 24 min
+main_edp_dev_A2s2_0_n68_s83: evidence [71.5, 69.1]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 15 min
+main_edp_dev_A2p_0_n74_s82: evidence [104.1, 40.2]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 24 min
+main_edp_dev_M2p_0_n74_s82: evidence [88.0, 29.0]; WG [True, True] F1 0.982 extra 0 certified [True, False]; 24 min
+main_edp_dev_A2s2_1_n68_s83: evidence [54.9, 33.8]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 15 min
+main_edp_dev_N0_1_n55_s83: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M2p_1_n74_s82: evidence [54.2, 12.2]; WG [True, True] F1 0.982 extra 0 certified [False, False]; 28 min
+main_edp_dev_M1_1_n52_s83: evidence [33.5]; WG [False] F1 0.944 extra 1 certified [False]; 8 min
+main_edp_dev_M1_0_n52_s83: evidence [36.4]; WG [True] F1 1.000 extra 0 certified [False]; 14 min
+main_edp_dev_M0_0_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 32 min
+main_edp_dev_A1_1_n52_s84: evidence [63.6]; WG [True] F1 1.000 extra 0 certified [True]; 7 min
+main_edp_dev_A1_0_n52_s84: evidence [68.8]; WG [True] F1 0.971 extra 0 certified [True]; 10 min
+main_edp_dev_M0_1_n55_s83: evidence []; WG [] F1 0.947 extra 1 certified []; 14 min
+main_edp_dev_M2s_0_n68_s83: evidence [56.0, 72.2]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 20 min
+main_edp_dev_A2p_1_n74_s83: evidence [61.6, 23.1]; WG [True, False] F1 0.945 extra 1 certified [False, False]; 30 min
+main_edp_dev_A2p_0_n74_s83: evidence [56.2, 43.0]; WG [False, False] F1 0.929 extra 2 certified [False, False]; 34 min
+main_edp_dev_N0_0_n55_s83: evidence []; WG [] F1 0.973 extra 0 certified []; 32 min
+main_edp_dev_N0_0_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 15 min
+main_edp_dev_A2s2_0_n68_s84: evidence [78.3, 91.7]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 21 min
+main_edp_dev_M1_1_n52_s84: evidence [62.3]; WG [True] F1 1.000 extra 0 certified [True]; 10 min
+main_edp_dev_M0_1_n55_s82: evidence []; WG [] F1 1.000 extra 0 certified []; 47 min
+main_edp_dev_M2s_1_n68_s83: evidence [43.2, 34.1]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 30 min
+main_edp_dev_A2s2_1_n68_s84: evidence [88.8, 76.7]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 24 min
+main_edp_dev_M1_0_n52_s84: evidence [62.3]; WG [True] F1 0.941 extra 0 certified [True]; 13 min
+main_edp_dev_A2p_0_n74_s84: evidence [63.2, 49.3]; WG [False, True] F1 0.945 extra 1 certified [False, True]; 25 min
+main_edp_dev_N0_1_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 19 min
+main_edp_dev_A1_1_n52_s85: evidence [68.8]; WG [False] F1 0.914 extra 1 certified [False]; 7 min
+main_edp_dev_A1_0_n52_s85: evidence [63.0]; WG [True] F1 0.971 extra 0 certified [True]; 9 min
+main_edp_dev_M0_0_n55_s83: evidence []; WG [] F1 0.973 extra 0 certified []; 39 min
+main_edp_dev_M2s_1_n68_s84: evidence [62.9, 51.6]; WG [True, True] F1 0.958 extra 0 certified [True, False]; 19 min
+main_edp_dev_M2s_0_n68_s84: evidence [47.3, 60.2]; WG [True, False] F1 0.898 extra 2 certified [False, False]; 24 min
+main_edp_dev_A2s2_0_n68_s85: evidence [134.5, 46.7]; WG [True, True] F1 1.000 extra 0 certified [True, False]; 17 min
+main_edp_dev_A2s2_1_n68_s85: evidence [64.9, 67.2]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 16 min
+main_edp_dev_N0_0_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_M2p_0_n74_s83: evidence [38.3, 33.0]; WG [False, False] F1 0.873 extra 3 certified [False, False]; 50 min
+main_edp_dev_M0_0_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 22 min
+main_edp_dev_A2p_1_n74_s84: evidence [34.6, 39.9]; WG [False, True] F1 0.964 extra 1 certified [False, False]; 42 min
+main_edp_dev_M1_1_n52_s85: evidence [51.1]; WG [False] F1 0.914 extra 1 certified [False]; 12 min
+main_edp_dev_M0_1_n55_s84: evidence []; WG [] F1 1.000 extra 0 certified []; 29 min
+main_edp_dev_N0_1_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 20 min
+main_edp_dev_M0_1_n55_s85: evidence []; WG [] F1 0.919 extra 1 certified []; 9 min
+main_edp_dev_M2p_1_n74_s83: evidence [34.9, 11.9]; WG [True, True] F1 0.963 extra 0 certified [False, False]; 62 min
+main_edp_dev_A2p_0_n74_s85: evidence [82.5, 57.1]; WG [False, True] F1 0.964 extra 1 certified [False, True]; 28 min
+main_edp_dev_M0_0_n55_s85: evidence []; WG [] F1 1.000 extra 0 certified []; 14 min
+main_edp_dev_M1_0_n52_s85: evidence [33.3]; WG [False] F1 0.882 extra 1 certified [False]; 23 min
+main_edp_dev_M2s_1_n68_s85: evidence [88.0, 60.8]; WG [True, True] F1 0.980 extra 0 certified [True, False]; 17 min
+main_edp_dev_A1_0_n52_s86: evidence [27.8]; WG [True] F1 1.000 extra 0 certified [False]; 8 min
+main_edp_dev_A2p_1_n74_s85: evidence [53.2, 65.1]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 30 min
+main_edp_dev_A1_1_n52_s86: evidence [52.2]; WG [True] F1 1.000 extra 0 certified [True]; 13 min
+main_edp_dev_M2p_1_n74_s84: evidence [19.1, 26.8]; WG [False, False] F1 0.889 extra 2 certified [False, False]; 47 min
+main_edp_dev_N0_1_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 9 min
+main_edp_dev_N0_0_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M1_0_n52_s86: evidence [11.9]; WG [True] F1 1.000 extra 0 certified [False]; 10 min
+main_edp_dev_M2p_0_n74_s84: evidence [37.6, 41.5]; WG [False, True] F1 0.863 extra 1 certified [False, False]; 51 min
+main_edp_dev_M1_1_n52_s86: evidence [34.9]; WG [True] F1 1.000 extra 0 certified [False]; 12 min
+main_edp_dev_A2s2_0_n68_s86: evidence [64.3, 42.5]; WG [True, True] F1 1.000 extra 0 certified [True, True]; 20 min
+main_edp_dev_A2s2_1_n68_s86: evidence [26.6, 42.1]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 18 min
+main_edp_dev_M2s_0_n68_s85: evidence [76.6, 17.9]; WG [True, False] F1 0.939 extra 1 certified [True, False]; 32 min
+main_edp_dev_M2p_0_n74_s85: evidence [47.6, 28.8]; WG [False, True] F1 0.964 extra 1 certified [False, False]; 34 min
+main_edp_dev_A2p_0_n74_s86: evidence [94.1, 17.6]; WG [True, False] F1 0.964 extra 1 certified [True, False]; 24 min
+main_edp_dev_A2p_1_n74_s86: evidence [61.2, 17.5]; WG [True, True] F1 1.000 extra 0 certified [False, False]; 24 min
+main_edp_dev_M2p_1_n74_s85: evidence [41.0, 39.8]; WG [True, True] F1 0.963 extra 0 certified [False, False]; 41 min
+main_edp_dev_M2s_0_n68_s86: evidence [56.9, 28.6]; WG [True, True] F1 0.958 extra 0 certified [False, False]; 25 min
+main_edp_dev_M0_1_n55_s86: evidence []; WG [] F1 0.947 extra 1 certified []; 21 min
+main_edp_dev_M0_0_n55_s86: evidence []; WG [] F1 1.000 extra 0 certified []; 24 min
+main_edp_dev_M2s_1_n68_s86: evidence [30.4, 35.0]; WG [False, True] F1 0.939 extra 1 certified [False, False]; 34 min
+main_edp_dev_M2p_0_n74_s86: evidence [90.5, 13.4]; WG [True, False] F1 0.964 extra 1 certified [True, False]; 31 min
+main_edp_dev_M2p_1_n74_s86: evidence [45.5, 19.0]; WG [True, False] F1 0.964 extra 1 certified [False, False]; 31 min
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/day_replay.py starts cases:dev:A1,A2s2,A2p,N0,M1,M2s,M2p,M0:81,82,83,84,85,86:2:WG /home/ubuntu/runs/WGS/starts_WG_s8186.jsonl 15 1 all --days 6
+  begin 2026-12-18T09:52:45Z (15 workers, 47 busy before)
+96 starts to rebuild (split 1) -> /home/ubuntu/runs/WGS/starts_WG_s8186.jsonl
+main_edp_dev_A2p_1_n74_s81: 120 h, found [False, False] certified 0, undecided [] -> [], 33 min
+main_edp_dev_A2p_0_n74_s84: 120 h, found [True, True] certified 0, undecided [] -> [], 33 min
+main_edp_dev_A2p_0_n74_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 35 min
+main_edp_dev_M2p_0_n74_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 36 min
+main_edp_dev_A2p_0_n74_s83: 120 h, found [False, False] certified 0, undecided [] -> [], 36 min
+main_edp_dev_A2p_0_n74_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 36 min
+main_edp_dev_M2p_0_n74_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 37 min
+main_edp_dev_A2p_1_n74_s84: 120 h, found [False, False] certified 0, undecided [] -> [], 41 min
+main_edp_dev_A2p_1_n74_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 50 min
+main_edp_dev_M2p_1_n74_s82: 120 h, found [False, False] certified 0, undecided [] -> [], 53 min
+main_edp_dev_M2p_0_n74_s83: 120 h, found [False, False] certified 0, undecided [] -> [], 56 min
+main_edp_dev_A2p_0_n74_s86: 120 h, found [True, False] certified 1, undecided [] -> [], 27 min
+main_edp_dev_A2p_0_n74_s85: 120 h, found [False, True] certified 1, undecided [] -> [], 31 min
+main_edp_dev_M2p_1_n74_s81: 120 h, found [False, False] certified 0, undecided [] -> [], 73 min
+main_edp_dev_A2p_1_n74_s83: 120 h, found [False, False] certified 0, undecided [] -> [], 74 min
+main_edp_dev_M2p_0_n74_s85: 120 h, found [False, True] certified 0, undecided [] -> [], 40 min
+main_edp_dev_A2s2_0_n68_s81: 120 h, found [True, True] certified 1, undecided [] -> [], 24 min
+main_edp_dev_M2p_0_n74_s84: 120 h, found [False, True] certified 0, undecided [] -> [], 77 min
+main_edp_dev_A2p_1_n74_s86: 120 h, found [False, False] certified 0, undecided [] -> [], 41 min
+main_edp_dev_A2s2_1_n68_s81: 120 h, found [True, True] certified 1, undecided [] -> [], 22 min
+main_edp_dev_A2p_1_n74_s85: 120 h, found [False, False] certified 0, undecided [] -> [], 46 min
+main_edp_dev_M2p_0_n74_s86: 120 h, found [True, False] certified 1, undecided [] -> [], 42 min
+main_edp_dev_M2p_1_n74_s85: 120 h, found [True, True] certified 0, undecided [] -> [], 53 min
+main_edp_dev_M2s_1_n68_s81: 120 h, found [True, True] certified 0, undecided [] -> [], 27 min
+main_edp_dev_M2p_1_n74_s83: 120 h, found [False, False] certified 0, undecided [] -> [], 92 min
+main_edp_dev_A2s2_0_n68_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 21 min
+main_edp_dev_A2s2_1_n68_s82: 120 h, found [True, True] certified 1, undecided [] -> [], 22 min
+main_edp_dev_A2s2_0_n68_s83: 120 h, found [True, True] certified 2, undecided [] -> [], 19 min
+main_edp_dev_M2s_0_n68_s83: 120 h, found [True, True] certified 1, undecided [] -> [], 22 min
+main_edp_dev_A2s2_1_n68_s83: 120 h, found [True, True] certified 1, undecided [] -> [], 23 min
+main_edp_dev_M2s_1_n68_s82: 120 h, found [True, True] certified 1, undecided [] -> [], 27 min
+main_edp_dev_A2s2_0_n68_s84: 120 h, found [True, False] certified 1, undecided [] -> [], 23 min
+main_edp_dev_A2s2_0_n68_s85: 120 h, found [True, True] certified 1, undecided [] -> [], 18 min
+main_edp_dev_A2s2_1_n68_s84: 120 h, found [True, True] certified 0, undecided [] -> [], 22 min
+main_edp_dev_M2s_0_n68_s82: 120 h, found [True, True] certified 0, undecided [] -> [], 36 min
+main_edp_dev_M2s_1_n68_s83: 120 h, found [True, True] certified 0, undecided [] -> [], 32 min
+main_edp_dev_A2s2_1_n68_s85: 120 h, found [True, True] certified 1, undecided [] -> [], 20 min
+main_edp_dev_M2s_1_n68_s84: 120 h, found [True, True] certified 0, undecided [] -> [], 27 min
+main_edp_dev_M2p_1_n74_s86: 120 h, found [False, False] certified 0, undecided [] -> [], 70 min
+main_edp_dev_M2s_0_n68_s84: 120 h, found [True, False] certified 0, undecided [] -> [], 29 min
+main_edp_dev_M2s_0_n68_s81: 120 h, found [True, False] certified 0, undecided [] -> [], 58 min
+main_edp_dev_A2s2_1_n68_s86: 120 h, found [True, True] certified 0, undecided [] -> [], 20 min
+main_edp_dev_M2s_1_n68_s85: 120 h, found [True, True] certified 1, undecided [] -> [], 25 min
+main_edp_dev_A2s2_0_n68_s86: 120 h, found [True, True] certified 1, undecided [] -> [], 26 min
+main_edp_dev_M2s_0_n68_s85: 120 h, found [True, False] certified 0, undecided [] -> [], 32 min
+main_edp_dev_N0_0_n55_s82: 120 h, found [] certified 0, undecided [] -> [], 11 min
+main_edp_dev_N0_1_n55_s82: 120 h, found [] certified 0, undecided [] -> [], 12 min
+main_edp_dev_N0_1_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 24 min
+main_edp_dev_N0_1_n55_s83: 120 h, found [] certified 0, undecided [] -> [], 11 min
+main_edp_dev_N0_0_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 27 min
+main_edp_dev_M2s_1_n68_s86: 120 h, found [True, True] certified 0, undecided [] -> [], 28 min
+main_edp_dev_M0_1_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 30 min
+main_edp_dev_N0_0_n55_s85: 120 h, found [] certified 0, undecided [] -> [], 12 min
+main_edp_dev_M2s_0_n68_s86: 120 h, found [False, True] certified 0, undecided [] -> [], 45 min
+main_edp_dev_M0_1_n55_s83: 120 h, found [] certified 0, undecided [] -> [], 24 min
+main_edp_dev_M0_0_n55_s82: 120 h, found [] certified 0, undecided [] -> [], 32 min
+main_edp_dev_N0_0_n55_s84: 120 h, found [] certified 0, undecided [] -> [], 25 min
+main_edp_dev_N0_0_n55_s83: 120 h, found [] certified 0, undecided [] -> [], 31 min
+main_edp_dev_M0_0_n55_s81: 120 h, found [] certified 0, undecided [] -> [], 42 min
+main_edp_dev_M2p_1_n74_s84: 120 h, found [False, False] certified 0, undecided [] -> [], 122 min
+main_edp_dev_M0_1_n55_s82: 120 h, found [] certified 0, undecided [] -> [], 38 min
+main_edp_dev_N0_1_n55_s84: 120 h, found [] certified 0, undecided [] -> [], 29 min
+main_edp_dev_N0_1_n55_s86: 120 h, found [] certified 0, undecided [] -> [], 12 min
+main_edp_dev_A1_0_n52_s81: 120 h, found [True] certified 0, undecided [] -> [], 10 min
+main_edp_dev_M0_0_n55_s85: 120 h, found [] certified 0, undecided [] -> [], 20 min
+main_edp_dev_N0_1_n55_s85: 120 h, found [] certified 0, undecided [] -> [], 26 min
+main_edp_dev_N0_0_n55_s86: 120 h, found [] certified 0, undecided [] -> [], 15 min
+main_edp_dev_A1_1_n52_s81: 120 h, found [True] certified 0, undecided [] -> [], 16 min
+main_edp_dev_A1_0_n52_s82: 120 h, found [True] certified 0, undecided [] -> [], 10 min
+main_edp_dev_M0_0_n55_s84: 120 h, found [] certified 0, undecided [] -> [], 37 min
+main_edp_dev_M0_0_n55_s83: 120 h, found [] certified 0, undecided [] -> [], 45 min
+main_edp_dev_A1_1_n52_s82: 120 h, found [True] certified 1, undecided [] -> [], 11 min
+main_edp_dev_M1_1_n52_s81: 120 h, found [True] certified 0, undecided [] -> [], 17 min
+main_edp_dev_A1_0_n52_s83: 120 h, found [True] certified 0, undecided [] -> [], 12 min
+main_edp_dev_A1_1_n52_s83: 120 h, found [True] certified 1, undecided [] -> [], 11 min
+main_edp_dev_M1_0_n52_s82: 120 h, found [False] certified 0, undecided [] -> [], 16 min
+main_edp_dev_M1_0_n52_s83: 120 h, found [True] certified 0, undecided [] -> [], 10 min
+main_edp_dev_M1_0_n52_s81: 120 h, found [False] certified 0, undecided [] -> [], 26 min
+main_edp_dev_M1_1_n52_s82: 120 h, found [False] certified 0, undecided [] -> [], 18 min
+main_edp_dev_A1_1_n52_s84: 120 h, found [True] certified 0, undecided [] -> [], 11 min
+main_edp_dev_A1_0_n52_s84: 120 h, found [True] certified 1, undecided [] -> [], 14 min
+main_edp_dev_M0_1_n55_s85: 120 h, found [] certified 0, undecided [] -> [], 39 min
+main_edp_dev_A1_1_n52_s85: 120 h, found [False] certified 0, undecided [] -> [], 13 min
+main_edp_dev_A1_0_n52_s86: 120 h, found [True] certified 0, undecided [] -> [], 11 min
+main_edp_dev_M1_0_n52_s84: 120 h, found [True] certified 0, undecided [] -> [], 21 min
+main_edp_dev_M0_1_n55_s84: 120 h, found [] certified 0, undecided [] -> [], 58 min
+main_edp_dev_M0_1_n55_s86: 120 h, found [] certified 0, undecided [] -> [], 42 min
+main_edp_dev_M1_1_n52_s83: 120 h, found [True] certified 0, undecided [] -> [], 27 min
+main_edp_dev_M0_0_n55_s86: 120 h, found [] certified 0, undecided [] -> [], 46 min
+main_edp_dev_A1_0_n52_s85: 120 h, found [True] certified 0, undecided [] -> [], 22 min
+main_edp_dev_A1_1_n52_s86: 120 h, found [True] certified 1, undecided [] -> [], 16 min
+main_edp_dev_M1_1_n52_s85: 120 h, found [False] certified 0, undecided [] -> [], 21 min
+main_edp_dev_M1_1_n52_s84: 120 h, found [True] certified 0, undecided [] -> [], 25 min
+main_edp_dev_M1_0_n52_s86: 120 h, found [False] certified 0, undecided [] -> [], 24 min
+main_edp_dev_M1_1_n52_s86: 120 h, found [False] certified 0, undecided [] -> [], 24 min
+main_edp_dev_M1_0_n52_s85: 120 h, found [False] certified 0, undecided [] -> [], 32 min
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/day_replay.py /home/ubuntu/runs/WGS/starts_WG_s8186.jsonl /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl 18 1 all START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
+  begin 2026-12-18T13:25:26Z (18 workers, 44 busy before)
+96 days to replay (split 1) -> /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl
+main_edp_dev_A2p_0_n74_s81: found [True, True] certified [False, False] wrong 0 1227 CNY, asks 0, 64 min
+main_edp_dev_A2p_0_n74_s85: found [False, True] certified [False, True] wrong 0 904 CNY, asks 0, 66 min
+main_edp_dev_M2p_0_n74_s82: found [True, True] certified [True, True] wrong 0 656 CNY, asks 1, 72 min
+main_edp_dev_M2p_0_n74_s81: found [True, True] certified [True, True] wrong 0 344 CNY, asks 0, 75 min
+main_edp_dev_A2p_0_n74_s86: found [True, False] certified [True, False] wrong 0 729 CNY, asks 0, 75 min
+main_edp_dev_A2p_0_n74_s82: found [True, True] certified [False, False] wrong 0 431 CNY, asks 0, 75 min
+main_edp_dev_M2p_0_n74_s85: found [False, True] certified [False, False] wrong 0 635 CNY, asks 0, 76 min
+main_edp_dev_A2p_1_n74_s81: found [True, True] certified [False, False] wrong 0 1265 CNY, asks 1, 79 min
+main_edp_dev_A2p_0_n74_s84: found [True, True] certified [False, False] wrong 0 832 CNY, asks 1, 79 min
+main_edp_dev_A2p_1_n74_s86: found [True, True] certified [False, False] wrong 0 890 CNY, asks 0, 80 min
+main_edp_dev_A2p_0_n74_s83: found [True, True] certified [True, False] wrong 0 1181 CNY, asks 1, 81 min
+main_edp_dev_A2p_1_n74_s84: found [False, False] certified [False, False] wrong 0 946 CNY, asks 0, 88 min
+main_edp_dev_A2p_1_n74_s82: found [True, True] certified [True, False] wrong 0 928 CNY, asks 1, 93 min
+main_edp_dev_M2p_0_n74_s83: found [False, False] certified [False, False] wrong 0 749 CNY, asks 2, 93 min
+main_edp_dev_A2p_1_n74_s83: found [True, True] certified [True, False] wrong 0 916 CNY, asks 3, 98 min
+main_edp_dev_M2p_1_n74_s82: found [True, True] certified [True, False] wrong 0 705 CNY, asks 6, 108 min
+main_edp_dev_M2p_1_n74_s81: found [True, True] certified [False, True] wrong 0 766 CNY, asks 4, 111 min
+main_edp_dev_M2p_0_n74_s84: found [True, True] certified [False, True] wrong 0 652 CNY, asks 6, 114 min
+main_edp_dev_A2s2_1_n68_s81: found [True, True] certified [True, False] wrong 0 368 CNY, asks 0, 52 min
+main_edp_dev_A2s2_1_n68_s82: found [True, True] certified [True, False] wrong 0 738 CNY, asks 0, 52 min
+main_edp_dev_A2s2_0_n68_s82: found [True, True] certified [True, True] wrong 0 713 CNY, asks 0, 55 min
+main_edp_dev_A2s2_0_n68_s83: found [True, True] certified [True, False] wrong 0 139 CNY, asks 0, 49 min
+main_edp_dev_M2s_1_n68_s81: found [True, True] certified [True, True] wrong 0 780 CNY, asks 2, 59 min
+main_edp_dev_A2s2_1_n68_s83: found [True, True] certified [True, False] wrong 0 806 CNY, asks 0, 46 min
+main_edp_dev_A2p_1_n74_s85: found [True, True] certified [False, True] wrong 0 926 CNY, asks 0, 76 min
+main_edp_dev_A2s2_0_n68_s81: found [True, True] certified [True, False] wrong 0 906 CNY, asks 2, 67 min
+main_edp_dev_M2s_0_n68_s83: found [True, True] certified [True, True] wrong 0 493 CNY, asks 0, 53 min
+main_edp_dev_M2s_1_n68_s82: found [True, True] certified [True, True] wrong 0 324 CNY, asks 1, 53 min
+main_edp_dev_M2p_0_n74_s86: found [True, False] certified [True, False] wrong 0 294 CNY, asks 1, 86 min
+main_edp_dev_M2p_1_n74_s85: found [True, True] certified [True, True] wrong 0 612 CNY, asks 0, 82 min
+main_edp_dev_M2p_1_n74_s86: found [True, True] certified [True, False] wrong 0 733 CNY, asks 0, 85 min
+main_edp_dev_A2s2_0_n68_s84: found [True, True] certified [True, True] wrong 0 557 CNY, asks 0, 54 min
+main_edp_dev_A2s2_0_n68_s85: found [True, True] certified [True, True] wrong 0 1021 CNY, asks 0, 53 min
+main_edp_dev_A2s2_1_n68_s84: found [True, False] certified [True, False] wrong 0 697 CNY, asks 0, 59 min
+main_edp_dev_N0_0_n55_s82: found [] certified [] wrong 0 248 CNY, asks 0, 22 min
+main_edp_dev_A2s2_1_n68_s85: found [True, True] certified [True, True] wrong 0 609 CNY, asks 0, 49 min
+main_edp_dev_N0_1_n55_s82: found [] certified [] wrong 0 335 CNY, asks 0, 26 min
+main_edp_dev_M2s_1_n68_s83: found [True, True] certified [True, True] wrong 0 595 CNY, asks 0, 55 min
+main_edp_dev_M2s_1_n68_s85: found [True, True] certified [True, False] wrong 0 344 CNY, asks 1, 50 min
+main_edp_dev_M2s_0_n68_s82: found [True, True] certified [True, False] wrong 0 598 CNY, asks 1, 62 min
+main_edp_dev_N0_1_n55_s83: found [] certified [] wrong 0 129 CNY, asks 0, 22 min
+main_edp_dev_N0_1_n55_s81: found [] certified [] wrong 0 132 CNY, asks 0, 34 min
+main_edp_dev_M2s_0_n68_s81: found [True, True] certified [True, False] wrong 0 729 CNY, asks 2, 61 min
+main_edp_dev_A2s2_1_n68_s86: found [True, True] certified [False, True] wrong 0 988 CNY, asks 0, 60 min
+main_edp_dev_M2s_1_n68_s84: found [True, True] certified [True, False] wrong 0 682 CNY, asks 3, 67 min
+main_edp_dev_M2p_1_n74_s84: found [False, True] certified [False, False] wrong 0 751 CNY, asks 7, 129 min
+main_edp_dev_M2p_1_n74_s83: found [True, True] certified [False, False] wrong 0 704 CNY, asks 7, 130 min
+main_edp_dev_N0_0_n55_s81: found [] certified [] wrong 0 220 CNY, asks 0, 24 min
+main_edp_dev_A2s2_0_n68_s86: found [True, True] certified [True, False] wrong 0 806 CNY, asks 1, 63 min
+main_edp_dev_N0_0_n55_s85: found [] certified [] wrong 0 151 CNY, asks 0, 22 min
+main_edp_dev_N0_0_n55_s84: found [] certified [] wrong 0 95 CNY, asks 0, 17 min
+main_edp_dev_M2s_0_n68_s84: found [True, True] certified [False, True] wrong 0 556 CNY, asks 4, 74 min
+main_edp_dev_M0_1_n55_s81: found [] certified [] wrong 0 406 CNY, asks 1, 29 min
+main_edp_dev_M0_1_n55_s83: found [] certified [] wrong 0 426 CNY, asks 1, 26 min
+main_edp_dev_M2s_1_n68_s86: found [True, True] certified [False, False] wrong 0 803 CNY, asks 3, 63 min
+main_edp_dev_M2s_0_n68_s85: found [True, True] certified [True, False] wrong 0 809 CNY, asks 4, 72 min
+main_edp_dev_N0_0_n55_s83: found [] certified [] wrong 0 609 CNY, asks 0, 29 min
+main_edp_dev_N0_1_n55_s86: found [] certified [] wrong 0 550 CNY, asks 0, 23 min
+main_edp_dev_M2s_0_n68_s86: found [True, True] certified [True, False] wrong 0 804 CNY, asks 6, 75 min
+main_edp_dev_N0_0_n55_s86: found [] certified [] wrong 0 589 CNY, asks 0, 23 min
+main_edp_dev_M0_0_n55_s82: found [] certified [] wrong 0 447 CNY, asks 0, 36 min
+main_edp_dev_M0_0_n55_s84: found [] certified [] wrong 0 623 CNY, asks 0, 22 min
+main_edp_dev_M0_0_n55_s85: found [] certified [] wrong 0 67 CNY, asks 1, 27 min
+main_edp_dev_N0_1_n55_s85: found [] certified [] wrong 0 491 CNY, asks 2, 27 min
+main_edp_dev_M0_1_n55_s82: found [] certified [] wrong 0 336 CNY, asks 2, 34 min
+main_edp_dev_A1_0_n52_s81: found [True] certified [True] wrong 0 137 CNY, asks 0, 22 min
+main_edp_dev_M0_1_n55_s86: found [] certified [] wrong 0 243 CNY, asks 1, 24 min
+main_edp_dev_N0_1_n55_s84: found [] certified [] wrong 0 695 CNY, asks 0, 39 min
+main_edp_dev_M0_0_n55_s81: found [] certified [] wrong 0 410 CNY, asks 1, 43 min
+main_edp_dev_A1_1_n52_s82: found [True] certified [True] wrong 0 247 CNY, asks 0, 15 min
+main_edp_dev_M0_1_n55_s85: found [] certified [] wrong 0 411 CNY, asks 3, 33 min
+main_edp_dev_A1_0_n52_s82: found [True] certified [True] wrong 0 709 CNY, asks 0, 20 min
+main_edp_dev_A1_1_n52_s83: found [True] certified [False] wrong 0 173 CNY, asks 0, 15 min
+main_edp_dev_M0_1_n55_s84: found [] certified [] wrong 0 509 CNY, asks 1, 32 min
+main_edp_dev_A1_0_n52_s83: found [True] certified [True] wrong 0 234 CNY, asks 1, 16 min
+main_edp_dev_M0_0_n55_s86: found [] certified [] wrong 0 495 CNY, asks 1, 32 min
+main_edp_dev_M1_0_n52_s83: found [True] certified [True] wrong 0 574 CNY, asks 0, 20 min
+main_edp_dev_M0_0_n55_s83: found [] certified [] wrong 0 466 CNY, asks 2, 42 min
+main_edp_dev_A1_1_n52_s84: found [True] certified [True] wrong 0 422 CNY, asks 0, 15 min
+main_edp_dev_A1_1_n52_s81: found [True] certified [True] wrong 0 326 CNY, asks 1, 30 min
+main_edp_dev_M1_1_n52_s81: found [True] certified [False] wrong 0 413 CNY, asks 2, 27 min
+main_edp_dev_M1_0_n52_s82: found [True] certified [False] wrong 0 626 CNY, asks 2, 29 min
+main_edp_dev_A1_0_n52_s84: found [True] certified [True] wrong 0 231 CNY, asks 0, 23 min
+main_edp_dev_M1_1_n52_s82: found [True] certified [False] wrong 0 391 CNY, asks 2, 28 min
+main_edp_dev_A1_1_n52_s86: found [True] certified [True] wrong 0 461 CNY, asks 0, 18 min
+main_edp_dev_A1_0_n52_s86: found [True] certified [False] wrong 0 496 CNY, asks 0, 21 min
+main_edp_dev_A1_1_n52_s85: found [True] certified [False] wrong 0 754 CNY, asks 2, 24 min
+main_edp_dev_M1_0_n52_s81: found [True] certified [False] wrong 0 523 CNY, asks 4, 31 min
+main_edp_dev_A1_0_n52_s85: found [True] certified [True] wrong 0 765 CNY, asks 0, 20 min
+main_edp_dev_M1_1_n52_s83: found [True] certified [False] wrong 0 530 CNY, asks 0, 22 min
+main_edp_dev_M1_1_n52_s84: found [True] certified [True] wrong 0 293 CNY, asks 1, 20 min
+main_edp_dev_M1_1_n52_s85: found [True] certified [False] wrong 0 524 CNY, asks 0, 21 min
+main_edp_dev_M1_0_n52_s84: found [True] certified [True] wrong 0 564 CNY, asks 1, 28 min
+main_edp_dev_M1_1_n52_s86: found [True] certified [True] wrong 0 520 CNY, asks 3, 24 min
+main_edp_dev_M1_0_n52_s86: found [True] certified [False] wrong 0 561 CNY, asks 4, 29 min
+main_edp_dev_M1_0_n52_s85: found [True] certified [True] wrong 0 359 CNY, asks 5, 30 min
++ python -B experiments/node_miqp/diagnostics/participants_check.py /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl --expect 96
+  begin 2026-12-18T18:07:44Z (1 workers, 35 busy before)
+/home/ubuntu/runs/WGS/x5_WG_s8186.jsonl {'rows': 96, 'days': 96, 'A days': 48, 'world menus': 96, 'A room_cut': 0, 'orders': 12338, 'A orders': 9374, 'A no room': 0, 'A over room': 0, 'M days': 48, 'M room_cut': 0, 'M orders': 2964, 'M no room': 0, 'M over room': 0}
+TOTAL {'rows': 96, 'days': 96, 'A days': 48, 'world menus': 96, 'A room_cut': 0, 'orders': 12338, 'A orders': 9374, 'A no room': 0, 'A over room': 0, 'M days': 48, 'M room_cut': 0, 'M orders': 2964, 'M no room': 0, 'M over room': 0}
+PARTICIPANTS CHECK PASSED
++ PTID_ETA_HOURS=120 python -B - /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl <<'PY'
+import json, sys
+rows = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
+assert len(rows) == 96, len(rows)
+for r in rows:
+    S = r['splits']['1']
+    o = S.get('overrides') or {}
+    assert float(o.get('START_CLIMB', 1)) == 0 and float(o.get('SWITCH_CLIMB', 1)) == 0, (r['feeder'], o)
+    p = S.get('penalty') or {}
+    assert p.get('kind') == 'p2' and p.get('eta_hours') == 120, (r['feeder'], p)
+    assert r['refit_arm'] == 'VAL0' and r.get('start_arm') == 'WG', (r['feeder'], r.get('refit_arm'), r.get('start_arm'))
+print('switch check passed:', len(rows), 'days from WG starts ran p2 (eta 120) with the intraday Climb off')
+PY
+  begin 2026-12-18T18:10:14Z (1 workers, 35 busy before)
+switch check passed: 96 days from WG starts ran p2 (eta 120) with the intraday Climb off
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/leader_fixed.py /home/ubuntu/runs/WGS/end_WG_s8186.json /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl --dual --arms D --loop-arm WG --certs --workers 20
+  begin 2026-12-18T18:12:45Z (20 workers, 35 busy before)
+main_edp_dev_A2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 27, 'H_N0': 5545.585, 'H_L0': 5469.937}, 'why': {'D': {'path': 'N', 'H': 5460.251, 'H_N': 5460.251, 'H_L': 5469.937, 'identical': False, 'seconds': 1242.1}}, 'seconds': 1302.1}
+main_edp_dev_A2p_0_n74_s82 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5571.059, 'H_L0': 5441.069}, 'why': {'D': {'path': 'N', 'H': 5441.069, 'H_N': 5441.069, 'H_L': 5441.069, 'identical': True, 'seconds': 1282.5}}, 'seconds': 1341.5}
+main_edp_dev_M2p_0_n74_s82 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5602.303, 'H_L0': 5480.592}, 'why': {'D': {'path': 'N', 'H': 5480.592, 'H_N': 5480.592, 'H_L': 5480.592, 'identical': True, 'seconds': 1302.0}}, 'seconds': 1361.6}
+main_edp_dev_A2p_0_n74_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5405.218, 'H_L0': 5306.707}, 'why': {'D': {'path': 'N', 'H': 5306.49, 'H_N': 5306.49, 'H_L': 5306.49, 'identical': True, 'seconds': 1367.1}}, 'seconds': 1427.9}
+main_edp_dev_M2p_0_n74_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5516.712, 'H_L0': 5403.087}, 'why': {'D': {'path': 'N', 'H': 5403.087, 'H_N': 5403.087, 'H_L': 5403.087, 'identical': True, 'seconds': 1383.9}}, 'seconds': 1444.7}
+main_edp_dev_M2p_1_n74_s82 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5612.856, 'H_L0': 5525.389}, 'why': {'D': {'path': 'N', 'H': 5525.389, 'H_N': 5525.389, 'H_L': 5525.389, 'identical': True, 'seconds': 1417.5}}, 'seconds': 1476.8}
+main_edp_dev_A2p_0_n74_s83 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5710.307, 'H_L0': 5506.663}, 'why': {'D': {'path': 'N', 'H': 5506.663, 'H_N': 5506.663, 'H_L': 5506.663, 'identical': True, 'seconds': 1423.3}}, 'seconds': 1482.4}
+main_edp_dev_M2p_0_n74_s84 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5652.844, 'H_L0': 5525.255}, 'why': {'D': {'path': 'N', 'H': 5525.255, 'H_N': 5525.255, 'H_L': 5525.255, 'identical': True, 'seconds': 1454.1}}, 'seconds': 1517.7}
+main_edp_dev_A2p_0_n74_s84 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5583.206, 'H_L0': 5471.31}, 'why': {'D': {'path': 'N', 'H': 5471.31, 'H_N': 5471.31, 'H_L': 5471.31, 'identical': True, 'seconds': 1474.8}}, 'seconds': 1537.4}
+main_edp_dev_A2p_0_n74_s85 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5442.989, 'H_L0': 5300.465}, 'why': {'D': {'path': 'N', 'H': 5300.465, 'H_N': 5300.465, 'H_L': 5300.465, 'identical': True, 'seconds': 1503.1}}, 'seconds': 1565.5}
+main_edp_dev_M2p_0_n74_s83 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5464.254, 'H_L0': 5363.001}, 'why': {'D': {'path': 'N', 'H': 5363.001, 'H_N': 5363.001, 'H_L': 5363.001, 'identical': True, 'seconds': 1555.8}}, 'seconds': 1618.2}
+main_edp_dev_M2p_0_n74_s85 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5466.86, 'H_L0': 5325.74}, 'why': {'D': {'path': 'N', 'H': 5325.74, 'H_N': 5325.74, 'H_L': 5325.74, 'identical': True, 'seconds': 1615.6}}, 'seconds': 1675.1}
+main_edp_dev_A2p_1_n74_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5448.868, 'H_L0': 5371.587}, 'why': {'D': {'path': 'N', 'H': 5370.727, 'H_N': 5370.727, 'H_L': 5370.727, 'identical': True, 'seconds': 1726.6}}, 'seconds': 1787.6}
+main_edp_dev_A2p_1_n74_s85 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5479.08, 'H_L0': 5372.114}, 'why': {'D': {'path': 'N', 'H': 5366.975, 'H_N': 5366.975, 'H_L': 5366.975, 'identical': True, 'seconds': 1781.5}}, 'seconds': 1841.1}
+main_edp_dev_A2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 28, 'N0_lines': 25, 'H_N0': 5524.319, 'H_L0': 5437.994}, 'why': {'D': {'path': 'N', 'H': 5436.72, 'H_N': 5436.72, 'H_L': 5436.72, 'identical': True, 'seconds': 2020.7}}, 'seconds': 2082.5}
+main_edp_dev_M2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5579.158, 'H_L0': 5530.287}, 'why': {'D': {'path': 'N', 'H': 5505.582, 'H_N': 5505.582, 'H_L': 5505.582, 'identical': True, 'seconds': 2069.8}}, 'seconds': 2131.5}
+main_edp_dev_A2p_1_n74_s84 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5455.842, 'H_L0': 5424.179}, 'why': {'D': {'path': 'N', 'H': 5396.414, 'H_N': 5396.414, 'H_L': 5396.414, 'identical': True, 'seconds': 2039.2}}, 'seconds': 2183.9}
+main_edp_dev_M2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5589.481, 'H_L0': 5424.823}, 'why': {'D': {'path': 'N', 'H': 5420.604, 'H_N': 5420.604, 'H_L': 5420.604, 'identical': True, 'seconds': 2139.5}}, 'seconds': 2200.6}
+main_edp_dev_A2p_1_n74_s82 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 28, 'N0_lines': 28, 'H_N0': 5626.329, 'H_L0': 5508.156}, 'why': {'D': {'path': 'N', 'H': 5499.538, 'H_N': 5499.538, 'H_L': 5499.538, 'identical': True, 'seconds': 2136.6}}, 'seconds': 2280.5}
+main_edp_dev_A2s2_1_n68_s82 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5263.005, 'H_L0': 4993.679}, 'why': {'D': {'path': 'N', 'H': 4993.679, 'H_N': 4993.679, 'H_L': 4993.679, 'identical': True, 'seconds': 816.9}}, 'seconds': 857.2}
+main_edp_dev_A2s2_0_n68_s83 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5300.286, 'H_L0': 4855.725}, 'why': {'D': {'path': 'N', 'H': 4855.725, 'H_N': 4855.725, 'H_L': 4855.725, 'identical': True, 'seconds': 792.9}}, 'seconds': 832.9}
+main_edp_dev_A2s2_0_n68_s82 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 25, 'H_N0': 5329.931, 'H_L0': 5027.254}, 'why': {'D': {'path': 'N', 'H': 5027.254, 'H_N': 5027.254, 'H_L': 5027.254, 'identical': True, 'seconds': 932.4}}, 'seconds': 972.3}
+main_edp_dev_A2s2_1_n68_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5660.407, 'H_L0': 5136.628}, 'why': {'D': {'path': 'N', 'H': 5136.628, 'H_N': 5136.628, 'H_L': 5136.628, 'identical': True, 'seconds': 979.0}}, 'seconds': 1019.5}
+main_edp_dev_A2s2_1_n68_s83 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 25, 'H_N0': 5284.313, 'H_L0': 4938.129}, 'why': {'D': {'path': 'N', 'H': 4938.129, 'H_N': 4938.129, 'H_L': 4938.129, 'identical': True, 'seconds': 891.8}}, 'seconds': 932.2}
+main_edp_dev_M2s_1_n68_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5394.273, 'H_L0': 4993.798}, 'why': {'D': {'path': 'N', 'H': 4993.798, 'H_N': 4993.798, 'H_L': 4993.798, 'identical': True, 'seconds': 947.1}}, 'seconds': 987.0}
+main_edp_dev_M2s_0_n68_s83 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 22, 'H_N0': 5390.883, 'H_L0': 4900.271}, 'why': {'D': {'path': 'N', 'H': 4900.271, 'H_N': 4900.271, 'H_L': 4900.271, 'identical': True, 'seconds': 827.8}}, 'seconds': 868.8}
+main_edp_dev_M2s_1_n68_s82 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5186.27, 'H_L0': 4973.167}, 'why': {'D': {'path': 'N', 'H': 4973.167, 'H_N': 4973.167, 'H_L': 4973.167, 'identical': True, 'seconds': 826.8}}, 'seconds': 866.4}
+main_edp_dev_A2p_1_n74_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 26, 'N0_lines': 27, 'H_N0': 5582.116, 'H_L0': 5435.855}, 'why': {'D': {'path': 'N', 'H': 5424.877, 'H_N': 5424.877, 'H_L': 5427.516, 'identical': False, 'seconds': 2591.8}}, 'seconds': 2735.1}
+main_edp_dev_A2s2_0_n68_s85 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5366.961, 'H_L0': 4911.033}, 'why': {'D': {'path': 'N', 'H': 4911.033, 'H_N': 4911.033, 'H_L': 4911.033, 'identical': True, 'seconds': 765.1}}, 'seconds': 804.1}
+main_edp_dev_M2p_1_n74_s85 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 26, 'N0_lines': 26, 'H_N0': 5470.886, 'H_L0': 5436.996}, 'why': {'D': {'path': 'N', 'H': 5363.912, 'H_N': 5363.912, 'H_L': 5363.912, 'identical': True, 'seconds': 1590.9}}, 'seconds': 1649.1}
+main_edp_dev_A2s2_0_n68_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5426.718, 'H_L0': 4889.682}, 'why': {'D': {'path': 'N', 'H': 4889.682, 'H_N': 4889.682, 'H_L': 4889.682, 'identical': True, 'seconds': 1308.0}}, 'seconds': 1346.5}
+main_edp_dev_M2p_1_n74_s84 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5456.692, 'H_L0': 5395.661}, 'why': {'D': {'path': 'N', 'H': 5395.661, 'H_N': 5395.661, 'H_L': 5395.661, 'identical': True, 'seconds': 1572.4}}, 'seconds': 1631.4}
+main_edp_dev_A2s2_1_n68_s85 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5424.374, 'H_L0': 5039.036}, 'why': {'D': {'path': 'N', 'H': 5039.036, 'H_N': 5039.036, 'H_L': 5039.036, 'identical': True, 'seconds': 785.4}}, 'seconds': 825.4}
+main_edp_dev_M2p_1_n74_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5461.749, 'H_L0': 5410.636}, 'why': {'D': {'path': 'N', 'H': 5410.636, 'H_N': 5410.636, 'H_L': 5410.636, 'identical': True, 'seconds': 1525.8}}, 'seconds': 1581.4}
+main_edp_dev_M2s_1_n68_s83 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5141.34, 'H_L0': 4891.514}, 'why': {'D': {'path': 'N', 'H': 4891.514, 'H_N': 4891.514, 'H_L': 4891.514, 'identical': True, 'seconds': 805.5}}, 'seconds': 844.0}
+main_edp_dev_M2s_1_n68_s85 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 25, 'H_N0': 5081.178, 'H_L0': 5010.31}, 'why': {'D': {'path': 'N', 'H': 5010.31, 'H_N': 5010.31, 'H_L': 5010.31, 'identical': True, 'seconds': 740.7}}, 'seconds': 778.9}
+main_edp_dev_A2s2_1_n68_s84 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5473.923, 'H_L0': 4976.046}, 'why': {'D': {'path': 'N', 'H': 4975.908, 'H_N': 4975.908, 'H_L': 4975.908, 'identical': True, 'seconds': 1096.0}}, 'seconds': 1136.1}
+main_edp_dev_N0_0_n55_s82 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4060.252, 'H_L0': 4060.252}, 'why': {'D': {'path': 'N', 'H': 4060.252, 'H_N': 4060.252, 'H_L': 4060.252, 'identical': True, 'seconds': 424.6}}, 'seconds': 442.0}
+main_edp_dev_A2s2_1_n68_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5075.342, 'H_L0': 4880.383}, 'why': {'D': {'path': 'N', 'H': 4880.383, 'H_N': 4880.383, 'H_L': 4880.383, 'identical': True, 'seconds': 880.4}}, 'seconds': 920.0}
+main_edp_dev_M2s_0_n68_s82 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 25, 'N0_lines': 22, 'H_N0': 5444.668, 'H_L0': 5047.381}, 'why': {'D': {'path': 'N', 'H': 5047.381, 'H_N': 5047.381, 'H_L': 5047.381, 'identical': True, 'seconds': 1003.1}}, 'seconds': 1099.6}
+main_edp_dev_A2s2_0_n68_s84 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 24, 'N0_lines': 23, 'H_N0': 5726.415, 'H_L0': 5123.528}, 'why': {'D': {'path': 'N', 'H': 5095.043, 'H_N': 5095.043, 'H_L': 5095.043, 'identical': True, 'seconds': 1563.9}}, 'seconds': 1601.3}
+main_edp_dev_A2s2_0_n68_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5227.152, 'H_L0': 4930.041}, 'why': {'D': {'path': 'N', 'H': 4930.041, 'H_N': 4930.041, 'H_L': 4930.041, 'identical': True, 'seconds': 915.9}}, 'seconds': 955.9}
+main_edp_dev_N0_1_n55_s83 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3978.323, 'H_L0': 3978.323}, 'why': {'D': {'path': 'N', 'H': 3978.323, 'H_N': 3978.323, 'H_L': 3978.323, 'identical': True, 'seconds': 497.2}}, 'seconds': 514.0}
+main_edp_dev_N0_0_n55_s84 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3977.616, 'H_L0': 3977.616}, 'why': {'D': {'path': 'N', 'H': 3977.616, 'H_N': 3977.616, 'H_L': 3977.616, 'identical': True, 'seconds': 417.4}}, 'seconds': 435.1}
+main_edp_dev_N0_1_n55_s82 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4011.005, 'H_L0': 4011.005}, 'why': {'D': {'path': 'N', 'H': 4011.005, 'H_N': 4011.005, 'H_L': 4011.005, 'identical': True, 'seconds': 520.4}}, 'seconds': 537.5}
+main_edp_dev_M2s_1_n68_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5101.122, 'H_L0': 4891.807}, 'why': {'D': {'path': 'N', 'H': 4891.807, 'H_N': 4891.807, 'H_L': 4891.807, 'identical': True, 'seconds': 918.3}}, 'seconds': 956.8}
+main_edp_dev_M2s_0_n68_s85 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5230.72, 'H_L0': 4898.92}, 'why': {'D': {'path': 'N', 'H': 4898.92, 'H_N': 4898.92, 'H_L': 4898.92, 'identical': True, 'seconds': 810.4}}, 'seconds': 847.2}
+main_edp_dev_M2s_1_n68_s84 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 22, 'H_N0': 5416.393, 'H_L0': 4984.209}, 'why': {'D': {'path': 'N', 'H': 4984.209, 'H_N': 4984.209, 'H_L': 4984.209, 'identical': True, 'seconds': 1005.5}}, 'seconds': 1045.0}
+main_edp_dev_M2p_1_n74_s86 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 26, 'H_N0': 5454.921, 'H_L0': 5376.462}, 'why': {'D': {'path': 'N', 'H': 5359.592, 'H_N': 5359.592, 'H_L': 5359.592, 'identical': True, 'seconds': 2130.2}}, 'seconds': 2189.6}
+main_edp_dev_M0_1_n55_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4023.869, 'H_L0': 4023.869}, 'why': {'D': {'path': 'N', 'H': 4023.869, 'H_N': 4023.869, 'H_L': 4023.869, 'identical': True, 'seconds': 468.7}}, 'seconds': 486.9}
+main_edp_dev_N0_0_n55_s85 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4106.667, 'H_L0': 4106.667}, 'why': {'D': {'path': 'N', 'H': 4106.667, 'H_N': 4106.667, 'H_L': 4106.667, 'identical': True, 'seconds': 536.1}}, 'seconds': 553.2}
+main_edp_dev_M2s_0_n68_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 25, 'N0_lines': 24, 'H_N0': 5192.066, 'H_L0': 4921.374}, 'why': {'D': {'path': 'L', 'H': 4917.556, 'H_N': 4921.332, 'H_L': 4917.556, 'identical': False, 'seconds': 1131.5}}, 'seconds': 1227.5}
+main_edp_dev_N0_0_n55_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4037.286, 'H_L0': 4037.286}, 'why': {'D': {'path': 'N', 'H': 4037.286, 'H_N': 4037.286, 'H_L': 4037.286, 'identical': True, 'seconds': 563.1}}, 'seconds': 580.8}
+main_edp_dev_M2s_0_n68_s84 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 25, 'N0_lines': 23, 'H_N0': 5359.53, 'H_L0': 4952.567}, 'why': {'D': {'path': 'N', 'H': 4952.567, 'H_N': 4952.567, 'H_L': 4952.567, 'identical': True, 'seconds': 1088.1}}, 'seconds': 1126.4}
+main_edp_dev_M0_1_n55_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4100.511, 'H_L0': 4100.511}, 'why': {'D': {'path': 'N', 'H': 4100.511, 'H_N': 4100.511, 'H_L': 4100.511, 'identical': True, 'seconds': 403.1}}, 'seconds': 420.3}
+main_edp_dev_M2s_0_n68_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 5, 'L0_lines': 24, 'N0_lines': 22, 'H_N0': 5368.016, 'H_L0': 4960.381}, 'why': {'D': {'path': 'N', 'H': 4960.381, 'H_N': 4960.381, 'H_L': 4960.381, 'identical': True, 'seconds': 1026.2}}, 'seconds': 1063.1}
+main_edp_dev_N0_1_n55_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4031.788, 'H_L0': 4031.788}, 'why': {'D': {'path': 'N', 'H': 4031.788, 'H_N': 4031.788, 'H_L': 4031.788, 'identical': True, 'seconds': 450.5}}, 'seconds': 468.5}
+main_edp_dev_N0_0_n55_s83 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4028.605, 'H_L0': 4028.605}, 'why': {'D': {'path': 'N', 'H': 4028.605, 'H_N': 4028.605, 'H_L': 4028.605, 'identical': True, 'seconds': 515.4}}, 'seconds': 532.9}
+main_edp_dev_M0_0_n55_s84 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3989.419, 'H_L0': 3989.419}, 'why': {'D': {'path': 'N', 'H': 3989.419, 'H_N': 3989.419, 'H_L': 3989.419, 'identical': True, 'seconds': 399.6}}, 'seconds': 417.4}
+main_edp_dev_N0_0_n55_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3997.61, 'H_L0': 3997.61}, 'why': {'D': {'path': 'N', 'H': 3997.61, 'H_N': 3997.61, 'H_L': 3997.61, 'identical': True, 'seconds': 496.5}}, 'seconds': 514.3}
+main_edp_dev_N0_1_n55_s85 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3946.852, 'H_L0': 3946.852}, 'why': {'D': {'path': 'N', 'H': 3946.852, 'H_N': 3946.852, 'H_L': 3946.852, 'identical': True, 'seconds': 470.8}}, 'seconds': 488.6}
+main_edp_dev_M0_1_n55_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4022.383, 'H_L0': 4022.383}, 'why': {'D': {'path': 'N', 'H': 4022.383, 'H_N': 4022.383, 'H_L': 4022.383, 'identical': True, 'seconds': 470.1}}, 'seconds': 487.9}
+main_edp_dev_M0_1_n55_s85 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3942.111, 'H_L0': 3942.111}, 'why': {'D': {'path': 'N', 'H': 3942.111, 'H_N': 3942.111, 'H_L': 3942.111, 'identical': True, 'seconds': 448.6}}, 'seconds': 466.1}
+main_edp_dev_A1_0_n52_s82 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 17, 'N0_lines': 18, 'H_N0': 3711.297, 'H_L0': 3678.367}, 'why': {'D': {'path': 'N', 'H': 3676.846, 'H_N': 3676.846, 'H_L': 3678.367, 'identical': False, 'seconds': 405.7}}, 'seconds': 417.8}
+main_edp_dev_A1_1_n52_s82 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3848.007, 'H_L0': 3799.683}, 'why': {'D': {'path': 'N', 'H': 3799.683, 'H_N': 3799.683, 'H_L': 3799.683, 'identical': True, 'seconds': 444.1}}, 'seconds': 457.2}
+main_edp_dev_M0_1_n55_s82 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3981.807, 'H_L0': 3981.807}, 'why': {'D': {'path': 'N', 'H': 3981.807, 'H_N': 3981.807, 'H_L': 3981.807, 'identical': True, 'seconds': 613.9}}, 'seconds': 631.6}
+main_edp_dev_M0_0_n55_s86 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3955.612, 'H_L0': 3955.612}, 'why': {'D': {'path': 'N', 'H': 3955.612, 'H_N': 3955.612, 'H_L': 3955.612, 'identical': True, 'seconds': 592.7}}, 'seconds': 611.2}
+main_edp_dev_M0_0_n55_s85 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 3981.719, 'H_L0': 3981.719}, 'why': {'D': {'path': 'N', 'H': 3981.719, 'H_N': 3981.719, 'H_L': 3981.719, 'identical': True, 'seconds': 699.7}}, 'seconds': 716.9}
+main_edp_dev_A1_0_n52_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3809.731, 'H_L0': 3747.757}, 'why': {'D': {'path': 'N', 'H': 3747.757, 'H_N': 3747.757, 'H_L': 3747.757, 'identical': True, 'seconds': 416.0}}, 'seconds': 429.3}
+main_edp_dev_A1_1_n52_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 4, 'L0_lines': 18, 'N0_lines': 19, 'H_N0': 3968.162, 'H_L0': 3805.232}, 'why': {'D': {'path': 'N', 'H': 3805.232, 'H_N': 3805.232, 'H_L': 3805.232, 'identical': True, 'seconds': 464.9}}, 'seconds': 478.3}
+main_edp_dev_M1_0_n52_s83 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3841.554, 'H_L0': 3790.444}, 'why': {'D': {'path': 'N', 'H': 3790.444, 'H_N': 3790.444, 'H_L': 3790.444, 'identical': True, 'seconds': 438.4}}, 'seconds': 451.7}
+main_edp_dev_A1_1_n52_s84 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3773.036, 'H_L0': 3702.214}, 'why': {'D': {'path': 'N', 'H': 3702.214, 'H_N': 3702.214, 'H_L': 3702.214, 'identical': True, 'seconds': 447.9}}, 'seconds': 461.7}
+main_edp_dev_N0_1_n55_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 18, 'H_N0': 3996.779, 'H_L0': 3988.525}, 'why': {'D': {'path': 'N', 'H': 3988.525, 'H_N': 3988.525, 'H_L': 3988.525, 'identical': True, 'seconds': 1375.1}}, 'seconds': 1392.2}
+main_edp_dev_A1_0_n52_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 16, 'H_N0': 3851.463, 'H_L0': 3760.923}, 'why': {'D': {'path': 'N', 'H': 3760.923, 'H_N': 3760.923, 'H_L': 3760.923, 'identical': True, 'seconds': 803.2}}, 'seconds': 815.2}
+main_edp_dev_M1_1_n52_s81 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3747.632, 'H_L0': 3712.857}, 'why': {'D': {'path': 'N', 'H': 3712.857, 'H_N': 3712.857, 'H_L': 3712.857, 'identical': True, 'seconds': 559.7}}, 'seconds': 573.8}
+main_edp_dev_A1_1_n52_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3873.041, 'H_L0': 3822.675}, 'why': {'D': {'path': 'N', 'H': 3822.675, 'H_N': 3822.675, 'H_L': 3822.675, 'identical': True, 'seconds': 437.7}}, 'seconds': 451.2}
+main_edp_dev_M1_1_n52_s82 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3849.331, 'H_L0': 3821.182}, 'why': {'D': {'path': 'N', 'H': 3821.182, 'H_N': 3821.182, 'H_L': 3821.182, 'identical': True, 'seconds': 498.8}}, 'seconds': 512.1}
+main_edp_dev_A1_0_n52_s84 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 17, 'N0_lines': 17, 'H_N0': 3863.597, 'H_L0': 3747.257}, 'why': {'D': {'path': 'N', 'H': 3747.257, 'H_N': 3747.257, 'H_L': 3747.257, 'identical': True, 'seconds': 614.9}}, 'seconds': 627.4}
+main_edp_dev_M1_1_n52_s86 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': True, 'L0_outside_pool': 0, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3813.383, 'H_L0': 3813.383}, 'why': {'D': {'path': 'N', 'H': 3813.383, 'H_N': 3813.383, 'H_L': 3813.383, 'identical': True, 'seconds': 240.1}}, 'seconds': 253.6}
+main_edp_dev_M1_0_n52_s81 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3774.592, 'H_L0': 3740.555}, 'why': {'D': {'path': 'N', 'H': 3740.555, 'H_N': 3740.555, 'H_L': 3740.555, 'identical': True, 'seconds': 453.5}}, 'seconds': 466.9}
+main_edp_dev_M1_0_n52_s82 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3791.403, 'H_L0': 3750.529}, 'why': {'D': {'path': 'N', 'H': 3743.758, 'H_N': 3743.758, 'H_L': 3743.758, 'identical': True, 'seconds': 715.4}}, 'seconds': 729.3}
+main_edp_dev_A1_1_n52_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3848.335, 'H_L0': 3751.206}, 'why': {'D': {'path': 'L', 'H': 3751.206, 'H_N': 3756.636, 'H_L': 3751.206, 'identical': False, 'seconds': 788.5}}, 'seconds': 802.4}
+main_edp_dev_A1_1_n52_s85 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 16, 'H_N0': 3917.29, 'H_L0': 3809.179}, 'why': {'D': {'path': 'N', 'H': 3805.936, 'H_N': 3805.936, 'H_L': 3805.936, 'identical': True, 'seconds': 570.9}}, 'seconds': 583.9}
+main_edp_dev_M0_0_n55_s82 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4031.458, 'H_L0': 4024.233}, 'why': {'D': {'path': 'N', 'H': 4024.233, 'H_N': 4024.233, 'H_L': 4024.233, 'identical': True, 'seconds': 1313.6}}, 'seconds': 1332.1}
+main_edp_dev_A1_0_n52_s85 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 17, 'N0_lines': 19, 'H_N0': 3912.277, 'H_L0': 3840.237}, 'why': {'D': {'path': 'N', 'H': 3840.237, 'H_N': 3840.237, 'H_L': 3840.237, 'identical': True, 'seconds': 463.7}}, 'seconds': 503.2}
+main_edp_dev_M1_1_n52_s83 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3990.991, 'H_L0': 3893.725}, 'why': {'D': {'path': 'N', 'H': 3893.725, 'H_N': 3893.725, 'H_L': 3893.725, 'identical': True, 'seconds': 502.6}}, 'seconds': 515.9}
+main_edp_dev_A1_0_n52_s86 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 18, 'N0_lines': 18, 'H_N0': 3778.036, 'H_L0': 3742.19}, 'why': {'D': {'path': 'N', 'H': 3742.19, 'H_N': 3742.19, 'H_L': 3742.19, 'identical': True, 'seconds': 664.3}}, 'seconds': 677.8}
+main_edp_dev_M1_1_n52_s84 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3838.369, 'H_L0': 3768.016}, 'why': {'D': {'path': 'N', 'H': 3768.016, 'H_N': 3768.016, 'H_L': 3768.016, 'identical': True, 'seconds': 511.8}}, 'seconds': 524.5}
+main_edp_dev_M1_1_n52_s85 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 16, 'H_N0': 3894.185, 'H_L0': 3827.424}, 'why': {'D': {'path': 'N', 'H': 3826.553, 'H_N': 3826.553, 'H_L': 3826.553, 'identical': True, 'seconds': 639.9}}, 'seconds': 651.9}
+main_edp_dev_M0_0_n55_s83 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4043.346, 'H_L0': 4024.746}, 'why': {'D': {'path': 'N', 'H': 4024.746, 'H_N': 4024.746, 'H_L': 4024.746, 'identical': True, 'seconds': 1490.7}}, 'seconds': 1508.1}
+main_edp_dev_M1_0_n52_s85 {'ok_a': True, 'err_new': 0.0005, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3881.966, 'H_L0': 3820.206}, 'why': {'D': {'path': 'N', 'H': 3820.206, 'H_N': 3820.206, 'H_L': 3820.206, 'identical': True, 'seconds': 513.9}}, 'seconds': 528.9}
+main_edp_dev_M1_0_n52_s86 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 18, 'N0_lines': 17, 'H_N0': 3766.543, 'H_L0': 3738.438}, 'why': {'D': {'path': 'N', 'H': 3738.438, 'H_N': 3738.438, 'H_L': 3738.438, 'identical': True, 'seconds': 539.9}}, 'seconds': 554.4}
+main_edp_dev_M0_0_n55_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4085.369, 'H_L0': 4069.735}, 'why': {'D': {'path': 'N', 'H': 4069.735, 'H_N': 4069.735, 'H_L': 4069.735, 'identical': True, 'seconds': 1576.1}}, 'seconds': 1593.8}
+main_edp_dev_M1_0_n52_s84 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 17, 'N0_lines': 19, 'H_N0': 3850.913, 'H_L0': 3767.931}, 'why': {'D': {'path': 'N', 'H': 3753.186, 'H_N': 3753.186, 'H_L': 3753.186, 'identical': True, 'seconds': 718.4}}, 'seconds': 733.0}
+main_edp_dev_N0_1_n55_s84 {'ok_a': True, 'err_new': 0.0001, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 19, 'N0_lines': 20, 'H_N0': 3956.53, 'H_L0': 3941.189}, 'why': {'D': {'path': 'N', 'H': 3941.189, 'H_N': 3941.189, 'H_L': 3941.189, 'identical': True, 'seconds': 1751.6}}, 'seconds': 1770.1}
+main_edp_dev_M0_1_n55_s84 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 1, 'L0_lines': 19, 'N0_lines': 19, 'H_N0': 4003.802, 'H_L0': 3993.339}, 'why': {'D': {'path': 'N', 'H': 3993.339, 'H_N': 3993.339, 'H_L': 3993.339, 'identical': True, 'seconds': 1916.2}}, 'seconds': 1935.0}
+written /home/ubuntu/runs/WGS/end_WG_s8186.json 96
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl --workers 15
+  begin 2026-12-18T19:44:37Z (15 workers, 47 busy before)
+== /home/ubuntu/runs/WGS/x5_WG_s8186.jsonl: 0 Algorithm 1 rows, 96 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| start | 96 | 40 | 0 | 0 / 0 | 16 |
+| day 1 | 96 | 10 | 2 | 0 / 0 | 2 |
+   WRONG: main_edp_dev_A2p_0_n74_s85 1: day 1: line of 30 meters [0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15, 36, 37, 38, 39, 40, 49, 50, 51, 52, 53, 54, 55, 56, 57, 62, 63, 64, 65, 66] (node decided, gaps 4.93, 4.93)
+   WRONG: main_edp_dev_M2p_0_n74_s86 1: day 1: line of 19 meters [16, 17, 18, 19, 20, 21, 22, 23, 28, 45, 46, 47, 48, 58, 59, 60, 71, 72, 73] (node decided, gaps 4.78, 7.22)
++ python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/WGS/d8_WG_s8286.jsonl /home/ubuntu/runs/WGS/d6_WG_s8286.jsonl --workers 12
+  begin 2026-12-18T19:53:12Z (12 workers, 50 busy before)
+== /home/ubuntu/runs/WGS/d8_WG_s8286.jsonl: 80 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| WG | 80 | 14 | 1 | 0 / 0 | 2 |
+   WRONG: main_edp_dev_M2p_1_n74_s86 WG: line of 21 meters [16, 17, 18, 19, 20, 21, 22, 23, 29, 30, 31, 45, 46, 47, 48, 58, 59, 60, 71, 72, 73] (node decided, gaps 9.05, 4.88)
+== /home/ubuntu/runs/WGS/d6_WG_s8286.jsonl: 80 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| WG | 80 | 23 | 0 | 0 / 0 | 9 |
+exit 0 2026-12-18T20:01:00Z
