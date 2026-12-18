@@ -1,106 +1,112 @@
-# Related work and course map
+# Reading guide for the priced subset game
 
-Numbers match the [English paper](report/main.tex). The comparisons below
-use the indicated parts of full texts. Some links are public author manuscripts,
-so their pagination or title can differ from the published citation. The
-full-text links are sufficient for these comparisons. No institutional login
-was needed. This is a focused course survey, with no claim of field-wide priority.
+Numbers match the [English paper](report/main.tex). Items 1–8 and 10–12
+use the indicated definitions, theorems or algorithms in publicly
+available full texts. The linked manuscripts can differ in pagination
+from the journal versions. Item 9 is a local set of course slides and
+item 13 is the pinned simulator. No abstract alone supports a technical
+claim. Public full texts covered these questions without library login.
 
-## Separating candidate sums
+## Which problem is being modeled?
 
-1. [Dai and Milenkovic, Definition 1 and Theorem 1, pp. 3–5](https://arxiv.org/pdf/0806.2682#page=3).
-   Weighted superimposed codes separate sparse integer combinations. Code
-   rates and packing make the cost of large libraries explicit. The equal
-   vector norms and bounded sparsity used there do not give the answer for
-   all proper subsets, varying common gains and a fitted background.
-2. [Goldenshluger, Juditsky and Nemirovski, Sec. 2.3.1, pp. 5–6](https://arxiv.org/pdf/1311.6765#page=6).
-   For a Gaussian observation model, nearest points of two convex mean sets
-   determine a test. This motivates separating entire fitted sets. The
-   experiment designer in the present game also chooses the sets through
-   the signals. The AC error counts use direct simulation.
+1. [Cavraro and Kekatos, Theorem 1, PDF p. 6](https://arxiv.org/pdf/1802.06027#page=6).
+   Their topology identifiability conditions include sufficient rank
+   and coverage of leaves under voltage observations. A single reporting
+   branch gives a more limited observation model. Here the target is the
+   subset sharing one segment upstream of that branch.
+2. [Bhela, Kekatos and Veeramachaneni, Part II, (6)–(12), pp. 2–4](https://arxiv.org/pdf/1806.08836#page=3).
+   Linearized voltage constraints allow screening feasible injections,
+   and diverse responses help with load inference. The new mathematical
+   game instead prices aggregate energy and allows arbitrary real rows.
+3. [Dai and Milenkovic, Definition 1 and Theorem 1, pp. 3–5](https://arxiv.org/pdf/0806.2682#page=3).
+   Weighted superimposed codes separate sums with bounded sparsity,
+   integer weights and equal vector norms. The game uses continuous
+   independently fitted weights. Its objective makes the vector norms
+   decisions and asks when imposing equal norms leaves the cost unchanged.
+4. [Harman and Müller, pp. 7–8, proof p. 16](https://arxiv.org/pdf/1709.10320#page=8).
+   The symmetric criterion optimizes a distance between two separately
+   fitted models. Concavity in a design measure is useful for a given
+   model pair. The present family includes all proper subsets.
+5. [Skanda and Lebiedz, (36)–(40) and Algorithm 1, pp. 11–13](https://arxiv.org/pdf/1101.3663#page=12).
+   Adverse parameter points are added to finite problems for dynamic
+   discrimination. Here a nested-label construction describes the
+   entire unit-oscillation surface for sufficiently wide gains.
+6. [Cheong and Manchester, Secs. V–VI, pp. 5–6](https://arxiv.org/pdf/1310.7262#page=5).
+   An SDP relaxation permits randomized recovery of inputs under
+   richer constraints. With a free number of rows, every admissible Gram
+   matrix has a deterministic factorization at the same cost.
 
-## Optimizing the inputs
+## Why the reduced SDP and update look familiar
 
-3. [Harman and Müller, symmetric model discrimination, pp. 7–8, proof p. 16](https://arxiv.org/pdf/1709.10320#page=8),
-   [journal article](https://doi.org/10.1002/bimj.201900074).
-   Fitting both models removes the need to designate either as correct.
-   Their squared-distance criterion is concave in design measures for
-   the specified nominal sets. It motivates independent parameter fits
-   on the two sides here. The signed vectors now interact through their
-   common span and their sum.
-4. [Skanda and Lebiedz, (36) and Algorithm 1, pp. 11–13](https://arxiv.org/pdf/1101.3663#page=12).
-   Iteratively adding adverse scenarios handles dynamic discrimination
-   problems but requires repeated optimization over nuisance parameters.
-   The static game admits an explicit family of singleton comparisons.
-5. [Cheong and Manchester, Secs. V–VI, pp. 5–6](https://arxiv.org/pdf/1310.7262#page=5).
-   Semidefinite lifting handles a large class of input constraints.
-   A higher-rank relaxation can call for randomized recovery. The present
-   construction exploits a specific projection constraint and verifies all
-   subset pairs for the recovered signals.
+7. [Ghosh, Boyd and Saberi, effective resistance and extensions, pp. 40–42 and 65](https://web.stanford.edu/~boyd/papers/pdf/eff_res.pdf#page=29).
+   They study the sum of effective resistances and explicitly note that
+   minimizing the maximum over pairs is convex and has an SDP formulation.
+   In this project the link is proved from the fitted subsets, and optimal
+   pairwise implementation follows even though general signals are allowed.
+8. [Nikolov and Tang, extended paper, Lemma 67, (28), PDF p. 46](https://arxiv.org/pdf/2301.13850#page=46),
+   [conference version](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ITCS.2024.85).
+   Their ellipsoid functional has a dual expressed through the trace
+   of a covariance square root. In price coordinates take the centrally
+   symmetric set of signed contrasts. Symmetrizing any probability
+   measure retains its second moment and removes its mean. Its covariance
+   becomes `M` in the paper. The course cost is the square of that
+   functional. Equation (6) derives the relevant lower bound directly.
+9. Chuan Wu, *COMP9602 Optimization*, The University of Hong Kong,
+   Fall 2026. The table below refers to the supplied PDF slides.
+10. [Yu, Algorithm I, (2), p. 3 of the manuscript](https://arxiv.org/pdf/0905.2646#page=3).
+    The multiplicative scheme weights each design point by its
+    sensitivity. For trace of the matrix square root on the contrast
+    space, the partial derivative is half the quadratic form in the
+    inverse square root. Normalization gives exactly (7). The proof of
+    (9) controls feasible cost through averaging and telescoping products.
+11. [Denisov et al., Theorem 3.2, (5), PDF p. 6](https://papers.nips.cc/paper_files/paper/2022/file/271ec4d1a9ff5e6b81a6e21d38b1ba96-Paper-Conference.pdf#page=6).
+    Their fixed-point map takes the diagonal of a square root. With
+    contrast columns `A` and `D = diag(sqrt(w))`, the singular value
+    decomposition of `AD` gives
+    `sqrt(D A' A D) = D A' M^(-1/2) A D` on the support. Its normalized
+    diagonal is the update in the report.
+12. [Rush, Theorem 1, PDF p. 4](https://arxiv.org/pdf/2603.19465#page=4).
+    The stated global convergence result assumes a positive definite
+    input Gram matrix. Here that matrix has rank m−1 while the number
+    of columns is m(m−1)/2. For m > 2 the theorem cannot be applied
+    directly. The report proves a cost guarantee for the best saved design,
+    without claiming convergence of the last probability vector.
+13. Topo, simulator and fixed-tree fit, revision
+    `65a72617c7cb2cd28b4e9846888ee585bdc62353`. See the
+    [input lock](../source_lock.json), [extraction](../prepare.py) and
+    [history witnesses](feeder.py). The history identifies the candidate
+    laterals and supplies illustrative forecasts. The price of 16 is
+    chosen for the exact calculation in the paper.
 
-## Probing a feeder
+## Course map
 
-6. [Cavraro and Kekatos, Theorem 1 and discussion, p. 6](https://arxiv.org/pdf/1802.06027#page=6).
-   Probing the leaves with sufficient rank and observing bus voltages gives
-   an identifiability result for a tree. One fast reporting lateral lacks
-   that observation pattern.
-7. [Cavraro and Kekatos, Assumption 1 and Proposition 3, pp. 2–4](https://arxiv.org/pdf/1803.04506#page=4).
-   Under partial observations, level sets can recover a reduced graph.
-   In our examples a line bypassing the reporter may be invisible, so
-   only membership on one segment upstream of that reporter is queried.
-8. [Bhela, Kekatos and Veeramachaneni, Part II, (6)–(12), pp. 2–4](https://arxiv.org/pdf/1806.08836#page=3).
-   The design screens feasible setpoints and promotes response diversity
-   for learning loads. Feasibility screening is useful in the two
-   illustrations, while the objective protects the closest fitted pair
-   of candidate subsets.
-
-## Convexity, graph reduction and inputs
-
-9. Chuan Wu, *COMP9602 Optimization*, HKU, Fall 2026. Page numbers below
-   refer to the local lecture PDFs. The comparisons with this report are
-   applications of lecture concepts.
-10. [Dörfler and Bullo, Schur complement, pp. 1–2, and Theorem 3.4, p. 15](https://arxiv.org/pdf/1102.2950#page=2).
-    Eliminating an interior variable in a Laplacian network produces a
-    Schur complement. Profiling the background in a general signal matrix
-    gives a related quadratic form. Its off-diagonals need not be
-    nonpositive. The proof constructs a complete graph lower bound and
-    checks when the shift realizes it exactly.
-11. Topo, revision `65a72617c7cb2cd28b4e9846888ee585bdc62353`.
-    The [input lock](../source_lock.json) and [preparation](../prepare.py)
-    pin the simulator and data. The overlap game, supporting bounds,
-    signal construction and calendar comparisons were developed for this
-    assignment. The access windows are hypothetical.
-
-| Lecture PDF | Pages | Application |
-| --- | --- | --- |
-| 2, convex sets | 7, 16, 22 | Affine sections, cones and supporting halfspaces |
-| 3, convex functions | 6, 20 | Concave lower envelopes of affine bounds and budget sensitivity |
-| 4, convex programs | 6–11 | Affine objective over an intersection of second-order cones |
-| 7, duality I | 13–18 | A valid upper bound from any nonnegative weighting of comparisons |
-| 8, duality II | 5–6 | Choosing the weights that cancel a common denominator |
-| 9, duality III | 6–11 | Matching an upper bound with a feasible construction |
-| 15, localization | 3–6 | Halving a scalar interval with a monotone test |
-
-## What is developed here
-
-The projection budget is invariant to simultaneous orthogonal changes of
-basis. The resulting normal form is a private component, a shared component
-and orthogonal contrasts. Weighted singleton tests give a quadratic
-nonnegative on a half-line. Splitting its condition between two rotated
-cones and constructing a complete graph certify the same worst distance
-for all labels. The contact parameter yields bisection and the exact cost
-of balancing the shared round when the chord fits. A separate common-shift
-argument solves the equal-energy restriction. The course contribution lies
-in this formulation and proof. Least squares, projection, graph cuts,
-convex cones and bisection are standard techniques.
-
-| Printed pages | Where to check |
+| Lecture and PDF pages | Where applied |
 | --- | --- |
-| English 1 | Question, related work, projection budget, fitted-label game (1)–(2) |
-| English 2 | Change of basis, universal bound, two cones (5), construction and cut (6)–(7) |
-| English 2–3 | Matching support (8), inverse map, convergence, strict imbalance and time limits |
-| English 3–4 | Solver checks, two calendars, historical witnesses, measured performance and commands |
-| English 4–5 | Equal-energy optimum (14), AC comparison, conclusion and references |
-| Chinese 1–5 | Motivation, normal form, singleton inequalities, auxiliary variable counterexample and cut proof |
-| Chinese 6–9 | Contact formulas, implementation, scheduling failures, equal-energy solution |
-| Chinese 10–12 | Historical domains, controller amplitudes, two calendar checks and error counts |
+| 2, pp. 7 and 21 | PSD cone and separation for the finite cone in (10) |
+| 3, pp. 9–10 | First-order inequality at the nearest point of a box in (15) |
+| 6, pp. 17–19 | Affine matrix inequalities, eigendecomposition, exact factor recovery |
+| 7, pp. 13–14 and 8, p. 7 | Weak duality and the best response to a distribution on pairs |
+| 9, pp. 3–6 and 10, pp. 12–13 | Active constraints and the PSD ordering in the lower certificate (16) |
+| 13, pp. 11–13 | Primal and dual bounds as a stopping criterion |
+
+## Contribution and scope
+
+The course question combines separately fitted positive member gains,
+a freely fitted common background, unconstrained real measurement rows
+and individual energy prices. The key steps developed in the report are
+the exact reduction from labels to ranges, a constructive graph realization,
+a finite bound on the averaged design, the active-comparison test for
+equal energies and the single-premium width transition. The Chinese
+supplement eliminates the test multipliers with an edge-splitting
+argument. The survey supports this distinction from the cited models.
+It is a targeted comparison and cannot establish priority across all
+possible formulations.
+
+| Question | English | Chinese |
+| --- | --- | --- |
+| What is observed and what is chosen? | pp. 1–2, (1)–(2) | pp. 1–2 |
+| When does the worst pair reduce to resistance? | p. 2, (3)–(4) | pp. 3–4 |
+| What does the algorithm return and when does it stop? | pp. 2–3, (5)–(9) | pp. 5–7 |
+| When is equal energy optimal? | p. 3, (10)–(12) | p. 8 and optional pp. 14–15 |
+| Why do prices and width interact? | pp. 3–4, (13)–(14) | pp. 9–11 |
+| What was independently verified? | pp. 4–5, (15)–(16) | pp. 12–13 |

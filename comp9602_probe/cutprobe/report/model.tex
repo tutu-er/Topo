@@ -1,96 +1,119 @@
-\section{A Robust Subset Game}
-\subsection{Moves and payoff}
-The designer selects $m=n+1\ge2$ real vectors in $\RR^m$.
-Write $U=[u,w_1,\ldots,w_n]$ with $u$ assigned to A.
-Let $v=\sum_jw_j$, $h=u+v$ and $p$ be the orthogonal projection
-of $u$ onto the span of the $w_j$. The two budgets are
-\[
- \norm U_\F^2\le1,\qquad \norm p^2\le q .
-\]
-The first limits total energy. The second limits how much
-of A's signal the other players can synthesize, with $q\ge0$.
-The designer chooses $U$ before seeing any observations.
-
-The label $S$ is any proper subset of the $m$ players, including
-the empty set. With $s=\one_S$, the observed mean is
+\section{Robust Measurement Design}
+\subsection{The original game}
+There are $m\ge2$ players. Label $S$ is any proper subset
+of $[m]=\{1,\ldots,m\}$, including $\varnothing$. In $T_0$
+measurements we choose a real matrix $U=[u_1,\ldots,u_m]$
+with $T_0$ rows. Column $u_i$ is player $i$'s signal. The
+noiseless observation is
 \begin{equation}
-     \mu_S=\tau h+rUs,\qquad \tau\in\RR,\quad 1\le r\le4 .
-     \label{eq:signal}
+ y=U(\tau\one+x),\quad
+ x_i\in
+ \begin{cases}
+ [1,1+\delta], & i\in S,\\
+ \{0\}, & i\notin S .
+ \end{cases}
+ \label{eq:mean}
 \end{equation}
-The empty label has no second term. The full set would be
-absorbed into $\tau$. Each explanation uses one offset coefficient
-and one gain across all rounds. Comparing distinct labels $S,T$,
-let $f=r\one_S-r'\one_T$ and $b=\tau'-\tau$. The designer maximizes over the allowed matrices, giving
+The vector $\one$ contains ones. The common offset $\tau\in\RR$
+and selected gains vary freely, but one choice holds for the
+whole sequence. The minimum active gain sets the unit and
+$\delta\ge0$ is the width. A zero minimum would let every label
+produce the background alone. The full set could mimic the
+empty set by choosing identical gains and changing $\tau$.
+
+Let $\mathcal D_\delta$ consist of all differences
+$f=(\tau-\tau')\one+x-x'$ allowed by~\eqref{eq:mean} under
+distinct labels. Both explanations can refit. Player $i$
+charges $c_i>0$ per unit of squared signal, with
+$C=\operatorname{diag}(c)$. I seek
 \begin{equation}
- \Psi_m(q)=\max_U\Phi(U),\quad
- \Phi(U)=\min_{S\ne T,\,r,r',\,b}\norm{Uf-bh}^2 .
+ \begin{aligned}
+ \cost&=\min_{T_0,U}\ \sum_i c_i\norm{u_i}^2\\
+ &\text{subject to}\quad
+ \Phi_\delta(U):=\min_{f\in\mathcal D_\delta}\norm{Uf}^2\ge1 .
+ \end{aligned}
  \label{eq:game}
 \end{equation}
-By the triangle inequality, nearest-set decoding succeeds
-for errors of norm below $\sqrt{\Phi(U)}/2$. A midpoint
-gives a tie. Maximizing this lower envelope of quadratics
-in $U$ is generally nonconvex.
+Here $\norm{\cdot}$ is Euclidean. The nearest mean set then
+recovers the label for every additive error of norm below
+$1/2$, by the triangle inequality. Scaling $U$ scales cost and
+squared distance alike. With budget $B$ the optimal guarantee
+is $B/\cost$. The number of rows is unrestricted.
 
-\emph{A choice of coordinates.} Rotating all vectors preserves
-both budgets and every distance. Choose the first axis orthogonal
-to all $w_j$, along $u-p$ when nonzero. Take the second along
-$p$ if nonzero, or any orthogonal second axis otherwise. Equivalently,
-A has a private round, a shared round of squared amplitude
-at most $q$, and no part in the remaining $n-1$ rounds. The
-other players can use all but the first. Conversely, any such
-matrix obeys the projection cap. Extra dimensions add nothing
-since $m$ vectors span at most $m$ dimensions.
+\emph{Removing the background.} Put $h=U\one$ and let $Q$
+project orthogonally off $h$, with $Q=I$ when $h=0$.
+Minimizing over $\tau-\tau'$ gives $\norm{QU(x-x')}^2$.
+Replacing $U$ by $QU$ preserves the guarantee, makes the
+columns sum to zero and cannot increase any column energy.
+Hence we may take $X=U^\T U$ with $X\one=0$. Every such
+positive semidefinite matrix factors into at most $m-1$ rows.
+For every width the constraints $f^\T Xf\ge1$ are linear
+in $X$. The challenge is to replace the entire family.
 
-\subsection{An upper bound using only singleton labels}
-Take any $0\le z\le\Phi(U)$. Comparing each singleton with the
-empty set at unit gain and zero shift gives $mz\le\norm U_\F^2
-\le1$. To exploit overlap, weight A differently from the other
-players. Choose nonnegative shifts summing to one, so the
-residuals sum to zero. Give A shift $t/(1+t)$ and each other
-singleton $1/[n(1+t)]$ with $t\ge0$. Define
-\[
- A_t=\frac{\norm{u-tv}^2}{(1+t)^2},\qquad
- W=\sum_j\norm{w_j-v/n}^2.
-\]
-The first comparison gives $z\le A_t$. For the others, deviations
-from their mean sum to zero, so $nz\le W+A_t/n$. Multiply
-the first by $(1+t)^2-1/n\ge0$ and add. This choice
-clears the denominator of $A_t$. Writing
-$\kappa=n-1/n$, $D(t)=(1+t)^2+\kappa$ and $y=\norm v^2$ gives
-\begin{equation}
-\begin{aligned}
- D(t)z&\le W+\norm{u-tv}^2\\
- &\le 1+(t^2-1/n)y-2t\ip{u}{v}\\
- &\le 1+(t^2-1/n)y+2t\sqrt{qy}.
-\end{aligned}
-\label{eq:bound}
-\end{equation}
-The second line uses $W+\norm u^2+y/n\le1$. The last
-uses $\ip uv=\ip pv$ and Cauchy--Schwarz.
+\subsection{How the subset comparisons collapse}\label{sec:collapse}
+Write $\osc(f)=\max_i f_i-\min_j f_j$. A pair of nested
+labels has a changed member and a player absent from both,
+so $\osc(f)\ge1$. Incomparable labels have changes of opposite
+signs, giving $\osc(f)\ge2$.
 
-\subsection{Compressing infinitely many inequalities}
-Set $x=1-y/n-\kappa z$. This is an auxiliary allowance.
-It can differ from $\norm u^2$ for a given design. Rearranging
-\eqref{eq:bound} gives, for all $t\ge0$,
+\emph{The converse is decisive.} For $\delta\ge1$, take
+\emph{any} $f$ with $\osc(f)=1$. Subtract its minimum to get
+$v\in[0,1]^m$ with $v_i=1$, $v_j=0$. Take
+$S=[m]\setminus\{j\}$ and $T=S\setminus\{i\}$. Give $i$
+gain one in $S$. Give each common member $l$ gains $1+v_l$
+and $1$ respectively. Both omit $j$. The difference is $v$,
+and the background difference restores $f$.
+
+Consequently, for these widths the worst distance is the
+minimum on $\osc(f)=1$. Larger oscillations can only increase
+the quadratic form along each ray. By homogeneity,
+\eqref{eq:game} requires $f^\T Xf\ge\osc(f)^2$ for every $f$.
+For $e=\{i,j\}$, put $b_e=e_i-e_j$ with $i<j$ and standard
+basis vectors $e_i$. Since $\osc(f)^2=\max_e(b_e^\T f)^2$,
+we obtain the exact semidefinite program (SDP)
 \begin{equation}
- (x-z)+2t(\sqrt{qy}-z)+(y-z)t^2\ge0.
- \label{eq:poly}
+ \boxed{\ \min_{X=X^\T}\ \tr(CX)
+ \quad\text{s.t.}\quad X\one=0,\quad
+ X\succeq b_e b_e^\T\ \ \forall e.\ }
+ \label{eq:sdp}
 \end{equation}
-The constant and leading coefficients must be nonnegative.
-If the middle coefficient is negative, minimizing the quadratic
-requires $z-\sqrt{qy}\le\sqrt{(x-z)(y-z)}$. This condition also
-handles a zero leading coefficient. Splitting the two square
-roots with $c=\min\{z,\sqrt{qy}\}$ gives the following bound.
+The order $\succeq$ means that the difference is positive
+semidefinite. The objective and each matrix inequality are
+affine in $X$. Thus the feasible set is convex~\cite{course}.
+There are $N=\binom m2$ inequalities, regardless of the number
+of label pairs.
+
+\subsection{From cuts to effective resistance}
+For a centered design of rank $m-1$, Cauchy--Schwarz on
+$\one^\perp$ gives
 \begin{equation}
-\boxed{\begin{aligned}
- \max_{x,y,c,z}\quad & z\\
- \st\quad & x+y/n+\kappa z\le1,\\
- & x,y\ge z\ge c\ge0,\\
- & c^2\le qy,\\
- & (z-c)^2\le(x-z)(y-z).
-\end{aligned}}\label{eq:cones}
+ \Phi_\delta(U)=
+ \left(\max_e b_e^\T X^\dagger b_e\right)^{-1},
+ \qquad \delta\ge1 .
+ \label{eq:res}
 \end{equation}
-Conversely, any such $c$ implies \eqref{eq:poly}. Slack in the
-budget can be added to $x$. Both product inequalities are convex
-second-order cones since $a^2\le de$ for $d,e\ge0$ is equivalent
-to $\norm{(2a,d-e)}\le d+e$~\cite{course}.
+Indeed, the largest ratio $(b_e^\T f)^2/(f^\T X f)$ is
+attained at $X^\dagger b_e$, where $\dagger$ denotes the
+pseudoinverse. A further null direction gives zero separation
+after scaling to unit oscillation.
+
+For pair probes $\sqrt{g_e}\,b_e^\T$ with $g_e\ge0$,
+$X=L(g)=\sum_e g_e b_e b_e^\T$ is a graph Laplacian.
+Its quadratic form charges $g_e(f_i-f_j)^2$ per edge. The
+denominator in~\eqref{eq:res} is the largest effective
+resistance~\cite{ghosh}. With one common gain
+per label the minimum is the lightest nontrivial cut. For
+nested labels, isolate the added members. For incomparable
+labels, isolate the members unique to the first label. Every
+crossing difference has magnitude at least one. A unit gain
+on a minimum cut against the empty set attains the bound.
+
+The width condition is sharp over all designs. Give the
+three path edges in Fig.~\ref{fig:ramp} resistances
+$z,1-2z,z$ for $0<z<1/2$. Minimizing the sum of squared
+drops divided by resistances at a unit span gives the
+unique profile $(0,z,1-z,1)$ up to sign and translation.
+Only nested labels can attain unit span. Both interior
+entries must come from common members, one supplying a
+difference $1-z$. For $\delta<1$ take $z<1-\delta$.
+Then~\eqref{eq:res} underestimates the worst distance.

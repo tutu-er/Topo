@@ -1,19 +1,20 @@
-# Robust subset identification with limited overlap
+# When Is Equal Energy Optimal for Robust Subset Identification?
 
-The [COMP9602 project](cutprobe/README.md) designs real signals to
-separate every pair of fitted subset sums. A projection budget limits
-the overlap of one signal with the span of the others. Two second-order
-cones give the exact value. A scalar bisection and an explicit signal
-matrix attain it. Two feeder examples check which parts of the argument
-survive actual availability windows and amplitude caps.
+The [COMP9602 project](cutprobe/README.md) chooses priced signals to
+distinguish hidden subsets despite uncertain member gains and a fitted
+background. An exact reduction gives one matrix inequality per pair for
+wide gain intervals. The resulting update uses a single eigendecomposition.
+A separate price test decides whether equal energy is already optimal.
 
 * [English report](cutprobe/report/main.tex) and [中文推导](cutprobe/notes/main.tex)
-* [Settings](cutprobe/OVERLAP.md), [reading guide](cutprobe/READING.md) and [solver](cutprobe/overlap.py)
-* [Convergence](cutprobe/results/overlap_game.csv), [comparisons](cutprobe/results/overlap_examples.csv), [signed commands](cutprobe/results/overlap_commands.csv) and [AC counts](cutprobe/results/overlap_errors.csv)
+* [Study settings](cutprobe/RANGE.md) and [full-text and course map](cutprobe/READING.md)
+* [Solver](cutprobe/rangegame.py), [independent check](cutprobe/range_check.py) and [exact sorting test](cutprobe/equal_test.py)
+* [Input prices](cutprobe/results/range_inputs.csv), [costs](cutprobe/results/range_wide.csv), [uncertainty widths](cutprobe/results/range_widths.csv) and [edge designs](cutprobe/results/range_pairs.csv)
 
-The earlier [device limits](cutprobe/DEVICE.md) and [transfer graph](cutprobe/PROTOCOL.md)
-refer to different constraints. Their conclusions about reserving slots
-and mixing two trial types are specific to those settings.
+The earlier [overlap budget](cutprobe/OVERLAP.md),
+[device limits](cutprobe/DEVICE.md) and [transfer graph](cutprobe/PROTOCOL.md)
+describe different constraints. The two-cone report at revision
+`d4ec7848` treats a shared gain and one projection budget.
 
 <details>
 <summary>Earlier formulations and the original two-tree experiment</summary>

@@ -1,72 +1,83 @@
 \begin{abstract}
-A sensor records the sum of an unknown subset of signals, with
-unknown gain and a common background proportional to the sum of
-all signals. Making every probe sum to zero removes this background
-but can waste a short opportunity to probe jointly. I limit the energy of one signal's
-projection onto the span of the others. A rotation turns this
-geometric constraint into a budget on one shared round. I reduce the nonconvex maximin problem to two
-second-order cones for any number of players. A weighted sum of
-singleton comparisons bounds every design. An explicit construction
-attains the bound against all subset pairs. For intermediate budgets
-every optimum leaves a nonzero sum in this round.
-Bisection and a conic solver agreed within $6.2\times10^{-11}$
-on 62 inputs. In a ten-home example, optimizing the signals
-while keeping all column energies equal sacrifices less than
-0.005\% of the optimal guarantee.
+A sensor observes a sum of signals from an unknown subset.
+Each member has an uncertain gain and each signal has its own
+energy price. How cheaply can we separate all subsets in the
+presence of an unknown background? When each gain can vary independently
+over an interval $[1,b]$ with $b\ge2$, I show that exponentially many fitted
+comparisons reduce to one matrix inequality per pair of members.
+A distribution on pairs gives both a spectral design and a lower
+bound on cost. Averaging these designs gives an explicit convergence rate.
+A linear test decides if equal energy is optimal at any width.
+For gain intervals reaching $1.5$, it suffices to compare
+the sum of the two lowest prices with the mean. With one expensive member, I also
+derive the uncertainty width at which equal energy ceases to be
+optimal. On 15 price lists the algorithm reached a certified
+relative gap of $10^{-6}$ in 1 to \WarmMax{} iterations.
 \end{abstract}
 
 \section{Introduction}
-Which customers share a short line upstream of a voltage meter?
-Suppose A and C can vary demand while B reports voltage. A change
-at A affects B through the common trunk and possibly through the
-short line. Equal and opposite changes at A and C cancel the trunk
-drop. If the extra line serves A and B, the remaining signal has
-one sign. If it serves B and C, the sign reverses. If it is absent,
-the signal vanishes.
+Suppose a meter on branch B can see changes in demand on
+branches A and C. All three share a trunk. An extra stretch
+of line upstream of B may also serve A or C. Raise demand at
+A by one unit and reduce it at C by one. In a linear voltage
+drop model the trunk contributions cancel. The extra drop
+is positive for A, negative for C and zero if neither shares
+the extra line. The two signals have equal energy. Does this still minimize
+cost if one branch is much more expensive to probe?
 
-What if A leaves just as C arrives? Figure~\ref{fig:calendar}
-shows the optimal response in a six-home example. During their
-only joint round, C moves \emph{more} than A. The private reading
-allows both observations to be used despite the unknown trunk. This raises the worst
-squared separation from $0.37330$ with a balanced joint round
-to $0.42774$.
+With four controllable branches, there are already 15 possible
+subsets short of the full set. How should we coordinate their
+signals? The answer depends on how the gains can vary across members.
+Consider a chain of four players. Measure the difference at
+each successive pair. A common gain forces two competing
+explanations to differ by a jump of at least one somewhere.
+Independent gains can spread that jump over all three edges,
+as in Fig.~\ref{fig:ramp}. The worst squared distance falls by
+a factor of three, with no change in the signals.
 
 \begin{figure}[b]
 \centering
-\includegraphics[width=.95\columnwidth]{figures/calendar.pdf}
-\caption{Six homes, two controls. Each column gives a demand change
-in kW followed by its reversal. A cross means unavailable. A zero is
-a choice. The net change in the middle column is deliberate.}
-\label{fig:calendar}
+\includegraphics[width=.98\columnwidth]{figures/ramp.pdf}
+\caption{Four players, three consecutive differences. Numbers
+give the difference of two possible coefficient vectors. Energy
+is the sum of squared changes along the chain. For the second
+row use $(0,4/3,5/3,1)$ and $(0,1,1,0)$.}
+\label{fig:ramp}
 \end{figure}
 
-How much can one gain by letting signals overlap? The unknown subset can have any size short of the full set.
-An adversary can refit both gain and background for each competing
-explanation. The design must separate even the closest two explanations. Can an upper bound from individual
-players be attained against \emph{all} subsets?
+I study the resulting mathematical game with freely chosen
+real signals. A single line motivates the shared background and
+the hidden subset. Independent member gains allow a wider class
+of responses. The main question is when the extra uncertainty
+makes it worth shifting energy away from an expensive player.
+I allow arbitrary simultaneous inputs. Pairwise transfers will
+emerge as an optimal design.
 
 \section{Related Work}
-\emph{Codes and tests.} Dai and Milenkovic~\cite{dai} bound code
-rates for separating sparse integer combinations of equal-norm
-vectors. Here the number of columns is fixed, their energies are
-free, and two sums may be rescaled. Goldenshluger et al.~\cite{gold}
-use closest points of Gaussian mean sets to construct tests.
-I design the signals that determine those sets.
+\emph{Probing and discrimination.}
+Cavraro and Kekatos~\cite{cavraro} identify networks with
+sufficiently informative probes and voltage observations.
+Bhela et al.~\cite{bhela} screen feasible inputs and seek
+diverse responses for load inference. With a single reporting
+branch I ask a local membership question.
+Dai and Milenkovic~\cite{dai} separate sparse integer sums of
+equal-norm codewords. Their rate bounds address code size,
+whereas here the membership weights vary continuously.
 
-\emph{Experiment design.}
-Harman and M\"uller~\cite{harman} allow both models to refit,
-giving a concave criterion in experimental weights.
-Skanda and Lebiedz~\cite{skanda} add adverse parameter values
-iteratively for dynamic models. These approaches accommodate rich
-uncertainty, but here the unknowns include signed simultaneous inputs.
-Cheong and Manchester~\cite{cheong} lift such input problems to
-semidefinite relaxations. Higher-rank solutions may require
-randomization. The projection constraint here permits
-direct recovery of the signals.
+Harman and M\"uller~\cite{harman} let both candidate models
+refit their parameters. Skanda and Lebiedz~\cite{skanda}
+iteratively add adverse parameters for dynamic models. These
+methods cover rich response families but direct enumeration
+here requires exponentially many model pairs. Cheong and
+Manchester~\cite{cheong} lift input design to a semidefinite
+relaxation, which may require randomized recovery. Allowing
+enough measurements makes the lift here exact.
 
-\emph{Feeder identification.} Cavraro and Kekatos~\cite{cavraro,graphs}
-recover trees or reduced trees under specified probing and metering
-conditions. Bhela et al.~\cite{bhela} screen feasible inputs and
-promote response diversity for load inference. With one fast customer
-meter, a line bypassing it can be invisible. I therefore ask about
-membership on one line that would serve that meter.
+\emph{Designing a metric.}
+Ghosh et al.~\cite{ghosh} minimize total effective resistance
+and explicitly describe minimizing its maximum by semidefinite
+programming. Nikolov and Tang~\cite{tang} give the corresponding
+trace-square-root dual for enclosing ellipsoids. These tools
+apply once we know which contrasts require protection.
+I derive those contrasts from the fitted subsets and determine
+when their prices justify an unequal design.

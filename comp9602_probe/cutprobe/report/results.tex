@@ -1,230 +1,160 @@
+\begin{figure}[t]
+\centering
+\includegraphics[width=.97\columnwidth]{figures/opponents.pdf}
+\caption{Four players at prices $(1,1,1,16)$. The optimal
+wide-interval probes use six edges. Each triangle edge has
+weight $6/7$, each spoke $3/7$. The dual distribution needs
+only three pairs, each with probability $1/3$.}
+\label{fig:opponents}
+\end{figure}
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.99\textwidth]{figures/envelope.pdf}
-\caption{Left and center, the optimal guarantee (solid), the bound
-$J_m$ for a balanced joint round (dashed) and the optimum without
-a private round (dotted). Circles mark test inputs and diamonds
-the feeder examples. Right, the scaled difference between the upper
-and lower bounds $B_+,B_-$ in all 44 interior runs. The two examples are
-highlighted. The horizontal line marks the stopping tolerance.}
-\label{fig:performance}
+\includegraphics[width=.99\textwidth]{figures/rangeplot.pdf}
+\caption{(a) Prices $(1,1,1,16)$.
+Circles are solutions of the full label program. The curves
+coincide up to $\delta=1/3$. (b) The first 15 steps with
+price initialization and four distinct prices. (c) The
+relative cost gap $B_k/L_k-1$ for the same four prices,
+Powers and Uneven from Table~\ref{tab:results}. Dots mark
+the stopping steps.}
+\label{fig:results}
 \end{figure*}
 
-\section{Evaluation}\label{sec:evaluation}
-\subsection{Checking the optimum}
-I tested $m=2,3,4,8,16,64$ at ten values of $mq$ from 0
-to 1.25, then added the two examples below. I solved
-\eqref{eq:cones} separately in Python with CVXPY 1.7.5
-and Clarabel 0.11.1. The largest absolute difference from
-bisection or the endpoint formulas was below $6.2\times10^{-11}$
-over the 62 inputs. Clarabel took \MinCP--\MaxCP{} iterations.
-Interior instances required \MinIter--\MaxIter{} bisections at
-$\varepsilon=10^{-10}$ (Fig.~\ref{fig:performance}).
-For each construction I also projected $U$ off $h$ and checked
-its Gram matrix against $(mz/n)(I-\one\one^\T/m)$. The
-largest entrywise discrepancy was below $1.4\times10^{-14}$.
-The exact zero sums matter. If only one round has a nonzero
-net change, a free background can absorb that entire reading,
-however small the imbalance.
+\section{Evaluation}
+\subsection{Six homes, ten homes and a change of price}
+I used two simulated Topo feeders~\cite{topo} with two homes
+per lateral. One lateral reports voltage, and the first home
+on each other lateral can act. A linear squared-voltage drop
+at the reporter depends on the path shared with each control.
+An extra line would serve the reporter and the selected
+laterals. Fitting a common 192-hour history retained all three
+or fifteen labels with a $4\,\mathrm{m}\Omega$ extra line
+for nonempty labels. A physical line gives a common gain.
+The independent gains below define a mathematical stress test.
 
-\subsection{From a feeder to a game}
-I used two radial feeders simulated in Topo~\cite{topo}
-with three or five laterals, two homes per lateral. The first
-home on one lateral is meter B. The first home on each remaining
-lateral can change demand. The hidden line, if present, feeds
-B's lateral and the nonempty subset $S$ of controlled laterals.
-All laterals together would merely extend the trunk.
+I assigned prices $(\max_j d_j/d_i)^2$ from the forecast noon
+demands $d_i$, so equal fractions of demand cost the same.
+For six homes the prices are $(\SixPrice)$. One row
+$(1,-1)$ costs their sum and meets the singleton lower bound.
+For ten homes they are $(\TenPrice)$. Even here, the cheapest
+two sum to $2.786$, above the mean $2.045$. By~\eqref{eq:price}
+equal energies are optimal for both wide games.
 
-A row represents a change of $3U_{ij}$ kW at each controlled
-home followed by its reversal. Under linear squared-voltage
-drop, the sensitivity at B is proportional to the resistance
-shared with each control. Subtracting the two drops and
-dividing by twice the response to 3~kW through $4\,\mm$ gives
-\eqref{eq:signal}. The trunk and extra resistances in these
-units are $\tau$ and $r$. The latter ranges from 1 to 4.
-In the game a zero gain would make all labels overlap.
+With a common gain, each singleton requires unit column
+energy. Uniform edges $1/(m-1)$ give every nontrivial cut
+weight at least one, attaining cost $\sum_i c_i$ at \emph{all}
+prices. Independent gains change this conclusion.
 
-For the historical fit I used 192 hourly records per feeder
-(seed 21) shared across maps. Old line resistance and reactance
-lie in $[0,60]$ and $[0,30]\,\mm$
-and extra reactance in $[0,8]\,\mm$. The score is half the
-squared standardized residual plus $\beta$ per penalized line,
-where $\beta=\log(192\,N_{\rm homes})-1.96$. I accepted a score
-within $\beta+\chi^2_{d,0.95}/2$ of the best, for $d=22,34$
-respectively. This defines a filter for the examples.
+To see the transition with simple fractions, replace the
+four prices by $(1,1,1,16)$. Now $t_0=3/(2+7)=1/3$.
+The minimum cost rises from 19 at $\delta=0$ to 27 at $1/3$,
+then stays at 27 (Fig.~\ref{fig:results}a).
+At the boundary both uniform edges of weight $9/19$ and
+the unequal design in Fig.~\ref{fig:opponents} are optimal.
+For larger widths the latter spends $15/7$ units of energy
+on each ordinary player and $9/7$ on the last. At $\delta=1$
+this saves $1-27/28.5\simeq5.26\%$ over the best equal design.
+At the original cost of 19 it guarantees $19/27$ squared
+separation against $2/3$ for equal energy.
 
-At $r=1$, every nonempty map admits the same trunk, 20 or
-16~$\mm$ respectively. The empty map admits that trunk plus
-any $0$--$2\,\mm$ by convexity and endpoint fits. Minimum score
-slacks were \SixSlack{} and \TenSlack. Thus shifts $b\in[0,1/2]$
-are feasible. For a larger shift up to one, use the complementary
-subset and $1-b$. This negates the residual. Hence every comparison
-in~\eqref{eq:bound} remains valid, and the lower bound already
-allows a free shift.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=.97\columnwidth]{figures/calendar4.pdf}
-\caption{Ten-home optimum in kW. Home 3 plays A. A range
-indicates repetition in each listed round. Rounds 9 and 10 are
-idle. Entries are rounded for display.}
-\label{fig:calendar4}
-\end{figure}
-
-\subsection{Two calendars with peak limits}
-The access windows are hypothetical. Symmetric peaks equal
-100\% or 60\%
-of the average of eight noon demands, respectively. Only one
-round is shared with A, so $q$ is A's squared peak divided
-by nine. The other peaks and A's private limit must still be
-checked after~\eqref{eq:recover}.
-
-\emph{Six homes.} A can play in rounds 1 and 2, C in 2 and 3.
-Peaks are 1.490 and 2.563~kW. With $q=\SixQ$,
-$t=\SixT$ gives $(x,y,c)=(\SixX,\SixY,\SixC)$.
-A spends $x-q$ privately. C uses $3\sqrt y=\SixJoint$~kW
-in round 2 (Fig.~\ref{fig:calendar}).
-
-How much does imbalance buy? With a balanced joint round
-write $w$ for each player's joint effort and $p_A,p_C$ for
-the solo efforts. The squared residual for A against the
-empty set is
-\[
- w+(1-b)^2p_A+b^2p_C,\qquad 2w+p_A+p_C\le1 .
-\]
-At $b=q/(1-2q)$ the return per unit cost is in descending
-order $1/2,(1-b)^2,b^2$. Since $w,p_A\le q$, fill both
-to $q$ and give C the rest. The same $b$ minimizes this plan's
-residual. The only other nonempty label is its complement,
-so the best balanced joint value is
-$2q-q^2/(1-2q)=\SixRestricted$. The unrestricted gain is
-\SixRestrictedGain\%.
-
-\emph{Ten homes.} Home 3 plays in rounds 1 and 2. The others
-can use rounds 2--10. The peaks in home order are
-$(0.996,0.733,1.331,0.919)$~kW. At $q=\TenQ$,
-$t=\TenT$ gives $(x,y,c)=(\TenX,\TenY,\TenC)$.
-For the late block let $e_i$ denote the $i$th basis vector in
-$\mathbb R^n$. Since
-\[
- \sum_{i<j}(e_i-e_j)(e_i-e_j)^\T=nI-\one\one^\T,
-\]
-the same Gram matrix results if each pair trades twice.
-Each endpoint moves by $3\sqrt{mz/(2n^2)}\approx0.702$~kW,
-within even the smallest peak (Fig.~\ref{fig:calendar4}).
-
-Here a balanced joint round can attain the chord. Put
-$J=J_m(q)$ and $d=J-q$. In the shared row let A spend $q$
-and the others cancel it equally. Let A spend $(1+1/\sqrt n)d$
-privately. In one late row the others split an aggregate
-of squared size $(1+\sqrt n)d$ equally. Use the six pair
-rows with $z=J$. This gives $x=J+d/\sqrt n$, $y=J+\sqrt n d$,
-$c=q$. The second cone is tight and the total cost is one.
-These nine rows fit. The optimum raises the guarantee by
-\TenRestrictedGain\% above this strongest balanced comparison.
+The three profiles that certify the plateau are permutations
+of $(0,1/3,1/3,1)$ fixing the last entry. They already fit
+at width $1/3$. Larger price differences can matter more.
+At $p=120$, $t_0=1/7$ gives 147 in place of 184.5.
 
 \begin{table}[t]
-\caption{Effort, worst squared separation and AC errors}
-\label{tab:ac}
+\caption{Costs and iterations on selected price lists at $\delta=1$}
+\label{tab:results}
 \centering
-\setlength{\tabcolsep}{3.2pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
-Plan & Used (\%) & $\Phi$ & Errors & Rate (\%) & Half\\
+Prices & Equal & Upper & SDP & $k_0$ & $k_c$\\
 \midrule
-\multicolumn{6}{@{}l}{\emph{Six homes, 6,000 trials per plan and noise level}}\\
-\SixRowsEn
-\midrule
-\multicolumn{6}{@{}l}{\emph{Ten homes, 30,000 trials per plan and noise level}}\\
-\TenRowsEn
+\RangeRowsEn
 \bottomrule
 \end{tabular}
 \par\smallskip
-\begin{minipage}{.97\columnwidth}
-\footnotesize
-Used is the percentage of the common squared effort budget.
-Errors and rate use 0.05\% relative noise. Half counts errors
-at 0.025\%. In six homes, With solos is best among plans
-that balance the shared round.
+\begin{minipage}{.98\columnwidth}\footnotesize
+Upper is the feasible cost from the price start. SDP solves
+\eqref{eq:sdp} separately. Iterations $k_0$ and $k_c$ start
+from uniform and price weights. Powers uses $1,2,4,8,16,32$.
+Uneven uses $2,5,7,19,22,30,37,51$.
 \end{minipage}
 \end{table}
 
-\subsection{Why equal effort works well}
-Every singleton bounds $\Phi$ by its own energy. How much
-does enforcing equal energies cost? Fix each column's squared
-norm at $e=1/m$ and take $q\le e$. Set $b=1/m$ for every
-singleton. Use A alone, then the average over all singletons.
-Since $\norm h^2\ge e+y-2\sqrt{qy}$, these two comparisons give
+\subsection{Independent checks of global cost}
+I implemented~\eqref{eq:update} in Python with NumPy and
+tested 15 price lists with $2\le m\le10$. I solved
+\eqref{eq:sdp} separately with CVXPY 1.7.5 and Clarabel
+0.11.1. For the 12 lists with $m\le4$ I also solved a second
+SDP directly over all label pairs.
+
+Specifically, a difference before the offset lies in a box
+with center $a$ and radii $d$. With label indicators $z,z'$,
+$a=(1+\delta/2)(z-z')$ and $d=\delta(z+z')/2$. For each
+such box introduce
+its own vector $v$ and impose
 \begin{equation}
-\begin{aligned}
- z&\le (n^2 e+y+2n\sqrt{qy})/m^2,\\
- z&\le e-(e+y-2\sqrt{qy})/m^2 .
-\end{aligned}\label{eq:equal}
+ \begin{pmatrix}X&v\\v^\T&1\end{pmatrix}\succeq0,\qquad
+ a^\T v-d^\T |v|\ge1 .
+ \label{eq:reference}
 \end{equation}
-The first bound increases with $y$. The second decreases
-for $y\ge q$. They cross at the unique positive solution
-$Y$ of $Y+(n-1)\sqrt{qY}=ne$, where $Y\ge e$. This
-maximizes their minimum. Put
-\[
- x=e,\quad y=Y,\quad c=\sqrt{qY},\quad z=e-(e-c)/m .
-\]
-These values make the budget and both cones tight.
-Construction~\eqref{eq:construct} has equal column energies
-by symmetry of the late block and attains both bounds. Thus
-the best equal design always reaches at least $1-1/m$ of the
-ceiling in the vector game.
+Then $f^\T Xf\ge(v^\T f)^2\ge1$ throughout the box.
+Conversely, at its minimizer $f_0$ the first-order condition
+$f_0^\T Xf\ge f_0^\T Xf_0$ makes
+$v=Xf_0/\sqrt{f_0^\T Xf_0}$ feasible if the minimum is
+at least one. At $m=4$ this requires 105 vectors in place of the
+six fixed contrasts in~\eqref{eq:sdp}.
 
-Table~\ref{tab:ac} distinguishes equal effort from a fixed
-choice of signals. Zero net uses the balanced construction at
-$z=q$. With solos adds individual probes, equally for ten
-homes. Simple split sets $x=y=e$, $c=\sqrt{qe}$ and keeps
-the late contrast scale at $z=e$. This gives each player
-energy $e$, but the A comparison after fitting the trunk gives
-only $(e+\sqrt{qe})/2$. In six homes the two A peaks permit
-only $2q<e$, so this rule uses $x=2q$, $y=1-2q$ instead.
-The optimum improves on it by just \SixEqualGain\%.
+Every reference cost differed from the corresponding feasible
+cost by less than $10^{-6}$ in relative terms. Over eight
+widths from 0 to 3, the full SDP agreed with~\eqref{eq:width}
+within $7.2\times10^{-8}$ relatively. I also refitted both
+labels on the returned signals by bounded least squares.
+Across \Refits{} pair fits, the minimum for each small
+design was within $10^{-10}$ of one.
 
-In ten homes the best equal design fits the calendar.
-Adjusting $y$ from 0.25 to \TenFairY{} at fixed column
-energies raises $\Phi$ from \TenEqual{} to \TenFair.
-Freeing the energies then gives \TenExact{}, a further
-\TenFairGain\%. Almost all the \TenEqualGain\% improvement
-over the simple rule comes from coordinating the signals.
+\subsection{Certifying the computed cost}
+I read the final floating coefficients as exact rationals.
+Grounding one node lets me compute the maximum resistance
+by rational elimination. Scaling by it gives a feasible cost.
 
-I checked every command against the peaks, budget and linear
-operating limits. For each plan I refitted all 3 or 105 label
-pairs using both exact arithmetic after projection and bounded
-least squares before projection. The minima agreed within
-$10^{-15}$. Both implemented optima were within
-$3.2\times10^{-12}$ of their upper bounds.
+For the other endpoint, take any matrix $W$ and nonnegative
+$w$. If $W L(w) W^\T\preceq(1+\eta)C$, testing
+$X\succeq b_e b_e^\T$ on $W b_e$ and summing gives
+\begin{equation}
+ \cost\ge\frac{\sum_e w_e (b_e^\T W b_e)^2}{1+\eta}.
+ \label{eq:exact}
+\end{equation}
+I use the numerical $W=C^{1/2}M^{-1/2}C^{1/2}$. In exact
+arithmetic $W L(w) W^\T$ equals
+$C-\one\one^\T/(\sum_i 1/c_i)$ by projection onto $\HH$.
+For the actual residual from this target, take the largest
+absolute row sum divided by $\min_i c_i$ as $\eta$. This
+bounds the spectral error in units of $C$. All 30 rational brackets met the relative tolerance.
 
-\subsection{Does a larger guarantee reduce average errors?}
-I replayed nonlinear AC power flows at the same noon demand
-for each label with an extra $4\,\mm$ where applicable.
-At each noise level, 2,000 trials per label used fixed meter
-gains and independent Gaussian relative errors on 1,800
-magnitude readings per meter and sign. Plans shared draws.
-I projected the measured differences and each $Us$ off $h$
-if nonzero, fitted the gain by least squares clipped to $[1,4]$
-and chose the smallest residual. No ties occurred.
-
-The optimum made \SixFewer{} and \TenFewer{} fewer errors
-than the simple split. Against the best equal design in
-ten homes, the optimum saves one error at the original noise
-level and makes one more at half noise. The balanced joint
-optimum beats the simple split on $\Phi$ yet makes more errors. The criterion protects the closest
-pair under refitting. Average error also depends on the other
-pairs and the noise distribution.
+\subsection{When the update is slow}
+Price initialization cut the total iteration count from
+\ColdTotal{} to \WarmTotal{}. It finished \WarmOne{} of
+15 cases in one step versus \ColdOne{} for uniform weights.
+At $p=5$ in four dimensions, equal energy remains optimal
+but the adversary assigns zero weight to ordinary pairs.
+Uniform initialization approaches these zero weights slowly.
+The price test gives them only the floor from the outset.
+Gains are smaller with several different prices.
+The eight-player case still took \WarmMax{} steps, and its
+relative gap briefly flattened (Fig.~\ref{fig:results}c).
 
 \section{Conclusion}
-A projection budget and a matching construction reduce
-robust subset separation to two cones and a scalar search.
-Across 44 interior cases, 34 halvings always sufficed.
-The ten-home example rewards coordination even when energy
-is shared equally. Removing private access changes the value
-at the same overlap budget. A next question is which other calendars admit
-the same bound with fewer contrast directions.
+Independent gains turn subset discrimination into protection
+against all pair contrasts once the gain interval is wide
+enough. The price test explains why equal energies can remain
+optimal despite unequal costs. For one premium price the
+uncertainty width also determines when the design must change.
+A remaining question is how to solve the narrow-interval game
+for arbitrary prices without enumerating labels.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

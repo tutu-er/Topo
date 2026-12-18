@@ -3,7 +3,7 @@
 \usepackage[a4paper,top=24mm,bottom=24mm,left=23mm,right=23mm,headheight=24pt,headsep=12pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={共同轮受限时的子集辨识与最优信号设计},pdfauthor={COMP9602 研读资料}}
+\hypersetup{pdftitle={鲁棒子集辨识中，什么时候均分最优？},pdfauthor={COMP9602 研读资料}}
 \definecolor{ink}{HTML}{162F48}
 \definecolor{sea}{HTML}{006460}
 \definecolor{rust}{HTML}{9C411E}
@@ -11,8 +11,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}共同轮受限时的子集辨识}
-\fancyfoot[L]{\footnotesize\color{ink}从六户到十户\quad 鲁棒优化、两个二阶锥与最小割}
+\fancyhead[R]{\small\color{sea}鲁棒子集辨识与信号价格}
+\fancyfoot[L]{\footnotesize\color{ink}从六户到十户\quad 最小割、有效电阻与对偶证书}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{rulec}\leaders\hrule height .5pt\hfill}}
 \renewcommand{\footrulewidth}{0pt}
@@ -36,27 +36,27 @@
 \newcommand{\tr}{\operatorname{tr}}
 \newcommand{\ip}[2]{\langle #1,#2\rangle}
 \newcommand{\norm}[1]{\lVert #1\rVert}
-\newcommand{\ph}{\varphi}
-\newcommand{\J}{\one\one\T}
+\newcommand{\R}{\mathbb R}
 \newcommand{\cen}[1]{\par{\centering #1\par}}
 \newcommand{\hint}[1]{\par{\small\color{ink}#1\par}}
-\newcommand{\F}{\mathrm F}
-\newcommand{\R}{\mathbb R}
-\newcommand{\proj}{\Pi_h}
-\input{overlapdata}
+\newcommand{\HH}{\mathcal H}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\cost}{J^\star}
+\input{rangedata}
 \begin{document}
 \input{question}
 \input{model}
-\input{proof}
 \input{range}
-\input{tree}
 \input{path}
 \input{algorithm}
-\input{checks}
+\input{proof}
+\input{tree}
 \input{equality}
-\input{noise}
+\input{premium}
 \input{examples}
-\clearpage
-\renewcommand{\baselinestretch}{1.09}\normalsize
+\input{noise}
 \input{verification}
+\input{checks}
+\input{sorting}
+\input{split}
 \end{document}

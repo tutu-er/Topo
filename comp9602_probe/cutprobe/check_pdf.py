@@ -61,7 +61,7 @@ def build(folder, notes):
     ]
     refs = re.findall(r"\\bibcite\{([^}]+)\}\{(\d+)\}", aux)
     require(
-        len(keys) == len(set(keys)) == 11 and set(keys) == set(cites), "Cited works"
+        len(keys) == len(set(keys)) == 13 and set(keys) == set(cites), "Cited works"
     )
     require(
         refs == [(k, str(i)) for i, k in enumerate(dict.fromkeys(cites), 1)],
@@ -69,68 +69,95 @@ def build(folder, notes):
     )
     labels = re.findall(r"\\newlabel\{([^}]+)\}\{\{([^}]+)\}", aux)
     require(len(set(k for k, v in labels)) == len(labels), "Duplicate reference labels")
-    for kind, seq in (("eq", range(1, 15)), ("fig", range(1, 4)), ("tab", ["I"])):
+    for kind, seq in (("eq", range(1, 17)), ("fig", range(1, 4)), ("tab", ["I"])):
         ids = [v for k, v in labels if k.startswith(kind + ":")]
         require(ids == list(map(str, seq)), f"Check {kind} sequence")
 
 
 def csv_rows(name):
-    path = Path(__file__).parent / "results" / f"overlap_{name}.csv"
+    path = Path(__file__).parent / "results" / f"range_{name}.csv"
     with path.open(encoding="utf8") as f:
         return list(DictReader(f))
 
 
-def table_values(folder, notes, last):
-    """Compare all cells in both rendered tables with the checked CSV files."""
-    commands = read(folder / "overlapdata.tex")
-    errors = {
-        (int(r["m"]), r["plan"], float(r["sigma"])): r for r in csv_rows("errors")
-    }
-    experiments = csv_rows("examples")
-    require(len(experiments) == 10 and len(errors) == 20, "Study size")
+def table_values(folder, notes, page, raw):
+    """Check the rendered costs, steps and study totals against independent input files."""
+    macro = read(folder / "rangedata.tex")
+    scenarios = [
+        "homes6",
+        "homes10",
+        "two",
+        "triple",
+        "flat",
+        "below",
+        "boundary",
+        "above",
+        "premium",
+        "costly",
+        "mixed",
+        "split",
+        "powers",
+        "uneven",
+        "large",
+    ]
+    if not notes:
+        scenarios = [
+            k for k in scenarios if k not in ("two", "triple", "flat", "below", "above")
+        ]
+    command = "RangeRows" + ("Zh" if notes else "En")
+    block = macro.split("\\newcommand{\\" + command + "}{%", 1)[1].split("}", 1)[0]
+    rows = [
+        [cell.strip() for cell in r.split("&")] for r in block.split(r"\\") if r.strip()
+    ]
     names = {
-        "balanced": ("Zero net", "全程平衡"),
-        "mixed": ("With solos", "平衡加单户"),
-        "separate": ("Joint balanced", "共同轮平衡"),
-        "equal": ("Simple split", "直接均分"),
-        "fair": ("Best equal", "最优等能量"),
-        "optimum": ("Optimal", "最优设计"),
+        "homes6": ("Six homes", "六户"),
+        "homes10": ("Ten homes", "十户"),
+        "powers": ("Powers (6)", "等比（6）"),
+        "uneven": ("Uneven (8)", "混合（8）"),
+        "large": ("Nine 1s, 70", "九个 1 和 70"),
     }
-    remaining = compact(last)
-    for m, prefix in ((2, "Six"), (4, "Ten")):
-        command = prefix + ("RowsZh" if notes else "RowsEn")
-        block = commands.split("\\newcommand{\\" + command + "}{%", 1)[1].split("}", 1)[
-            0
+    source = csv_rows("inputs")
+    data = {(t["case"], t["start"]): t for t in csv_rows("wide")}
+    require(len(data) == 30 and len(source) == 67, "Wide study")
+    remaining = compact(page)
+    for key, row in zip(scenarios, rows, strict=True):
+        prices = [float(r["cost"]) for r in source if r["case"] == key]
+        m = len(prices)
+        name = (
+            names[key][notes] if key in names else ", ".join(f"{v:g}" for v in prices)
+        )
+        t, orig = data[key, "price"], data[key, "uniform"]
+        require(
+            int(t["m"]) == m and float(t["gap"]) <= 1e-6 and float(orig["gap"]) <= 1e-6,
+            "Rational gap",
+        )
+        eq = 2 * (m - 1) * sum(prices) / m
+        cells = [
+            name,
+            f"{eq:.3f}",
+            f"{float(t['upper']):.4f}",
+            f"{float(t['sdp']):.4f}",
+            orig["steps"],
+            t["steps"],
         ]
-        table = [
-            [v.strip() for v in r.split("&")] for r in block.split(r"\\") if r.strip()
-        ]
-        choices = [d for d in experiments if int(d["m"]) == m]
-        require(len(choices) == (4 if m == 2 else 6), "Calendar count")
-        for row, obs in zip(choices, table, strict=True):
-            plan = row["plan"]
-            normal, half = [errors[m, plan, x] for x in (0.0005, 0.00025)]
-            for entry in (normal, half):
-                require(
-                    int(entry["draws"]) == (2**m - 1) * 2000
-                    and entry["ties"] == "0"
-                    and entry["phi"] == row["phi"]
-                    and int(entry["right"]) + int(entry["wrong"])
-                    == int(entry["draws"]),
-                    f"Outcome accounting for {plan}",
-                )
-            vals = [
-                names[plan][int(notes)],
-                f"{100 * float(row['used']):.1f}",
-                f"{float(row['phi']):.5f}",
-                f"{int(normal['wrong']):,}",
-                f"{100 * int(normal['wrong']) / int(normal['draws']):.2f}",
-                f"{int(half['wrong']):,}",
-            ]
-            require(vals == obs, f"Table source disagrees with CSV for {plan}")
-            cell = compact("".join(vals))
-            require(cell in remaining, f"Missing or changed row {cell}")
-            remaining = remaining.split(cell, 1)[1]
+        require(cells == row, "Changed table input " + key)
+        value = compact("".join(cells))
+        require(value in remaining, "Missing rendered row " + value)
+        remaining = remaining.split(value, 1)[1]
+    for key in ("homes6", "homes10"):
+        for col in ("cost", "noon_kw") if notes else ("cost",):
+            value = ",".join(f"{float(r[col]):.3f}" for r in source if r["case"] == key)
+            require(value in raw, "No feeder value " + value)
+    for init in ("price", "uniform"):
+        its = [int(t["steps"]) for (k, s), t in data.items() if s == init]
+        require(f"{sum(its):,}" in raw and str(its.count(1)) in raw, "Run accounting")
+    require(f"{sum(int(t['count'] or 0) for t in data.values()):,}" in raw, "Raw fits")
+    widths = csv_rows("widths")
+    require(
+        len(widths) == 8 and max(float(t["difference"]) for t in widths) < 7.2e-8,
+        "Width check",
+    )
+    require(len(csv_rows("pairs")) == 147, "Design edges")
 
 
 def content(folder, doc, notes, texts):
@@ -138,37 +165,39 @@ def content(folder, doc, notes, texts):
     sources = [
         s
         for s in re.findall(r"\\input\{([^}]+)\}", read(folder / "main.tex"))
-        if s not in ("author", "overlapdata")
+        if s not in ("author", "rangedata")
     ]
     toc = doc.get_toc()
     if notes:
-        require(len(sources) == len(toc) == 12, "One bookmark per topic")
+        require(len(sources) == len(toc) == 15, "One bookmark per topic")
         for i, (s, t, line) in enumerate(zip(sources, texts, toc, strict=True), 1):
             title = re.search(
                 r"\\parttitle\{(\d+)\}\{([^}]+)\}", read(folder / (s + ".tex"))
             )
-            value = " ".join(title.groups()).replace(r"\%", "%")
+            value = " ".join(title.groups())
             require(line == [1, value, i] and i == int(title.group(1)), f"Bookmark {i}")
             require(
                 compact(value) in compact(t)
-                and compact(t).endswith(f"从六户到十户鲁棒优化、两个二阶锥与最小割{i}"),
+                and compact(t).endswith(f"从六户到十户最小割、有效电阻与对偶证书{i}"),
                 f"Title or footer p.{i}",
             )
         markers = [
-            ("六户", "1.490", "正交方向", "0.47654"),
-            ("正交投影", "坐标轴", "其余列", "鲁棒性"),
-            ("背景差", "交叉项", "柯西"),
-            ("旋转二阶锥", "辅助量", "16/15"),
-            ("最小割", "负边权", "可行点"),
-            ("支撑直线", "配方", "上界可达"),
-            ("二分", "单调性", "量化"),
-            ("1.456", "1.198", "共同轮", "0.19672"),
-            ("等能量", "0.246208", "0.0048%"),
-            ("0.00015", "192", "主干", "补集"),
-            ("1.438", "2.171", "0.702", "0.733"),
-            ("30,000", "1,800", "6,000", "0.025%", "105", "Clarabel"),
+            ("六户", "十户", "105", "主干"),
+            ("数学游戏", "增益", "背景", "不凸"),
+            ("单位振幅", "半正定", "522,753"),
+            ("最小割", "电阻", "1/3"),
+            ("柯西", "平均值", "乘法"),
+            ("调和平均", "几何平均", "121/6"),
+            ("矩阵平方根", "对手", "正权路径"),
+            ("均分", "Farkas", "分离定理"),
+            ("一个人", "最优成本", "临界"),
+            ("15/7", "9/7", "3/7", "102"),
+            ("2.786", "12.2693", "5.26%", "16.74"),
+            ("均匀起点", "4,498", "2,099", "1,677"),
+            ("CVXPY", "Clarabel", "34", "1,944"),
+            ("排序", "前缀", "非对角元"),
+            ("22/19", "38.3475", "19/243", "最大流最小割"),
         ]
-        require(all(f"({i})" in raw for i in range(1, 8)), "Notes equation tags")
     else:
         for k in ("title", "author"):
             require(
@@ -181,63 +210,44 @@ def content(folder, doc, notes, texts):
             == [
                 ("Introduction", 1),
                 ("Related Work", 1),
-                ("A Robust Subset Game", 1),
-                ("Why the Upper Bound Is Attainable", 2),
-                ("Solving the Two Cones by Bisection", 2),
-                ("Evaluation", 3),
+                ("Robust Measurement Design", 1),
+                ("An Algorithm That Reweights Pairs", 2),
+                ("When Equal Energy Is Optimal", 3),
+                ("Evaluation", 4),
                 ("Conclusion", 5),
                 ("References", 5),
             ],
             f"Section bookmarks {sections}",
         )
         markers = [
-            ("Abstract", "projection", "0.42774", "Fig. 1."),
-            ("Theorem 1", "Cauchy", "quadratic", "singleton"),
-            ("Clarabel", "bisection", "private", "62 inputs"),
-            ("Fig. 2.", "Fig. 3.", "1.490", "2.171", "0.702"),
-            ("TABLE I", "0.246208", "0.0048%", "30,000", "Assistance", "OpenAI"),
+            ("Abstract", "Fig. 1.", "Individual", "1,677", "gain"),
+            ("Cauchy", "semidefinite", "effective resistance", "multiplicative"),
+            ("harmonic", "probability", "linear test", "multipliers"),
+            ("Fig. 2.", "TABLE I", "5.26%", "Clarabel", "19/27"),
+            ("Fig. 3.", "1,944", "2,099", "4,498", "Assistance", "OpenAI"),
         ]
         require(
-            all(f"[{i}]" in compact(texts[-1]) for i in range(1, 12)),
+            all(f"[{i}]" in compact(texts[-1]) for i in range(1, 14)),
             "Rendered bibliography",
         )
     for i, (words, page) in enumerate(zip(markers, texts, strict=True), 1):
         for s in words:
             require(compact(s) in compact(page), f"Missing p.{i}: {s}")
-
-    table_values(folder, notes, texts[-1])
-    macro = read(folder / "overlapdata.tex")
-    values = dict(re.findall(r"\\newcommand\{\\(\w+)\}\{([^{}$]+)\}", macro))
-    fields = [
-        p + k
-        for p in ("Six", "Ten")
-        for k in ("Q", "T", "X", "Y", "C", "Slack", "Phi", "Restricted", "Equal")
-    ]
-    fields += ["TenFair", "TenFairY", "TenFairGain", "SixRestrictedGain"]
-    if not notes:
-        fields.extend(["TenExact", "TenRestrictedGain", "SixEqualGain", "TenEqualGain"])
-    for k in fields:
-        require(compact(values[k]) in raw, f"Missing field {k}")
+    table_values(folder, notes, texts[11 if notes else 3], raw)
     names = re.findall(
         r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}",
         "\n".join(read(folder / f"{s}.tex") for s in sources),
     )
+    expected = {"figures/" + p + ".pdf" for p in ("ramp", "opponents", "rangeplot")}
+    if notes:
+        expected.update({"figures/feeder.pdf", "figures/width.pdf"})
     require(
-        len(names) == len(set(names)) == (5 if notes else 3), "Wrong number of figures"
+        len(names) == len(expected) and set(names) == expected, "Unexpected plot list"
     )
     for name in names:
         require((folder / name).is_file(), f"Missing {name}")
-    # Signed commands in the two drawings are checked independently of table values.
-    glyphs = raw.replace("−", "-")
-    for rec in csv_rows("commands"):
-        if rec["plan"] != "optimum":
-            continue
-        m = int(rec["m"])
-        digits = 2 if m == 2 else 3
-        for j in range(1, m + 1):
-            kw = float(rec[f"kw{j}"])
-            cmd = f"{kw:+.{digits}f}"
-            require(not kw or cmd in glyphs, f"Missing plotted command {cmd}")
+    for label in ("1/3", "2/3", "3/7", "6/7"):
+        require(label in raw, f"Missing diagram text {label}")
 
 
 def inspect(folder, compare=None, render=None):
@@ -249,7 +259,7 @@ def inspect(folder, compare=None, render=None):
     hashes, tags, fonts, links = [], [], set(), 0
     with fitz.open(path) as doc:
         require(
-            len(doc) == (12 if notes else 5) and not doc.needs_pass,
+            len(doc) == (15 if notes else 5) and not doc.needs_pass,
             "Page count or encryption",
         )
         texts = [p.get_text() for p in doc]
@@ -314,7 +324,7 @@ def inspect(folder, compare=None, render=None):
                 pix.save(render / f"page-{p.number + 1:02}.png")
         if not notes:
             require(
-                sorted(tags) == list(range(1, 15)) and links, f"Equation tags {tags}"
+                sorted(tags) == list(range(1, 17)) and links, f"Equation tags {tags}"
             )
         if compare:
             with fitz.open(compare) as other:
@@ -339,10 +349,10 @@ def inspect(folder, compare=None, render=None):
                 figures=3,
                 numbered_tables=1,
                 checked_rows=10,
-                references=11,
+                references=13,
             )
         else:
-            receipt.update(figures=5, checked_rows=10, equations=7)
+            receipt.update(figures=5, checked_rows=15, numbered_equations=0)
         return receipt
 
 

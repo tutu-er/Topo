@@ -1,122 +1,95 @@
-# Robust subset identification with limited overlap
+# When Is Equal Energy Optimal for Robust Subset Identification?
 
-The [English report](report/main.tex) and [Chinese derivation](notes/main.tex)
-ask how to choose real signals so that even the closest two fitted subset
-sums remain distinguishable. See [the reading guide](READING.md) for the
-literature, lecture pages and equation map, and [the study record](OVERLAP.md)
-for the settings and comparison changes.
+The [English paper](report/main.tex) fits five IEEE conference pages.
+The [Chinese walkthrough](notes/main.tex) starts with the six-home example,
+works a numerical iteration, and ends with an optional two-page proof.
+Use the [source and lecture guide](READING.md) to locate the full-text
+comparisons. The [experiment record](RANGE.md) details every check.
 
-## Which optimization problem is solved?
+## The game and the answer
 
-Let $U=[u,W]$ have $m=n+1$ columns, $v=W\mathbf1$ and $h=u+v$. Before
-observing a signal choose the columns subject to $\|U\|_F^2\le1$ and
-$\|\operatorname{proj}_{\mathrm{range}(W)}u\|^2\le q$. Maximize the least
-squared norm of $U(r\mathbf1_S-r'\mathbf1_T)-bh$ over distinct proper
-subsets (including empty), gains in $[1,4]$ and one real background shift.
-The shift and each gain are common to all coordinates in a comparison.
+Each of m players has a real signal column. The designer pays the column
+energy times its own price. An adversary chooses two distinct proper
+subsets, which may include the empty set. For each explanation it can
+refit a free common offset and a gain in [1,1+δ] for each selected member.
+All gains are fixed across the measurements. Minimize the total cost needed
+for the nearest two possible mean sets to be at least one unit apart.
 
-The vector game and the three blocks in [overlap.py](overlap.py) are
-equivalent. Rotate the first axis along the private component of $u$ and
-the second along its projection. For a zero component use any admissible
-orthogonal completion. In reverse, all other columns vanish in the first
-coordinate, so the shared amplitude bounds the projection norm. This
-argument uses Euclidean errors. Calendar-specific amplitudes need to be
-checked in the actual coordinates.
+The game allows arbitrary rows. Measurements can be recovered from a
+positive semidefinite Gram matrix at no loss. Throughout, equal energy
+means equal squared column norms. The resulting payments can differ.
 
-A useful independent check is to put $G=U^\top U$. Replacing $G_{11}$
-by $q$ must give a positive semidefinite matrix. Indeed, for all $a$,
-$q-2u^\top Wa+a^\top W^\top Wa\ge0$ is exactly the projection cap,
-also for dependent columns. This is one way to see the underlying convex
-geometry. The solver needs only two second-order cones, independent of $m$.
-
-| Step | Evidence |
+| Decision | Criterion or algorithm |
 | --- | --- |
-| Bound arbitrary designs | Weighted singleton comparisons, English (3)–(5). The auxiliary $x$ need not be the original first-column energy. Chinese p. 4 gives a counterexample. |
-| Recover a design | [frame](overlap.py) implements (6) with orthogonal rows or repeated late pairs. The complete graph in (7) protects every distinct pair. |
-| Solve | [solve](overlap.py) compares a monotone scalar function to $q$ with rational signs. It stops at a scaled gap of at most $10^{-10}$. Endpoints use formulas. |
-| Audit | [certify, cones and exact_game](overlap_check.py) check the interval, the conic reference, the Gram matrix and all label pairs for small designs. |
-| Compare evenly split energies | [equal_energy](overlap.py) implements the crossing of the two bounds in English (14). [Tests](../tests/test_cutprobe_overlap.py) check both this case and independent matrix upper bounds. |
-| Check fixed windows | [overlap_cases.py](overlap_cases.py) checks peaks, all commands, exact projected distances, bounded least squares and paired AC simulations. [feeder.py](feeder.py) checks the historical witnesses and operating envelope. |
+| Is equal energy globally optimal? | At any width use the linear test in English (10). The Chinese supplement gives the equivalent [sorting test](equal_test.py), taking O(m log m) arithmetic operations. At width at least 1/2 just compare the two lowest prices added together with the mean. |
+| What does the optimum cost with prices (1,…,1,p)? | [premium](rangegame.py) evaluates English (13)–(14) for any width, including zero and the transition itself. With two players the cost always equals the price sum. |
+| How to optimize a wide game, δ ≥ 1? | [solve](rangegame.py) performs one spectral best response and one multiplicative update per step. It requires NumPy only. The returned `Plan.edges` are conductances for one unit of cost. Multiply by `Plan.upper` for a numerical candidate with unit separation and call `probes` for the signed measurements. |
+| How to check a result? | [certify](range_check.py) returns exact rational costs for the final bounds. Apply its `scale` to the unscaled edges to obtain the rational upper certificate. The rational bounds concern the supplied binary64 inputs. |
+| How to solve a narrow game on a small instance? | [reference](range_check.py) with an explicit width creates one separator per pair of labels. It also checks the original fitted gains without using the oscillation lemma. This program grows exponentially. |
 
-## Quantitative results
+A common gain per label leads to a minimum cut on the probe graph.
+Independent gains can spread a discrepancy over a path. When δ ≥ 1,
+every vector of unit oscillation is realizable. Worst squared separation
+then equals reciprocal resistance diameter for connected probe graphs.
+The optimal wide design always has such a graph implementation. The
+designer's edge energies and the adversary's pair weights are different.
 
-| Homes | Controls | Overlap cap | No private round | Best balanced joint round | Simple split | Best equal columns | Optimum |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 6 | 2 | 0.246762 | 0.24676 | 0.37330 | 0.42662 | Full equal budget infeasible | 0.427744 |
-| 10 | 4 | 0.196719 | 0.19672 | 0.23806 | 0.23588 | 0.246208 | 0.246220 |
+## What changes in the examples?
 
-Entries are squared worst distances. In six homes A's two available slots
-cannot supply half of the total energy. In ten homes almost the entire
-gain over the simple split is attainable with equal column energies.
-Allowing unequal energies adds 0.0048% relative to the best equal plan.
-The two plans make 7,265 and 7,266 errors on the same 30,000 trials.
-At half noise the counts become 150 and 149. The minimum separation
-criterion does not optimize mean error.
+| Input | Equal-energy cost | Optimal cost | Reason |
+| --- | ---: | ---: | --- |
+| Six homes, two controls | 3.9581 | 3.9581 | Both singleton bounds are attained. |
+| Ten homes, four controls | 12.2693 | 12.2693 | The two smallest prices sum to 2.786, above the mean of 2.045. |
+| (1,1,1,16), δ = 0 | 19 | 19 | Uniform unit-degree graph. |
+| (1,1,1,16), δ = 1/3 | 27 | 27 | Both uniform and tilted edge designs attain the bound. |
+| (1,1,1,16), δ = 1 | 28.5 | 27 | Three worst profiles certify cost 27, six edges attain it. |
+| (1,1,1,120), δ = 1 | 184.5 | 147 | The same calculation gives threshold 1/7. |
 
-A cap on the total energy A can spend when others are available always
-gives the upper bound. It gives the exact optimum if a matching signal
-matrix fits. Without a private opportunity, A's entire energy is capped
-at $q$. The best all-balanced realization attains $\min(q,1/m)$ when
-it fits. Splitting rows at equal total energy preserves the Gram matrix,
-but a new window can change the total available $q$. All ten plans pass
-the actual peak and operating checks in the two illustrative calendars.
+The first two rows use relative prices derived from simulated noon
+demands with δ = 1. The other prices illustrate the mathematical model.
+At price 16 the wide-game saving is 5.26%. At fixed budget 19 the
+squared separation rises from 2/3 to 19/27. These claims concern the
+guaranteed distance. They are separate from the older AC trials.
 
-* [Scalar intervals and conic solves](results/overlap_game.csv) cover six
-  sizes and ten budgets each plus two calendar settings. The largest
-  scaled gap is below 9.38e-11. All 62 solver values agree with the
-  scalar method within 6.2e-11. The 44 interior solves take 28–34 steps.
-* [Plan comparisons](results/overlap_examples.csv) include the supporting
-  upper bound and independent box fit. [Commands](results/overlap_commands.csv)
-  use the original home order and kW for the first sign of each trial.
-  The second sign reverses every entry. Peaks come from eight simulated
-  noon forecasts at 100% and 60%. The access windows are scenario inputs.
-* [Trial counts](results/overlap_errors.csv) include both relative noise
-  levels, right, wrong and undecided cases. Seed 21 fixes each history.
-  The draws use (20261217, 31, m, mask), paired across plans and scaled
-  between noise levels. Per label there are 2,000 repeats and 1,800
-  readings per meter per sign. The reported AC rates condition on the
-  same forecast, prescribed gains and line truth.
+## Run the experiments
 
-## Reproduce the report
-
-Start in `comp9602_probe` with Python 3.10.20. The reproduction ZIP
-supplies `../overlap` and all 19 pinned Topo inputs. In the Git checkout
-`prepare.py` can recover those inputs from the locked Topo revision.
-Use a fresh output directory. In the ZIP run
+From `comp9602_probe` use Python 3.10.20 and the pinned environment.
+The numerical study checks the 19 inputs specified in
+[source_lock.json](../source_lock.json). The distribution archive
+includes those inputs and a verified `range` record. A full Git clone
+can extract the inputs at the pinned revision by running `prepare.py`.
 
     python -m pip install -r requirements.txt networkx==3.4.2
     python -B prepare.py
-    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py tests/test_cutprobe_overlap.py cutprobe/test_review.py
-    python -B -m cutprobe.overlap_study ../overlap --check
-    python -B -m cutprobe.overlap_study ../recheck --compare ../overlap
-    python -B -m cutprobe.overlap_study ../recheck --check
-    python -B -m cutprobe.overlap_paper ../recheck
+    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe_range.py tests/test_cutprobe_equal.py
+    python -B -m cutprobe.range_study ../recheck
+    python -B -m cutprobe.range_study ../recheck --check
+    python -B -m cutprobe.range_paper ../recheck
 
-In a checkout without the supplied archive replace the two lines that
-mention `../overlap` by `python -B -m cutprobe.overlap_study ../recheck`.
-The exact comparison checks parsed records and omits elapsed time. If
-solver choices vary on a different platform, omit `--compare` and keep the
-independent `--check`. The saved `environment.json` pins source hashes,
-packages and inputs. The archived run took 2.41 seconds on the original
-host for generation and writing through the six CSV files, excluding
-imports, tests, subsequent checks, plotting and TeX. See `timings.json`
-for the wall times of each scalar solve and reference solve.
+Use a fresh output directory. In the distributed archive the first
+study command can instead use `../recheck --compare ../range` to
+repeat all computations and match every numerical record. Wall times
+are excluded. The study writes [input prices](results/range_inputs.csv),
+[wide runs](results/range_wide.csv), [widths](results/range_widths.csv)
+and [recovered conductances](results/range_pairs.csv), as well as
+`trace.csv`, `record.json.gz`, settings and timings. The paper generator
+requires the four compact tables to match the archived report inputs.
+If platforms differ, numerical results can meet tolerances without
+reproducing identical digits. The LaTeX archive already includes plots.
 
-`overlap.json.gz` holds witnesses, linear envelopes, exact fractions,
-plans and simulated outcomes. The six CSV files cover 62 solves, 1,407
-bisection steps, 10 plans, 72 command rows, 204 per-label count rows
-and 20 aggregate count rows. [overlap_study.py](overlap_study.py) checks
-each supplied CSV against this record and re-evaluates the design
-certificates. The delivery also verifies full repeatability on extraction.
+The project has 74 tests for the range model, 69 for the optional
+sorted-price criterion and 181 regression tests for earlier controls.
+The complete check is
 
-## Build and check the two documents
+    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py tests/test_cutprobe_overlap.py cutprobe/test_review.py tests/test_cutprobe_range.py tests/test_cutprobe_equal.py
 
-Run the commands below after generating the figures, or use the separate
-LaTeX ZIP that already contains them. The English project uses IEEEtran and
-BibTeX, the Chinese project uses XeLaTeX, ctex and Fandol. The optional
-local `report/author.tex` supplies the byline. Regenerated Chinese figures
-use DengXian, Noto Sans CJK SC, Source Han Sans CN or SimHei if installed,
-with English fallback.
+## Build and check
+
+The English report uses IEEEtran and BibTeX. The Chinese derivation
+uses XeLaTeX, ctex and Fandol. Optional `report/author.tex` holds the
+byline locally. The supplied vector figures are sufficient for both
+builds. Generating them uses Matplotlib and, for Chinese labels, DengXian
+or an available alternative.
 
     latexmk -cd -pdf -interaction=nonstopmode -halt-on-error -latexoption=-no-shell-escape cutprobe/report/main.tex
     latexmk -cd -xelatex -interaction=nonstopmode -halt-on-error -latexoption=-no-shell-escape cutprobe/notes/main.tex
@@ -124,22 +97,24 @@ with English fallback.
     python -B -m cutprobe.check_pdf cutprobe/report --render ../qa/en --save ../qa/en.json
     python -B -m cutprobe.check_pdf cutprobe/notes --render ../qa/zh --save ../qa/zh.json
 
-The [PDF check](check_pdf.py) targets the supplied layout and font setup.
-It checks build logs, fonts, links, margins, bookmarks, 14 English equation
-numbers, seven Chinese tags, 11 references, figure commands and all ten
-table rows against the CSV values, then renders every page at 144 dpi.
+The [checker](check_pdf.py) verifies both build logs, fonts, margins,
+bookmarks, link targets, page counts, the 16 English numbered equations,
+13 cited items, the 10 and 15 numerical rows and eight vector figure
+inputs. It renders all 20 pages at 144 dpi. The strict layout checks
+target the supplied byline, fonts and TeX environment.
 
-## Earlier controls
+## Scope of the older studies
 
-The earlier [fixed-slot study](DEVICE.md) and [separate transfer study](PROTOCOL.md)
-are retained for provenance. They use different feasible sets. The current
-documents use `overlap_paper`. The historical `paper` command generates
-other figures and tables.
-
-The [original two-map control](../PROTOCOL.md) uses a separate action menu
-and prices. Its archived `baseline` contains two histories, six designs,
-38 exchange iterations and 24,000 scored paths. For an independent repeat
-use a fresh directory and run
+[Overlap budget](OVERLAP.md), [device limits](DEVICE.md) and the
+[transfer graph](PROTOCOL.md) have different feasible sets. The
+[original binary control](../PROTOCOL.md) uses an action tariff and
+historical impedance sets. Its archived `baseline` has two histories,
+six designs, 38 exchange iterations and 24,000 scored paths. To reproduce
+that control separately in the distribution archive run
 
     python -B -m probe.run --suite pair --out ../newpair
-    python -B verify.py ../newpair
+    python -B verify.py ../newpair --compare ../baseline
+
+The active figures come from `cutprobe.range_paper`. The prior
+`overlap_paper` and `paper` scripts remain available at their respective
+revisions.
