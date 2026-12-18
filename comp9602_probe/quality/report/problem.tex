@@ -1,0 +1,84 @@
+\section{Probes, Quality Flags and Decisions}
+\subsection{What is chosen and when}
+Of $m=k+n$ sibling laterals, $k\ge2$ may share an extra
+line and $n\ge1$ are references. Each column of
+$U\in\R^{k\times T}$ is a vector of demand changes.
+Any positive integer $T$ is allowed. The cost
+$B=\norm U_\F^2$ is the sum of squared amplitudes.
+There is no fixed charge per trial. Let $E=[I_k\ \ 0]^\T$ and
+$J=\one_k\one_k^\T$. The matrix of squared-voltage
+drop changes, in normalized units, is
+\begin{equation}\label{eq:model}
+ Y=\underbrace{\one_m z^\T+E(hJ+\diag\xi)U}_{\mu}+N .
+\end{equation}
+An arbitrary $z\in\R^T$ absorbs the common path.
+The extra edge carries the sum of the inputs, giving $hJ$.
+Its gain is zero under $H_0$ and $1\le h\le4$ under $H_1$.
+Both trees refit the local gains $\xi\in\R^k$, holding each
+fit fixed across trials. I allow arbitrary local gains in
+the design. Section~\ref{sec:data} verifies that the adverse
+fits needed for optimality lie in the smaller history sets.
+
+After $U$ is fixed, an opponent may degrade up to $\ell$
+of the $k$ inside meters. Their precisions fall from one to
+$\eta=\tau^{-2}$, where $\tau\ge1$ multiplies the standard
+deviation bound. The vector $w$ of precisions holds for
+the entire experiment. Let $C_w$ be diagonal with entries
+$1/w_i$ inside and one on the references. At each fixed
+pattern the noise law must satisfy
+\begin{equation}\label{eq:cov}
+ \E N=0,\quad
+ \mathrm{Cov}(\mathrm{vec}\,N)\preceq\sigma^2(I_T\otimes C_w),
+\end{equation}
+where $\mathrm{vec}$ stacks columns and $\sigma>0$. This controls
+every linear combination while allowing dependence. The flags report the caps truthfully.
+
+A rule declares $H_1$ with probability $\phi_w(Y)$ using
+a private draw independent of the readings. The \emph{tagged}
+rule sees $w$ after probing. The \emph{blind} rule must use the
+same function $\phi$ for all $w$. An intermediate rule sees
+$w$ but only one score $\ip{W}{Y}$, with $W$ fixed in
+advance. In each case I solve
+\begin{equation}\label{eq:original}
+ \begin{aligned}
+ \inf_{T,U,\{\phi_w\}}\quad &\norm U_\F^2\\
+ \text{s.t.}\quad &\E|\phi_w(\mu+N)-j|\le\alpha,\quad j=0,1
+ \end{aligned}
+\end{equation}
+for every admissible $w,\mu,N$ under $H_j$.
+False alarms and misses have separate worst cases and
+the same target $0<\alpha<1/2$.
+
+\subsection{How far apart must the means be?}
+For given $U,w$ let $2r$ be the Euclidean distance between
+the two sets of means after multiplying rows by $C_w^{-1/2}$.
+The smallest worst conditional error for this pattern is
+\begin{equation}\label{eq:risk}
+ R(r)=\frac{1}{2(1+r^2/\sigma^2)}.
+\end{equation}
+
+\step{A lower bound for any rule}
+At a closest pair of whitened means $Y_c\pm rV$ with
+$\norm V_\F=1$, put mass $p=2R(r)$ at $Y_c$ for both
+labels. Place the remaining mass at $Y_c\pm bV$, where
+$b=r+\sigma^2/r$. Indeed $(1-p)b=r$ and $(1-p)b^2-r^2=\sigma^2$.
+All orthogonal directions have zero variance. At $Y_c$ the two error probabilities
+sum to one, giving a worst loss at least $p/2$. At $r=0$
+the two means coincide and a fair coin is optimal.
+
+\step{Attainment}
+By convex separation~\cite{course}, the score
+$s=\ip{V}{C_w^{-1/2}Y-Y_c}$ has mean at most $-r$
+or at least $r$ and variance at most $\sigma^2$.
+Use a uniform threshold on $[-b/2,b/2]$, so
+\begin{equation}\label{eq:ramp}
+ \phi_w(Y)=[1/2+s/b]_0^1 ,
+\end{equation}
+where brackets clip to the indicated interval. For $H_1$
+moving the mean down to $r$ can only increase the loss.
+At this boundary $1-\phi_w\le(1-s/b)^2/2$ gives
+\[
+ \E(1-\phi_w)\le[(1-r/b)^2+\sigma^2/b^2]/2=R(r).
+\]
+Reflection handles $H_0$. Thus at $\alpha=0.1$ a tagged test
+needs a gap $2r\ge4\sigma$. All methods use private draws.

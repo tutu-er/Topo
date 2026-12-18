@@ -1,0 +1,64 @@
+\parttitle{06}{为什么所有输入只剩一个相关系数}
+\sub{第一步，平均不会变差}
+将所有内侧表同时重新编号，不影响哪些精度模式允许出现。对任意置换矩阵 $P$，$X$ 和 $PXP^\T$ 的最坏收益相同。最坏收益又是 $X$ 的一族线性函数的逐点下确界，因而是凹函数。用 Jensen 不等式，所有置换的平均矩阵至少和原方案一样好。
+
+平均后对角元都等于 $1/k$，非对角元都等于 $\rho/k$。每户获相同能量，而 $\rho$ 决定任意两户的调节序列有多相似。令 $Q=J/k$，则
+\[
+ X_\rho=\frac{(1-\rho)I+\rho J}{k}
+       =\lambda Q+\frac{1-\lambda}{k-1}(I-Q),\qquad
+ \lambda=\frac{1+(k-1)\rho}{k}.
+\]
+$Q$ 投影到所有户同向动作的方向，$\lambda$ 是这一个方向的能量份额。$I-Q$ 投影到总和为零的方向，其余能量在这 $k-1$ 个方向平分。半正定恰好等价于 $0\le\lambda\le1$。固定这个矩阵后，所有恰有 $\ell$ 个低精度读数的情形等价，只算一个即可。
+
+\sub{第二步，解出最坏拟合}
+给定 $\rho$ 后，对 $d_i$ 求导等于零，得到 $[A(J-D)X_\rho]_{ii}=0$。这表示每行残差与同一户的输入序列在相应加权下正交。由 $A\one=nw/M$、$X_\rho\one=\lambda\one$ 可整理出
+\[
+ \underbrace{[M-(1-\rho)w_i]}_{L_i}\,d_i
+ =nk\lambda+\rho\sum_jw_jd_j .
+\]
+右端对所有 $i$ 相同。设它等于 $C$，则 $d_i=C/L_i$。再把它代回右端，直接得到
+\[
+ \boxed{d_i=\frac{nk\lambda}{L_i(1-\rho\sum_j w_j/L_j)}} .
+\]
+在下一页给出的区间 $0\le\rho\le1$ 内，
+$L_i-\rho S=n+(1-\rho)(S-w_i)>0$，因此分母为正。在最大 $d_i$ 处用 $\sum_jw_jd_j\le S d_i$，还得到 $0<d_i\le k\lambda$。
+
+\sub{求导时怎样展开}
+固定 $X$，原代价等于
+$\tr(AJXJ)-2\sum_i d_i(AJX)_{ii}+\sum_{ij}A_{ij}X_{ij}d_id_j$。
+故第 $i$ 个驻点条件为
+$\sum_j A_{ij}X_{ij}d_j=(A\one)_i(X\one)_i$。把对角元 $1/k$ 和非对角元 $\rho/k$ 代进去，就得到上面的标量方程。
+
+\hint{最小二乘的二次项正定。任何非零改动 $\delta$ 都让 $\diag(\delta)U$ 至少一行非零，又有 $A\succ0$，所以最坏拟合唯一。两类精度只产生两种 $d_i$，所有求和均可按数量相乘。}
+
+\parttitle{07}{二分什么，为什么能证明全局最优}
+给定拟合 $d$，定义 $a=\tr(QK)$、$c=\tr((I-Q)K)/(k-1)$。这两个量是同向输入的单位收益与零和方向的平均单位收益。实际只用
+\[
+ ka=(k\one-d)^\T A(k\one-d),\qquad
+ (k-1)c=\sum_i A_{ii}d_i^2-\frac{d^\T A d}{k}.
+\]
+后式用到了 $J(I-Q)=0$。优化变为
+\[
+ \max_{\lambda\in[0,1]} f(\lambda),\qquad
+ f(\lambda)=\min_d\big\{\lambda a(d)+(1-\lambda)c(d)\big\}.
+\]
+这是凹函数。唯一最坏拟合满足驻点条件，微分时 $d$ 的一阶变化项消失，所以 $f'(\lambda)=a-c$。若 $a>c$，同向动作仍更划算，应增大 $\lambda$。
+
+\sub{两端的导数异号}
+在 $\rho=0$，第 6 页给出 $d_i=n/(M-w_i)$。此时对 $i\ne j$ 有
+\[
+ K_{ij}=n\left(1-\frac{nM}{(M-w_i)(M-w_j)}\right)>0 .
+\]
+因为分母减 $nM$ 等于 $M(S-w_i-w_j)+w_iw_j>0$，所以 $a>c$。在 $\rho=1$ 则 $d_i=k$，同向输入可以完全抹去，$a=0<c$。只需二分 $\rho\in[0,1]$，不必进入负相关区。若出现一段平直区间，中点最优拟合也要同时最优于两端。驻点方程关于 $\rho$ 仿射，这会迫使同一拟合在 0 和 1 都最优，与上述显式结果矛盾。
+
+\sub{如何用两组拟合给出上界}
+在区间端点 $p,q$ 取得斜率 $s_p\ge0\ge s_q$。将每种拟合的 $K$ 在全部置换下取平均，得到 $aQ+c(I-Q)$。令两个端点的权重分别为 $\theta$ 和 $1-\theta$，取
+\[
+ \theta=\frac{-s_q}{s_p-s_q},\qquad
+ H=\theta a_p+(1-\theta)a_q=\theta c_p+(1-\theta)c_q
+\]
+混合后的矩阵恰为 $HI$。任何单位能量的 $X$ 在这个平均对手前收益都是 $H$，最坏收益只可能更小。端点中较好的设计则实现 $L=\max(f_p,f_q)$。因此
+\[
+ \boxed{L\le\G\le H,\qquad 16/H\le B_\star/\sigma^2\le16/L .}
+\]
+斜率恰为零就直接结束，此时 $a=c$。算法只需保留两个端点和当前更好的设计。

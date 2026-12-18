@@ -1,0 +1,55 @@
+\section{An Exact Convex Design}
+\subsection{One fit must explain all columns}
+Set $D=\diag d$ with $d=\xi_0-\xi_1$. In the difference
+of means, minimizing over the common shift subtracts
+the weighted column means. With $S=\sum_iw_i$ and
+$M=n+S$ this gives
+\begin{align}
+ A&=\diag w-ww^\T/M,\quad K=(J-D)^\T A(J-D),\label{eq:A}\\
+ 4r^2&=\min_d\tr(KUU^\T).\label{eq:fit}
+\end{align}
+To see this, let $y$ denote a column of $(J-D)U$.
+A common shift $t$ affects all references, so
+\[
+ \min_t\left\{\sum_iw_i(y_i-t)^2+nt^2\right\}
+ =y^\T Ay,\quad t^\star=w^\T y/M .
+\]
+Since $n>0$ this cost vanishes only for $y=0$.
+The least favorable gain is $h=1$ since replacing $d$ by
+$hd'$ factors out $h^2$ in the unrestricted fit.
+
+Normalize to unit energy. The maximum worst squared gap
+$\G$ and the minimum tagged energy $B_\star$ satisfy
+\begin{equation}\label{eq:sdp}
+ \boxed{\begin{aligned}
+ \G=\max_{X,g}\quad &g\\
+ \text{s.t.}\quad &X\succeq0,\quad\tr X=1,\\
+ &g\le\tr(K(w,d)X)\quad\forall w,d .
+ \end{aligned}}
+\end{equation}
+Each inequality is affine. Every feasible Gram matrix
+$X$ equals $UU^\T$ with at most $k$ columns, so dropping
+the trial count loses nothing. Scaling gives
+$B_\star=4\sigma^2(1/(2\alpha)-1)/\G$.
+The opponent fits one $d$ across the columns.
+
+
+\subsection{One representative pattern}
+The objective after eliminating $g$ is concave in $X$
+as an infimum of linear functions. Simultaneous permutation
+of the inside meters leaves it invariant. Averaging over
+permutations~\cite{sym} gives an optimizer of the form
+\begin{equation}\label{eq:gram}
+ X=\frac{(1-\rho)I+\rho J}{k}
+   =\lambda Q+\frac{1-\lambda}{k-1}(I-Q),
+ \quad Q=J/k ,
+\end{equation}
+where $\lambda=[1+(k-1)\rho]/k\in[0,1]$ is the energy
+fraction in the direction of the sum. Lower precision reduces
+the gap or leaves it unchanged. Put the $\ell$ low weights
+first and solve just one fit.
+This also covers fractional losses in
+$[\eta,1]^k$ with $\sum_i(1-w_i)\le\ell(1-\eta)$.
+Before eliminating the shift and gains the cost is affine
+in $w$, so its infimum is concave and takes a minimum
+at one of the original binary vertices.

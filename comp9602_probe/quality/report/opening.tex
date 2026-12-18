@@ -1,0 +1,64 @@
+\begin{abstract}
+A noisy meter can hide the voltage response
+to a shared line. I minimize probing energy subject to
+worst-case error bounds when meter quality is reported
+only after probing. Symmetry reduces a semidefinite
+program to one correlation. Two adverse fits certify
+a gap below $10^{-12}$ in \fewest--\most{} bisections. If half
+the inside meters can degrade, the best fixed score with
+flag-dependent recalibration costs as much as the best
+test without flags. With a threefold noise standard
+deviation bound on those meters, optimizing probes
+and reading weights together saves \infoSix{} and
+\infoTen{} on six- and ten-home feeders. Changing only
+the weights at the original input proportions already
+saves \weightsSix{} and \weightsTen{}.
+\end{abstract}
+
+\section{Introduction}
+Increase demand at home 1 in Fig.~\ref{fig:feeder}. If A
+and B share the extra line, the voltage at home 3 also
+changes. Subtracting the reading at home 5 cancels a
+common shift. The local resistance at home 1 drops out,
+but the comparison relies on a good reading at home 3.
+
+Probing home 3 as well lets the meters exchange roles.
+Their precision flags arrive after both trials. Should we
+change the reading weights or just adjust the threshold
+on one fixed score? I optimize both strategies and compare
+them with the best test without flags.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=.98\columnwidth]{figures/feeders.pdf}
+\caption{Contracting edge $h$ gives the alternative tree. Filled
+circles probe and measure. Squares are reference meters. Open
+circles denote other homes.}
+\label{fig:feeder}
+\end{figure}
+
+\section{Related Work}
+\step{Active sensing}
+Cavraro and Kekatos~\cite{cavraro} give sufficient
+conditions for full recovery with full-rank probing at
+all leaves and complete voltage data. Bhela et al.~\cite{bhela}
+design feasible injections for load inference. Here a
+rank requirement follows from energy optimality for
+a single edge with one meter per lateral.
+
+\step{Robust design}
+Harman and M\"uller~\cite{harman} allow both
+models to refit. Skanda and Lebiedz~\cite{skanda} generate
+adverse parameters for nonlinear dynamics, where local
+searches complicate global certification. Cheong and
+Manchester~\cite{cheong} use semidefinite relaxation and
+randomized extraction. Free trial count here permits
+exact factorization. White et al.~\cite{white} optimize sensor
+placement under dropout. I study how late precision
+reports affect input design and decision weights.
+
+\step{Moment bounds}
+Minimax hyperplanes~\cite{mpm}, distribution
+overlap~\cite{tv} and randomized classifiers~\cite{mrc} motivate
+the decision problem. Here probes move both sets of
+means, and identical records may have different flags.

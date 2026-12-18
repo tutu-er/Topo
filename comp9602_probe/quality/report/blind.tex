@@ -1,0 +1,97 @@
+\section{What Is a Quality Flag Worth?}
+\subsection{A design with fixed weights}
+Write $v=1+(\tau^2-1)\ell/k$.
+If \emph{every} inside variance bound were $v\sigma^2$,
+substitution in~\eqref{eq:f} gives equal eigenvalues at
+\begin{equation}\label{eq:blind}
+ d_0=\frac{k}{1+\sqrt{1+k/(nv)}},\quad
+ \lambda_0=1-d_0/k,\quad \Gb=d_0^2/v .
+\end{equation}
+Indeed $A$ has eigenvalues $n/(nv+k)$ on the sum and
+$1/v$ on contrasts. Equating $(k-d_0)^2 n/(nv+k)$
+to $d_0^2/v$ and applying~\eqref{eq:fitrow} gives the
+display.
+
+\step{Achievability}
+Use this uniform design and its detector for every $w$.
+In raw coordinates the score weights on the inside rows
+have equal squared norms by symmetry. Their variance
+contribution depends only on the sum of the inside variance
+bounds, at most $kv\sigma^2$. The same cap follows for
+fractional losses by bounding $1/w_i$ by its secant.
+Thus the test works unchanged.
+
+\step{Can the flags recalibrate one score?}
+For any $U$ use the constant fit $d_0$ and center
+$\Delta=\mu_1-\mu_0$ in the $\bar C^{-1}$ metric, where
+$\bar C=\diag(vI_k,I_n)$. Equal eigenvalues imply
+$\norm{\bar C^{-1/2}\Delta}_\F^2=B\Gb$.
+Fix any $W\ne0$. Use the same pattern under both labels,
+maximizing $D_w=\ip{W}{C_w W}$. It dominates the average
+$\ip{W}{\bar C W}$ over all sets of size $\ell$. Hence
+\[
+ \ip{W}{\Delta}^2\le B\Gb\ip{W}{\bar C W}\le B\Gb D_w .
+\]
+Any centered scalar noise $e$ of variance at most
+$\sigma^2D_w$ is feasible via $N=C_w W e/D_w$.
+Thus~\eqref{eq:risk} bounds the error from below by
+$1/(2+B\Gb/(2\sigma^2))$ even for arbitrary randomized
+functions of the score and flags. The fixed test attains it.
+
+\subsection{All readings but no flags}
+Now take $\ell=k/2$. Use complementary degraded sets
+under the two labels, so $(C_0+C_1)/2=\bar C$.
+Use the same $\Delta$ as above.
+
+Let $R_j=C_j\bar C^{-1}\Delta/2$. Since $R_0+R_1=\Delta$,
+the two laws can put a common atom at
+$\mu_0+R_0=\mu_1-R_1$. Balance the mean by a second
+atom in the opposite direction as in~\eqref{eq:risk}.
+The respective common masses are
+$p_j=(1+\norm{C_j^{-1/2}R_j}_\F^2/\sigma^2)^{-1}$.
+At this record a blind rule uses one probability $q$, so
+\begin{equation}\label{eq:harmonic}
+ \max\{p_0 q,p_1(1-q)\}\ge
+ \frac{1}{p_0^{-1}+p_1^{-1}}
+ =\frac{1}{2+B\Gb/(2\sigma^2)} .
+\end{equation}
+In fact $\sum_j\norm{C_j^{-1/2}R_j}_\F^2
+=\tr(\Delta^\T\bar C^{-1}\Delta)/2$ since
+$C_0+C_1=2\bar C$. This matches
+the test above even if the two masses differ. Thus the
+fraction of energy saved by observing $w$ is $1-\Gb/\G$.
+
+As $\tau$ grows, $\Gb\le k^2/(4v)$ tends to zero.
+With flags, $U=I/\sqrt{k}$ already gives at least
+$nk/[2(2n+k)]$ by using just the half of the trials in
+which a degraded meter probes and all good meters listen.
+The energy ratio can therefore grow without bound.
+
+\subsection{The strongest single direction}
+Let $p$ meters send equal inputs and the other $k-p$
+listen. With the lowest precisions assigned to listeners
+first, their total precision is
+$W_p=k-p-(1-\eta)\min(\ell,k-p)$.
+Centering the listening and reference rows gives
+\begin{equation}\label{eq:one}
+ G_1=\max_{1\le p<k}g_p,\qquad g_p=\frac{pnW_p}{n+W_p}.
+\end{equation}
+This is exact even if only $|d_i|\le k$ is available.
+To see why, sort a nonnegative unit column in descending
+order and assign the lowest precisions to the last entries.
+If its entries are $x_i$, set $x_{k+1}=0$ and write it as
+$\sum_{p=1}^k(x_p-x_{p+1})u_p$ where $u_p$ has ones in
+its first $p$ entries and zeros elsewhere. For $u_p$ subtract the common shift
+$t_p=pW_p/(n+W_p)$ and fit $d_i=p-t_p$ on the senders.
+This gives zero residual on the senders, $p-t_p$ on
+the listeners and $-t_p$ on references. Thus for $i\le p$
+\[
+ \ip{r_i}{r_p}_w=W_p(i-t_i)(p-t_p)+nt_i t_p=i g_p
+\]
+in the precision metric, while $\ip{u_i}{u_p}=i$. Thus the same sum of
+residuals has squared norm at most $G_1$. The fits combine
+as coordinatewise weighted averages. For a signed column
+apply this construction to its magnitudes, scale by the
+signed sum divided by the absolute sum, and absorb the
+signs into $d$. Equal senders attain the bound since their
+listeners' signal cannot be removed by local fits.

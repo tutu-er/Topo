@@ -1,0 +1,40 @@
+% !TeX program = pdflatex
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\hypersetup{pdftitle={How Much Energy Can Meter Quality Flags Save? Robust Probing for a Shared Feeder Line},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\T}{\mathsf T}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\F}{\mathrm F}
+\newcommand{\G}{G_\star}
+\newcommand{\Gb}{G_{\mathrm b}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Rho}{\rho_{\star}}
+\newcommand{\ohm}{\mathrm{m}\Omega}
+\newcommand{\step}[1]{\textit{#1.}\enspace}
+\hyphenation{min-i-mum max-i-mum topo-logy prob-ing de-tec-tor}
+\input{numbers}
+\begin{document}
+\title{How Much Energy Can Meter Quality Flags Save?\\Robust Probing for a Shared Feeder Line}
+\author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{opening}
+\input{problem}
+\input{convex}
+\input{algorithm}
+\input{blind}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

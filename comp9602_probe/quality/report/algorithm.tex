@@ -1,0 +1,114 @@
+\section{Two Fits Certify the Optimum}
+\subsection{Solve the inner problem}
+For any fit let $a=\tr(QK)$ and $c=\tr((I-Q)K)/(k-1)$.
+They measure the response to a common input and to a
+unit contrast averaged over the orthogonal directions.
+By~\eqref{eq:gram} the objective is
+\begin{equation}\label{eq:f}
+ f(\lambda)=\min_d\{\lambda a(d)+(1-\lambda)c(d)\}.
+\end{equation}
+The gradient condition $\diag(A(J-D)X)=0$ sets each
+meter's residual orthogonal to its own probe. Equivalently,
+\begin{equation}\label{eq:fitrow}
+ [M-(1-\rho)w_i]d_i=nk\lambda+\rho\sum_j w_jd_j.
+\end{equation}
+The fit is unique since $A\succ0$ and every input row has
+positive norm. The right side has the same value for all
+$i$. Thus with $L_i=M-(1-\rho)w_i$,
+\begin{equation}\label{eq:solution}
+ d_i=\frac{nk\lambda}{L_i(1-\rho\sum_jw_j/L_j)} .
+\end{equation}
+For $0\le\rho\le1$ the denominator is positive since
+$L_i>\rho S$. At the largest $d_i$,~\eqref{eq:fitrow}
+gives $0<d_i\le k\lambda$. The sums needed to evaluate
+the slope use at most two distinct weights. Explicitly,
+\begin{align*}
+ ka&=(k\one-d)^\T A(k\one-d),\\
+ (k-1)c&=\sum_i A_{ii}d_i^2-d^\T A d/k .
+\end{align*}
+The second identity uses $J(I-Q)=0$. Contrasts measure
+local gains without exciting the disputed edge.
+
+\subsection{Find and certify the split}
+The derivative $f'=a-c$ uses the unique minimizing fit.
+Terms from differentiating $d$ vanish by stationarity. It suffices to search $0\le\rho\le1$. At $\rho=0$,
+$d_i=n/(M-w_i)$ and for $i\ne j$,
+\[
+ K_{ij}=n\left(1-\frac{nM}{(M-w_i)(M-w_j)}\right)>0
+\]
+since $S\ge w_i+w_j$. Hence $a>c$. At $\rho=1$,
+$d_i=k$ and $a=0<c$. Concavity brackets the optimum.
+A linear interval would have a common minimizing fit
+at two distinct shares. The gradient equations are affine
+in the share, so the fit would also be optimal at both
+endpoints, contradicting the two explicit fits.
+
+\step{Bisection}
+Initialize the left and right correlations at zero and one.
+At the midpoint evaluate~\eqref{eq:solution} and $a,c$.
+Replace the left endpoint for $a>c$ and the right for
+$a<c$. Equality solves the problem. For endpoint fits
+$p,q$ with slopes $s_p\ge0\ge s_q$, compute
+\begin{equation}\label{eq:cert}
+ \begin{aligned}
+ L&=\max\{f_p,f_q\},\quad \theta=-s_q/(s_p-s_q),\\
+ H&=\theta a_p+(1-\theta)a_q
+   =\theta c_p+(1-\theta)c_q .
+ \end{aligned}
+\end{equation}
+Return the better endpoint when $H-L\le\epsilon$.
+
+\step{Why this bounds every experiment}
+Average each adverse $K$ over all permutations. The result
+is $aQ+c(I-Q)$. Mixing the two averages in
+proportions $\theta,1-\theta$ gives $HI$.
+Every trace-one design has average payoff $H$, so its
+worst payoff is at most $H$. The returned design attains
+$L$. The two affine upper bounds intersect inside the
+bracket by concavity. The same certificate brackets the
+energy at $\alpha=0.1$ between $16\sigma^2/H$ and
+$16\sigma^2/L$. Since $0\le a,c\le k^2$ by the fit
+bounds and $A\preceq I$, the error is at most $k^2 2^{-j}$
+after $j$ halvings. Using class counts in sums takes
+$O(\log(k^2/\epsilon))$ arithmetic operations. Explicit
+output costs $O(k^2)$. At unit energy take
+\begin{equation}\label{eq:factor}
+ U=\sqrt\lambda Q+\sqrt{(1-\lambda)/(k-1)}(I-Q).
+\end{equation}
+Scale $U$ by $4\sigma/\sqrt{L}$ at the 10\% target.
+For the reported $w$, recompute $d$ and center the
+difference in~\eqref{eq:fit}. Its whitened unit direction
+gives $V$. The raw weights $C_w^{-1/2}V$ cancel $z$ by
+centering and all local gains by stationarity. Thus the two
+boundary score means before centering are $0$ and $2r$.
+Subtract $r$ and apply~\eqref{eq:ramp}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.97\columnwidth]{figures/bounds.pdf}
+\caption{Certificates at $\tau=3$ and $\ell=k/2$. Left, the first
+six steps at six homes. Right, absolute gaps on a log scale. The
+dashed line is the stopping tolerance $10^{-12}$.}
+\label{fig:bounds}
+\end{figure}
+
+\subsection{Why the number of directions changes}
+Suppose $0<\ell<k$ and $0<\eta<1$. At the exact
+optimum $a=c$, so the average adverse matrix is $\G I$.
+Every optimal $X$ must attain equality at every permutation
+of that fit, or its minimum would fall below the average.
+Hence each fit must satisfy stationarity for this $X$.
+Write $d_H>d_L$ for its two entries. Row $i$ gives
+\[
+ M d_i X_{ii}=n(X\one)_i+\sum_j w_jd_jX_{ij}.
+\]
+Swap a high $i$ and a low $j$ and subtract. Then
+\[
+ (d_H-\eta d_L)(X_{ii}-X_{ij})=M(d_H-d_L)X_{ii}.
+\]
+By~\eqref{eq:fitrow} the factor $M(d_H-d_L)/(d_H-\eta d_L)$
+equals $1-\Rho$. Thus $X_{ij}=\Rho X_{ii}$ for all $i\ne j$.
+Since $\Rho>0$, symmetry forces equal diagonals.
+Since $\Rho<1$, the unique optimal Gram matrix has
+rank $k$. This requires $k$ directions even for arbitrarily
+small precision differences.

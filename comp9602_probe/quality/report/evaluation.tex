@@ -1,0 +1,191 @@
+\section{Evaluation}\label{sec:data}
+\subsection{Inputs and checks on the two fits}
+I used 192 hours of Topo simulations~\cite{topo}, seed 21,
+with $(k,n)=(2,1)$ and $(4,1)$. A $4$--$16\,\ohm$ edge
+gives $1\le h\le4$ for demand in 3 kW units and squared
+voltage in units of $(3/200)(2\cdot0.004/0.8)=1.5\cdot10^{-4}$.
+
+Each fitted tree must meet its impedance bounds and
+$\tfrac12\mathrm{RSS}_j+\beta k_j\le C$ for normalized
+historical residuals and $k_j$ counted lines. The penalty
+is 5.089 or 5.600 and the common cap \capSix{} or
+\capTen{}, respectively. The cap adds one penalty and
+half the 95th percentile of $\chi^2$ for the number of
+$H_1$ parameters to the best score.
+
+I copied the $H_0$ fit into both trees and inserted
+$(R,X)=(4,0)\,\ohm$ for the disputed edge in $H_1$.
+Perturbing each inside lateral by $\pm8\,\ohm$ gave
+\corners{} vertices over the four sets. All passed, with
+minimum slacks \slackSix{} and \slackTen{}.
+Convexity therefore permits every $|d_i|\le4$ at $h=1$.
+This covers all adversaries in the proofs, making the
+optima exact for these histories. Allowing zero impedance
+would give identical responses and no finite guarantee.
+
+\subsection{Information versus input design}
+\begin{figure}[t]
+\centering
+\includegraphics[width=.98\columnwidth]{figures/value.pdf}
+\caption{Energy saved relative to three controls at $\ell=k/2$.
+Each marker is a separate design. The two nominal designs
+coincide at six homes. The multipliers are stress settings.}
+\label{fig:value}
+\end{figure}
+\begin{table}[t]
+\centering
+\caption{Energy in units of $\sigma^2$ at 10\% worst-case error,
+$\tau=3$, $\ell=k/2$. Savings from switching to the tagged optimum.}
+\label{tab:design}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{6 homes}&\multicolumn{2}{c}{10 homes}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Design & Energy & Saving & Energy & Saving\\
+\midrule
+\methodRows
+\bottomrule
+\end{tabular}
+\end{table}
+At $\ell=k/2$, the best fixed score and blind test cost
+the same. Flags save nothing at $\tau=1$, and 18.4\%
+and 20.1\% at $\tau=2$. From clean readings to $\tau=3$,
+savings over~\eqref{eq:one} rise from 6.70\% and 1.82\% to
+\singleSix{} and \singleTen{}. At the tagged budget in
+Table~\ref{tab:design} both the blind and fixed-score optima
+have worst errors \worseSix{} and \worseTen{}.
+
+At six homes one trial probing A leaves B as listener.
+If B degrades, its difference from the reference has
+variance bound $10\sigma^2$, giving $G_1=0.1$.
+Probing each in turn at equal energy gives
+$(1/2+1/10)/2=0.3$. The best correlation $\rho=\rhoSix$
+raises this to \unitSix. From~\eqref{eq:factor} the two
+columns at the required energy are approximately
+$\sigma(5.141,0.221)^\T$ and $\sigma(0.221,5.141)^\T$.
+Equal orthogonal probing already captures most of
+the gain.
+
+At ten homes $\rho=\rhoTen$. Each trial assigns
+$1.790\sigma$ to one input and $0.421\sigma$ to the other
+three. At least two readings remain good.
+A \emph{nominal pair}
+takes the optimal share from~\eqref{eq:blind} at $v=1$
+on the common column and puts the remainder on one
+balanced sign contrast. I also reoptimize this share. Let
+$S_+,S_-$ be total precision on the two signs and
+$P=S_+S_-$. The fitted squared gap is
+\begin{equation}\label{eq:pair}
+ \frac{kn\lambda(1-\lambda)(nS+4\lambda P)}
+ {n(n+S)+4\lambda(1-\lambda)P}.
+\end{equation}
+Here $S=S_++S_-$. The two normal equations are
+$(n+S_\mp)d_\pm-(2\lambda-1)S_\mp d_\mp=nk\lambda$.
+For fixed $0<\lambda<1$,~\eqref{eq:pair} increases in $P$.
+The worst mask puts all low precisions on one sign.
+Maximizing over $\lambda$ by bisection still costs 18.45.
+This tests a particular pair of directions. A full-rank
+nominal design keeps the original share but distributes
+the remaining energy over all $k-1$ contrasts as
+in~\eqref{eq:factor}. It costs only 15.25.
+All input controls receive newly fitted detectors. The
+orthogonal benchmark uses $X=I/k$, optimal among
+diagonal matrices by averaging.
+
+\step{Hold the probes fixed}
+At the original input proportions, updating only the
+reading weights costs 52.9521 and 15.0966, saving
+\weightsSix{} and \weightsTen{}. Relative to these two
+budgets, retuning inputs saves less than 0.01\% and
+1.04\%, respectively.
+
+At ten homes and $\tau=3$, increasing $\ell$ from zero
+to four gives savings over the best fixed score of 0\%,
+37.16\%, 45.51\%, 38.33\% and 0\%. At either endpoint
+the worst pattern is known in advance.
+
+\begin{table}[t]
+\centering
+\caption{AC errors at the tagged budget. The two labels
+and all extreme masks receive equal numbers of draws.}
+\label{tab:ac}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{6 homes, \nSix{} draws}&
+\multicolumn{2}{c}{10 homes, \nTen{} draws}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Design & Errors & Rate & Errors & Rate\\
+\midrule
+\acRows
+\bottomrule
+\end{tabular}
+\end{table}
+\subsection{Accuracy and convergence}
+Python used rational arithmetic for~\eqref{eq:cert}.
+Across ten instances, \fewest--\most{} bisections gave
+absolute gaps below $10^{-12}$ and energy intervals
+narrower than $9\times10^{-11}$ (Fig.~\ref{fig:bounds}).
+For an independent check let $F=A\circ X$ denote the
+entrywise product, $b=(A\one)\circ(X\one)$ and
+$z=(\one^\T A\one)(\one^\T X\one)$. Minimization in
+$d$ has objective $d^\T Fd-2b^\T d+z$. For a box
+$|d_i|\le l$, dualizing the box and completing the square
+gives the equivalent constraint
+\[
+ \exists u,\quad
+ \begin{bmatrix}
+ F & b-u\\
+ (b-u)^\T & z-g-2l\norm{u}_1
+ \end{bmatrix}\succeq0 .
+\]
+The box has an interior point. I used the full matrix $X$
+and one block per pattern, or per distinct covariance
+average for~\eqref{eq:harmonic}. I tested $l=4$ and $30$
+and separately refit both original history sets.
+The \checks{} checks agreed on squared gaps within
+$3.4\times10^{-8}$. At tolerance $10^{-8}$ Clarabel
+flagged reduced accuracy once, for the ten-home inner
+program at $\tau=4$. SCS confirmed it within
+$1.2\times10^{-9}$.
+Two-point laws on the full readings reached 10\% error
+for each label. A separate linear program over 481 scalar
+scores at means $\pm2$ and variance at most one recovered
+the same worst error for~\eqref{eq:ramp}.
+
+\subsection{A paired AC check}
+I replayed both trees with $k$ paired commands at hour 12,
+assuming $\pm3$ kW of room per active home. Each method
+spent the tagged optimum at $\tau=3$. All \physical{} commands
+passed the AC voltage and power checks. Each sign used 1,800 simulated voltage magnitude
+readings with base noise standard deviation 0.0005 p.u.
+Here $\sigma=0.1156$ uses $2(1.02)^2\cdot0.0005$
+divided by $1.5\cdot10^{-4}\sqrt{3600}$ for the half-difference. All methods shared noise and
+private draws over 2,000 repetitions per label and mask. The AC simulator adds fixed meter gains
+and squares noisy magnitudes, so the theoretical risk
+bound applies only to the linear model.
+
+Flags reduced the empirical errors in Table~\ref{tab:ac} by 4.83
+and 5.29 percentage points, with paired Monte Carlo
+standard errors of \acSeSix{} and \acSeTen{} points,
+conditional on these two feeders. The full-rank
+nominal design was much closer, within 0.30 and 0.16
+points. The point-fit control optimizes for the two fitted
+trees. For its input direction $u$, the differences
+$d_i=(\sum_j u_j)/u_i$ cancel the line. Splitting them
+equally between the trees passed both history gates.
+
+\section{Conclusion}
+Keep separate readings until the flags arrive.
+Changing their weights captures most of the benefit.
+A precomputed score loses this flexibility even with
+unrestricted recalibration. Exact optimality under
+mixed quality requires $k$ input directions. A next step
+is to price each trial and bound the loss from using fewer.
+\smallskip
+
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+implementation, evaluation, writing and typesetting.
