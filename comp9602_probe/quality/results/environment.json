@@ -1,0 +1,26 @@
+{
+  "packages": {
+    "numpy": "2.2.6",
+    "scipy": "1.15.3",
+    "clarabel": "0.11.1",
+    "scs": "3.2.11",
+    "cvxpy": "1.7.5",
+    "matplotlib": "3.10.8",
+    "threadpoolctl": "3.6.0",
+    "pytest": "9.1.1",
+    "python": "3.10.20"
+  },
+  "precision": "exact Fraction for all design bounds",
+  "alpha": 0.1,
+  "target_gap": "1/1000000000000",
+  "conic_tolerance": 1e-08,
+  "independent_abs_tolerance": 2e-07,
+  "nominal_std": 1,
+  "sd_cap_grid": [
+    "1",
+    "1.5",
+    "2",
+    "3",
+    "4"
+  ]
+}
