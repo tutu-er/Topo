@@ -5075,7 +5075,7 @@ seeds 93-94 yet."
   accuracy, if it meets R1 against OPT at every point over the 96 cases and its discovery and suppression readouts hold.
   Between the two, WS's prices do not depend on the generation order. No arm beyond WG and WS; nothing adopted, frozen
   or run on 93-94.
-- *Code and checks before any row (2026-12-18 04:15 UTC).* Branch exp/wgs_select_price_20261218 from 8190842:
+- *Code and checks before any row (2026-12-18 04:03 UTC).* Branch exp/wgs_select_price_20261218 from 8190842:
   9449f4b (Settings.select_price, identify.price_select, arms WG and WS, the priced record, tests) and ea6c5b7 (review
   follow-ups, logging and tests only). 75 tests pass on the PC (test_wgs_select_price 17, test_w_node_price,
   test_phase_r, test_xd_simplify_arms, test_leader_fixed, test_pool_pricing, test_solve_log); the standalone copy is
