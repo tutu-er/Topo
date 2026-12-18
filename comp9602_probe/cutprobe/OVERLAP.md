@@ -77,3 +77,16 @@ extremely small positive q if the rational bracket still ends at
 not be verified because a float scale changed the encoding of q. Store
 the input cap as a fraction throughout. Exclude both pilot directories
 from the reported run.
+
+## A stronger equal-effort comparison
+
+The first split keeps the late contrast scale fixed. Equal column energies
+do not force that choice. After deriving the bound from the common shift
+1/m, add the best equal-column design without changing any other setting.
+For e=1/m, take s >= 0 solving s^2+(n-1)sqrt(q)s=n e, c=s sqrt(q).
+The optimal equal-column score for q <= e is e-(e-c)/m. Check its
+attainment in the canonical game and in the ten-home calendar. The six-home
+cap 2q < e at A prevents equal use of the full budget. For this comparison
+check the positive root by an independent polynomial sign and compare with a
+lifted singleton relaxation. Archive the added row for each noise level.
+The remaining plans and draws are unchanged.

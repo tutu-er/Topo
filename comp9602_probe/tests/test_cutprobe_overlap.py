@@ -7,7 +7,17 @@ import cvxpy as cp
 import numpy as np
 import pytest
 
-from cutprobe.overlap import TOL, Point, frame, overlap, point, price, solve, value
+from cutprobe.overlap import (
+    TOL,
+    Point,
+    equal_energy,
+    frame,
+    overlap,
+    point,
+    price,
+    solve,
+    value,
+)
 from cutprobe.overlap_cases import calendar, orders, score
 from cutprobe.overlap_check import certify, check_frame, cones, exact_game
 
@@ -123,7 +133,29 @@ def test_without_private_round_the_same_q_is_not_enough():
         assert solve(m, q).lower > q
 
 
-def lifted_check(kw, allow_private):
+@pytest.mark.parametrize("m", [2, 3, 4, 5, 16, 64])
+def test_best_equal_effort(m):
+    n = m - 1
+    e = 1 / m
+    for q in (0, e / 20, e / 2, 0.9 * e, e, 2 * e):
+        p = equal_energy(m, q)
+        u = frame(m, p)
+        check_frame(u, p, q)
+        np.testing.assert_allclose(np.sum(u**2, 0), e, rtol=0, atol=1e-13)
+        assert e * (1 - 1 / m) - 1e-14 <= p.z <= float(solve(m, q).upper) + 1e-13
+        # At the crossing, the singleton and mean bounds coincide.
+        if q <= e:
+            assert abs((n * n * e + p.y + 2 * n * sqrt(q * p.y)) / m**2 - p.z) < 1e-14
+            assert abs(e - (e + p.y - 2 * sqrt(q * p.y)) / m**2 - p.z) < 1e-14
+        if m <= 5:
+            assert abs(exact_game(u)["phi"] - p.z) < 1e-13
+    # This is the exact budget at which the global optimizer has equal energies.
+    t = Q(1, n)
+    q = overlap(n, t)
+    assert abs(equal_energy(m, q).z - value(n, t)) < 1e-13
+
+
+def lifted_check(kw, allow_private, equal=False):
     """Independent relaxation over a PSD matrix per round.
 
     Ignore rank and non-singleton comparisons. Singleton-versus-empty
@@ -135,6 +167,8 @@ def lifted_check(kw, allow_private):
     G = sum(X)
     z = cp.Variable()
     cons = [cp.trace(G) <= 1]
+    if equal:
+        cons.append(cp.diag(G) == 1 / m)
     for row, M in enumerate(X):
         for j in range(m):
             active = (
@@ -185,6 +219,14 @@ def test_two_calendars(kw, val):
     assert scores["balanced"]["phi"] == pytest.approx(float(q))
     assert lifted_check(caps, True) == pytest.approx(val, abs=1e-7)
     assert lifted_check(caps, False) == pytest.approx(float(q), abs=1e-7)
+    if m == 4:
+        assert lifted_check(caps, True, equal=True) == pytest.approx(
+            scores["fair"]["phi"], abs=1e-7
+        )
+        assert scores["equal"]["phi"] < scores["fair"]["phi"] < val
+    else:
+        assert 2 * q < Q(1, 2)
+        assert "fair" not in controls
     bad = controls["optimum"].copy()
     bad[2, calendar(m)[0]] = 1e-4
     with pytest.raises(ArithmeticError):

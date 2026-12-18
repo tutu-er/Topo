@@ -114,6 +114,18 @@ def solve(m, q, tol=TOL):
             return Solution(point(n, right), lower, upper, right, tuple(steps))
 
 
+def equal_energy(m, q):
+    """Optimum with every column of squared norm 1/m in the canonical game."""
+    validate(m, q)
+    n, e = m - 1, Q(1, m)
+    if q >= e:
+        return Point(e, e, e, e)
+    a = (n - 1) * sqrt(q)
+    s = 2 * n * e / (sqrt(a * a + 4 * n * e) + a)
+    c = s * sqrt(q)
+    return Point(e, s * s, c, (n * e + c) / m)
+
+
 def inward_root(squared):
     """Round downward to a dyadic before multiplying by an integer.
 

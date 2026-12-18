@@ -181,7 +181,7 @@ def audit(folder):
         )
     require(
         {k: len(tables[k]) for k in KEYS if k != "trace"}
-        == {"game": 62, "examples": 9, "commands": 62, "counts": 174, "errors": 18},
+        == {"game": 62, "examples": 10, "commands": 72, "counts": 204, "errors": 20},
         "Incomplete record",
     )
     expected = list(inputs()) + [
@@ -242,6 +242,21 @@ def audit(folder):
                     and not np.any(u[0])
                     and not np.any(u.sum(axis=1)),
                     "No-private optimum",
+                )
+            if name == "fair":
+                e = Q(1, m)
+                for col in u.T:
+                    energy = sum(Q(float(v)) ** 2 for v in col)
+                    require(abs(energy - e) < Q(1, 10**13), "Equal column energies")
+
+                def residual(z):
+                    c = m * z - (m - 1) * e
+                    return c**2 + (m - 2) * q * c - (m - 1) * q * e
+
+                require(
+                    m * dist >= (m - 1) * e
+                    and residual(dist - TOL) <= 0 <= residual(dist + TOL),
+                    "Best equal-energy guarantee",
                 )
             if name in ("mixed", "separate"):
                 require(not u[1].sum(), "Joint balance")

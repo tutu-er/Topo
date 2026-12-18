@@ -17,7 +17,7 @@ from probe.replay import physical, truth_audit
 from .device_study import count_rows, errors
 from .dispatch import ReusedSlots
 from .feeder import BASE, DELTA, K, NOISE, PS, READINGS, TRIALS, decide
-from .overlap import Point, frame, inward_root
+from .overlap import Point, equal_energy, frame, inward_root
 from .overlap_check import exact_game, require
 from .reference import all_pairs
 
@@ -102,6 +102,12 @@ def orders(m, q, optimum):
         split[3:9] = pairs(z)[2:]
         out["separate"] = pad(split)
     out["equal"] = pad(equal)
+    if m == 4:
+        # Keep the individual column energies exactly equal in the ideal frame.
+        # Round the shared amplitude directly from the rational input cap.
+        fair = frame(m, equal_energy(m, q), pairs=True, repeats=2)
+        fair[1, 0] = inward_root(q)
+        out["fair"] = pad(fair)
     out["optimum"] = pad(frame(m, optimum, pairs=True, repeats=2))
     return out
 
