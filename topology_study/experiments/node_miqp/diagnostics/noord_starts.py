@@ -5,7 +5,10 @@ neither eq. 15's order nor any baseline runs; scoring, the leader, the question 
 end run as in the proposed day). Each copy changes budget.cap_day to 0 and adds noord = true; nothing else (asserted).
 A row whose case seed is above 92 is refused (the confirmation seeds are not touched). --feeders A,B keeps the rows
 whose feeder name holds one of them (as day_replay's FEEDER list). An OUT that exists already is refused before
-anything is read (never overwritten: give each copy its own new file).
+anything is read (never overwritten: give each copy its own new file). Every copy is made before OUT is created, so a
+refused row (a seed above 92, a row without a budget, a failed assertion) or a selection with no row writes nothing;
+OUT is then created exclusively (a file made since the check is not overwritten either) and removed again if the write
+fails, so no partial OUT is left to block a retry or to be read as the full copy.
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/noord_starts.py STARTS.jsonl OUT.jsonl [--feeders NAME,...]
@@ -53,13 +56,24 @@ def main(argv):
         raise SystemExit(f"NOORD STARTS REFUSED: {out} exists (never overwritten; give a new OUT)")
     rows = [json.loads(line) for line in src.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = [r for r in rows if only is None or any(x in r["feeder"] for x in only)]
+    if not rows:
+        raise SystemExit(f"NOORD STARTS REFUSED: no row of {src}" + (f" matches --feeders {','.join(only)}" if only
+                                                                     else "") + " (nothing written)")
     names = [r["feeder"] for r in rows]
     assert len(names) == len(set(names)), "a case appears twice in STARTS"
-    with open(out, "w", encoding="utf-8") as g:
-        for r in rows:
-            g.write(json.dumps(noord(r))+"\n")
+    text = "".join(json.dumps(noord(r))+"\n" for r in rows)     # every refusal comes before OUT exists
+    try:
+        g = open(out, "x", encoding="utf-8")       # exclusive: never overwrites a file made since the check
+    except FileExistsError:
+        raise SystemExit(f"NOORD STARTS REFUSED: {out} exists (never overwritten; give a new OUT)") from None
+    try:
+        with g:
+            g.write(text)
+    except BaseException:
+        out.unlink()                                # no partial OUT
+        raise
     print(f"{len(rows)} NOORD starts (cap_day 0) -> {out}")
-    return 0 if rows else 1
+    return 0
 
 
 if __name__ == "__main__":

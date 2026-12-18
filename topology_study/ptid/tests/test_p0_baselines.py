@@ -193,9 +193,10 @@ def test_stop_names_the_power_cap():
 
 
 def test_repair_spends_more_and_keeps_every_limit():
-    """The contingency fill "repair": the same draws as the registered fill up to its stop, then only moves that add a
-    participant or raise the CNY, so it commits at least as much; every limit held; at its end no ordered participant has
-    an eligible dearer offer and no meter left has an eligible offer. In cap-bound hours it buys more CNY."""
+    """The registered fill "repair" (A2): the same draws as the fill alone ("largest", the labelled comparison) up to
+    its stop, then only moves that add a participant or raise the CNY, so it commits at least as much; every limit
+    held; at its end no ordered participant has an eligible dearer offer and no meter left has an eligible offer. In
+    cap-bound hours it buys more CNY."""
     gained = 0
     for seed in range(20):
         for target, cap, tight in (*REGIMES, (1e4, .105, False), (60., .105, False)):
@@ -745,6 +746,23 @@ def test_noord_starts_change_only_the_daily_budget(tmp_path):
     assert ns.main([str(src), str(out2), "--feeders", "_s82"]) == 0 and len(out2.read_text().splitlines()) == 1
     with pytest.raises(SystemExit):
         ns.noord(dict(rows[0], feeder="main_edp_dev_A1_0_n52_s93"))
+    # a refused row or an empty selection writes nothing (no partial OUT to block a retry; the review's R2)
+    bad = tmp_path/"starts_bad.jsonl"
+    bad.write_text("".join(json.dumps(r)+"\n" for r in (rows[0], dict(rows[1], feeder="main_edp_dev_M1_0_n44_s93"))),
+                   encoding="utf-8")
+    out3 = tmp_path/"noord_bad.jsonl"
+    with pytest.raises(SystemExit, match="above 92"):
+        ns.main([str(bad), str(out3)])
+    assert not out3.exists()
+    nobudget = tmp_path/"starts_nobudget.jsonl"
+    nobudget.write_text(json.dumps({k: v for k, v in rows[0].items() if k != "budget"})+"\n", encoding="utf-8")
+    with pytest.raises(KeyError):
+        ns.main([str(nobudget), str(out3)])
+    assert not out3.exists()
+    with pytest.raises(SystemExit, match="no row"):
+        ns.main([str(src), str(out3), "--feeders", "_s99"])
+    assert not out3.exists()
+    assert ns.main([str(src), str(out3)]) == 0 and out3.read_bytes() == before     # the retry with the same OUT
 
 
 # ------------------------------------------------------------------ FQ and UW in the day
@@ -897,7 +915,7 @@ def test_days_pass_the_common_preflight(day, monkeypatch, kind):
 
 
 # ------------------------------------------------------------------ the spend readout
-def test_baseline_ratio_readout(tmp_path):
+def test_baseline_ratio_readout(tmp_path, capsys):
     br = diagnostic("baseline_ratio")
     dr = diagnostic("day_replay")
 
@@ -975,3 +993,21 @@ def test_baseline_ratio_readout(tmp_path):
     assert br.main([str(p), str(b), "--gate", "0.5"]) == 1      # but gives the gate no registered-fill row
     b.write_text(json.dumps(base(names[2], "EXC", 1, {}, 0., 0.))+"\n", encoding="utf-8")
     assert br.main([str(p), str(b)]) == 1                        # no r_S for a rule: no readout
+    # --gate: a gated rule that appears only on the comparison fill fails the gate (the review's R1)
+    f_largest = base(names[1], "RAND-F", 1, dr.plan_f(plan, names[1], 1), 14., 14., fill="largest")
+    b.write_text("".join(json.dumps(r)+"\n" for r in [*rows[:4], f_largest, rows[-1]]), encoding="utf-8")
+    capsys.readouterr()
+    assert br.main([str(p), str(b)]) == 0                        # without the gate: read, RAND-F (largest) reported
+    assert br.main([str(p), str(b), "--gate", "0.95"]) == 1      # RAND-F's r_S 1.0 on "largest" does not stand in
+    assert "--gate 0.95: RAND-F has no row of the registered fill 'repair' (only RAND-F (largest))" in \
+        capsys.readouterr().out
+    b.write_text("".join(json.dumps(r)+"\n" for r in [*rows, f_largest]), encoding="utf-8")
+    assert br.main([str(p), str(b), "--gate", "0.95"]) == 0      # with RAND-F's registered row beside it: gated
+    # a missing or empty file is never read as no rows of a rule (the review's S2)
+    empty = tmp_path/"empty.jsonl"
+    empty.write_text("", encoding="utf-8")
+    for gone in (tmp_path/"never.jsonl", empty):
+        capsys.readouterr()
+        assert br.main([str(p), str(b), str(gone)]) == 1
+        assert f"PROBLEM {gone}: no rows (a missing or empty file)" in capsys.readouterr().out
+    assert br.main([str(tmp_path/"never_plan.jsonl"), str(b)]) == 1

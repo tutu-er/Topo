@@ -21,11 +21,13 @@ NOORD, baseline or random day); each day's plan is the plan file's (day_replay.p
 hours recomputed with day_replay.plan_f); orders only in plan hours; no hour's committed CNY above its target by more
 than 1e-9 (each hour's logged unrounded `over`); a single row per case, rule, fill and repetition; every RAND row
 records its fill, one of probe_cert.FILLS, the same in the split and the day's targets (an EXC row none); every rule
-with at least one r_S. --reps registered (P1: RAND-H 1-5, RAND-F 1-2, EXC 1) or --reps 1,2 (a smoke): every case of
+with at least one r_S; every file given holds at least one row (a missing or empty file is never read as no rows of a
+rule). --reps registered (P1: RAND-H 1-5, RAND-F 1-2, EXC 1) or --reps 1,2 (a smoke): every case of
 PLAN has exactly these repetitions of every rule (and fill) in the rows.
 --gate X: also fail when RAND-H's or RAND-F's median r_S on the registered fill ("repair") is below X (the seed-81
-smoke's gate, 0.95, D6), or when no row of the registered fill is given; EXC's median and the "largest" comparison's
-are printed against X but not gated (EXC's first objective is the most power, D22).
+smoke's gate, 0.95, D6), when no row of the registered fill is given, or when RAND-H or RAND-F appears in the rows (on
+any fill) without a row of the registered fill (the comparison alone never stands in for the gated rule); EXC's median
+and the "largest" comparison's are printed against X but not gated (EXC's first objective is the most power, D22).
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/baseline_ratio.py PLAN.jsonl BASELINE.jsonl [...] [--k K] [--gate X]
@@ -188,8 +190,11 @@ def main(argv):
             else:
                 reps = value if value == "registered" else [int(x) for x in value.split(",")]
     plan_rows = read_rows(argv[0])
-    rows = [r for path in argv[1:] for r in read_rows(path)]
+    given = [(path, read_rows(path)) for path in argv[1:]]         # read_rows: [] for a missing file
+    rows = [r for _, rs in given for r in rs]
     records, problems = readout(plan_rows, rows, k, reps)
+    problems = [f"{path}: no rows (a missing or empty file)" for path, rs in [(argv[0], plan_rows), *given]
+                if not rs] + problems
     print(f"{'case':34} {'rule':16} rep  r_S    r_C    settled  plan_set committed unspent kWh_del homes hours/plan")
     for x in sorted(records, key=lambda x: (x["rule"], x["feeder"], x["rep"])):
         f = lambda v: "  n/a" if v is None else f"{v:.3f}"
@@ -225,6 +230,11 @@ def main(argv):
             ok = ok and (passed or not gated(rule))
     if gate is not None and not any(gated(x["rule"]) for x in records):
         problems.append(f"--gate {gate}: no RAND-H or RAND-F row of the registered fill {REGISTERED_FILL!r} to gate")
+    if gate is not None:                        # each gated rule in the rows (on any fill) needs registered-fill rows
+        for rule in sorted({x["rule"].split(" ")[0] for x in records} & set(GATED)):
+            if not any(x["rule"] == rule for x in records):
+                problems.append(f"--gate {gate}: {rule} has no row of the registered fill {REGISTERED_FILL!r} (only "
+                                f"{', '.join(sorted({x['rule'] for x in records if x['rule'].startswith(rule)}))})")
     for p in problems:
         print("PROBLEM", p)
     ok = ok and not problems
