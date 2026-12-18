@@ -181,3 +181,12 @@ def test_permutation_equivariance():
     a = solve(c, 2)
     b = solve(c[perm], 2)
     np.testing.assert_allclose(full(a.gram)[perm][:, perm], full(b.gram), atol=1e-9)
+
+
+def test_published_tables_and_exact_certificates():
+    from scoregame.study import HERE, verify_tables
+
+    records, rows = verify_tables(HERE / "results")
+    assert len(records) == 3 and len(rows["summary"]) == 16
+    assert max(r["gap"] for r in rows["summary"]) < 2e-8
+    assert max(r["error"] for r in rows["summary"]) < 5e-8
