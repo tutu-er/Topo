@@ -5003,6 +5003,79 @@ session.
     never enters the certificate; the line price enters the flip gap and any one-meter move that drops lines.
   No new arm; nothing adopted.
 
+
+**WG and WS: OPT's node price moved from line generation to Re-selection (registered 2026-12-18 03:30 UTC, before
+any code or row of these arms).** The user (2026-12-18): "Starting from OPT (P2 + W2), test whether moving the
+node-price penalty from candidate generation to Re-selection improves the balance between structural discovery and
+false-line suppression ... Do not change P2, introduce new tuning parameters, freeze a new method or use confirmation
+seeds 93-94 yet."
+- *Arms.* Everything is OPT's (P2, VLPE's loop, the swaps, the loop polish, VAL0's day with D3, D's day end with the
+  arm's loop) except where the node price is charged. One new Settings field, `select_price`, whose default "" keeps
+  today's code.
+  - OPT-W0 = W0: no node price (existing rows).
+  - OPT = W2: w_C = 0.5 ln(2^c - c - 2) at every node of c >= 3 children, charged in line generation (existing rows).
+  - OPT-WG = W2 with `select_price` "gen": generation by W0's rule (any raw gain above PRICING_TOL; the scan's gamma 0);
+    Re-selection charges each new line the price of its parent's width c at the scan that generated it.
+  - OPT-WS = W2 with `select_price` "start": the same generation; c = the width of the line's parent node in the
+    pass-start tree T_k.
+- *Re-selection (both).* T_k = the pass-start tree, A_k = the lines generation added in the pass (at most 10, as now),
+  P_k = T_k + A_k. Solve min over laminar T in P_k of H(T) + sum of w_C over C in T but not in T_k, with gamma 0.5 and
+  the 3-children rule taken from W2 (no new value). The prices are fixed during the solve (the tree MIQP's and local
+  search's existing per-line `extra`), and the starts are T_k and T_k + A_k. The result T' replaces T_k only if its
+  penalised value is below H(T_k) by more than 1e-12 in crit units (the existing tolerance). Otherwise the pass keeps
+  T_k, not T_k + A_k as W0-W2 do. With no addition (reselect_every), the solve is W2's unpriced one. The swaps and the
+  loop polish follow unchanged and are price-free, as in OPT (a swap keeps the number of lines at its node).
+- *Mathematical checks (recorded before any row; each becomes a test or a check on the logs):*
+  1. Every charged line has c >= 3, because generation skips nodes of fewer than 3 children. So w_C >= 0.5 ln 3 =
+     0.55 H > 0, and the prices are non-negative, as the tree MIQP requires.
+  2. c_WS >= c_WG for every line. Lines added earlier in the pass only merge children of the parent, and a parent added
+     in the pass lies strictly inside a T_k node with at least one more child. So WS never charges less than WG; the two
+     are equal when no earlier line of the pass lies inside the line's T_k parent.
+  3. An accepted change lowers H: pen(T') < H(T_k) and w >= 0 give H(T') < H(T_k), and the swaps and the polish only
+     lower H. So H falls strictly whenever the tree changes, no tree repeats, and the passes end "stable" or at the
+     8-pass limit, as now.
+  4. At a proved Re-selection optimum, every new line pays its price given the rest of the selection:
+     H(T' without C) - H(T') >= w_C, since removing C is feasible. W2 asks the same at generation, but given only the
+     lines generated before C. The generation order enters W2's rule, WG's widths and the pool A_k of every arm; WS's
+     prices depend only on T_k and C.
+  5. Pass 0 of WG and WS generates W0's lines (the same first tree, gamma 0). With zero prices (a test-only gamma 0)
+     the selection keeps what W0 keeps.
+  6. Guard: `select_price` requires the revised Algorithm 1 with the selection on (select_loop, select,
+     node_refinement). Otherwise the code raises an error, so WG and WS never run silently as W0.
+- *Logging* (pass_log: the x + 0 rows, the starts and the day-end records):
+  - per new line: c at generation, c at the pass start, the price charged and the other rule's price, the raw gain;
+  - per pass: H(T_k), H(T_k + A_k), the selected tree's penalised value and H, the decision (selected or T_k kept),
+    the new lines selected and rejected, the old lines dropped, and the selection's solver status;
+  - the selection's crit and bound, which are penalised under WG and WS, are labelled as such.
+- *Controls reused.* OPT's and OPT-W0's rows (8190842, ~/Topo_W, the same server), at all four points on seeds 81-86,
+  are used only if W0 and W2 are unchanged at the new commit. That means: the new code runs only under `select_price`;
+  the existing tests pass; and W2 and W0 reproduce their rows on two seed-81 cases at 8 + 0 where every solve proved
+  (A1_0, A1_1), from the new commit on the same server.
+- *Sequence.*
+  1. This registration.
+  2. The code on a new branch from 8190842, with tests and a review.
+  3. Seed 81 on the server: WG and WS at 8 + 0 and 6 + 0 (16 cases each), with the W0/W2 reproduction. Then trace
+     M2p_1, M2s_1, M1_1 and the false-line cases case by case. The false-line cases are those where OPT-W0 adds a false
+     line OPT avoids, and those where OPT misses a line OPT-W0 finds.
+  4. Once the implementation checks hold in every pass of seed 81's logs (checks 1-3 and the logged prices), the 96
+     cases at 8 + 0, 6 + 0, 5 + 0 and 5 + 1 (D's day end with the arm's loop, as for OPT), from a new checkout into new
+     output files.
+- *Readings.* Paired case by case against OPT, with OPT-W0 beside, MAST first. Then exact cabinet lines, right paths,
+  false lines, exact trees, certificates (wrong certificates by the full check), runtime, and solver status (the node
+  MIQPs, and now whether the Re-selection MIQP proved or stopped). R1's criteria against OPT at each point decide
+  "without sacrificing accuracy". Every material gain or loss is traced: 2 meters or more, or a cabinet line.
+  Mechanism readouts:
+  - discovery: of the cabinet lines OPT-W0 finds and OPT misses, how many WG and WS find;
+  - suppression: of the false lines OPT-W0 holds and OPT avoids, how many WG and WS avoid;
+  - order: per pass, the new lines with c_WG different from c_WS, the passes where the other rule's prices would
+    change the decision, and the cases where WG's and WS's trees differ;
+  - convergence: passes per run, stop reasons, passes that kept T_k, Re-selection MIQPs stopped, and the 10-line cap
+    reached.
+- *Judgement (the user's).* WG or WS is a more consistent and explainable formulation than OPT, without lost
+  accuracy, if it meets R1 against OPT at every point over the 96 cases and its discovery and suppression readouts hold.
+  Between the two, WS's prices do not depend on the generation order. No arm beyond WG and WS; nothing adopted, frozen
+  or run on 93-94.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
