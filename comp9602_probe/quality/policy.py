@@ -89,9 +89,19 @@ class Plan:
 
     @classmethod
     def untagged(cls, game: Game, alpha=0.1, sigma=1.0):
+        game.pooled()  # Check that the exact blind guarantee applies.
+        return cls.fixed_score(game, alpha, sigma)
+
+    @classmethod
+    def fixed_score(cls, game: Game, alpha=0.1, sigma=1.0):
+        """Optimal precomputed linear score even with arbitrary late recalibration.
+
+        The completing rule needs no flags. This claim holds for every budget,
+        including cases without an exact result for general untagged rules.
+        """
         if not isfinite(sigma) or sigma <= 0:
             raise ValueError("Require a positive noise scale")
-        v = float(game.pooled().variance())
+        v = float(game.variance())
         x = uniform_share(game.k, game.n, v)
         gain = (game.k * (1 - x)) ** 2 / v
         return cls(game, x, float(required(alpha)) * sigma**2 / gain, sigma, True)

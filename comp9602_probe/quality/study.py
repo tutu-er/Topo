@@ -20,6 +20,7 @@ from .comparisons import controls
 from .evidence import certify, unequal
 from .model import Game, solve, evaluate, uniform_bounds, outward
 from .policy import Plan
+from .scores import confirm_scores
 from .reference import full_sdp, history_refit, worst, masks, pairs
 
 
@@ -206,7 +207,11 @@ def example(case, cap, tol):
         energy=outward(run.energy(), 13),
         blind_energy=outward([TARGET * y for y in inv], 13),
     )
-    result = dict(certificate=cert, methods=all_plans, checks=checks, laws=laws)
+    scores = confirm_scores(plan, masks_all)
+    np.testing.assert_allclose(scores["fixed_energy"], blind.energy, atol=1e-12, rtol=0)
+    result = dict(
+        certificate=cert, methods=all_plans, checks=checks, laws=laws, scores=scores
+    )
     runtime = dict(
         case=name,
         bisection_seconds=f"{solver:.6f}",
@@ -224,6 +229,7 @@ def other_budgets():
             s = solve(g, TOL)
             y = evaluate(g, s.last.best.rho)
             best_one, p = g.single()
+            fixed = confirm_scores(Plan.tagged(s), masks(g))
             rows.append(
                 dict(
                     k=k,
@@ -234,6 +240,9 @@ def other_budgets():
                     tagged=f"{float(s.energy()[1]):.8f}",
                     single=f"{float(16 / best_one):.8f}",
                     senders=p,
+                    fixed_score=f"{fixed['fixed_energy']:.8f}",
+                    save_fixed=f"{max(0.0, 100 * (1 - float(s.energy()[1]) / fixed['fixed_energy'])):.6f}",
+                    score_rank=fixed["score_rank"],
                     save_single=f"{100 * float(1 - best_one / y.gain):.6f}",
                     steps=s.steps,
                 )

@@ -4,8 +4,9 @@ import argparse
 from fractions import Fraction as Q
 import json
 
-from .model import Game, solve, outward, required, uniform_bounds
+from .model import Game, solve, outward, required, uniform_bounds, fixed_score_bounds
 from .policy import Plan
+from .scores import score_count
 
 
 def main():
@@ -23,12 +24,16 @@ def main():
         game = Game.with_cap(args.k, args.cap, args.n, args.bad)
         run = solve(game, args.tol)
         plan = Plan.tagged(run, args.alpha, args.sigma)
-        f, p = game.single()
+        f, senders = game.single()
         out = dict(
             steps=run.steps,
             tagged_energy_over_sigma2=outward(run.energy(args.alpha)),
             single_energy_over_sigma2=float(required(args.alpha) / f),
-            single_senders=p,
+            single_senders=senders,
+            binary_flag_min_linear_scores=score_count(game),
+            fixed_score_energy_over_sigma2=outward(
+                [required(args.alpha) * x for x in fixed_score_bounds(game)]
+            ),
             share=plan.share,
             probe=plan.inputs.tolist(),
         )

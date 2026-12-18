@@ -213,7 +213,13 @@ def uniform_bounds(game):
     For the blind problem this is exact at half budget, and at the
     homogeneous endpoints. It also gives an independent check of bisection.
     """
-    v = game.pooled().variance()
+    game.pooled()
+    return fixed_score_bounds(game)
+
+
+def fixed_score_bounds(game):
+    """Enclose 1 / gain if only one linear score survives until the flags arrive."""
+    v = game.variance()
     return tuple(
         v * (1 + s) ** 2 / game.k**2 for s in sqrt_bounds(1 + game.k / (game.n * v))
     )
