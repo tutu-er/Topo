@@ -5216,6 +5216,14 @@ seeds 93-94 yet."
   selection removes, and lost a case by it; WG's prices equalled OPT's on every line that decided an outcome here.
   Three cases decide seed 81, so adoption waits for the 96 cases. The implementation checks passed, and PART=full (96
   cases at 8 + 0, 6 + 0, 5 + 0, 5 + 1) was launched 06:20 UTC by the coordinator (preflight 63 passed; PID 362238).
+- *Provisional adoption (2026-12-18 07:07 UTC).* The user: "Please provisionally adopt WG as the default method for
+  development and paper planning, subject to the ongoing 96-case evaluation. Do not freeze the method yet." With it: a
+  consolidated experimental plan for the paper (Algorithm 1 and Algorithm 2, organised by contribution, not by the
+  history of heuristics or penalties), an audit of every existing result for reuse, and a verification of the reference
+  configuration against the code. "For now, complete the audit and planning first. Allow the ongoing WG experiments to
+  finish without interruption. Do not launch additional large-scale experiments, introduce new method variants or
+  freeze the method until I review the consolidated plan." Seeds 93-94 stay untouched until the final method and the
+  confirmation protocol are approved. VAL0 (452c6be) and the third freeze stay as recorded; nothing is retagged.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
