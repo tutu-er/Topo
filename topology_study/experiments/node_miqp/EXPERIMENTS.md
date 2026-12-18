@@ -5444,6 +5444,18 @@ methodological problem is reported at once; independent work continues.
   certified. Days took 55-91 min (M2p_1 the longest). V2 (no-order day = passive day) and V4-V5 hold in the unit
   tests (test_battery_world); V2 on the server (NOORD) and V6 (random, EXC, NOORD through the same world class) are
   in the P0 smokes after the code merge. A validation of the world, not a method comparison (4 cases, seed 81).
+- *Audit A1 on WG's 48 M days (P0-3; kept, not a gate; read 2026-12-18 ~18:50 UTC; `phaseW/A1_WG_s8186.md`, days
+  `phaseW/A1_WG_s8186_days.json`; rows `phaseW/x5_WG_s8186.jsonl`, md5 4ecd3163, WG's 5 + 1 days copied from
+  ~/runs/WGS after its day step: participants passed, 12338 orders).* The old world's logged M orders replayed through
+  F1's battery physics (`phaseW/m_audit.py`, from ea6c5b7): of 10982.5 ordered kWh, 2995.8 not deliverable (27.3%;
+  days 14-45%), reverse delivery 41.6 kWh, no over-delivery; 1380 of 2964 meter-orders (46.6%) above the corrected
+  hourly range (2975 kWh above it), 457 in a direction whose range was 0; no order at a meter without a battery; the
+  old shadow charge outside [0, E] in 6066 meter-hours (510 meter-days, largest excursion 43.4 kWh); no import over
+  the limit caused; CNY committed 25835 against 17563 settled as deliverable (68%). Seed 81's OPT, OPT-W0 and W1 M
+  days gave 24.7% and 40.7%: WG's discrepancy is of the same size, so its old-world M results are superseded as
+  registered (D20) and P1.2 reruns them. Two days fail only the audit's old-delivered check (M2p_1 s82, M2s_0 s82):
+  the rows log kwh_delivered before the fuse cut and the cut apart (9.10, 2.72 kWh), which the audit subtracts;
+  ordered kWh and CNY match.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
