@@ -8,9 +8,11 @@ order must also be within its hour's offered range (the delivery log's offered_u
 rounding: "over range") and no quarter-hour may break a battery's power, its charge or the import rule (the log's
 violations counters: "violations"). It prints a line per file and "PARTICIPANTS CHECK PASSED", or
 "PARTICIPANTS CHECK FAILED" and exits 1 (phaseP0.sh's gate after P1). --expect N: the files hold N rows in all.
+--no-orders (NOORD, P0 2026-12-18): the days must order nothing; it passes with no order in any hour (and at least one
+day checked), where the default fails a file without orders.
 
 Run from topology_study:
-    python -B experiments/node_miqp/diagnostics/participants_check.py ROWS.jsonl [...] [--expect N]
+    python -B experiments/node_miqp/diagnostics/participants_check.py ROWS.jsonl [...] [--expect N] [--no-orders]
 """
 import json
 import sys
@@ -64,7 +66,8 @@ def check(path):
 
 
 def main(argv):
-    expect = None
+    expect, no_orders = None, "--no-orders" in argv     # NOORD (P0): days that must order nothing
+    argv = [a for a in argv if a != "--no-orders"]
     if "--expect" in argv:
         i = argv.index("--expect")
         expect, argv = int(argv[i+1]), argv[:i]+argv[i+2:]
@@ -75,7 +78,11 @@ def main(argv):
         print(path, dict(c))
     bad = sum(v for k, v in total.items() if k.endswith(("no room", "over room", "room_cut", "over range",
                                                           "violations")))
-    if bad or not total["orders"] or (expect is not None and total["rows"] != expect):
+    if no_orders:                                     # NOORD: every day checked, no order in any hour
+        print("(NOORD: no order expected)")
+        if bad or total["orders"] or not total["days"] or (expect is not None and total["rows"] != expect):
+            ok = False
+    elif bad or not total["orders"] or (expect is not None and total["rows"] != expect):
         ok = False
     print("TOTAL", dict(total))
     print("PARTICIPANTS CHECK PASSED" if ok else "PARTICIPANTS CHECK FAILED")
