@@ -5108,6 +5108,54 @@ seeds 93-94 yet."
   stage, the Re-selection's status, the first tree and its score, and every node MIQP's status (28-29 solves, all
   proved); the W0/W2 rows hold no priced record and no penalised label. Only the minutes differ (5.8-6.3 against
   5.3-6.3). OPT's and OPT-W0's rows are therefore reused as the controls, as registered.
+- *8 + 0, seed 81 (16 cases; 2026-12-18 05:35 UTC; phaseW/WGS_d8_s81.md by wgs_report.py; rows
+  phaseW/d8_{WG,WS}_s81.jsonl).* MAST: WG 99.2% (988 of 996), WS 99.2% (988), OPT 96.9% (965), OPT-W0 97.8% (974).
+  Cabinet lines 20/20, 20/20, 18/20, 20/20; right paths 98.4%, 98.4%, 93.5%, 96.5%; behind cabinets 97.1%, 97.1%,
+  88.2%, 97.1%; false lines 1, 1, 2, 2; exact trees 11, 11, 11, 10; certified 8 in every arm, on the same cases. Against
+  OPT, WG and WS are 1 better, 0 worse, 15 equal (+23 meters) and meet every R1 criterion. WG's and WS's final trees are
+  identical on all 16 cases; they equal OPT-W0's on 15 (all but N0_1) and OPT's on 15 (all but M2p_1).
+  - Check 5 on the rows: all four arms start from the same proved first tree, and WG's and WS's pass-0 generated lines
+    equal OPT-W0's line for line on all 16 cases. Checks 1-3 hold in every logged pass (40 priced lines per arm,
+    c_start >= c_gen >= 3, 18 with c_gen < c_start; charges as registered; H never rises; every change lowers H).
+  - M2p_1 (discovery; OPT 48 of 74 meters, no cabinet line, the false F51 = both cabinet lines merged less meters 52 and
+    61; WG, WS and OPT-W0 71 of 74, both cabinet lines, identical at every stage). All four arms run identically up to
+    pass 0, scan 2 (F51 from the 25-child root MIQP, stopped in every arm; T3[58-60]). There OPT's generation price
+    refuses F28 (raw 2.68 H, price 5.89 H at c = 17) on a proved solve (gap 0.56 H: no line at that node gains more than
+    3.24 H) and generation stops; in pass 1 it refuses F24 (CAB22 + 2 meters, 2.86 against 5.55 H). Under W0's rule
+    F28 is added, and F21 (CAB22 less meter 48) then gains 12.29 H at the narrowed 9-child node. The Re-selection drops
+    F51, F2[58,59] and F6 and keeps T3, F28 and F21 (H 7192.61 against 7270.77 for T_k; penalised 7207.85 in WG,
+    7218.60 in WS: the price never binds, and OPT-W0's unpriced selection picks the same tree); a swap (F28 to CAB31 +
+    meter 48) and one polish move (meter 48 to [45,46,47]) then give both exact cabinet lines (H 7165.72). By MAST, 20
+    of the 23 meters come from the selection, 2 from the swaps and 1 from the polish. So the split from OPT rests on
+    OPT's generation price at a proved solve; WG and WS keep W0's discovery because their price moves to a step where
+    the lines are judged together. Fitter check (no MIQP, OPT's final tree on the rebuilt model, H reproduced exactly):
+    F51 replaced by CAB31 alone +7.21 H, by CAB22 alone +8.59 H, by both -27.88 H (= WG's tree). No one-line swap
+    improves OPT's tree; the better tree is reached only by the two-line move that unpriced generation plus a joint
+    Re-selection make, so OPT's stopped root swaps of F51 (gaps 62-96 H) could not have repaired it.
+  - N0_1 (suppression; OPT-W0 41 of 55 with a false 19-meter line at the 16-child root, raw gain 0.08 H). WG and WS
+    generate the same line and the Re-selection rejects it (5.55 H charged; penalised generated tree 5.46 H above T_k);
+    the pass keeps T_k and the run stops after it: OPT's exact tree. The node MIQP's own gap there is 0.43 H, so any node
+    price above 0.51 H rejects every union at that root: this case cannot separate WG, WS and OPT.
+  - Shared by all four arms (8 meters each; data and P2 line-price effects, never a candidate any price reaches): A1_0
+    and M1_0 T3[37-39] missing (first tree holds T4[37-40]); M2s_0 T3[54-56] dropped by the pass-0 Re-selection in every
+    arm; M2s_1 F2[60,61] from the first tree in place of T3[60-62] (T_k lines are never charged); M2p_1 T4[49-52]
+    missing (a proved MIQP: at least 5.05 H worse at 8 days).
+  - Order: widths differ in 10 of 15 priced passes. In A2p_1 pass 0 the two rules selected different trees (WG kept
+    F36 = CAB31 + 5 meters, charged 3.11 H at its narrowed generation node though its raw gain was 1.99 H; WS charged it 6.93 H
+    and rejected it; WS kept F26 instead); the swaps brought both to the same exact tree. The logged other-rule flag
+    (other_accepts_selected) did not show this pass: it only asks whether the other prices would also accept the
+    chosen tree. Lines selected although their raw gain at generation was below their own charge: F28 in M2p_1 (both
+    rules; the joint move above) and F36 in A2p_1 (WG only; a substitution for F26, same final tree).
+  - Convergence and solver: every WG/WS run stopped "stable", 1.88 passes on average (OPT 1.88, OPT-W0 1.94); one pass
+    per arm kept T_k (N0_1); the 10-line cap was never reached (at most 5 lines priced in a pass). Node MIQPs proved:
+    WG 480/484, WS 481/484, OPT 493/500, OPT-W0 488/491; every Re-selection MIQP proved (their local-search starts hit
+    their limit in 13-17 selections per arm). All stopped node MIQPs are in A2p_1 and M2p_1; M2p_1's F51 comes from a
+    stopped root MIQP in every arm, so the discovery path itself rests on that unproved solve.
+  - Runtime: mean minutes per case WG 15.6, WS 16.0, OPT 14.5, OPT-W0 15.2 (WG/WS slower than OPT on 15 of 16 cases,
+    +2.0 / +2.4 min without M2p_1). OPT's rows come from another period: REPRO took 0.4-0.7 min more than OPT's rows
+    with identical trees, so about a third of the gap may be load, not method.
+  - Reading at 8 + 0: on seed 81 WG and WS keep OPT-W0's discovery (M2p_1) and OPT's suppression (N0_1); two cases,
+    one seed. 6 + 0 is next (OPT's losses there: M1_1, M2s_1 and the M2p_1 cases on other seeds).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
