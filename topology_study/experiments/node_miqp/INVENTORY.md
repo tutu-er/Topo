@@ -20,7 +20,7 @@ until then the P0 world ("menus").
 | P0-NOORD | No-order day equals the passive day (A1_0, M1_0 s81) | 2 | - | PC smoke | P0-BAT | pending | ~2 / - | |
 | P0-BASE | RAND-H spend filling, RAND-F, EXC: code, registration, smokes | ~6 smokes | random_order (8859faa lineage) | code + smokes | P0-BAT | pending | ~6 / - | |
 | P0-EDP | EDP pipeline under WG, P2, eta, D3, DUAL, corrected world (read-only check of the E15 scripts; their owner session coordinated) | 2 smokes | E15 layouts and generators | check + smokes | E15 owner | pending | ~4 / - | |
-| P0-PROV | Durability: copy, md5, commit all WG/WS/control rows (phaseW) with commit ids and settings | - | mirrorW, runs/WGS | copy + commit | R0 | pending | - | |
+| P0-PROV | Durability: copy, md5, commit all WG/WS/control rows (phaseW) with commit ids and settings | - | mirrorW, runs/WGS | copy + commit | R0 | C1 done (3962a7b logs; 0187a14 `phaseW/PROVENANCE.md` by `phaseW/provenance.py`); C2 (WGS full) and C3 (OPT86 5 + x) when their chains end | - | 63 files, 1334 rows, all md5 records equal; end_*_s81.json hold no code field (commit from chain logs) |
 | P1.1 | Passive: WG, SB-P2, builders, RG-t, RNJ-t at 8, 6, 5 + 0 | 96 | WG and SB-P2 at 8 + 0, 6 + 0; WG 5 + 0 starts | SB-P2 + builders 5 + 0; RG-t, RNJ-t (tuned on 81-83) | R0 | pending | ~16 / - | |
 | P1.2 | Active vs passive: 5 + 0, 6 + 0, NOORD 5 + 1, proposed 5 + 1, all with DUAL, corrected world; OPT's 48 M days beside for D1 | 96 (+48 OPT M) | passive rows; A probing days of R0 | M proposed days, NOORD 96, OPT M 48 | P0 | pending | ~200 / - | |
 | P1.3 | Targeting and economics: RAND-H x 5, RAND-F x 2, EXC vs proposed at matched settled spend | 96 each | none (old random days are VAL0-era) | all | P1.2 proposed days | pending | ~920 / - | |
