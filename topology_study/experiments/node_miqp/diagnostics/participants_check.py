@@ -3,7 +3,10 @@ each hourly order (kW, as the rows log them) is checked against the case's parti
 (households.world's rating; the day's end climb takes the same, node_probe.participants): the meter takes part and
 the order is within its room (the M set: the microgrid's battery power), and no delivery cut an order at the room
 (households.Rooms.deliver's room_cut). Until the fix the M set's days ordered from the flat share (40% of the meters
-at 3 kW): run on such rows, the check fails. It prints a line per file and "PARTICIPANTS CHECK PASSED", or
+at 3 kW): run on such rows, the check fails. In the "battery" world (D20, 2026-12-18: households.Microgrids) each M
+order must also be within its hour's offered range (the delivery log's offered_up / offered_down, to their 0.001 kW
+rounding: "over range") and no quarter-hour may break a battery's power, its charge or the import rule (the log's
+violations counters: "violations"). It prints a line per file and "PARTICIPANTS CHECK PASSED", or
 "PARTICIPANTS CHECK FAILED" and exits 1 (phaseP0.sh's gate after P1). --expect N: the files hold N rows in all.
 
 Run from topology_study:
@@ -21,6 +24,7 @@ from ptid.runs import households as hh                # noqa: E402
 from ptid.runs.node_study import BASE_KW              # noqa: E402
 
 TOL = 1e-6                                            # kW
+RANGE_TOL = 1e-3                                      # kW: the offered ranges are logged to 0.001 kW
 
 
 def check(path):
@@ -42,13 +46,20 @@ def check(path):
                 c[f"{x} days"] += 1
                 c["world " + kind] += 1
                 for e in d.get("hourly", []):
-                    c[f"{x} room_cut"] += "room_cut" in (e.get("delivery") or {})
+                    dl = e.get("delivery") or {}
+                    c[f"{x} room_cut"] += "room_cut" in dl
+                    ranged = kind == "battery" and x == "M"         # the hour's ranges (households.Microgrids)
+                    if ranged:
+                        c[f"{x} violations"] += sum(dl["violations"])
                     for i, u in (e.get("order") or {}).items():
                         i, kw = int(i), abs(float(u))
                         c["orders"] += 1
                         c[f"{x} orders"] += 1
                         c[f"{x} no room"] += int(room[i] <= 0.)
                         c[f"{x} over room"] += int(kw > room[i]+TOL)
+                        if ranged:
+                            offered = dl["offered_up" if float(u) > 0 else "offered_down"].get(str(i), 0.)
+                            c[f"{x} over range"] += int(kw > offered+RANGE_TOL)
     return c
 
 
@@ -62,7 +73,8 @@ def main(argv):
         c = check(path)
         total.update(c)
         print(path, dict(c))
-    bad = sum(v for k, v in total.items() if k.endswith(("no room", "over room", "room_cut")))
+    bad = sum(v for k, v in total.items() if k.endswith(("no room", "over room", "room_cut", "over range",
+                                                          "violations")))
     if bad or not total["orders"] or (expect is not None and total["rows"] != expect):
         ok = False
     print("TOTAL", dict(total))

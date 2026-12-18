@@ -23,7 +23,9 @@ Run from topology_study:
         [--days D]
     python -B experiments/node_miqp/diagnostics/day_replay.py starts ROWS OUT WORKERS [K [FEEDER,...|all]] [--days D]
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
-probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it)
+probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it;
+a replay runs in the "battery" world (D20, 2026-12-18: the M set's batteries carry their charge) unless +menus_world
+or +flat_world: a row made before it replays in the corrected world, its own world only with the switch)
 
 Phase O (2026-12-14): a sixth field with several arms joined by "+" (cases:dev:L8:81:2:XD+VR+VP+VA) makes each case's
 starts for every arm in one job, and arms that differ only in their end steps (identify.END_ONLY) share one search:

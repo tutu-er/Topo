@@ -355,8 +355,12 @@ def install(sim):
 
 
 def settings(row):
+    """The row's settings; the participants' world stays "menus" (menus_world), as when F1 ran: the replay brings its
+    own M world (Rooms without the import cap, and StateSimulator), and its rows record that kind (the default world
+    is "battery" since 2026-12-18, D20, F1's arm "soc" made live as households.Microgrids)."""
     b = row["budget"]
-    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]), row.get("switches") or (),
+    mc.probe_settings((b["homes"], b["cap_hour"], b["cap_day"], b["value"]),
+                      (*(row.get("switches") or ()), "menus_world"),
                       row.get("refit_arm", "D"))     # Algorithm 1 inside the day as the row ran it (X240)
 
 

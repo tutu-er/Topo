@@ -197,10 +197,11 @@ def test_flat_world_is_the_first_freeze():
 
 
 def test_m_set_at_unity_power_factor_within_the_import():
-    """Finding 3: the M set's batteries change P alone; the contracted import holds per quarter-hour."""
+    """Finding 3: the M set's batteries change P alone; the contracted import holds per quarter-hour (the "menus"
+    world's Rooms; the "battery" world's Microgrids: test_battery_world.py)."""
     f = case("M2s")
     sim = Simulator(f)
-    w = hh.world(f, sim, START)
+    w = hh.world(f, sim, START, "menus")
     assert isinstance(w, hh.Rooms) and w.tan == 0. and hh.order_tan(f) == 0.
     up, _ = w.rating()
     for h in range(24):
@@ -250,13 +251,14 @@ def test_order_menu_keeps_offers_within_the_band_and_budget():
 
 
 @pytest.mark.parametrize("layout", ("M0", "M1", "M2s", "M2p", "A1", "A2s2", "A2p"))
-@pytest.mark.parametrize("kind", ("menus", "flat"))
+@pytest.mark.parametrize("kind", ("menus", "flat", "battery"))
 def test_the_day_and_its_end_climb_share_the_participants(layout, kind, monkeypatch):
     """P0 review (2026-12-17): the probing day asks and orders from the same participants as its end climb
     (probe_cert.probe_day: world.rating(); the end climb: node_probe.participants), in both worlds. The M set's are its
     microgrids, each with its battery's power (3-6 kW) each way, 0 at the plain homes. Until the fix the households
     world's Rooms took Flat.rating (40% of the meters at 3 kW, homes without a battery among them), as did the flat
-    world, whose first freeze had used the microgrids."""
+    world, whose first freeze had used the microgrids. The "battery" world (D20, 2026-12-18) asks from the same
+    participants (its orders take each hour's ranges, households.Microgrids.hour_ranges)."""
     from ptid.runs import node_probe
     monkeypatch.setattr(hh, "WORLD", kind)
     f = case(layout)
@@ -269,15 +271,15 @@ def test_the_day_and_its_end_climb_share_the_participants(layout, kind, monkeypa
         assert np.array_equal(up, f.mg_room()/BASE_KW) and np.array_equal(down, up)
         assert np.array_equal(up > 0, is_mg) and np.allclose(up[is_mg]*BASE_KW, bat[is_mg])
         assert np.all((bat[is_mg] >= 3.) & (bat[is_mg] <= 6.))
-        assert isinstance(hh.world(f, sim, START), hh.Rooms if kind == "menus" else hh.Flat)
+        assert type(hh.world(f, sim, START)) is dict(menus=hh.Rooms, flat=hh.Flat, battery=hh.Microgrids)[kind]
 
 
 def test_m_set_delivers_within_each_battery():
     """The M set delivers an order within each microgrid's battery power and nothing at a plain home (room_cut, kWh);
-    a logged day is replayed as it ran (probe_cert.rebuild_day: hold_room off)."""
+    a logged day is replayed as it ran (probe_cert.rebuild_day: hold_room off). The "menus" world's Rooms."""
     f = case("M2s")
     sim = Simulator(f)
-    w = hh.world(f, sim, START)
+    w = hh.world(f, sim, START, "menus")
     room = w.rating()[0]
     plain, mg = int(np.flatnonzero(room == 0)[0]), int(np.flatnonzero(room > 0)[0])
     u = np.zeros(f.n)

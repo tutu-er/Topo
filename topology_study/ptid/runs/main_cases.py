@@ -1738,7 +1738,10 @@ def probe_settings(budget, switches=(), arm="D"):
     beats it by m (node_probe2.refit with KEEP_MARGIN = m). The participants' world (ptid.runs.households; labelled
     sensitivities of the plan after the six findings, 2026-12-06): flat_world (the first freeze's offers and power
     factor: E4b's control), share20 / share60 (20% or 60% of the homes take part, not 40%), price05 / price2 (every
-    offer's price, the M set's flat prices too, times 0.5 or 2: E14)."""
+    offer's price, the M set's flat prices too, times 0.5 or 2: E14). The world is "battery" (D20, 2026-12-18: the M
+    set's batteries carry their charge, households.Microgrids) unless flat_world or menus_world (the world of
+    2026-12-06 to 2026-12-18: the M set's battery power as a fixed room every hour, households.Rooms) says otherwise;
+    the A set's homes are the same in "menus" and "battery"."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2, probe_cert, probe_order_exact
     homes, hour, day, value = budget
@@ -1771,7 +1774,7 @@ def probe_settings(budget, switches=(), arm="D"):
                                    "moves_first": ("MOVES_FIRST", True)}[s])
     from dataclasses import replace
     from ptid.runs import households
-    households.WORLD = "flat" if "flat_world" in switches else "menus"
+    households.WORLD = "flat" if "flat_world" in switches else "menus" if "menus_world" in switches else "battery"
     households.SHARE = .2 if "share20" in switches else .6 if "share60" in switches else .4
     scale = .5 if "price05" in switches else 2. if "price2" in switches else 1.
     node_probe.PS = replace(node_probe.PS, price_up=node_probe.PS.price_up*scale,

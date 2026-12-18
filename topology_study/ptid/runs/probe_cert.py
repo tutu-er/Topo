@@ -891,8 +891,10 @@ def truth_direction(f, trees):
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), world=None):
     """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). world: the
     participants (households.world: what they offer each hour and deliver; FLEX_MODEL.md, 2026-12-06; None: the
-    case's own). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the end of the
-    day). With the unmetered load,
+    case's own). A world with hour_ranges (the "battery" world's M set, D20, 2026-12-18) gives the orders (`order`,
+    `order_rate`, the random baseline) each hour's ranges in place of rating(), which the questions keep (each meter's
+    largest possible offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
+    end of the day). With the unmetered load,
     the day keeps one decision on modelling it (the gate at its start, or a start tree that holds it), so every tree of
     the day has the same leaves. A crossing start
     tree is refused (ValueError): it is no network, so neither it nor any question built on it is probed (the user,
@@ -970,13 +972,16 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and k not in delta}
         u, budget = None, min(cap_hour, cap_day-spent)
         offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
+        hour_ranges = getattr(world, "hour_ranges", None)       # the battery world's M set (D20, 2026-12-18): this
+        hup, hdown = hour_ranges() if hour_ranges else (up, down)   # hour's ranges for the orders (the questions
+        # keep each meter's largest offer, rating()); the other worlds' rooms stay the same all day
         if RANDOM is not None:                          # phase Q's random baseline (off in the proposed day): a random
             rb = min(budget, RANDOM["plan"].get(h, 0.))     # order within the proposed day's CNY of this hour
             if rb > 1e-6:
                 fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
                 pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
                 case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc,
-                                       up=up, down=down, max_total=cap, offers=offers)
+                                       up=hup, down=hdown, max_total=cap, offers=offers)
                 u = random_order(case, rb, random_seed(f.name, RANDOM["rep"], h))
                 entry["random"] = round(rb, 1)
                 if delta:                               # the feedback's prediction of this hour, as the day keeps it
@@ -996,14 +1001,14 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 have = orates.setdefault(lead, {})
                 for k in delta:                         # R's order rate, once per leader and question set
                     if k not in have:
-                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour,
-                                             world)
+                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, hup, hdown, cap,
+                                             cap_hour, world)
                 reach = {k: kappa[k]*have[k] for k in delta}
                 entry["order_rate"] = {k: round(have[k], 3) for k in delta}
             else:
                 reach = None
             weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach) if STAKES else None
-            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
+            u, info = order(model, felt, lead, delta, fc, hup, hdown, cap, budget, weight, offers)
             if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R, phi_R)
                 entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
                 phi = probing_settles(H, lead, delta, reach, 24-h)
@@ -1013,8 +1018,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 have = orates.setdefault(lead, {})      # A2-PHI arm): phi_R as PHI would weigh it, so the share on
                 for k in delta:                         # useless questions (phi_R - pi_R < 0.1) is readable with PHI
                     if k not in have:                   # off; the day's weights stay phi_R = 1
-                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, up, down, cap, cap_hour,
-                                             world)
+                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, hup, hdown, cap,
+                                             cap_hour, world)
                 entry["order_rate"] = {k: round(have[k], 3) for k in delta}
                 entry["phi_off"] = {k: round(settled_by_end(H[k]-H[lead], kappa[k]*have[k], 24-h, target(k)), 3)
                                     for k in delta}
@@ -1049,11 +1054,16 @@ def rebuild_day(f, sim, data, first_hour, hourly, kind="flat"):
     """The data of a logged probing day joined to `data`: each hour's logged order (`hourly`, kW per meter) delivered
     by the world the row ran in (kind: households.kind_of(the rung's switches); "flat": held over the hour at the
     loads' power factor; "menus": the participants' delivery on the actual load, the states carried through the day,
-    the logged orders snapped to the offers they were)."""
+    the logged orders snapped to the offers they were; "battery": as "menus" for the A set, and the M set's batteries
+    run again hour by hour from the passive history with the accepted kW their delivery log holds unrounded (the
+    hourly order: to 1e-6 kW), so the day is rebuilt as it ran)."""
     world = households.world(f, sim, first_hour, kind)
     world.hold_room = False                             # deliver the logged orders as the day did (an M row made before
-    for e in hourly:                                    # the P0 fix, 2026-12-17, ordered at homes without a battery)
+    exact = isinstance(world, households.Microgrids)    # the P0 fix, 2026-12-17, ordered at homes without a battery)
+    for e in hourly:
         o, u = e.get("order") or {}, None
+        if exact and o:
+            o = e["delivery"]["accepted"]
         if o:
             u = np.zeros(f.n)
             for i, a in o.items():
