@@ -20,7 +20,8 @@ budget (12 homes, 2000 / 30000 CNY, 20000 per question) and Algorithm 1's arm X2
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
-        [--days D] [--arm ARM] [--random PLAN:REP | --baseline RULE:PLAN:REP [--basis settled|committed]]
+        [--days D] [--arm ARM] [--random PLAN:REP | --baseline RULE:PLAN:REP [--basis settled|committed]
+        [--fill largest|repair]]
     python -B experiments/node_miqp/diagnostics/day_replay.py starts ROWS OUT WORKERS [K [FEEDER,...|all]] [--days D]
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
 probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it;
@@ -43,13 +44,18 @@ P0 (2026-12-18, D6 and D22; labelled baselines, registered in EXPERIMENTS.md bef
 replays each day as RAND-H (the proposed day's order hours), RAND-F (as many hours drawn at random, plan_f) or EXC (the
 most sum |u|, then the most CNY) with probe_cert.RANDOM = dict(rule, plan, rep, basis): PLAN holds the proposed day's
 rows of the same cases (split K), whose order hours and the CNY each settled (--basis committed: committed) set the
-plan; REP numbers the repetition (RAND-H 0-4, RAND-F 0-1, EXC 0). A case without a single proposed day of the same
-start in the same world (an A plan of "menus" serves "battery") is not replayed. The split records baseline = {rule,
-rep, basis, source (the file's name), plan ({hour: CNY}), plan_hours, plan_cny, proposed (the plan day's committed,
-settled, hours, homes, kWh, world), seed, mode, exc}; each hour's "baseline" entry its target, carry and spend, and the
-day's targets["baseline"] the unspent carry. diagnostics/baseline_ratio.py reads them. The other P0 controls need no
-flag: NOORD replays diagnostics/noord_starts.py's copies of the starts (cap_day 0), FQ is FREEZE_QUESTIONS=1 and UW
-STAKES=0 (NAME=VALUE).
+plan; REP numbers the repetition from 1 (RAND-H 1-5, RAND-F 1-2, EXC 1). --fill repair (RAND only; a contingency,
+probe_cert.FILLS) adds the spend repair to the registered fill ("largest"). A case is not replayed without a single
+proposed day of the same start (tree and budget) in the same world (an A plan of "menus" serves "battery"), nor from
+a plan row that is itself a NOORD, baseline or random day. The split records baseline = {rule, rep, basis, fill (RAND),
+source (the file's name), plan ({hour: CNY}), plan_hours, plan_cny, proposed (the plan day's committed, settled, hours,
+homes, kWh, world), seed, mode, exc}; each hour's "baseline" entry its target, carry and spend, and the day's
+targets["baseline"] the unspent carry. diagnostics/baseline_ratio.py reads them. The other P0 controls need no flag:
+NOORD replays diagnostics/noord_starts.py's copies of the starts (cap_day 0), FQ is FREEZE_QUESTIONS=1 and UW STAKES=0
+(NAME=VALUE).
+Resuming (OUT already holds rows): a day already in OUT is not replayed again, and OUT must hold only rows of this run
+(the same baseline rule, repetition, basis, fill and plan file, or random repetition and plan, and the same NAME=VALUE
+and +SWITCH settings); a row of another run in OUT stops the replay before any work (one file per rule and repetition).
 """
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import replace
@@ -135,21 +141,34 @@ def proposed_of(row, k):
                 kwh=day["kwh"], kwh_delivered=day.get("kwh_delivered"))
 
 
-def plans_of(rows, plan_rows, k, rule, rep, basis, settings=()):
-    """P0's baselines: ({feeder: dict(rule, rep, basis, plan, proposed)}, {why: [feeders refused]}) for the start rows
-    `rows` from the proposed day's rows `plan_rows` (split k): the plan of the same case (plan_of on `basis`; RAND-F's
-    hours drawn by plan_f), refused when the case has no proposed day or several, when that day started from another
-    tree than the replayed start, or when it ran in another world than the replay (households.kind_of of the plan
-    day's switches against main_cases.world_kind of the replay's; the A set's homes are the same in "menus" and
-    "battery", so an A plan of either serves both)."""
+def plan_row_problem(p, k):
+    """Why a row cannot be a P0 plan (a proposed day of split k), or None: a NOORD copy (noord true or cap_day 0), a
+    baseline's or a random plan's day, or no day."""
+    S = p["splits"].get(str(k)) or {}
+    if p.get("noord") or (p.get("budget") or {}).get("cap_day") == 0:
+        return "the plan row is a NOORD day"
+    if "baseline" in S or "random" in S:
+        return "the plan row is a baseline's or a random day"
+    if not S.get("days"):
+        return "no proposed day in the plan row"
+    return None
+
+
+def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill="largest"):
+    """P0's baselines: ({feeder: dict(rule, rep, basis, fill, plan, proposed)}, {why: [feeders refused]}) for the start
+    rows `rows` from the proposed day's rows `plan_rows` (split k): the plan of the same case (plan_of on `basis`;
+    RAND-F's hours drawn by plan_f), refused when the case has no proposed day or several, when the plan row is no
+    proposed day (plan_row_problem: NOORD, a baseline's or a random day), when that day started from another tree or
+    under another budget than the replayed start, or when it ran in another world than the replay (households.kind_of
+    of the plan day's switches against main_cases.world_kind of the replay's; the A set's homes are the same in "menus"
+    and "battery", so an A plan of either serves both)."""
     by, refused, out = {}, {}, {}
     for p in plan_rows:
         by.setdefault(p["feeder"], []).append(p)
     for r in rows:
         name, mine = r["feeder"], by.get(r["feeder"], [])
         S = r["splits"][str(k)]
-        why = ("no plan" if not mine else "several plan rows" if len(mine) > 1 else
-               "no proposed day in the plan row" if not mine[0]["splits"].get(str(k), {}).get("days") else None)
+        why = "no plan" if not mine else "several plan rows" if len(mine) > 1 else plan_row_problem(mine[0], k)
         if why is None:
             Q = mine[0]["splits"][str(k)]
             layout = name.replace("main_edp_", "").split("_")[1]
@@ -157,6 +176,8 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=()):
                                                                               *added(settings)))
             if [list(C) for C in Q["start"]["tree"]] != [list(C) for C in S["start"]["tree"]]:
                 why = "the plan's day starts from another tree"
+            elif mine[0].get("budget") != r.get("budget"):
+                why = "the plan's day ran under another budget"
             elif ran != runs and (layout.startswith("M") or not {ran, runs} <= {"menus", "battery"}):
                 why = "the plan's day ran in another world"
         if why is not None:
@@ -164,7 +185,7 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=()):
             continue
         plan = plan_of(mine[0], k, basis)
         out[name] = dict(rule=rule, rep=rep, basis=basis, plan=plan_f(plan, name, rep) if rule == "RAND-F" else plan,
-                         proposed=dict(proposed_of(mine[0], k), world=ran))
+                         proposed=dict(proposed_of(mine[0], k), world=ran), **({} if rule == "EXC" else {"fill": fill}))
     return out, refused
 
 
@@ -174,7 +195,8 @@ def job(row, k, hours, settings=(), arm=None, random=None, baseline=None):
     settings_of(row, settings)
     P.RANDOM = None if random is None else dict(plan=random["plan"], rep=random["rep"])    # phase Q (None: the day)
     if baseline is not None:                    # P0's RAND-H, RAND-F, EXC (D6, D22)
-        P.RANDOM = dict(rule=baseline["rule"], plan=baseline["plan"], rep=baseline["rep"], basis=baseline["basis"])
+        P.RANDOM = dict(rule=baseline["rule"], plan=baseline["plan"], rep=baseline["rep"], basis=baseline["basis"],
+                        **({"fill": baseline["fill"]} if "fill" in baseline else {}))
     f = case(row, hours, mc.pf_of(row["splits"][str(k)]))  # the start's data (its power factors)
     t0 = time.perf_counter()
     sim = Simulator(f)
@@ -195,7 +217,7 @@ def job(row, k, hours, settings=(), arm=None, random=None, baseline=None):
         P.RANDOM = None
     if baseline is not None:                    # P0: the baseline's rule, plan (its file, hours and CNY) and stream
         split["baseline"] = dict(rule=baseline["rule"], rep=baseline["rep"], basis=baseline["basis"],
-                                 source=baseline["source"],
+                                 **({"fill": baseline["fill"]} if "fill" in baseline else {}), source=baseline["source"],
                                  plan={str(h): c for h, c in sorted(baseline["plan"].items())},
                                  plan_hours=len(baseline["plan"]), plan_cny=float(sum(baseline["plan"].values())),
                                  proposed=baseline["proposed"], seed=P.BASELINE_SEED,
@@ -277,7 +299,12 @@ def case_rows(spec, k):
             for f in mc.main_instances([int(s) for s in seeds.split(",")], layouts.split(","), int(per_seed), pool)]
 
 
-BASELINES = {"RAND-H": 5, "RAND-F": 2, "EXC": 1}   # P0's baselines and their registered repetitions (0, 1, ...)
+BASELINES = {"RAND-H": 5, "RAND-F": 2, "EXC": 1}   # P0's baselines and their registered repetitions (1, 2, ...)
+
+
+def reps_of(rule):
+    """The registered repetitions of a P0 baseline (numbered from 1: RAND-H 1-5, RAND-F 1-2, EXC 1)."""
+    return list(range(1, BASELINES[rule]+1))
 
 
 def baseline_arg(text):
@@ -285,12 +312,21 @@ def baseline_arg(text):
     rule, rest = text.split(":", 1)
     plan_file, rep = rest.rsplit(":", 1)
     assert rule in BASELINES, f"--baseline: unknown rule {rule!r} (one of {', '.join(BASELINES)})"
-    assert 0 <= int(rep) < BASELINES[rule], f"--baseline {rule}: repetition {rep} not in 0-{BASELINES[rule]-1}"
+    assert int(rep) in reps_of(rule), f"--baseline {rule}: repetition {rep} not in {reps_of(rule)}"
     return rule, plan_file, int(rep)
 
 
+def run_of(S):
+    """What makes a day row's run (the resume check): its baseline (rule, rep, basis, fill, plan file), its random plan
+    (rep, plan file) and its NAME=VALUE and +SWITCH settings, from its split S."""
+    b, q, over = S.get("baseline"), S.get("random"), dict(S.get("overrides") or {})
+    added_ = list(over.pop("added", []))
+    return (None if b is None else (b["rule"], b["rep"], b["basis"], b.get("fill"), b["source"]),
+            None if q is None else (q["rep"], q["plan"]), {x: float(v) for x, v in over.items()}, added_)
+
+
 def main(argv):
-    days, arm, random, baseline, basis = 0, None, None, None, "settled"
+    days, arm, random, baseline, basis, fill = 0, None, None, None, "settled", None
     if "--random" in argv:                      # phase Q: PLAN:REP, the budget-matched random baseline
         i = argv.index("--random")
         plan_file, rep = argv[i+1].rsplit(":", 1)
@@ -303,6 +339,13 @@ def main(argv):
         basis, argv = argv[i+1], argv[:i]+argv[i+2:]
         assert basis in ("settled", "committed"), f"--basis {basis}"
         assert baseline is not None, "--basis is P0's baselines' (with --baseline)"
+    if "--fill" in argv:                        # P0: RAND's fill, "largest" (registered) or "repair" (a contingency)
+        i = argv.index("--fill")
+        fill, argv = argv[i+1], argv[:i]+argv[i+2:]
+        assert fill in P.FILLS, f"--fill {fill} (one of {', '.join(P.FILLS)})"
+        assert baseline is not None and baseline[0] != "EXC", "--fill is RAND-H's and RAND-F's (with --baseline)"
+    if baseline is not None and baseline[0] != "EXC":
+        fill = fill or "largest"
     assert random is None or baseline is None, "--random (phase Q) and --baseline (P0) are separate runs"
     if "--days" in argv:
         i = argv.index("--days")
@@ -329,7 +372,17 @@ def main(argv):
         done = set.intersection(*had.values())
     else:
         assert not starts or "{arm}" not in out
-        done = {r["feeder"] for r in read_rows(out)}
+        had = read_rows(out)
+        done = {r["feeder"] for r in had}
+        if not starts:                          # a resumed OUT holds only this run's days (the P0 review, A4)
+            mine = (None if baseline is None else (baseline[0], baseline[2], basis, fill, Path(baseline[1]).name),
+                    None if random is None else (random[1], Path(random[0]).name),
+                    {x[0]: float(x[1]) for x in settings if len(x) == 2}, added(settings))
+            other = [r["feeder"] for r in had if run_of(r["splits"].get(str(k)) or {}) != mine]
+            if other:
+                raise SystemExit(f"{out} holds {len(other)} rows of another run (e.g. {other[0]}: "
+                                 f"{run_of(next(r for r in had if r['feeder'] == other[0])['splits'].get(str(k)) or {})}"
+                                 f", this run {mine}); give each rule, repetition and setting its own OUT")
     rows = [r for r in source if r["feeder"] not in done and str(k) in r["splits"]
             and (only is None or any(x in r["feeder"] for x in only))]
     unknown = [r["feeder"] for r in rows if hours_of(r, k, days) is None]
@@ -359,7 +412,7 @@ def main(argv):
     if baseline is not None:                    # P0: each case's plan from the proposed day's row of the same case,
         rule, plan_file, rep = baseline         # its start and its world
         assert not starts, "--baseline replays days, not starts"
-        bases, refused = plans_of(rows, read_rows(plan_file), k, rule, rep, basis, settings)
+        bases, refused = plans_of(rows, read_rows(plan_file), k, rule, rep, basis, settings, fill or "largest")
         for why, names in refused.items():
             print(f"{why} (not replayed):", ", ".join(names), flush=True)
             rows = [r for r in rows if r["feeder"] not in names]
@@ -418,7 +471,8 @@ def report(r, k, starts):
     print(f"{r['feeder']}: found {d['found']} certified {d['certified']} wrong {d['wrong']} "
           f"{d['cost']:.0f} CNY, asks {d['targets'].get('asks')}, {S['seconds']/60:.0f} min"
           + (f", random rep {S['random']['rep']}, plan {S['random']['plan_cny']:.0f} CNY" if "random" in S else "")
-          + (f", {b['rule']} rep {b['rep']}: target {b['plan_cny']:.1f} ({b['basis']}), committed {d['cost']:.1f}, "
+          + (f", {b['rule']} rep {b['rep']}{' fill '+b['fill'] if b.get('fill') else ''}: target {b['plan_cny']:.1f} "
+             f"({b['basis']}), committed {d['cost']:.1f}, "
              f"settled {d['settled']:.1f}, unspent {d['targets']['baseline']['unspent']:.1f} CNY" if b else ""),
           flush=True)
 

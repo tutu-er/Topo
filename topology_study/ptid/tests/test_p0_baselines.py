@@ -10,10 +10,13 @@ of the branch's base (REF, loaded from git) and today's give the same data, log 
 proposed order and for phase Q's random order, and on a day whose questions are rebuilt. The day-level tests run
 probe_cert.probe_day on seed-81 cases at 5 + 1 (hours 120-143) in the corrected world, reduced as test_battery_world's
 V6 tests (the questions given, the noise variance computed once, the proposed order replaced by a fixed rule); the
-baseline days are also rebuilt from their logs as they ran (V7)."""
+baseline days are also rebuilt from their logs as they ran (V7). The days of every P0 kind also pass the common
+preflight's day check (track B's diagnostics/preflight.py, when it is in the checkout).
+PTID_P0_STRICT=1 (the server smoke): a test that needs git's REF or the preflight fails instead of being skipped."""
 import importlib.util
 from itertools import product
 import json
+import os
 from dataclasses import replace
 from pathlib import Path
 import subprocess
@@ -31,14 +34,22 @@ REF = "c37c1b0"                                 # the branch's base: the day bef
 START = 120                                     # a 5 + 1 case's probing day
 BATCH_TOL = 1e-11                               # pu: hour by hour against one batch (the power flow's floor)
 DIAG = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"/"diagnostics"
+STRICT = os.environ.get("PTID_P0_STRICT") == "1"
 
 
-def diagnostic(name):
+def missing(why):
+    """Skip a test whose reference is not in this checkout, or fail under PTID_P0_STRICT=1 (the server smoke)."""
+    if STRICT:
+        pytest.fail(f"{why} (PTID_P0_STRICT=1: no skip)")
+    pytest.skip(why)
+
+
+def diagnostic(name, path=None):
     """A module of experiments/node_miqp/diagnostics (its folder on the path, as the scripts run)."""
     import sys
     if str(DIAG) not in sys.path:
         sys.path.insert(0, str(DIAG))
-    spec = importlib.util.spec_from_file_location(name, DIAG/f"{name}.py")
+    spec = importlib.util.spec_from_file_location(name, path or DIAG/f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
@@ -80,6 +91,7 @@ def test_switches_are_off_by_default():
     assert P.RANDOM is None and P.FREEZE_QUESTIONS is False
     assert "freeze_questions" not in P.run_switches()
     assert P.BASELINE_SEED == 20261218 and P.BASELINE_MODES == {"RAND-H": 1, "RAND-F": 2}
+    assert P.FILLS[0] == "largest" and P.SOLVER_TOL == 1e-9 and P.EXC_TOL_KW == 1e-3
 
 
 def test_fill_respects_every_limit():
@@ -117,9 +129,29 @@ def test_fill_leaves_no_eligible_offer():
                     if power+abs(a) <= cap+1e-12 and node_probe.band_ok([c.lead, c.rivals["R"]], v, c.forecast,
                                                                          c.model.sigma2):
                         assert spent+cost > target+1e-9, (seed, target, i, a)
-            if info["stop"] == "none eligible" and np.count_nonzero(u) < poe.HOMES and not tight and cap >= 1.:
-                cheapest = min(cost for i, o in groups.items() if u[i] == 0. for _, cost in o[1:])
-                assert target-spent < cheapest
+            check_stop(c, groups, u, spent, target, info)
+
+
+def check_stop(c, groups, u, spent, target, info):
+    """The logged stop is order_limit's definition: the first limit (target, cap, transformer, band) that leaves no
+    offer of a meter not yet ordered, with the CNY and the power cap left."""
+    rest = [(i, a, cost) for i, o in groups.items() if u[i] == 0. for a, cost in o[1:]]
+    left_kw = (c.max_total-np.abs(u).sum())*BASE_KW
+    assert abs(info["left_cny"]-(target-spent)) < 1e-9 and abs(info["left_kw"]-left_kw) < 1e-9
+    fit = [o for o in rest if spent+o[2] <= target+1e-9]
+    if info["stop"] == "homes":
+        assert np.count_nonzero(u) == poe.HOMES
+    elif info["stop"] == "no offer":
+        assert not rest
+    elif info["stop"] == "target":
+        assert rest and not fit
+    else:
+        assert fit and abs(info["min_kw"]-min(abs(a) for _, a, _ in fit)*BASE_KW) < 1e-9
+        in_cap = [o for o in fit if np.abs(u).sum()+abs(o[1]) <= c.max_total+1e-12]
+        if info["stop"] == "cap":                   # the cap binds: every offer within the CNY left is above it
+            assert not in_cap and info["left_kw"] < info["min_kw"]
+        else:
+            assert in_cap and info["stop"] in ("transformer", "band")
 
 
 def test_fill_takes_the_largest_eligible_offer():
@@ -127,12 +159,83 @@ def test_fill_takes_the_largest_eligible_offer():
     sizes takes the largest that fits."""
     for seed in range(10):
         c = synthetic(cap=10., seed=seed)
-        u, _ = P.fill_order(c, 1e6, 1e6, P.baseline_seed("z", 0, 1, seed))
+        u, info = P.fill_order(c, 1e6, 1e6, P.baseline_seed("z", 1, 1, seed))
         assert np.count_nonzero(u) == poe.HOMES and np.all(np.isin(np.abs(u[u != 0]), [.04]))
+        assert info["stop"] == "homes" and "repairs" not in info
     c = synthetic(cap=10.)
+    c.offers = {0: [(.01, 1.), (.02, 2.), (.03, 3.), (.04, 4.)], 1: [(-.01, 3.)]}
+    u, info = P.fill_order(c, 100., 2.5, np.random.default_rng(0))
+    assert u[0] == .02 and u[1] == 0. and info["committed"] == 2. and info["stop"] == "target"
     c.offers = {0: [(.01, 1.), (.02, 2.), (.03, 3.), (.04, 4.)]}
     u, info = P.fill_order(c, 100., 2.5, np.random.default_rng(0))
-    assert u[0] == .02 and info["committed"] == 2. and info["stop"] == "none eligible"
+    assert u[0] == .02 and info["stop"] == "no offer"
+
+
+def test_stop_names_the_power_cap():
+    """M-like hours where the power cap binds (the review's A3): the fill stops with "cap", the cap left below the
+    smallest offer within the CNY left, which the 1 W at-cap count misses."""
+    hits = 0
+    for seed in range(20):
+        c = synthetic(cap=.105, seed=seed, sizes=(1, 2, 3, 4))
+        u, info = P.fill_order(c, 1e4, 1e4, P.baseline_seed("cap", 1, 1, seed))
+        check_stop(c, P.baseline_menu(c, 1e4), u, info["committed"], 1e4, info)
+        if info["stop"] == "cap":
+            hits += 1
+            assert 0. <= info["left_kw"] < info["min_kw"]
+    assert hits >= 15
+
+
+def test_repair_spends_more_and_keeps_every_limit():
+    """The contingency fill "repair": the same draws as the registered fill up to its stop, then only moves that add a
+    participant or raise the CNY, so it commits at least as much; every limit held; at its end no ordered participant has
+    an eligible dearer offer and no meter left has an eligible offer. In cap-bound hours it buys more CNY."""
+    gained = 0
+    for seed in range(20):
+        for target, cap, tight in (*REGIMES, (1e4, .105, False), (60., .105, False)):
+            c = synthetic(cap, seed, tight)
+            u0, i0 = P.fill_order(c, 1e4, target, P.baseline_seed("r", 1, 1, seed))
+            u, info = P.fill_order(c, 1e4, target, P.baseline_seed("r", 1, 1, seed), repair=True)
+            assert info["committed"] >= i0["committed"]-1e-12 and info["draws"] >= i0["draws"]
+            gained += info["committed"] > i0["committed"]+1e-9
+            if u is None:
+                continue
+            spent = cny(c, u)
+            assert abs(spent-info["committed"]) < 1e-9 and spent <= target+1e-9 and np.abs(u).sum() <= cap+1e-12
+            assert np.count_nonzero(u) <= poe.HOMES and P.baseline_ok(c, u)
+            groups = P.baseline_menu(c, 1e4)
+            for i in np.flatnonzero(u):
+                own = cny(c, np.where(np.arange(N) == i, u, 0.))
+                for a, cost in groups[i][1:]:
+                    v = u.copy()
+                    v[i] = a
+                    if cost > own and spent-own+cost <= target+1e-9 and P.baseline_ok(c, v):
+                        raise AssertionError((seed, target, i, a))
+            check_stop(c, groups, u, spent, target, info)
+            assert info["stop"] != "open" and info["repairs"] >= 0
+    assert gained >= 20
+
+
+def test_order_limit_causes():
+    """order_limit on hand-made orders: homes, no offer, target, cap, band."""
+    c = synthetic(cap=1., n=4)
+    groups = P.baseline_menu(c, 1e4)
+    u = np.zeros(4)
+    assert P.order_limit(c, groups, u, 0., 1e4)[0] == "open"
+    assert P.order_limit(c, groups, u, 0., .5)[0] == "target"
+    c.max_total = .005
+    stop, left = P.order_limit(c, groups, u, 0., 1e4)
+    assert stop == "cap" and abs(left["left_kw"]-.005*BASE_KW) < 1e-9 and abs(left["min_kw"]-.01*BASE_KW) < 1e-9
+    assert P.order_limit(c, {}, u, 0., 1e4)[0] == "no offer"
+    up = {0: [(0., 0.), (.01, 1.)]}
+    t = synthetic(cap=1., n=4)
+    t.lead["y"] = np.full(4, 1.-(node_probe.PS.band[0]+node_probe.PS.z*np.sqrt(1e-6)/2)**2)   # at the band's high
+    assert P.order_limit(t, up, u, 0., 1e4)[0] == "band"
+    t = synthetic(cap=1., n=4)
+    t.forecast["pcc"] = node_probe.PS.transformer
+    assert P.order_limit(t, up, u, 0., 1e4)[0] == "transformer"
+    homes = np.zeros(20)
+    homes[:poe.HOMES] = .01
+    assert P.order_limit(synthetic(cap=1.), {}, homes, 0., 1e4)[0] == "homes"
 
 
 def test_baseline_streams_are_reproducible_and_distinct():
@@ -158,24 +261,58 @@ def test_plan_on_the_settled_basis_and_rand_f_hours():
     assert dr.plan_of(row, 1, "settled") == {0: 10.25, 7: 40.1, 9: 0.}      # P0's: the hour's settled (or cost)
     plan = dr.plan_of(row, 1, "settled")
     name = "main_edp_dev_A1_0_n52_s81"
-    for rep in (0, 1):
+    for rep in (1, 2):
         f = dr.plan_f(plan, name, rep)
         assert len(f) == 3 and all(0 <= h < 24 for h in f) and sorted(f.values()) == sorted(plan.values())
         assert f == dr.plan_f(plan, name, rep)
-    assert dr.plan_f(plan, name, 0) != dr.plan_f(plan, name, 1)
-    assert dr.plan_f({}, name, 0) == {}
+    assert dr.plan_f(plan, name, 1) != dr.plan_f(plan, name, 2)
+    assert dr.plan_f({}, name, 1) == {}
     big = {h: float(h) for h in range(24)}
-    assert sorted(dr.plan_f(big, name, 0)) == list(range(24)) and sum(dr.plan_f(big, name, 0).values()) == sum(
+    assert sorted(dr.plan_f(big, name, 1)) == list(range(24)) and sum(dr.plan_f(big, name, 1).values()) == sum(
         big.values())
 
 
 def test_baseline_argument_and_repetitions():
+    """Repetitions are numbered from 1 (alg2_spec items 1-3 and the common preflight: EXC's one repetition is 1)."""
     dr = diagnostic("day_replay")
-    assert dr.baseline_arg("RAND-H:C:/runs/x5_WG.jsonl:4") == ("RAND-H", "C:/runs/x5_WG.jsonl", 4)
-    assert dr.baseline_arg("EXC:~/runs/P0/x5.jsonl:0") == ("EXC", "~/runs/P0/x5.jsonl", 0)
-    for bad in ("RAND-H:p:5", "RAND-F:p:2", "EXC:p:1", "RAND:p:0"):
+    assert dr.baseline_arg("RAND-H:C:/runs/x5_WG.jsonl:5") == ("RAND-H", "C:/runs/x5_WG.jsonl", 5)
+    assert dr.baseline_arg("EXC:~/runs/P0/x5.jsonl:1") == ("EXC", "~/runs/P0/x5.jsonl", 1)
+    assert dr.reps_of("RAND-H") == [1, 2, 3, 4, 5] and dr.reps_of("RAND-F") == [1, 2] and dr.reps_of("EXC") == [1]
+    for bad in ("RAND-H:p:6", "RAND-H:p:0", "RAND-F:p:3", "EXC:p:0", "EXC:p:2", "RAND:p:1"):
         with pytest.raises(AssertionError):
             dr.baseline_arg(bad)
+
+
+def test_resume_refuses_another_run(tmp_path, monkeypatch):
+    """day_replay resumes an OUT only with rows of the same run (the review's A4): a row of another rule, repetition,
+    fill, plan file or setting in OUT stops the replay before any work; the same run's rows are skipped as done."""
+    dr = diagnostic("day_replay")
+    tree = [[0, 1]]
+    start = dict(feeder="main_edp_dev_A1_0_n52_s81", budget=dict(homes=12., cap_hour=2000., cap_day=30000.,
+                                                                  value=20000.), refit_arm="WG", switches=[],
+                 splits={"1": dict(start=dict(tree=tree, undecided=[]), hours=144)})
+    starts, plan = tmp_path/"starts.jsonl", tmp_path/"x5_WG.jsonl"
+    starts.write_text(json.dumps(start)+"\n", encoding="utf-8")
+
+    def out_with(**split):
+        path = tmp_path/"out.jsonl"
+        path.write_text(json.dumps(dict(start, splits={"1": dict(start["splits"]["1"], days=[{}], **split)}))+"\n",
+                        encoding="utf-8")
+        return str(path)
+
+    b1 = dict(rule="RAND-H", rep=1, basis="settled", fill="largest", source="x5_WG.jsonl")
+    run = lambda out, *extra: dr.main([str(starts), out, "1", "1", "all", *extra])
+    for split in (dict(baseline=dict(b1, rep=2)), dict(baseline=dict(b1, fill="repair")),
+                  dict(baseline=dict(b1, source="x5_other.jsonl")), dict(baseline=dict(b1, rule="RAND-F")),
+                  dict(baseline=b1, overrides=dict(FREEZE_QUESTIONS=1., added=[])), {}):
+        with pytest.raises(SystemExit, match="rows of another run"):
+            run(out_with(**split), "--baseline", f"RAND-H:{plan}:1")
+    run(out_with(baseline=b1), "--baseline", f"RAND-H:{plan}:1")      # this run's row: done, nothing to replay
+    run(out_with(), )                                                   # a proposed day's OUT for a proposed replay
+    with pytest.raises(SystemExit, match="rows of another run"):
+        run(out_with(baseline=b1))
+    assert dr.run_of(dict(baseline=b1, overrides=dict(START_CLIMB=0., added=["x"]))) == (
+        ("RAND-H", 1, "settled", "largest", "x5_WG.jsonl"), None, {"START_CLIMB": 0.}, ["x"])
 
 
 def test_plans_refuse_another_start_or_world():
@@ -194,7 +331,7 @@ def test_plans_refuse_another_start_or_world():
     plans = [plan("main_edp_dev_A1_0_n52_s81", tree, menus), plan("main_edp_dev_M1_0_n44_s81", tree, menus),
              plan("main_edp_dev_M2p_1_n74_s81", tree, battery), plan("main_edp_dev_A2p_1_n70_s81", other, battery),
              plan("main_edp_dev_A2s2_0_n50_s81", tree, flat)]
-    out, refused = dr.plans_of(rows, plans, 1, "RAND-H", 0, "settled")
+    out, refused = dr.plans_of(rows, plans, 1, "RAND-H", 1, "settled")
     assert sorted(out) == ["main_edp_dev_A1_0_n52_s81", "main_edp_dev_M2p_1_n74_s81"]
     assert refused == {"the plan's day ran in another world": ["main_edp_dev_M1_0_n44_s81",
                                                                "main_edp_dev_A2s2_0_n50_s81"],
@@ -202,10 +339,28 @@ def test_plans_refuse_another_start_or_world():
                        "no plan": ["main_edp_dev_M0_0_n60_s81"]}
     b = out["main_edp_dev_M2p_1_n74_s81"]
     assert b["plan"] == {3: 10.} and b["proposed"]["settled"] == 10. and b["proposed"]["world"] == "battery"
-    out, refused = dr.plans_of(rows[:2], plans[:2], 1, "RAND-H", 0, "settled", [["+menus_world"]])
+    assert b["fill"] == "largest" and b["rep"] == 1
+    out, refused = dr.plans_of(rows[:2], plans[:2], 1, "RAND-H", 1, "settled", [["+menus_world"]], "repair")
     assert sorted(out) == ["main_edp_dev_A1_0_n52_s81", "main_edp_dev_M1_0_n44_s81"] and refused == {}
-    out, _ = dr.plans_of(rows[:1], plans[:1]*2, 1, "EXC", 0, "settled")
+    assert out["main_edp_dev_A1_0_n52_s81"]["fill"] == "repair"
+    out, _ = dr.plans_of(rows[:1], plans[:1]*2, 1, "EXC", 1, "settled")
     assert out == {}
+    out, _ = dr.plans_of(rows[2:3], plans[2:3], 1, "EXC", 1, "settled")
+    assert "fill" not in out["main_edp_dev_M2p_1_n74_s81"]
+    budget = dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.)       # the review's A9: no plan from a
+    one = [dict(rows[2], budget=budget)]                                        # NOORD, baseline or random day, nor
+    good = dict(plans[2], budget=budget)                                        # under another budget
+    for bad, why in ((dict(good, noord=True, budget=dict(budget, cap_day=0.)), "the plan row is a NOORD day"),
+                     (dict(good, splits={"1": dict(good["splits"]["1"], baseline={})}),
+                      "the plan row is a baseline's or a random day"),
+                     (dict(good, splits={"1": dict(good["splits"]["1"], random={})}),
+                      "the plan row is a baseline's or a random day"),
+                     (dict(good, budget=dict(budget, value=5000.)), "the plan's day ran under another budget")):
+        assert dr.plans_of(one, [bad], 1, "RAND-H", 1, "settled") == ({}, {why: ["main_edp_dev_M2p_1_n74_s81"]})
+    assert sorted(dr.plans_of(one, [good], 1, "RAND-H", 1, "settled")[0]) == ["main_edp_dev_M2p_1_n74_s81"]
+    noord_start = [dict(one[0], budget=dict(budget, cap_day=0.), noord=True)]
+    assert dr.plans_of(noord_start, [good], 1, "RAND-H", 1, "settled")[1] == {
+        "the plan's day ran under another budget": ["main_edp_dev_M2p_1_n74_s81"]}
 
 
 # ------------------------------------------------------------------ EXC against brute force
@@ -231,26 +386,39 @@ def brute(c, budget, target):
 
 
 @pytest.mark.parametrize("seed", range(6))
-@pytest.mark.parametrize("regime", ("target", "cap", "homes", "band", "blocks"))
+@pytest.mark.parametrize("regime", ("target", "cap", "homes", "band", "blocks", "edge", "at cap"))
 def test_exc_is_the_exact_optimum(seed, regime, monkeypatch):
     """On small menus (4-5 participants, 8 offers each) EXC's order has brute force's largest sum |u| and, among the
-    orders that reach it, its most CNY; it keeps every limit. (The caps lie off the menus' sums: EXC's rows are
-    tightened by SOLVER_TOL, so an order exactly at a limit is a solver-tolerance case.)"""
+    orders that reach it, its most CNY; it keeps every limit. "edge": the M blocks' top sizes at the band's edge
+    (probe.feasible_blocks: high = the band's limit for the meter; the review's A7: EXC buys them as RAND and the exact
+    test do); "at cap": the power cap equal to a sum of offer sizes."""
     n = 5 if seed < 2 else 4
-    target, cap, tight = dict(target=(6., 1., False), cap=(1e3, .0705, False), homes=(1e3, 1., False),
-                              band=(1e3, 1., True), blocks=(15., .2, False))[regime]
+    target, cap, tight = {"target": (6., 1., False), "cap": (1e3, .0705, False), "homes": (1e3, 1., False),
+                          "band": (1e3, 1., True), "blocks": (15., .2, False), "edge": (1e4, 10., False),
+                          "at cap": (1e3, .07, False)}[regime]
     c = synthetic(cap, seed, tight, n=n)
     if regime == "homes":
         monkeypatch.setattr(poe, "HOMES", 2)
     if regime == "blocks":                      # the room-based blocks (the M set's battery world)
         c.offers, c.up, c.down = None, np.linspace(.01, .05, n), np.linspace(.04, .01, n)
-    u, info = P.exc_order(c, 1e3, target)
-    ref = brute(c, 1e3, target)
+    if regime == "edge":                        # up ranges limited by the band's high (exc_edge's construction)
+        rng = np.random.default_rng(seed)
+        sv = np.sqrt(c.model.sigma2)/2
+        high = c.forecast["v0sq"]-(node_probe.PS.band[0]+node_probe.PS.z*sv)**2
+        dy = np.diag(rng.uniform(.5, 1.5, n))
+        c.lead, c.rivals = dict(y=np.full(n, high-rng.uniform(.005, .02)), dy=dy), {}
+        c.rivals["R"] = dict(y=c.lead["y"].copy(), dy=dy.copy())
+        c.offers, c.up, c.down = None, np.full(n, .05), np.zeros(n)
+        groups = P.baseline_menu(c, 1e4)
+        assert all(max(abs(a) for a, _ in o[1:]) < .05-1e-9 for o in groups.values())     # every top block at the edge
+    u, info = P.exc_order(c, 1e3 if regime != "edge" else 1e4, target)
+    ref = brute(c, 1e3 if regime != "edge" else 1e4, target)
     if ref is None:
         assert u is None
         return
     assert info["status"] == ["optimal", "optimal"]             # (the synthetic sums differ by 0.01 pu: within the gaps
     assert abs(np.abs(u).sum()-ref[0]) <= 1e-12 and abs(info["committed"]-ref[1]) <= 1e-9    # the optimum itself)
+    assert info["stop"] in P.STOPS and info["stop"] != "open"
     assert abs(info["obj"][0]-ref[0]*BASE_KW) <= 1e-5 and abs(info["obj"][1]-ref[1]) <= 1e-5
     assert np.count_nonzero(u) <= poe.HOMES and np.abs(u).sum() <= cap+1e-12 and info["committed"] <= target+1e-9
     assert node_probe.band_ok([c.lead, c.rivals["R"]], u, c.forecast, c.model.sigma2)
@@ -348,13 +516,14 @@ def run(module, f, sim, tree, world=None):
 
 
 def reference_module():
-    """probe_cert as of REF (the branch's base), loaded from git under its own name; skipped without git."""
+    """probe_cert as of REF (the branch's base), loaded from git under its own name; skipped without git (failed under
+    PTID_P0_STRICT=1)."""
     root = Path(__file__).resolve().parents[3]
     try:
         src = subprocess.run(["git", "show", f"{REF}:topology_study/ptid/runs/probe_cert.py"], cwd=root,
                              capture_output=True, text=True, check=True, encoding="utf-8").stdout
     except (OSError, subprocess.CalledProcessError):
-        pytest.skip(f"git or commit {REF} not available")
+        missing(f"git or commit {REF} not available")
     mod = ModuleType("probe_cert_ref")
     mod.__file__ = P.__file__
     exec(compile(src, f"probe_cert@{REF}", "exec"), mod.__dict__)
@@ -390,12 +559,14 @@ def battery_hours(world, monkeypatch):
     return got
 
 
-@pytest.mark.parametrize("rule", ("RAND-H", "RAND-F", "EXC"))
-def test_baseline_days_in_the_battery_world(day, monkeypatch, rule):
-    """V6: RAND-H, RAND-F and EXC days on M2p_1 s81 (meter 50, F1's first case) go through the corrected world: every
-    order within the hour's ranges (none at a meter without a battery), the limits held, orders only in plan hours,
-    no hour above its target, the carry on the settled basis (here with delivery shortfalls: the world's settled
-    halved), and the day's unspent carry."""
+@pytest.mark.parametrize("rule,fill", [("RAND-H", "largest"), ("RAND-F", "largest"), ("EXC", None),
+                                       ("RAND-H", "repair")])
+def test_baseline_days_in_the_battery_world(day, monkeypatch, rule, fill):
+    """V6: RAND-H, RAND-F and EXC days (and RAND-H with the contingency fill "repair") on M2p_1 s81 (meter 50, F1's
+    first case) go through the corrected world: every order within the hour's ranges (none at a meter without a
+    battery), the limits held, orders only in plan hours, no hour above its target, the carry on the settled basis
+    (here with delivery shortfalls: the world's settled halved), each plan hour's stop logged, and the day's unspent
+    carry."""
     f, sim, tree = day("M2p", 1)
     same_questions(monkeypatch, P)
     w = hh.world(f, sim, START)
@@ -409,7 +580,8 @@ def test_baseline_days_in_the_battery_world(day, monkeypatch, rule):
 
     monkeypatch.setattr(w, "deliver", short)
     plan = {2: 20., 3: 0., 9: 30., 10: 5., 18: 60.}
-    monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=0, basis="settled"))
+    monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=1, basis="settled",
+                                          **({} if fill is None else {"fill": fill})))
     data, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
     ordered = [(r, u) for r, u in got if u is not None]
     assert len(got) == 24 and ordered
@@ -427,6 +599,9 @@ def test_baseline_days_in_the_battery_world(day, monkeypatch, rule):
         assert b["settled"] == e["delivery"]["settled"] <= e["cost"]+1e-3
         carry = max(0., plan[e["hour"]]+carry-b["settled"])
         assert b["carry_out"] == carry
+        assert b["stop"] in (*P.STOPS, "budget") and b["stop"] != "open"
+        assert b["stop"] == "target" or abs(b["left_cny"]-(b["target"]-b["committed"])) < 1e-6
+        assert ("repairs" in b) == (fill == "repair") and (rule == "EXC") == ("status" in b)
         if e["order"] is not None:
             assert b["meters"] == len(e["order"]) and abs(b["kw"]-sum(abs(a) for a in e["order"].values())*BASE_KW) < 1e-9
             if rule == "EXC":                       # (a stopped MILP is logged with its bound: the server smoke's count)
@@ -434,7 +609,8 @@ def test_baseline_days_in_the_battery_world(day, monkeypatch, rule):
                 assert abs(b["obj"][1]-e["cost"]) <= 1e-6 and b["bound"][1] >= b["obj"][1]-1e-6
             assert all(abs(a)*BASE_KW >= hh.MIN_KW for a in (e["order"] or {}).values())     # no dust offer
             assert abs(b["cap_kw"]-P.order_cap(sim.hours(0, START), f)*BASE_KW) < 1e-9 and b["kw"] <= b["cap_kw"]+1e-9
-    assert targets["baseline"] == dict(rule=rule, rep=0, basis="settled", plan_hours=5, plan_total=115., unspent=carry)
+    assert targets["baseline"] == dict(rule=rule, rep=1, basis="settled", plan_hours=5, plan_total=115., unspent=carry,
+                                       **({} if fill is None else {"fill": fill}))
     assert any(e["delivery"]["settled"] < e["cost"]-1e-3 for e in log)       # the shortfall was carried
     rebuilt = P.rebuild_day(f, Simulator(f), sim.hours(0, START), START, logged(log), "battery")
     assert most(rebuilt, data) <= 1e-12                         # V7 on a baseline day: rebuilt as it ran
@@ -458,7 +634,7 @@ def test_rand_h_day_in_the_a_world_and_the_committed_basis(day, monkeypatch):
     f, sim, tree = day("A1", 0)
     same_questions(monkeypatch, P)
     plan = {8: 15., 9: 4., 19: 40.}
-    monkeypatch.setattr(P, "RANDOM", dict(rule="RAND-H", plan=plan, rep=3, basis="committed"))
+    monkeypatch.setattr(P, "RANDOM", dict(rule="RAND-H", plan=plan, rep=3, basis="committed", fill="largest"))
     data, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START)
     carry, any_order = 0., False
     for e in log:
@@ -634,6 +810,59 @@ def test_uw_day_changes_only_the_weights(day, monkeypatch):
     assert all(np.array_equal(a[0][k], b[0][k]) for k in a[0])
 
 
+# ------------------------------------------------------------------ the common preflight (track B) on these days
+def preflight():
+    """Track B's diagnostics/preflight.py (PTID_P0_PREFLIGHT: another path to it, e.g. track B's worktree); skipped
+    when the checkout has none (failed under PTID_P0_STRICT=1, as on the merged P0 branch)."""
+    path = Path(os.environ.get("PTID_P0_PREFLIGHT") or DIAG/"preflight.py")
+    if not path.exists():
+        missing(f"the common preflight ({path.name}, track B) is not in this checkout")
+    return diagnostic("preflight", path)
+
+
+def day_record(log, targets):
+    """The probing day's record as probing_day writes it (the fields the preflight's day check reads), through JSON."""
+    orders = [e for e in log if e["order"] is not None]
+    return json.loads(json.dumps(dict(
+        cost=sum(e["cost"] for e in log), settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
+        hours=len(orders), targets=targets,
+        hourly=[dict(e, cost=round(e["cost"], 1), order={i: round(a*BASE_KW, 6) for i, a in (e["order"] or {}).items()})
+                for e in log]), default=_plain))
+
+
+@pytest.mark.parametrize("kind", ("proposed", "noord", "rand-h", "rand-f", "exc", "fq", "uw"))
+def test_days_pass_the_common_preflight(day, monkeypatch, kind):
+    """The review's A1: a day of every P0 kind made by this track's code (M1_0 s81 in the battery world, the reduced
+    day) passes the common preflight's day check for its kind (preflight.check_day: the world, the kind's record,
+    EXC's one repetition 1, orders only in plan hours within their targets, FQ without a rebuild, UW without
+    weights, NOORD without orders); a baseline day fails the proposed kind's check, an EXC day of repetition 0 its own."""
+    pf = preflight()
+    f, sim, tree = day("M1", 0)
+    same_questions(monkeypatch, P)
+    monkeypatch.setattr(P, "order", meter_order(None))
+    rule = {"rand-h": "RAND-H", "rand-f": "RAND-F", "exc": "EXC"}.get(kind)
+    split = {}
+    if rule:
+        dr = diagnostic("day_replay")
+        plan = {2: 20., 3: 0., 9: 30., 10: 5., 18: 60.}
+        plan = dr.plan_f(plan, f.name, 1) if rule == "RAND-F" else plan
+        monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=1, basis="settled",
+                                              **({} if rule == "EXC" else {"fill": "largest"})))
+        split["baseline"] = dict(rule=rule, rep=dr.reps_of(rule)[0], basis="settled")
+    if kind == "noord":
+        mc.probe_settings((12, 2000, 0, 20000))
+    monkeypatch.setattr(P, "FREEZE_QUESTIONS", kind == "fq")
+    monkeypatch.setattr(P, "STAKES", kind != "uw")
+    _, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START)
+    record = day_record(log, targets)
+    assert pf.check_day(f.name, split, record, kind) == []
+    assert (kind == "noord") == (record["hours"] == 0)
+    if rule:
+        assert record["hours"] > 0 and pf.check_day(f.name, split, record, "proposed")
+        assert not pf.check_day(f.name, split, record, kind) and (rule != "EXC" or pf.check_day(
+            f.name, dict(split, baseline=dict(split["baseline"], rep=0)), record, kind))
+
+
 # ------------------------------------------------------------------ the spend readout
 def test_baseline_ratio_readout(tmp_path):
     br = diagnostic("baseline_ratio")
@@ -642,26 +871,27 @@ def test_baseline_ratio_readout(tmp_path):
     def proposed(name, settled, cost, hourly):
         return dict(feeder=name, splits={"1": dict(days=[dict(cost=cost, settled=settled, hourly=hourly)])})
 
-    def base(name, rule, rep, plan, settled, cost, over=0., outside=False):
+    def base(name, rule, rep, plan, settled, cost, over=0., outside=False, fill=None):
         hourly = [dict(hour=h, order={"1": 1.}, cost=1., baseline=dict(over=over, kw=1., cap_kw=1.+.01*j,
-                                                                        stop="homes" if j else "none eligible"))
+                                                                        stop="homes" if j else "cap", left_cny=2.5))
                   for j, h in enumerate(plan)]
         if outside:
             hourly.append(dict(hour=23, order={"2": 1.}, cost=1.))
         day_ = dict(cost=cost, settled=settled, kwh=2., kwh_delivered=1.5, homes=2, hours=len(hourly), hourly=hourly,
                     targets=dict(baseline=dict(unspent=1.)))
         return dict(feeder=name, splits={"1": dict(days=[day_], baseline=dict(
-            rule=rule, rep=rep, basis="settled", plan={str(h): c for h, c in plan.items()}))})
+            rule=rule, rep=rep, basis="settled", plan={str(h): c for h, c in plan.items()},
+            **({} if fill is None else {"fill": fill})))})
 
     hourly = [dict(hour=3, order={"1": 2.}, cost=12., delivery=dict(settled=10.)),
               dict(hour=5, order={"2": 1.}, cost=4., delivery=dict(settled=4.))]
     names = ["main_edp_dev_A1_0_n52_s81", "main_edp_dev_M1_0_n44_s81", "main_edp_dev_M2p_1_n74_s81"]
     plans = [proposed(names[0], 14., 16., hourly), proposed(names[1], 14., 16., hourly), proposed(names[2], 0., 0., [])]
     plan = {3: 10., 5: 4.}
-    rows = [base(names[0], "RAND-H", 0, plan, 14., 15.), base(names[0], "RAND-H", 1, plan, 7., 9.),
-            base(names[1], "RAND-H", 0, plan, 13.44, 14.), base(names[2], "RAND-H", 0, {}, 0., 0.),
-            base(names[1], "RAND-F", 0, dr.plan_f(plan, names[1], 0), 14., 14.),
-            base(names[0], "EXC", 0, plan, 7., 8.)]
+    rows = [base(names[0], "RAND-H", 1, plan, 14., 15., fill="largest"), base(names[0], "RAND-H", 2, plan, 7., 9.),
+            base(names[1], "RAND-H", 1, plan, 13.44, 14.), base(names[2], "RAND-H", 1, {}, 0., 0.),
+            base(names[1], "RAND-F", 1, dr.plan_f(plan, names[1], 1), 14., 14.),
+            base(names[0], "EXC", 1, plan, 7., 8.)]
     records, problems = br.readout(plans, rows)
     assert problems == []
     s = br.summary(records)
@@ -669,14 +899,31 @@ def test_baseline_ratio_readout(tmp_path):
     assert abs(s["RAND-H"]["r_S"]["min"]-.5) < 1e-12 and abs(s["RAND-H"]["r_S"]["below"]-1/3) < 1e-12
     assert abs(s["RAND-H"]["case_means"][names[0]]-.75) < 1e-12 and s["RAND-H"]["zero"] == [names[2]]
     assert s["RAND-H"]["at_cap"] == 3 and s["RAND-H"]["hours"] == 6           # hour 3 at its cap, hour 5 0.01 kW short
-    assert s["RAND-H"]["stops"] == {"none eligible": 3, "homes": 3}
-    bad = [base(names[0], "RAND-H", 0, {3: 10.}, 14., 15.), base(names[1], "RAND-H", 0, plan, 14., 15., over=1e-6),
-           base(names[1], "RAND-F", 0, plan, 14., 14.), base(names[0], "RAND-H", 1, plan, 14., 15., outside=True)]
+    assert s["RAND-H"]["stops"] == {"cap": 3, "homes": 3} and s["RAND-H"]["cap_left_cny"] == 7.5
+    bad = [base(names[0], "RAND-H", 1, {3: 10.}, 14., 15.), base(names[1], "RAND-H", 1, plan, 14., 15., over=1e-6),
+           base(names[1], "RAND-F", 1, plan, 14., 14.), base(names[0], "RAND-H", 2, plan, 14., 15., outside=True),
+           base(names[2], "RAND-H", 1, {}, 0., 0.), base(names[2], "RAND-H", 1, {}, 0., 0.)]
     _, problems = br.readout(plans, bad)
-    assert len(problems) == 4
+    assert len(problems) == 5 and "2 rows" in problems[-1]
+    repair = [base(names[0], "RAND-H", 1, plan, 14., 15., fill="repair")]          # the contingency fill: its own rule
+    assert [x["rule"] for x in br.readout(plans, rows+repair)[0]][-1] == "RAND-H (repair)"
+    assert br.readout(plans, rows+repair)[1] == []
+    # --reps: every case of PLAN with exactly these repetitions of every rule (the review's A4)
+    exc = [base(n, "EXC", 1, plan if s_ else {}, s_, s_) for n, s_ in zip(names, (14., 14., 0.))]
+    assert br.readout(plans, exc, reps="registered")[1] == [] and br.readout(plans, exc, reps=[1])[1] == []
+    assert br.readout(plans, exc[:2], reps="registered")[1] == [f"{names[2]} EXC: repetitions [], not [1]"]
+    assert br.readout(plans, rows[:4], reps=[1])[1] == [f"{names[0]} RAND-H: repetitions [1, 2], not [1]"]
+    assert len(br.readout(plans, rows[:4], reps="registered")[1]) == 3
+    # PLAN must hold proposed days (the review's A9)
+    noord = dict(plans[0], noord=True, budget=dict(cap_day=0.))
+    assert br.readout([noord, *plans[1:]], rows[2:3])[1] == [f"{names[0]}: the plan row is a NOORD day (PLAN must "
+                                                             "hold proposed days)"]
     p, b = tmp_path/"plan.jsonl", tmp_path/"rows.jsonl"
     p.write_text("".join(json.dumps(r)+"\n" for r in plans), encoding="utf-8")
     b.write_text("".join(json.dumps(r)+"\n" for r in rows), encoding="utf-8")
     assert br.main([str(p), str(b)]) == 0
     assert br.main([str(p), str(b), "--gate", "0.95"]) == 0     # EXC's 0.5 is reported, not gated
     assert br.main([str(p), str(b), "--gate", "0.97"]) == 1     # RAND-H's median 0.96
+    assert br.main([str(p), str(b), "--reps", "1"]) == 1        # RAND-H rep 2 of A1_0; RAND-F and EXC miss cases
+    b.write_text(json.dumps(base(names[2], "EXC", 1, {}, 0., 0.))+"\n", encoding="utf-8")
+    assert br.main([str(p), str(b)]) == 1                        # no r_S for a rule: no readout

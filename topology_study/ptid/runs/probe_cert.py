@@ -244,27 +244,35 @@ RANDOM = None          # phase Q, the budget-matched random probing baseline (20
                        # limits; nothing is bought in other hours. The questions, the leader, the feedback and the day's
                        # end stay the proposed day's. day_replay.py --random sets it; the frozen method never does.
                        # P0's labelled baselines (2026-12-18, D6 and D22; day_replay.py --baseline): dict(rule=
-                       # "RAND-H" | "RAND-F" | "EXC", plan={hour: CNY}, rep=k, basis="settled" | "committed"): in a plan
-                       # hour h the target is T_h = plan_h + the carry (`fill_order`: random participants and
-                       # directions, each its largest eligible offer; `exc_order`: the most sum |u|, then the most CNY,
-                       # two exact MILPs) within T_h and the hour's own limits; the carry is T_h less what the hour
-                       # settled (or committed) and goes to the next plan hour; nothing is bought outside the plan hours.
-                       # A dict without "rule" stays phase Q's random order (replays of its rows)
+                       # "RAND-H" | "RAND-F" | "EXC", plan={hour: CNY}, rep=k, basis="settled" | "committed"[,
+                       # fill="largest" | "repair"]): in a plan hour h the target is T_h = plan_h + the carry
+                       # (`fill_order`: random participants and directions, each its largest eligible offer, with fill
+                       # "repair" then the spend repair; `exc_order`: the most sum |u|, then the most CNY, two exact
+                       # MILPs) within T_h and the hour's own limits; the carry is T_h less what the hour settled (or
+                       # committed) and goes to the next plan hour; nothing is bought outside the plan hours. A dict
+                       # without "rule" stays phase Q's random order (replays of its rows)
 RANDOM_SEED = 20261216 # the random orders' stream: (RANDOM_SEED, rep, the case's name, hour), one stream per hour
-BASELINE_SEED = 20261218   # P0's baseline streams (D6): (BASELINE_SEED, mode, rep, crc32(case name), slot)
+BASELINE_SEED = 20261218   # P0's baseline streams (D6): (BASELINE_SEED, mode, rep, crc32(case name), slot); rep 1, 2, ...
 BASELINE_MODES = {"RAND-H": 1, "RAND-F": 2}     # the fill's stream by hour (slot h); mode 3 (slot 24): RAND-F's hours
+FILLS = ("largest", "repair")   # RAND's fill: "largest" (registered: each drawn participant's largest eligible offer in
+                       # the drawn direction); "repair" (a contingency, off unless registered: then, while the target
+                       # is not spent, an ordered participant drawn at random moves to its dearest eligible offer, and
+                       # the fill runs again; `fill_order`)
 EXC_TOL_KW = 1e-3      # kW: EXC's first MILP proves the largest sum |u| to this absolute gap (1 W, the resolution the
                        # offered ranges are logged to), and its second MILP takes the most CNY among the orders within
-                       # this of the first's sum |u|. When the power cap binds, the largest sum |u| is a subset sum of
-                       # block sizes at the cap: at a gap of 1e-9 pu (about MIPGap 0) 8 seed-81 hours (A1_0, M2p_1,
-                       # targets 300-2000 CNY, P0 check) took 3-40 s, 6 of 16 MILPs stopped, and in 7 of the 8 hours
-                       # the second MILP bought less (19-41 CNY) than at 1 W (26-68 CNY; all 16 proved in 0.1 s, the
-                       # sum |u| within 0.8 W of the largest)
+                       # this of the first's sum |u|. So EXC is in effect "the most CNY among the orders within 1 W of
+                       # the largest sum |u|"; in an hour where the power cap binds, the dearest fill of the cap. The
+                       # literal rule (the most CNY among the exact maximisers, MIPGap 0) is degenerate there: the
+                       # largest sum |u| is one subset sum of block sizes at the cap, reached by few orders. At a gap
+                       # of 1e-9 pu, 8 seed-81 hours (A1_0, M2p_1, targets 300-2000 CNY, P0 check) took 3-40 s, 6 of 16
+                       # MILPs stopped, and in 7 of the 8 hours the second MILP bought less (19-41 CNY) than at 1 W
+                       # (26-68 CNY; all 16 proved in 0.1 s, the sum |u| within 0.8 W of the largest)
 EXC_GAP_CNY = 1e-2     # CNY: EXC's second MILP proves the most CNY to this (absolute gap)
 EXC_CUTS = 50          # EXC: at most this many solutions refused by the exact check (a Gurobi tolerance) per MILP
-SOLVER_TOL = 1e-9      # EXC's MILPs: Gurobi's feasibility tolerance; the power cap, transformer and band rows are
-                       # tightened by it, so that a solution within it passes the exact test (`baseline_ok`; the no-good
-                       # cuts are a safety net). An order within 1e-9 pu of one of those limits can be left out
+SOLVER_TOL = 1e-9      # EXC's MILPs: Gurobi's feasibility and integrality tolerances. The rows are the exact test's
+                       # (no tightening: an offer exactly at a band edge stays as buyable as for RAND and the proposed
+                       # order); a solution the exact test (`baseline_ok`) refuses at the solver's tolerance is cut off
+                       # by a no-good cut and the MILP solved again
 FREEZE_QUESTIONS = False   # FQ (D8, P0 2026-12-18; a labelled ablation, off in the method): the day keeps its hour-0
                            # question set all day: no rebuild when the leader beats the questions' tree by
                            # SWITCH_MARGIN, while the leader may still change within the set by LEAD_MARGIN. It gates
@@ -812,7 +820,40 @@ def baseline_ok(case, u):
             and node_probe.band_ok([case.lead, *case.rivals.values()], u, case.forecast, case.model.sigma2))
 
 
-def fill_order(case, menu_budget, target, rng):
+STOPS = ("homes", "no offer", "target", "cap", "transformer", "band", "open")    # order_limit's causes
+
+
+def order_limit(case, groups, u, spent, target):
+    """Why the order u (committed `spent` CNY) takes no further participant (P0's spend readout, D6; logging only):
+    "homes" (HOMES participants ordered), else over the offers of `groups` at the meters not in u, the first limit in
+    the order target, power cap, transformer, band that leaves none of them: "no offer" (no meter left with an offer),
+    "target" (none within the CNY left), "cap" (some within the CNY left, none also within the power cap left: the cap
+    binds), "transformer", "band" (each tree's predicted band, the exact test `baseline_ok`), or "open" (an offer still
+    fits). Returns (the cause, {left_cny: the target less `spent`, left_kw: the power cap left, min_kw: the smallest
+    offer within the CNY left (kW), when one is})."""
+    from ptid.runs import probe_order_exact as poe
+    power = float(np.abs(u).sum())
+    left = dict(left_cny=target-spent, left_kw=(case.max_total-power)*BASE_KW)
+    if np.count_nonzero(u) >= poe.HOMES:
+        return "homes", left
+    rest = [(i, a, c) for i in sorted(groups) if u[i] == 0. for a, c in groups[i][1:]]
+    if not rest:
+        return "no offer", left
+    rest = [o for o in rest if spent+o[2] <= target+1e-9]
+    if not rest:
+        return "target", left
+    left["min_kw"] = min(abs(a) for _, a, _ in rest)*BASE_KW
+    meters = np.arange(len(u))
+    for cause, fits in (("cap", lambda i, a: power+abs(a) <= case.max_total+1e-12),
+                        ("transformer", lambda i, a: case.forecast["pcc"]+u.sum()+a <= node_probe.PS.transformer),
+                        ("band", lambda i, a: baseline_ok(case, np.where(meters == i, a, u)))):
+        rest = [o for o in rest if fits(o[0], o[1])]
+        if not rest:
+            return cause, left
+    return "open", left
+
+
+def fill_order(case, menu_budget, target, rng, repair=False):
     """RAND-H and RAND-F's order for one hour (P0, D6; a labelled baseline, never the method): the offers of
     `baseline_menu`, then, until no participant has an eligible offer or HOMES participants are ordered: a participant
     drawn uniformly among those not yet ordered that have an eligible offer, a direction drawn uniformly among its
@@ -820,43 +861,80 @@ def fill_order(case, menu_budget, target, rng):
     size depends on no question). Eligible: with the offer added, the committed CNY within `target`, summed |u| within
     the power cap, at most HOMES participants, the transformer and every tree's predicted band (`baseline_ok`; an
     incremental test first, then the exact one for the drawn offer: an offer the exact test refuses at a floating-point
-    edge is left out and the draw repeated). Returns (u or None, info: committed CNY, draws, why it stopped, the menu's
-    participants and offers, the offers the exact test refused)."""
+    edge is left out and the draw repeated).
+    repair (fill "repair", a contingency registered only if the registered fill fails D6's gate; False: the fill
+    above alone): when the fill stops, the spend repair: while an ordered participant has an eligible offer dearer than
+    its own (the order with that offer in place of its own within the target and every limit above), a participant is
+    drawn uniformly among those and moves to its dearest such offer (then the largest |u|); then the fill runs again,
+    until neither changes the order (each step adds a participant or raises the committed CNY, so it ends). Who is
+    ordered and the first direction stay random; the repair spends the target where the power cap or the homes limit
+    binds (a cheap up offer moved to a dearer down offer of the same participant).
+    Returns (u or None, info: committed CNY, draws, why it stopped (order_limit: "homes", "target", "cap", ...; with
+    the CNY and the power cap left and the smallest offer within the CNY left), the menu's participants and offers, the
+    offers the exact test refused, and with repair the repairs)."""
     from ptid.runs import probe_order_exact as poe
     groups = baseline_menu(case, menu_budget)
     low, high, y, dy = poe.predictions(case)            # every tree's band, stacked (band_ok's test)
     ps, n = node_probe.PS, case.model.n
-    u, v, spent, power, draws, refused, stop = np.zeros(n), y.copy(), 0., 0., 0, set(), "none eligible"
+    u, v, spent, power, draws, refused, paid, repairs = np.zeros(n), y.copy(), 0., 0., 0, set(), {}, 0
     while True:
-        if np.count_nonzero(u) >= poe.HOMES:
-            stop = "homes"
-            break
-        elig = {}
-        for i in sorted(groups):
-            if u[i] != 0.:
-                continue
-            for a, c in groups[i][1:]:
-                if ((i, a) in refused or spent+c > target+1e-9 or power+abs(a) > case.max_total+1e-12
-                        or case.forecast["pcc"]+u.sum()+a > ps.transformer):
+        while np.count_nonzero(u) < poe.HOMES:          # the fill
+            elig = {}
+            for i in sorted(groups):
+                if u[i] != 0.:
                     continue
-                w = v+dy[:, i]*a
-                if np.all((w >= low) & (w <= high)):
-                    elig.setdefault(i, {}).setdefault(1 if a > 0 else -1, []).append((a, c))
-        if not elig:
+                for a, c in groups[i][1:]:
+                    if ((i, a) in refused or spent+c > target+1e-9 or power+abs(a) > case.max_total+1e-12
+                            or case.forecast["pcc"]+u.sum()+a > ps.transformer):
+                        continue
+                    w = v+dy[:, i]*a
+                    if np.all((w >= low) & (w <= high)):
+                        elig.setdefault(i, {}).setdefault(1 if a > 0 else -1, []).append((a, c))
+            if not elig:
+                break
+            keys = sorted(elig)
+            i = keys[int(rng.integers(len(keys)))]
+            sides = sorted(elig[i])
+            a, c = max(elig[i][sides[int(rng.integers(len(sides)))]], key=lambda o: (abs(o[0]), o[1]))
+            w = u.copy()
+            w[i] = a
+            if not baseline_ok(case, w):                # the exact test (a floating-point edge of the incremental one)
+                refused.add((i, a))
+                continue
+            u, spent, power, draws, paid[i] = w, spent+c, power+abs(a), draws+1, c
+            v = y+dy@u
+        if not repair:
             break
-        keys = sorted(elig)
-        i = keys[int(rng.integers(len(keys)))]
-        sides = sorted(elig[i])
-        a, c = max(elig[i][sides[int(rng.integers(len(sides)))]], key=lambda o: (abs(o[0]), o[1]))
-        w = u.copy()
-        w[i] = a
-        if not baseline_ok(case, w):                    # the exact test (a floating-point edge of the incremental one)
-            refused.add((i, a))
-            continue
-        u, spent, power, draws = w, spent+c, power+abs(a), draws+1
-        v = y+dy@u
-    return (u if np.any(u) else None), dict(committed=spent, draws=draws, stop=stop, participants=len(groups),
-                                             offers=sum(len(o)-1 for o in groups.values()), refused=len(refused))
+        moved = False
+        while True:                                     # the spend repair (fill "repair" only)
+            dearer = {}
+            for i in sorted(paid):
+                for a, c in groups[i][1:]:
+                    if (c <= paid[i] or (i, a) in refused or spent-paid[i]+c > target+1e-9
+                            or power-abs(u[i])+abs(a) > case.max_total+1e-12
+                            or case.forecast["pcc"]+u.sum()-u[i]+a > ps.transformer):
+                        continue
+                    w = v+dy[:, i]*(a-u[i])
+                    if np.all((w >= low) & (w <= high)):
+                        dearer.setdefault(i, []).append((a, c))
+            if not dearer:
+                break
+            keys = sorted(dearer)
+            i = keys[int(rng.integers(len(keys)))]
+            a, c = max(dearer[i], key=lambda o: (o[1], abs(o[0])))
+            w = u.copy()
+            w[i] = a
+            if not baseline_ok(case, w):
+                refused.add((i, a))
+                continue
+            u, spent, power, paid[i] = w, spent-paid[i]+c, power-abs(u[i])+abs(a), c
+            v, repairs, moved = y+dy@u, repairs+1, True
+        if not moved:
+            break
+    stop, left = order_limit(case, groups, u, spent, target)
+    return (u if np.any(u) else None), dict(committed=spent, draws=draws, stop=stop, **left, participants=len(groups),
+                                             offers=sum(len(o)-1 for o in groups.values()), refused=len(refused),
+                                             **({"repairs": repairs} if repair else {}))
 
 
 GRB_STATUS = {2: "optimal", 3: "infeasible", 9: "time limit", 11: "interrupted"}
@@ -870,18 +948,22 @@ def exc_order(case, menu_budget, target, seconds=ORDER_SECONDS):
     HOMES participants with one offer each, the transformer, and every tree's predicted voltage band (the leader and the
     day's open questions; binding only when something is bought, as order_miqp's). Topology enters the feasible set
     (the band) only, never the objective. Two Gurobi MILPs (binary offers, one thread, `seconds` each), proved to an
-    absolute gap of EXC_TOL_KW (the first) and EXC_GAP_CNY (the second), with the power cap, transformer and band rows
-    tightened by SOLVER_TOL; a solution the exact test (`baseline_ok`) still refuses is cut off (a no-good cut) and the
-    MILP solved again (at most EXC_CUTS times). A stopped MILP keeps its best exactly feasible order (logged with its
-    bound). Returns (u or None, info: the offers, each MILP's status ("optimal": proved to its gap), objective and bound
-    (1: sum |u| in kW of the first MILP's order, 2: CNY of the order bought), cuts, the committed CNY, seconds)."""
+    absolute gap of EXC_TOL_KW (the first) and EXC_GAP_CNY (the second), on the exact test's rows (feasibility and
+    integrality tolerance SOLVER_TOL); a solution the exact test (`baseline_ok`) refuses at the solver's tolerance is cut
+    off (a no-good cut: it is infeasible, so no feasible order is lost) and the MILP solved again, at most EXC_CUTS
+    times (then the best exactly feasible solution the solver found, status "cut limit"). A stopped MILP keeps its best
+    exactly feasible order (logged with its bound). Returns (u or None, info: the offers, each MILP's status
+    ("optimal": proved to its gap), objective and bound (1: sum |u| in kW of the first MILP's order, 2: CNY of the order
+    bought), cuts, the committed CNY, seconds, and why the order takes no further participant: order_limit's cause,
+    the CNY and the power cap left)."""
     from ptid.runs import probe_order_exact as poe
     t0 = time.perf_counter()
     groups = baseline_menu(case, menu_budget)
     offers = [(i, a, c) for i in sorted(groups) for a, c in groups[i][1:] if c <= target+1e-9]
     info = dict(offers=len(offers), status=[], obj=[], bound=[], cuts=[], committed=0., seconds=0.)
     if not offers:
-        return None, info
+        stop, left = order_limit(case, groups, np.zeros(case.model.n), 0., target)
+        return None, dict(info, stop=stop, **left)
     n, N, ps, tol = case.model.n, len(offers), node_probe.PS, SOLVER_TOL
     P = np.zeros((n, N))
     for k, (i, a, _) in enumerate(offers):
@@ -903,16 +985,16 @@ def exc_order(case, menu_budget, target, seconds=ORDER_SECONDS):
                 m.addConstr(x[idx].sum() <= 1)
         m.addConstr(x.sum() <= poe.HOMES*buy[0])
         m.addConstr(cost@x <= target)
-        m.addConstr(size@x <= case.max_total+1e-12-tol)
-        m.addConstr(P.sum(0)@x <= ps.transformer-case.forecast["pcc"]-tol)
-        m.addConstr(D@x-B@buy >= low-y-big+tol)         # the band binds only when something is bought
-        m.addConstr(D@x+B@buy <= high-y+big-tol)
+        m.addConstr(size@x <= case.max_total+1e-12)     # the exact test's rows (baseline_ok)
+        m.addConstr(P.sum(0)@x <= ps.transformer-case.forecast["pcc"])
+        m.addConstr(D@x-B@buy >= low-y-big)             # the band binds only when something is bought
+        m.addConstr(D@x+B@buy <= high-y+big)
 
-        def solve(objective, gap, start):
+        def solve(objective, gap, start, value):
             """One MILP: (an exactly feasible selection or None, status, bound, cuts)."""
             m.setObjective(objective, gp.GRB.MAXIMIZE)
             m.Params.MIPGapAbs = gap
-            t, cuts = time.perf_counter(), 0
+            t, cuts, spare = time.perf_counter(), 0, None
             while True:
                 m.Params.TimeLimit = max(1., seconds-(time.perf_counter()-t))
                 if start is not None:
@@ -920,26 +1002,33 @@ def exc_order(case, menu_budget, target, seconds=ORDER_SECONDS):
                 m.optimize()
                 status = GRB_STATUS.get(m.Status, str(m.Status))
                 if m.SolCount == 0:
-                    return None, status, None, cuts
+                    return spare, status, None, cuts
                 sel = x.X > .5
-                if exact(sel) or cuts >= EXC_CUTS:
-                    return (sel if exact(sel) else None), status, float(m.ObjBound), cuts
-                cuts += 1                               # refused at a solver tolerance: cut this selection off
+                if exact(sel):
+                    return sel, status, float(m.ObjBound), cuts
+                for k in range(1, m.SolCount):          # the solver's other solutions: the best exactly feasible one
+                    m.Params.SolutionNumber = k         # is kept in case the cut limit is reached
+                    alt = np.asarray(x.Xn) > .5
+                    if exact(alt) and (spare is None or value(alt) > value(spare)):
+                        spare = alt
+                if cuts >= EXC_CUTS:
+                    return spare, "cut limit", float(m.ObjBound), cuts
+                cuts += 1                               # refused at a solver tolerance (infeasible): cut it off
                 m.addConstr(x[np.flatnonzero(sel)].sum()-x[np.flatnonzero(~sel)].sum() <= int(sel.sum())-1)
 
-        sel, status, bound, cuts = solve(size@x, EXC_TOL_KW/BASE_KW, None)      # 1: the most power change
+        sel, status, bound, cuts = solve(size@x, EXC_TOL_KW/BASE_KW, None, lambda s: float(size@s))   # 1: the most power
         info["status"].append(status)
         info["cuts"].append(cuts)
         info["bound"].append(None if bound is None else round(bound*BASE_KW, 6))
         if sel is None or not sel.any():
             info["obj"].append(0.)
-            info["seconds"] = round(time.perf_counter()-t0, 3)
-            return None, info
+            stop, left = order_limit(case, groups, np.zeros(n), 0., target)
+            return None, dict(info, stop=stop, **left, seconds=round(time.perf_counter()-t0, 3))
         best = float(size@sel)
         info["obj"].append(round(best*BASE_KW, 6))
         m.addConstr(size@x >= best-EXC_TOL_KW/BASE_KW+tol)
         first = sel
-        sel, status, bound, cuts = solve(cost@x, EXC_GAP_CNY, first)          # 2: the most CNY (spend filling)
+        sel, status, bound, cuts = solve(cost@x, EXC_GAP_CNY, first, lambda s: float(cost@s))   # 2: the most CNY
         info["status"].append(status)
         info["cuts"].append(cuts)
         info["bound"].append(None if bound is None else round(bound, 6))
@@ -948,7 +1037,8 @@ def exc_order(case, menu_budget, target, seconds=ORDER_SECONDS):
         info["obj"].append(round(float(cost@sel), 6))
     u = P@sel
     assert exact(sel)
-    return u, dict(info, committed=float(cost@sel), seconds=round(time.perf_counter()-t0, 3))
+    stop, left = order_limit(case, groups, u, float(cost@sel), target)
+    return u, dict(info, committed=float(cost@sel), stop=stop, **left, seconds=round(time.perf_counter()-t0, 3))
 
 
 def cost_of(u):
@@ -1185,6 +1275,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 rb = min(budget, goal)
                 entry["baseline"] = dict(rule=rule, plan=RANDOM["plan"][h], carry_in=carry, target=rb, committed=0.,
                                          kw=0., meters=0, cap_kw=cap*BASE_KW)     # cap_kw: the hour's power cap
+                if rb <= 1e-6:                          # nothing to buy: the hour's target or the day's budget is 0
+                    entry["baseline"]["stop"] = "target" if goal <= 1e-6 else "budget"
             else:                                       # nothing is bought outside the plan hours
                 rb = 0.
             if rb > 1e-6:
@@ -1197,7 +1289,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                     entry["random"] = round(rb, 1)
                 else:                                   # the menu at the day's own hourly budget, as the proposed
                     u, binfo = (exc_order(case, budget, rb) if rule == "EXC" else   # order sees it
-                                fill_order(case, budget, rb, baseline_seed(f.name, RANDOM["rep"], BASELINE_MODES[rule], h)))
+                                fill_order(case, budget, rb, baseline_seed(f.name, RANDOM["rep"], BASELINE_MODES[rule], h),
+                                           repair=RANDOM.get("fill", "largest") == "repair"))
                     entry["baseline"].update(binfo, kw=0. if u is None else float(np.abs(u).sum())*BASE_KW,
                                              meters=0 if u is None else int(np.count_nonzero(u)))
                 if delta:                               # the feedback's prediction of this hour, as the day keeps it
@@ -1274,7 +1367,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     if RANDOM is not None and RANDOM.get("rule") is not None:      # P0's baselines: the day's plan and what was left
         targets["baseline"] = dict(rule=RANDOM["rule"], rep=RANDOM["rep"], basis=RANDOM.get("basis", "settled"),
                                    plan_hours=len(RANDOM["plan"]), plan_total=float(sum(RANDOM["plan"].values())),
-                                   unspent=carry)
+                                   unspent=carry, **({} if RANDOM["rule"] == "EXC" else
+                                                     {"fill": RANDOM.get("fill", "largest")}))
     return data, log, targets, trees[lead]
 
 
