@@ -5457,6 +5457,182 @@ methodological problem is reported at once; independent work continues.
   the rows log kwh_delivered before the fuse cut and the cut apart (9.10, 2.72 kWh), which the audit subtracts;
   ordered kWh and CNY match.
 
+**Registration of P0's tools and labelled baselines, before any row of them (2026-12-18, Repository overview session,
+from the three P0 tracks' texts; code: branch `exp/p0m_20261218` at a8d61a5 (pushed) = tracks A 7e4be3e, B b00b9e7 and
+C c186b22 merged in f8cad52, plus the smoke fixes e7a539c (the fill and the 1 W rule as registered here, no-overwrite
+refusals) and a8d61a5 (review fixes: the D6 gate needs each RAND rule on the registered fill, empty files fail the
+readout); smoke P0S-2: `P0/phaseP0smoke.sh`).** Nothing here is the method or adopted; no freeze; development seeds
+81-86 only (seed 81 in the smoke); every tool refuses seeds above 92 and the seven EDP hold-out feeders. P0S-2's rows
+are pipeline checks, not results, except the spend gate below. Two choices of this session within D6 and D22, made
+before any row (2026-12-18 ~16:25 UTC; stated in the P0 report): RAND's fill is "repair", and EXC's lexicographic
+tolerance is 1 W.
+- *Common to RAND-H, RAND-F, EXC, NOORD, FQ and UW (D6, D8, D22, E3/C3b).* None is the method. Each replays a case's
+  proposed 5 + 1 day from the same start row (P1: WG's `starts_WG_s8186.jsonl`) with the proposed day's settings:
+  PTID_PENALTY=p2, PTID_ETA_HOURS=120, D3 (`START_CLIMB=0,SWITCH_CLIMB=0`), `--arm VAL0`, the corrected world (kind
+  "battery", battery_world v1; the A set's households) and the budget (12, 2000, 30000, 20000), except NOORD's daily
+  cap of 0. DUAL (`leader_fixed.py --dual --arms D --loop-arm WG --certs --whole-tree --audit`) is the day end of
+  every reported result. The questions, leader switching, rebuilds and feedback run as in the proposed day, on the
+  baseline's own data. Each day has its own participants (its own world: charges, deferrable-load states, hourly
+  menus), so its offers come from the same world class. Every day passes the common preflight for its kind.
+- *Plan and carry (D6; settled basis).* `day_replay.py --baseline RULE:PLAN:REP` reads the proposed days of the same
+  cases in the same world (P1.2's proposed x5 rows). Plan hours: the hours with an order; plan_h: the CNY that hour
+  settled. Refused plans: no or several proposed days of the case; a NOORD copy, a baseline or a random day; another
+  start tree or budget; another world (an A plan of "menus" serves "battery": the same homes). A proposed day without
+  orders gives an empty plan (named, left out of the ratios). In plan hour h the target is T_h = plan_h + c_h (c = 0
+  at the day's start); the order is bought within min(T_h, the day's own hourly budget); after the hour's delivery
+  c_next = max(0, T_h - the hour's settled CNY) goes to the next plan hour; what is left after the last plan hour is
+  unspent and logged. Nothing is bought outside the plan hours. A baseline also buys in a plan hour with no open
+  question (under the leader's band alone), where the proposed day buys only with open questions. `--basis committed`
+  is a sensitivity option only.
+- *Offers and limits (the proposed order's).* The menu the proposed order would see (probe_order_exact.menu at the
+  day's own hourly budget: A, the households' offers; M, the four blocks of each hour's range), less the offers below
+  0.01 kW (households.MIN_KW: in the battery world a bisected range can be a few nW, whose block would take a
+  participant's place; the proposed order's menu keeps them). Feasible: committed CNY within the hour's target; sum
+  |u| within the hour's power cap (order_cap; in the M set AGG_SHARE of the microgrids' mean demand over all the
+  case's hours, the probing day's included, shared by every policy; a limit of D22's "only what is known at
+  procurement time", reported, not changed); at most 12 participants, one offer each; the PCC within the transformer;
+  every tree's predicted band with the z sigma_V margin (band_ok over the leader and the day's own open questions).
+- *RAND-H.* In each plan hour, until 12 participants are ordered or none has an eligible offer: a participant drawn
+  uniformly among those not yet ordered that have an eligible offer, a direction drawn uniformly among its directions
+  with one, and its largest eligible offer there (largest |u|, then most CNY). Then the spend repair (together: the
+  registered fill "repair"): while an ordered participant has an eligible dearer offer (the order with it in place of
+  its own feasible within T_h), one such participant is drawn uniformly and moves to its dearest such offer (then the
+  largest |u|), and the fill runs again, until neither changes the order (each step adds a participant or raises the
+  CNY, so it ends). Who is ordered and the first direction are random; the repair spends the target where the power
+  cap or the 12 homes bind, by moving a cheap up offer (1.2 CNY/kWh) to the same participant's dearer down offer, so
+  in cap-bound M hours the directions lean to down (pre-test M1_0: 52 up / 46 down without the repair, 27 / 69 with
+  it); up and down counts are reported per rule. Why: D6 asks for a feasible spend-filling procedure registered before
+  any row and a median settled-spend ratio of at least 95%; in a pre-test (questions stubbed, real fills and worlds,
+  targets = the settled plans of old-world OPT x5 days of seed 81, repetition 1) the fill without the repair
+  ("largest") reached r_S 0.86-0.90 in the M cases (RAND-H 0.897 M1_0, 0.857 M2p_1; RAND-F 0.827, 0.920), its M plan
+  hours stopping at the power cap in 21-24 of 24, and with the repair 0.975-1.000 (one 0.925, RAND-F A2p_1). "largest"
+  runs only as a labelled spend comparison in the smoke, never as a reported baseline. 5 repetitions, numbered 1-5;
+  streams numpy default_rng([20261218, 1, rep, crc32(name), h]).
+- *RAND-F.* As RAND-H except the timing: with K the proposed day's number of plan hours, K distinct hours drawn
+  uniformly from 0-23 and the K plan amounts assigned to them in a random order (default_rng([20261218, 3, rep,
+  crc32(name), 24])); the fill draws from mode 2; the carry goes to the next drawn hour; the daily target and the
+  multiset of hourly amounts are the proposed day's. 2 repetitions, numbered 1-2. Proposed against RAND-F compares the
+  whole procurement policy; RAND-H against RAND-F the timing with the hourly amounts held equal.
+- *EXC (D22).* In each plan hour, over the same offers and limits, two exact Gurobi MILPs (binary offers, Threads 1,
+  20 s each, tolerances 1e-9, on the exact test's rows): (1) the largest sum |u|, proved to an absolute gap of 1 W
+  (EXC_TOL_KW = 0.001 kW, the resolution of the logged ranges); (2) among the orders within 1 W of (1)'s sum |u|, the
+  most committed CNY, to 0.01 CNY. So EXC is "the most CNY among the orders within 1 W of the largest sum |u|"; in a
+  cap-bound hour, the dearest fill of the cap. The literal rule (MIPGap 0) is degenerate there: the largest sum |u| is
+  one subset sum of block sizes at the cap; on 8 seed-81 hours it took 3-40 s, 6 of 16 MILPs stopped, and it bought
+  less (19-41 against 26-68 CNY). The 1 W tolerance is this session's reading of D22; EXC at 10 W is a smoke
+  sensitivity. A solution the exact test refuses is cut off by a no-good cut (at most 50, then the best exactly
+  feasible solution, status "cut limit"); a stopped MILP keeps its best exactly feasible order and logs its bound;
+  statuses, objectives and bounds are logged per hour and proved and stopped solves reported. One repetition (1).
+  Topology enters only the feasible set: the band over the leader and EXC's own open questions is a shared safety
+  constraint, as for RAND and the proposed order (this session's reading of D22's "no rival-specific topology
+  information"). EXC's median r_S is reported against 95% but not gated.
+- *Spend readout and gate (D6).* `baseline_ratio.py PLAN BASELINE... [--gate 0.95] [--reps registered]` gives per case
+  and repetition r_S = settled(baseline day) / settled(proposed day) (primary), r_C (committed), ordered and delivered
+  kWh, meters, order hours, unspent CNY and the plan hours by stop reason (cap-bound, with the CNY left); per rule and
+  fill the median, quartiles, minimum and share below 0.95 over the case-repetition days, and the per-case means over
+  repetitions (averaged within a case before pairing). Checks: PLAN holds proposed days only; each day's plan equals
+  PLAN's (RAND-F's hours recomputed); no order outside the plan hours or above its target (1e-9 CNY); one row per
+  case, rule, fill and repetition; every case has exactly the registered repetitions. Gate: if on the seed-81 smoke
+  the registered fill's median r_S of RAND-H or of RAND-F is below 0.95, the procedure is revised and registered again
+  before any P1 row; from P1 on the ratios are reported as measured, with the full distribution.
+- *Logs.* Per plan hour, "baseline": rule, plan_h, carry in and out, target, committed, over, settled, kWh delivered,
+  kW, meters, cap_kw, the stop (target, cap, transformer, band, homes, no offer; with the CNY and the cap left and the
+  smallest offer within the CNY left); for RAND draws, menu size, refused offers and repairs; for EXC offers, status,
+  objective, bound, cuts and seconds. The split's "baseline" holds rule, rep, basis, fill, the plan file, the plan,
+  the proposed day's spend, seed and mode. day_replay resumes only into an OUT of the same run (rule, repetition,
+  basis, fill, plan file, NAME=VALUE settings); each rule and repetition has its own file.
+- *NOORD (E3/C3b; D20's V2).* `noord_starts.py STARTS OUT` copies each start row with budget.cap_day = 0 and noord =
+  true and nothing else (asserted; it refuses an existing OUT and seeds above 92); day_replay replays the copies as
+  the proposed day. With cap_day 0 the hourly budget is 0, so no order runs; scoring, the leader switch, the rebuilds,
+  the world's hours and the day end run as in the proposed day (kappa stays 1; under Z_DAY = 0 nothing reads it). Gate
+  before any NOORD result: `noord_check.py X5 [--live]` (no order, cost or settlement; the data rebuilt from the row
+  equal the passive hours simulated hour by hour exactly, and the one-batch (x + 1) + 0 day within 1e-11 pu; `--live`
+  reruns the hourly loop from the start row) and `participants_check.py --no-orders`. D9's psi = 0 point has J = -cost
+  <= 0, so it places no order and gives NOORD's data (a code reading; checked on one day when the psi sweep runs).
+- *FQ (D8).* probe_cert.FREEZE_QUESTIONS (default off; day_replay `FREEZE_QUESTIONS=1`, recorded in the overrides):
+  the day never rebuilds its question set; the hour-0 trees stay all day; the leader still changes within the set by
+  the margin m, and the evidence sums restart at a change; it gates nothing else (the End Climb included). Off is the
+  code before P0 bit for bit (tested, also on a day with a rebuild).
+- *UW.* STAKES=0: the order gets no weights, so every open question has weight 1 in eq. 15; nothing else changes (the
+  hourly entries lose "weight" and "terms"). HG-W's weights lie in (0, 2) (D9); UW's spend and accuracy are measured,
+  their direction not assumed.
+- *E2 arms (D5).* WGB = WG with wide_node_miqp=False and end_steps=False: at nodes with more than K = 9 children line
+  generation and the swaps solve no node MIQP (logged "skipped"); end_steps is off only so that main_cases.one does
+  not run the basic arm's end polish (WG's own end steps change no tree); everything else is WG's (the priced
+  Re-selection "gen", gamma 0.5 at parent widths c >= 3, the polish in the loop, the first tree, the certificate). W0N
+  = W0 with select=False (no Re-selection in any pass). The certificate gate main_cases.certified_arm reads the
+  settings (a D arm, or select_loop with the wide-node MIQP or a priced Re-selection): every earlier arm is certified
+  as before (tested for limits short, mid and full); WGB and a renamed copy of it (a repeated control) are certified
+  with WG's node flip test, whose node MIQP evaluates the found tree and is not part of WGB's search. Comparisons as
+  D5: WGB against WG, W0N against W0, W0 against WG (they differ only in the Re-selection's price), SB-P2 against WG.
+  Each arm solves its own first tree (3 votes, 900 s; status reported). Runtime compares search seconds (seconds -
+  timing.end_steps - timing.prune_decided; the certificate is outside). Every earlier arm's settings, order and
+  certificate are unchanged (tested against c37c1b0).
+- *DUAL (D2, D4).* Every P1 DUAL runs `--loop-arm WG --certs --whole-tree --audit`; both switches off give c37c1b0's
+  record. `--whole-tree`: an arm reuses the x5 day's certificates only when its whole tree equals the day's (the lines
+  over the model's leaves, the unmetered-load leaf included, and the same load decision); otherwise DUAL certifies the
+  tree itself. A reused tree also gets its full false-certificate check in the job (cert_source[arm].full: false
+  cabinet lines, full_wrong, the certified false lines), so the record alone gives D4's wrong-certificate count;
+  cert_source records why a certificate was or was not reused. `--audit` logs only: solve_log (every MIQP's step,
+  status, incumbent, bound and gap in H, by stage), node_h (node MIQPs proved and stopped, the stopped gaps in H) and
+  audit (under WG's Re-selection rule: the lines of T_L^0 not in T_N^0 with gain and price; each arm's lines not in
+  its T_N path's final tree and how they entered; the rejected lines at the selected and at the final tree; whether a
+  priced choice would differ from DUAL's plain-H choice, a reading only, since D2 keeps plain H). Under D4 an
+  unchecked certificate is never counted as a correct one.
+- *Preflight (D10).* `diagnostics/preflight.py` runs around every P0 and P1 step (settings before, rows after; a
+  failure stops the script), after the EDP wrapper's install() where present. Settings: PTID_PENALTY p2 in the
+  environment and the model; PTID_ETA_HOURS unset at x + 0 and exactly 24 x the passive days for every step on
+  probing-day data (120, 96, 72); seeds <= 92 (--seeds for the steps that build cases, --input for a later step's
+  rows); no EDP hold-out feeder after registration; the arm registry (W0-W2, WG, WS, WGB, W0N, VAL0) and
+  certified_arm; the probing day's module defaults (m = 4.6 in each role; STAKES, HALF_GAP, ATTACH, END_CLIMB, STEADY,
+  PHI, KAPPA_HALF and NEW_LINES on; Z_DAY 0; no random baseline; FREEZE_QUESTIONS off); a day's overrides exactly D3
+  plus its kind's own; the world after probe_settings (battery v1, 12 homes, caps 2000 and 30000, NOORD 0, psi);
+  Gurobi 13.0.0; with --commit a clean checkout at it. Rows: --expect N, each case once; x + 0 rows (each arm's
+  certificate and first.status, its own search read from the pass logs, its end steps as main_cases.one runs them,
+  laminar trees); start rows (24X hours, p2 with eta 24X, the start arm's refit; world battery v1, or the old "menus"
+  for the reused passive starts and NOORD's copies); day rows (VAL0 from the start arm; eta equal to the start's to
+  1e-12; overrides exactly D3 plus the kind's; M days battery v1 with the charge logged in every hour; A days
+  Households in battery or menus; "flat" refused; per kind: proposed no baseline record, NOORD no order, RAND-H,
+  RAND-F and EXC their rule within the plan hours and targets with the registered fill and repetitions, FQ no rebuild,
+  UW no weights, psi in the registered list); --end (a record per row, eta equal to the day's, WG's loop, both
+  switches, every certificate source and full check, check (a)); noise (D7's list of the cases with an undefined noise
+  estimate). P1 scripts call preflight.py, not phaseWGS.sh's inline asserts (which refuse WGB's price).
+- *Short data (D7).* The 4 + 1 (eta 96) and 3 + 1 (eta 72) paths of day_replay, leader_fixed, wrong_cert_check and
+  probed_baselines take the start from the rung's own hours (tested; no length literal). The noise estimate is
+  undefined when n(n + 1) >= (T - k)(n - g): at 72 h for A2p and M2p (n = 74) always and for A2s2 and M2s (n = 68)
+  when the gate models the load; at 96 h every development case is defined. A 3 + 1 result names these cases
+  (`preflight.py noise --hours 72`), never drops them silently.
+- *EDP pipeline (D14).* `diagnostics/edp_wg.py` runs every EDP step in one process after install(), which registers
+  the three E15 layouts the code branch lacks (F36 = 37_4, F100 = 48_3, F101 = 48_4, the notes branch's values; a
+  conflicting key is refused), routes main_cases.make_main for "F" layouts to feeder_case.make_feeder (every other
+  layout unchanged), and allows exactly F397, F34, F95, F83, F36, F100, F101 and FIEEE, refusing the seven reserved
+  feeders by name and head before any case is built (feeder35 37_3, feeder48 39_1, feeder88 45_8, feeder108 49_8,
+  feeder120 51_4, feeder126 52_6, feeder130 53_2) and any seed above 92; seed 81, two draws each. No E15 file is
+  edited. Before every step the 16 cases must rebuild to E15's feeder records in its three-phase X240 rows (md5 per
+  case). Per step: --commit checked by the wrapper and by the preflight; main_cases only as run or summary; x + 0 with
+  --limits mid and no noise, cable, hidden or p_s option; the day with --days and --arm only (the baseline flags
+  refused); WG starts, the D3 day with VAL0, DUAL with the P1 switches; the rows preflight after each step and
+  `edp_wg.py dual-check` (check (a)) after each DUAL. Points: FIEEE and the seven own-load feeders at 8 + 0 and 6 + 0
+  (WG, SB-P2), the 5 + 0 WG starts with the 5-day SB-P2 beside, the proposed 5 + 1 and NOORD 5 + 1, with SB-P2 and the
+  builders beside. Output files edp_*.
+- *RG-t and RNJ-t (D21).* builders.rnj and builders.rg take tol, with threshold = tol x max(median root depth, 1e-12):
+  RNJ-t stops joining at the threshold and joins a third node to a pair within it; RG-t uses eps = max(threshold, 1e-9
+  x median depth) and contracts edges into hidden nodes up to the threshold (as the registered predecessor
+  rnj_wzzt_dr). tol 0 is the original code bit for bit; Algorithm 1's candidate lines and main_cases' nine builders
+  never read a tolerance; PTID_BUILDER_TOL is read only by `diagnostics/builder_tol.py`. Tuning on seeds 81-83 only:
+  the 48 case-points (L8 x 2 draws x 81-83) at 8, 6 and 5 passive days, passive data; the grid {0, 0.01, 0.02, 0.04,
+  0.08, 0.16, 0.24, 0.32} x the median depth for both builders; one tolerance per builder and length by (1) the most
+  MAST meters kept, pooled over the 48, then (2) the higher mean line F1, (3) fewer false lines, (4) the smaller
+  tolerance (exact ties only); the per-set results beside. tol 0 must reproduce the stored builder trees of the same
+  rows on the server (`--check --require-check`; 5 of 288 near-tie trees differ on the PC), else the run stops;
+  `choose` registers only the complete protocol (or names an accepted difference); the chosen values are committed and
+  copied here before any row with a tolerance above 0 outside the tuning cases. Probed data (the 5 + 1 points, P1.5)
+  take the tolerance of the rung's days of data, X + K (the 6-day value for 5 + 1), so that 5 + 1 against 6 + 0
+  differs in the data alone; probed rows never enter the tuning. Labels: original (tol 0), calibrated (in-sample on
+  81-83, held out on 84-86 and EDP), truth-selected (never deployable). Park (passive_baselines.park) and Flynn 2023
+  (reconstructed from the open sources, with its own registration before any row) join the P1.1 runner as decided
+  (f020d0f).
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
