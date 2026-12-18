@@ -5633,6 +5633,119 @@ tolerance is 1 W.
   (reconstructed from the open sources, with its own registration before any row) join the P1.1 runner as decided
   (f020d0f).
 
+**Registration of the Flynn et al. (2023) passive baseline (D21; the user: "Park + Flynn"), before any calibrated row
+(2026-12-18, Repository overview session; code: branch `exp/p0d_20261218` at c652d86, pushed; built and reviewed by
+workflow wf_94088783-079: spec, implementation, a fidelity review against the open sources and a code review, then
+fixes).** Not yet joined to the P1.1 builder runner (`builder_tol.py`); the calibration runs on the server in P1.1.
+The text as built:
+Flynn et al. (2023) passive baseline (P0, D21), as built at commit c652d86 on exp/p0d_20261218. Code:
+ptid/runs/flynn.py, last changed at bedc7ef. Spec: experiments/node_miqp/diagnostics/flynn_spec.md, written at 3dc0dc1
+before any row; corrected in place, and every change after the first rows is listed with its date in its Section 13.
+WHAT. Flynn, Pengwah, Razzaghi and Andrew, IEEE Trans. Smart Grid 14(5):3850-3861, 2023 (F23), which builds on
+Pengwah, Fang, Razzaghi and Andrew, IEEE Syst. J. 16(4):5708-5719, 2022 (P22). Neither full text is legitimately open.
+The method was rebuilt from two open texts by co-authors: Fang et al., IJEPES 158:109949, 2024 (FG24, CC BY) and
+Fang's 2026 University of Melbourne PhD thesis (FT26). Fang's own improvements (three-phase model, angle estimation,
+enhanced grouping, F_RI, F_XR) are not part of this baseline.
+- Call: passive_baselines.run_baseline(method, P, Q, Y, V0sq, params=None) with method 'flynn' or 'flynn_v0'. Same
+  return shape as the other baselines. params is refused for every other method.
+- park, rg, nj, rnj and builder_trees are bit-identical to their outputs before the edit (golden test; exact on win32,
+  where the golden file was written; floats within a relative 1e-12 elsewhere).
+ARMS.
+- flynn, the original row: the published algorithm with its own estimate of the transformer-voltage steps.
+- flynn_v0, a labelled sensitivity and never the original row: the measured PCC voltage steps replace the estimate,
+  the alpha term is dropped, and the measured V0 is used in the voltage feature. Caveat: fixing V0 also fixes the
+  common offset of R, which moves decisions involving s. The difference between flynn and flynn_v0 is therefore not
+  only the transformer-voltage information.
+- Lambda reading of each arm, a labelled sensitivity and never an arm's row: the same fit regrouped with FT26 2.5.4's
+  wording of the pair rule.
+METHOD.
+(1) Measurement model: theta_v = 0, in-phase part only, consecutive differences. U = sqrt(V0sq - Y), a = P/U, b = Q/U.
+  Physical sign: U_s - U_i = R a + X b.
+(2) Sensitivity program. The residual is e_ti = delta_t - dU_ti - sum_j (da_tj R_ji + db_tj X_ji).
+  - flynn: second-order-cone program, min ||e||_F + alpha ||delta||_2 (FT26 eq. 2.41 as printed), delta free.
+  - flynn_v0: QP, min ||e||_F^2 with delta = dV0.
+  - Constraints: C1 R, X >= 0; C2 R_ii >= R_ij, X_ii >= X_ij. C3 is implied by C2 and not passed. Symmetry by
+    parametrisation.
+  - Gurobi barrier: Threads 1, Method 2, Crossover 0, BarConvTol 1e-10, BarQCPConvTol 1e-8. A NUMERIC status is
+    retried once with NumericFocus 3. Any status other than OPTIMAL or SUBOPTIMAL gives status 'failed'.
+  - The program is passed in a compact, equal form: the Hessian (QP) or a pivoted-Cholesky factor (SOCP); same
+    minimiser.
+  - Recorded per row: status, iterations, maximum violation, fit check, null dimension, min R / median depth.
+(3) Distances: Dr_ij = R_ii + R_jj - 2 R_ij; D_si = R_ii.
+(4) Grouping: P22's Algorithm 1 with F23's three restrictions (no meter as a parent; s never a child; a sibling branch
+  no longer than eps_r becomes parent-child). New distances are clipped at 0.
+  - Phi_ijk = Dr_ik - Dr_jk. Tsib = max - min of Phi over the witnesses. Tpar(i under j) = |Dr_ij - mean Phi|.
+  - The arms' pair rule, GLOBAL (R): the smallest T over every valid decision of every pair. This is FT26 3.2.1's
+    selection with FT26 2.5.4's formulas; s is never a sibling. Ties within a floor of 1e-9 x the median depth go by:
+    not involving s first, parent before sibling, then index order.
+  - Backtracking: the same pair's other relation is reserved when 1/kappa <= Tpar/Tsib <= kappa. Last in, first out,
+    until 500 candidates or 600 s.
+  - LAMBDA (the lambda reading): the pair with the smallest Lambda = Tsib over all pairs, s included; parent-child if
+    Tpar <= Tsib, otherwise siblings. s may be a sibling (FT26 Fig. 3.1), and the candidate is re-rooted at s.
+(5) Selection: features F_sen, F_mea, F_pro, F_cor, z-scored within the library. The original selects argmin F_sen
+  (beta = (1, 0, 0, 0)).
+(6) Identifiability guard (ours, not F23's). Meters with collinear or zero (dP/U, dQ/U) steps are listed with their
+  kind, and so are the meter pairs whose R_ij the data cannot fix. A run fails only when no R_ij is fixed (one power
+  factor at every meter, or constant data). Such rows are counted as 'failed (guard)', never as failures of F23.
+ORIGINAL ROW DEFAULTS. Only kappa is F23's own published value.
+- kappa 10: F23's published value.
+- alpha 0.01: Fang's value when he ran F23.
+- Candidate cap 500: Fang's cap for F23.
+- eps_r 0 pu: labelled 'eps_r unpublished, set to 0 (R)', not a published default.
+- Wall guard 600 s per case-point: ours.
+- beta (1, 0, 0, 0): ours, because the published weights are fitted and not open.
+- Pair rule GLOBAL: ours.
+- Also: theta_v 0, in-phase part, consecutive differences, unsquared norms.
+TUNING PARAMETERS (calibrated row). Fitted on seeds 81-83 only (L8 layouts, two cases per seed, pool dev), separately
+for 8, 6 and 5 passive days. Fixed and committed before any seed 84-86 row. flynn_check refuses any other seed, layout
+or pool until then; seeds above 92 never.
+- eps_r: grid {0, .01, .02, .04, .08, .16} x the median fitted root depth.
+- alpha (flynn only): grid {0.001, 0.01, 0.1}.
+- beta: one per length, after eps_r and alpha are fixed. Logistic regression by Newton/IRLS in numpy (ridge 1e-6 only
+  if it does not converge) on the z-scored features. Label 1 = a candidate with the library's maximum MAST meters
+  kept. Select argmax beta.z.
+- Choice of (eps_r, alpha), with the F_sen selection: most pooled MAST meters kept; ties by higher mean line F1, then
+  fewer false lines, then the value nearest the original.
+- kappa, the cap and the wall stay fixed.
+- One fit per (case-point, arm, alpha) serves every eps_r, beta and pair rule (flynn.library(..., fitted=...)).
+DEVIATIONS AND RECONSTRUCTIONS (spec Sections 12 and 13).
+(a) Compact program form; C3 not passed (implied by C2).
+(b) BarQCPConvTol 1e-8 instead of 1e-9. On N0_0, 1e-9 stalled (49 iterations, 314 s); 1e-8 gave the same library and
+  tree in 17 iterations and 100 s.
+(c) The identifiability guard (ours).
+(d) The numerical floor of 1e-9 x the median depth.
+(e) Hourly means of quarter-hour simulated readings, not F23's sampling.
+(f) Lead/lag with the physical sign. FG24 calls F23's handling miscalculated without giving detail. FT26 eq. 2.33 read
+  literally gives R a - X b (not run).
+(g) The cap of 500 and the wall of 600 s are not F23's own (Algorithm 1 has no cap). Hits are shown per row and
+  counted per method.
+(h) The original selection is argmin F_sen.
+(i) Pair rule: no single source passage describes GLOBAL. FT26 3.2.1's 'same as [27], [2]' cites Park et al. 2020 as
+  [27] in the thesis list. FT26 2.5.4's dedicated wording is Lambda-first and is reported as the lambda reading. The
+  rule changes the rows; which one is the published algorithm is the user's judgement.
+(j) The common offset of R is unidentifiable (FT26 Theorem 5.1). Tpar(x under s) moves by 2c when every R entry moves
+  by c, so flynn's trees depend on how alpha and C1 set the offset. On seed 81 it sits at the C1 bound (min R / median
+  depth 0 to 4e-10).
+(k) alpha with an L2 penalty, where FG24 and FT26 4.3.1 write L1. The same alpha differs in effective strength by up
+  to sqrt(T - 1), about 11-14 here.
+(l) Further reconstructions (R): s never a sibling under GLOBAL; the backtracking alternative is the same pair's other
+  relation; parent-child on Tpar <= Tsib.
+(m) Duplicate candidates are kept, as in Algorithm 1.
+(n) Editing passive_baselines.py changes random_dev_compare's contract hash (provenance only).
+SEED-81 CHECK. 8 passive days, instance _0 of each L8 layout. The Flynn arms and their lambda readings ran at 95cbcb5;
+the park, rg and rnj rows come from 31d25ea, where their code is identical. Both arms' rows are bit-identical to
+31d25ea's.
+Pooled MAST meters kept (MAST accuracy):
+- flynn: 93/498 (0.187)
+- flynn_v0: 88/498 (0.177)
+- park: 76/498 (0.153; 2 case-points failed, counted as nothing found; solved only 76/369 = 0.206)
+- rg: 173/498 (0.347)
+- rnj: 155/498 (0.311)
+- flynn, lambda reading: 98/498 (0.197)
+- flynn_v0, lambda reading: 146/498 (0.293)
+No method found a cabinet line or an exact tree. All 16 Flynn programs ended OPTIMAL. No GLOBAL library hit the cap or
+the wall; all 16 LAMBDA libraries hit the 500 cap.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
