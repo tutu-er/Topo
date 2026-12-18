@@ -190,3 +190,60 @@ def test_published_tables_and_exact_certificates():
     assert len(records) == 3 and len(rows["summary"]) == 16
     assert max(r["gap"] for r in rows["summary"]) < 2e-8
     assert max(r["error"] for r in rows["summary"]) < 5e-8
+
+
+def test_target_exit_is_distinct_from_convergence():
+    out = solve([1, 1, 5, 6], 3, target=lambda lo, hi: lo > 0)
+    assert out.steps == 1 and out.status == "target"
+    assert out.upper / out.lower > 1 + 1e-8
+
+
+def test_screening_bound_includes_every_optimizer():
+    from scoregame.screen import screen, exceeds
+    from scoregame.study import inputs, verify_tables, HERE
+
+    records, _ = verify_tables(HERE / "results")
+    assert not exceeds(Q(9), Q(1), Q(4))
+    assert exceeds(Q(10), Q(1), Q(4))
+    for name, c in inputs():
+        answer, used, flags, radius2 = screen(c)
+        low, high = map(Q, records[name]["cert"]["joint"]["interval"])
+        assert max(answer.lower, low) <= min(answer.upper, high)
+        assert radius2 >= 0 and answer.gap < Q(1, 10**7)
+        if name == "homes10":
+            assert flags == {2: "slack", 3: "slack"}
+            assert answer is used["ends"] and all(
+                used[f"probe{k}"].plan.status == "target" for k in (2, 3)
+            )
+            assert used["probe3"].gap > Q("0.01")
+        if name == "stress":
+            assert flags == {2: "violated", 3: "slack"}
+            assert answer is used["joint"] and answer.lower > used["ends"].upper
+
+
+def test_matching_endpoint_values_do_not_imply_strict_slack():
+    from scoregame.screen import screen
+
+    ans, used, flags, _ = screen([1, 1, 1, 1])
+    assert ans is used["joint"] and ans.lower <= 1 <= ans.upper
+    assert flags == {2: "undecided", 3: "undecided"}
+
+
+def test_second_moment_strengthens_price_bound():
+    c = np.array([2.0, 1.0, 2.0, 4.0])
+    ij = np.triu_indices(4, 1)
+    y, z, s = response(c, np.ones(6) / 6, ij)
+    _, r = evaluate(y, z, c, ij)
+    a = solve(c, 4, limit=1)
+    assert a.lower > s * s
+    assert np.isclose(a.lower, r @ r / 6, atol=1e-12)
+    assert abs(float(certify(c, a, 4).lower) - a.lower) < 1e-12
+
+
+def test_recheck_shortcut_without_solver():
+    from scoregame.study import HERE
+    from scoregame.screen import verify_screen
+
+    data = verify_screen(HERE / "results" / "screen.json")
+    assert data["homes10"]["steps"] == 405
+    assert data["stress"]["steps"] == 734

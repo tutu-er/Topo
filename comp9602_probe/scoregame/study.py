@@ -82,16 +82,16 @@ def items(data):
     }
 
 
+def decode(src):
+    return Answer(
+        **{k: np.array(v) if isinstance(v, list) else v for k, v in src["plan"].items()}
+    )
+
+
 def unpack(c, rows):
     def check(key, rule, low=None):
         src = rows[key]
-        plan = Answer(
-            **{
-                k: np.array(v) if isinstance(v, list) else v
-                for k, v in src["plan"].items()
-            }
-        )
-        result = certify(c, plan, rule, low)
+        result = certify(c, decode(src), rule, low)
         require(
             [str(result.lower), str(result.upper)] == src["interval"],
             f"Changed {key} certificate",

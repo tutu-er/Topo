@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import NullLocator
 import numpy as np
 
+from .screen import verify_screen
 from .study import HERE, comparisons, full, inputs, probes, unpack, verify
 
 INK = "#183650"
@@ -237,7 +238,7 @@ def vector(x, digits=4):
     return ",".join(f"{float(y):.{digits}f}" for y in x)
 
 
-def number_tex(datasets, ref):
+def number_tex(datasets, ref, screen):
     items = {}
     for name, tag in [("homes6", "Six"), ("homes10", "Ten"), ("stress", "Four")]:
         data = datasets[name]
@@ -249,6 +250,13 @@ def number_tex(datasets, ref):
         items[tag + "TotalSteps"] = str(
             z.plan.steps + sum(r.plan.steps for r in data.ranks)
         )
+        items[tag + "ScreenSteps"] = str(screen[name]["steps"])
+        for k, word in [(2, "Two"), (3, "Three")]:
+            key = f"probe{k}"
+            if key in screen[name]["runs"]:
+                items[tag + "Test" + word] = str(
+                    screen[name]["runs"][key]["plan"]["steps"]
+                )
         items[tag + "MainSteps"] = str(z.plan.steps)
         items[tag + "SingleSteps"] = str(ref[name]["reference"]["single"]["steps"])
         items[tag + "Costs"] = vector(z.charge, 5)
@@ -284,7 +292,7 @@ def paper(src, dest):
     with (src / "trace.csv").open(encoding="utf8") as f:
         trace = list(csv.DictReader(f))
     folders = [dest / "report" / "figures", dest / "notes" / "figures"]
-    tex = number_tex(datasets, raw)
+    tex = number_tex(datasets, raw, verify_screen(src / "screen.json"))
     for folder in folders:
         folder.mkdir(parents=True, exist_ok=True)
         (folder.parent / "numbers.tex").write_text(tex, encoding="utf8", newline="\n")

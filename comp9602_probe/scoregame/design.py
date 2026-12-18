@@ -134,12 +134,13 @@ def evaluate(y, inv, c, ij):
     return d, r
 
 
-def solve(c, rule, *, tol=1e-8, limit=50000, record=None):
+def solve(c, rule, *, tol=1e-8, limit=50000, record=None, target=None):
     """Minimize one top-k sum or the maximum normalized top-k sum.
 
     The reported interval is floating point. proof.py independently checks
     the final matrices in exact arithmetic. Keep the best primal and dual
-    iterates separately. A limit exit is never labeled converged.
+    iterates separately. A target can request a partial interval for screening.
+    Neither a limit nor a target exit is labeled converged.
     """
     c = costs(c)
     m = len(c)
@@ -168,10 +169,13 @@ def solve(c, rule, *, tol=1e-8, limit=50000, record=None):
     status = "limit"
     mean = None
     for step in range(1, limit + 1):
-        y, inv, s = response(c * p, w, ij)
+        y, inv, _ = response(c * p, w, ij)
         d, r = evaluate(y, inv, c, ij)
-        if s * s > lower:
-            lower = s * s
+        # Testing G >= b b' with Y^{-1} b gives tr(CG) >= E_w[r^2].
+        # This strengthens E_w[r]^2 and matches the rational check.
+        price_bound = w @ (r * r)
+        if price_bound > lower:
+            lower = price_bound
             dual = p.copy(), w.copy(), inv
         if (value := r.max() * score(d, rule)) < upper:
             upper, gram = value, y * r.max()
@@ -186,6 +190,9 @@ def solve(c, rule, *, tol=1e-8, limit=50000, record=None):
             raise ArithmeticError("Invalid gap")
         if upper <= (1 + tol) * lower:
             status = "tolerance"
+            break
+        if target is not None and target(lower, upper):
+            status = "target"
             break
         # Summable mixing keeps inactive weights from underflowing.
         eta = (step + 1.0) ** -4
