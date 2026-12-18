@@ -5452,6 +5452,13 @@ methodological problem is reported at once; independent work continues.
   numbers: log coverage matched by tally, not per case or md5; the identical-tree key leaves out the penalty model
   (W1's orig-penalty checks are in the registry; every WG and OPT start tree also has its own p2 check, all 0 wrong).
   Reported to the user under D1.
+- *WS, the sister arm, complete (WGS PART=full: all chains exit 0 at 21:27:58 UTC 2026-12-18; copied 9b2c033; readout
+  `phaseW/WGS_full_s8186.md` rerun with WS's DUAL end and full checks, every WG, OPT, OPT-W0 and W1 row unchanged).
+  Kept as history (D5: WS stays out of the main table).* Wrong certificates WS against OPT, full check, nothing
+  unchecked: 1 against 1 at 8 + 0, 0 against 0 at 6 + 0 and 5 + 0, 1 against 2 at 5 + 1. R1 pooled: 8 + 0 comparable
+  and better (MAST +45, 2 / 0; search-stopped 17 against 15); 6 + 0 **FAIL** on search-stopped trees (35 against 27);
+  5 + 0 **FAIL** on MAST (net -1, worse 8 > better 3 + 2); 5 + 1 **FAIL** on behind cabinets (-1.4 pt; M half
+  old-world, superseded by D20).
 - *P0S-1: D20's corrected battery world on real closed-loop days (V1, V3, V7; the review of 4538c48, F2).* Server
   request P0S-1 (checkout ~/Topo_P0S at 96071c4e = c37c1b0 + diagnostics/battery_day.py; script P0/phaseP0S1.sh,
   d3aabe7), launched 12:04 UTC, exit 0 at 14:17:45 UTC 2026-12-18; copied into `P0/` (md5 starts_WG_s81sub ef7130dd,
