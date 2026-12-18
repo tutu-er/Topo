@@ -1,8 +1,7 @@
 \begin{figure}[t]
 \centering
 \includegraphics[width=.97\columnwidth]{figures/opponents.pdf}
-\caption{Four players at prices $(1,1,1,16)$. The optimal
-wide-interval probes use six edges. Each triangle edge has
+\caption{Prices $(1,1,1,16)$. An optimal design uses six edges for $\delta>1/3$. Each triangle edge has
 weight $6/7$, each spoke $3/7$. The dual distribution needs
 only three pairs, each with probability $1/3$.}
 \label{fig:opponents}
@@ -20,48 +19,6 @@ Powers and Uneven from Table~\ref{tab:results}. Dots mark
 the stopping steps.}
 \label{fig:results}
 \end{figure*}
-
-\section{Evaluation}
-\subsection{Six homes, ten homes and a change of price}
-I used two simulated Topo feeders~\cite{topo} with two homes
-per lateral. One lateral reports voltage, and the first home
-on each other lateral can act. A linear squared-voltage drop
-at the reporter depends on the path shared with each control.
-An extra line would serve the reporter and the selected
-laterals. Fitting a common 192-hour history retained all three
-or fifteen labels with a $4\,\mathrm{m}\Omega$ extra line
-for nonempty labels. A physical line gives a common gain.
-The independent gains below define a mathematical stress test.
-
-I assigned prices $(\max_j d_j/d_i)^2$ from the forecast noon
-demands $d_i$, so equal fractions of demand cost the same.
-For six homes the prices are $(\SixPrice)$. One row
-$(1,-1)$ costs their sum and meets the singleton lower bound.
-For ten homes they are $(\TenPrice)$. Even here, the cheapest
-two sum to $2.786$, above the mean $2.045$. By~\eqref{eq:price}
-equal energies are optimal for both wide games.
-
-With a common gain, each singleton requires unit column
-energy. Uniform edges $1/(m-1)$ give every nontrivial cut
-weight at least one, attaining cost $\sum_i c_i$ at \emph{all}
-prices. Independent gains change this conclusion.
-
-To see the transition with simple fractions, replace the
-four prices by $(1,1,1,16)$. Now $t_0=3/(2+7)=1/3$.
-The minimum cost rises from 19 at $\delta=0$ to 27 at $1/3$,
-then stays at 27 (Fig.~\ref{fig:results}a).
-At the boundary both uniform edges of weight $9/19$ and
-the unequal design in Fig.~\ref{fig:opponents} are optimal.
-For larger widths the latter spends $15/7$ units of energy
-on each ordinary player and $9/7$ on the last. At $\delta=1$
-this saves $1-27/28.5\simeq5.26\%$ over the best equal design.
-At the original cost of 19 it guarantees $19/27$ squared
-separation against $2/3$ for equal energy.
-
-The three profiles that certify the plateau are permutations
-of $(0,1/3,1/3,1)$ fixing the last entry. They already fit
-at width $1/3$. Larger price differences can matter more.
-At $p=120$, $t_0=1/7$ gives 147 in place of 184.5.
 
 \begin{table}[t]
 \caption{Costs and iterations on selected price lists at $\delta=1$}
@@ -84,31 +41,59 @@ Uneven uses $2,5,7,19,22,30,37,51$.
 \end{minipage}
 \end{table}
 
-\subsection{Independent checks of global cost}
-I implemented~\eqref{eq:update} in Python with NumPy and
-tested 15 price lists with $2\le m\le10$. I solved
-\eqref{eq:sdp} separately with CVXPY 1.7.5 and Clarabel
-0.11.1. For the 12 lists with $m\le4$ I also solved a second
-SDP directly over all label pairs.
+\section{Evaluation}
+\subsection{Six homes, ten homes and a change of price}
+Two simulated Topo feeders~\cite{topo} have two homes per
+lateral. One lateral reports voltage and the first home on
+each other lateral can act. A candidate line serves the
+reporter and the selected laterals. Fitting the same 192-hour
+history across labels retained all three or fifteen possibilities
+with a $4\,\mathrm{m}\Omega$ extra line for nonempty labels.
 
-Specifically, a difference before the offset lies in a box
-with center $a$ and radii $d$. With label indicators $z,z'$,
-$a=(1+\delta/2)(z-z')$ and $d=\delta(z+z')/2$. For each
-such box introduce
-its own vector $v$ and impose
+I set $c_i=(\max_j d_j/d_i)^2$ from forecast noon demands
+$d_i$, pricing equal fractions of demand alike. Six homes
+give prices $(\SixPrice)$. One row $(1,-1)$ attains the
+singleton lower bound. Ten give $(\TenPrice)$. The lowest
+two sum to $2.786$, above the mean $2.045$. By~\eqref{eq:price}
+equal energies are optimal for both wide games.
+
+One physical line gives a common gain. Each singleton
+requires unit energy, and uniform edges $1/(m-1)$ attain
+unit minimum cut at cost $\sum_i c_i$ for all prices.
+Independent gains let us test when this conclusion changes.
+
+For simple fractions choose $(1,1,1,16)$. Then
+$t_0=3/(2+7)=1/3$. Cost rises from 19 at $\delta=0$
+to 27 at $1/3$, then stays at 27 (Fig.~\ref{fig:results}a).
+At the boundary both uniform edges $9/19$ and the design
+in Fig.~\ref{fig:opponents} are optimal. The latter assigns
+energy $15/7$ to each ordinary player and $9/7$ to the last.
+At $\delta=1$ it saves $1-27/28.5\simeq5.26\%$ over equal
+energy. At the same budget of 19, squared separation rises from
+$2/3$ to $19/27$. The three certifying profiles permute the first
+three entries of $(0,1/3,1/3,1)$. At $p=120$ the threshold
+$1/7$ gives cost 147 instead of 184.5.
+
+\subsection{Independent checks of global cost}
+I ran~\eqref{eq:update} in NumPy on 15 lists ($2\le m\le10$)
+and solved~\eqref{eq:sdp} separately with CVXPY 1.7.5 and
+Clarabel 0.11.1. On the 12 lists with $m\le4$, I also used
+a full SDP over all label pairs. Indicators $z,z'$ give a
+difference box before the offset with center
+$a=(1+\delta/2)(z-z')$ and radii $d=\delta(z+z')/2$.
+For each box introduce a vector $v$ and impose
 \begin{equation}
  \begin{pmatrix}X&v\\v^\T&1\end{pmatrix}\succeq0,\qquad
  a^\T v-d^\T |v|\ge1 .
  \label{eq:reference}
 \end{equation}
 Then $f^\T Xf\ge(v^\T f)^2\ge1$ throughout the box.
-Conversely, at its minimizer $f_0$ the first-order condition
-$f_0^\T Xf\ge f_0^\T Xf_0$ makes
-$v=Xf_0/\sqrt{f_0^\T Xf_0}$ feasible if the minimum is
-at least one. At $m=4$ this requires 105 vectors in place of the
-six fixed contrasts in~\eqref{eq:sdp}.
+Conversely, at a minimizer $f_0$ with energy at least one,
+$f_0^\T Xf\ge f_0^\T Xf_0$ by first-order optimality.
+Thus $v=Xf_0/\sqrt{f_0^\T Xf_0}$ works. Four players
+require 105 such vectors versus six fixed contrasts.
 
-Every reference cost differed from the corresponding feasible
+Each wide reference cost differed from the corresponding feasible
 cost by less than $10^{-6}$ in relative terms. Over eight
 widths from 0 to 3, the full SDP agreed with~\eqref{eq:width}
 within $7.2\times10^{-8}$ relatively. I also refitted both
@@ -117,12 +102,10 @@ Across \Refits{} pair fits, the minimum for each small
 design was within $10^{-10}$ of one.
 
 \subsection{Certifying the computed cost}
-I read the final floating coefficients as exact rationals.
-Grounding one node lets me compute the maximum resistance
-by rational elimination. Scaling by it gives a feasible cost.
-
-For the other endpoint, take any matrix $W$ and nonnegative
-$w$. If $W L(w) W^\T\preceq(1+\eta)C$, testing
+Reading floating inputs as rationals, I grounded one node,
+computed the maximum resistance by exact elimination and
+scaled accordingly for a feasible cost. For a lower bound
+take any $W$ and nonnegative $w$. If $W L(w) W^\T\preceq(1+\eta)C$, testing
 $X\succeq b_e b_e^\T$ on $W b_e$ and summing gives
 \begin{equation}
  \cost\ge\frac{\sum_e w_e (b_e^\T W b_e)^2}{1+\eta}.
@@ -135,26 +118,47 @@ For the actual residual from this target, take the largest
 absolute row sum divided by $\min_i c_i$ as $\eta$. This
 bounds the spectral error in units of $C$. All 30 rational brackets met the relative tolerance.
 
+\emph{Checking the critical width.} For a feasible $V$ of cost
+$B$ let $A=V^\dagger$, $E=V-X$ with $X,Z,H$ as in
+Section~V-B. Since $\sum_e\lambda_e=\cost$ and every
+$b_e^\T A b_e\le1$, $\tr(HA)\le\cost$. Hence
+$\tr(CEAE)=B-2\cost+\tr(HA)\le B-L$ for any lower bound $L$.
+For $b=b_e$ shift $Zb$ to a vector $v$ with entries in
+$[-1/2,1/2]$. Since $E\one=0$, the resistance error is
+\[
+ |b^\T A E v|\le
+ \norm{A^{1/2}b}\,\norm{A^{1/2}EC^{1/2}}_F\,\norm{C^{-1/2}v}
+\]
+by Cauchy--Schwarz, with $\norm{\cdot}_F$ the Frobenius norm.
+This is at most $\sqrt{(B-L)\sum_i 1/c_i}/2$.
+
+For $(1,2,3,16)$, applying half this error in~\eqref{eq:threshold}
+after 78 steps at tolerance $10^{-13}$ gives
+$0.45702<\delta_*<0.45703$. Two further full SDPs gave
+$32.55103$ at $\delta=0.45$ and $32.56865$ at $0.46$, the
+latter matching the wide cost to five decimals. At $0.45$
+equal energy already costs $32.83582$. Thus equal energy
+can lose optimality before cost stops rising.
+
 \subsection{When the update is slow}
-Price initialization cut the total iteration count from
-\ColdTotal{} to \WarmTotal{}. It finished \WarmOne{} of
-15 cases in one step versus \ColdOne{} for uniform weights.
-At $p=5$ in four dimensions, equal energy remains optimal
-but the adversary assigns zero weight to ordinary pairs.
-Uniform initialization approaches these zero weights slowly.
-The price test gives them only the floor from the outset.
-Gains are smaller with several different prices.
-The eight-player case still took \WarmMax{} steps, and its
-relative gap briefly flattened (Fig.~\ref{fig:results}c).
+Price initialization cut total steps from \ColdTotal{} to
+\WarmTotal{}. It finished \WarmOne{} of 15 cases in one step
+versus \ColdOne{} for uniform weights. At $p=5$ equal energy
+is optimal but the optimal adversary ignores ordinary pairs.
+Uniform initialization approaches those zero weights slowly.
+Price initialization starts them at the floor.
+With four distinct prices the upper and lower costs close
+quickly, but the eight-player case still took \WarmMax{}
+steps (Fig.~\ref{fig:results}b--c).
 
 \section{Conclusion}
-Independent gains turn subset discrimination into protection
-against all pair contrasts once the gain interval is wide
-enough. The price test explains why equal energies can remain
-optimal despite unequal costs. For one premium price the
-uncertainty width also determines when the design must change.
-A remaining question is how to solve the narrow-interval game
-for arbitrary prices without enumerating labels.
+The resistance formula can require width one for a fixed
+design. At the optimum, price order cuts this to at most
+one half. The price test explains why both feeder examples
+favor equal energies. Using prices to initialize the pair
+weights more than halved total iterations. Below $\delta_*$,
+finding unequal optima for general prices without enumerating
+labels remains an open question for this model.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

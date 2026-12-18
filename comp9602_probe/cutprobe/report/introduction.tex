@@ -1,83 +1,79 @@
 \begin{abstract}
 A sensor observes a sum of signals from an unknown subset.
-Each member has an uncertain gain and each signal has its own
-energy price. How cheaply can we separate all subsets in the
-presence of an unknown background? When each gain can vary independently
-over an interval $[1,b]$ with $b\ge2$, I show that exponentially many fitted
-comparisons reduce to one matrix inequality per pair of members.
-A distribution on pairs gives both a spectral design and a lower
-bound on cost. Averaging these designs gives an explicit convergence rate.
-A linear test decides if equal energy is optimal at any width.
-For gain intervals reaching $1.5$, it suffices to compare
-the sum of the two lowest prices with the mean. With one expensive member, I also
-derive the uncertainty width at which equal energy ceases to be
-optimal. On 15 price lists the algorithm reached a certified
-relative gap of $10^{-6}$ in 1 to \WarmMax{} iterations.
+Equal-energy codes are attractive, but each member can have
+its own gain and price per unit of energy. How cheaply can we separate all subsets despite
+an unknown background? For independent gains in $[1,1+\delta]$
+with $\delta\ge1$, I reduce exponentially many comparisons
+to one matrix inequality per pair of members. The same program gives the optimal cost already at half
+this width. I prove this by ordering the
+effective resistances of the optimal design by price.
+For $\delta\ge1/2$, equal energies minimize cost precisely
+when the two cheapest prices sum to at least the mean.
+A distribution on pairs gives both a spectral design and a
+lower bound. Averaging the designs gives a convergence rate.
+On 15 price lists the algorithm reached a certified relative
+gap of $10^{-6}$ in 1 to \WarmMax{} steps.
 \end{abstract}
 
 \section{Introduction}
-Suppose a meter on branch B can see changes in demand on
-branches A and C. All three share a trunk. An extra stretch
-of line upstream of B may also serve A or C. Raise demand at
-A by one unit and reduce it at C by one. In a linear voltage
-drop model the trunk contributions cancel. The extra drop
-is positive for A, negative for C and zero if neither shares
-the extra line. The two signals have equal energy. Does this still minimize
-cost if one branch is much more expensive to probe?
+A meter on branch B sees changes in demand on A and C.
+All three share a trunk. An extra line upstream of B may
+serve A or C. Raise demand at A by one unit and reduce
+it at C by one. In a linear voltage drop model the trunk
+contributions cancel. The extra drop is positive for A,
+negative for C and zero if neither shares the line. Can
+these equal energies still minimize cost if one branch is
+much more expensive to probe?
 
-With four controllable branches, there are already 15 possible
-subsets short of the full set. How should we coordinate their
-signals? The answer depends on how the gains can vary across members.
-Consider a chain of four players. Measure the difference at
-each successive pair. A common gain forces two competing
+Four controllable branches give 15 possible subsets short
+of the full set. Now allow each member its own uncertain
+gain. Consider measuring the three successive differences
+along a chain of four players. A common gain forces two
 explanations to differ by a jump of at least one somewhere.
-Independent gains can spread that jump over all three edges,
-as in Fig.~\ref{fig:ramp}. The worst squared distance falls by
-a factor of three, with no change in the signals.
+Independent gains can spread that jump over all three edges
+(Fig.~\ref{fig:ramp}). The worst squared distance falls by a
+factor of three with no change in the signals.
 
 \begin{figure}[b]
 \centering
 \includegraphics[width=.98\columnwidth]{figures/ramp.pdf}
-\caption{Four players, three consecutive differences. Numbers
-give the difference of two possible coefficient vectors. Energy
-is the sum of squared changes along the chain. For the second
-row use $(0,4/3,5/3,1)$ and $(0,1,1,0)$.}
+\caption{Four players, three consecutive differences. Entries
+give the difference of two coefficient vectors. Energy sums
+the squared changes along the chain. The second row uses
+$(0,4/3,5/3,1)$ and $(0,1,1,0)$.}
 \label{fig:ramp}
 \end{figure}
 
-I study the resulting mathematical game with freely chosen
-real signals. A single line motivates the shared background and
-the hidden subset. Independent member gains allow a wider class
-of responses. The main question is when the extra uncertainty
-makes it worth shifting energy away from an expensive player.
-I allow arbitrary simultaneous inputs. Pairwise transfers will
-emerge as an optimal design.
+I study the resulting game with arbitrary real signals.
+A single line motivates the common background and the hidden
+subset. Independent gains let me ask when uncertainty makes
+it worth shifting energy away from an expensive player.
+For four players, six pair constraints replace 105 label
+comparisons at wide intervals. Reweighting pairs produces
+both the measurements and a bound on what they can cost.
 
 \section{Related Work}
 \emph{Probing and discrimination.}
 Cavraro and Kekatos~\cite{cavraro} identify networks with
-sufficiently informative probes and voltage observations.
-Bhela et al.~\cite{bhela} screen feasible inputs and seek
-diverse responses for load inference. With a single reporting
-branch I ask a local membership question.
-Dai and Milenkovic~\cite{dai} separate sparse integer sums of
-equal-norm codewords. Their rate bounds address code size,
-whereas here the membership weights vary continuously.
+sufficiently informative probes and voltage measurements.
+Bhela et al.~\cite{bhela} screen feasible inputs and seek diverse
+responses for load inference. With a single reporting branch I
+ask a local membership question. Dai and Milenkovic~\cite{dai}
+bound code size for sparse integer sums of equal-norm vectors.
+Here gains vary continuously and norms are decisions.
 
-Harman and M\"uller~\cite{harman} let both candidate models
-refit their parameters. Skanda and Lebiedz~\cite{skanda}
-iteratively add adverse parameters for dynamic models. These
-methods cover rich response families but direct enumeration
-here requires exponentially many model pairs. Cheong and
-Manchester~\cite{cheong} lift input design to a semidefinite
-relaxation, which may require randomized recovery. Allowing
-enough measurements makes the lift here exact.
+Harman and M\"uller~\cite{harman} let both models refit their
+parameters. Skanda and Lebiedz~\cite{skanda} add adverse
+parameters iteratively. These methods cover rich response
+families but direct enumeration here requires exponentially many
+model pairs. Cheong and Manchester~\cite{cheong} relax input
+design to a semidefinite program, which can require randomized
+recovery. Allowing enough measurements makes our lift exact.
 
 \emph{Designing a metric.}
 Ghosh et al.~\cite{ghosh} minimize total effective resistance
 and explicitly describe minimizing its maximum by semidefinite
-programming. Nikolov and Tang~\cite{tang} give the corresponding
-trace-square-root dual for enclosing ellipsoids. These tools
-apply once we know which contrasts require protection.
-I derive those contrasts from the fitted subsets and determine
-when their prices justify an unequal design.
+programming. Nikolov and Tang~\cite{tang} give a trace-square-root
+dual for enclosing ellipsoids. I derive the contrasts to protect
+from fitted subsets and show how far the gain interval can
+shrink before this metric ceases to be optimal.

@@ -1,23 +1,18 @@
 \section{An Algorithm That Reweights Pairs}
 \subsection{A best response and a price certificate}
-Normalize a centered design to cost one. Set
-$Y=C^{1/2}XC^{1/2}$, $a_e=C^{1/2}b_e$ and
-$\HH=(C^{-1/2}\one)^\perp$. Now $\tr Y=1$. All inverses
-below act on $\HH$, where the $a_e$ span. We extend all matrices on $\HH$ by zero
-in the perpendicular direction. Multiplying the
-design by a cost $q$ imposes $qY\succeq a_ea_e^\T$.
-For $Y$ positive definite on $\HH$ this is equivalent to
-$q\ge r_e(Y):=a_e^\T Y^{-1}a_e$. Thus
+Let $\cost$ be the minimum in~\eqref{eq:sdp}. At unit cost put
+$Y=C^{1/2}XC^{1/2}$ and $a_e=C^{1/2}b_e$. Work on
+$\HH=(C^{-1/2}\one)^\perp$ spanned by the $a_e$, extending
+matrices and inverses by zero off $\HH$. For $Y\succ0$ on
+$\HH$, cost $q$ suffices exactly when $qY\succeq a_ea_e^\T$,
+or $q\ge r_e(Y):=a_e^\T Y^{-1}a_e$, for every $e$. Thus
 \begin{equation}
  \cost=\min_{\tr Y=1,\ Y\succ0\ \text{on }\HH}\ \max_e r_e(Y).
  \label{eq:minmax}
 \end{equation}
 
-Suppose the adversary instead draws a pair with probability
-$w_e$, with $\sum_e w_e=1$. Let
-\[
- M=\sum_e w_e a_ea_e^\T,\qquad s=\tr\sqrt M .
-\]
+Let an adversary draw a pair with probability $w_e$. Set $M=\sum_e w_e a_ea_e^\T$
+and $s=\tr\sqrt M$.
 For every trace-one design, matrix Cauchy--Schwarz applied
 to $Y^{1/2}$ and $Y^{-1/2}\sqrt M$ gives
 \begin{equation}
@@ -26,7 +21,6 @@ to $Y^{1/2}$ and $Y^{-1/2}\sqrt M$ gives
  \label{eq:lower}
 \end{equation}
 For positive weights $Y=\sqrt M/s$ attains the last equality.
-A single matrix square root supplies both bounds.
 
 \subsection{Update and stopping rule}
 Start with positive probabilities. At iteration $t$, form
@@ -37,16 +31,13 @@ $M_t,s_t$ from $w_t$ and perform
  \ell_t&=s_t^2, & w_{e,t+1}&=w_{et}r_{et}/\ell_t .
 \end{aligned}\label{eq:update}
 \end{equation}
-The update preserves the sum by~\eqref{eq:lower}. A pair
-requiring more than the weighted average cost gains weight.
-This is a multiplicative design update~\cite{yu}. For
-$A=[a_e]_e$ it also equals the normalized diagonal of
-$\sqrt{D A^\T A D}$, $D=\operatorname{diag}(\sqrt{w_t})$,
-as seen by taking the singular value decomposition of $AD$.
-This connects it to Denisov et al.~\cite{denisov}. The global
-iterate result in~\cite{rush} assumes a positive definite
-Gram matrix. Our $A^\T A$ is singular when $m>2$. We can
-bound the design error directly.
+This multiplicative update~\cite{yu} favors pairs above the
+weighted average and preserves total weight by~\eqref{eq:lower}.
+With $A=[a_e]_e$, $D=\operatorname{diag}(\sqrt{w_t})$, the singular value
+decomposition of $AD$ gives the same update as the normalized diagonal of
+$\sqrt{D A^\T A D}$~\cite{denisov}. The iterate result
+in~\cite{rush} assumes a positive definite Gram matrix,
+whereas $A^\T A$ has rank $m-1<N$ for $m>2$.
 
 After $k$ steps keep $L_k=\max_{t\le k}\ell_t$. Each $Y_t$
 gives upper cost $\max_e r_{et}$. The average
@@ -55,12 +46,9 @@ $\bar Y_k=k^{-1}\sum_{t\le k}Y_t$ gives another upper cost
  H_k=\max_e\frac{k}{\sum_{t=1}^k 1/r_{et}},
  \label{eq:harmonic}
 \end{equation}
-because $Y_t\succeq a_e a_e^\T/r_{et}$ for every pair, and
-these inequalities can be averaged. Keep the smallest upper
-cost $B_k$ seen from either construction, together with its
-trace-one design. Stop once $B_k/L_k-1\le\varepsilon$.
-Return that design scaled by $B_k$ and undo the price
-transformation.
+by averaging $Y_t\succeq a_e a_e^\T/r_{et}$ for each pair.
+Keep the best upper bound $B_k$ from either construction
+and its trace-one design. Stop at $B_k/L_k-1\le\varepsilon$.
 
 \emph{Convergence.} The product of the updates telescopes.
 For each pair the harmonic mean in~\eqref{eq:harmonic} is
@@ -93,91 +81,127 @@ entrywise nonnegative. The binomial expansion
 \]
 follows from $\sqrt{1-x}$ on $[0,1]$. It preserves the
 off-diagonal signs. Undoing the diagonal scaling also gives
-zero row sums. Averages retain these properties. Thus the same guarantee
-is attainable using at most $N$ pair probes, or $m-1$
-unrestricted rows by factorization.
+zero row sums. Averages retain these properties.
 
-The optimum exists since bounded-cost sublevel sets of
-\eqref{eq:sdp} are compact. By~\eqref{eq:rate} and continuity
-on the probability simplex, some $w$ attains $s^2=\cost$.
-Every optimal $Y$ must attain equality in~\eqref{eq:lower},
-forcing $Y=\sqrt M/s$. Hence $M$ has full rank on $\HH$,
-so the graph of $w$ is connected. Between every pair some
-power of $K$ has a positive entry. The optimal probe graph
-is therefore complete, even if the adversary ignores most pairs.
-To recover the signals from the best $\widehat Y$, set
-$\widehat X=B_k C^{-1/2}\widehat Y C^{-1/2}$ and use rows
-$\sqrt{-\widehat X_{ij}}\,(e_i-e_j)^\T$ in any order.
+Bounded-cost sublevel sets of~\eqref{eq:sdp} are compact.
+By~\eqref{eq:rate} and continuity on the probability simplex
+some $w$ attains $s^2=\cost$. Equality in~\eqref{eq:lower}
+forces every optimal $Y$ to equal $\sqrt M/s$. Hence $M$
+has full rank on $\HH$ and $w$ connects the graph. Some
+power of $K$ has a positive entry for each pair. The optimal
+probe graph is therefore complete.
 
-\section{When Equal Energy Is Optimal}
-\subsection{A linear test at every width}
-Let $P=I-\one\one^\T/m$, $n=m-1$, $u=\min(\delta,1/2)$
-and $F(t)=1+(n-1)[t^2+(1-t)^2]$. On the complete graph
-with unit edge weights, nested labels force a one and a zero
-after removing the offset, orienting the larger label first
-and clipping to $[0,1]$. Clipping cannot increase energy.
-Each remaining value $v$ is one or at most $\delta$, giving
-$v^2+(1-v)^2\ge u^2+(1-u)^2$ on its two edges to the
-endpoints. Incomparable labels have an endpoint gap of at
-least two and strictly greater energy. Thus the minimum is
-$F(u)$, attained by $(1,0,u,\ldots,u)$ as in Section~\ref{sec:collapse}.
+For the saved $\widehat Y$ set $\widehat X=B_k C^{-1/2}
+\widehat Y C^{-1/2}$. Use the $N$ rows
+$\sqrt{-\widehat X_{ij}}\,(e_i-e_j)^\T$, or factor into
+$m-1$ unrestricted rows.
 
-Uniform edges $1/F(u)$ therefore give $X_0=mP/F(u)$ and
-cost $n\sum_i c_i/F(u)$. This is best among equal-energy
-designs. Indeed, averaging any feasible centered Gram matrix
-over permutations preserves feasibility and trace, and gives
-a multiple of $P$. Hence $X_0$ has minimum trace, even allowing
-uncentered signals since projection reduces trace. Equal column
-energies make cost $\bar c\,\tr X$, where $\bar c$ is the
-mean price.
-
-\emph{Optimality test.} The only tight centered differences
-at $X_0$, up to sign, are $v_{ij}=P[(1-u)e_i-u e_j]$ for
-$i\ne j$. Equality above requires all interior values equal
-to $u$ when $u>0$. At $u=0$ the minimum cuts are singletons
-or their complements. Equal energy is optimal exactly when nonnegative
-multipliers satisfy
+\section{Prices and the Critical Width}
+\subsection{What certifies an optimum?}
+Put $P=I-\one\one^\T/m$. Let a feasible centered $X$ be positive definite on $\one^\perp$
+with finitely many tight projected differences $v=Pf$,
+meaning $v^\T Xv=1$. It is optimal exactly when
 \begin{equation}
- PCP=\sum_{i\ne j}\lambda_{ij}v_{ij}v_{ij}^\T .
+ PCP=\sum_{v\ \mathrm{tight}}\lambda_v vv^\T,\qquad \lambda_v\ge0 .
  \label{eq:cone}
 \end{equation}
-Indeed, testing this identity on any feasible centered $X$
-bounds its cost below by $\sum\lambda_{ij}$, attained at $X_0$.
-If the test fails, separation from the finitely generated
-cone gives a centered symmetric $D$ with $\tr(CD)<0$
-and $v_{ij}^\T Dv_{ij}\ge0$~\cite{course}. Adding a small
-positive multiple of $P$ makes all these inequalities strict
-while retaining negative cost change. The centered differences
-form a compact set. Near the tight ones the change is positive,
-and elsewhere the slack has a positive minimum. Since $X_0$ is positive definite on $\one^\perp$, a small
-step along $D$ stays feasible and lowers cost.
+This identity gives a cost lower bound $\sum\lambda_v$
+attained at $X$. Otherwise cone separation~\cite{course}
+gives a centered symmetric $D$ with $\tr(CD)<0$ and
+$v^\T Dv\ge0$ on the tight set. Adding a small multiple of
+$P$ makes the latter strict while retaining negative cost change.
+Near the tight set energy increases. Elsewhere the slack
+has positive minimum by compactness of the projected
+differences. A small step thus stays feasible.
 
-For $\delta\ge1/2$, $v_{ij}=b_e/2$ up to sign.
-Equation~\eqref{eq:cone} simply requires $PCP$ to be a
-Laplacian. Its off-diagonals are $(\bar c-c_i-c_j)/m$.
-The two smallest prices thus give the exact test
+\subsection{One half suffices to optimize}
+Order the prices $c_1\le\cdots\le c_m$. Use the optimum $X$
+of~\eqref{eq:sdp}, $Z=X^\dagger$ and
+$R_{ij}=(e_i-e_j)^\T Z(e_i-e_j)$. I claim
 \begin{equation}
- c_{(1)}+c_{(2)}\ge\bar c .
+ J_\delta=\cost\quad\Longleftrightarrow\quad
+ \delta\ge\delta_*,\quad \delta_*:=R_{m-2,m-1}/2
+ \label{eq:threshold}
+\end{equation}
+for $m\ge3$, with $\delta_*=0$ for two players. Thus one
+resistance, between the second and third most expensive
+players, determines when the optimal cost stops rising.
+
+The wide optimum remains feasible at smaller widths.
+By equality in~\eqref{eq:res}, its tight profiles must be $\pm Zb_e$ with
+$R_{ij}=1$. Multiplying~\eqref{eq:cone} by $X$ on both sides,
+reversibly on $\one^\perp$, gives the connected Laplacian
+$H=XCX=\sum_e\lambda_e b_e b_e^\T$ of rank $m-1$.
+Its unique weights $\lambda_{ij}=-H_{ij}$ sum to $\tr(CX)$ by~\eqref{eq:cone}. Therefore a width
+preserves optimality exactly when it realizes a tight profile
+on every positive edge of $H$.
+
+\emph{Price order.} For $i>j$ shift $v=Z(e_i-e_j)$ to zero
+at $j$. Then $v_i=R_{ij}$ and
+$v_k=(R_{ij}+R_{jk}-R_{ik})/2$. Since $Xv=e_i-e_j$, interior values are weighted averages in
+the complete graph $X=L(g)$, strictly between endpoints.
+
+Suppose the largest interior value, at $k$, exceeds $v_i/2$.
+Averaging gives $g_{ki}(v_i-v_k)\ge g_{kj}v_k$, so $g_{ki}>g_{kj}$. But $R_{ik}<R_{jk}\le1$
+removes edge $ki$ from $H$. Thus $(Hv)_k\ge0$, contradicting
+\[
+ (Hv)_k=(XC(e_i-e_j))_k=c_jg_{kj}-c_i g_{ki}<0 .
+\]
+Hence $R_{ik}\ge R_{jk}$. If $\lambda_{kj}>0$, both resistances
+are one and $v_k=v_i/2$ is maximal inside. The same argument
+gives $g_{ki}\ge g_{kj}$ and
+$0\ge(Hv)_k\ge(\lambda_{kj}-\lambda_{ki})v_i/2$.
+By connectivity every player other than $m$ thus has a
+positive edge to $m$.
+
+\emph{Reading the width.} On a positive edge the endpoints
+are one and zero. Interior entries must be differences of
+common gains. Their maximum is the least required width by
+the nested construction, since reversing orientation replaces
+each entry by its complement, at least $1/2$.
+On edges $mj$ these entries are $R_{jk}/2$ since $R_{mk}=1$, with maximum
+over all such edges $R_{m-2,m-1}/2$ by price order.
+A positive edge away from $m$ has resistance one, forcing this
+maximum to be $1/2$, enough for all edges. This proves~\eqref{eq:threshold}.
+
+\subsection{When equal energies minimize cost}
+Set $n=m-1$, $u=\min(\delta,1/2)$ and
+$F(t)=1+(n-1)[t^2+(1-t)^2]$. On the unit complete graph,
+orient nested labels with the larger first and clip the
+difference before the offset to $[0,1]$. Clipping cannot
+increase energy. There is a one and a zero. Each remaining
+entry $a$ is one or at most $\delta$, so
+$a^2+(1-a)^2\ge u^2+(1-u)^2$. Incomparable labels span at
+least two and cost strictly more. Hence the minimum is
+$F(u)$, attained at $(1,0,u,\ldots,u)$.
+
+Uniform edges $1/F(u)$ give $X_0=mP/F(u)$ and cost
+$n\sum_i c_i/F(u)$. Averaging any centered feasible design
+over permutations preserves trace and gives a multiple of
+$P$. Thus $X_0$ minimizes trace even allowing uncentered
+designs, since projection reduces trace. Equal energies
+make cost the mean price $\bar c$ times trace.
+
+At $X_0$ equality above requires all interior values equal to
+$u$ for $u>0$. At zero width the tight cuts are singletons
+or complements. Thus~\eqref{eq:cone} with
+$v=P[(1-u)e_i-u e_j]$ for all $i\ne j$ tests equal energy at
+any width. For $\delta\ge1/2$ these are half-contrasts, so
+$PCP$ must be a Laplacian. Its off-diagonals are
+$(\bar c-c_i-c_j)/m$. Equal energy is then optimal exactly if
+\begin{equation}
+ c_1+c_2\ge\bar c .
  \label{eq:price}
 \end{equation}
-This test needs only half the width in~\eqref{eq:res}.
-
-For $\delta\ge1$ the same calculation suggests a starting
-distribution for~\eqref{eq:update}. When~\eqref{eq:price}
-holds, $L(w)$ proportional to $PCP$ gives $\sqrt M$ proportional
-to $C^{1/2}PC^{1/2}$, recovering the equal optimum. I use
-\begin{equation}
- w_{e,1}\ \propto\ \max\{c_i+c_j-\bar c,\ \varepsilon\bar c\}
- \label{eq:start}
-\end{equation}
-to keep every pair in the proof for arbitrary prices.
+Then $L(w)\propto PCP$ gives $\sqrt M\propto C^{1/2}PC^{1/2}$,
+recovering $X_0$. For all prices I start~\eqref{eq:update} at
+$w_{e,1}\propto\max\{c_i+c_j-\bar c,\varepsilon\bar c\}$.
 
 \subsection{One expensive player}
-Let $n\ge2$ ordinary players cost one each and the last cost
-$p\ge1$ per unit of energy. Set
+For $n\ge2$ unit prices and one $p\ge1$, put
 $t_0=n/(n-1+\sqrt{1+np})$. For all $\delta\ge0$,
 \begin{equation}
- \cost=
+ J_\delta=
  \begin{cases}
  n(n+p)/F(u), & u\le t_0,\\
  n/t_0^2, & u>t_0 .
@@ -186,9 +210,10 @@ $t_0=n/(n-1+\sqrt{1+np})$. For all $\delta\ge0$,
 \end{equation}
 Equal energy is optimal exactly in the first case.
 
-\emph{An adversary that prices every edge.}
-Give the expensive player value one, a uniformly chosen
-ordinary player zero and all others $t\in[0,u]$.
+\emph{Lower bound.}
+Give the expensive player value one,
+a uniformly chosen ordinary player zero and all others
+$t\in[0,u]$.
 The mean squared differences on ordinary and premium edges
 are respectively
 \[
@@ -199,14 +224,14 @@ $1+p$, solve $1+(n-1)(1-t)^2=(1+p)t^2$. This gives $t_0$.
 Whenever $t_0\le u$, the average energy equals
 $t_0^2\tr(CX)/n$ for \emph{every} centered $X$. Indeed,
 $f^\T Xf=\sum_{i<j}(-X_{ij})(f_i-f_j)^2$ even for signed
-coefficients. Each such profile requires energy at least one. This proves the lower bound $n/t_0^2$.
+coefficients. Each profile requires unit energy, so
+$J_\delta\ge n/t_0^2$.
 
-For $0<u<t_0$, raise $p$ to $p_0=F(u)/u^2-n$. Then
-$t_0(p_0)=u$, and the uniform design attains the bound.
-It also minimizes cost at $p=1$ by symmetry. As its cost and
-every competitor's cost are affine in $p$, it wins throughout
-$[1,p_0]$. At $u=0$, each singleton requires its own column
-energy to be at least one, again attained by uniform edges.
+For $0<u<t_0$, raise $p$ to $p_0=F(u)/u^2-n$, so
+$t_0(p_0)=u$. Uniform edges attain the bound there and
+win at $p=1$ by symmetry. All costs are affine in $p$, so
+they win throughout $[1,p_0]$. At $u=0$ they attain the
+singleton lower bound of one unit of energy per player.
 
 \emph{Matching the bound.} For $t=t_0\le u$ put
 \begin{equation}

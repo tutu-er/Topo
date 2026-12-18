@@ -23,7 +23,8 @@ means equal squared column norms. The resulting payments can differ.
 | --- | --- |
 | Is equal energy globally optimal? | At any width use the linear test in English (10). The Chinese supplement gives the equivalent [sorting test](equal_test.py), taking O(m log m) arithmetic operations. At width at least 1/2 just compare the two lowest prices added together with the mean. |
 | What does the optimum cost with prices (1,…,1,p)? | [premium](rangegame.py) evaluates English (13)–(14) for any width, including zero and the transition itself. With two players the cost always equals the price sum. |
-| How to optimize a wide game, δ ≥ 1? | [solve](rangegame.py) performs one spectral best response and one multiplicative update per step. It requires NumPy only. The returned `Plan.edges` are conductances for one unit of cost. Multiply by `Plan.upper` for a numerical candidate with unit separation and call `probes` for the signed measurements. |
+| How to optimize at δ ≥ 1/2? | [solve](rangegame.py) performs one spectral best response and one multiplicative update per step. It requires NumPy only. The returned `Plan.edges` are conductances for one unit of cost. Multiply by `Plan.upper` for a numerical candidate with unit separation and call `probes` for the signed measurements. |
+| Can this solver work even below 1/2? | For m ≥ 3, the exact threshold is half the optimal resistance between the second and third most expensive players. Use [enclose](saturation.py) for rigorous bounds. See English (11) and Chinese pp. 12–13, 15. |
 | How to check a result? | [certify](range_check.py) returns exact rational costs for the final bounds. Apply its `scale` to the unscaled edges to obtain the rational upper certificate. The rational bounds concern the supplied binary64 inputs. |
 | How to solve a narrow game on a small instance? | [reference](range_check.py) with an explicit width creates one separator per pair of labels. It also checks the original fitted gains without using the oscillation lemma. This program grows exponentially. |
 
@@ -33,6 +34,13 @@ every vector of unit oscillation is realizable. Worst squared separation
 then equals reciprocal resistance diameter for connected probe graphs.
 The optimal wide design always has such a graph implementation. The
 designer's edge energies and the adversary's pair weights are different.
+
+At width 1/2 the **optimum** already has the same cost. On its graph,
+effective resistances to a third vertex are ordered by price. For each
+required pair, raising the costlier endpoint to one keeps all interior
+values at or below 1/2. Hence the adversary can still certify the same
+cost. The four-player path in the paper explains why evaluating every
+fixed design by resistance needs the stronger width assumption.
 
 ## What changes in the examples?
 
@@ -45,9 +53,16 @@ designer's edge energies and the adversary's pair weights are different.
 | (1,1,1,16), δ = 1 | 28.5 | 27 | Three worst profiles certify cost 27, six edges attain it. |
 | (1,1,1,120), δ = 1 | 184.5 | 147 | The same calculation gives threshold 1/7. |
 
+For (1,2,3,16) the equal design loses optimality beyond 3/8. The
+wide-design cost is reached later, strictly between 0.45702 and
+0.45703. At width 0.45 the three costs are 32.55103 for the full
+program, 32.56865 for the wide design, and 32.83582 for equal energy.
+The [separate record](results/range_saturation.json) has the rational
+threshold enclosure and two extra all-label checks.
+
 The first two rows use relative prices derived from simulated noon
 demands with δ = 1. The other prices illustrate the mathematical model.
-At price 16 the wide-game saving is 5.26%. At fixed budget 19 the
+With three unit prices and one price of 16, the saving at δ = 1 is 5.26%. At fixed budget 19 the
 squared separation rises from 2/3 to 19/27. These claims concern the
 guaranteed distance. They are separate from the older AC trials.
 
@@ -61,10 +76,11 @@ can extract the inputs at the pinned revision by running `prepare.py`.
 
     python -m pip install -r requirements.txt networkx==3.4.2
     python -B prepare.py
-    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe_range.py tests/test_cutprobe_equal.py
+    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe_range.py tests/test_cutprobe_equal.py tests/test_cutprobe_saturation.py
     python -B -m cutprobe.range_study ../recheck
     python -B -m cutprobe.range_study ../recheck --check
     python -B -m cutprobe.range_paper ../recheck
+    python -B -m cutprobe.saturation
 
 Use a fresh output directory. In the distributed archive the first
 study command can instead use `../recheck --compare ../range` to
@@ -78,10 +94,10 @@ If platforms differ, numerical results can meet tolerances without
 reproducing identical digits. The LaTeX archive already includes plots.
 
 The project has 74 tests for the range model, 69 for the optional
-sorted-price criterion and 181 regression tests for earlier controls.
-The complete check is
+sorted-price criterion, 18 for the critical width and 181 regression tests
+for earlier controls. The complete check runs all 342 tests.
 
-    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py tests/test_cutprobe_overlap.py cutprobe/test_review.py tests/test_cutprobe_range.py tests/test_cutprobe_equal.py
+    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py tests/test_cutprobe_overlap.py cutprobe/test_review.py tests/test_cutprobe_range.py tests/test_cutprobe_equal.py tests/test_cutprobe_saturation.py
 
 ## Build and check
 
@@ -100,7 +116,7 @@ or an available alternative.
 The [checker](check_pdf.py) verifies both build logs, fonts, margins,
 bookmarks, link targets, page counts, the 16 English numbered equations,
 13 cited items, the 10 and 15 numerical rows and eight vector figure
-inputs. It renders all 20 pages at 144 dpi. The strict layout checks
+inputs. It checks the critical width and both nearby costs, then renders all 22 pages at 144 dpi. The strict layout checks
 target the supplied byline, fonts and TeX environment.
 
 ## Scope of the older studies

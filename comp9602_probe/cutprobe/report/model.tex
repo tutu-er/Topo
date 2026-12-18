@@ -1,10 +1,9 @@
 \section{Robust Measurement Design}
 \subsection{The original game}
-There are $m\ge2$ players. Label $S$ is any proper subset
-of $[m]=\{1,\ldots,m\}$, including $\varnothing$. In $T_0$
-measurements we choose a real matrix $U=[u_1,\ldots,u_m]$
-with $T_0$ rows. Column $u_i$ is player $i$'s signal. The
-noiseless observation is
+Among $m\ge2$ players let $S$ be any proper subset of
+$[m]=\{1,\ldots,m\}$, including $\varnothing$. Choose
+$U=[u_1,\ldots,u_m]\in\RR^{T_0\times m}$ with any number
+of measurements $T_0$. The noiseless response is
 \begin{equation}
  y=U(\tau\one+x),\quad
  x_i\in
@@ -14,41 +13,37 @@ noiseless observation is
  \end{cases}
  \label{eq:mean}
 \end{equation}
-The vector $\one$ contains ones. The common offset $\tau\in\RR$
-and selected gains vary freely, but one choice holds for the
-whole sequence. The minimum active gain sets the unit and
-$\delta\ge0$ is the width. A zero minimum would let every label
-produce the background alone. The full set could mimic the
-empty set by choosing identical gains and changing $\tau$.
+The offset $\tau\in\RR$ and the gains are fixed across rows.
+Here $\one$ is all ones and $\delta\ge0$ is the gain width.
+The full set could mimic the empty set by taking equal
+gains and adjusting $\tau$.
 
 Let $\mathcal D_\delta$ consist of all differences
 $f=(\tau-\tau')\one+x-x'$ allowed by~\eqref{eq:mean} under
-distinct labels. Both explanations can refit. Player $i$
+distinct labels. Each label can refit its offset and gains. Player $i$
 charges $c_i>0$ per unit of squared signal, with
 $C=\operatorname{diag}(c)$. I seek
 \begin{equation}
  \begin{aligned}
- \cost&=\min_{T_0,U}\ \sum_i c_i\norm{u_i}^2\\
+ J_\delta&=\min_{T_0,U}\ \sum_i c_i\norm{u_i}^2\\
  &\text{subject to}\quad
  \Phi_\delta(U):=\min_{f\in\mathcal D_\delta}\norm{Uf}^2\ge1 .
  \end{aligned}
  \label{eq:game}
 \end{equation}
-Here $\norm{\cdot}$ is Euclidean. The nearest mean set then
-recovers the label for every additive error of norm below
-$1/2$, by the triangle inequality. Scaling $U$ scales cost and
-squared distance alike. With budget $B$ the optimal guarantee
-is $B/\cost$. The number of rows is unrestricted.
+Unit Euclidean separation guarantees nearest-set recovery
+under any additive error of norm below $1/2$ by the triangle
+inequality. Scaling gives optimal squared separation $B/J_\delta$
+at budget $B$.
 
 \emph{Removing the background.} Put $h=U\one$ and let $Q$
 project orthogonally off $h$, with $Q=I$ when $h=0$.
 Minimizing over $\tau-\tau'$ gives $\norm{QU(x-x')}^2$.
-Replacing $U$ by $QU$ preserves the guarantee, makes the
-columns sum to zero and cannot increase any column energy.
-Hence we may take $X=U^\T U$ with $X\one=0$. Every such
-positive semidefinite matrix factors into at most $m-1$ rows.
-For every width the constraints $f^\T Xf\ge1$ are linear
-in $X$. The challenge is to replace the entire family.
+Thus $QU$ preserves separation, centers the columns (they
+sum to zero) and cannot increase any column energy. Write
+$X=U^\T U$, $X\one=0$. All constraints $f^\T Xf\ge1$ are
+linear in $X$. Every centered positive semidefinite matrix
+factors into at most $m-1$ rows.
 
 \subsection{How the subset comparisons collapse}\label{sec:collapse}
 Write $\osc(f)=\max_i f_i-\min_j f_j$. A pair of nested
@@ -64,12 +59,12 @@ gain one in $S$. Give each common member $l$ gains $1+v_l$
 and $1$ respectively. Both omit $j$. The difference is $v$,
 and the background difference restores $f$.
 
-Consequently, for these widths the worst distance is the
-minimum on $\osc(f)=1$. Larger oscillations can only increase
-the quadratic form along each ray. By homogeneity,
-\eqref{eq:game} requires $f^\T Xf\ge\osc(f)^2$ for every $f$.
-For $e=\{i,j\}$, put $b_e=e_i-e_j$ with $i<j$ and standard
-basis vectors $e_i$. Since $\osc(f)^2=\max_e(b_e^\T f)^2$,
+For $\delta\ge1$, scaling down to unit oscillation can only
+reduce energy. Hence
+\eqref{eq:game} is equivalent to $f^\T Xf\ge\osc(f)^2$
+for all $f$.
+For $e=\{i,j\}$ write $b_e=e_i-e_j$ using standard basis
+vectors and $i<j$. Since $\osc(f)^2=\max_e(b_e^\T f)^2$,
 we obtain the exact semidefinite program (SDP)
 \begin{equation}
  \boxed{\ \min_{X=X^\T}\ \tr(CX)
@@ -77,11 +72,9 @@ we obtain the exact semidefinite program (SDP)
  X\succeq b_e b_e^\T\ \ \forall e.\ }
  \label{eq:sdp}
 \end{equation}
-The order $\succeq$ means that the difference is positive
-semidefinite. The objective and each matrix inequality are
-affine in $X$. Thus the feasible set is convex~\cite{course}.
-There are $N=\binom m2$ inequalities, regardless of the number
-of label pairs.
+The objective and all $N=\binom m2$ matrix inequalities
+are affine. Convexity follows from the positive semidefinite
+order $\succeq$~\cite{course}.
 
 \subsection{From cuts to effective resistance}
 For a centered design of rank $m-1$, Cauchy--Schwarz on
@@ -99,21 +92,17 @@ after scaling to unit oscillation.
 
 For pair probes $\sqrt{g_e}\,b_e^\T$ with $g_e\ge0$,
 $X=L(g)=\sum_e g_e b_e b_e^\T$ is a graph Laplacian.
-Its quadratic form charges $g_e(f_i-f_j)^2$ per edge. The
-denominator in~\eqref{eq:res} is the largest effective
-resistance~\cite{ghosh}. With one common gain
-per label the minimum is the lightest nontrivial cut. For
-nested labels, isolate the added members. For incomparable
-labels, isolate the members unique to the first label. Every
-crossing difference has magnitude at least one. A unit gain
-on a minimum cut against the empty set attains the bound.
+Equation~\eqref{eq:res} gives the reciprocal of the largest
+effective resistance~\cite{ghosh}. With a common gain per label,
+the minimum is the lightest nontrivial cut. Isolate the
+members unique to one label, choosing a nonempty side.
+Every crossing difference has magnitude at least one. A unit
+gain on a minimum cut against the empty set attains equality.
 
-The width condition is sharp over all designs. Give the
-three path edges in Fig.~\ref{fig:ramp} resistances
-$z,1-2z,z$ for $0<z<1/2$. Minimizing the sum of squared
-drops divided by resistances at a unit span gives the
-unique profile $(0,z,1-z,1)$ up to sign and translation.
-Only nested labels can attain unit span. Both interior
-entries must come from common members, one supplying a
-difference $1-z$. For $\delta<1$ take $z<1-\delta$.
-Then~\eqref{eq:res} underestimates the worst distance.
+The width one in~\eqref{eq:res} is sharp over all designs.
+Give the three edges in Fig.~\ref{fig:ramp} resistances $z,1-2z,z$ with
+$0<z<1/2$. By Cauchy--Schwarz the unit-span minimizer is
+$(0,z,1-z,1)$ up to sign and translation. Both interior
+values must come from common members of nested labels,
+requiring $\delta\ge1-z$. For any $\delta<1$ choose
+$z<1-\delta$ to exclude this minimizer.

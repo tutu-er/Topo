@@ -96,9 +96,13 @@ a freely fitted common background, unconstrained real measurement rows
 and individual energy prices. The key steps developed in the report are
 the exact reduction from labels to ranges, a constructive graph realization,
 a finite bound on the averaged design, the active-comparison test for
-equal energies and the single-premium width transition. The Chinese
-supplement eliminates the test multipliers with an edge-splitting
-argument. The survey supports this distinction from the cited models.
+equal energies and the single-premium width transition. The optimal
+probe and dual graphs together imply that resistances are ordered by
+price. This gives the sharp transition in (11), explaining why optimizing
+can need less uncertainty than evaluating every fixed graph. The Chinese
+supplement eliminates the test multipliers with an edge-splitting argument
+and shows that increasing the gain width cannot restore the optimality
+of equal energy once it fails. The survey supports this distinction from the cited models.
 It is a targeted comparison and cannot establish priority across all
 possible formulations.
 
@@ -107,6 +111,7 @@ possible formulations.
 | What is observed and what is chosen? | pp. 1–2, (1)–(2) | pp. 1–2 |
 | When does the worst pair reduce to resistance? | p. 2, (3)–(4) | pp. 3–4 |
 | What does the algorithm return and when does it stop? | pp. 2–3, (5)–(9) | pp. 5–7 |
-| When is equal energy optimal? | p. 3, (10)–(12) | p. 8 and optional pp. 14–15 |
+| Why does half the width suffice for optimizing? | p. 3, (10)–(11) and p. 5 | pp. 12–13, 15 |
+| When is equal energy optimal? | p. 3, (10), (12) | p. 8 and optional pp. 16–17 |
 | Why do prices and width interact? | pp. 3–4, (13)–(14) | pp. 9–11 |
-| What was independently verified? | pp. 4–5, (15)–(16) | pp. 12–13 |
+| What was independently verified? | pp. 4–5, (15)–(16) | pp. 13–15 |

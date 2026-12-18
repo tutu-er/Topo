@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from cutprobe.equal_test import first_failure
 from cutprobe.range_check import reference
 from cutprobe.rangegame import probes, solve
 from cutprobe.saturation import enclose, example
@@ -108,3 +109,47 @@ def test_saturation_record():
         assert abs(values["0.46"]["value"] - 32.56865) < 1e-5
         low, high = map(Q, result["cost_interval"])
         assert Q("32.56864") < low <= high < Q("32.56865")
+
+
+def test_switch_away_from_equal_energy_before_saturation():
+    # For these prices the first prefix is tight at width 3/8. At width
+    # 0.45 the all-label minimum is below both equal and wide costs.
+    c = [1, 2, 3, 16]
+    t = Q(3, 8)
+    for w in (t - Q(1, 1000), t, t + Q(1, 1000)):
+        assert (first_failure(c, w) is None) == (w <= t)
+    assert abs(reference(np.array(c), float(t))["value"] - 32) < 1e-5
+    u = Q("0.45")
+    eq = 66 / (1 + 2 * (u**2 + (1 - u) ** 2))
+    assert eq == Q(2200, 67)
+    path = Path(__file__).parents[1] / "cutprobe" / "results" / "range_saturation.json"
+    values = json.loads(path.read_text(encoding="utf8"))
+    full = values["all_label_references"]["0.45"]["value"]
+    assert abs(float(eq) - full - 0.28479) < 1e-5
+    assert full < float(Q(values["cost_interval"][0]))
+
+
+def test_all_prefix_limits_increase_with_width():
+    # Validate the endpoint identities and the derived monotonicity in
+    # the Chinese supplement using exact arithmetic.
+    for c in ([1, 7], [1, 3, 27], [1, 2, 3, 16], [1, 2, 2, 22], [1, 3, 7, 9, 31]):
+        m = len(c)
+        previous = [Q(0)] * (m - 1)
+        for j in range(1, 51):
+            u = Q(j, 100)
+            f = 1 + (m - 2) * (u**2 + (1 - u) ** 2)
+            h, d = 2 * u + (m - 4) * u**2, 1 - 2 * u
+            t = sum(c) * u**2 / f
+            limits = [2 * t + k * d / h * (t - c[0]) for k in range(m - 1)]
+            assert (
+                limits[-1]
+                == u**2 / h * (1 - d**2 / f) * sum(c) - (m - 2) * d / h * c[0]
+            )
+            if j > 1:
+                assert all(y > x for x, y in zip(previous, limits, strict=True))
+            passed = all(
+                c[0] + Q(sum(c[1 : k + 1]), k) >= limit
+                for k, limit in enumerate(limits, 1)
+            )
+            assert passed == (first_failure(c, u) is None)
+            previous = limits

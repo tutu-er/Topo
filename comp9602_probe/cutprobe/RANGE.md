@@ -178,6 +178,18 @@ At smaller d an enclosure can tell if the wide solution still applies.
 For general prices below the transition the full label model remains
 exponential.
 
+### Where equality stops
+
+For the same four prices, the first width transition is exactly 3/8.
+The sorted price test passes at this value with its first inequality
+tight. Every prefix threshold is increasing in u = min(d,1/2), as shown
+on page 16 of the Chinese notes. Thus equality fails at every larger
+width. At 0.45 its cost is 2200/67, exceeding the full optimum by about
+0.28479. This is a different comparison from the gap to the wide cost.
+[Tests](../tests/test_cutprobe_saturation.py) check the endpoint identity,
+monotonicity with rational inputs, and the original all-label problem
+at 3/8 in addition to the two recorded reference values.
+
 ## Reproduction
 
 From the `comp9602_probe` directory, follow [README.md](README.md).

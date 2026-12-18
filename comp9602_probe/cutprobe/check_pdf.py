@@ -3,6 +3,7 @@
 from argparse import ArgumentParser
 from collections import Counter
 from csv import DictReader
+from fractions import Fraction
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -158,6 +159,25 @@ def table_values(folder, notes, page, raw):
         "Width check",
     )
     require(len(csv_rows("pairs")) == 147, "Design edges")
+    sat = json.loads(read(Path(__file__).parent / "results" / "range_saturation.json"))
+    lo, hi = map(Fraction, sat["width_interval"])
+    require(
+        sat["prices"] == [1, 2, 3, 16]
+        and Fraction("0.45702") < lo <= hi < Fraction("0.45703")
+        and sat["iterations"] == 78,
+        "Certified critical width",
+    )
+    for target in ("0.45702", "0.45703", "78"):
+        require(target in raw, "Missing width result " + target)
+    for w in ("0.45", "0.46"):
+        val = sat["all_label_references"][w]
+        require(
+            val["status"] == "optimal" and w in raw and f"{val['value']:.5f}" in raw,
+            "Full model near the transition",
+        )
+    u = Fraction("0.45")
+    eq = 3 * sum(sat["prices"]) / (1 + 2 * (u**2 + (1 - u) ** 2))
+    require(f"{float(eq):.5f}" in raw, "Equal cost before saturation")
 
 
 def content(folder, doc, notes, texts):
@@ -169,7 +189,7 @@ def content(folder, doc, notes, texts):
     ]
     toc = doc.get_toc()
     if notes:
-        require(len(sources) == len(toc) == 15, "One bookmark per topic")
+        require(len(sources) == len(toc) == 17, "One bookmark per topic")
         for i, (s, t, line) in enumerate(zip(sources, texts, toc, strict=True), 1):
             title = re.search(
                 r"\\parttitle\{(\d+)\}\{([^}]+)\}", read(folder / (s + ".tex"))
@@ -193,9 +213,11 @@ def content(folder, doc, notes, texts):
             ("一个人", "最优成本", "临界"),
             ("15/7", "9/7", "3/7", "102"),
             ("2.786", "12.2693", "5.26%", "16.74"),
+            ("一半宽度", "正权边", "加权平均", "不必枚举"),
+            ("第二高", "0.45702", "0.45703", "3/8", "0.28479"),
             ("均匀起点", "4,498", "2,099", "1,677"),
             ("CVXPY", "Clarabel", "34", "1,944"),
-            ("排序", "前缀", "非对角元"),
+            ("排序", "均分失效后", "非对角元"),
             ("22/19", "38.3475", "19/243", "最大流最小割"),
         ]
     else:
@@ -212,7 +234,7 @@ def content(folder, doc, notes, texts):
                 ("Related Work", 1),
                 ("Robust Measurement Design", 1),
                 ("An Algorithm That Reweights Pairs", 2),
-                ("When Equal Energy Is Optimal", 3),
+                ("Prices and the Critical Width", 3),
                 ("Evaluation", 4),
                 ("Conclusion", 5),
                 ("References", 5),
@@ -222,9 +244,15 @@ def content(folder, doc, notes, texts):
         markers = [
             ("Abstract", "Fig. 1.", "Individual", "1,677", "gain"),
             ("Cauchy", "semidefinite", "effective resistance", "multiplicative"),
-            ("harmonic", "probability", "linear test", "multipliers"),
-            ("Fig. 2.", "TABLE I", "5.26%", "Clarabel", "19/27"),
-            ("Fig. 3.", "1,944", "2,099", "4,498", "Assistance", "OpenAI"),
+            (
+                "Price order",
+                "One half",
+                "second and third",
+                "tight profiles",
+                "equal energies",
+            ),
+            ("Fig. 2.", "TABLE I", "5.26%", "Clarabel", "19/27", "1,944"),
+            ("Fig. 3.", "Frobenius", "2,099", "4,498", "Assistance", "OpenAI"),
         ]
         require(
             all(f"[{i}]" in compact(texts[-1]) for i in range(1, 14)),
@@ -233,7 +261,7 @@ def content(folder, doc, notes, texts):
     for i, (words, page) in enumerate(zip(markers, texts, strict=True), 1):
         for s in words:
             require(compact(s) in compact(page), f"Missing p.{i}: {s}")
-    table_values(folder, notes, texts[11 if notes else 3], raw)
+    table_values(folder, notes, texts[13 if notes else 3], raw)
     names = re.findall(
         r"\\includegraphics(?:\[[^\]]*\])?\{([^}]+)\}",
         "\n".join(read(folder / f"{s}.tex") for s in sources),
@@ -259,7 +287,7 @@ def inspect(folder, compare=None, render=None):
     hashes, tags, fonts, links = [], [], set(), 0
     with fitz.open(path) as doc:
         require(
-            len(doc) == (15 if notes else 5) and not doc.needs_pass,
+            len(doc) == (17 if notes else 5) and not doc.needs_pass,
             "Page count or encryption",
         )
         texts = [p.get_text() for p in doc]
@@ -339,6 +367,8 @@ def inspect(folder, compare=None, render=None):
             bookmarks=len(doc.get_toc()),
             embedded_fonts=len(fonts),
             historical_demand_cases=2,
+            checked_threshold_cases=1,
+            checked_nearby_references=2,
             links=links,
             pymupdf=fitz.VersionBind,
             comparison="all pages match" if compare else None,

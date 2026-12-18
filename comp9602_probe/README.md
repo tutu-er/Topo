@@ -3,12 +3,15 @@
 The [COMP9602 project](cutprobe/README.md) chooses priced signals to
 distinguish hidden subsets despite uncertain member gains and a fitted
 background. An exact reduction gives one matrix inequality per pair for
-wide gain intervals. The resulting update uses a single eigendecomposition.
-A separate price test decides whether equal energy is already optimal.
+gain widths of at least one. The same program gives the optimal cost
+already at width one half. The exact threshold is half an effective
+resistance. Each iteration needs only one eigendecomposition. A price
+test decides whether to use equal energies at any width.
 
 * [English report](cutprobe/report/main.tex) and [中文推导](cutprobe/notes/main.tex)
 * [Study settings](cutprobe/RANGE.md) and [full-text and course map](cutprobe/READING.md)
 * [Solver](cutprobe/rangegame.py), [independent check](cutprobe/range_check.py) and [exact sorting test](cutprobe/equal_test.py)
+* [Critical width](cutprobe/saturation.py) and [the two nearby full-label solutions](cutprobe/results/range_saturation.json)
 * [Input prices](cutprobe/results/range_inputs.csv), [costs](cutprobe/results/range_wide.csv), [uncertainty widths](cutprobe/results/range_widths.csv) and [edge designs](cutprobe/results/range_pairs.csv)
 
 The earlier [overlap budget](cutprobe/OVERLAP.md),
