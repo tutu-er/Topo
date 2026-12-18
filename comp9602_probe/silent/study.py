@@ -20,6 +20,7 @@ from .history import audit, data, local_centers, require, widths
 from .proof import certify, enclose, rounded
 from .reference import historical, nominal_gap, nuclear, refit
 from .risk import energy_bounds, policy
+from .single import compare
 
 HERE = Path(__file__).resolve().parent
 SEARCH = 1e-10
@@ -119,6 +120,14 @@ def evaluate(case, percent, ref_tolerance):
     )
     difference = max(abs(z["value"] - x.lower) for z in checks.values())
     require(difference < 5e-7, "Reference value mismatch")
+    one = compare(b, n, x, ALPHA)
+    one["raw_refit"] = refit(b, n, one["probe"])["value"]
+    one_energy = float(one["energy"][0])
+    require(
+        abs(16 / one["raw_refit"] ** 2 - one_energy) < 2e-9
+        and one_energy >= float(budget[0]) - 2e-9,
+        "Independent one-trial check",
+    )
     baseline = nominal_gap(b, n)
     reference = benchmarks(k, n)
     require(k % 2 == 0, "Closed-form comparator expects an even group")
@@ -150,6 +159,8 @@ def evaluate(case, percent, ref_tolerance):
         energy=f"{16 / x.lower**2:.6f}",
         equal=eq_energy,
         fixed=f"{16 / fixed_gap**2:.6f}",
+        single=f"{one_energy:.6f}",
+        saved_vs_single_pct=f"{max(0, 100 * (1 - 16 / (x.lower**2 * one_energy))):.6f}",
         saving_pct=f"{round(100 * (1 - (max(baseline, fixed_gap) / x.lower) ** 2), 6) + 0.0:.6f}",
         hard=f"{36 / x.lower**2:.6f}",
         silent_pct=f"{100 * share:.6f}",
@@ -177,6 +188,7 @@ def evaluate(case, percent, ref_tolerance):
         deterministic_energy=det,
         checks=checks,
         nominal_gap=baseline,
+        one_trial=one,
         fixed_pair_gap=fixed_gap,
         fixed_pair=fixed_pair,
         per_trial_refit_gap=drift,

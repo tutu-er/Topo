@@ -11,11 +11,20 @@ The number of bisections is the machine-independent performance measure.
   interior meter and still gets the best decision rule for its actual uncertainty.
   The fixed pair uses the explicit balanced contrast with the wide-case
   energy split, also with a fresh optimal detector for every row.
-  The saving is relative to the better of those two inputs.
+  The column `saving_pct` uses the better of those two fixed inputs.
+  `single` optimizes the probe and the test over all single trials.
+  `saved_vs_single_pct` uses this stronger benchmark, with numerical
+  zeros reported as 0. Three single-trial values reach the unrestricted
+  optimum at the displayed precision, four use disjoint supports, and
+  the ten-home 7.5% case uses a one-variable ratio bound. See `single.py`.
+  The main method takes no halvings on four common levels and one
+  endpoint. The other three cost 34, 35 and 35 halvings.
 * `designs.json` gives probes, detectors, independently fitted distances,
   decision probabilities and adverse laws. `unit_probe` has unit energy.
   `decision.probe` is scaled to meet the target at noise scale one.
   The conditional errors for the two adverse laws include the private draw.
+  `one_trial` stores the separate energy interval, squared gap, unit
+  factors and direct least-squares refit for each one-trial comparator.
 * `trace.csv` starts with the initial bracket at step zero. Distance and energy
   bounds use outward rounding. `energy_lower` and `energy_upper` use the best
   bounds through each step. Some costs for earlier steps are loose.

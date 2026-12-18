@@ -16,6 +16,7 @@ from .design import Design
 from .history import data, widths, audit, require
 from .proof import certify
 from .risk import energy_bounds, policy, ramp
+from .single import compare
 from .study import ALPHA, HERE, SETTINGS
 
 INK = "#182F47"
@@ -369,6 +370,13 @@ def verify(out):
             and energy[1] == row["energy_ub"],
             "Incorrect energy enclosure",
         )
+        single = compare(b, x["n"], run)
+        require(
+            abs(float(single["energy"][0]) - float(row["single"])) < 1e-6
+            and abs(float(single["energy"][1]) - float(x["one_trial"]["energy"][0]))
+            < 1e-9,
+            "Incorrect one-trial comparison",
+        )
         test = policy(b, x["n"], run)
         np.testing.assert_allclose(
             test.probe, x["decision"]["probe"], atol=1e-12, rtol=0
@@ -395,6 +403,7 @@ def macros(out, rows, detail, history):
                 f"{float(r['gap']):.4f}",
                 equal,
                 f"{float(r['fixed']):.2f}",
+                f"{float(r['single']):.2f}",
                 f"{float(r['energy']):.2f}",
                 f"{float(r['silent_pct']):.1f}",
                 r["bisections"],
@@ -410,6 +419,11 @@ def macros(out, rows, detail, history):
             ("cap", record["cap"]),
         ]:
             values.append("\\newcommand{\\" + key + name + "}{" + f"{x:.2f}" + "}")
+    ten = next(r for r in rows if r["case"] == "h10-7.5")
+    saved = float(ten["saved_vs_single_pct"])
+    extra = float(ten["single"]) - float(ten["energy"])
+    values.append(r"\newcommand{\tenone}{" + f"{saved:.2f}" + r"\%}")
+    values.append(r"\newcommand{\tenextra}{" + f"{extra:.3f}" + "}")
     rule = load(out / "decision.json")
     for key in ("hard", "private"):
         x = 100 * rule["gaussian"][key]
@@ -422,7 +436,7 @@ def macros(out, rows, detail, history):
     )
     require(
         max(Decimal(r["energy_ub"]) - Decimal(r["energy_lb"]) for r in rows)
-        < Decimal("3e-9"),
+        < Decimal("3e-10"),
         "Energy precision",
     )
     require(

@@ -9,6 +9,7 @@ import pytest
 from .design import mode, planar, solve
 from .proof import certify, enclose, feasible
 from .reference import nuclear, refit
+from .single import compare, ten_bound
 
 
 def check(b, n, tol=1e-9):
@@ -159,3 +160,38 @@ def test_certificate_does_not_trust_a_reported_objective():
 def test_reject_invalid_inputs(b, n, tol):
     with pytest.raises(ValueError):
         solve(b, n, tol)
+
+
+@pytest.mark.parametrize(
+    "b,cost",
+    [
+        ([1.065, 0.621], 27.98080866286),
+        ([2.130, 1.242], 32),
+        ([1.282, 0.573, 1.805, 1.304], 9.068895309338),
+        ([1.922, 0.86, 2.707, 1.956], 9.911443154337),
+        ([30, 30, 30, 30], 32 / 3),
+    ],
+)
+def test_best_single_trial(b, cost):
+    for caps in (b, b[::-1]):
+        run = solve(caps, 1, 1e-10)
+        one = compare(caps, 1, run)
+        lo, hi = map(float, one["energy"])
+        assert lo <= cost <= hi and hi - lo < 2e-10
+        assert refit(caps, 1, one["probe"])["value"] ** 2 == pytest.approx(
+            16 / cost, abs=1e-10
+        )
+
+
+def test_unequal_single_trial_bound():
+    from fractions import Fraction
+
+    x, z = ten_bound(Fraction(43, 50))
+    assert abs(2451 * x * x - 11302 * x + 3200) < 1e-10
+    assert z == pytest.approx((7199 + np.sqrt(24090601)) / 7500, abs=1e-13)
+    # The single-trial certification must fail closed outside its proven cases.
+    with pytest.raises(ValueError):
+        ten_bound(Fraction(6, 5))
+    b = [1.21, 1.21, 2.7, 2.7]
+    with pytest.raises(ArithmeticError, match="No matching"):
+        compare(b, 1, solve(b, 1))
