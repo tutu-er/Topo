@@ -43,7 +43,8 @@ Run from topology_study (PYTHONPATH=.):
                      D10's eta (ext_spec 1.2(4))
   day ARGS           day_replay.py ARGS (starts: start, X = --days - K; a replay: day, X from the rows' hours); its
                      flags only as day_replay reads them (--days D, --arm A as separate tokens; no --x=V form); no
-                     --random or --baseline day on the EDP feeders (decision 7: the proposed and NOORD days)
+                     --random, --baseline, --basis or --fill day on the EDP feeders (decision 7: the proposed and NOORD
+                     days)
   dual ARGS          leader_fixed.py ARGS (end, X from the rows)
   wrong ARGS         wrong_cert_check.py ARGS (x + 0 rows: x0; probing rows: end)
   probed ARGS        probed_baselines.py ARGS (transfer)
@@ -56,6 +57,8 @@ Run from topology_study (PYTHONPATH=.):
 (main_cases, leader_fixed, wrong_cert_check, probed_baselines) must be their own flags in full, each once: the wrapper
 reads the exact flags, argparse would take an abbreviation (--lim) or the last of a repeated flag.
 --no-preflight is the wrapper's own call of preflight.py (preflight_command) and is refused on any other command.
+--commit C: before any command, this checkout must be at C (a prefix of HEAD) with no tracked file changed
+(`check_commit`; the settings preflight checks it again).
 
 The P1.4 chain (D14, decision 7; PTID_PENALTY=p2 throughout; C = the P1 code commit, the checkout clean at it;
 W = "python -B experiments/node_miqp/diagnostics/edp_wg.py --commit $C" (every settings preflight checks the
@@ -156,8 +159,8 @@ STEPS = ("x0", "start", "day", "end", "transfer")
 PREFLIGHT = HERE/"preflight.py"                        # track B's common preflight (D10), when present
 MC_COMMANDS = ("run", "summary")                       # main_cases through the wrapper: x + 0 runs and reading rows
 X0_SETTINGS = dict(limits="mid", v_noise=0., cable_scale=1., hidden=False, p_s=None)    # main_cases run's, as phaseWGS
-DAY_FLAGS = ("--random", "--days", "--arm", "--baseline", "--basis")    # day_replay's valued flags (the last two: P0,
-#                                                        track A's), each a separate token followed by its value
+DAY_FLAGS = ("--random", "--days", "--arm", "--baseline", "--basis", "--fill")    # day_replay's valued flags (the
+#                                     last three: P0, track A's), each a separate token followed by its value
 EDP_DAY_FLAGS = ("--days", "--arm")                    # the EDP days' (decision 7: proposed and NOORD, no baseline day)
 SCRIPT_FILES = {"mc": "ptid/runs/main_cases.py", "dual": "leader_fixed.py", "wrong": "wrong_cert_check.py",
                 "probed": "probed_baselines.py"}       # the argparse scripts (their flags: script_flags)
@@ -356,9 +359,9 @@ def input_rows(cmd, args):
     return [r for p in paths for r in rows_of(p)]
 
 
-def positional(args, valued=("--random", "--days", "--arm", "--baseline", "--basis")):
+def positional(args, valued=DAY_FLAGS):
     """day_replay's positional arguments: its flags and their values taken out wherever they stand, as it does (P0's
-    --baseline RULE:PLAN:REP and --basis B included, track A's)."""
+    --baseline RULE:PLAN:REP, --basis B and --fill F included, track A's)."""
     out, skip = [], False
     for a in args:
         if skip:
@@ -416,7 +419,7 @@ def day_tokens(args):
     """day_replay parses its argv by hand: a valued flag counts only as its own token, followed by the value (`--arm
     VAL0`; `--arm=VAL0` is not seen and the day would run the start's arm). Refused: a --x=V token, a flag day_replay
     does not read, a flag without its value or given twice, and the baseline days' flags (--random, --baseline,
-    --basis: not EDP points, decision 7)."""
+    --basis, --fill: not EDP points, decision 7)."""
     known = day_flags()
     for i, a in enumerate(args):
         if not a.startswith("--"):
@@ -503,7 +506,8 @@ def step_of(cmd, args):
                 extra["arm"] = extra["start_arm"] = arm[0] if arm else "X240"
                 extra["per_seed"] = int(per)
             elif rows:                          # rebuilt under each row's refit_arm (day_replay.settings_of)
-                arms = extra["refit_arms"]
+                arms = extra.get("refit_arms") or {r.get("refit_arm") for r in rows}
+                extra["refit_arms"] = arms
                 extra["arm"] = next(iter(arms)) if len(arms) == 1 else sorted(map(str, arms))
         else:
             step = "day"
@@ -551,6 +555,16 @@ def edp_asserts(names, seeds, layouts, per_seed=PER_SEED):
     if edp:
         check_records(edp)
     return edp
+
+
+def check_commit(commit):
+    """--commit C: this checkout is at C (a prefix of HEAD) with no tracked file changed (node_study.code_version), for
+    every command (the settings preflight checks it again)."""
+    from ptid.runs.node_study import code_version
+    c = code_version()
+    if not (c["commit"] and c["commit"].startswith(commit) and c["dirty"] is False):
+        raise Refused(f"--commit {commit}: the checkout is {c['commit']} (dirty {c['dirty']}), not a clean {commit}")
+    return c["commit"]
 
 
 def own_settings(step, X, extra, commit=None, seeds=()):
@@ -791,6 +805,8 @@ def main(argv):
         print(__doc__)
         return 2
     cmd, args = argv[0], argv[1:]
+    if commit:
+        check_commit(commit)
     install()
     if cmd == "cases":
         return cases_command(args)

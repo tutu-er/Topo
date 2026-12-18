@@ -352,9 +352,10 @@ def point(f, days, grid, tols, check, report=False, probe=None):
                data_md5=data_md5(data), nine={b: [list(C) for C in t] for b, t in base.items()},
                nine_metrics={b: measure(t, f) for b, t in base.items()})
     if probe:
+        from ptid.runs import households
         S = probe["split"]
-        row["probed"] = dict(file=probe["file"], k=probe["k"], x=days-probe["k"], world=(S.get("switches") or {}).get(
-            "world", {}).get("kind", "flat"), probe_hours=sum(len(d["hourly"]) for d in S["days"]))
+        row["probed"] = dict(file=probe["file"], k=probe["k"], x=days-probe["k"], world=households.kind_of(
+            S.get("switches")), probe_hours=sum(len(d["hourly"]) for d in S["days"]))
     if check is not None:
         r, src = check
         want = {b: canonical([tuple(C) for C in t]) for b, t in r["builder_trees"].items()}

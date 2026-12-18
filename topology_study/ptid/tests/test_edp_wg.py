@@ -281,7 +281,9 @@ def test_the_scripts_flags_are_read_from_their_source():
     (["--arm=VAL0"], "two tokens"), (["--arm", "VAL0", "--days=6"], "two tokens"),
     (["--arm", "VAL0", "--arm", "VAL0"], "once"), (["--arm"], "once"), (["--arm", "--days", "6"], "once"),
     (["--arm", "VAL0", "--random", "plan.jsonl:0"], "no baseline day"),
-    (["--arm", "VAL0", "--seeds", "81"], "not a flag")])
+    (["--arm", "VAL0", "--seeds", "81"], "not a flag")]
+    + [(["--arm", "VAL0", "--fill", "repair"], "no baseline day")] * ('"--fill"' in (DIAG/"day_replay.py").read_text(
+        encoding="utf-8")))                                     # track A's RAND fill, once merged
 def test_the_day_reads_its_flags_as_day_replay_does(tmp_path, extra_args, why):
     """day_replay parses by hand (`"--arm" in argv`): `--arm=VAL0` would pass a parse that reads --x=V, and the day
     would run the start's own arm; the wrapper refuses every token day_replay would not read as the wrapper does."""
@@ -293,6 +295,9 @@ def test_the_day_reads_its_flags_as_day_replay_does(tmp_path, extra_args, why):
 def test_the_day_flags_known_here():
     src = (DIAG/"day_replay.py").read_text(encoding="utf-8")
     assert set(W.day_flags()) == {x for x in W.DAY_FLAGS if f'"{x}"' in src} >= {"--random", "--days", "--arm"}
+    assert {"--baseline", "--basis", "--fill"} <= set(W.DAY_FLAGS)        # track A's (P0), refused on the EDP days
+    assert W.positional(["s.jsonl", "o.jsonl", "--fill", "repair", "1", "--basis", "settled", "1", "all"]) == \
+        ["s.jsonl", "o.jsonl", "1", "1", "all"]
 
 
 def test_the_rows_stage_and_arms(tmp_path):
@@ -502,6 +507,38 @@ def test_main_refuses_before_the_script(recorder, monkeypatch, tmp_path):
     assert W.main(list(day)) == 0 and recorder == [("day", day[1:])]
     monkeypatch.setattr(model, "ETA_HOURS", None)
     assert W.main(list(mc_run)) == 0 and recorder[-1] == ("mc", mc_run[1:])
+
+
+def test_main_checks_the_commit_before_any_command(recorder, monkeypatch, tmp_path):
+    """--commit C: the checkout must be a clean C before anything runs (participants and `run` included, which have
+    no settings step)."""
+    from ptid.runs import node_study
+    head = "0123456789abcdef0123456789abcdef01234567"
+    starts = rows_file(tmp_path, "starts.jsonl", [start_row("main_edp_dev_A1_0_n52_s81")])
+    for state, commit, ok in ((dict(commit=head, dirty=False), "0123456", True),
+                              (dict(commit=head, dirty=True), "0123456", False),
+                              (dict(commit=head, dirty=False), "fedcba9", False),
+                              (dict(commit=None, dirty=None), "0123456", False)):
+        monkeypatch.setattr(node_study, "code_version", lambda state=state: dict(state))
+        for argv in (["participants", starts, "--expect", "1"], ["run", "noord_check.py", starts]):
+            recorder.clear()
+            if ok:
+                assert W.main(["--commit", commit, *argv]) == 0 and len(recorder) == 1
+            else:
+                with pytest.raises(W.Refused, match="--commit"):
+                    W.main(["--commit", commit, *argv])
+                assert recorder == []
+
+
+def test_starts_from_rows_without_splits_are_refused(tmp_path):
+    """A rows file without probing splits (x + 0 rows) is no start: the starts' arm is read from the rows and must be
+    WG, before day_replay would fail on it."""
+    x0 = rows_file(tmp_path, "d8.jsonl", [dict(feeder=dict(name="main_edp_dev_A1_0_n52_s81", hours=192),
+                                               refit_arm="W2")])
+    step, X, _, _, _, extra = W.step_of("day", ["starts", x0, "o.jsonl", "1", "1", "all", "--days", "6"])
+    assert (step, X, extra["arm"]) == ("start", 5, "W2")
+    with pytest.raises(W.Refused, match="refit_arm"):
+        W.command_checks(step, extra)
 
 
 def test_no_preflight_is_the_preflight_call_only(recorder, monkeypatch, tmp_path):
