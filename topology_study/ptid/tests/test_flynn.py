@@ -347,9 +347,9 @@ def test_flynn_backtracking_last_in_first_out():
 
 
 def test_flynn_failed_cases_are_reported_not_raised(monkeypatch):
-    """Nonpositive squared voltage, constant data, a fixed power factor (the sensitivities unidentifiable), a
-    nonfinite reading, a single meter and a program that does not reach optimality all give status "failed" with the
-    reason, never an exception."""
+    """Nonpositive squared voltage, constant data, a fixed power factor at every meter (no sensitivity on R
+    identified), a nonfinite reading, a single meter and a program that does not reach optimality all give status
+    "failed" with the reason, never an exception. One meter at a fixed power factor is listed and the run goes on."""
     from ptid.runs import flynn
     P, Q, Y, V0sq = ac_feeder(days=2)
     bad_v = Y.copy()
@@ -362,6 +362,12 @@ def test_flynn_failed_cases_are_reported_not_raised(monkeypatch):
         for method in ("flynn", "flynn_v0"):
             r = pb.run_baseline(method, *args)
             assert r["status"] == "failed" and r["tree"] is None and r["error"], (name, method, r)
+
+    one = Q.copy()
+    one[:, 4] = .3*P[:, 4]                     # one meter at a fixed power factor: listed, the run goes on
+    for method in ("flynn", "flynn_v0"):
+        r = pb.run_baseline(method, P, one, Y, V0sq)
+        assert r["status"] == "ok" and r["diagnostics"]["collinear_meters"] == [4], r
 
     def not_optimal(*args, **kwargs):
         raise RuntimeError("Flynn's sensitivity program ended with status NUMERIC")

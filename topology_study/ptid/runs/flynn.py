@@ -30,9 +30,10 @@ errors differ by no more than it are ties (broken by the spec's key), a branch n
 short" (restriction 3), and an alternative is reserved only when both errors exceed it. With noisy data it moves
 nothing (errors differ by far more); with exact tree metrics it makes the rule's exact-arithmetic answer the one taken.
 
-Identifiability guard (ours; R): a meter whose (dP/U, dQ/U) steps are collinear or zero (a fixed power factor, constant
-data) leaves its R and X columns apart unidentified, so the program's minimiser is not unique; the run then stops
-with ValueError (run_baseline: status "failed"), as Park's does on the same data. F23 states no such check.
+Identifiability guard (ours; R): when every meter's (dP/U, dQ/U) steps are collinear or zero (fixed power factors,
+constant data) no distance on R is identified and the run stops with ValueError (run_baseline: status "failed"). A
+meter of its own with such steps only leaves its own leaf length open, which no grouping test reads: the run goes on
+and lists it (identifiable). F23 states no such check.
 """
 from __future__ import annotations
 
@@ -55,6 +56,9 @@ WALL_S = 600.          # wall guard of the grouping per case-point (R)
 BETA = (1., 0., 0., 0.)  # selection weights on (F_sen, F_mea, F_pro, F_cor): the smallest sensitivity-fit error (R)
 FEATURES = ("sen", "mea", "pro", "cor")
 FLOOR = 1e-9           # the numerical floor, relative to the median fitted root depth (R)
+BARRIER = dict(BarConvTol=1e-10, BarQCPConvTol=1e-8)   # Gurobi barrier tolerances of the program (spec Section 10
+# has 1e-9 for the cone program: on seed 81's N0_0 at 8 days it stalled, 49 iterations and 314 s, where 1e-8 took 17
+# iterations and 100 s for the same library and tree)
 DEFAULTS = dict(alpha=ALPHA, eps_r=EPS_R, beta=BETA, kappa=KAPPA, n_candidates=N_CANDIDATES, wall_s=WALL_S)
 TUNABLE = ("eps_r", "alpha", "beta")
 SIB, PAR, END = "sib", "par", "end"
@@ -94,19 +98,24 @@ def differences(U, a, b, V0):
 
 
 def identifiable(da, db, diagnostics):
-    """Each meter's two sensitivity columns must be separable: the 2 x 2 Gram of its (da_j, db_j) must not be singular
-    (Park's criterion, passive_baselines.park_moments, on the differences). A meter whose P/U and Q/U steps are
-    proportional (a fixed power factor) or zero leaves (R_jj, X_jj) unidentified; the run then reports failed."""
-    conditions = []
+    """Which meters separate R from X: the 2 x 2 Gram of a meter's (da_j, db_j) is singular when its P/U and Q/U steps
+    are proportional (a fixed power factor) or zero. Such a meter's coupling to every other meter is still identified
+    (symmetry: R_ij = R_ji is read in meter j's own voltage), only its own (R_jj, X_jj) is not; that shifts all of the
+    meter's distances by one amount, to which every grouping test is invariant (Tsib is a range over witnesses, Tpar a
+    difference with the mean), so the run goes on and lists them (collinear_meters). When no meter separates R from X,
+    no distance on R is identified: ValueError (run_baseline: status "failed")."""
+    conditions, collinear = [], []
     for j in range(da.shape[1]):
         z = np.column_stack((da[:, j], db[:, j]))
         with np.errstate(all="ignore"):
             cond = np.linalg.cond(z.T@z) if np.any(z) else np.inf
         conditions.append(float(cond) if np.isfinite(cond) else None)
         if not np.isfinite(cond) or cond >= 1/np.finfo(float).eps:
-            diagnostics.update(singular_meter=j)
-            raise ValueError(f"unidentifiable sensitivities: meter {j}'s P/U and Q/U steps are proportional or zero")
-    diagnostics["max_step_condition"] = max(conditions) if conditions else None
+            collinear.append(j)
+    diagnostics.update(collinear_meters=collinear, max_step_condition=max((c for c in conditions if c is not None),
+                                                                          default=None))
+    if len(collinear) == da.shape[1]:
+        raise ValueError("unidentifiable sensitivities: every meter's P/U and Q/U steps are proportional or zero")
 
 
 # ------------------------------------------------------------------ Section 3: the sensitivity program (Gurobi)
@@ -204,6 +213,7 @@ def sensitivity(dU, da, db, alpha, dVs, diagnostics):
                 scale=dict(dU=sy, da=sa, db=sb))
     if not known:
         F, g, r0, info = factor(H, h, c0)
+        H = h = None                                        # dense N x N: freed before Gurobi builds its own copy
         prog.update(factor=info, factor_nonzeros=int(F.nnz), constant_r0=r0)
         if r0 < 0:
             if r0 < -1e-8*max(c0, 1.):
@@ -211,10 +221,11 @@ def sensitivity(dU, da, db, alpha, dVs, diagnostics):
             r0 = 0.
     with gp.Model(env=env()) as m:
         m.Params.Threads, m.Params.Method, m.Params.Crossover = 1, 2, 0
-        m.Params.BarConvTol, m.Params.BarQCPConvTol = 1e-10, 1e-9
+        for key, value in BARRIER.items():
+            m.setParam(key, value)
         if known:
             z = m.addMVar(2*k, lb=0.)                                                  # (C1)
-            m.addConstr(G@z >= 0.)                                                     # (C2), (C3)
+            m.addConstr(G@z >= 0.)                                                     # (C2); (C3) implied
             Hs = sparse.csr_matrix(H)
             prog["hessian_nonzeros"] = int(Hs.nnz)
             m.setObjective(z@Hs@z-2*h@z+c0, gp.GRB.MINIMIZE)
@@ -222,7 +233,7 @@ def sensitivity(dU, da, db, alpha, dVs, diagnostics):
             lb = np.concatenate((np.zeros(2*k), np.full(T1, -np.inf)))
             x = m.addMVar(2*k+T1, lb=lb)                                               # (C1) on R, X; d free
             z, d = x[:2*k], x[2*k:]
-            m.addConstr(G@z >= 0.)                                                     # (C2), (C3)
+            m.addConstr(G@z >= 0.)                                                     # (C2); (C3) implied
             w = m.addMVar(F.shape[0], lb=-np.inf)
             m.addConstr(F@x-w == g)
             rest = m.addMVar(1, lb=np.sqrt(r0), ub=np.sqrt(r0))                       # the part no x can fit
