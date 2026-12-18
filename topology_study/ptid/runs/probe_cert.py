@@ -245,21 +245,27 @@ RANDOM = None          # phase Q, the budget-matched random probing baseline (20
                        # end stay the proposed day's. day_replay.py --random sets it; the frozen method never does.
                        # P0's labelled baselines (2026-12-18, D6 and D22; day_replay.py --baseline): dict(rule=
                        # "RAND-H" | "RAND-F" | "EXC", plan={hour: CNY}, rep=k, basis="settled" | "committed"[,
-                       # fill="largest" | "repair"]): in a plan hour h the target is T_h = plan_h + the carry
+                       # fill="repair" | "largest"]): in a plan hour h the target is T_h = plan_h + the carry
                        # (`fill_order`: random participants and directions, each its largest eligible offer, with fill
-                       # "repair" then the spend repair; `exc_order`: the most sum |u|, then the most CNY, two exact
-                       # MILPs) within T_h and the hour's own limits; the carry is T_h less what the hour settled (or
+                       # "repair" (registered; the default) then the spend repair and the fill again, with "largest"
+                       # (the labelled spend comparison) the fill alone; `exc_order`: the most sum |u|, then the most
+                       # CNY, two exact MILPs) within T_h and the hour's own limits; the carry is T_h less what the hour settled (or
                        # committed) and goes to the next plan hour; nothing is bought outside the plan hours. A dict
                        # without "rule" stays phase Q's random order (replays of its rows)
 RANDOM_SEED = 20261216 # the random orders' stream: (RANDOM_SEED, rep, the case's name, hour), one stream per hour
 BASELINE_SEED = 20261218   # P0's baseline streams (D6): (BASELINE_SEED, mode, rep, crc32(case name), slot); rep 1, 2, ...
 BASELINE_MODES = {"RAND-H": 1, "RAND-F": 2}     # the fill's stream by hour (slot h); mode 3 (slot 24): RAND-F's hours
-FILLS = ("largest", "repair")   # RAND's fill: "largest" (registered: each drawn participant's largest eligible offer in
-                       # the drawn direction); "repair" (a contingency, off unless registered: then, while the target
-                       # is not spent, an ordered participant drawn at random moves to its dearest eligible offer, and
-                       # the fill runs again; `fill_order`)
-EXC_TOL_KW = 1e-3      # kW: EXC's first MILP proves the largest sum |u| to this absolute gap (1 W, the resolution the
-                       # offered ranges are logged to), and its second MILP takes the most CNY among the orders within
+FILLS = ("repair", "largest")   # RAND's fill, the registered one first (2026-12-18 ~16:25 UTC, the main session's A2,
+                       # before any row: D6 needs a feasible spend-filling procedure registered before any row and a
+                       # median settled ratio of at least 0.95; the fill alone reached about 0.86-0.90 in M, where the
+                       # power cap binds): "repair" (registered, the default of a baseline dict without "fill": each
+                       # drawn participant's largest eligible offer in the drawn direction, then, while the target is
+                       # not spent, an ordered participant drawn at random moves to its dearest eligible offer, and the
+                       # fill runs again; `fill_order`); "largest" (the fill alone: a labelled spend comparison only,
+                       # never a reported baseline)
+EXC_TOL_KW = 1e-3      # kW (registered: the main session approved the 1 W rule, A5, 2026-12-18 ~16:25 UTC; the 10 W
+                       # run, EXC_TOL_KW=0.01, is an info sensitivity only): EXC's first MILP proves the largest sum
+                       # |u| to this absolute gap (1 W, the resolution the offered ranges are logged to), and its second MILP takes the most CNY among the orders within
                        # this of the first's sum |u|. So EXC is in effect "the most CNY among the orders within 1 W of
                        # the largest sum |u|"; in an hour where the power cap binds, the dearest fill of the cap. The
                        # literal rule (the most CNY among the exact maximisers, MIPGap 0) is degenerate there: the
@@ -862,9 +868,9 @@ def fill_order(case, menu_budget, target, rng, repair=False):
     the power cap, at most HOMES participants, the transformer and every tree's predicted band (`baseline_ok`; an
     incremental test first, then the exact one for the drawn offer: an offer the exact test refuses at a floating-point
     edge is left out and the draw repeated).
-    repair (fill "repair", a contingency registered only if the registered fill fails D6's gate; False: the fill
-    above alone): when the fill stops, the spend repair: while an ordered participant has an eligible offer dearer than
-    its own (the order with that offer in place of its own within the target and every limit above), a participant is
+    repair (fill "repair", the registered fill (A2, before any row); False: the fill above alone, "largest", the
+    labelled spend comparison): when the fill stops, the spend repair: while an ordered participant has an eligible
+    offer dearer than its own (the order with that offer in place of its own within the target and every limit above), a participant is
     drawn uniformly among those and moves to its dearest such offer (then the largest |u|); then the fill runs again,
     until neither changes the order (each step adds a participant or raises the committed CNY, so it ends). Who is
     ordered and the first direction stay random; the repair spends the target where the power cap or the homes limit
@@ -1290,7 +1296,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 else:                                   # the menu at the day's own hourly budget, as the proposed
                     u, binfo = (exc_order(case, budget, rb) if rule == "EXC" else   # order sees it
                                 fill_order(case, budget, rb, baseline_seed(f.name, RANDOM["rep"], BASELINE_MODES[rule], h),
-                                           repair=RANDOM.get("fill", "largest") == "repair"))
+                                           repair=RANDOM.get("fill", FILLS[0]) == "repair"))
                     entry["baseline"].update(binfo, kw=0. if u is None else float(np.abs(u).sum())*BASE_KW,
                                              meters=0 if u is None else int(np.count_nonzero(u)))
                 if delta:                               # the feedback's prediction of this hour, as the day keeps it
@@ -1368,7 +1374,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         targets["baseline"] = dict(rule=RANDOM["rule"], rep=RANDOM["rep"], basis=RANDOM.get("basis", "settled"),
                                    plan_hours=len(RANDOM["plan"]), plan_total=float(sum(RANDOM["plan"].values())),
                                    unspent=carry, **({} if RANDOM["rule"] == "EXC" else
-                                                     {"fill": RANDOM.get("fill", "largest")}))
+                                                     {"fill": RANDOM.get("fill", FILLS[0])}))
     return data, log, targets, trees[lead]
 
 

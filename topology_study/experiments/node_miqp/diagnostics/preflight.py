@@ -45,8 +45,10 @@ rows (after a step): ROWS (--step x0: main_cases run rows; start: day_replay sta
     Households, no charge, in "battery" v1 or "menus", the same homes (D20: the A-set probing days stay valid)); by
     --kind: proposed (no baseline or random record), noord (cap_day 0, no order, nothing committed or settled),
     rand-h / rand-f / exc (the day's baseline rule; orders only in the plan's hours, each hour's CNY within its target;
-    EXC one repetition), fq (no rebuild of the questions: asks 0), uw (no question weights), psi (psi in PSI_VALUES);
-    the PASSED line counts the rows of each world kind;
+    EXC one repetition and no fill; RAND-H / RAND-F the registered fill "repair" (A2), recorded in the split and the
+    day's targets alike, unless --fill largest says the rows are the labelled spend comparison), fq (no rebuild of
+    the questions: asks 0), uw (no question weights), psi (psi in PSI_VALUES); the PASSED line counts the rows of each
+    world kind (and names RAND's fill);
   - --end END.json (after DUAL, leader_fixed --dual): every row's record, eta to 1e-12 the row's (D10: estimated from
     the passive history and held fixed), penalty p2, the loop of --loop-arm (default WG) with its registered rule (WG:
     select_price "gen"; --allow-val0-loop: VAL0's loop, leader_fixed without --loop-arm, for ends made before P0),
@@ -64,7 +66,8 @@ Run from topology_study (PYTHONPATH=.):
         [--overrides START_CLIMB=0,SWITCH_CLIMB=0] [--kind KIND] [--budget B] [--start-arm WG] [--world-cases]
         [--commit C] [--layouts F36,...]
     python -B experiments/node_miqp/diagnostics/preflight.py rows ROWS [ROWS ...] --step x0|start|day --passive-days X
-        --expect N [--kind KIND] [--arms ... (x0: required)] [--start-arm WG] [--day-arm VAL0] [--end END.json
+        --expect N [--kind KIND [--fill repair|largest]] [--arms ... (x0: required)] [--start-arm WG] [--day-arm VAL0]
+        [--end END.json
         [--loop-arm WG | --allow-val0-loop] [--allow-meter-reuse]] [--commit C] [--only NAME,...]
     python -B experiments/node_miqp/diagnostics/preflight.py noise --hours 72 (--names N,... | --rows ROWS) [--build]
 Read only: it writes nothing (settings mode sets this process's probing switches to check them)."""
@@ -84,6 +87,9 @@ D3 = {"START_CLIMB": 0., "SWITCH_CLIMB": 0.}            # D3: the intraday Climb
 KIND_OVERRIDES = {"fq": {"FREEZE_QUESTIONS": 1.},       # decision 2: FQ by its own switch, not SWITCH_MARGIN
                   "uw": {"STAKES": 0.}}
 BASELINE_RULE = {"rand-h": "RAND-H", "rand-f": "RAND-F", "exc": "EXC"}
+FILLS = ("repair", "largest")                           # RAND's fill (probe_cert.FILLS): "repair" registered (the main
+FILL = FILLS[0]                                         # session's A2, before any row); "largest" the labelled spend
+#                                                         comparison only (rows --fill largest), never a reported row
 BUDGET = (12., 2000., 30000., 20000.)                   # homes, CNY per hour, CNY per day, CNY per question (psi m)
 PSI_VALUES = (0., 5000., 20000., 80000.)                # D9's psi x 4.6 (reference 20000)
 WORLD = "battery"                                       # D20's corrected world
@@ -586,7 +592,7 @@ def check_world_kind(kind_w, world, m_day):
     return []
 
 
-def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None):
+def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None, fill=FILL):
     """A day_replay row: its start (step start) or its start and probing day (step day)."""
     from ptid.runs import households, main_cases as mc
     name, out = name_of(r), []
@@ -635,7 +641,7 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
         if len(days) != 1 or [e.get("hour") for e in days[0].get("hourly", [])] != list(range(24)):
             out.append(f"{name}: {len(days)} probing days, not one day of hours 0-23")
         else:
-            out += check_day(name, S, days[0], kind)
+            out += check_day(name, S, days[0], kind, fill)
     if arm:
         try:
             want = refit_of(arm)
@@ -655,8 +661,9 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
     return out
 
 
-def check_day(name, S, day, kind):
-    """The probing day's world and the kind's own conditions."""
+def check_day(name, S, day, kind, fill=FILL):
+    """The probing day's world and the kind's own conditions (fill: RAND's fill the rows must hold, the registered
+    "repair" unless the rows are the labelled comparison "largest")."""
     out = []
     hourly = day.get("hourly", [])
     soc = ["soc" in (e.get("delivery") or {}) for e in hourly]
@@ -679,6 +686,16 @@ def check_day(name, S, day, kind):
             out.append(f"{name}: the day's baseline rule {b.get('rule')!r}, not {BASELINE_RULE[kind]!r}")
         if kind == "exc" and b.get("rep") != 1:
             out.append(f"{name}: EXC repetition {b.get('rep')}, not 1")
+        if kind == "exc" and "fill" in b:
+            out.append(f"{name}: an EXC day with a fill ({b['fill']!r}; EXC has none)")
+        if kind != "exc":                       # A2: the registered fill, or the labelled comparison when flagged
+            got, logged = b.get("fill"), ((day.get("targets") or {}).get("baseline") or {})
+            if got != fill:
+                out.append(f"{name}: the day's fill {got!r}, not {fill!r}" + (
+                    " (the registered fill is 'repair'; give --fill largest only for the labelled spend comparison)"
+                    if fill == FILL else ""))
+            if logged and logged.get("fill") != got:
+                out.append(f"{name}: the day's targets record the fill {logged.get('fill')!r}, the split {got!r}")
         for e in ordered:
             t = (e.get("baseline") or {}).get("target")
             if t is None:
@@ -692,7 +709,8 @@ def check_day(name, S, day, kind):
     return out
 
 
-def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=None, day_arm=DAY_ARM, commit=None):
+def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=None, day_arm=DAY_ARM, commit=None,
+               fill=FILL):
     names = [name_of(r) for r in rows]
     out = []
     if expect is not None and len(rows) != expect:
@@ -707,7 +725,7 @@ def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=N
         if step == "x0":
             out += check_x0_row(r, X, arms, commit)
         elif step in ("start", "day"):
-            out += check_probe_row(r, step, X, kind, start_arm, day_arm, commit)
+            out += check_probe_row(r, step, X, kind, start_arm, day_arm, commit, fill)
         else:
             out.append(f"rows mode reads steps x0, start and day, not {step}")
             break
@@ -795,7 +813,9 @@ def rows_mode(a):
     arms = [x for x in a.arms.split(",") if x]
     if a.step == "x0" and not arms:
         out.append("x + 0 rows: give --arms (the arms each row must hold)")
-    out += check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm, a.commit)
+    if a.fill != FILL and a.kind not in ("rand-h", "rand-f"):
+        out.append(f"--fill {a.fill} reads RAND-H / RAND-F rows (--kind rand-h or rand-f), not kind {a.kind}")
+    out += check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm, a.commit, a.fill)
     if a.end:
         if a.step != "day":
             out.append("--end reads the probing days' rows (--step day)")
@@ -807,6 +827,8 @@ def rows_mode(a):
     worlds = f" worlds={world_counts(rows)}" if a.step in ("start", "day") else ""
     return out, (f"rows {' '.join(p.replace(chr(92), '/').rsplit('/', 1)[-1] for p in a.rows)} step={a.step} "
                  f"passive_days={a.passive_days} n={len(rows)} kind={a.kind}{worlds}"
+                 + (f" fill={a.fill}{'' if a.fill == FILL else ' (the labelled spend comparison)'}"
+                    if a.kind in ("rand-h", "rand-f") else "")
                  + (f" end={a.end.replace(chr(92), '/').rsplit('/', 1)[-1]} loop="
                     f"{'VAL0' if a.allow_val0_loop else a.loop_arm}" if a.end else ""))
 
@@ -889,6 +911,9 @@ def main(argv=None):
     s.add_argument("--world-cases", action="store_true", help="also build A1_0 and M1_0 s81 and check their worlds")
     r.add_argument("--expect", type=int, required=True, help="the number of rows the step must have written")
     r.add_argument("--day-arm", default=DAY_ARM)
+    r.add_argument("--fill", default=FILL, choices=FILLS,
+                   help="RAND-H / RAND-F rows: the registered fill 'repair' (default); 'largest' only for the labelled "
+                        "spend comparison")
     r.add_argument("--end", default="")
     r.add_argument("--loop-arm", default="WG", help="DUAL's loop arm (leader_fixed --loop-arm; default WG)")
     r.add_argument("--allow-val0-loop", action="store_true",

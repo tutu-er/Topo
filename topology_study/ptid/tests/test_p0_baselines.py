@@ -1,7 +1,8 @@
 """P0's baselines and controls of Algorithm 2 (2026-12-18; EXPERIMENTS.md "Decisions on the consolidated plan and
 phase P0", D6, D8, D22 and NOORD; registered before any row): RAND-H and RAND-F (probe_cert.fill_order: random
 participants and directions, each its largest eligible offer, within the hour's target T_h = plan_h + the carry, the
-carry on the settled basis), EXC (probe_cert.exc_order: the most sum |u|, then the most CNY, two exact MILPs), NOORD
+carry on the settled basis; the registered fill "repair" then the spend repair (the main session's A2, before any row),
+"largest" the fill alone as the labelled spend comparison), EXC (probe_cert.exc_order: the most sum |u|, then the most CNY, two exact MILPs), NOORD
 (diagnostics/noord_starts.py, noord_check.py, participants_check --no-orders), FQ (probe_cert.FREEZE_QUESTIONS) and UW
 (STAKES = 0, verified only), and the spend readout (diagnostics/baseline_ratio.py).
 
@@ -97,7 +98,7 @@ def test_switches_are_off_by_default():
     assert P.RANDOM is None and P.FREEZE_QUESTIONS is False
     assert "freeze_questions" not in P.run_switches()
     assert P.BASELINE_SEED == 20261218 and P.BASELINE_MODES == {"RAND-H": 1, "RAND-F": 2}
-    assert P.FILLS[0] == "largest" and P.SOLVER_TOL == 1e-9 and P.EXC_TOL_KW == 1e-3
+    assert P.FILLS == ("repair", "largest") and P.SOLVER_TOL == 1e-9 and P.EXC_TOL_KW == 1e-3   # A2, A5 registered
 
 
 def test_fill_respects_every_limit():
@@ -306,19 +307,25 @@ def test_resume_refuses_another_run(tmp_path, monkeypatch):
                         encoding="utf-8")
         return str(path)
 
-    b1 = dict(rule="RAND-H", rep=1, basis="settled", fill="largest", source="x5_WG.jsonl")
+    b1 = dict(rule="RAND-H", rep=1, basis="settled", fill="repair", source="x5_WG.jsonl")   # the registered fill (A2)
     run = lambda out, *extra: dr.main([str(starts), out, "1", "1", "all", *extra])
-    for split in (dict(baseline=dict(b1, rep=2)), dict(baseline=dict(b1, fill="repair")),
+    for split in (dict(baseline=dict(b1, rep=2)), dict(baseline=dict(b1, fill="largest")),
                   dict(baseline=dict(b1, source="x5_other.jsonl")), dict(baseline=dict(b1, rule="RAND-F")),
                   dict(baseline=b1, overrides=dict(FREEZE_QUESTIONS=1., added=[])), {}):
         with pytest.raises(SystemExit, match="rows of another run"):
             run(out_with(**split), "--baseline", f"RAND-H:{plan}:1")
     run(out_with(baseline=b1), "--baseline", f"RAND-H:{plan}:1")      # this run's row: done, nothing to replay
+    largest = dict(b1, fill="largest")                                  # the labelled comparison only when flagged
+    run(out_with(baseline=largest), "--baseline", f"RAND-H:{plan}:1", "--fill", "largest")
+    with pytest.raises(SystemExit, match="rows of another run"):
+        run(out_with(baseline=b1), "--baseline", f"RAND-H:{plan}:1", "--fill", "largest")
+    with pytest.raises(AssertionError, match="--fill"):                 # EXC has no fill
+        run(out_with(), "--baseline", f"EXC:{plan}:1", "--fill", "repair")
     run(out_with(), )                                                   # a proposed day's OUT for a proposed replay
     with pytest.raises(SystemExit, match="rows of another run"):
         run(out_with(baseline=b1))
     assert dr.run_of(dict(baseline=b1, overrides=dict(START_CLIMB=0., added=["x"]))) == (
-        ("RAND-H", 1, "settled", "largest", "x5_WG.jsonl"), None, {"START_CLIMB": 0.}, ["x"])
+        ("RAND-H", 1, "settled", "repair", "x5_WG.jsonl"), None, {"START_CLIMB": 0.}, ["x"])
 
 
 def test_plans_refuse_another_start_or_world():
@@ -345,10 +352,10 @@ def test_plans_refuse_another_start_or_world():
                        "no plan": ["main_edp_dev_M0_0_n60_s81"]}
     b = out["main_edp_dev_M2p_1_n74_s81"]
     assert b["plan"] == {3: 10.} and b["proposed"]["settled"] == 10. and b["proposed"]["world"] == "battery"
-    assert b["fill"] == "largest" and b["rep"] == 1
-    out, refused = dr.plans_of(rows[:2], plans[:2], 1, "RAND-H", 1, "settled", [["+menus_world"]], "repair")
+    assert b["fill"] == "repair" and b["rep"] == 1                         # the registered fill by default (A2)
+    out, refused = dr.plans_of(rows[:2], plans[:2], 1, "RAND-H", 1, "settled", [["+menus_world"]], "largest")
     assert sorted(out) == ["main_edp_dev_A1_0_n52_s81", "main_edp_dev_M1_0_n44_s81"] and refused == {}
-    assert out["main_edp_dev_A1_0_n52_s81"]["fill"] == "repair"
+    assert out["main_edp_dev_A1_0_n52_s81"]["fill"] == "largest"
     out, _ = dr.plans_of(rows[:1], plans[:1]*2, 1, "EXC", 1, "settled")
     assert out == {}
     out, _ = dr.plans_of(rows[2:3], plans[2:3], 1, "EXC", 1, "settled")
@@ -536,12 +543,14 @@ def reference_module():
     return mod
 
 
+@pytest.mark.parametrize("layout,draw", [("M2p", 1), ("A1", 0)], ids=["M2p_1", "A1_0"])
 @pytest.mark.parametrize("random", (None, "phase Q"))
-def test_switches_off_is_the_day_before_p0(day, monkeypatch, random):
+def test_switches_off_is_the_day_before_p0(day, monkeypatch, random, layout, draw):
     """With RANDOM None (the proposed order) and with phase Q's random order, FREEZE_QUESTIONS off: today's probing day
-    is REF's bit for bit (data, hourly log, targets) on M2p_1 s81 in the corrected world."""
+    is REF's bit for bit (data, hourly log, targets) on M2p_1 s81 (Microgrids) and on A1_0 s81 (Households: the A set,
+    the merge critic's gap) in the corrected world, the order stubbed alike."""
     ref = reference_module()
-    f, sim, tree = day("M2p", 1)
+    f, sim, tree = day(layout, draw)
     same_questions(monkeypatch, P, ref)
     for m in (P, ref):
         monkeypatch.setattr(m, "order", meter_order(None))
@@ -565,10 +574,10 @@ def battery_hours(world, monkeypatch):
     return got
 
 
-@pytest.mark.parametrize("rule,fill", [("RAND-H", "largest"), ("RAND-F", "largest"), ("EXC", None),
-                                       ("RAND-H", "repair")])
+@pytest.mark.parametrize("rule,fill", [("RAND-H", None), ("RAND-F", None), ("EXC", None), ("RAND-H", "largest")])
 def test_baseline_days_in_the_battery_world(day, monkeypatch, rule, fill):
-    """V6: RAND-H, RAND-F and EXC days (and RAND-H with the contingency fill "repair") on M2p_1 s81 (meter 50, F1's
+    """V6: RAND-H, RAND-F (the registered fill "repair", a baseline dict's default) and EXC days (and RAND-H with the
+    labelled comparison "largest") on M2p_1 s81 (meter 50, F1's
     first case) go through the corrected world: every order within the hour's ranges (none at a meter without a
     battery), the limits held, orders only in plan hours, no hour above its target, the carry on the settled basis
     (here with delivery shortfalls: the world's settled halved), each plan hour's stop logged, and the day's unspent
@@ -589,6 +598,7 @@ def test_baseline_days_in_the_battery_world(day, monkeypatch, rule, fill):
     monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=1, basis="settled",
                                           **({} if fill is None else {"fill": fill})))
     data, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
+    fill = None if rule == "EXC" else fill or "repair"                          # the fill the day ran (A2's default)
     ordered = [(r, u) for r, u in got if u is not None]
     assert len(got) == 24 and ordered
     for (up, down), u in ordered:
@@ -634,13 +644,16 @@ def most(a, b):
     return max(float(np.abs(np.asarray(a[k])-np.asarray(b[k])).max(initial=0.)) for k in b)
 
 
-def test_rand_h_day_in_the_a_world_and_the_committed_basis(day, monkeypatch):
+@pytest.mark.parametrize("fill", (None, "largest"), ids=["repair (registered)", "largest"])
+def test_rand_h_day_in_the_a_world_and_the_committed_basis(day, monkeypatch, fill):
     """A1_0 s81 (Households): RAND-H orders the households' own offers (Households.committed asserts each is one), within
-    the target, and the committed basis carries the target less the committed CNY."""
+    the target, and the committed basis carries the target less the committed CNY; with the registered fill (a
+    baseline dict without "fill": "repair") and the labelled comparison "largest"."""
     f, sim, tree = day("A1", 0)
     same_questions(monkeypatch, P)
     plan = {8: 15., 9: 4., 19: 40.}
-    monkeypatch.setattr(P, "RANDOM", dict(rule="RAND-H", plan=plan, rep=3, basis="committed", fill="largest"))
+    monkeypatch.setattr(P, "RANDOM", dict(rule="RAND-H", plan=plan, rep=3, basis="committed",
+                                          **({} if fill is None else {"fill": fill})))
     data, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START)
     carry, any_order = 0., False
     for e in log:
@@ -653,6 +666,7 @@ def test_rand_h_day_in_the_a_world_and_the_committed_basis(day, monkeypatch):
         else:
             assert e["order"] is None
     assert any_order and targets["baseline"]["unspent"] == carry and targets["baseline"]["basis"] == "committed"
+    assert targets["baseline"]["fill"] == (fill or "repair")
     rebuilt = P.rebuild_day(f, Simulator(f), sim.hours(0, START), START, logged(log), "battery")
     assert most(rebuilt, data) <= 1e-12                         # V7 on a baseline day (the A set's offers snapped)
 
@@ -723,7 +737,12 @@ def test_noord_starts_change_only_the_daily_budget(tmp_path):
         assert g["budget"] == dict(r["budget"], cap_day=0.) and g["noord"] is True
         assert {k: v for k, v in g.items() if k not in ("budget", "noord")} == {k: v for k, v in r.items()
                                                                                 if k != "budget"}
-    assert ns.main([str(src), str(out), "--feeders", "_s82"]) == 0 and len(out.read_text().splitlines()) == 1
+    before = out.read_bytes()
+    with pytest.raises(SystemExit, match="exists"):             # an existing OUT is never overwritten
+        ns.main([str(src), str(out), "--feeders", "_s82"])
+    assert out.read_bytes() == before
+    out2 = tmp_path/"noord_s82.jsonl"
+    assert ns.main([str(src), str(out2), "--feeders", "_s82"]) == 0 and len(out2.read_text().splitlines()) == 1
     with pytest.raises(SystemExit):
         ns.noord(dict(rows[0], feeder="main_edp_dev_A1_0_n52_s93"))
 
@@ -852,9 +871,9 @@ def test_days_pass_the_common_preflight(day, monkeypatch, kind):
         dr = diagnostic("day_replay")
         plan = {2: 20., 3: 0., 9: 30., 10: 5., 18: 60.}
         plan = dr.plan_f(plan, f.name, 1) if rule == "RAND-F" else plan
-        monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=1, basis="settled",
-                                              **({} if rule == "EXC" else {"fill": "largest"})))
-        split["baseline"] = dict(rule=rule, rep=dr.reps_of(rule)[0], basis="settled")
+        monkeypatch.setattr(P, "RANDOM", dict(rule=rule, plan=plan, rep=1, basis="settled"))    # RAND: "repair"
+        split["baseline"] = dict(rule=rule, rep=dr.reps_of(rule)[0], basis="settled",
+                                 **({} if rule == "EXC" else {"fill": "repair"}))
     if kind == "noord":
         mc.probe_settings((12, 2000, 0, 20000))
     monkeypatch.setattr(P, "FREEZE_QUESTIONS", kind == "fq")
@@ -867,6 +886,14 @@ def test_days_pass_the_common_preflight(day, monkeypatch, kind):
         assert record["hours"] > 0 and pf.check_day(f.name, split, record, "proposed")
         assert not pf.check_day(f.name, split, record, kind) and (rule != "EXC" or pf.check_day(
             f.name, dict(split, baseline=dict(split["baseline"], rep=0)), record, kind))
+        if rule != "EXC":                       # A2: the registered fill; "largest" only when flagged (and as logged)
+            assert record["targets"]["baseline"]["fill"] == "repair"
+            largest = dict(split, baseline=dict(split["baseline"], fill="largest"))
+            assert any("fill" in m for m in pf.check_day(f.name, largest, record, kind))
+            assert any("targets record the fill" in m for m in pf.check_day(f.name, largest, record, kind, "largest"))
+        else:
+            assert any("fill" in m for m in pf.check_day(
+                f.name, dict(split, baseline=dict(split["baseline"], fill="repair")), record, kind))
 
 
 # ------------------------------------------------------------------ the spend readout
@@ -877,14 +904,15 @@ def test_baseline_ratio_readout(tmp_path):
     def proposed(name, settled, cost, hourly):
         return dict(feeder=name, splits={"1": dict(days=[dict(cost=cost, settled=settled, hourly=hourly)])})
 
-    def base(name, rule, rep, plan, settled, cost, over=0., outside=False, fill=None):
+    def base(name, rule, rep, plan, settled, cost, over=0., outside=False, fill="registered"):
+        fill = (None if rule == "EXC" else "repair") if fill == "registered" else fill     # every RAND row its fill
         hourly = [dict(hour=h, order={"1": 1.}, cost=1., baseline=dict(over=over, kw=1., cap_kw=1.+.01*j,
                                                                         stop="homes" if j else "cap", left_cny=2.5))
                   for j, h in enumerate(plan)]
         if outside:
             hourly.append(dict(hour=23, order={"2": 1.}, cost=1.))
         day_ = dict(cost=cost, settled=settled, kwh=2., kwh_delivered=1.5, homes=2, hours=len(hourly), hourly=hourly,
-                    targets=dict(baseline=dict(unspent=1.)))
+                    targets=dict(baseline=dict(unspent=1., **({} if fill is None else {"fill": fill}))))
         return dict(feeder=name, splits={"1": dict(days=[day_], baseline=dict(
             rule=rule, rep=rep, basis="settled", plan={str(h): c for h, c in plan.items()},
             **({} if fill is None else {"fill": fill})))})
@@ -894,7 +922,7 @@ def test_baseline_ratio_readout(tmp_path):
     names = ["main_edp_dev_A1_0_n52_s81", "main_edp_dev_M1_0_n44_s81", "main_edp_dev_M2p_1_n74_s81"]
     plans = [proposed(names[0], 14., 16., hourly), proposed(names[1], 14., 16., hourly), proposed(names[2], 0., 0., [])]
     plan = {3: 10., 5: 4.}
-    rows = [base(names[0], "RAND-H", 1, plan, 14., 15., fill="largest"), base(names[0], "RAND-H", 2, plan, 7., 9.),
+    rows = [base(names[0], "RAND-H", 1, plan, 14., 15.), base(names[0], "RAND-H", 2, plan, 7., 9.),
             base(names[1], "RAND-H", 1, plan, 13.44, 14.), base(names[2], "RAND-H", 1, {}, 0., 0.),
             base(names[1], "RAND-F", 1, dr.plan_f(plan, names[1], 1), 14., 14.),
             base(names[0], "EXC", 1, plan, 7., 8.)]
@@ -911,9 +939,17 @@ def test_baseline_ratio_readout(tmp_path):
            base(names[2], "RAND-H", 1, {}, 0., 0.), base(names[2], "RAND-H", 1, {}, 0., 0.)]
     _, problems = br.readout(plans, bad)
     assert len(problems) == 5 and "2 rows" in problems[-1]
-    repair = [base(names[0], "RAND-H", 1, plan, 14., 15., fill="repair")]          # the contingency fill: its own rule
-    assert [x["rule"] for x in br.readout(plans, rows+repair)[0]][-1] == "RAND-H (repair)"
-    assert br.readout(plans, rows+repair)[1] == []
+    largest = [base(names[0], "RAND-H", 1, plan, 14., 15., fill="largest")]   # the labelled comparison: its own rule
+    assert [x["rule"] for x in br.readout(plans, rows+largest)[0]][-1] == "RAND-H (largest)"
+    assert br.readout(plans, rows+largest)[1] == []
+    for bad_fill, why in ((None, "fill None"), ("biggest", "fill 'biggest'")):    # every RAND row records its fill
+        got = br.readout(plans, [base(names[0], "RAND-H", 1, plan, 14., 15., fill=bad_fill)])
+        assert got[0][0]["rule"] == f"RAND-H ({bad_fill or 'no fill'})" and any(why in m for m in got[1])
+    odd = base(names[0], "RAND-H", 1, plan, 14., 15.)
+    odd["splits"]["1"]["days"][0]["targets"]["baseline"]["fill"] = "largest"
+    assert any("targets record the fill 'largest'" in m for m in br.readout(plans, [odd])[1])
+    exc_fill = base(names[0], "EXC", 1, plan, 7., 8., fill="repair")
+    assert any("EXC has none" in m for m in br.readout(plans, [exc_fill])[1])
     # --reps: every case of PLAN with exactly these repetitions of every rule (the review's A4)
     exc = [base(n, "EXC", 1, plan if s_ else {}, s_, s_) for n, s_ in zip(names, (14., 14., 0.))]
     assert br.readout(plans, exc, reps="registered")[1] == [] and br.readout(plans, exc, reps=[1])[1] == []
@@ -931,5 +967,11 @@ def test_baseline_ratio_readout(tmp_path):
     assert br.main([str(p), str(b), "--gate", "0.95"]) == 0     # EXC's 0.5 is reported, not gated
     assert br.main([str(p), str(b), "--gate", "0.97"]) == 1     # RAND-H's median 0.96
     assert br.main([str(p), str(b), "--reps", "1"]) == 1        # RAND-H rep 2 of A1_0; RAND-F and EXC miss cases
+    low = [base(n, "RAND-H", 1, plan, 7., 8., fill="largest") for n in names[:2]]    # the comparison: not gated
+    b.write_text("".join(json.dumps(r)+"\n" for r in rows+low), encoding="utf-8")
+    assert br.main([str(p), str(b), "--gate", "0.95"]) == 0     # "RAND-H (largest)" 0.5: reported, not gated
+    b.write_text("".join(json.dumps(r)+"\n" for r in low+rows[-1:]), encoding="utf-8")
+    assert br.main([str(p), str(b)]) == 0                        # the comparison alone reads
+    assert br.main([str(p), str(b), "--gate", "0.5"]) == 1      # but gives the gate no registered-fill row
     b.write_text(json.dumps(base(names[2], "EXC", 1, {}, 0., 0.))+"\n", encoding="utf-8")
     assert br.main([str(p), str(b)]) == 1                        # no r_S for a rule: no readout

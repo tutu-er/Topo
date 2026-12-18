@@ -318,6 +318,10 @@ def test_choose_refuses_what_is_not_a_registration(tmp_path, why, files_kw, acce
     assert not (tmp_path/"tol.json").exists()
     got = choose(files, tmp_path/"tol.json", partial=True)                   # a smoke: written, marked
     assert got["partial"] is True and any(why in x for x in got["not_registered"]) and BT.registered(got)
+    before = (tmp_path/"tol.json").read_bytes()
+    with pytest.raises(BT.Refused, match="exists"):                           # never overwritten
+        choose(files, tmp_path/"tol.json", partial=True)
+    assert (tmp_path/"tol.json").read_bytes() == before
 
 
 def test_choose_accepts_a_tol0_difference_by_name_only(tmp_path):

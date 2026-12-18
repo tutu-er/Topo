@@ -74,6 +74,7 @@ def test_the_names_the_tracks_share_agree():
     assert {k for k, v in pf.KIND_OVERRIDES.items()} <= set(pf.KINDS)
     assert all(hasattr(P, name) for over in pf.KIND_OVERRIDES.values() for name in over)    # FQ: FREEZE_QUESTIONS
     assert P.FREEZE_QUESTIONS is False and P.RANDOM is None
+    assert pf.FILLS == P.FILLS and pf.FILL == P.FILLS[0] == "repair"        # A2: the registered fill, in both tracks
     assert W.day_flags() == W.DAY_FLAGS                                    # every valued flag day_replay reads
     assert W.dual_flags() == ("whole_tree", "audit")                       # decision 9: the EDP DUAL must give both
     assert W.D3 == pf.D3 and W.MAX_SEED == pf.MAX_SEED == ns.MAX_SEED == 92

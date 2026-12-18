@@ -42,13 +42,13 @@ such a row only when it is named in --accept-differ).
 
 choose ROWS --out TOL.json: the registered criterion, per builder and per length (decision 8): (1) the most MAST
 meters kept, pooled over the length's 48 tuning case-points; ties (exactly equal integers) broken by (2) the higher
-mean line F1 (exact fractions), (3) fewer false lines in total, (4) the smaller tolerance. Refuses rows that are not
-passive grid rows of the tuning cases, or a case-point twice. A registration (partial false) also needs the
-registered protocol: mode "grid" with the grid GRID, the lengths exactly 8, 6 and 5, each length complete (every
-(layout, draw, seed) of L8 x 2 x 81-83 once), and every row checked at tol 0 against its stored builder trees with no
-difference (--check), or its difference accepted by name (--accept-differ NAME@DAYS,...: recorded in the JSON);
-otherwise choose stops, unless --partial (a smoke: the JSON says partial and why). Prints the table per length and
-per set (A, M, controls).
+mean line F1 (exact fractions), (3) fewer false lines in total, (4) the smaller tolerance. Refuses an --out that
+exists (never overwritten), rows that are not passive grid rows of the tuning cases, or a case-point twice. A
+registration (partial false) also needs the registered protocol: mode "grid" with the grid GRID, the lengths exactly
+8, 6 and 5, each length complete (every (layout, draw, seed) of L8 x 2 x 81-83 once), and every row checked at tol 0
+against its stored builder trees with no difference (--check), or its difference accepted by name (--accept-differ
+NAME@DAYS,...: recorded in the JSON); otherwise choose stops, unless --partial (a smoke: the JSON says partial and
+why). Prints the table per length and per set (A, M, controls).
 table ROWS [--tol-file F]: MAST first; original (tol 0), each grid value, the calibrated values of F, labelled by
 the rows' seeds and data (tuning seeds in-sample / held-out dev / EDP; probed data), and the truth-selected rows (per
 case the best tolerance, and the best of the nine builders; never deployable).
@@ -533,6 +533,8 @@ def score_json(p):
 
 def choose(args):
     from ptid.runs.node_study import code_version
+    if Path(args.out).exists():                 # never overwritten (the merge critic): a registration is a new file
+        raise Refused(f"--out {args.out} exists (choose never overwrites; give a new file)")
     rows = read(args.rows)
     accept = accepted(getattr(args, "accept_differ", ""))
     chosen, table, grids, missing = {b: {} for b in BUILDERS}, {b: {} for b in BUILDERS}, set(), {}

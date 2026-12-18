@@ -21,7 +21,7 @@ budget (12 homes, 2000 / 30000 CNY, 20000 per question) and Algorithm 1's arm X2
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/day_replay.py ROWS OUT WORKERS [K [FEEDER,...|all [NAME=VALUE,...]]]
         [--days D] [--arm ARM] [--random PLAN:REP | --baseline RULE:PLAN:REP [--basis settled|committed]
-        [--fill largest|repair]]
+        [--fill repair|largest]]
     python -B experiments/node_miqp/diagnostics/day_replay.py starts ROWS OUT WORKERS [K [FEEDER,...|all]] [--days D]
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
 probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it;
@@ -44,8 +44,11 @@ P0 (2026-12-18, D6 and D22; labelled baselines, registered in EXPERIMENTS.md bef
 replays each day as RAND-H (the proposed day's order hours), RAND-F (as many hours drawn at random, plan_f) or EXC (the
 most sum |u|, then the most CNY) with probe_cert.RANDOM = dict(rule, plan, rep, basis): PLAN holds the proposed day's
 rows of the same cases (split K), whose order hours and the CNY each settled (--basis committed: committed) set the
-plan; REP numbers the repetition from 1 (RAND-H 1-5, RAND-F 1-2, EXC 1). --fill repair (RAND only; a contingency,
-probe_cert.FILLS) adds the spend repair to the registered fill ("largest"). A case is not replayed without a single
+plan; REP numbers the repetition from 1 (RAND-H 1-5, RAND-F 1-2, EXC 1). RAND's fill (probe_cert.FILLS): "repair",
+registered and the default (each drawn participant's largest eligible offer, then the spend repair, then the fill
+again; the main session's A2, 2026-12-18, before any row); --fill largest (the fill alone) only as the labelled spend
+comparison, never a reported baseline; EXC has no fill (--fill refused). Every RAND row records its fill (the split's
+baseline and the day's targets["baseline"]). A case is not replayed without a single
 proposed day of the same start (tree and budget) in the same world (an A plan of "menus" serves "battery"), nor from
 a plan row that is itself a NOORD, baseline or random day. The split records baseline = {rule, rep, basis, fill (RAND),
 source (the file's name), plan ({hour: CNY}), plan_hours, plan_cny, proposed (the plan day's committed, settled, hours,
@@ -154,7 +157,7 @@ def plan_row_problem(p, k):
     return None
 
 
-def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill="largest"):
+def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0]):
     """P0's baselines: ({feeder: dict(rule, rep, basis, fill, plan, proposed)}, {why: [feeders refused]}) for the start
     rows `rows` from the proposed day's rows `plan_rows` (split k): the plan of the same case (plan_of on `basis`;
     RAND-F's hours drawn by plan_f), refused when the case has no proposed day or several, when the plan row is no
@@ -339,13 +342,14 @@ def main(argv):
         basis, argv = argv[i+1], argv[:i]+argv[i+2:]
         assert basis in ("settled", "committed"), f"--basis {basis}"
         assert baseline is not None, "--basis is P0's baselines' (with --baseline)"
-    if "--fill" in argv:                        # P0: RAND's fill, "largest" (registered) or "repair" (a contingency)
+    if "--fill" in argv:                        # P0: RAND's fill, "repair" (registered, the default) or "largest" (the
+                                                # labelled spend comparison)
         i = argv.index("--fill")
         fill, argv = argv[i+1], argv[:i]+argv[i+2:]
         assert fill in P.FILLS, f"--fill {fill} (one of {', '.join(P.FILLS)})"
         assert baseline is not None and baseline[0] != "EXC", "--fill is RAND-H's and RAND-F's (with --baseline)"
     if baseline is not None and baseline[0] != "EXC":
-        fill = fill or "largest"
+        fill = fill or P.FILLS[0]               # the registered fill, "repair"
     assert random is None or baseline is None, "--random (phase Q) and --baseline (P0) are separate runs"
     if "--days" in argv:
         i = argv.index("--days")
@@ -412,7 +416,7 @@ def main(argv):
     if baseline is not None:                    # P0: each case's plan from the proposed day's row of the same case,
         rule, plan_file, rep = baseline         # its start and its world
         assert not starts, "--baseline replays days, not starts"
-        bases, refused = plans_of(rows, read_rows(plan_file), k, rule, rep, basis, settings, fill or "largest")
+        bases, refused = plans_of(rows, read_rows(plan_file), k, rule, rep, basis, settings, fill or P.FILLS[0])
         for why, names in refused.items():
             print(f"{why} (not replayed):", ", ".join(names), flush=True)
             rows = [r for r in rows if r["feeder"] not in names]

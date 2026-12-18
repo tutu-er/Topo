@@ -4,7 +4,8 @@ replays the same probing day with no order in any hour (probe_cert.probe_day: mi
 neither eq. 15's order nor any baseline runs; scoring, the leader, the question rebuilds, the world's hours and the day's
 end run as in the proposed day). Each copy changes budget.cap_day to 0 and adds noord = true; nothing else (asserted).
 A row whose case seed is above 92 is refused (the confirmation seeds are not touched). --feeders A,B keeps the rows
-whose feeder name holds one of them (as day_replay's FEEDER list).
+whose feeder name holds one of them (as day_replay's FEEDER list). An OUT that exists already is refused before
+anything is read (never overwritten: give each copy its own new file).
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/noord_starts.py STARTS.jsonl OUT.jsonl [--feeders NAME,...]
@@ -48,6 +49,8 @@ def main(argv):
         only, argv = argv[i+1].split(","), argv[:i]+argv[i+2:]
     src, out = Path(argv[0]), Path(argv[1])
     assert src.resolve() != out.resolve(), "OUT must differ from STARTS"
+    if out.exists():                            # never overwrite (the merge critic's P0-8): one new file per copy
+        raise SystemExit(f"NOORD STARTS REFUSED: {out} exists (never overwritten; give a new OUT)")
     rows = [json.loads(line) for line in src.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = [r for r in rows if only is None or any(x in r["feeder"] for x in only)]
     names = [r["feeder"] for r in rows]

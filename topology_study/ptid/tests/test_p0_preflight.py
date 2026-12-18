@@ -261,7 +261,8 @@ def test_the_real_edp_wrapper_when_merged(monkeypatch):
     monkeypatch.setattr(mc, "_edp_wg", None, raising=False)
     had = "edp_wg" in sys.modules
     try:
-        assert "unknown layout" in pf.check_names(["main_edp_feeder_F36_0_n0_s81"])[0] or "F36" in feeder_case.LAYOUTS
+        before = pf.check_names(["main_edp_feeder_F36_0_n0_s81"])  # F36 stays registered after an earlier
+        assert "F36" in feeder_case.LAYOUTS or "unknown layout" in before[0]  # test's install (edp_wg.uninstall)
         assert pf.install_edp(str(path), "edp_wg") == []
         assert {"F36", "F100", "F101"} <= set(feeder_case.LAYOUTS)
         assert pf.check_edp_registry() == []
@@ -349,11 +350,24 @@ def test_kinds():
     assert pf.check_rows([no], "day", 5, kind="noord", start_arm="WG") == []
     assert any("budget" in m for m in pf.check_rows([no], "day", 5, kind="proposed", start_arm="WG"))
     rand = copy.deepcopy(r)
-    rand["splits"]["1"]["baseline"] = dict(rule="RAND-H", rep=2)
+    rand["splits"]["1"]["baseline"] = dict(rule="RAND-H", rep=2, fill="repair")       # the registered fill (A2)
     rand["splits"]["1"]["days"][0]["hourly"][3]["baseline"] = dict(target=12.5)
     assert pf.check_rows([rand], "day", 5, kind="rand-h", start_arm="WG") == []
+    largest = edit(rand, S1+("baseline", "fill"), "largest")                           # the labelled comparison:
+    assert any("give --fill largest" in m for m in pf.check_rows([largest], "day", 5, kind="rand-h", start_arm="WG"))
+    assert pf.check_rows([largest], "day", 5, kind="rand-h", start_arm="WG", fill="largest") == []    # only if flagged
+    assert any("not 'largest'" in m for m in pf.check_rows([rand], "day", 5, kind="rand-h", start_arm="WG",
+                                                              fill="largest"))
+    assert any("fill None" in m for m in pf.check_rows([edit(rand, S1+("baseline", "fill"), KeyError)], "day", 5,
+                                                         kind="rand-h", start_arm="WG"))
+    logged = edit(rand, S1+("days", 0, "targets", "baseline"), dict(fill="largest"))
+    assert any("targets record the fill" in m for m in pf.check_rows([logged], "day", 5, kind="rand-h", start_arm="WG"))
+    assert any("EXC has none" in m for m in pf.check_rows([edit(rand, S1+("baseline",), dict(rule="EXC", rep=1,
+                                                                                            fill="repair"))],
+                                                           "day", 5, kind="exc", start_arm="WG"))
     assert any("rule" in m for m in pf.check_rows([rand], "day", 5, kind="rand-f", start_arm="WG"))
-    assert any("repetition" in m for m in pf.check_rows([edit(rand, S1+("baseline", "rule"), "EXC")], "day", 5,
+    assert any("repetition" in m for m in pf.check_rows([edit(edit(rand, S1+("baseline", "rule"), "EXC"),
+                                                              S1+("baseline", "fill"), KeyError)], "day", 5,
                                                          kind="exc", start_arm="WG"))
     over = edit(rand, S1+("days", 0, "hourly", 3, "baseline", "target"), 12.)
     assert any("above the hour's target" in m for m in pf.check_rows([over], "day", 5, kind="rand-h", start_arm="WG"))
@@ -525,6 +539,37 @@ def test_cli_exit_status(tmp_path, capsys):
     assert pf.main(["noise", "--hours", "72", "--names", "main_edp_dev_A2p_0_n74_s81"]) == 0
     assert "undefined at 72 h without the load: 1 of 1" in capsys.readouterr().out
     assert pf.main(["noise", "--hours", "72", "--names", "main_edp_dev_A2p_0_n74_s93"]) == 1     # refused, not built
+
+
+def test_rand_fill_on_the_command_line(tmp_path, capsys):
+    """A2 (the main session, before any row): rows --kind rand-h / rand-f require the registered fill "repair"; a
+    "largest" row (the labelled spend comparison) passes only with --fill largest, which names it in the PASSED line;
+    --fill largest reads RAND rows only."""
+    import json
+    p = tmp_path/"x5_rand.jsonl"
+
+    def write(fill, kind="rand-h"):
+        r = day_row(A)
+        if kind != "proposed":
+            r["splits"]["1"]["baseline"] = dict(rule=pf.BASELINE_RULE[kind], rep=1, fill=fill)
+            r["splits"]["1"]["days"][0]["hourly"][3]["baseline"] = dict(target=12.5)
+        p.write_text(json.dumps(r)+"\n", encoding="utf-8")
+    base = ["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "1", "--start-arm", "WG"]
+    assert pf.FILL == "repair" and pf.FILLS == ("repair", "largest")
+    write("largest")
+    assert pf.main(base+["--kind", "rand-h"]) == 1 and "give --fill largest" in capsys.readouterr().out
+    assert pf.main(base+["--kind", "rand-h", "--fill", "largest"]) == 0
+    assert "kind=rand-h worlds=battery:1 fill=largest (the labelled spend comparison)" in capsys.readouterr().out
+    write("repair", "rand-f")
+    assert pf.main(base+["--kind", "rand-f"]) == 0
+    out = capsys.readouterr().out
+    assert "kind=rand-f worlds=battery:1 fill=repair" in out and "labelled" not in out
+    assert pf.main(base+["--kind", "rand-f", "--fill", "largest"]) == 1 and "not 'largest'" in capsys.readouterr().out
+    write(None, "proposed")
+    assert pf.main(base) == 0 and "fill=" not in capsys.readouterr().out
+    assert pf.main(base+["--fill", "largest"]) == 1 and "reads RAND-H / RAND-F rows" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        pf.main(base+["--kind", "rand-h", "--fill", "biggest"])
 
 
 # ------------------------------------------------------------------ noise (D7)

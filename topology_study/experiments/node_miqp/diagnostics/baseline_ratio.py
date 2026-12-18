@@ -5,9 +5,11 @@ from (PLAN, the proposed day's rows):
        measure; D6's target: median r_S over all case-repetition days at least 0.95);
   r_C  the committed ratio; and the baseline day's delivered and ordered kWh, meters (homes) ordered, order hours,
        the CNY left unspent after the last plan hour.
-Per rule (and RAND's fill, "largest" or the contingency "repair"): the median, quartiles, minimum and share below 0.95
-of r_S over every case-repetition day, r_C beside it, and the per-case means over the repetitions (D6: averaged within
-a case before pairing) with their median. Cases whose proposed day settled 0 CNY are named and left out of the ratios.
+Per rule and RAND's fill (probe_cert.FILLS: "repair" registered, the main session's A2 before any row, reported under
+the rule's own name; "largest" the labelled spend comparison, reported as "RULE (largest)", never a baseline): the
+median, quartiles, minimum and share below 0.95 of r_S over every case-repetition day, r_C beside it, and the per-case
+means over the repetitions (D6: averaged within a case before pairing) with their median. Cases whose proposed day
+settled 0 CNY are named and left out of the ratios.
 Why the baselines under-spend: each plan hour's stop (probe_cert.order_limit: what keeps the order from taking one
 more participant; "target": no offer within the CNY left, "cap": offers within the CNY left but none within the power
 cap left (the cap binds), "homes": 12 participants, "transformer", "band", "no offer", "open"; "target" / "budget"
@@ -17,11 +19,13 @@ stopped solves are counted, with the cuts.
 Checks (any failure: "BASELINE CHECK FAILED", exit 1): PLAN's rows are proposed days (day_replay.plan_row_problem: no
 NOORD, baseline or random day); each day's plan is the plan file's (day_replay.plan_of on the row's basis; RAND-F's
 hours recomputed with day_replay.plan_f); orders only in plan hours; no hour's committed CNY above its target by more
-than 1e-9 (each hour's logged unrounded `over`); a single row per case, rule, fill and repetition; every rule with at
-least one r_S. --reps registered (P1: RAND-H 1-5, RAND-F 1-2, EXC 1) or --reps 1,2 (a smoke): every case of PLAN has
-exactly these repetitions of every rule (and fill) in the rows.
---gate X: also fail when RAND-H's or RAND-F's median r_S is below X (the seed-81 smoke's gate, 0.95, D6); EXC's
-median is printed against X but not gated (its first objective is the most power, D22).
+than 1e-9 (each hour's logged unrounded `over`); a single row per case, rule, fill and repetition; every RAND row
+records its fill, one of probe_cert.FILLS, the same in the split and the day's targets (an EXC row none); every rule
+with at least one r_S. --reps registered (P1: RAND-H 1-5, RAND-F 1-2, EXC 1) or --reps 1,2 (a smoke): every case of
+PLAN has exactly these repetitions of every rule (and fill) in the rows.
+--gate X: also fail when RAND-H's or RAND-F's median r_S on the registered fill ("repair") is below X (the seed-81
+smoke's gate, 0.95, D6), or when no row of the registered fill is given; EXC's median and the "largest" comparison's
+are printed against X but not gated (EXC's first objective is the most power, D22).
 
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/baseline_ratio.py PLAN.jsonl BASELINE.jsonl [...] [--k K] [--gate X]
@@ -36,12 +40,14 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import day_replay as dr                                  # noqa: E402
+from ptid.runs import probe_cert as P                   # noqa: E402
 from ptid.runs.node_study import read_rows              # noqa: E402
 
 TARGET = .95                                            # D6: the median settled ratio's target
 OVER_TOL = 1e-9                                         # CNY: an hour's committed spend above its target
 CAP_TOL_KW = 1e-3                                       # kW: an order hour at its power cap (probe_cert.EXC_TOL_KW)
-GATED = ("RAND-H", "RAND-F")                            # --gate's rules (D6's spend-matched baselines)
+GATED = ("RAND-H", "RAND-F")                            # --gate's rules (D6's spend-matched baselines), on the
+REGISTERED_FILL = P.FILLS[0]                            # registered fill "repair" (A2) only
 
 
 def day_of(row, k):
@@ -49,8 +55,16 @@ def day_of(row, k):
 
 
 def label(b):
-    """A baseline day's rule as reported: the rule, with RAND's fill when it is not the registered one."""
-    return b["rule"] if b.get("fill", "largest") == "largest" else f"{b['rule']} ({b['fill']})"
+    """A baseline day's rule as reported: the rule (EXC, or RAND on the registered fill "repair"), with RAND's fill
+    when it is the labelled comparison ("RAND-H (largest)"); a RAND row without a fill as "RAND-H (no fill)"."""
+    if b["rule"] == "EXC" or b.get("fill") == REGISTERED_FILL:
+        return b["rule"]
+    return f"{b['rule']} ({b.get('fill') or 'no fill'})"
+
+
+def gated(rule):
+    """Whether --gate reads this reported rule: RAND-H or RAND-F on the registered fill."""
+    return rule in GATED
 
 
 def readout(plan_rows, rows, k=1, reps=None):
@@ -67,6 +81,15 @@ def readout(plan_rows, rows, k=1, reps=None):
         b, d = S["baseline"], day_of(r, k)
         name, rule, rep = r["feeder"], label(b), b["rep"]
         seen[(rule, name, rep)] += 1
+        if b["rule"] == "EXC" and "fill" in b:
+            problems.append(f"{name} EXC rep {rep}: a fill {b['fill']!r} recorded (EXC has none)")
+        elif b["rule"] != "EXC":
+            logged = (d.get("targets") or {}).get("baseline") or {}
+            if b.get("fill") not in P.FILLS:
+                problems.append(f"{name} {rule} rep {rep}: fill {b.get('fill')!r} (every RAND row records one of "
+                                f"{', '.join(P.FILLS)})")
+            elif "fill" in logged and logged["fill"] != b["fill"]:
+                problems.append(f"{name} {rule} rep {rep}: the day's targets record the fill {logged['fill']!r}")
         p = plans.get(name)
         if p is None:
             problems.append(f"{name} {rule} rep {rep}: no proposed day in the plan file")
@@ -188,17 +211,20 @@ def main(argv):
         print(f"  plan hours by stop (what kept the order from one more participant): {s['stops']}; cap-bound "
               f"(\"cap\": offers within the CNY left, none within the power cap left) {s['stops'].get('cap', 0)} of "
               f"{s['plan_hours']}, {s['cap_left_cny']:.1f} CNY left in them; order hours within {CAP_TOL_KW*1e3:.0f} W "
-              f"of the cap {s['at_cap']} of {s['hours']}" + (f"; repairs {s['repairs']}" if "repair" in rule else ""))
+              f"of the cap {s['at_cap']} of {s['hours']}" + (f"; repairs {s['repairs']}" if gated(rule) else ""))
         if s["zero"]:
             print("  the proposed day settled 0 CNY (left out of the ratios):", ", ".join(s["zero"]))
         if not r["n"]:
             problems.append(f"{rule}: no r_S (every proposed day settled 0 CNY)")
         if gate is not None:
-            gated = rule.split(" ")[0] in GATED
             passed = r["n"] > 0 and r["median"] >= gate
-            print(f"  gate: median r_S {r['median']:.3f} {'>=' if passed else '<'} {gate}"
-                  + ("" if gated else " (reported, not gated: EXC buys the most power first, D22)"))
-            ok = ok and (passed or not gated)
+            why = ("" if gated(rule) else " (reported, not gated: EXC buys the most power first, D22)"
+                   if rule == "EXC" else " (reported, not gated: the labelled spend comparison, not the registered "
+                                         "fill)")
+            print(f"  gate: median r_S {r['median']:.3f} {'>=' if passed else '<'} {gate}{why}")
+            ok = ok and (passed or not gated(rule))
+    if gate is not None and not any(gated(x["rule"]) for x in records):
+        problems.append(f"--gate {gate}: no RAND-H or RAND-F row of the registered fill {REGISTERED_FILL!r} to gate")
     for p in problems:
         print("PROBLEM", p)
     ok = ok and not problems
