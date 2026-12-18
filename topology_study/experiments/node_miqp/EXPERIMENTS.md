@@ -5367,6 +5367,25 @@ methodological problem is reported at once; independent work continues.
   94. R1 against OPT passes on every criterion; node MIQPs stopped WG 21 of 2683, OPT 22 of 2698; the 10-line cap never
   reached; every run stable. Discovery: WG keeps 4 of the 8 true lines OPT-W0 finds and OPT lacks (both cabinet-line
   pairs); suppression: WG avoids all 13 false lines OPT-W0 adds and OPT avoids. 6 + 0, 5 + 0 and 5 + 1 follow.
+- *Correction of the 8 + 0 bullet above, and WG at 6 + 0 on all 96 cases (P0-A0; read 2026-12-18 10:57 UTC; tables
+  `phaseW/WGS_full_d8d6_s8186.md` by `phaseW/wgs_full_report.py` (R1 as registered) and `phaseW/WGS_d6_s8186.md` by
+  `phaseW/wgs_report.py`; rows `phaseW/d6_{WG,WS}_s8286.jsonl`, md5 858c3482 and 04809548, copied from ~/runs/WGS).*
+  **Correction:** R1 as registered (phase W, applied by c857b2e: "search-stopped trees at most +2") is NOT met at
+  8 + 0. WG has 18 search-stopped trees against OPT's 15 (+3; seed 81 2 against 2, seeds 82-86 16 against 13); every
+  other criterion passes. The bullet above read "node MIQPs stopped" (21 against 22), which is not the registered
+  criterion; the seed-81 notes of 06:47 UTC used the same reading. WS meets R1 at 8 + 0 (17 against 15) and is better.
+  **6 + 0:** MAST WG 97.8% (5844 of 5976 meters), WS 97.8% (5845), OPT 97.1% (5805), OPT-W0 96.9% (5793); WG
+  against OPT better on 4 cases, worse on 1 (M2p_0 s84, -2), +39 meters; right paths +1.8 pt, behind
+  cabinets +3.2 pt; cabinet lines 92 against 88 of 120; false lines 35 against 38; exact trees 51 against 50; certified
+  35 against 34. R1: every accuracy criterion passes; search-stopped trees 32 against 27 (+5: seed 81 9 against 4,
+  seeds 82-86 23 against 23) fails; wrong certificates UNDECIDED until WG's 82-86 full check (the chain's last step)
+  lands (unchecked false cabinet lines WG 5, OPT 6). WS fails search-stopped trees (35). So WG fails R1 at 8 + 0 and
+  6 + 0 on the solver criterion alone. Solver: node MIQPs proved 3301 of 3363 (WG) against 3408 of 3467 (OPT); every
+  MAST difference but one (A2p_1 s85 at 6 + 0, +2, all proved) rests on searches with stopped solves on both sides;
+  proved-only pairs: 8 + 0 78 of 96, all equal; 6 + 0 63, net +2 (1 better). Seed 81's extra stops at 6 + 0 are solves
+  identical to ones OPT proved in 199-237 s of the 240 s limit under a different server load (above). Reported to the
+  user under D1 (a deficiency against the registered rule, before any change of reference); D23's repeated controls
+  (WG-r2 in E2) and pinned, interleaved runs are the registered way to tell solver load from the method.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
