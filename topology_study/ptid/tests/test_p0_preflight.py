@@ -21,6 +21,14 @@ M = "main_edp_dev_M1_0_n52_s81"
 CODE = {"commit": "abc1234def", "dirty": False}
 
 
+@pytest.fixture(autouse=True)
+def no_edp_wrapper(monkeypatch, tmp_path_factory):
+    """The tests read the static registries: a checkout's EDP wrapper (track C's edp_wg.py, once merged) is not
+    installed into the test process by pf.main (its install() reroutes main_cases.make_main for the whole session);
+    test_the_real_edp_wrapper_when_merged installs it on its own, restoring everything."""
+    monkeypatch.setattr(pf, "DIAG", str(tmp_path_factory.mktemp("no_edp_wrapper")))
+
+
 def pf_arms():
     return mc.arm_settings(mc.limits("mid"))
 
@@ -59,11 +67,19 @@ def day_row(name=A, X=5, kind="proposed"):
 
 
 def x0_arm(arm):
-    """An arm's record as main_cases.one writes it (the fields the preflight reads)."""
+    """An arm's record as main_cases.one writes it (the fields the preflight reads), its end steps as one() runs them:
+    WG's family finish (no root swap: LAST_FINISH skipped; no polish move at margin inf), WGB none, SB the basic end
+    (polish without a root swap, prune, the decided step)."""
     st = pf_arms()[arm]
     log = dict(reselect=2 if st.select and st.reselect_every else None,
                **({"priced": dict(rule=st.select_price)} if st.select_price else {}))
-    return dict(trace=dict(first=dict(status=2)), passes=[dict(log=log), dict(log=log)],
+    trace = dict(first=dict(status=2), before_end=[])
+    if st.select_loop and st.end_steps:
+        trace.update(root_swap=dict(skipped=True, changed=False) if st.wide_node_miqp else None, polish=[],
+                     after_end=[])
+        if st.end_prune:
+            trace.update(prune=[], after_prune=[])
+    return dict(trace=trace, passes=[dict(log=log), dict(log=log)], pruned=[], undecided=[],
                 wide_searches=dict(miqp=4 if st.wide_node_miqp else 0, greedy=0, skipped=0 if st.wide_node_miqp else 4),
                 **({"certified": [True]} if mc.certified_arm(arm, st) else {}))
 
@@ -101,6 +117,8 @@ BAD_DAY = [
     ("penalty kind", S1+("penalty", "kind"), "orig", "the day's penalty"),
     ("eta hours (6 + 0 convention)", S1+("penalty", "eta_hours"), 144, "the day's penalty"),
     ("eta not held", S1+("penalty", "eta"), .26, "the day's eta"),
+    ("eta not recorded", S1+("penalty", "eta"), None, "eta not recorded"),          # named, not a TypeError
+    ("start eta not recorded", S1+("start", "penalty", "eta"), None, "eta not recorded"),
     ("start eta hours", S1+("start", "penalty", "eta_hours"), None, "the start's penalty"),
     ("case hours", S1+("hours",), 168, "the case's"),
     ("start hours", S1+("start", "hours"), 144, "the case's"),
@@ -110,7 +128,7 @@ BAD_DAY = [
     ("an extra override", S1+("overrides",), dict(START_CLIMB=0., SWITCH_CLIMB=0., STAKES=0., added=[]), "overrides"),
     ("an added switch", S1+("overrides",), dict(START_CLIMB=0., SWITCH_CLIMB=0., added=["menus_world"]), "overrides"),
     ("row switches", ("switches",), ["menus_world"], "main_cases switches"),
-    ("world kind", S1+("switches", "world"), world(kind="menus"), "world"),
+    ("world kind", S1+("switches", "world"), world(kind="flat"), "world"),       # the first freeze's: refused
     ("battery version", S1+("switches", "world"), world(version=0), "world"),
     ("budget", ("budget", "value"), 5000., "budget"),
     ("dirty code", S1+("switches", "code"), {"commit": "abc1234def", "dirty": True}, "clean checkout"),
@@ -135,6 +153,31 @@ def test_the_world_of_each_day():
     assert any("A day delivered by Microgrids" in m for m in pf.check_rows([r], "day", 5, start_arm="WG"))
 
 
+def test_the_world_kind_of_each_row():
+    """D20 and decision 10: "battery" v1 on M probing days; the reused passive starts (and NOORD's copies of them) and
+    A days of the old kind "menus" stay valid (the same homes); "flat" and a "battery" row of another version never."""
+    menus = {"kind": "menus"}
+    for name in (A, M):                                         # the reused 5 + 0 starts, both sets
+        assert pf.check_rows([edit(start_row(name), S1+("switches", "world"), menus)], "start", 5,
+                             start_arm="WG") == [], name
+        no = edit(edit(start_row(name), S1+("switches", "world"), menus), ("budget", "cap_day"), 0.)
+        assert pf.check_rows([no], "start", 5, kind="noord", start_arm="WG") == [], name    # NOORD's copies
+    assert pf.check_rows([edit(day_row(A), S1+("switches", "world"), menus)], "day", 5, start_arm="WG") == []
+    out = pf.check_rows([edit(day_row(M), S1+("switches", "world"), menus)], "day", 5, start_arm="WG")
+    assert out and all("an M probing day" in m for m in out)
+    for bad in (world(kind="flat"), world(version=0), {}):     # {}: no world record, the first freeze's
+        for row, step in ((start_row(A), "start"), (start_row(M), "start"), (day_row(A), "day"), (day_row(M), "day")):
+            assert any("world" in m for m in pf.check_rows([edit(row, S1+("switches", "world"), bad)], step, 5,
+                                                           start_arm="WG")), (bad, step)
+    assert pf.check_world_kind("battery", world(), True) == [] and pf.check_world_kind("menus", menus, False) == []
+    assert pf.check_world_kind("menus", menus, True)
+    rows = [day_row(A), edit(day_row(A.replace("A1_0", "A1_1")), S1+("switches", "world"), menus), day_row(M)]
+    assert pf.world_counts(rows) == "battery:2,menus:1"
+    # EDP feeder cases: the own-load layouts and FIEEE have Households, the M twins (F...M) Microgrids
+    assert pf.is_m("main_edp_feeder_F34_0_n78_s81") is False and pf.is_m("main_edp_feeder_FIEEE_0_n55_s81") is False
+    assert pf.is_m("main_edp_feeder_F397M_0_n68_s81") is True and pf.is_m("other_s81") is None
+
+
 def test_seeds_holdout_and_counts_are_refused():
     assert any("seed 93" in m for m in pf.check_rows([day_row(A.replace("s81", "s93"))], "day", 5, start_arm="WG"))
     assert any("not 3" in m for m in pf.check_rows([day_row(A), day_row(M)], "day", 5, expect=3, start_arm="WG"))
@@ -151,7 +194,81 @@ def test_seeds_holdout_and_counts_are_refused():
     assert pf.check_layouts(["F36"], {"F36": "37_4"}) == []
     assert pf.check_layouts(["F35"], {"F35": "37_3"}) and pf.check_layouts(["F99"], {"F36": "37_4"})
     assert pf.check_layouts(["F34", "F95"]) == [] and pf.check_layouts([]) == []
-    assert pf.is_m(M) is True and pf.is_m(A) is False and pf.is_m("main_edp_feeder_F34_0_n78_s81") is None
+    assert pf.is_m(M) is True and pf.is_m(A) is False
+    # an EDP layout this process has not registered: its head cannot be read, so the name fails
+    out = pf.check_names(["main_edp_feeder_F35_0_n52_s81"])
+    assert out and "unknown layout F35" in out[0]
+    assert pf.check_names(["main_edp_feeder_F34_0_n78_s81"]) == []
+    assert pf.check_step_seeds("x0", []) and pf.check_step_seeds("start", []) and pf.check_step_seeds("x0", [93])
+    assert pf.check_step_seeds("x0", [81, 92]) == [] and pf.check_step_seeds("day", []) == []
+    assert pf.check_step_seeds("end", []) == [] and pf.check_step_seeds("end", [94])
+
+
+def test_the_edp_wrapper_registration_is_seen(tmp_path, monkeypatch):
+    """A hold-out feeder registered at run time (ext_spec 1.4 (b)) is caught once the preflight has the wrapper
+    install its registration: a wrapper that installs at import (ext_spec 1.5) and one that installs only when its
+    install() is called (track C's edp_wg: importing changes nothing; once per process); no wrapper: nothing to
+    install; a wrapper that fails to import, or refuses in install() (a SystemExit): a failure."""
+    import sys
+    from ptid.runs import feeder_case
+    monkeypatch.setattr(feeder_case, "LAYOUTS", dict(feeder_case.LAYOUTS))
+    assert pf.install_edp(str(tmp_path/"none.py"), "none") == []
+    name, name2 = "main_edp_feeder_F999_0_n52_s81", "main_edp_feeder_F998_0_n52_s81"
+    assert "unknown layout" in pf.check_names([name])[0]
+    (tmp_path/"edp_stub_ok.py").write_text("from ptid.runs import feeder_case\nfeeder_case.LAYOUTS['F999'] = '45_8'\n",
+                                           encoding="utf-8")
+    (tmp_path/"edp_stub_call.py").write_text(
+        "CALLS = []\n\ndef install():\n    from ptid.runs import feeder_case\n    if CALLS:\n        return\n"
+        "    CALLS.append(1)\n    feeder_case.LAYOUTS['F998'] = '49_8'\n", encoding="utf-8")
+    (tmp_path/"edp_stub_bad.py").write_text("raise RuntimeError('no data')\n", encoding="utf-8")
+    (tmp_path/"edp_stub_refuses.py").write_text("def install():\n    raise SystemExit('EDP WRAPPER REFUSED: x')\n",
+                                                encoding="utf-8")
+    try:
+        assert pf.install_edp(str(tmp_path/"edp_stub_ok.py"), "edp_stub_ok") == []
+        assert any("hold-out" in m for m in pf.check_names([name]))           # feeder88's head, registered at run time
+        assert any("F999" in m for m in pf.check_edp_registry())
+        assert pf.install_edp(str(tmp_path/"edp_stub_ok.py"), "edp_stub_ok") == []      # imported once
+        assert "unknown layout" in pf.check_names([name2])[0]
+        assert pf.install_edp(str(tmp_path/"edp_stub_call.py"), "edp_stub_call") == []  # install() called
+        assert any("hold-out" in m for m in pf.check_names([name2]))         # feeder108's head
+        assert pf.install_edp(str(tmp_path/"edp_stub_call.py"), "edp_stub_call") == []  # installs once per process
+        assert sys.modules["edp_stub_call"].CALLS == [1]
+        out = pf.install_edp(str(tmp_path/"edp_stub_bad.py"), "edp_stub_bad")
+        assert out and "did not install" in out[0] and "no data" in out[0]
+        out = pf.install_edp(str(tmp_path/"edp_stub_refuses.py"), "edp_stub_refuses")
+        assert out and "did not install" in out[0] and "REFUSED" in out[0]
+    finally:
+        for k in ("edp_stub_ok", "edp_stub_call", "edp_stub_bad", "edp_stub_refuses"):
+            sys.modules.pop(k, None)
+        while str(tmp_path) in sys.path:
+            sys.path.remove(str(tmp_path))
+
+
+def test_the_real_edp_wrapper_when_merged(monkeypatch):
+    """Once track C's diagnostics/edp_wg.py is in the checkout: the preflight installs its runtime layouts (F36, F100,
+    F101), none a hold-out feeder, and their case names pass; skipped without it. The registries, make_main and
+    make_feeder are restored afterwards."""
+    import sys
+    path = _PATH.parent/"edp_wg.py"
+    if not path.exists():
+        pytest.skip("no EDP wrapper in this checkout (track C's edp_wg.py)")
+    from ptid.cases import edp_feeder
+    from ptid.runs import feeder_case
+    monkeypatch.setattr(feeder_case, "LAYOUTS", dict(feeder_case.LAYOUTS))
+    monkeypatch.setattr(edp_feeder, "FEEDERS", copy.deepcopy(edp_feeder.FEEDERS))
+    monkeypatch.setattr(mc, "make_main", mc.make_main)
+    monkeypatch.setattr(feeder_case, "make_feeder", feeder_case.make_feeder)
+    monkeypatch.setattr(mc, "_edp_wg", None, raising=False)
+    had = "edp_wg" in sys.modules
+    try:
+        assert "unknown layout" in pf.check_names(["main_edp_feeder_F36_0_n0_s81"])[0] or "F36" in feeder_case.LAYOUTS
+        assert pf.install_edp(str(path), "edp_wg") == []
+        assert {"F36", "F100", "F101"} <= set(feeder_case.LAYOUTS)
+        assert pf.check_edp_registry() == []
+        assert pf.check_names([f"main_edp_feeder_{x}_0_n0_s81" for x in ("F36", "F100", "F101", "F397")]) == []
+    finally:
+        if not had:
+            sys.modules.pop("edp_wg", None)
 
 
 def test_x0_rows():
@@ -180,6 +297,32 @@ def test_x0_rows_show_each_arms_own_search():
                           ("WG", dict(x0_arm("WG"), passes=[]), "no pass logged")):
         out = pf.check_rows([edit(e2, ("arms", arm), rec)], "x0", 8)
         assert any(msg in m for m in out), (arm, msg, out)
+
+
+def test_x0_rows_show_each_arms_own_end_steps():
+    """D5's dependent end steps, every row: WGB logs none, WG's family skips the root swap and moves no meter at margin
+    inf, prune and the decided step only where one() runs them (SB: the basic end)."""
+    e2 = x0_row(arms=("WG", "WGB", "W0", "W0N", "SB"))
+    assert pf.check_rows([e2], "x0", 8, arms=["WG", "WGB", "W0", "W0N", "SB"]) == []
+    T = ("arms",)
+    for arm, path, value, msg in (
+            ("WGB", ("trace", "root_swap"), dict(skipped=False), "end steps logged"),
+            ("WGB", ("trace", "polish"), [dict(meter=3)], "end steps logged"),
+            ("WG", ("trace", "root_swap"), dict(skipped=False, changed=True), "a root swap ran"),
+            ("W0N", ("trace", "polish"), [dict(meter=3)], "end polish moves at margin inf"),
+            ("W0", ("trace", "root_swap"), KeyError, "no end-step record"),
+            ("WG", ("trace", "prune"), [], "prune ran"),
+            ("WGB", ("pruned",), [[1, 2]], "prune ran"),
+            ("W0", ("undecided",), [dict(line=[1, 2], rise=1.)], "the decided step ran"),
+            ("SB", ("trace", "root_swap"), dict(skipped=True), "the basic end")):
+        out = pf.check_rows([edit(e2, T+(arm,)+path, value)], "x0", 8)
+        assert any(msg in m and f" {arm}: " in m for m in out), (arm, path, out)
+    sb = edit(e2, T+("SB", "undecided"), [dict(line=[1, 2], rise=1.)])      # SB runs the decided step and prune
+    assert pf.check_rows([edit(sb, T+("SB", "pruned"), [[1, 2]])], "x0", 8) == []
+    # every arm's tree laminar (WGB skips finish, whose check refuses a crossing tree): nested or disjoint lines pass
+    assert pf.check_rows([edit(e2, T+("WGB", "tree"), [[0, 1], [0, 1, 2], [3, 4]])], "x0", 8) == []
+    out = pf.check_rows([edit(e2, T+("WGB", "tree"), [[0, 1], [1, 2]])], "x0", 8)
+    assert len(out) == 1 and "WGB: a crossing tree" in out[0]
 
 
 def test_the_starts_and_day_ends_search():
@@ -238,7 +381,16 @@ def test_the_dual_end():
                        cert_source={"D": dict(logged=False, reason="unmetered-load leaf differs")},
                        outcomes={"D": [{}, {}]}, solve_log={}, node_h={}, audit={})
     end = {A: rec(), M: rec()}
-    assert pf.check_end(end, rows, "WG") == []
+    assert pf.check_end(end, rows, "WG") == [] and pf.check_end(end, rows) == []      # WG: the default loop
+    # B1: VAL0's loop (leader_fixed without --loop-arm: loop_arm None, VAL0's rule) fails unless asked for
+    val0 = mc.arm_settings(mc.limits("mid"))["VAL0"]
+    v = edit(edit(rec(), ("loop_arm",), None), ("loop_rule",),
+             dict(node_gamma=val0.node_gamma, node_price_from=val0.node_price_from, K=val0.K))
+    out = pf.check_end({A: v, M: v}, rows)
+    assert out and any("VAL0's loop" in m for m in out)
+    assert pf.check_end({A: v, M: v}, rows, None) == []                     # --allow-val0-loop (ends before P0)
+    assert any("loop" in m for m in pf.check_end(end, rows, None))          # ... and then a WG loop fails
+    assert pf.check_end(end, rows, "WGX")[0] == "unknown loop arm 'WGX'"
     for path, value, msg in ((("penalty", "eta"), .25+1e-9, "eta"), (("penalty", "kind"), "orig", "penalty"),
                              (("loop_arm",), "W2", "loop"), (("loop_rule", "select_price"), "", "loop rule"),
                              (("p0", "whole_tree"), False, "whole-tree"), (("ok_a",), False, "check (a)"),
@@ -248,8 +400,12 @@ def test_the_dual_end():
         bad = dict(end, **{M: edit(rec(), path, value)})
         assert any(msg in m for m in pf.check_end(bad, rows, "WG")), path
     assert pf.check_end({A: edit(rec(), ("p0",), KeyError), M: rec()}, rows, "WG", whole_tree=False) == []
-    reused = edit(edit(rec(), ("outcomes",), {}), ("cert_source", "D"), dict(logged=True, reason="whole tree"))
+    full = dict(false_cabinets=1, full_wrong=0, full=[])
+    reused = edit(edit(rec(), ("outcomes",), {}), ("cert_source", "D"), dict(logged=True, reason="whole tree",
+                                                                               full=full))
     assert pf.check_end({A: reused, M: rec()}, rows, "WG") == []           # the day's certificates, reused
+    unchecked = edit(reused, ("cert_source", "D", "full"), KeyError)       # B7: no full check of the reused tree
+    assert any("full false-certificate check" in m for m in pf.check_end({A: unchecked, M: rec()}, rows, "WG"))
     w0 = edit(edit(rec(), ("loop_arm",), "W0"), ("loop_rule",), dict(node_gamma=0., node_price_from=0, K=9))
     assert pf.check_end({A: w0, M: w0}, rows, "W0") == []                  # no select_price key: ""
     assert any("no DUAL record" in m for m in pf.check_end({A: rec()}, rows, "WG"))
@@ -330,16 +486,42 @@ def test_code_record():
 
 
 def test_cli_exit_status(tmp_path, capsys):
-    p = tmp_path/"x5.jsonl"
     import json
+    p = tmp_path/"x5.jsonl"
     p.write_text("\n".join(json.dumps(r) for r in (day_row(A), day_row(M)))+"\n", encoding="utf-8")
     assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "2", "--start-arm", "WG"]) == 0
-    assert "PREFLIGHT PASSED rows" in capsys.readouterr().out
-    assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "4", "--start-arm", "WG"]) == 1
+    out = capsys.readouterr().out
+    assert "PREFLIGHT PASSED rows" in out and "worlds=battery:2" in out
+    assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "4", "--expect", "2", "--start-arm", "WG"]) == 1
     out = capsys.readouterr().out
     assert "PREFLIGHT FAILED" in out and "PREFLIGHT PASSED" not in out
     assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "1", "--only", "M1_0"]) == 0
-    assert pf.main(["rows", str(p), "--step", "x0", "--passive-days", "5"]) == 1         # a day row read as x + 0
+    assert pf.main(["rows", str(p), "--step", "x0", "--passive-days", "5", "--expect", "2",
+                    "--arms", "WG"]) == 1                                                  # a day row read as x + 0
+    with pytest.raises(SystemExit):                                                       # --expect is required
+        pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--start-arm", "WG"])
+    capsys.readouterr()
+    q = tmp_path/"x0.jsonl"
+    q.write_text(json.dumps(x0_row())+"\n", encoding="utf-8")
+    assert pf.main(["rows", str(q), "--step", "x0", "--passive-days", "8", "--expect", "1", "--arms", "WG,WGB"]) == 0
+    assert pf.main(["rows", str(q), "--step", "x0", "--passive-days", "8", "--expect", "1"]) == 1     # no --arms
+    assert "give --arms" in capsys.readouterr().out
+    assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "2",
+                    "--allow-val0-loop"]) == 1                                             # without --end
+    e = tmp_path/"end.json"
+    v = mc.arm_settings(mc.limits("mid"))["VAL0"]
+    rec = dict(penalty=dict(kind="p2", eta=.25), loop_arm=None,
+               loop_rule=dict(node_gamma=v.node_gamma, node_price_from=v.node_price_from, K=v.K),
+               p0=dict(whole_tree=True, audit=True), ok_a=True, why={"D": {}}, outcomes={"D": [{}, {}]},
+               cert_source={"D": dict(logged=False, reason="meter groupings differ")}, solve_log={}, node_h={},
+               audit={})
+    e.write_text(json.dumps({A: rec, M: rec}), encoding="utf-8")
+    capsys.readouterr()
+    assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "2", "--end", str(e)]) == 1
+    assert "VAL0's loop" in capsys.readouterr().out                                       # B1: WG by default
+    assert pf.main(["rows", str(p), "--step", "day", "--passive-days", "5", "--expect", "2", "--end", str(e),
+                    "--allow-val0-loop"]) == 0
+    assert "loop=VAL0" in capsys.readouterr().out
     assert pf.main(["noise", "--hours", "72", "--names", "main_edp_dev_A2p_0_n74_s81"]) == 0
     assert "undefined at 72 h without the load: 1 of 1" in capsys.readouterr().out
     assert pf.main(["noise", "--hours", "72", "--names", "main_edp_dev_A2p_0_n74_s93"]) == 1     # refused, not built

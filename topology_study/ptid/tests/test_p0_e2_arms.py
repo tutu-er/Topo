@@ -5,7 +5,7 @@ only its own components, dependent end steps included, and every earlier arm's s
 import hashlib
 import json
 import math
-from dataclasses import asdict, fields
+from dataclasses import asdict, fields, replace
 from types import SimpleNamespace
 
 import pytest
@@ -52,15 +52,21 @@ def test_every_earlier_arm_is_unchanged():
 
 def test_the_certificate_gate_is_unchanged_for_every_earlier_arm_and_certifies_wgb():
     old = lambda name, st: name.startswith("D") or (st.select_loop and st.wide_node_miqp)
-    for name, st in ARMS.items():
-        if name != "WGB":
-            assert mc.certified_arm(name, st) == old(name, st), name
+    for lim in DIGEST:
+        for name, st in mc.arm_settings(mc.limits(lim)).items():
+            if name != "WGB":
+                assert mc.certified_arm(name, st) == old(name, st), (lim, name)
     assert mc.certified_arm("WGB", ARMS["WGB"]) and not old("WGB", ARMS["WGB"])
     assert mc.certified_arm("W0N", ARMS["W0N"]) and mc.certified_arm("WG", ARMS["WG"])
     assert not mc.certified_arm("SB", ARMS["SB"])
     cert = sorted(k for k, st in ARMS.items() if k not in NEW and mc.certified_arm(k, st))
     assert hashlib.sha256(json.dumps(cert).encode()).hexdigest() == CERTIFIED
-    assert mc.CERT_ALSO == ("WGB",)
+    # the gate reads the settings, not the name: a copy of WGB under another name (a repeated control, D23) is
+    # certified as WGB; the same settings without the priced Re-selection (and without the wide-node MIQP) are not
+    assert mc.certified_arm("WGB-r2", ARMS["WGB"]) and mc.certified_arm("XWG", ARMS["WG"])
+    assert not mc.certified_arm("XWGB", replace(ARMS["WGB"], select_price=""))
+    assert not mc.certified_arm("XWGB", replace(ARMS["WGB"], select_loop=False))
+    assert not hasattr(mc, "CERT_ALSO")
 
 
 # ------------------------------------------------------------------ one(): each arm's dependent steps (stubs)

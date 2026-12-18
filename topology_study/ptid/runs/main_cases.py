@@ -1084,20 +1084,21 @@ def arm_settings(st):
     # nodes of more than K = 9 children (line generation and the swaps skip them; the enumeration up to K stays) and
     # end_steps off, because one()'s branch for arms without the wide-node MIQP polishes at 1e-3 (SB's end) while WG's
     # end steps are all off (finish with no root swap and the polish at margin inf: canonical order only); WGB keeps
-    # WG's certificate (CERT_ALSO). W0N: W0 with no Re-selection (identify.price: Settings.select, the only reader)
+    # WG's certificate (certified_arm: a priced Re-selection). W0N: W0 with no Re-selection (identify.price:
+    # Settings.select, the only reader)
     arms["WGB"] = replace(arms["WG"], wide_node_miqp=False, end_steps=False)
     arms["W0N"] = replace(arms["W0"], select=False)
     return arms
 
 
-CERT_ALSO = ("WGB",)    # E2 (P0, decision 3): arms certified as WG although the gate's rule below would not (WGB: no
-                        # wide-node MIQP in the search; the certificate's node flip test is evaluation, not search)
-
-
 def certified_arm(name, st):
     """Whether main_cases.one gives arm `name` (settings st) Algorithm 1's certificate: the D arms and the revised
-    Algorithm 1 with the wide-node MIQP (the gate until 2026-12-18, unchanged for every earlier arm), and CERT_ALSO."""
-    return name.startswith("D") or (st.select_loop and st.wide_node_miqp) or name in CERT_ALSO
+    Algorithm 1 with the wide-node MIQP (the gate until 2026-12-18, unchanged for every earlier arm), and, since P0's E2
+    (decision 3), the revised Algorithm 1 with a priced Re-selection (select_price: WG's family). Every earlier arm with
+    a select_price (WG, WS) has the wide-node MIQP, so every earlier arm is certified as before; WGB (WG without the
+    wide-node MIQP) keeps WG's certificate, and so does a copy of it under another name (a repeated control). The
+    certificate's node flip test evaluates the found tree; it is not part of the arm's search."""
+    return name.startswith("D") or (st.select_loop and (st.wide_node_miqp or bool(st.select_price)))
 
 
 def own_first(st):

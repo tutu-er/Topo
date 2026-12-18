@@ -37,7 +37,8 @@ Read only. Run from topology_study:
 leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records.
 P0 (2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D2 and D4), with --dual, both off by
 default: --whole-tree reuses the x5 day's logged certificates only for an arm whose whole tree (the unmetered-load leaf
-and the load decision included) is the day's tree, and certifies every other arm's tree itself (job_dual, cert_reuse);
+and the load decision included) is the day's tree (with that tree's full false-certificate check made here), and
+certifies every other arm's tree itself (job_dual, cert_reuse, full_check);
 --audit adds logging only (the solves with their gaps in H, WG's price terms: audit_terms)."""
 import argparse
 import json
@@ -113,16 +114,23 @@ def meas(name, tree):
                 true=len(got & true), false=len(got-true), exact=int(got == true))
 
 
+def full_check(model, tree, f):
+    """The full false-certificate check (D4; wrong_cert_check): every false cabinet line of the tree certified on the
+    model, with the count certified (wrong) and those lines."""
+    from ptid.runs.node_probe2 import SECONDS
+    from wrong_cert_check import certify_all, false_cabinets
+    lines, false = false_cabinets(f, tree)
+    full = certify_all(model, lines, false, f.n, SECONDS) if false else []
+    return dict(false_cabinets=len(false), full_wrong=sum(x["decided"] for x in full),
+                full=[x for x in full if x["decided"]])
+
+
 def certs(model, tree, f):
     """node_probe2.outcome's certificate fields (as the rows) and the full check's certified false cabinet lines."""
     from ptid.runs.node_probe2 import SECONDS, outcome
-    from wrong_cert_check import certify_all, false_cabinets
     o = outcome(model, tree, f, SECONDS)
-    lines, false = false_cabinets(f, tree)
-    full = certify_all(model, lines, false, f.n, SECONDS) if false else []
     return o, dict(certified=int(sum(o["certified"])), found=int(sum(o["found"])), wrong=int(o["wrong"]),
-                   false_cabinets=len(false), full_wrong=sum(x["decided"] for x in full),
-                   full=[x for x in full if x["decided"]])
+                   **full_check(model, tree, f))
 
 
 def job(row, with_certs):
@@ -724,8 +732,10 @@ def audit_terms(model, runs, trees, why, N0, L0):
       dual_not_N  per arm, each line of its tree not in its own T_N path's final tree: how it entered (origin, on the
                   path the arm took) and its gain and price joining that T_N tree;
       rejected    per path, every line its priced Re-selection did not keep (WG, WS: priced.rejected_new) with the
-                  passes, the charge at generation, and its gain and price joining the path's final tree (a gain above 0
-                  but below the price: rejected by the price; at most 0: by H); whether DUAL's trees hold it;
+                  passes, the charge at generation, its gain and price joining the tree the first rejecting pass
+                  selected (at_selected: identify.pass_log's trees["price"]; a gain above 0 but below the price:
+                  rejected by the price; at most 0: by H) and joining the path's final tree (at_final; later passes
+                  may change its neighbourhood or cross it); whether DUAL's trees hold it;
       priced      per dual arm (B, D), each path's tree under WG's price relative to T_N^0 (H plus the price of each
                   line not in T_N^0 at its width in the tree without it) and the choice under it against the plain-H
                   choice (a reading only: D2 keeps plain H for the dual-path choice).
@@ -766,12 +776,17 @@ def audit_terms(model, runs, trees, why, N0, L0):
             continue
         got = {}
         for k, x in enumerate(r["passes"]):
-            pr = (x.get("log") or {}).get("priced") or {}
+            lg = x.get("log") or {}
+            pr = lg.get("priced") or {}
             charged = {tuple(y["line"]): y.get("charged_h") for y in pr.get("lines", [])}
             for C in pr.get("rejected_new", []):
-                g = got.setdefault(tuple(C), dict(passes=[], charged_h=charged.get(tuple(C))))
+                g = got.setdefault(tuple(C), dict(passes=[], charged_h=charged.get(tuple(C)),
+                                                  selected=(lg.get("trees") or {}).get("price")))
                 g["passes"].append(k)
-        rejected[tag(p, e)] = [dict(g, **wg_line(model, r["tree"], C, wg, Hc), arms=in_arms(C))
+        rejected[tag(p, e)] = [dict(line=list(C), passes=g["passes"], charged_h=g["charged_h"],
+                                    at_selected=None if g["selected"] is None else
+                                    wg_line(model, T(g["selected"]), C, wg, Hc),
+                                    at_final=wg_line(model, r["tree"], C, wg, Hc), arms=in_arms(C))
                                for C, g in sorted(got.items(), key=lambda kv: (len(kv[0]), kv[0]))]
     priced = {}
     for arm in trees:
@@ -799,7 +814,9 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
     decision 9), both off by default (the record as before): whole_tree, an arm reuses the x5 day's logged
     certificates only when its whole tree is the day's, the unmetered-load leaf and the load decision included
     (cert_reuse; until then: when its meter groupings were the day's), and otherwise is certified here (certs);
-    rec["cert_source"] says which and why. audit (logging only: no tree, choice or certificate changes): this job's
+    rec["cert_source"] says which and why, and a reused tree's full false-certificate check (D4: the day's record holds
+    only the restricted count) is made here (full_check, rec["cert_source"][arm]["full"]; no tree, choice or reused
+    certificate changes). audit (logging only: no tree, choice or certificate changes): this job's
     solves (rec["solve_log"]: every MIQP with its step, status and gap in H, by step: the first tree, each loop, the
     certificates), the node MIQPs proved and stopped with the stopped gaps in H (rec["node_h"]), and audit_terms
     (rec["audit"]). rec["p0"] records both switches when either is on."""
@@ -898,13 +915,19 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
     rec["outcomes"] = {}
     if with_certs:              # an arm's tree other than the logged one: its outcome and the full check
         rec["logged_certs"] = dict(certified=int(sum(d["certified"])), found=int(sum(d["found"])), wrong=int(d["wrong"]))
-        done = {}
+        done, full_done = {}, {}
         i0 = len(solvelog.LOG)
         for arm in arms:
             reuse, reason = cert_reuse(trees[arm], d, gate["load"], f.n, whole_tree)
             if whole_tree:                              # P0 (decision 9): which certificates the arm reports, and why
                 rec.setdefault("cert_source", {})[arm] = dict(logged=reuse, reason=reason)
             if reuse:
+                if whole_tree:                          # P0 (D4): the reused tree's full false-certificate check here
+                    kk = key(trees[arm])
+                    if kk not in full_done:
+                        with solvelog.stage("certificate") if audit else nullcontext():
+                            full_done[kk] = full_check(model, trees[arm], f)
+                    rec["cert_source"][arm]["full"] = full_done[kk]
                 continue
             kk = key(trees[arm])
             if kk not in done:
@@ -940,7 +963,8 @@ def main(argv):
     ap.add_argument("--loop-arm", default=None, help="W0-W2, with --dual: the loops use this main_cases arm (W0, W1, W2)")
     ap.add_argument("--whole-tree", action="store_true",
                     help="P0 (decision 9), with --dual --certs: reuse the x5 day's certificates only for an arm whose "
-                         "whole tree (the unmetered-load leaf and the load decision included) is the day's")
+                         "whole tree (the unmetered-load leaf and the load decision included) is the day's, with that "
+                         "tree's full false-certificate check made here")
     ap.add_argument("--audit", action="store_true",
                     help="P0 (logging only), with --dual: the solves with their gaps in H and WG's price terms")
     a = ap.parse_args(argv)

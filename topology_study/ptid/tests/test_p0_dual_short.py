@@ -81,7 +81,7 @@ def row_of(hours=144):
 
 @pytest.fixture
 def dual_stubs(monkeypatch):
-    calls = dict(case=[], certs=[], stages=[])
+    calls = dict(case=[], certs=[], stages=[], full=[])
     model = SimpleNamespace(n=N, leaves=N+1, N=100, penalty="p2", eta=.25, beta=2., T=25)
     monkeypatch.setattr(node_probe2, "ST", mc.arm_settings(mc.limits("mid"))["VAL0"])
     monkeypatch.setattr(dr, "settings_of", lambda row, settings=(): None)
@@ -107,11 +107,14 @@ def dual_stubs(monkeypatch):
         if start == canonical(N0):
             X = list(N0)
             passes = []
-        else:                       # the leader path: (2, 3) gains the load (every pass) or stays (conditional)
+        else:                       # the leader path: (2, 3) gains the load (every pass) or stays (conditional); pass 0's
+            # Re-selection rejects (0, 1, 2, 3), laminar with its selected tree, crossing (2, 3, 4) of the final tree
             X = [(0, 1), (2, 3, 4)] if st.reselect_every else list(L0)
-            passes = [dict(added=1, log=dict(trees={"price": [[0, 1], [2, 3, 4]]},
-                                             priced=dict(lines=[dict(line=[1, 2], charged_h=.6)],
-                                                         rejected_new=[[1, 2]])))]
+            passes = [dict(added=1, log=dict(trees={"price": [[0, 1], [2, 3]]},
+                                             priced=dict(lines=[dict(line=[0, 1, 2, 3], charged_h=.6)],
+                                                         rejected_new=[[0, 1, 2, 3]]))),
+                      dict(added=1, log=dict(trees={"price": [[0, 1], [2, 3, 4]]}, priced=dict(lines=[],
+                                                                                              rejected_new=[])))]
         X = canonical(X)
         return dict(tree=X, H=H_of(X), passes=passes, stop="stable", node={}, seconds=0., redundant=0, removed=0)
     monkeypatch.setattr(lf, "refine", refine)
@@ -124,6 +127,13 @@ def dual_stubs(monkeypatch):
         solvelog.LOG.append(dict(step=solvelog.STAGE[0], kind="node", status=9, gap=3.5))
         return dict(certified=[True]), dict(certified=1)
     monkeypatch.setattr(lf, "certs", certs)
+
+    def full_check(m, tree, f):
+        calls["full"].append(canonical(tree))
+        calls["stages"].append(solvelog.STAGE[0])
+        solvelog.LOG.append(dict(step=solvelog.STAGE[0], kind="node", status=2, gap=0.))
+        return dict(false_cabinets=1, full_wrong=0, full=[])
+    monkeypatch.setattr(lf, "full_check", full_check)
     return calls
 
 
@@ -143,7 +153,7 @@ def test_job_dual_switches_off_is_the_record_as_before(dual_stubs, tmp_path):
     rec = lf.job_dual(row_of(), True)
     assert not P0_KEYS & set(rec)
     assert set(rec["outcomes"]) == {"A", "C"}                          # B, D: the day's meter groupings, reused
-    assert dual_stubs["case"] == [6]
+    assert dual_stubs["case"] == [6] and dual_stubs["full"] == []        # no full check of a reused tree when off
     assert rec["why"]["D"]["path"] == "L" and rec["why"]["B"]["path"] == "L" and rec["why"]["A"]["path"] == "N"
     # the same record as c37c1b0's job_dual (git): the switches off leave job_dual's output bit for bit
     try:
@@ -166,16 +176,50 @@ def test_job_dual_switches_off_is_the_record_as_before(dual_stubs, tmp_path):
     assert rec_d["loop_rule"]["select_price"] == "gen"
 
 
+def test_certs_is_as_before_and_full_check_is_its_full_part(monkeypatch, tmp_path):
+    """certs (the record's outcome and full check) after full_check was split out: c37c1b0's output, field for field
+    and in order; full_check is its full-check part (what a reused tree gets under --whole-tree)."""
+    try:
+        src = subprocess.run(["git", "show", "c37c1b0:topology_study/experiments/node_miqp/diagnostics/leader_fixed.py"],
+                             cwd=DIAG, capture_output=True, timeout=60, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        pytest.skip("no git history here")
+    path, saved = tmp_path/"lf_c37c1b0_certs.py", list(sys.path)
+    try:
+        path.write_bytes(src)
+        old = load("lf_c37c1b0_certs", path)
+    finally:
+        sys.path[:] = saved
+    seen = []
+    monkeypatch.setattr(node_probe2, "outcome", lambda m, tree, f, s: dict(certified=[True, False], found=[True, True],
+                                                                           wrong=1, tree=list(tree)))
+    monkeypatch.setattr(wcc, "false_cabinets", lambda f, tree: (list(tree), {(0, 1): (0, 1), (2, 3): (2, 3, 4)}))
+
+    def certify_all(m, lines, false, n, seconds):
+        seen.append((tuple(false), n, seconds))
+        return [dict(line=list(g), decided=g == (0, 1), node="decided") for g in false]
+    monkeypatch.setattr(wcc, "certify_all", certify_all)
+    f = SimpleNamespace(n=4)
+    tree = [(0, 1), (2, 3, 4)]
+    new, was = lf.certs(None, tree, f), old.certs(None, tree, f)
+    assert new == was and list(new[1]) == list(was[1])                    # the same fields in the same order
+    assert lf.full_check(None, tree, f) == dict(false_cabinets=2, full_wrong=1, full=[dict(line=[0, 1], decided=True,
+                                                                                           node="decided")])
+    assert seen[0] == seen[1] == seen[2] and seen[0][2] == node_probe2.SECONDS
+
+
 def test_job_dual_whole_tree_recertifies_a_moved_load(dual_stubs):
     off = lf.job_dual(row_of(), True)
     rec = lf.job_dual(row_of(), True, whole_tree=True)
     assert rec["p0"] == dict(whole_tree=True, audit=False)
+    full = dict(false_cabinets=1, full_wrong=0, full=[])               # the reused tree's full check (D4), made here
     assert rec["cert_source"] == {"A": dict(logged=False, reason="meter groupings differ"),
-                                  "B": dict(logged=True, reason="whole tree"),
+                                  "B": dict(logged=True, reason="whole tree", full=full),
                                   "C": dict(logged=False, reason="meter groupings differ"),
                                   "D": dict(logged=False, reason="unmetered-load leaf differs")}
     assert set(rec["outcomes"]) == {"A", "C", "D"}
     assert canonical([(0, 1), (2, 3, 4)]) in dual_stubs["certs"]
+    assert dual_stubs["full"] == [canonical(L0)]                         # B's tree (the day's), checked once
     same = {k: v for k, v in rec.items() if k not in P0_KEYS | {"outcomes"}}
     assert strip(same) == strip({k: v for k, v in off.items() if k != "outcomes"})   # trees and choices unchanged
     assert {k: rec["outcomes"][k] for k in off["outcomes"]} == off["outcomes"]
@@ -190,8 +234,9 @@ def test_job_dual_audit_logs_only(dual_stubs):
     assert rec["cert_source"] == off["cert_source"]
     assert set(rec["solve_log"]) == {"first", "N:cond", "L:cond", "N:every", "L:every", "certificate"}
     assert rec["node_h"]["first"] == dict(proved=0, stopped=1, stopped_gaps_h=[1.25])
-    assert rec["node_h"]["certificate"]["stopped_gaps_h"] == [3.5]*2   # A (= C, cached) and D
-    assert set(dual_stubs["stages"][-2:]) == {"certificate"}            # the stage labels the audit's certificates
+    assert rec["node_h"]["certificate"] == dict(proved=1, stopped=2, stopped_gaps_h=[3.5]*2)  # A (= C), B's full
+    assert dual_stubs["stages"][-3:] == ["certificate"]*3               # check, D: the stage labels them (audit only)
+    assert set(dual_stubs["stages"][:3]) == {"other"}                   # (the run without --audit: no stage label)
     a = rec["audit"]
     assert a["rule"] == dict(node_gamma=.5, node_price_from=3, K=9)
     (e,) = a["entering"]                                                # (2, 3): in T_L^0, not in T_N^0
@@ -204,8 +249,16 @@ def test_job_dual_audit_logs_only(dual_stubs):
     assert [(x["line"], x["origin"]) for x in a["dual_not_N"]["B"]] == [([2, 3], "start")]    # T_L^0's own
     assert a["dual_not_N"]["A"] == [] and a["dual_not_N"]["C"] == []
     assert a["dual_not_N"]["D"][0]["c"] == 4 and a["dual_not_N"]["D"][0]["laminar"]
-    (rj,) = a["rejected"]["L:every"]
-    assert rj["line"] == [1, 2] and rj["charged_h"] == .6 and rj["passes"] == [0] and rj["laminar"] is False
+    (rj,) = a["rejected"]["L:every"]                                    # rejected in pass 0, at its selected tree
+    assert rj["line"] == [0, 1, 2, 3] and rj["charged_h"] == .6 and rj["passes"] == [0]
+    sel = rj["at_selected"]                                             # pass 0's selection: (0, 1), (2, 3); c = 3
+    assert sel["laminar"] and sel["c"] == 3 and not sel["in_tree"]
+    assert sel["price_h"] == pytest.approx(.5*np.log(2**3-3-2), abs=1e-4)
+    assert sel["gain_h"] == pytest.approx(H_of(L0)-H_of([*L0, (0, 1, 2, 3)]), abs=1e-4)
+    assert sel["admit"] is (sel["gain_h"] > sel["price_h"])
+    assert rj["at_final"]["laminar"] is False and rj["at_final"]["crosses"] == [[2, 3, 4]]   # the final tree: crossed
+    assert rj["arms"] == {"A": False, "B": False, "C": False, "D": False}
+    assert a["rejected"]["L:cond"][0]["at_final"]["laminar"]            # the conditional path ends at (0, 1), (2, 3)
     assert set(a["priced"]) == {"B", "D"} and a["priced"]["D"]["plain"] == "L"
     assert a["priced"]["D"]["choice"] in ("N", "L")
     assert solvelog.STAGE[0] == "other"

@@ -8,7 +8,9 @@ settings (before a step): the environment, the arm registry and the switches.
     history, held fixed through the probing day): PTID_ETA_HOURS unset for x + 0 (--step x0: eta from all the case's
     hours, as WG's x + 0 rows ran), exactly 24 X for every step on a probing day's data (start, day, end = DUAL,
     transfer; 5 + 1: 120, 4 + 1: 96, 3 + 1: 72);
-  - seeds at most 92 (never 93, 94 or above); the seven reserved EDP hold-out feeders in no registry (EDP_HOLDOUT);
+  - seeds at most 92 (never 93, 94 or above; --seeds required for the steps that build cases, x0 and start; --input
+    ROWS: the names of the rows a later step reads); the seven reserved EDP hold-out feeders in no registry
+    (EDP_HOLDOUT), after the EDP wrapper's runtime registration when the checkout has it (install_edp: edp_wg.py);
   - the arms as registered: WG (select_price "gen", W2's price in the Re-selection, no end step), WS, W0-W2, E2's WGB
     (WG without the wide-node MIQP and end_steps, certified as WG) and W0N (W0 without the Re-selection), the day arm
     VAL0; each arm named exists;
@@ -21,28 +23,36 @@ settings (before a step): the environment, the arm registry and the switches.
     12 homes, the caps, psi; with --world-cases also the A1_0 and M1_0 s81 cases at X + 1 days: Households for A,
     Microgrids for M, the participants the day's end climb asks, an M hour's ranges within the rating and 0 without a
     battery (V4);
-  - Gurobi 13.0.0; with --commit, the checkout at that commit and clean.
+  - Gurobi 13.0.0; with --commit, the checkout at that commit and clean (without it the PASSED line says the commit
+    was not checked).
 rows (after a step): ROWS (--step x0: main_cases run rows; start: day_replay starts rows; day: the probing days, x5)
-  - --expect N rows, each case once, seeds at most 92, no hold-out feeder; the code clean (and at --commit);
-  - x0: penalty p2 with eta from all hours (eta_hours None), the case's days X, the arms (--arms), each arm's
-    certificate as the gate gives it (WGB certified), the first tree's MIQP status recorded, and each arm's own search
+  - --expect N rows (required), each case once, seeds at most 92, no hold-out feeder and no EDP layout this process
+    cannot read (unregistered); the code clean (and at --commit);
+  - x0: penalty p2 with eta from all hours (eta_hours None), the case's days X, the arms (--arms, required), each arm's
+    certificate as the gate gives it (WGB certified), the first tree's MIQP status recorded, each arm's own search
     in its passes' logs (check_passes: the priced Re-selection of WG / WS / WGB's rule in every pass and none elsewhere,
     the Re-selection in every pass with reselect_every, none without select (W0N), no wide-node MIQP without
-    wide_node_miqp (WGB));
+    wide_node_miqp (WGB)), and its end steps in its trace (check_end_steps, D5's dependent end steps: none logged
+    without end_steps (WGB); WG's family: the root swap skipped and no polish move at margin inf; prune and the decided
+    step only where main_cases.one runs them), and its tree laminar (an arm without end steps skips finish's check);
   - start: the start on 24 X hours of a 24 (X + 1)-hour case, penalty p2 with eta_hours 24 X, refit_arm --start-arm and
     its settings in the row (run_switches' refit record and the start's own passes, check_search: the refit record
-    cannot tell WG from VAL0), the world kind and version, no probing day yet;
+    cannot tell WG from VAL0), no probing day yet; the world "menus" or "battery" v1 (D20: passive rows stay valid; a
+    start's world delivers nothing);
   - day: as start, and the day's arm (VAL0, whose day end logs no pass; start_arm --start-arm), its penalty (p2,
     eta_hours 24 X, the start's eta to 1e-12), the overrides exactly D3 (and the kind's), no added switch, one day of 24
-    hours, the world (M: every hour's delivery from Microgrids, with the charge logged; A: Households, no charge); by
-    --kind: proposed (no baseline or
-    random record), noord (cap_day 0, no order, nothing committed or settled), rand-h / rand-f / exc (the day's baseline
-    rule; orders only in the plan's hours, each hour's CNY within its target; EXC one repetition), fq (no rebuild of the
-    questions: asks 0), uw (no question weights), psi (psi in PSI_VALUES);
+    hours, the world (M days: "battery" v1, every hour's delivery from Microgrids, with the charge logged; A days:
+    Households, no charge, in "battery" v1 or "menus", the same homes (D20: the A-set probing days stay valid)); by
+    --kind: proposed (no baseline or random record), noord (cap_day 0, no order, nothing committed or settled),
+    rand-h / rand-f / exc (the day's baseline rule; orders only in the plan's hours, each hour's CNY within its target;
+    EXC one repetition), fq (no rebuild of the questions: asks 0), uw (no question weights), psi (psi in PSI_VALUES);
+    the PASSED line counts the rows of each world kind;
   - --end END.json (after DUAL, leader_fixed --dual): every row's record, eta to 1e-12 the row's (D10: estimated from
-    the passive history and held fixed), penalty p2, --loop-arm and its registered rule (WG: select_price "gen"),
+    the passive history and held fixed), penalty p2, the loop of --loop-arm (default WG) with its registered rule (WG:
+    select_price "gen"; --allow-val0-loop: VAL0's loop, leader_fixed without --loop-arm, for ends made before P0),
     made with --whole-tree and --audit (decision 9: every arm's certificate source, an arm's own certificates where it
-    did not reuse the day's, and the logging; --allow-meter-reuse for ends made before P0), check (a) passed.
+    did not reuse the day's, the full false-certificate check of a reused tree (D4), and the logging;
+    --allow-meter-reuse for ends made before P0), check (a) passed.
 noise (D7: name the cases whose noise estimate is undefined at short data): model.saturated_sigma2 divides by
   (T - k)(n - g) - rank, rank <= min((T - k)(n - g), n (n + 1)) (k = 1 time direction, 3 with the load's profiles; g = 1
   when gamma = 1), so with full-rank columns it is undefined (dof 0) when n (n + 1) >= (T - k)(n - g). Per case name
@@ -50,11 +60,12 @@ noise (D7: name the cases whose noise estimate is undefined at short data): mode
   --hours and its Model (node_study.model_of) and reports the error it raises, if any.
 Run from topology_study (PYTHONPATH=.):
     python -B experiments/node_miqp/diagnostics/preflight.py settings --step x0|start|day|end|transfer --passive-days X
-        [--seeds 81,...] [--arms WG,...] [--overrides START_CLIMB=0,SWITCH_CLIMB=0] [--kind KIND] [--budget B]
-        [--start-arm WG] [--world-cases] [--commit C] [--layouts F36,...]
+        [--seeds 81,... (x0, start: required)] [--input ROWS ...] [--arms WG,...]
+        [--overrides START_CLIMB=0,SWITCH_CLIMB=0] [--kind KIND] [--budget B] [--start-arm WG] [--world-cases]
+        [--commit C] [--layouts F36,...]
     python -B experiments/node_miqp/diagnostics/preflight.py rows ROWS [ROWS ...] --step x0|start|day --passive-days X
-        [--expect N] [--kind KIND] [--arms ...] [--start-arm WG] [--day-arm VAL0] [--end END.json] [--loop-arm WG]
-        [--commit C] [--allow-meter-reuse] [--only NAME,...]
+        --expect N [--kind KIND] [--arms ... (x0: required)] [--start-arm WG] [--day-arm VAL0] [--end END.json
+        [--loop-arm WG | --allow-val0-loop] [--allow-meter-reuse]] [--commit C] [--only NAME,...]
     python -B experiments/node_miqp/diagnostics/preflight.py noise --hours 72 (--names N,... | --rows ROWS) [--build]
 Read only: it writes nothing (settings mode sets this process's probing switches to check them)."""
 import argparse
@@ -77,6 +88,11 @@ BUDGET = (12., 2000., 30000., 20000.)                   # homes, CNY per hour, C
 PSI_VALUES = (0., 5000., 20000., 80000.)                # D9's psi x 4.6 (reference 20000)
 WORLD = "battery"                                       # D20's corrected world
 BATTERY_VERSION = 1
+OLD_WORLDS = ("menus",)                                 # D20: the A set's homes and every passive row are the same in
+#                                                         "menus" and "battery"; M probing days need "battery" v1
+DIAG = os.path.dirname(os.path.abspath(__file__))
+EDP_WRAPPER = "edp_wg"                                  # track C's wrapper (ext_spec 1.5): install() at its import
+#                                                         registers F36, F100, F101 at run time
 GUROBI = (13, 0, 0)
 DAY_ARM = "VAL0"                                        # the probing day's Algorithm 1 (day_replay --arm VAL0)
 REFIT_FIELDS = ("labels", "first_votes", "first_seconds", "rounds", "until_stable", "select_loop", "loop_prune",
@@ -116,6 +132,28 @@ def holdout_heads():
     return set(EDP_HOLDOUT.values())
 
 
+def install_edp(path=None, name=EDP_WRAPPER):
+    """The EDP layouts registered at run time (ext_spec 1.4 (b)) exist only in a process where the wrapper installed
+    them: when this checkout has the wrapper, import it and call its install() (ext_spec 1.5 runs it at import; track
+    C's wrapper only when called, and installs once per process, so a preflight run through the wrapper, `edp_wg.py run
+    preflight.py ...`, keeps the wrapper's own registration), before the registries and the case names are checked, so
+    a hold-out feeder registered under a new F name is seen. No wrapper: nothing to install (the static registries
+    only). A wrapper that fails to import or install (or refuses: its Refused is a SystemExit) is a failed check."""
+    import importlib
+    path = path or os.path.join(DIAG, f"{name}.py")
+    if not os.path.exists(path):
+        return []
+    if os.path.dirname(path) not in sys.path:
+        sys.path.insert(0, os.path.dirname(path))
+    try:
+        module = importlib.import_module(name)
+        if callable(getattr(module, "install", None)):
+            module.install()
+    except (Exception, SystemExit) as e:    # noqa: BLE001
+        return [f"the EDP wrapper {name}.py did not install (its runtime registration is unknown): {e!r}"]
+    return []
+
+
 def edp_head(name, layouts=None):
     """The edp_feeder head of an EDP case name (main_edp_feeder_<layout>_<draw>_n<n>_s<seed>), else None."""
     if "_feeder_" not in name:
@@ -130,13 +168,14 @@ def edp_head(name, layouts=None):
 
 
 def check_names(names, layouts=None):
-    """Case names: development seeds only, no EDP hold-out feeder."""
+    """Case names: development seeds only, no EDP hold-out feeder, and no EDP layout unknown to this process (its
+    head cannot be checked: a runtime registration this process did not make, install_edp)."""
     out = []
     heads = holdout_heads()
     for name in names:
         try:
             s = seed_of(name)
-        except ValueError:
+        except (ValueError, IndexError):
             out.append(f"{name}: no seed in the name")
             continue
         if s > MAX_SEED:
@@ -144,6 +183,8 @@ def check_names(names, layouts=None):
         head = edp_head(name, layouts)
         if head in heads:
             out.append(f"{name}: an EDP hold-out feeder ({head}) is reserved (D14)")
+        elif head is not None and head.startswith("unknown layout"):
+            out.append(f"{name}: {head} (not registered in this process: the hold-out check cannot read its feeder)")
     return out
 
 
@@ -358,11 +399,22 @@ def check_code(code, commit=None):
     return out
 
 
+def check_step_seeds(step, seeds):
+    """The seeds a step builds cases for: required (non-empty) for x0 and start, the steps that build cases from
+    seeds; each at most 92."""
+    out = [] if seeds or step not in ("x0", "start") else \
+        [f"step {step} builds cases: give its --seeds (the guard against seeds above {MAX_SEED} runs before the step)"]
+    return out+check_seeds(seeds)
+
+
 def settings(a):
     from ptid.method import model
     from ptid.runs.node_study import code_version
     out = check_env(a.step, a.passive_days, os.environ.get("PTID_PENALTY"), model.PENALTY, model.ETA_HOURS)
-    out += check_seeds([int(s) for s in filter(None, a.seeds.split(","))])
+    out += install_edp()                                 # before the registries and the names are read
+    out += check_step_seeds(a.step, [int(s) for s in filter(None, a.seeds.split(","))])
+    if a.input:                                          # the rows a later step reads: their cases' names
+        out += [f"input: {m}" for m in check_names([name_of(r) for r in read_rows(a.input)])]
     out += check_layouts([x for x in a.layouts.split(",") if x])
     out += check_edp_registry()
     arms = [x for x in a.arms.split(",") if x]
@@ -381,7 +433,12 @@ def settings(a):
     eta = model.ETA_HOURS
     return out, (f"settings step={a.step} passive_days={a.passive_days} penalty={model.PENALTY} eta_hours={eta} "
                  f"world={WORLD} v{BATTERY_VERSION} kind={a.kind} arms={','.join(arms) or '-'} "
-                 f"commit={a.commit or code_version().get('commit')}")
+                 f"commit={commit_label(a.commit, code_version)}")
+
+
+def commit_label(commit, code_version):
+    """The PASSED line's commit: the one checked (--commit), else this checkout's, marked as not checked."""
+    return commit if commit else f"{code_version().get('commit')} (unchecked: no --commit)"
 
 
 # ------------------------------------------------------------------ rows
@@ -390,15 +447,19 @@ def name_of(r):
 
 
 def is_m(name):
-    """Whether a main case is an M case (layout M...: the microgrids, households.Microgrids in the battery world);
-    None for other names (an EDP feeder case's world is not read from its name)."""
+    """Whether a case's probing day is delivered by microgrids (households.Microgrids in the battery world): a main
+    case of layout M...; an EDP feeder case of an M twin (layout F...M, der set: F397M, FIEEEM; not part of P1.4),
+    while the own-load layouts and FIEEE (der "") have Households. None for other names."""
     parts = name.split("_")
-    if not name.startswith("main_edp_") or "_feeder_" in name or len(parts) < 4:
+    if not name.startswith("main_edp_") or len(parts) < 4:
         return None
+    if "_feeder_" in name:
+        return name.split("_feeder_", 1)[1].split("_")[0].endswith("M")
     return parts[3].startswith("M")
 
 
 def check_x0_row(r, X, arms=(), commit=None):
+    from ptid.method.sets import laminar
     from ptid.runs import main_cases as mc
     name, out = name_of(r), []
     p, fd = r.get("penalty") or {}, r.get("feeder") or {}
@@ -426,7 +487,50 @@ def check_x0_row(r, X, arms=(), commit=None):
             if not settings[a].wide_node_miqp and (x.get("wide_searches") or {}).get("miqp", 0):
                 out.append(f"{name} {a}: {x['wide_searches']['miqp']} node MIQPs at wide nodes in line generation "
                            f"(the arm has none: wide_node_miqp False)")
+        out += [f"{name} {a}: {m}" for m in check_end_steps(a, settings[a], x)]
+        if not laminar([tuple(C) for C in x.get("tree") or []]):     # an arm without end steps (WGB) skips finish's
+            out.append(f"{name} {a}: a crossing tree (lines sharing meters without nesting: no network, never a "
+                       f"result)")                                     # laminarity check; every arm's tree, read here
     return out+[f"{name}: {m}" for m in check_code(r.get("code"), commit)]
+
+
+END_KEYS = ("root_swap", "polish", "after_end")         # main_cases.one's trace of the end steps (root swap, polish)
+
+
+def check_end_steps(arm, st, x):
+    """D5 (each ablation changes only its own components, dependent end steps included): the end steps an x + 0 arm
+    ran, read from its row as main_cases.one writes it, against those one() runs for its settings. Revised arms
+    (select_loop): end_steps off (WGB), no root swap or polish logged; with the wide-node MIQP (WG, W0, W0N), finish's
+    root swap logged, skipped when the arm has none (LAST_FINISH: skipped True), and no polish move when it polishes
+    in the loop (end_margin inf); without it (SB), the polish without a root swap (root_swap None). Every arm: prune only
+    where one() runs it ((D, D0, L, P, N or the end steps) and PRUNE and end_prune), the decided step's undecided lines
+    only where one() runs it (DECIDED and decided_step, revised or without the hidden source)."""
+    from ptid.runs import main_cases as mc, node_probe2
+    t, out = x.get("trace") or {}, []
+    revised = st.select_loop
+    ends = revised and st.end_steps
+    if revised and not ends:
+        logged = [k for k in END_KEYS if k in t]
+        if logged:
+            out.append(f"end steps logged ({logged}) by an arm without them (end_steps False)")
+    elif ends and st.wide_node_miqp:
+        rs = t.get("root_swap")
+        if not isinstance(rs, dict) or "polish" not in t:
+            out.append(f"no end-step record (root_swap {rs!r}, polish {'logged' if 'polish' in t else 'missing'})")
+        else:
+            if not st.root_swap and rs.get("skipped") is not True:
+                out.append(f"a root swap ran ({rs}), which the arm has not (root_swap False)")
+            if node_probe2.end_margin(st) == math.inf and t.get("polish"):
+                out.append(f"{len(t['polish'])} end polish moves at margin inf (the arm polishes in the loop)")
+    elif ends:
+        if "polish" not in t or t.get("root_swap", "missing") is not None:
+            out.append(f"the basic end (polish, no root swap) not logged (root_swap {t.get('root_swap', 'missing')!r})")
+    prunes = (arm in ("D", "D0", "L", "P", "N") or ends) and mc.PRUNE and st.end_prune
+    if not prunes and ("prune" in t or x.get("pruned")):
+        out.append("prune ran, which one() does not run for the arm")
+    if not (mc.DECIDED and st.decided_step) and x.get("undecided"):
+        out.append("the decided step ran, which the arm has not (decided_step False)")
+    return out
 
 
 def check_passes(logs, st, arm):
@@ -468,6 +572,20 @@ def refit_of(arm):
     return {k: getattr(st, k) for k in REFIT_FIELDS}
 
 
+def check_world_kind(kind_w, world, m_day):
+    """A row's world (D20, decision 10): an M probing day needs the corrected world, "battery" with battery_world
+    version 1; a start (passive: it delivers nothing) and an A day (Households, the same homes in both kinds) may also be
+    of the old kind "menus" (reused). Any "battery" row has version 1; "flat" (the first freeze's) is refused."""
+    version = (world.get("battery_world") or {}).get("version")
+    if kind_w == WORLD:
+        return [] if version == BATTERY_VERSION else [f"world {WORLD!r} version {version}, not {BATTERY_VERSION}"]
+    if m_day:
+        return [f"world {kind_w!r} version {version}, not {WORLD!r} {BATTERY_VERSION} (an M probing day, D20)"]
+    if kind_w not in OLD_WORLDS:
+        return [f"world {kind_w!r}, not {WORLD!r} {BATTERY_VERSION} or {' or '.join(map(repr, OLD_WORLDS))}"]
+    return []
+
+
 def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None):
     """A day_replay row: its start (step start) or its start and probing day (step day)."""
     from ptid.runs import households, main_cases as mc
@@ -484,10 +602,8 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
         out.append(f"{name}: the start's penalty {pen.get('kind')!r} with eta_hours {pen.get('eta_hours')}, not p2 and "
                    f"{24*X}")
     sw = S.get("switches") or {}
-    world = sw.get("world") or {}
-    if households.kind_of(sw) != WORLD or (world.get("battery_world") or {}).get("version") != BATTERY_VERSION:
-        out.append(f"{name}: world {households.kind_of(sw)!r} version "
-                   f"{(world.get('battery_world') or {}).get('version')}, not {WORLD!r} {BATTERY_VERSION}")
+    out += [f"{name}: {m}" for m in check_world_kind(households.kind_of(sw), sw.get("world") or {},
+                                                      step == "day" and is_m(name) is True)]
     if r.get("switches"):
         out.append(f"{name}: main_cases switches {r.get('switches')} added (the method runs none)")
     out += [f"{name}: {m}" for m in check_budget(r.get("budget") or (), kind)]
@@ -506,7 +622,9 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
         if p.get("kind") != "p2" or p.get("eta_hours") != 24*X:
             out.append(f"{name}: the day's penalty {p.get('kind')!r} with eta_hours {p.get('eta_hours')}, not p2 and "
                        f"{24*X}")
-        elif pen.get("eta") is None or abs(float(p.get("eta", math.nan))-float(pen["eta"])) > ETA_TOL:
+        elif pen.get("eta") is None or p.get("eta") is None:
+            out.append(f"{name}: eta not recorded (the day's {p.get('eta')}, the start's {pen.get('eta')}; D10)")
+        elif not abs(float(p["eta"])-float(pen["eta"])) <= ETA_TOL:
             out.append(f"{name}: the day's eta {p.get('eta')} is not the start's {pen.get('eta')} (D10)")
         o = dict(S.get("overrides") or {})
         added = o.pop("added", [])
@@ -596,15 +714,18 @@ def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=N
     return out
 
 
-def check_end(end, rows, loop_arm=None, whole_tree=True):
-    """DUAL's records (leader_fixed --dual) for the day rows: eta held (D10), the loop (--loop-arm and its registered
-    rule: node_gamma, node_price_from, K, select_price), the certificate reuse (decision 9: every arm's source, and an
-    arm that did not reuse the day's certificates has its own) and check (a)."""
+def check_end(end, rows, loop_arm="WG", whole_tree=True):
+    """DUAL's records (leader_fixed --dual) for the day rows: eta held (D10), the loop (loop_arm, WG by default: the
+    record's loop_arm and its registered rule: node_gamma, node_price_from, K, select_price; None: VAL0's loop, the
+    record of leader_fixed without --loop-arm, only for ends made before P0), the certificate reuse (decision 9: every
+    arm's source; an arm that did not reuse the day's certificates has its own; a reused tree has its full
+    false-certificate check, D4) and check (a)."""
     from ptid.runs import main_cases as mc
     a = mc.arm_settings(mc.limits("mid"))
     rule = {k: dict(node_gamma=s.node_gamma, node_price_from=s.node_price_from, K=s.K, select_price=s.select_price)
             for k, s in a.items()}
-    out = []
+    want = loop_arm or DAY_ARM                  # leader_fixed's loop without --loop-arm: VAL0's (VLP's) rule
+    out = [] if want in rule else [f"unknown loop arm {loop_arm!r}"]
     for r in rows:
         name = name_of(r)
         rec = end.get(name)
@@ -616,15 +737,17 @@ def check_end(end, rows, loop_arm=None, whole_tree=True):
             out.append(f"{name}: DUAL's penalty {p.get('kind')!r}, not p2")
         if eta is None or p.get("eta") is None or abs(float(p["eta"])-float(eta)) > ETA_TOL:
             out.append(f"{name}: DUAL's eta {p.get('eta')} is not the day's {eta} (D10: held from the passive history)")
-        if loop_arm and rec.get("loop_arm") != loop_arm:
-            out.append(f"{name}: DUAL's loop {rec.get('loop_arm')!r}, not {loop_arm!r}")
+        if rec.get("loop_arm") != loop_arm:
+            got_l = repr(rec["loop_arm"]) if rec.get("loop_arm") else "None (VAL0's loop: no --loop-arm)"
+            want_l = repr(loop_arm) if loop_arm else "None (VAL0's loop, --allow-val0-loop)"
+            out.append(f"{name}: DUAL's loop {got_l}, not {want_l}")
         if loop_arm == "WG" and (rec.get("loop_rule") or {}).get("select_price") != "gen":
             out.append(f"{name}: DUAL's loop rule {rec.get('loop_rule')} is not WG's (select_price 'gen')")
-        if loop_arm and loop_arm in rule:
+        if want in rule:
             got = {k: (rec.get("loop_rule") or {}).get(k, "") if k == "select_price" else
-                   (rec.get("loop_rule") or {}).get(k) for k in rule[loop_arm]}
-            if got != rule[loop_arm]:
-                out.append(f"{name}: DUAL's loop rule {got} is not {loop_arm}'s {rule[loop_arm]}")
+                   (rec.get("loop_rule") or {}).get(k) for k in rule[want]}
+            if got != rule[want]:
+                out.append(f"{name}: DUAL's loop rule {got} is not {want}'s {rule[want]}")
         if whole_tree:
             src = rec.get("cert_source") or {}
             if not (rec.get("p0") or {}).get("audit") or not {"solve_log", "node_h", "audit"} <= set(rec):
@@ -637,6 +760,12 @@ def check_end(end, rows, loop_arm=None, whole_tree=True):
                 out.append(f"{name}: DUAL's certificates: an arm without its source or its own certificate "
                            f"(cert_source {sorted(src)}, arms {sorted(rec.get('why') or {})}, outcomes "
                            f"{sorted(rec.get('outcomes') or {})})")
+            else:
+                unchecked = sorted(a for a, x in src.items() if x.get("logged") and "full_wrong" not in
+                                   (x.get("full") or {}))
+                if unchecked:
+                    out.append(f"{name}: DUAL reused the day's certificates for {unchecked} without the reused tree's "
+                               f"full false-certificate check (D4: the day's record holds only the restricted count)")
         if not rec.get("ok_a"):
             out.append(f"{name}: DUAL's check (a) failed (err_new {rec.get('err_new')})")
     extra = sorted(set(end)-{name_of(r) for r in rows})
@@ -649,20 +778,37 @@ def read_rows(paths):
     return [json.loads(x) for p in paths for x in open(p, encoding="utf-8") if x.strip()]
 
 
+def world_counts(rows):
+    """The probing rows' world kinds, counted (reported in the PASSED line: which rows are of the old kind)."""
+    from collections import Counter
+    from ptid.runs import households
+    kinds = Counter(households.kind_of(((r.get("splits") or {}).get("1") or {}).get("switches")) for r in rows)
+    return ",".join(f"{k}:{v}" for k, v in sorted(kinds.items()))
+
+
 def rows_mode(a):
+    out = install_edp()                         # before the names are read (runtime-registered EDP layouts)
     rows = read_rows(a.rows)
+    only = lambda name: not a.only or any(s in name for s in a.only.split(","))
     if a.only:                                  # smoke tests: the cases whose names hold one of these substrings
-        rows = [r for r in rows if any(s in name_of(r) for s in a.only.split(","))]
+        rows = [r for r in rows if only(name_of(r))]
     arms = [x for x in a.arms.split(",") if x]
-    out = check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm, a.commit)
+    if a.step == "x0" and not arms:
+        out.append("x + 0 rows: give --arms (the arms each row must hold)")
+    out += check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm, a.commit)
     if a.end:
         if a.step != "day":
             out.append("--end reads the probing days' rows (--step day)")
         else:
-            out += check_end(json.load(open(a.end, encoding="utf-8")), rows, a.loop_arm, not a.allow_meter_reuse)
+            end = {k: v for k, v in json.load(open(a.end, encoding="utf-8")).items() if only(k)}   # (--only: its cases)
+            out += check_end(end, rows, None if a.allow_val0_loop else a.loop_arm, not a.allow_meter_reuse)
+    elif a.allow_val0_loop:
+        out.append("--allow-val0-loop reads a DUAL end (--end)")
+    worlds = f" worlds={world_counts(rows)}" if a.step in ("start", "day") else ""
     return out, (f"rows {' '.join(p.replace(chr(92), '/').rsplit('/', 1)[-1] for p in a.rows)} step={a.step} "
-                 f"passive_days={a.passive_days} n={len(rows)} kind={a.kind}"
-                 + (f" end={a.end.replace(chr(92), '/').rsplit('/', 1)[-1]}" if a.end else ""))
+                 f"passive_days={a.passive_days} n={len(rows)} kind={a.kind}{worlds}"
+                 + (f" end={a.end.replace(chr(92), '/').rsplit('/', 1)[-1]} loop="
+                    f"{'VAL0' if a.allow_val0_loop else a.loop_arm}" if a.end else ""))
 
 
 # ------------------------------------------------------------------ noise (D7)
@@ -691,7 +837,7 @@ def noise_mode(a):
     names = [x for x in a.names.split(",") if x]+[name_of(r) for r in read_rows(a.rows)]
     if not names:
         return ["noise: give --names or --rows"], "noise"
-    out = check_names(names)
+    out = install_edp()+check_names(names)
     if out:
         return out, "noise"
     print(f"| case | n | dof at {a.hours} h (no load) | with the load | first hour defined (no load / load) |"
@@ -735,15 +881,18 @@ def main(argv=None):
         p.add_argument("--arms", default="")
         p.add_argument("--start-arm", default="WG")
         p.add_argument("--commit", default="")
-    s.add_argument("--seeds", default="")
+    s.add_argument("--seeds", default="", help="the seeds the step builds (required for x0 and start)")
+    s.add_argument("--input", nargs="*", default=[], help="rows the step reads (their names: seeds, hold-out feeders)")
     s.add_argument("--layouts", default="", help="EDP layouts the step runs (F36,...): none may be a hold-out feeder")
     s.add_argument("--overrides", default="")
     s.add_argument("--budget", default="", help="homes,cap_hour,cap_day,value (default: the kind's)")
     s.add_argument("--world-cases", action="store_true", help="also build A1_0 and M1_0 s81 and check their worlds")
-    r.add_argument("--expect", type=int, default=None)
+    r.add_argument("--expect", type=int, required=True, help="the number of rows the step must have written")
     r.add_argument("--day-arm", default=DAY_ARM)
     r.add_argument("--end", default="")
-    r.add_argument("--loop-arm", default=None)
+    r.add_argument("--loop-arm", default="WG", help="DUAL's loop arm (leader_fixed --loop-arm; default WG)")
+    r.add_argument("--allow-val0-loop", action="store_true",
+                   help="an end made before P0 with VAL0's loop (leader_fixed without --loop-arm); overrides --loop-arm")
     r.add_argument("--allow-meter-reuse", action="store_true",
                    help="an end made before P0 (no --whole-tree or --audit: older rows)")
     r.add_argument("--only", default="", help="the cases to read (comma-separated substrings of the names; smoke tests)")
