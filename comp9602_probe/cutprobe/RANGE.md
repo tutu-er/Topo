@@ -11,10 +11,11 @@ proper subsets, including the empty set. The goal is the lowest cost
 giving at least one unit of squared separation. With budget B, the best
 guaranteed squared separation is B divided by this minimum.
 
-The wide-box algorithm in [rangegame.py](rangegame.py) works for d >= 1.
-The equal-energy condition for this game compares the two cheapest prices
-with the average of all prices. The single-premium formula is valid at
-every width. For general prices with d < 1, the all-label SDP in
+The algorithm in [rangegame.py](rangegame.py) bounds the optimal cost
+for d >= 1/2 to a specified relative tolerance.
+For these widths equal energy wins exactly when the two cheapest prices
+sum to at least the average price. The single-premium formula is valid at
+every width. For general prices with d < 1/2, the all-label SDP in
 [range_check.py](range_check.py) remains available for small instances.
 An explicit four-node path in the tests shows why one cannot use the
 wide-box reduction blindly.
@@ -112,6 +113,70 @@ boundary-price example is now a regression test. The pilots supply no
 table entries. All 30 final designs reached the tolerance. No status
 or input is discarded. The caps and floating-point checks reject loss
 of a positive eigenvalue, conductance or pair weight.
+
+## A smaller width suffices for the optimum
+
+The reduction is exact on the **whole feasible set** from d = 1 on.
+The optimal cost itself becomes constant at a threshold no larger than
+1/2. With X the optimal unit-separation Gram matrix of the reduced SDP,
+let R be its resistance matrix. Order players from cheapest to most
+expensive. The threshold is half the resistance between the second
+and third most expensive players. For two players it is zero.
+
+To see the ordering, let Z be X's pseudoinverse. The optimal design
+and its dual give Laplacians X and H = X C X. The first graph is
+complete. Every positive edge of H has R = 1. Take i at least as
+expensive as j, and a potential v = Z(e_i-e_j) shifted to zero at j.
+At i the value is R_ij, and at k it is (R_ij + R_jk - R_ik)/2.
+If the largest interior value (at k) exceeded half the endpoint drop,
+the averaging equation Xv = e_i-e_j would require a larger edge to i
+than to j. But R_ik < R_jk <= 1 removes k-i from H. Thus (Hv)_k is
+nonnegative, contradicting (X C (e_i-e_j))_k < 0. This orders the
+resistances. When k-j belongs to H, the interior value at k must
+equal half the endpoint drop. The same argument then gives at least
+as much H weight to k-i as to k-j. Hence the costliest player has a
+positive H edge to every other player.
+
+For an H edge orient the costlier endpoint high. Its largest interior
+value is at most the stated threshold. Indeed, on edges from the most
+expensive vertex the interior values are half the corresponding
+resistances among the other players. If H has any remaining edge,
+the threshold is already 1/2. These profiles are realizable under the
+subset model and certify the optimum exactly. Below the threshold the
+edge between the costliest two has no tight profile in either orientation.
+The missing edge is essential because the off-diagonal entries of H
+uniquely determine the multipliers after transforming the active
+outer products by X. The paper gives the separation argument.
+
+### Numerical enclosure of the threshold
+
+The exact threshold uses the optimum, so an approximate edge estimate
+alone cannot certify it. Let V be a feasible scaled graph of cost B, A
+its pseudoinverse and L a certified lower bound. Since tr(H A) <= J,
+where J is the optimum and the dual edge weights sum to J,
+
+    tr(C (V-X) A (V-X)) = B - 2 J + tr(H A) <= B-L.
+
+For a contrast b, the resistance error is b' A (X-V) Z b. The vector
+Z b has range at most one. Shift it by a constant so every magnitude
+is at most 1/2. Cauchy-Schwarz and b' A b <= 1 now bound the absolute
+resistance error by sqrt((B-L) sum_i 1/c_i) / 2. The threshold error
+is at most half of this quantity.
+
+Run `python -B -m cutprobe.saturation` to reproduce the
+[separate width record](results/range_saturation.json). The
+[enclosure](saturation.py) uses rational endpoints and rounds the error
+radius outward by integer square root. For (1,2,3,16), the same solver
+with floating stopping tolerance 1e-13 takes 78 iterations. The proof
+uses the final exact cost interval, independently of that stopping
+tolerance. It places the transition strictly between 0.45702 and 0.45703.
+Two additional all-label reference SDPs at widths 0.45 and 0.46 give
+32.55103 and 32.56865. These two checks are separate from the 34
+references and the iteration totals in the original study. The same
+algorithm works at d >= 1/2 with no price-specific threshold calculation.
+At smaller d an enclosure can tell if the wide solution still applies.
+For general prices below the transition the full label model remains
+exponential.
 
 ## Reproduction
 
