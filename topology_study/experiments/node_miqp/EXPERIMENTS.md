@@ -5075,6 +5075,31 @@ seeds 93-94 yet."
   accuracy, if it meets R1 against OPT at every point over the 96 cases and its discovery and suppression readouts hold.
   Between the two, WS's prices do not depend on the generation order. No arm beyond WG and WS; nothing adopted, frozen
   or run on 93-94.
+- *Code and checks before any row (2026-12-18 04:15 UTC).* Branch exp/wgs_select_price_20261218 from 8190842:
+  9449f4b (Settings.select_price, identify.price_select, arms WG and WS, the priced record, tests) and ea6c5b7 (review
+  follow-ups, logging and tests only). 75 tests pass on the PC (test_wgs_select_price 17, test_w_node_price,
+  test_phase_r, test_xd_simplify_arms, test_leader_fixed, test_pool_pricing, test_solve_log); the standalone copy is
+  regenerated with select_price folded off (its price() unchanged; check_equivalence --quick 5/5).
+  - Review (3 reviewers, each with an adversarial verifier): no bug. W0, W1, W2 and every older arm are unchanged:
+    asdict of all 64 arms equal at both commits apart from the new field; the default price() is byte-identical; the
+    search-sharing groups are unchanged (WG, WS each run their own search). Checks 1-4 hold in the code (check 2 also
+    by a stub check of 13,949 random lines: 0 violations, 6,878 strict). Every tree change lowers H strictly, so no
+    tree repeats and the passes cannot oscillate; the fallback follows price()'s conventions; a stopped Re-selection
+    is still sound (T_k is a start, the test is on the returned tree's penalised value).
+  - Two risks, both readings, not code: (a) generation ranks by raw gain under the 10-line cap, so a pass whose 10
+    lines all fail their prices keeps T_k and can stop "stable" while a paying line beyond the cap was never
+    generated (W2 ranks by net gain). Measured in the controls: no W0 or OPT pass reached the cap at 8 + 0 or 6 + 0 on
+    any of the 96 cases (at most 9 lines); the rows now flag it (priced.cap_reached). (b) The other rule's decision is
+    not solved: the rows hold the other rule's penalised value of the generated and the selected tree
+    (other_accepts_selected), a sufficient sign that a decision could change; its own optimum needs an offline
+    re-solve, done only for traced cases.
+  - Readings: check 5 is exact at proved Re-selections (WG and WS give the solve T_k as a second start); a difference
+    from OPT on a case whose Re-selection MIQP stopped rests on an unproved solve. For WG and WS a pass's "added" are
+    the lines generated without a price and "removed" includes the new lines the prices rejected; the readouts use
+    priced.selected_new, rejected_new and dropped_old. The trace's reselect crit and bound are penalised (labelled).
+- *Seed-81 queue:* phaseW/phaseWGS.sh (PART=s81: WG and WS at 8 + 0 and 6 + 0, 16 workers at most, their
+  wrong-certificate check, and the W0/W2 reproduction on A1_0 and A1_1 at 8 + 0; PART=full: the 96-case extension,
+  run only after the seed-81 checks are reported), from ~/Topo_WGS at ea6c5b7 into ~/runs/WGS.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
