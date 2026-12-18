@@ -138,6 +138,12 @@ def example(case, cap, tol):
         )
         if tag in ("tagged", "blind"):
             checks[tag] = sdp_and_history(case, g, masks_all, u, tag == "blind", f, tol)
+    np.testing.assert_allclose(
+        all_plans["blind"]["probe"],
+        all_plans["same_input"]["probe"],
+        atol=1e-14,
+        rtol=0,
+    )
     flags = masks_all[0]
     laws = {}
     for i, w in enumerate(masks_all):
@@ -177,12 +183,14 @@ def example(case, cap, tol):
         old_pair=show("old_pair"),
         retuned_pair=show("retuned_pair"),
         old_dense=show("old_dense"),
+        same_input=show("same_input"),
         save_blind=save("blind"),
         save_single=save("single"),
         save_diagonal=save("diagonal"),
         save_old_pair=save("old_pair"),
         save_retuned_pair=save("retuned_pair"),
         save_old_dense=save("old_dense"),
+        save_same_input=save("same_input"),
         blind_error_pct=f"{100 * all_plans['blind']['risk_at_tagged_budget']:.6f}",
         steps=run.steps,
         gap=f"{float(b.gap):.7g}",

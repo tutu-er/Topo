@@ -52,6 +52,7 @@ def controls(game, tol=Q(1, 10**12)):
     k = game.k
     one, p = game.single()
     x = uniform_share(k, game.n, 1)
+    blind_share = uniform_share(k, game.n, float(game.variance()))
     pair, gain, upper = best_balanced(game, tol)
     signs = (-1.0) ** np.arange(k)
 
@@ -69,8 +70,13 @@ def controls(game, tol=Q(1, 10**12)):
         "old_dense": record(
             probes(k, x), evaluate(game, str((k * x - 1) / (k - 1))).gain
         ),
+        "same_input": record(
+            probes(k, blind_share),
+            evaluate(game, str((k * blind_share - 1) / (k - 1))).gain,
+        ),
         "equal": record(np.ones((k, 1)) / np.sqrt(k), 0),
     }
+    base["same_input"]["share"] = blind_share
     base["single"]["senders"] = p
     base["retuned_pair"].update(share=float(pair), upper=float(upper))
     for name in ("old_pair", "old_dense"):
