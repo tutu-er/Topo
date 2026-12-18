@@ -5425,6 +5425,25 @@ methodological problem is reported at once; independent work continues.
   WG. Proved-only pairs: 51 of 96, net +3 (1 better, 0 worse). So WG now fails R1 at 8 + 0 and 6 + 0 on the solver
   criterion and at 5 + 0 on two accuracy criteria whose differences rest on stopped solves; 5 + 1 (DUAL) follows when
   WG's day and day end are done. Reported to the user under D1 before any change of reference.
+- *P0S-1: D20's corrected battery world on real closed-loop days (V1, V3, V7; the review of 4538c48, F2).* Server
+  request P0S-1 (checkout ~/Topo_P0S at 96071c4e = c37c1b0 + diagnostics/battery_day.py; script P0/phaseP0S1.sh,
+  d3aabe7), launched 12:04 UTC, exit 0 at 14:17:45 UTC 2026-12-18; copied into `P0/` (md5 starts_WG_s81sub ef7130dd,
+  x5_WG_bat_s81 e13fed86, end_WG_bat_s81 15b842b9, check_WG_bat_s81 8e11d9d4). WG's own 5 + 0 starts (from the running
+  PART=full batch) of four seed-81 cases, each given its 5 + 1 day as the batch runs it (VAL0's day, D3, eta 120, p2),
+  in the corrected world: M2p_1 (meter 50), M2p_0, M2s_0 (M, battery world) and A2p_0 (A, households). Preflight
+  (settings, battery_world version 1, 102 tests) passed. Checks: switch check 4 of 4; participants 563 orders (M 293),
+  0 room cut, 0 over range, 0 violations; the day data rebuilt by probed_data equal to the live day's (difference 0.0
+  in P, Q, Y, V0sq, PCC; V7); every M order within its hour's offered range (V1: meter 50 ordered in 9 hours, all 9
+  within; ranges up 2.64-5.97 kW, down 1.71-5.97 kW) and no battery outside its power or charge limits (V3: 0, 0, 0).
+  Delivery: kWh short of accepted M2p_1 7.07 of 305 (2.3%), M2p_0 8.03 of 326 (2.5%), M2s_0 2.18 of 274 (0.8%), none
+  over, reverse 0-0.24 kWh (the old world's audit A1 on seed 81: 24.7% not deliverable, 40.7% of meter-orders above the
+  corrected range); settled against committed CNY 748/769, 722/753, 687/694 (A2p_0 1138/1216). MAST accuracy, start ->
+  DUAL (leader_fixed --dual --arms D --loop-arm WG --certs): M2p_1 69 -> 74 of 74 (DUAL took the leader path L; VAL0's
+  own end 73), M2p_0 73 -> 74, M2s_0 64 -> 68 of 68, A2p_0 73 -> 74; all four DUAL trees exact (both cabinet lines, no
+  false line). Full false-certificate check: start 5 false cabinet lines, day 1 one (M2p_1's VAL0 end), none
+  certified. Days took 55-91 min (M2p_1 the longest). V2 (no-order day = passive day) and V4-V5 hold in the unit
+  tests (test_battery_world); V2 on the server (NOORD) and V6 (random, EXC, NOORD through the same world class) are
+  in the P0 smokes after the code merge. A validation of the world, not a method comparison (4 cases, seed 81).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

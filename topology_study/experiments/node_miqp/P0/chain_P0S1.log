@@ -1,0 +1,56 @@
+start 2026-12-18T12:04:37Z P0S-1 commit 96071c4e
+settings as stated: p2 eta 120, world battery v1
+PREFLIGHT PASSED 2026-12-18T12:06:28Z: 102 passed in 110.66s (0:01:50)
+starts copied: 4 from /home/ubuntu/runs/WGS/starts_WG_s8186.jsonl
++ days: M2p_1_n74_s81 M2p_0_n74_s81 M2s_0_n68_s81 A2p_0_n74_s81
+  begin 2026-12-18T12:06:28Z
+start main_edp_dev_M2p_1_n74_s81 2026-12-18T12:06:28Z
+main_edp_dev_M2p_1_n74_s81: found [False, True] certified [False, False] wrong 0 769 CNY, asks 4, 91 min
+done main_edp_dev_M2p_1_n74_s81 2026-12-18T13:37:01Z 90.5 min
+start main_edp_dev_M2p_0_n74_s81 2026-12-18T12:06:28Z
+main_edp_dev_M2p_0_n74_s81: found [True, True] certified [False, False] wrong 0 753 CNY, asks 0, 67 min
+done main_edp_dev_M2p_0_n74_s81 2026-12-18T13:13:48Z 67.3 min
+start main_edp_dev_M2s_0_n68_s81 2026-12-18T12:06:28Z
+main_edp_dev_M2s_0_n68_s81: found [True, True] certified [True, False] wrong 0 694 CNY, asks 2, 55 min
+done main_edp_dev_M2s_0_n68_s81 2026-12-18T13:01:45Z 55.3 min
+start main_edp_dev_A2p_0_n74_s81 2026-12-18T12:06:28Z
+main_edp_dev_A2p_0_n74_s81: found [True, True] certified [False, True] wrong 0 1216 CNY, asks 0, 63 min
+done main_edp_dev_A2p_0_n74_s81 2026-12-18T13:09:27Z 63.0 min
+  end 2026-12-18T13:37:01Z: 4 rows
++ python -B experiments/node_miqp/diagnostics/participants_check.py /home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl --expect 4
+  begin 2026-12-18T13:37:01Z
+/home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl {'rows': 4, 'days': 4, 'M days': 3, 'world battery': 4, 'M room_cut': 0, 'M violations': 0, 'orders': 563, 'M orders': 293, 'M no room': 0, 'M over room': 0, 'M over range': 0, 'A days': 1, 'A room_cut': 0, 'A orders': 270, 'A no room': 0, 'A over room': 0}
+TOTAL {'rows': 4, 'days': 4, 'M days': 3, 'world battery': 4, 'M room_cut': 0, 'M violations': 0, 'orders': 563, 'M orders': 293, 'M no room': 0, 'M over room': 0, 'M over range': 0, 'A days': 1, 'A room_cut': 0, 'A orders': 270, 'A no room': 0, 'A over room': 0}
+PARTICIPANTS CHECK PASSED
+  end 2026-12-18T13:37:01Z
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/battery_day.py check /home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl /home/ubuntu/runs/P0S/npz /home/ubuntu/runs/P0S/check_WG_bat_s81.json WG
+  begin 2026-12-18T13:37:01Z
+participants {'rows': 4, 'days': 4, 'M days': 3, 'world battery': 4, 'M room_cut': 0, 'M violations': 0, 'orders': 563, 'M orders': 293, 'M no room': 0, 'M over room': 0, 'M over range': 0, 'A days': 1, 'A room_cut': 0, 'A orders': 270, 'A no room': 0, 'A over room': 0, 'ok': True}
+main_edp_dev_M2p_1_n74_s81 {'switch_check': 'passed', 'rebuild_max_abs_diff': {'P': 0.0, 'Q': 0.0, 'Y': 0.0, 'V0sq': 0.0, 'Ppcc': 0.0, 'Qpcc': 0.0}, 'day': {'cost': 769.3, 'settled': 747.8, 'hours': 24, 'orders': 91, 'kwh': 305.071, 'kwh_delivered': 298.006, 'fuse_cut': 0.0, 'asks': 4, 'leaders': ['T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T'], 'order_status': {'time limit': 24}, 'minutes': 90.5, 'kwh_short': 7.0653, 'kwh_over': 0.0, 'kwh_reverse': 0.0, 'violations': [0, 0, 0], 'kwh_off_passive': [299.47, 35.651], 'committed': 769.314, 'settled_log': 747.843}, 'battery_log': True, 'orders_over_range': [], 'accuracy': {'start': {'n': 74, 'kept': 69, 'right': 21, 'rb': 0, 'nb': 53, 'cabs': 0, 'ncab': 2, 'true': 24, 'false': 3, 'exact': 0}, 'day': {'n': 74, 'kept': 73, 'right': 43, 'rb': 22, 'nb': 53, 'cabs': 1, 'ncab': 2, 'true': 27, 'false': 1, 'exact': 0, 'certified': 0, 'found': 1, 'wrong': 0}}}
+main_edp_dev_M2p_0_n74_s81 {'switch_check': 'passed', 'rebuild_max_abs_diff': {'P': 0.0, 'Q': 0.0, 'Y': 0.0, 'V0sq': 0.0, 'Ppcc': 0.0, 'Qpcc': 0.0}, 'day': {'cost': 752.6, 'settled': 722.0, 'hours': 24, 'orders': 93, 'kwh': 326.284, 'kwh_delivered': 318.254, 'fuse_cut': 0.0, 'asks': 0, 'leaders': ['T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T'], 'order_status': {'optimal': 1, 'time limit': 23}, 'minutes': 67.3, 'kwh_short': 8.03, 'kwh_over': 0.0, 'kwh_reverse': 0.237, 'violations': [0, 0, 0], 'kwh_off_passive': [324.436, 36.224], 'committed': 752.608, 'settled_log': 722.036}, 'battery_log': True, 'orders_over_range': [], 'accuracy': {'start': {'n': 74, 'kept': 73, 'right': 48, 'rb': 31, 'nb': 53, 'cabs': 1, 'ncab': 2, 'true': 26, 'false': 1, 'exact': 0}, 'day': {'n': 74, 'kept': 74, 'right': 74, 'rb': 53, 'nb': 53, 'cabs': 2, 'ncab': 2, 'true': 28, 'false': 0, 'exact': 1, 'certified': 0, 'found': 2, 'wrong': 0}}}
+main_edp_dev_M2s_0_n68_s81 {'switch_check': 'passed', 'rebuild_max_abs_diff': {'P': 0.0, 'Q': 0.0, 'Y': 0.0, 'V0sq': 0.0, 'Ppcc': 0.0, 'Qpcc': 0.0}, 'day': {'cost': 694.5, 'settled': 687.3, 'hours': 24, 'orders': 109, 'kwh': 273.593, 'kwh_delivered': 271.413, 'fuse_cut': 0.0, 'asks': 2, 'leaders': ['T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T'], 'order_status': {'time limit': 24}, 'minutes': 55.3, 'kwh_short': 2.1797, 'kwh_over': 0.0, 'kwh_reverse': 0.1466, 'violations': [0, 0, 0], 'kwh_off_passive': [267.979, 43.154], 'committed': 694.493, 'settled_log': 687.273}, 'battery_log': True, 'orders_over_range': [], 'accuracy': {'start': {'n': 68, 'kept': 64, 'right': 32, 'rb': 12, 'nb': 48, 'cabs': 1, 'ncab': 2, 'true': 22, 'false': 1, 'exact': 0}, 'day': {'n': 68, 'kept': 68, 'right': 68, 'rb': 48, 'nb': 48, 'cabs': 2, 'ncab': 2, 'true': 25, 'false': 0, 'exact': 1, 'certified': 1, 'found': 2, 'wrong': 0}}}
+main_edp_dev_A2p_0_n74_s81 {'switch_check': 'passed', 'rebuild_max_abs_diff': {'P': 0.0, 'Q': 0.0, 'Y': 0.0, 'V0sq': 0.0, 'Ppcc': 0.0, 'Qpcc': 0.0}, 'day': {'cost': 1215.9, 'settled': 1138.0, 'hours': 24, 'orders': 270, 'kwh': 289.428, 'kwh_delivered': 279.797, 'fuse_cut': 0.0, 'asks': 0, 'leaders': ['T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T', 'T'], 'order_status': {'time limit': 16, 'optimal': 8}, 'minutes': 63.0}, 'battery_log': False, 'accuracy': {'start': {'n': 74, 'kept': 73, 'right': 48, 'rb': 31, 'nb': 53, 'cabs': 1, 'ncab': 2, 'true': 26, 'false': 1, 'exact': 0}, 'day': {'n': 74, 'kept': 74, 'right': 74, 'rb': 53, 'nb': 53, 'cabs': 2, 'ncab': 2, 'true': 28, 'false': 0, 'exact': 1, 'certified': 1, 'found': 2, 'wrong': 0}}}
+failed []
+BATTERY DAY CHECKS PASSED
+  end 2026-12-18T13:37:03Z
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/leader_fixed.py /home/ubuntu/runs/P0S/end_WG_bat_s81.json /home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl --dual --arms D --loop-arm WG --certs --workers 4
+  begin 2026-12-18T13:37:03Z
+main_edp_dev_M2s_0_n68_s81 {'ok_a': True, 'err_new': 0.0003, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 25, 'N0_lines': 25, 'H_N0': 5187.962, 'H_L0': 4925.422}, 'why': {'D': {'path': 'N', 'H': 4921.363, 'H_N': 4921.363, 'H_L': 4921.363, 'identical': True, 'seconds': 1168.0}}, 'seconds': 1209.4}
+main_edp_dev_A2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0004, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 2, 'L0_lines': 27, 'N0_lines': 27, 'H_N0': 5564.302, 'H_L0': 5487.446}, 'why': {'D': {'path': 'N', 'H': 5478.785, 'H_N': 5478.785, 'H_L': 5487.446, 'identical': False, 'seconds': 1253.2}}, 'seconds': 1313.6}
+main_edp_dev_M2p_0_n74_s81 {'ok_a': True, 'err_new': 0.0, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 27, 'N0_lines': 26, 'H_N0': 5529.208, 'H_L0': 5440.253}, 'why': {'D': {'path': 'N', 'H': 5434.666, 'H_N': 5434.666, 'H_L': 5440.253, 'identical': False, 'seconds': 1482.5}}, 'seconds': 1541.3}
+main_edp_dev_M2p_1_n74_s81 {'ok_a': True, 'err_new': 0.0002, 'same_search': True, 'start': {'identical': False, 'L0_outside_pool': 3, 'L0_lines': 28, 'N0_lines': 27, 'H_N0': 5504.677, 'H_L0': 5426.754}, 'why': {'D': {'path': 'L', 'H': 5425.636, 'H_N': 5430.878, 'H_L': 5425.636, 'identical': False, 'seconds': 1967.5}}, 'seconds': 2123.7}
+written /home/ubuntu/runs/P0S/end_WG_bat_s81.json 4
+  end 2026-12-18T14:12:27Z
++ PTID_ETA_HOURS=120 python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl --workers 4
+  begin 2026-12-18T14:12:27Z
+== /home/ubuntu/runs/P0S/x5_WG_bat_s81.jsonl: 0 Algorithm 1 rows, 4 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| start | 4 | 5 | 0 | 0 / 0 | 1 |
+| day 1 | 4 | 1 | 0 | 0 / 0 | 0 |
+  end 2026-12-18T14:17:45Z
+ef7130dd4569f53b5625c7f6410a9b80  starts_WG_s81sub.jsonl
+e13fed869902b3863370bfa6b305ec37  x5_WG_bat_s81.jsonl
+15b842b98ae1342410d835b88dc9cb28  end_WG_bat_s81.json
+8e11d9d491631a2f40bd2fae056127c2  check_WG_bat_s81.json
+exit 0 2026-12-18T14:17:45Z

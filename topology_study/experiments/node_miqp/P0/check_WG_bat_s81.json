@@ -1,0 +1,607 @@
+{
+ "participants": {
+  "rows": 4,
+  "days": 4,
+  "M days": 3,
+  "world battery": 4,
+  "M room_cut": 0,
+  "M violations": 0,
+  "orders": 563,
+  "M orders": 293,
+  "M no room": 0,
+  "M over room": 0,
+  "M over range": 0,
+  "A days": 1,
+  "A room_cut": 0,
+  "A orders": 270,
+  "A no room": 0,
+  "A over room": 0,
+  "ok": true
+ },
+ "main_edp_dev_M2p_1_n74_s81": {
+  "switch_check": "passed",
+  "rebuild_max_abs_diff": {
+   "P": 0.0,
+   "Q": 0.0,
+   "Y": 0.0,
+   "V0sq": 0.0,
+   "Ppcc": 0.0,
+   "Qpcc": 0.0
+  },
+  "rebuild_bitwise": {
+   "P": true,
+   "Q": true,
+   "Y": true,
+   "V0sq": true,
+   "Ppcc": true,
+   "Qpcc": true
+  },
+  "day": {
+   "cost": 769.3,
+   "settled": 747.8,
+   "hours": 24,
+   "orders": 91,
+   "kwh": 305.071,
+   "kwh_delivered": 298.006,
+   "fuse_cut": 0.0,
+   "asks": 4,
+   "leaders": [
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T"
+   ],
+   "order_status": {
+    "time limit": 24
+   },
+   "minutes": 90.5,
+   "kwh_short": 7.0653,
+   "kwh_over": 0.0,
+   "kwh_reverse": 0.0,
+   "violations": [
+    0,
+    0,
+    0
+   ],
+   "kwh_off_passive": [
+    299.47,
+    35.651
+   ],
+   "committed": 769.314,
+   "settled_log": 747.843
+  },
+  "battery_log": true,
+  "orders_over_range": [],
+  "meter50": {
+   "hours_ordered": 9,
+   "within": 9,
+   "up_range": [
+    2.638,
+    5.971
+   ],
+   "down_range": [
+    1.712,
+    5.971
+   ],
+   "hours": [
+    {
+     "hour": 0,
+     "order_kw": 5.971337,
+     "up": 5.971,
+     "down": 5.726,
+     "soc": 10.085
+    },
+    {
+     "hour": 1,
+     "order_kw": null,
+     "up": 5.971,
+     "down": 5.765,
+     "soc": 15.595
+    },
+    {
+     "hour": 2,
+     "order_kw": 5.971337,
+     "up": 5.971,
+     "down": 5.736,
+     "soc": 15.506
+    },
+    {
+     "hour": 3,
+     "order_kw": -5.852092,
+     "up": 2.638,
+     "down": 5.852,
+     "soc": 21.363
+    },
+    {
+     "hour": 4,
+     "order_kw": -5.842131,
+     "up": 5.971,
+     "down": 5.842,
+     "soc": 15.391
+    },
+    {
+     "hour": 5,
+     "order_kw": -5.799723,
+     "up": 5.971,
+     "down": 5.8,
+     "soc": 9.422
+    },
+    {
+     "hour": 6,
+     "order_kw": null,
+     "up": 5.971,
+     "down": 3.364,
+     "soc": 3.504
+    },
+    {
+     "hour": 7,
+     "order_kw": null,
+     "up": 5.971,
+     "down": 3.061,
+     "soc": 3.398
+    },
+    {
+     "hour": 8,
+     "order_kw": 4.478503,
+     "up": 5.971,
+     "down": 1.712,
+     "soc": 2.756
+    },
+    {
+     "hour": 9,
+     "order_kw": 2.985668,
+     "up": 5.971,
+     "down": 5.419,
+     "soc": 6.489
+    },
+    {
+     "hour": 10,
+     "order_kw": null,
+     "up": 5.927,
+     "down": 5.971,
+     "soc": 9.608
+    },
+    {
+     "hour": 11,
+     "order_kw": null,
+     "up": 5.971,
+     "down": 5.879,
+     "soc": 9.75
+    },
+    {
+     "hour": 12,
+     "order_kw": null,
+     "up": 5.208,
+     "down": 5.971,
+     "soc": 9.915
+    },
+    {
+     "hour": 13,
+     "order_kw": null,
+     "up": 4.966,
+     "down": 5.971,
+     "soc": 10.779
+    },
+    {
+     "hour": 14,
+     "order_kw": null,
+     "up": 5.033,
+     "down": 5.971,
+     "soc": 12.025
+    },
+    {
+     "hour": 15,
+     "order_kw": null,
+     "up": 5.516,
+     "down": 5.971,
+     "soc": 13.575
+    },
+    {
+     "hour": 16,
+     "order_kw": null,
+     "up": 4.989,
+     "down": 5.971,
+     "soc": 14.925
+    },
+    {
+     "hour": 17,
+     "order_kw": null,
+     "up": 5.218,
+     "down": 5.971,
+     "soc": 16.42
+    },
+    {
+     "hour": 18,
+     "order_kw": null,
+     "up": 4.616,
+     "down": 5.971,
+     "soc": 18.841
+    },
+    {
+     "hour": 19,
+     "order_kw": null,
+     "up": 4.161,
+     "down": 5.925,
+     "soc": 19.755
+    },
+    {
+     "hour": 20,
+     "order_kw": null,
+     "up": 4.266,
+     "down": 5.94,
+     "soc": 19.63
+    },
+    {
+     "hour": 21,
+     "order_kw": 1.492834,
+     "up": 5.971,
+     "down": 4.954,
+     "soc": 17.851
+    },
+    {
+     "hour": 22,
+     "order_kw": 2.985668,
+     "up": 5.971,
+     "down": 5.111,
+     "soc": 18.324
+    },
+    {
+     "hour": 23,
+     "order_kw": null,
+     "up": 3.591,
+     "down": 5.474,
+     "soc": 20.772
+    }
+   ]
+  },
+  "accuracy": {
+   "start": {
+    "n": 74,
+    "kept": 69,
+    "right": 21,
+    "rb": 0,
+    "nb": 53,
+    "cabs": 0,
+    "ncab": 2,
+    "true": 24,
+    "false": 3,
+    "exact": 0
+   },
+   "day": {
+    "n": 74,
+    "kept": 73,
+    "right": 43,
+    "rb": 22,
+    "nb": 53,
+    "cabs": 1,
+    "ncab": 2,
+    "true": 27,
+    "false": 1,
+    "exact": 0,
+    "certified": 0,
+    "found": 1,
+    "wrong": 0
+   }
+  }
+ },
+ "main_edp_dev_M2p_0_n74_s81": {
+  "switch_check": "passed",
+  "rebuild_max_abs_diff": {
+   "P": 0.0,
+   "Q": 0.0,
+   "Y": 0.0,
+   "V0sq": 0.0,
+   "Ppcc": 0.0,
+   "Qpcc": 0.0
+  },
+  "rebuild_bitwise": {
+   "P": true,
+   "Q": true,
+   "Y": true,
+   "V0sq": true,
+   "Ppcc": true,
+   "Qpcc": true
+  },
+  "day": {
+   "cost": 752.6,
+   "settled": 722.0,
+   "hours": 24,
+   "orders": 93,
+   "kwh": 326.284,
+   "kwh_delivered": 318.254,
+   "fuse_cut": 0.0,
+   "asks": 0,
+   "leaders": [
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T"
+   ],
+   "order_status": {
+    "optimal": 1,
+    "time limit": 23
+   },
+   "minutes": 67.3,
+   "kwh_short": 8.03,
+   "kwh_over": 0.0,
+   "kwh_reverse": 0.237,
+   "violations": [
+    0,
+    0,
+    0
+   ],
+   "kwh_off_passive": [
+    324.436,
+    36.224
+   ],
+   "committed": 752.608,
+   "settled_log": 722.036
+  },
+  "battery_log": true,
+  "orders_over_range": [],
+  "accuracy": {
+   "start": {
+    "n": 74,
+    "kept": 73,
+    "right": 48,
+    "rb": 31,
+    "nb": 53,
+    "cabs": 1,
+    "ncab": 2,
+    "true": 26,
+    "false": 1,
+    "exact": 0
+   },
+   "day": {
+    "n": 74,
+    "kept": 74,
+    "right": 74,
+    "rb": 53,
+    "nb": 53,
+    "cabs": 2,
+    "ncab": 2,
+    "true": 28,
+    "false": 0,
+    "exact": 1,
+    "certified": 0,
+    "found": 2,
+    "wrong": 0
+   }
+  }
+ },
+ "main_edp_dev_M2s_0_n68_s81": {
+  "switch_check": "passed",
+  "rebuild_max_abs_diff": {
+   "P": 0.0,
+   "Q": 0.0,
+   "Y": 0.0,
+   "V0sq": 0.0,
+   "Ppcc": 0.0,
+   "Qpcc": 0.0
+  },
+  "rebuild_bitwise": {
+   "P": true,
+   "Q": true,
+   "Y": true,
+   "V0sq": true,
+   "Ppcc": true,
+   "Qpcc": true
+  },
+  "day": {
+   "cost": 694.5,
+   "settled": 687.3,
+   "hours": 24,
+   "orders": 109,
+   "kwh": 273.593,
+   "kwh_delivered": 271.413,
+   "fuse_cut": 0.0,
+   "asks": 2,
+   "leaders": [
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T"
+   ],
+   "order_status": {
+    "time limit": 24
+   },
+   "minutes": 55.3,
+   "kwh_short": 2.1797,
+   "kwh_over": 0.0,
+   "kwh_reverse": 0.1466,
+   "violations": [
+    0,
+    0,
+    0
+   ],
+   "kwh_off_passive": [
+    267.979,
+    43.154
+   ],
+   "committed": 694.493,
+   "settled_log": 687.273
+  },
+  "battery_log": true,
+  "orders_over_range": [],
+  "accuracy": {
+   "start": {
+    "n": 68,
+    "kept": 64,
+    "right": 32,
+    "rb": 12,
+    "nb": 48,
+    "cabs": 1,
+    "ncab": 2,
+    "true": 22,
+    "false": 1,
+    "exact": 0
+   },
+   "day": {
+    "n": 68,
+    "kept": 68,
+    "right": 68,
+    "rb": 48,
+    "nb": 48,
+    "cabs": 2,
+    "ncab": 2,
+    "true": 25,
+    "false": 0,
+    "exact": 1,
+    "certified": 1,
+    "found": 2,
+    "wrong": 0
+   }
+  }
+ },
+ "main_edp_dev_A2p_0_n74_s81": {
+  "switch_check": "passed",
+  "rebuild_max_abs_diff": {
+   "P": 0.0,
+   "Q": 0.0,
+   "Y": 0.0,
+   "V0sq": 0.0,
+   "Ppcc": 0.0,
+   "Qpcc": 0.0
+  },
+  "rebuild_bitwise": {
+   "P": true,
+   "Q": true,
+   "Y": true,
+   "V0sq": true,
+   "Ppcc": true,
+   "Qpcc": true
+  },
+  "day": {
+   "cost": 1215.9,
+   "settled": 1138.0,
+   "hours": 24,
+   "orders": 270,
+   "kwh": 289.428,
+   "kwh_delivered": 279.797,
+   "fuse_cut": 0.0,
+   "asks": 0,
+   "leaders": [
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T",
+    "T"
+   ],
+   "order_status": {
+    "time limit": 16,
+    "optimal": 8
+   },
+   "minutes": 63.0
+  },
+  "battery_log": false,
+  "accuracy": {
+   "start": {
+    "n": 74,
+    "kept": 73,
+    "right": 48,
+    "rb": 31,
+    "nb": 53,
+    "cabs": 1,
+    "ncab": 2,
+    "true": 26,
+    "false": 1,
+    "exact": 0
+   },
+   "day": {
+    "n": 74,
+    "kept": 74,
+    "right": 74,
+    "rb": 53,
+    "nb": 53,
+    "cabs": 2,
+    "ncab": 2,
+    "true": 28,
+    "false": 0,
+    "exact": 1,
+    "certified": 1,
+    "found": 2,
+    "wrong": 0
+   }
+  }
+ },
+ "failed": []
+}
