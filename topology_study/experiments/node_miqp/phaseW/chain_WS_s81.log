@@ -1,0 +1,50 @@
+start 2026-12-18T04:06:11Z WS PART=s81, PTID_PENALTY=p2, commit ea6c5b7a
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81 --arms WS --out /home/ubuntu/runs/WGS/d8_WS_s81.jsonl --workers 10
+  begin 2026-12-18T04:16:38Z (10 workers, 52 busy before)
+16 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d8_WS_s81.jsonl
+main_edp_dev_A1_1_n52_s81: evidence [68.4]; WS [True] F1 1.000 extra 0 certified [False]; 7 min
+main_edp_dev_A1_0_n52_s81: evidence [60.6]; WS [True] F1 0.971 extra 0 certified [True]; 7 min
+main_edp_dev_M1_0_n52_s81: evidence [28.8]; WS [True] F1 0.971 extra 0 certified [False]; 8 min
+main_edp_dev_N0_1_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_N0_0_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 10 min
+main_edp_dev_M1_1_n52_s81: evidence [45.5]; WS [True] F1 1.000 extra 0 certified [False]; 12 min
+main_edp_dev_A2s2_0_n68_s81: evidence [88.1, 67.9]; WS [True, True] F1 1.000 extra 0 certified [True, True]; 18 min
+main_edp_dev_A2s2_1_n68_s81: evidence [86.6, 60.4]; WS [True, True] F1 1.000 extra 0 certified [True, True]; 20 min
+main_edp_dev_M0_1_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 11 min
+main_edp_dev_M2s_1_n68_s81: evidence [83.8, 55.9]; WS [True, True] F1 0.960 extra 1 certified [True, True]; 17 min
+main_edp_dev_A2p_0_n74_s81: evidence [69.0, 33.0]; WS [True, True] F1 1.000 extra 0 certified [False, False]; 25 min
+main_edp_dev_M2s_0_n68_s81: evidence [55.2, 35.6]; WS [True, True] F1 0.980 extra 0 certified [True, False]; 22 min
+main_edp_dev_M0_0_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 24 min
+main_edp_dev_M2p_0_n74_s81: evidence [53.4, 34.3]; WS [True, True] F1 1.000 extra 0 certified [False, False]; 27 min
+main_edp_dev_A2p_1_n74_s81: evidence [59.0, 23.5]; WS [True, True] F1 1.000 extra 0 certified [False, False]; 36 min
+main_edp_dev_M2p_1_n74_s81: evidence [34.8, 35.1]; WS [True, True] F1 0.982 extra 0 certified [False, False]; 43 min
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 6 --seeds 81 --arms WS --out /home/ubuntu/runs/WGS/d6_WS_s81.jsonl --workers 8
+  begin 2026-12-18T05:14:24Z (8 workers, 54 busy before)
+16 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d6_WS_s81.jsonl
+main_edp_dev_N0_0_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 13 min
+main_edp_dev_A1_1_n52_s81: evidence [45.9]; WS [False] F1 0.914 extra 1 certified [False]; 14 min
+main_edp_dev_A1_0_n52_s81: evidence [47.0]; WS [True] F1 0.971 extra 0 certified [True]; 15 min
+main_edp_dev_N0_1_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 19 min
+main_edp_dev_A2s2_0_n68_s81: evidence [71.0, 43.9]; WS [True, True] F1 1.000 extra 0 certified [True, False]; 20 min
+main_edp_dev_A2s2_1_n68_s81: evidence [65.1, 47.3]; WS [True, True] F1 1.000 extra 0 certified [True, False]; 21 min
+main_edp_dev_A2p_0_n74_s81: evidence [52.1, 32.4]; WS [True, True] F1 1.000 extra 0 certified [False, False]; 25 min
+main_edp_dev_M1_0_n52_s81: evidence [22.2]; WS [False] F1 0.914 extra 1 certified [False]; 13 min
+main_edp_dev_M1_1_n52_s81: evidence [29.0]; WS [False] F1 0.914 extra 1 certified [False]; 13 min
+main_edp_dev_A2p_1_n74_s81: evidence [49.3, 15.6]; WS [True, True] F1 1.000 extra 0 certified [False, False]; 32 min
+main_edp_dev_M2s_0_n68_s81: evidence [40.9, 17.0]; WS [True, True] F1 0.980 extra 0 certified [False, False]; 24 min
+main_edp_dev_M2s_1_n68_s81: evidence [63.6, 40.2]; WS [True, True] F1 0.980 extra 0 certified [False, False]; 25 min
+main_edp_dev_M0_1_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 22 min
+main_edp_dev_M2p_0_n74_s81: evidence [38.0, 36.1]; WS [True, False] F1 0.945 extra 1 certified [False, False]; 32 min
+main_edp_dev_M0_0_n55_s81: evidence []; WS [] F1 1.000 extra 0 certified []; 35 min
+main_edp_dev_M2p_1_n74_s81: evidence [31.8, 23.6]; WS [False, False] F1 0.909 extra 2 certified [False, False]; 39 min
++ python -B experiments/node_miqp/diagnostics/wrong_cert_check.py /home/ubuntu/runs/WGS/d8_WS_s81.jsonl /home/ubuntu/runs/WGS/d6_WS_s81.jsonl --workers 16
+  begin 2026-12-18T06:15:19Z (16 workers, 29 busy before)
+== /home/ubuntu/runs/WGS/d8_WS_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| WS | 16 | 0 | 0 | 0 / 0 | 0 |
+== /home/ubuntu/runs/WGS/d6_WS_s81.jsonl: 16 Algorithm 1 rows, 0 probing rows
+| arm / side | trees | false cabinet lines | certified (wrong) | in the controls: false / wrong | of the false, over half the meters (the rows tested these) |
+| --- | ---: | ---: | ---: | --- | ---: |
+| WS | 16 | 6 | 0 | 0 / 0 | 3 |
+exit 0 2026-12-18T06:18:26Z
