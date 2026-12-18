@@ -5411,6 +5411,20 @@ methodological problem is reported at once; independent work continues.
   - Not run, and the paper says why: Karunarathne et al. 2025 (not reproducible from the publication: closed access,
     data-tuned clustering thresholds, all customers metered); Deka et al. 2018, Bolognani et al. 2013 and Weng et
     al. 2017 (no latent nodes, or need line impedances and hidden-node covariances we do not have).
+- *WG's 5 + 0 against OPT (R1, D1; 96 dev cases; starts copied 2026-12-18 ~13:30 UTC: `phaseW/starts_WG_s8186.jsonl`
+  md5 56dc5a42, `starts_OPT_s8286.jsonl` 1e3c46cb; readout `phaseW/WGS_starts_s8186.md`, wgs_full_report.py).*
+  MAST accuracy WG 95.1% (5682 of 5976) against OPT 95.0% (5679), OPT-W0 93.9% (5612); WG against OPT better 3, worse 5,
+  net +3 meters (A -5, M +8). Right paths 74.5% against 75.3% (-0.8 pt), behind cabinets 57.9% against 59.4% (-1.5 pt),
+  exact cabinet lines 76 against 78 of 120 (-2), exact trees 32 and 32, false lines 62 and 62, certified 20 and 20,
+  search-stopped trees 42 against 43. R1 pooled: **FAIL** on behind cabinets (-1.5 pt, limit -1) and exact cabinet
+  lines (-2, limit -1); wrong certificates UNDECIDED (no full check of the start trees yet: the x5 checks at the chains'
+  ends check each start tree, unchecked false cabinet lines WG 40, OPT 39). Seed 81 alone: MAST +24 (better 2, worse
+  0), every criterion passes but the certificates; seeds 82-86: MAST -21 (better 1, worse 5) and the two failures. Of
+  the 8 cases where the trees differ, 7 rest on searches with stopped solves on both sides (gaps 60-1017 H, above m);
+  the two lost cabinet lines (A2p_1 s83, M2p_1 s83) are among them; the one all-proved difference is A1_1 s81, +3 for
+  WG. Proved-only pairs: 51 of 96, net +3 (1 better, 0 worse). So WG now fails R1 at 8 + 0 and 6 + 0 on the solver
+  criterion and at 5 + 0 on two accuracy criteria whose differences rest on stopped solves; 5 + 1 (DUAL) follows when
+  WG's day and day end are done. Reported to the user under D1 before any change of reference.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
