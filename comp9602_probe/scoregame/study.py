@@ -11,13 +11,10 @@ import platform
 from time import perf_counter
 
 import numpy as np
-from threadpoolctl import threadpool_limits
 
-from cutprobe.range_check import raw_score
 from .controls import comparisons
 from .design import Answer, full, prefix, probes
 from .proof import Game, certify, endpoints, game, qarray, require
-from .reference import boxes, single
 
 
 HERE = Path(__file__).parent
@@ -112,6 +109,8 @@ def unpack(c, rows):
 
 
 def experiment(name, c):
+    from .reference import boxes, single
+
     trace = []
 
     def record(label, step, lower, upper):
@@ -137,6 +136,8 @@ def experiment(name, c):
 
 
 def tables(records, topo=False):
+    from cutprobe.range_check import raw_score
+
     results, scores, measurements = [], [], []
     for name, c in inputs(topo):
         case = records[name]
@@ -321,6 +322,8 @@ def verify(out, topo=False):
 
 
 def main():
+    from threadpoolctl import threadpool_limits
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument(

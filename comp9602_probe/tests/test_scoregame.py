@@ -224,7 +224,7 @@ def test_screening_bound_includes_every_optimizer():
 def test_matching_endpoint_values_do_not_imply_strict_slack():
     from scoregame.screen import screen
 
-    ans, used, flags, _ = screen([1, 1, 1, 1])
+    ans, used, flags, _ = screen([1, 1, 1, 1], use_equal=False)
     assert ans is used["joint"] and ans.lower <= 1 <= ans.upper
     assert flags == {2: "undecided", 3: "undecided"}
 
@@ -245,5 +245,48 @@ def test_recheck_shortcut_without_solver():
     from scoregame.screen import verify_screen
 
     data = verify_screen(HERE / "results" / "screen.json")
-    assert data["homes10"]["steps"] == 405
+    assert data["homes6"]["steps"] == 0
+    assert data["homes10"]["steps"] == 241
     assert data["stress"]["steps"] == 734
+
+
+@pytest.mark.parametrize(
+    "prices,all_scores,total",
+    [
+        ([4, 1], True, True),
+        ([9, 2, 9, 9], True, True),
+        ([1, 1, 3, 3], False, True),  # exact threshold for total cost
+        ([1, 1, 3, 3.000000000000001], False, False),
+        ([1, 1, 5, 6], False, False),
+    ],
+)
+def test_price_tests_and_laplacian_stationarity(prices, all_scores, total):
+    from scoregame.screen import equal_tests, screen, signals
+
+    assert equal_tests(prices) == (all_scores, total)
+    m = len(prices)
+    base = 2 * (qarray(np.eye(m)) - Q(1, m))
+    h = base @ np.diag(qarray(prices)) @ base
+    assert (max(h[np.triu_indices(m, 1)]) <= 0) == total
+    if all_scores:
+        ans, used, flags, radius = screen(prices)
+        assert not used and not flags and not radius
+        assert ans.upper == ans.lower == 1
+        u = signals(ans)
+        np.testing.assert_allclose(u.T @ u, base.astype(float), atol=1e-14)
+        assert abs(min(raw_score(u, 1.0)) - 1) < 1e-10
+
+
+def test_price_rule_saves_only_the_total_calibration():
+    from scoregame.screen import screen, signals
+    from scoregame.study import inputs
+
+    c = dict(inputs())["homes10"]
+    fast, used, flags, _ = screen(c)
+    basic, other, checks, _ = screen(c, use_equal=False)
+    assert flags == checks == {2: "slack", 3: "slack"}
+    assert max(fast.lower, basic.lower) <= min(fast.upper, basic.upper)
+    assert "k4" not in used and other["k4"].plan.steps == 164
+    assert sum(x.plan.steps for x in used.values()) == 241
+    assert sum(x.plan.steps for x in other.values()) == 405
+    assert abs(min(raw_score(signals(fast), 1.0)) - 1) < 1e-10
