@@ -5386,6 +5386,16 @@ methodological problem is reported at once; independent work continues.
   identical to ones OPT proved in 199-237 s of the 240 s limit under a different server load (above). Reported to the
   user under D1 (a deficiency against the registered rule, before any change of reference); D23's repeated controls
   (WG-r2 in E2) and pinned, interleaved runs are the registered way to tell solver load from the method.
+- *OPT-W0's 5 + 0 and 5 + 1 on seeds 82-86 (control; chain exit 0 2026-12-18 11:12:04 UTC, copied 11:23 UTC, md5
+  starts db7a8652, x5 ddd5577a, end fbe59f5b, chain log 3e6eb69d; M halves of x5 and end are old-world, superseded by
+  D20).* Full false-certificate check: 8 + 0 1 certified wrong (the known M2p_1 s86 line of 21 meters, gaps 9.05 and
+  4.88 H); 6 + 0 0; 5 + 0 starts 0 (45 false cabinet lines); x5 day 1 **2 certified wrong**: M2p_0 s86 (a line of 19
+  meters, meter 28 among them, node decided, gaps 4.78 and 7.22 H; old world) and A2p_0 s85 (a line of 30 meters, gaps
+  4.93 and 4.93 H; A world, valid). In both cases DUAL's tree equals the x5 day's tree, so job_dual reused the day's
+  certificates and its record says "wrong 0" from the restricted count: under D4 these count as certified wrong in
+  OPT-W0's 5 + 1 (DUAL) result (wgs_full_report.py merges the x5 full check into reused certificates). All four
+  certified-wrong lines seen so far on 82-86 have their smaller gap within 0.4 H of m = 4.6 (4.78, 4.88, 4.93), the
+  margin region D4's m-sensitivity reads. DUAL: all 80 cases ok_a, same search.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
