@@ -29,8 +29,9 @@ def test_wg_and_ws_are_w2_with_only_select_price():
     differ = {f.name for f in fields(identify.Settings) if getattr(ARMS["WG"], f.name) != getattr(ARMS["WS"], f.name)}
     assert differ == {"select_price"}
     assert identify.Settings().select_price == ""                   # the default keeps every other arm as it was
-    assert all(st.select_price == "" for name, st in ARMS.items() if name not in ("WG", "WS"))
-    assert "select_price" not in identify.END_ONLY                  # it changes the search: no shared search
+    assert all(st.select_price == "" for name, st in ARMS.items() if name not in ("WG", "WS", "WGB"))   # WGB: E2 (P0)
+    assert ARMS["WGB"].select_price == "gen" and replace(ARMS["WGB"], wide_node_miqp=True, end_steps=True) == ARMS["WG"]
+    assert "select_price" not in identify.END_ONLY                 # it changes the search: no shared search
     s = ARMS["WG"]
     assert s.reselect_every and s.loop_polish and not s.end_polish  # leader_fixed --loop-arm's assert
     assert (s.node_gamma, s.node_price_from, s.K) == (.5, 3, 9)    # W2's rule, no new value
