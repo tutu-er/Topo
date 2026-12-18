@@ -5359,6 +5359,14 @@ methodological problem is reported at once; independent work continues.
   6 + 0, NOORD 5 + 1 and proposed 5 + 1 with DUAL, corrected world; P1.3 RAND-H x 5, RAND-F x 2, EXC, proposed;
   P1.4 EDP own loads and FIEEE; P1.5 the transfer matrix (passive, random, EXC, proposed data x RNJ/RG, SB-P2,
   Algorithm 1, the dual-path ending).
+- *WG at 8 + 0 on all 96 cases (P0-A0, first point; read 2026-12-18 08:44 UTC; table `phaseW/WGS_d8_s8186.md` by
+  `phaseW/wgs_report.py`; rows `phaseW/d8_{WG,WS}_s8286.jsonl`, md5 6f8f6110 and ebd0ecf3, copied from ~/runs/WGS).*
+  MAST WG 99.0% (5917 of 5976 meters), WS 99.0% (same trees as WG on all 96), OPT 98.3% (5872), OPT-W0 96.8% (5786);
+  cabinet lines WG 107 of 120 (OPT 103), false lines 17 (OPT 19), exact trees 69 (68), certified 60 (60). WG against
+  OPT: better on 2 cases (M2p_1 s81 +23 meters, A2p_1 s84 +22; one on seed 81, one on 82-86), worse on none, equal on
+  94. R1 against OPT passes on every criterion; node MIQPs stopped WG 21 of 2683, OPT 22 of 2698; the 10-line cap never
+  reached; every run stable. Discovery: WG keeps 4 of the 8 true lines OPT-W0 finds and OPT lacks (both cabinet-line
+  pairs); suppression: WG avoids all 13 false lines OPT-W0 adds and OPT avoids. 6 + 0, 5 + 0 and 5 + 1 follow.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
