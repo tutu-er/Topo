@@ -2,7 +2,9 @@
 factory gives make_main's case for every development name and E15's feeder for every EDP name; the registration
 refuses hold-out feeders and other values under the new keys; the guard refuses hold-out layouts and seeds above 92
 before a case is built; every script's case lookup reaches the factory (spawned workers too); the steps' derivations
-and D3's parse; the DUAL check."""
+and D3's parse; the DUAL check; the command lines as the scripts read them (main_cases run and summary only, x + 0's
+registered settings, argparse flags in full and once, day_replay's tokens); the rows' stage and arms; main() refuses
+before any script runs, and --no-preflight is the internal preflight call only."""
 import json
 import subprocess
 import sys
@@ -51,13 +53,19 @@ def test_install_and_uninstall(installed):
 
 
 @needs_pool
-def test_the_factory_is_make_main_for_the_96_development_names(installed):
+def test_the_route_leaves_the_96_development_names_to_make_main(installed, monkeypatch):
+    """What the route adds for a development name: the name's parse (pool, layout, draw, seed) round-trips through
+    edp_case to the same case, the guard passes it, and make_feeder is never reached (a non-F layout goes to the saved
+    make_main, the code branch's function: the equality itself is by construction)."""
     from dataclasses import replace
     original = mc._edp_wg["make_main"]
+    assert original.__module__ == mc.__name__ and not hasattr(original, "__wrapped__")   # main_cases' own function
+    monkeypatch.setattr(FC, "make_feeder", lambda *a, **k: pytest.fail(f"make_feeder reached for {a}"))
     for seed in range(81, 87):
         for layout in L8:
             for i in range(2):
                 f = original(layout, seed, i)
+                assert W.parse(f.name) == ("dev", layout, i, seed)
                 assert W.edp_case(f.name) == f
                 assert mc.make_main(layout, seed, i) == f              # the route, as every script calls it
                 assert W.edp_case(f.name, hours=144) == replace(f, hours=144)
@@ -180,13 +188,24 @@ def rows_file(tmp_path, name, rows):
     return str(p)
 
 
-def test_the_steps_and_their_passive_days(tmp_path):
+@pytest.fixture
+def track_b_flags(monkeypatch):
+    """leader_fixed with track B's decision-9 flags (--whole-tree, --audit), as after the merge, whichever branch."""
+    real = W.script_flags
+    monkeypatch.setattr(W, "script_flags", lambda cmd: real(cmd) | ({"--whole-tree", "--audit"} if cmd == "dual"
+                                                                      else set()))
+
+
+def test_the_steps_and_their_passive_days(tmp_path, track_b_flags):
     s = "main_edp_feeder_F83_0_n51_s81"
-    starts = rows_file(tmp_path, "starts.jsonl", [dict(feeder=s, splits={"1": dict(hours=144, start={})})])
+    starts = rows_file(tmp_path, "starts.jsonl", [start_row(s)])
+    x5 = rows_file(tmp_path, "x5.jsonl", [x5_row(s)])
     x0 = rows_file(tmp_path, "d6.jsonl", [dict(feeder=dict(name=s, hours=144), arms={})])
     step, X, names, seeds, layouts, extra = W.step_of("mc", ["run", "--loads", "edp", "--layouts", "F397,F83",
-                                                             "--days", "6", "--seeds", "81", "--arms", "WG,SB"])
+                                                             "--days", "6", "--seeds", "81", "--arms", "WG,SB",
+                                                             "--limits", "mid"])
     assert (step, X, seeds, layouts, extra["arms"]) == ("x0", 6, {81}, {"F397", "F83"}, "WG,SB")
+    assert {k: extra[k] for k in W.X0_SETTINGS} == W.X0_SETTINGS
     step, X, _, seeds, layouts, extra = W.step_of("day", ["starts", "cases:dev:F83,F36:81:2:WG", "o.jsonl", "4", "1",
                                                           "all", "--days", "6"])
     assert (step, X, seeds, layouts, extra["arm"], extra["per_seed"]) == ("start", 5, {81}, {"F83", "F36"}, "WG", 2)
@@ -194,19 +213,115 @@ def test_the_steps_and_their_passive_days(tmp_path):
                                                     "START_CLIMB=0,SWITCH_CLIMB=0"])
     assert (step, X, names, extra["overrides"], extra["arm"]) == ("day", 5, [s], "START_CLIMB=0,SWITCH_CLIMB=0",
                                                                   "VAL0")
-    step, X, _, _, _, extra = W.step_of("dual", ["end.json", starts, "--dual", "--arms", "D", "--loop-arm", "WG",
+    assert (extra["stage"], extra["refit_arms"], extra["kind"], extra["start_arm"]) == ("start", {"WG"}, "proposed",
+                                                                                         "WG")
+    step, X, _, _, _, extra = W.step_of("dual", ["end.json", x5, "--dual", "--arms", "D", "--loop-arm", "WG",
                                                  "--certs", "--whole-tree"])
     assert (step, X, extra) == ("end", 5, dict(dual=True, arms="D", loop_arm="WG", certs=True, whole_tree=True,
-                                               audit=False, kind="proposed", start_arm=None))
+                                               audit=False, kind="proposed", start_arm="WG", stage="day",
+                                               refit_arms={"VAL0"}, start_arms={"WG"}))
     assert W.step_of("wrong", [x0, "--workers", "2"])[:2] == ("x0", 6)
-    assert W.step_of("wrong", [starts])[:2] == ("end", 5)
+    assert W.step_of("wrong", [x5])[:2] == ("end", 5)
     with pytest.raises(W.Refused):
-        W.step_of("wrong", [x0, starts])
-    assert W.step_of("participants", [starts, "--expect", "1"])[:2] == (None, None)
+        W.step_of("wrong", [x0, x5])
+    with pytest.raises(W.Refused, match="start rows and probing-day rows"):
+        W.step_of("wrong", [starts, x5])
+    assert W.step_of("participants", [x5, "--expect", "1"])[:2] == (None, None)
     with pytest.raises(W.Refused, match="hold-out"):
         W.step_of("mc", ["run", "--layouts", "F397,F48", "--days", "8"])
     with pytest.raises(W.Refused):
         W.step_of("mc", ["run", "--layouts", "F397"])                           # no --days
+    with pytest.raises(W.Refused, match="--layouts"):
+        W.step_of("mc", ["run", "--days", "8", "--limits", "mid"])              # no --layouts
+
+
+@pytest.mark.parametrize("sub", ["full", "probe", "ladder", "check", "scan", "show", "plot", "hidden-check"])
+def test_mc_runs_run_and_summary_only(sub):
+    """main_cases' own probing routes (full, probe, ladder) cannot give D3 or D10's eta (ext_spec 1.2(4)): through
+    the wrapper only run (x + 0) and summary (reading rows)."""
+    with pytest.raises(W.Refused, match="run and summary only"):
+        W.step_of("mc", [sub, "--loads", "edp", "--layouts", "F83", "--days", "6"])
+    with pytest.raises(W.Refused):
+        W.step_of("mc", [])
+    assert W.step_of("mc", ["summary", "--out", "rows.jsonl"])[0] is None
+
+
+@pytest.mark.parametrize("args,why", [
+    ([], "registered"),                                                       # --limits absent: main_cases' "short"
+    (["--limits", "short"], "registered"), (["--limits", "mid", "--v-noise", "0.5"], "registered"),
+    (["--limits", "mid", "--cable-scale", "2"], "registered"), (["--limits", "mid", "--hidden"], "registered"),
+    (["--limits", "mid", "--p-s", "0"], "registered"),
+    (["--lim", "mid"], "in full"), (["--limits", "mid", "--limits", "short"], "more than once"),
+    (["--limits", "mid", "--day", "6"], "in full"), (["--limits", "mid", "--no-such-flag"], "in full")])
+def test_x0_takes_main_cases_run_settings_as_registered(args, why):
+    base = ["run", "--loads", "edp", "--layouts", "F83", "--per-seed", "2", "--days", "8", "--arms", "WG,SB"]
+    with pytest.raises(W.Refused, match=why):
+        step, X, _, _, _, extra = W.step_of("mc", base+args)
+        W.command_checks(step, extra)
+
+
+def test_x0_settings_pass_as_registered():
+    for limits in (["--limits", "mid"], ["--limits=mid", "--v-noise", "0", "--cable-scale", "1"]):
+        step, X, _, _, _, extra = W.step_of("mc", ["run", "--layouts", "F83", "--days", "8", *limits])
+        W.command_checks(step, extra)
+        assert extra["limits"] == "mid"
+
+
+def test_the_scripts_flags_are_read_from_their_source():
+    assert {"--limits", "--limit", "--days", "--layouts", "--v-noise", "--cable-scale", "--hidden", "--p-s",
+            "--per-seed", "--arms", "--out", "--workers"} <= W.script_flags("mc")
+    assert {"--dual", "--arms", "--loop-arm", "--certs", "--rows-out", "--workers"} <= W.script_flags("dual")
+    assert {"--days", "--arms", "--workers", "--verify"} <= W.script_flags("wrong")
+    assert {"--days", "--split", "--out", "--workers"} <= W.script_flags("probed")
+    with pytest.raises(W.Refused, match="in full"):
+        W.exact_flags("dual", ["end.json", "x5.jsonl", "--loop", "WG"])         # argparse would read --loop-arm
+
+
+@pytest.mark.parametrize("extra_args,why", [
+    (["--arm=VAL0"], "two tokens"), (["--arm", "VAL0", "--days=6"], "two tokens"),
+    (["--arm", "VAL0", "--arm", "VAL0"], "once"), (["--arm"], "once"), (["--arm", "--days", "6"], "once"),
+    (["--arm", "VAL0", "--random", "plan.jsonl:0"], "no baseline day"),
+    (["--arm", "VAL0", "--seeds", "81"], "not a flag")])
+def test_the_day_reads_its_flags_as_day_replay_does(tmp_path, extra_args, why):
+    """day_replay parses by hand (`"--arm" in argv`): `--arm=VAL0` would pass a parse that reads --x=V, and the day
+    would run the start's own arm; the wrapper refuses every token day_replay would not read as the wrapper does."""
+    starts = rows_file(tmp_path, "starts.jsonl", [start_row("main_edp_feeder_F83_0_n51_s81")])
+    with pytest.raises(W.Refused, match=why):
+        W.step_of("day", [starts, "x5.jsonl", "1", "1", "all", "START_CLIMB=0,SWITCH_CLIMB=0", *extra_args])
+
+
+def test_the_day_flags_known_here():
+    src = (DIAG/"day_replay.py").read_text(encoding="utf-8")
+    assert set(W.day_flags()) == {x for x in W.DAY_FLAGS if f'"{x}"' in src} >= {"--random", "--days", "--arm"}
+
+
+def test_the_rows_stage_and_arms(tmp_path):
+    """Starts are rebuilt under each row's refit_arm and a day replays start rows: x5 rows (refit_arm VAL0, start_arm
+    WG) are no WG starts; DUAL, wrong and the transfer cells read VAL0's days on WG's starts."""
+    a = "main_edp_feeder_F83_0_n51_s81"
+    x5 = rows_file(tmp_path, "x5.jsonl", [x5_row(a)])
+    starts = rows_file(tmp_path, "starts.jsonl", [start_row(a)])
+    x240 = rows_file(tmp_path, "starts_x240.jsonl", [start_row(a, arm="X240")])
+    day = [x5, "o.jsonl", "1", "1", "all", "START_CLIMB=0,SWITCH_CLIMB=0", "--arm", "VAL0"]
+    for args, why in ((["starts", x5, "o.jsonl", "1", "1", "all", "--days", "6"], "refit_arm"),
+                      (["starts", x240, "o.jsonl", "1", "1", "all", "--days", "6"], "refit_arm"),
+                      (day, "start rows"), ([x240, *day[1:]], "start rows")):
+        step, X, _, _, _, extra = W.step_of("day", args)
+        with pytest.raises(W.Refused, match=why):
+            W.command_checks(step, extra)
+    step, X, _, _, _, extra = W.step_of("day", ["starts", starts, "o.jsonl", "1", "1", "all", "--days", "6"])
+    W.command_checks(step, extra)
+    assert (step, X, extra["arm"]) == ("start", 5, "WG")
+    W.command_checks(*W.step_of("day", [starts, *day[1:]])[::5])
+    step, _, _, _, _, extra = W.step_of("wrong", [starts])
+    with pytest.raises(W.Refused, match="probing days' rows"):
+        W.command_checks(step, extra)
+    for rows in ([x5_row(a, refit_arm="WG")], [x5_row(a, start_arm="X240")]):
+        step, _, _, _, _, extra = W.step_of("wrong", [rows_file(tmp_path, "bad.jsonl", rows)])
+        with pytest.raises(W.Refused, match="probing days' rows"):
+            W.command_checks(step, extra)
+    W.command_checks(*W.step_of("wrong", [x5])[::5])
+    W.command_checks(*W.step_of("probed", ["run", x5, "--days", "6", "--out", "o.jsonl"])[::5])
 
 
 def test_edp_seeds_and_layouts(installed):
@@ -279,6 +394,12 @@ def start_row(name, noord=False, cap_day=30000., arm="WG"):
     return dict(row, noord=True) if noord else row
 
 
+def x5_row(name, noord=False, cap_day=30000., refit_arm="VAL0", start_arm="WG"):
+    """A probing day's row as day_replay writes it under --arm VAL0 (refit_arm the day's arm, start_arm the start's)."""
+    row = dict(start_row(name, noord, cap_day), refit_arm=refit_arm, start_arm=start_arm)
+    return dict(row, splits={"1": dict(hours=144, start={}, days=[dict(hourly=[])])})
+
+
 def test_the_rows_kind_proposed_or_noord():
     a, b = "main_edp_feeder_F83_0_n51_s81", "main_edp_feeder_F36_1_n52_s81"
     assert W.kind_of_rows([start_row(a), start_row(b)]) == ("proposed", "WG")
@@ -302,12 +423,13 @@ def test_a_step_reads_its_inputs_never_its_output(tmp_path):
     assert (step, X, names, layouts, extra["kind"], extra["start_arm"]) == ("day", 5, [a], {"F83"}, "noord", "WG")
     step, _, names, _, layouts, _ = W.step_of("mc", ["run", "--layouts", "F83", "--days", "8", "--out", out])
     assert (step, names, layouts) == ("x0", [], {"F83"})
-    end_rows = rows_file(tmp_path, "x5.jsonl", [dict(start_row(a), refit_arm="VAL0", start_arm="WG")])
+    end_rows = rows_file(tmp_path, "x5.jsonl", [x5_row(a)])
     _, _, names, _, _, extra = W.step_of("dual", ["end.json", end_rows, "--dual", "--rows-out", out])
-    assert names == [a] and extra["kind"] == "proposed" and extra["start_arm"] == "WG"
-    x5_noord = rows_file(tmp_path, "x5_noord.jsonl", [dict(start_row(a, True, 0.), refit_arm="VAL0", start_arm="WG")])
+    assert names == [a] and extra["kind"] == "proposed" and extra["start_arm"] == "WG" and extra["stage"] == "day"
+    x5_noord = rows_file(tmp_path, "x5_noord.jsonl", [x5_row(a, True, 0.)])
     step, X, _, _, _, extra = W.step_of("wrong", [x5_noord, "--workers", "1"])
     assert (step, X, extra["kind"], extra["start_arm"]) == ("end", 5, "noord", "WG")
+    W.command_checks(step, extra)
     cmd = W.preflight_command(step, X, extra, {81}, {"F83"})
     assert cmd[cmd.index("--kind")+1] == "noord" and cmd[cmd.index("--start-arm")+1] == "WG"
 
@@ -337,3 +459,72 @@ def test_the_settings_preflight_command():
     cmd = W.preflight_command("x0", 8, dict(arms="WG,SB"), {81}, {"F100", "A1"})
     assert cmd[i+2:] == ["settings", "--step", "x0", "--passive-days", "8", "--seeds", "81", "--layouts", "F100",
                          "--arms", "WG,SB"]
+
+
+@pytest.fixture
+def recorder(installed, monkeypatch, tmp_path):
+    """main() with its scripts replaced by a recorder, the own settings preflight (track B's file absent), p2 and the
+    eta unset: what reaches a script is recorded, a refusal must come before it."""
+    from ptid.method import model
+    called = []
+    monkeypatch.setattr(W, "run_script", lambda cmd, args: called.append((cmd, list(args))) or 0)
+    monkeypatch.setattr(W, "run_path", lambda script, args: called.append((script, list(args))) or 0)
+    monkeypatch.setattr(W, "PREFLIGHT", tmp_path/"absent_preflight.py")
+    monkeypatch.setenv("PTID_PENALTY", "p2")
+    monkeypatch.delenv("PTID_ETA_HOURS", raising=False)
+    monkeypatch.setattr(model, "PENALTY", "p2")
+    monkeypatch.setattr(model, "ETA_HOURS", None)
+    return called
+
+
+def test_main_refuses_before_the_script(recorder, monkeypatch, tmp_path):
+    from ptid.method import model
+    dev = "main_edp_dev_A1_0_n52_s81"
+    starts = rows_file(tmp_path, "starts.jsonl", [start_row(dev)])
+    day = ["day", starts, str(tmp_path/"x5.jsonl"), "1", "1", "all", "START_CLIMB=0,SWITCH_CLIMB=0", "--arm", "VAL0"]
+    mc_run = ["mc", "run", "--loads", "edp", "--layouts", "A1", "--per-seed", "2", "--days", "8", "--limits", "mid",
+              "--arms", "WG,SB", "--out", str(tmp_path/"d8.jsonl")]
+    for argv, exc in (
+            (["mc", "run", "--loads", "edp", "--layouts", "F35", "--days", "8", "--limits", "mid"], W.Refused),
+            ([*mc_run, "--seeds", "93"], W.Refused),                            # never above 92
+            ([x for x in mc_run if x not in ("--limits", "mid")], W.Refused),   # main_cases' default limits
+            (["mc", "full", "--loads", "edp", "--layouts", "F83", "--days", "6"], W.Refused),
+            ([*day[:6], "START_CLIMB=0", *day[7:]], W.Refused),                 # not D3
+            ([*day[:7], "--arm=VAL0"], W.Refused),                              # day_replay would not see it
+            (day, AssertionError),                                              # eta unset on a probing day
+            (["--no-preflight", *mc_run], W.Refused),
+            (["--no-preflight", "run", "participants_check.py", starts], W.Refused),
+            (["--no-preflight", "run", "--step", "day", str(W.PREFLIGHT), "settings"], W.Refused)):
+        with pytest.raises(exc):
+            W.main(list(argv))
+    assert recorder == []
+    monkeypatch.setattr(model, "ETA_HOURS", 120)
+    assert W.main(list(day)) == 0 and recorder == [("day", day[1:])]
+    monkeypatch.setattr(model, "ETA_HOURS", None)
+    assert W.main(list(mc_run)) == 0 and recorder[-1] == ("mc", mc_run[1:])
+
+
+def test_no_preflight_is_the_preflight_call_only(recorder, monkeypatch, tmp_path):
+    fake = tmp_path/"preflight.py"
+    fake.write_text("raise SystemExit(0)\n", encoding="utf-8")
+    monkeypatch.setattr(W, "PREFLIGHT", fake)
+    cmd = W.preflight_command("x0", 8, dict(arms="WG,SB"), {81}, {"F83"})
+    assert W.main(cmd[cmd.index("--no-preflight"):]) == 0
+    assert recorder == [(str(fake), ["settings", "--step", "x0", "--passive-days", "8", "--seeds", "81", "--layouts",
+                                     "F83", "--arms", "WG,SB"])]
+
+
+@needs_edp
+def test_main_checks_the_edp_records_before_the_script(recorder, monkeypatch):
+    run = ["mc", "run", "--loads", "edp", "--layouts", "F83", "--per-seed", "2", "--days", "8", "--limits", "mid",
+           "--arms", "WG,SB"]
+    records = W.RECORDS
+    monkeypatch.setattr(W, "RECORDS", dict(records, main_edp_feeder_F83_1_n51_s81=(51, 48, "0"*32)))
+    with pytest.raises(W.Refused, match="differ from E15's records"):
+        W.main(list(run))
+    monkeypatch.setattr(W, "RECORDS", records)
+    assert run[6:8] == ["--per-seed", "2"]
+    with pytest.raises(W.Refused, match="draws"):
+        W.main([*run[:7], "4", *run[8:]])                                      # main_cases' default --per-seed 4
+    assert recorder == []
+    assert W.main(list(run)) == 0 and recorder == [("mc", run[1:])]

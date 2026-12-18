@@ -29,7 +29,7 @@ module's minimal ones (`own_settings`: PTID_PENALTY p2, eta unset at x + 0 and 2
 WG as registered, the arms known, the day module's Climb defaults, Gurobi 13.0.0, the commit if given).
 
 Run from topology_study (PYTHONPATH=.):
-    python -B experiments/node_miqp/diagnostics/edp_wg.py [--passive-days X] [--commit C] [--no-preflight] COMMAND ...
+    python -B experiments/node_miqp/diagnostics/edp_wg.py [--passive-days X] [--commit C] COMMAND ...
   cases [--data] [--seeds 81] [--per-seed 2] [--layouts L,...]   build the EDP cases through the factory and through
                      main_cases' instances (no identification), check them against RECORDS; --data also simulates each
                      case's 8 days (shape and md5 of P, Q, Y, V0sq)
@@ -37,35 +37,63 @@ Run from topology_study (PYTHONPATH=.):
                      branch: e15_3ph_81.jsonl, e15_more_81.jsonl; a name's last row counts, so leave out
                      e15_ieee_81.jsonl: its FIEEE rows are the older single-phase ones, no three_phase, d2d7883)
   preflight STEP     the step's assertions alone (STEP: x0, start, day, end, transfer; with --passive-days X)
-  mc ARGS            ptid/runs/main_cases.py ARGS (x0 when ARGS start with run; X = its --days, required)
-  day ARGS           day_replay.py ARGS (starts: start, X = --days - K; a replay: day, X from the rows' hours)
+  mc ARGS            ptid/runs/main_cases.py ARGS: run (x0; X = its --days, required; --layouts required; --limits mid
+                     required; --v-noise 0, --cable-scale 1, no --hidden or --p-s) or summary (reads rows); every other
+                     command (full, probe, ladder, ...) is refused: main_cases' own probing routes cannot give D3 or
+                     D10's eta (ext_spec 1.2(4))
+  day ARGS           day_replay.py ARGS (starts: start, X = --days - K; a replay: day, X from the rows' hours); its
+                     flags only as day_replay reads them (--days D, --arm A as separate tokens; no --x=V form); no
+                     --random or --baseline day on the EDP feeders (decision 7: the proposed and NOORD days)
   dual ARGS          leader_fixed.py ARGS (end, X from the rows)
   wrong ARGS         wrong_cert_check.py ARGS (x + 0 rows: x0; probing rows: end)
   probed ARGS        probed_baselines.py ARGS (transfer)
   participants ARGS  participants_check.py ARGS (no settings step)
   dual-check END.json [--expect N]   after DUAL: every record ok_a with err_new <= 0.01 (ext_spec 1.6)
   run [--step S] SCRIPT ARGS         another diagnostics script in this process (track A's noord_starts.py and
-                     noord_check.py; SCRIPT relative to diagnostics/ unless a path); a step only with --step
---passive-days X overrides the derived X (a mismatch with a derivable one stops the step).
+                     noord_check.py, track B's preflight.py rows; SCRIPT relative to diagnostics/ unless a path); a
+                     settings step only with --step
+--passive-days X overrides the derived X (a mismatch with a derivable one stops the step). The argparse scripts' flags
+(main_cases, leader_fixed, wrong_cert_check, probed_baselines) must be their own flags in full, each once: the wrapper
+reads the exact flags, argparse would take an abbreviation (--lim) or the last of a repeated flag.
+--no-preflight is the wrapper's own call of preflight.py (preflight_command) and is refused on any other command.
 
-The P1.4 chain (D14, decision 7; PTID_PENALTY=p2 throughout; W = this script, O = the run folder, @W@ workers):
+The P1.4 chain (D14, decision 7; PTID_PENALTY=p2 throughout; C = the P1 code commit, the checkout clean at it;
+W = "python -B experiments/node_miqp/diagnostics/edp_wg.py --commit $C" (every settings preflight checks the
+checkout); R = "$W run preflight.py rows" (track B's after-step check of the rows, with --commit $C too); O = the run
+folder; @W@ workers):
     EDP=F397,F34,F95,F83,F36,F100,F101,FIEEE; B="--limits mid --budget 12,2000,30000,20000"
     (PTID_ETA_HOURS unset)  W mc run --loads edp --layouts $EDP --per-seed 2 $B --days 8 --seeds 81 --arms WG,SB
                                 --out O/edp_d8_s81.jsonl --workers @W@   (and --days 6 -> edp_d6_s81.jsonl)
+                            W mc run --loads edp --layouts $EDP --per-seed 2 $B --days 5 --seeds 81 --arms SB
+                                --out O/edp_d5_SB_s81.jsonl --workers @W@   (SB and the builders beside the starts)
+                            R O/edp_d8_s81.jsonl --step x0 --passive-days 8 --expect 16 --arms WG,SB --commit $C
+                                (d6: --passive-days 6; d5: --passive-days 5 --arms SB)
     (PTID_ETA_HOURS=120)    W day starts cases:dev:$EDP:81:2:WG O/edp_starts_WG_s81.jsonl @W@ 1 all --days 6
+                            R O/edp_starts_WG_s81.jsonl --step start --passive-days 5 --expect 16 --start-arm WG
+                                --commit $C
                             W day O/edp_starts_WG_s81.jsonl O/edp_x5_WG_s81.jsonl @W@ 1 all
                                 START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
+                            R O/edp_x5_WG_s81.jsonl --step day --passive-days 5 --expect 16 --kind proposed
+                                --start-arm WG --commit $C
                             W participants O/edp_x5_WG_s81.jsonl --expect 16
                             W dual O/edp_end_WG_s81.json O/edp_x5_WG_s81.jsonl --dual --arms D --loop-arm WG --certs
                                 --whole-tree --audit --workers @W@;  W dual-check O/edp_end_WG_s81.json --expect 16
+                            R O/edp_x5_WG_s81.jsonl --step day --passive-days 5 --expect 16 --kind proposed
+                                --start-arm WG --end O/edp_end_WG_s81.json --loop-arm WG --commit $C
     NOORD (same starts):    W run noord_starts.py O/edp_starts_WG_s81.jsonl O/edp_starts_WGnoord_s81.jsonl
                             W day O/edp_starts_WGnoord_s81.jsonl O/edp_x5_WGnoord_s81.jsonl @W@ 1 all
                                 START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
+                            R O/edp_x5_WGnoord_s81.jsonl --step day --passive-days 5 --expect 16 --kind noord
+                                --start-arm WG --commit $C
                             W run noord_check.py O/edp_x5_WGnoord_s81.jsonl --expect 16
                             W participants O/edp_x5_WGnoord_s81.jsonl --expect 16 --no-orders
-                            W dual O/edp_end_WGnoord_s81.json O/edp_x5_WGnoord_s81.jsonl (as above)
+                            W dual O/edp_end_WGnoord_s81.json O/edp_x5_WGnoord_s81.jsonl --dual --arms D --loop-arm WG
+                                --certs --whole-tree --audit --workers @W@;  W dual-check O/edp_end_WGnoord_s81.json
+                                --expect 16;  R (as for the proposed day, --kind noord --end O/edp_end_WGnoord_s81.json)
     certificates:           W wrong O/edp_d8_s81.jsonl --workers @W@ (d6 apart: one length per call);
                             (PTID_ETA_HOURS=120) W wrong O/edp_x5_WG_s81.jsonl --workers @W@ (and the NOORD x5)
+    builders beside 5 + 1:  builder_tol.py run --probed O/edp_x5_WG_s81.jsonl --tol-file TOL.json --out ... (and the
+                            NOORD x5; RG-t / RNJ-t at the fixed values of the rung's 6 days of data; tol 0 = the nine)
 """
 from __future__ import annotations
 
@@ -126,6 +154,13 @@ RECORDS_HOURS = 192                                    # E15's rows: 8 days
 D3 = {"START_CLIMB": 0., "SWITCH_CLIMB": 0.}            # the probing day's overrides (D3): the intraday Climb off
 STEPS = ("x0", "start", "day", "end", "transfer")
 PREFLIGHT = HERE/"preflight.py"                        # track B's common preflight (D10), when present
+MC_COMMANDS = ("run", "summary")                       # main_cases through the wrapper: x + 0 runs and reading rows
+X0_SETTINGS = dict(limits="mid", v_noise=0., cable_scale=1., hidden=False, p_s=None)    # main_cases run's, as phaseWGS
+DAY_FLAGS = ("--random", "--days", "--arm", "--baseline", "--basis")    # day_replay's valued flags (the last two: P0,
+#                                                        track A's), each a separate token followed by its value
+EDP_DAY_FLAGS = ("--days", "--arm")                    # the EDP days' (decision 7: proposed and NOORD, no baseline day)
+SCRIPT_FILES = {"mc": "ptid/runs/main_cases.py", "dual": "leader_fixed.py", "wrong": "wrong_cert_check.py",
+                "probed": "probed_baselines.py"}       # the argparse scripts (their flags: script_flags)
 
 
 class Refused(SystemExit):
@@ -350,6 +385,62 @@ def passive_of_rows(rows):
     return xs.pop()
 
 
+def script_flags(cmd):
+    """The flags an argparse script declares (add_argument("--...")), read from its source in this checkout."""
+    import re
+    path = (HERE.parents[2]/SCRIPT_FILES[cmd]) if cmd == "mc" else HERE/SCRIPT_FILES[cmd]
+    src = path.read_text(encoding="utf-8", errors="replace")
+    return frozenset(re.findall(r'add_argument\(\s*"(--[A-Za-z0-9][A-Za-z0-9-]*)"', src))
+
+
+def exact_flags(cmd, args):
+    """argparse takes an abbreviation (--lim for --limits) and the last of a repeated flag, the wrapper reads the exact
+    flags and the first value: every flag must be one the script declares, in full, and appear once."""
+    known = script_flags(cmd)
+    names = [a.split("=", 1)[0] for a in args if a.startswith("--")]
+    bad = [x for x in names if x not in known]
+    if bad:
+        raise Refused(f"{cmd}: {bad} not {SCRIPT_FILES[cmd]}'s own flags in full (no abbreviation through the wrapper)")
+    twice = sorted({x for x in names if names.count(x) > 1})
+    if twice:
+        raise Refused(f"{cmd}: {twice} given more than once")
+
+
+def day_flags():
+    """day_replay's valued flags that this checkout's day_replay.py reads (DAY_FLAGS found in its source)."""
+    src = (HERE/"day_replay.py").read_text(encoding="utf-8", errors="replace")
+    return tuple(x for x in DAY_FLAGS if f'"{x}"' in src)
+
+
+def day_tokens(args):
+    """day_replay parses its argv by hand: a valued flag counts only as its own token, followed by the value (`--arm
+    VAL0`; `--arm=VAL0` is not seen and the day would run the start's arm). Refused: a --x=V token, a flag day_replay
+    does not read, a flag without its value or given twice, and the baseline days' flags (--random, --baseline,
+    --basis: not EDP points, decision 7)."""
+    known = day_flags()
+    for i, a in enumerate(args):
+        if not a.startswith("--"):
+            continue
+        if "=" in a:
+            raise Refused(f"day: {a!r}: day_replay reads a valued flag only as two tokens ({a.split('=', 1)[0]} V)")
+        if a not in known:
+            raise Refused(f"day: {a} is not a flag day_replay reads ({', '.join(known)})")
+        if a not in EDP_DAY_FLAGS:
+            raise Refused(f"day: {a}: the EDP points are the proposed and NOORD days (decision 7), no baseline day")
+        if args.count(a) > 1 or i+1 >= len(args) or args[i+1].startswith("--"):
+            raise Refused(f"day: {a} needs one value, once")
+
+
+def stage_of_rows(rows):
+    """Probing rows' stage: "start" (no probing day in any split: day_replay starts rows, NOORD copies) or "day"
+    (every row's splits hold their days: x5 rows); a mix refused. With the rows' refit_arm and start_arm values."""
+    has_days = {any((S or {}).get("days") for S in r["splits"].values()) for r in rows}
+    if len(has_days) > 1:
+        raise Refused("start rows and probing-day rows in one call (two steps); give them apart")
+    return ("day" if has_days == {True} else "start"), {r.get("refit_arm") for r in rows}, \
+        {r.get("start_arm") for r in rows}
+
+
 def kind_of_rows(rows):
     """The probing day's kind of start or day rows: "noord" when every row is a NOORD copy (noord_starts.py: noord
     true, budget cap_day 0), "proposed" when none is (cap_day above 0); a mix, or a NOORD flag without cap_day 0, is
@@ -370,11 +461,19 @@ def kind_of_rows(rows):
 def step_of(cmd, args):
     """(step, X derived or None, names, seeds, layouts, extra) of a command's arguments; step None: no settings step."""
     names, seeds, layouts, extra = [], set(), set(), {}
+    if cmd == "mc" and args[:1] != ["run"] and args[:1] != ["summary"]:
+        raise Refused(f"mc {' '.join(args[:1]) or '(no command)'}: the wrapper runs main_cases {' and '.join(MC_COMMANDS)}"
+                      f" only (main_cases' own probing routes, full / probe / ladder, cannot give D3 or D10's eta)")
+    if cmd in SCRIPT_FILES:
+        exact_flags(cmd, args)
+    if cmd == "day":
+        day_tokens(args)
     rows = input_rows(cmd, args)
     names = sorted({name_of(r) for r in rows})
     step = X = None
-    if rows and all("splits" in r for r in rows) and args[:1] != ["starts"]:     # probing rows (a day, x5)
+    if rows and all("splits" in r for r in rows):      # probing rows (starts, a day, x5): their kind, stage and arms
         extra["kind"], extra["start_arm"] = kind_of_rows(rows)
+        extra["stage"], extra["refit_arms"], extra["start_arms"] = stage_of_rows(rows)
     if cmd == "mc" and args[:1] == ["run"]:
         step = "x0"
         X = int(opt(args, "--days", "0")) or None
@@ -382,8 +481,13 @@ def step_of(cmd, args):
             raise Refused("mc run needs --days (x + 0 with X passive days)")
         seeds = {int(s) for s in opt(args, "--seeds", "81").split(",")}
         layouts = set((opt(args, "--layouts") or "").split(",")) - {""}
+        if not layouts:
+            raise Refused("mc run needs --layouts (the cases the step runs)")
         extra["arms"] = opt(args, "--arms", "B,D")
         extra["per_seed"] = int(opt(args, "--per-seed", "4"))      # main_cases' default: 4
+        extra.update(limits=opt(args, "--limits", "short"), v_noise=float(opt(args, "--v-noise", "0")),   # its defaults
+                     cable_scale=float(opt(args, "--cable-scale", "1")), hidden="--hidden" in args,
+                     p_s=opt(args, "--p-s"))
     elif cmd == "day":
         starts = args[:1] == ["starts"]
         pos = positional(args[1:] if starts else args)
@@ -398,9 +502,9 @@ def step_of(cmd, args):
                 layouts, seeds = set(lay.split(",")), {int(s) for s in sd.split(",")}
                 extra["arm"] = extra["start_arm"] = arm[0] if arm else "X240"
                 extra["per_seed"] = int(per)
-            elif rows:
-                extra["kind"], extra["start_arm"] = kind_of_rows(rows)
-                extra["arm"] = extra["start_arm"]
+            elif rows:                          # rebuilt under each row's refit_arm (day_replay.settings_of)
+                arms = extra["refit_arms"]
+                extra["arm"] = next(iter(arms)) if len(arms) == 1 else sorted(map(str, arms))
         else:
             step = "day"
             X = passive_of_rows(rows) if rows else None
@@ -484,10 +588,28 @@ def dual_flags():
 
 
 def command_checks(step, extra):
-    """What the command line itself must say (checked with either preflight): the starts' arm WG; the day's overrides
-    exactly D3 and --arm VAL0 (day_replay's day; a `run --step day` script sets its own) on WG's starts; DUAL's --dual
-    --arms D --loop-arm WG --certs, with decision 9's --whole-tree and --audit where leader_fixed has them (dual_flags);
-    the rows' kind (proposed or NOORD) is read from the rows (kind_of_rows)."""
+    """What the command line itself must say (checked with either preflight): x + 0 with main_cases run's settings as
+    registered (X0_SETTINGS: --limits mid, no noise, cable or hidden-source setting, no P_S); the starts' arm WG (from
+    rows: every row's refit_arm, the arm day_replay rebuilds them under); the day's overrides exactly D3 and --arm VAL0
+    (day_replay's day; a `run --step day` script sets its own) on WG's start rows (refit_arm WG, no probing day yet);
+    DUAL's --dual --arms D --loop-arm WG --certs, with decision 9's --whole-tree and --audit where leader_fixed has them
+    (dual_flags); the day's rows (end, transfer) made by VAL0 from WG's starts; the rows' kind (proposed or NOORD) is
+    read from the rows (kind_of_rows)."""
+    if step == "x0" and "limits" in extra:
+        got = {k: extra.get(k) for k in X0_SETTINGS}
+        if got != X0_SETTINGS:
+            raise Refused(f"x + 0: main_cases run's settings {got}, not the registered {X0_SETTINGS} (give --limits mid; "
+                          f"no --v-noise, --cable-scale, --hidden or --p-s)")
+    if step == "start" and "refit_arms" in extra and extra["refit_arms"] != {"WG"}:
+        raise Refused(f"starts from rows: the rows' refit_arm {sorted(map(str, extra['refit_arms']))}, not WG (the "
+                      f"starts are rebuilt under it)")
+    if step == "day" and "stage" in extra and (extra["stage"] != "start" or extra["refit_arms"] != {"WG"}):
+        raise Refused(f"the day replays WG's start rows (refit_arm WG, no probing day), not {extra['stage']} rows of "
+                      f"refit_arm {sorted(map(str, extra['refit_arms']))}")
+    if step in ("end", "transfer") and "stage" in extra and (extra["stage"] != "day" or extra["refit_arms"] != {"VAL0"}
+                                                             or extra["start_arms"] != {"WG"}):
+        raise Refused(f"{step}: the probing days' rows (VAL0's day on WG's starts), not {extra['stage']} rows of refit_arm "
+                      f"{sorted(map(str, extra['refit_arms']))}, start_arm {sorted(map(str, extra['start_arms']))}")
     if step == "start" and "arm" in extra:
         assert extra["arm"] == "WG", ("the starts' arm", extra["arm"])
     if step == "day" and "overrides" in extra:
@@ -571,14 +693,20 @@ def run_script(cmd, args):
     return m.main(list(args))
 
 
-def run_path(script, args):
-    """Another diagnostics script as __main__ (after install(); its own pool, if any, without the initializer)."""
-    import runpy
+def script_path(script):
+    """A `run` script's path: as given when it exists, else in diagnostics/."""
     path = Path(script)
     if not path.exists():
         path = HERE/script
     if not path.exists():
         raise Refused(f"no such script: {script}")
+    return path
+
+
+def run_path(script, args):
+    """Another diagnostics script as __main__ (after install(); its own pool, if any, without the initializer)."""
+    import runpy
+    path = script_path(script)
     sys.argv = [str(path), *args]
     runpy.run_path(str(path), run_name="__main__")
 
@@ -677,6 +805,9 @@ def main(argv):
         step_given, args = args[0], args[1:]
     if cmd not in (*SCRIPTS, "run", "preflight"):
         raise Refused(f"unknown command {cmd}")
+    if not use_preflight and not (cmd == "run" and args and not step_given and
+                                  script_path(args[0]).resolve() == PREFLIGHT.resolve()):
+        raise Refused("--no-preflight is the wrapper's own call of preflight.py (preflight_command), never a step's")
     if use_preflight:
         if cmd in SCRIPTS:
             step, X, names, seeds, layouts, extra = step_of(cmd, args)
@@ -700,7 +831,8 @@ def main(argv):
         how = preflight(step, X, extra, seeds, commit, layouts)
         print(f"EDP PREFLIGHT PASSED {cmd} step={step} X={X} eta_hours={os.environ.get('PTID_ETA_HOURS') or None} "
               f"penalty={os.environ.get('PTID_PENALTY')} settings={how} edp_cases={len(edp)} "
-              f"seeds={sorted(seeds)}", flush=True)
+              f"seeds={sorted(seeds)}" + (f" limits={extra['limits']}" if "limits" in extra else "")
+              + (f" commit={commit}" if commit else ""), flush=True)
     if cmd == "preflight":
         return 0
     if cmd == "run":
