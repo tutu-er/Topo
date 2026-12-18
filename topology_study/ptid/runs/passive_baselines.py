@@ -5,6 +5,8 @@ registered on random development feeders in case_library_20261125/PROTOCOL_ID.md
 Park, Deka & Chertkov (2018), arXiv:1710.10727, uses measured magnitude drops,
 per-meter P/Q moments (5), resistance distances (6), then finite-sample RG.
 All four specify the known PCC as root and return nontrivial meter groups.
+Flynn, Pengwah, Razzaghi & Andrew (2023), ptid.runs.flynn (D21): "flynn" estimates the transformer voltage itself,
+"flynn_v0" (a labelled sensitivity) is given the PCC's; params (its tuning parameters) for these two only.
 """
 from __future__ import annotations
 
@@ -128,10 +130,16 @@ def park_grouping(R, diagnostics):
     return builders.tree_family(edges, n, -np.inf)
 
 
-def run_baseline(method, P, Q, Y, V0sq):
-    """Return one case result including its own preprocessing time; tree=None on failure."""
+def run_baseline(method, P, Q, Y, V0sq, params=None):
+    """Return one case result including its own preprocessing time; tree=None on failure. params: the Flynn arms'
+    tuning parameters (ptid.runs.flynn.TUNABLE; None = the published defaults); refused for every other method."""
     start = perf_counter()
     method = method.lower()
+    if params is not None and method not in ("flynn", "flynn_v0"):
+        raise ValueError(f"params are for the Flynn arms only, not {method}")
+    if method in ("flynn", "flynn_v0"):
+        from ptid.runs import flynn
+        flynn.settings(params, method == "flynn_v0")        # bad tuning parameters are refused, never a failed row
     diagnostics = {}
     try:
         P, Q, Y, V0sq = (np.asarray(a, dtype=float) for a in (P, Q, Y, V0sq))
@@ -155,6 +163,8 @@ def run_baseline(method, P, Q, Y, V0sq):
             tolerance = TOLERANCES[method]
             family = getattr(sources, method)(shared, depth, tolerance)
             diagnostics.update(tolerance_fraction=tolerance, gls_gamma=float(gamma))
+        elif method in ("flynn", "flynn_v0"):
+            family = flynn.run(P, Q, Y, V0sq, known_v0=method == "flynn_v0", params=params, diagnostics=diagnostics)
         else:
             raise ValueError(f"unknown passive method {method}")
         tree = list(lines_of(family, P.shape[1]))
