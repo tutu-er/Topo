@@ -139,6 +139,16 @@ def test_dense_signals_after_background_elimination():
         assert min(raw_score(q, 1)) == pytest.approx(1 / res, abs=1e-10)
 
 
+def test_price_start_near_zero_dual_weights():
+    # A previous BVLS setting stopped early on three nonbinding pairs.
+    c = [1, 1, 1, 5]
+    ans = solve(c)
+    scale = float(certify(c, ans.edges, ans.weights, ans.witness)["scale"])
+    fits = raw_score(probes(4, ans.edges * scale), 1)
+    assert len(fits) == 105 and min(fits) == pytest.approx(1)
+    assert np.allclose(fits[[80, 82, 83]], 4.0, atol=1e-9, rtol=0)
+
+
 def test_finite_cap_and_bad_data():
     out = solve([1, 2, 3, 16], max_steps=1)
     assert out.status == "limit" and out.upper > out.lower * 1.000001

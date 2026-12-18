@@ -45,11 +45,27 @@ def raw_score(u, width):
                 np.zeros(len(a)),
                 bounds=(1.0, 1.0 + width),
                 method="bvls",
-                tol=1e-12,
+                tol=1e-14,
                 max_iter=1000,
             )
-            require(sol.success and sol.optimality < 1e-7, "Box fit")
-            y = sol.fun
+            # BVLS can stop on a small change before satisfying the KKT test.
+            # Check the worst linearized improvement over the actual gain box.
+            require(sol.success, "Box solver failed")
+            x = np.clip(sol.x, 1.0, 1.0 + width)
+            for _ in range(200):
+                y = a @ x
+                grad = 2 * (a.T @ y)
+                corner = np.where(grad >= 0, 1.0, 1.0 + width)
+                if 0 <= grad @ (x - corner) < 1e-11:
+                    break
+                # Coordinate minimization removes the last residual on nearly
+                # degenerate faces. The linearized gap certifies all variables.
+                for j, col in enumerate(a.T):
+                    d = col @ col
+                    if d:
+                        x[j] = np.clip(x[j] - col @ (a @ x) / d, 1.0, 1.0 + width)
+            else:
+                raise ArithmeticError("Box first-order residual")
         else:
             y = a.sum(1)
         scores.append(y @ y)
