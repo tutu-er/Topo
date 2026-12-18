@@ -239,6 +239,15 @@ class Rooms(Flat):
 HOLD_TOL = 1e-7     # kW: a change is held when it is delivered within this in every quarter-hour (F1's TOL)
 BISECT = 40         # bisection steps of an hour's range (F1's): to 2^-40 of the battery's power
 LIMIT_TOL = 1e-9    # kW and kWh: the tolerance of the limit-violation counters (Microgrids.deliver)
+BATTERY_VERSION = 1     # Microgrids' revision, recorded in every row of the "battery" world (battery_world)
+
+
+def battery_world():
+    """The "battery" world's own settings, recorded with its kind in every rung (probe_cert.run_switches; the review
+    of 4538c48, F8), so a later revision of Microgrids can be told apart in the rows."""
+    return dict(version=BATTERY_VERSION, hold_tol=HOLD_TOL, bisect=BISECT, limit_tol=LIMIT_TOL,
+                forecast="the same quarter-hour's mean over every earlier day of the net power before the battery",
+                start="the passive history's charge (one probing day per passive history)")
 
 
 class Batteries:
@@ -339,8 +348,19 @@ class Microgrids(Rooms):
                 controller's rebound shows at the meters in later hours, also at meters with no order and in hours
                 with none; P only (unity power factor);
       money     committed: the flat cost of the accepted order (Rooms.committed); settled: pay as delivered at the flat
-                prices (Rooms.settle: the delivered energy in the accepted direction, at most the accepted).
-    Hours run in order from the day's first (menu(h), then deliver(h, u), h = 0, 1, ...)."""
+                prices (Rooms.settle: the delivered energy in the accepted direction, at most the accepted);
+      limits    each quarter-hour's battery power within [-P, P] and charge within [0, E] are asserted and counted
+                (V3); the import above max(the contracted import, the counterfactual) is counted only (it can follow
+                when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw).
+    Hours run in order from the day's first (menu(h), then deliver(h, u), h = 0, 1, ...).
+    One probing day per passive history: the day starts from the passive history's charge, so a second probing day
+    in a row would drop the first day's executed charge and its rebound. probe_cert.battery_days refuses it (the
+    review of 4538c48, F1); multi-day M probing needs its own registration and the worlds chained across days.
+    A day without an order (NOORD) is the passive simulator's day: dp is exactly 0 every hour, so its data equal the
+    passive hours simulated hour by hour bit for bit (as every probing day is simulated); against one batch simulation
+    of the same hours (the 6 + 0 case's sixth day) they differ by the power flow alone (physics.power_flow stops when
+    the largest voltage step over its rows falls below 1e-11; measured up to 2e-12 pu in the PCC's P on the seed-81
+    cases, in every world: the review's F3, test_battery_world.test_v2)."""
 
     def __init__(self, f, sim, first_hour):
         super().__init__(f, sim, first_hour)
@@ -428,7 +448,9 @@ class Microgrids(Rooms):
         dp = pa/BASE_KW-self.sim.p[rows]                # what the meters see against the passive simulator
         bad = [int((np.abs(bs) > self.B.bat+LIMIT_TOL).sum()),                       # battery power outside [-P, P]
                int(((socs < -LIMIT_TOL) | (socs > self.B.kwh+LIMIT_TOL)).sum()),     # charge outside [0, E]
-               int((pa > np.maximum(self.limit, nbs)+LIMIT_TOL).sum())]              # import over max(I, the counterf.)
+               0 if self.B.imp is None else                                          # import over max(I, the
+               int((pa > np.maximum(self.B.imp, nbs)+LIMIT_TOL).sum())]              # counterfactual): kinds with I
+        assert bad[0] == 0 and bad[1] == 0, f"{self.f.name} hour {h}: a battery outside its limits {bad} (V3)"
         mg = np.flatnonzero(self.B.is_mg)
         sign = np.sign(acc)
         e_acc = np.abs(acc)*1.                          # kWh over the hour

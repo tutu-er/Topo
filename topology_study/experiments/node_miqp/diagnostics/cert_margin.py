@@ -86,6 +86,7 @@ def rung_job(fn, r, sides):
         data = sim.hours(0, start)
         todo = [("start", S["start"], data)]
         kind = households.kind_of(S.get("switches"))
+        P.battery_days(f, len(S["days"]), kind)         # the battery world's M days: one (D20 review, F1)
         for d, day in enumerate(S["days"]):
             data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], kind)
             todo.append((f"day {d+1}", day, data))

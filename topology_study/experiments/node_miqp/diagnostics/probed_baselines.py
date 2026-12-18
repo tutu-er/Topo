@@ -56,10 +56,12 @@ def probed_data(f, S):
     from ptid.runs import households, probe_cert as P
     from ptid.runs.node_study import Simulator
     sim, k = Simulator(f), len(S["days"])
+    kind = households.kind_of(S.get("switches"))
+    P.battery_days(f, k, kind)                  # the battery world's M days: one per passive history (D20 review, F1)
     start = f.hours-24*k
     data = sim.hours(0, start)
     for d, day in enumerate(S["days"]):
-        data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], households.kind_of(S.get("switches")))
+        data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], kind)
     assert len(data["P"]) == f.hours, (len(data["P"]), f.hours)
     return data
 

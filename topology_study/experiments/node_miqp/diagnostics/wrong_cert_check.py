@@ -123,6 +123,7 @@ def rung_job(r, days, verify):
         data = sim.hours(0, start)
         sides = [("start", S["start"], data)]
         kind = households.kind_of(S.get("switches"))    # the world the rung ran in (FLEX_MODEL.md)
+        P.battery_days(f, len(S["days"]), kind)         # the battery world's M days: one (D20 review, F1)
         for d, day in enumerate(S["days"]):
             data = P.rebuild_day(f, sim, data, start+24*d, day["hourly"], kind)
             sides.append((f"day {d+1}", day, data))

@@ -35,9 +35,12 @@ def test_mg_battery_limits():
 
 def test_full_runs_parts_side_by_side(monkeypatch, tmp_path):
     """main_cases.full splits each evaluation into parts (base, passive, split k), runs them side by side and writes
-    the base row and the assembled ladder row (probe_cert.assemble, the budget stamped). Threads and a stub part."""
+    the base row and the assembled ladder row (probe_cert.assemble, the budget stamped). Threads and a stub part. An
+    M case runs two probing days only outside the battery world (D20: menus_world here); in it, more than one split day
+    is refused before any part runs (probe_cert.battery_days, the review of 4538c48, F1)."""
     from concurrent.futures import ThreadPoolExecutor
     from types import SimpleNamespace
+    import pytest
     from ptid.runs import probe_cert
     ok = dict(found=[True], certified=[True], wrong=0)
 
@@ -56,14 +59,18 @@ def test_full_runs_parts_side_by_side(monkeypatch, tmp_path):
                            kinds=("one", "chain"), per_seed=1, limit=0, budget=(12, 2000, 30000, 20000),
                            probe_switches=(), workers=4, splits=(1, 2), arms=("D",), limits="mid", no_fair=False,
                            days=0, v_noise=0., cable_scale=1.)
+    with pytest.raises(NotImplementedError, match="battery world"):
+        mc.full(args)                                                   # the battery world: one probing day
+    assert not mc.read_rows(args.out) and not mc.read_rows(args.probe_out)
+    args.probe_switches = ("menus_world",)
     mc.full(args)
     base, (pr,) = mc.read_rows(args.out), mc.read_rows(args.probe_out)
     assert [r["feeder"]["name"] for r in base] == [pr["feeder"]] and "M1_0" in pr["feeder"]
     assert set(pr["splits"]) == {"1", "2"} and pr["passive"]["seconds"] == 2.
-    assert pr["seconds"] == 1.+2.+3.+6. and pr["budget"]["homes"] == 12 and pr["switches"] == []
+    assert pr["seconds"] == 1.+2.+3.+6. and pr["budget"]["homes"] == 12 and pr["switches"] == ["menus_world"]
     assert probe_cert.assemble(dict(head_seconds=0.), dict(seconds=1.), {})["seconds"] == 1.
     quick = SimpleNamespace(**dict(vars(args), out=str(tmp_path/"b2.jsonl"), probe_out=str(tmp_path/"p2.jsonl"),
-                                   no_fair=True, splits=(1,)))
+                                   no_fair=True, splits=(1,), probe_switches=()))
     mc.full(quick)                                                      # --no-fair: no fair 8 + 0 part
     (pq,) = mc.read_rows(quick.probe_out)
     assert "passive" not in pq and set(pq["splits"]) == {"1"} and pq["seconds"] == 1.+3.

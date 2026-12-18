@@ -25,7 +25,8 @@ Run from topology_study:
 (NAME=VALUE: probe_cert switches for the replay, e.g. STAKES=1; probe.NAME=VALUE for ptid.method.probe, e.g.
 probe.RB_MAX=0.1; +SWITCH adds a main_cases probing switch to the row's, e.g. +flat_world, and the row records it;
 a replay runs in the "battery" world (D20, 2026-12-18: the M set's batteries carry their charge) unless +menus_world
-or +flat_world: a row made before it replays in the corrected world, its own world only with the switch)
+or +flat_world: a row made before it replays in the corrected world, its own world only with the switch; the replay
+prints how many M rows change world and records both, the start's in start_switches and its own in switches)
 
 Phase O (2026-12-14): a sixth field with several arms joined by "+" (cases:dev:L8:81:2:XD+VR+VP+VA) makes each case's
 starts for every arm in one job, and arms that differ only in their end steps (identify.END_ONLY) share one search:
@@ -253,6 +254,10 @@ def main(argv):
                                                        source=Path(random[0]).name)
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))
     print(f"{len(rows)} {'starts to rebuild' if starts else 'days to replay'} (split {k}) -> {out}", flush=True)
+    if not starts:                              # D20 (the review of 4538c48, F7): an M row of another world replays in
+        moved = world_changes(rows, k, settings)    # this run's world; say so (the A set's homes are the same)
+        for (old, new), names in sorted(moved.items()):
+            print(f"world: {len(names)} M rows ran in {old!r} and replay in {new!r} (e.g. {names[0]})", flush=True)
     with ProcessPoolExecutor(workers) as pool:
         jobs = [pool.submit(start_multi, r, k, hours_of(r, k, days), multi) if multi else
                 pool.submit(start_job, r, k, hours_of(r, k, days)) if starts else
@@ -267,6 +272,19 @@ def main(argv):
                 else:
                     write_row(Path(out), r)
                 report(r, k, starts)
+
+
+def world_changes(rows, k, settings=()):
+    """{(the world a row's rung ran in, the world its replay runs in): [M feeders]} for the M rows whose world changes
+    (households.kind_of of the rung's switches; main_cases.world_kind of the row's switches and the replay's +SWITCHes)."""
+    out = {}
+    for r in rows:
+        layout = r["feeder"].replace("main_edp_", "").split("_")[1]
+        old = households.kind_of(r["splits"][str(k)].get("switches"))
+        new = mc.world_kind((*(r.get("switches") or ()), *added(settings)))
+        if layout.startswith("M") and old != new:
+            out.setdefault((old, new), []).append(r["feeder"])
+    return out
 
 
 def report(r, k, starts):

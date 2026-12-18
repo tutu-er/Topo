@@ -1118,7 +1118,8 @@ def run_switches():
                            battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
                            export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],
                            defer=households.DEFER, rebound=households.REBOUND, sizes=households.SIZES,
-                           prices=[node_probe.PS.price_up, node_probe.PS.price_down]),
+                           prices=[node_probe.PS.price_up, node_probe.PS.price_down],
+                           **({"battery_world": households.battery_world()} if households.WORLD == "battery" else {})),
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
@@ -1128,9 +1129,24 @@ def run_switches():
                            prev_margin=st.prev_margin))                     # phase P: the day end's margin (VAL0: 0)
 
 
+def battery_days(f, days, kind=None):
+    """Refuses more than one probing day of an M case in the "battery" world (kind; None: households.WORLD): its
+    participants (households.Microgrids) start each day from the passive history's charge, so a second day in a row
+    would silently drop the first day's executed charge and its rebound (the review of 4538c48, F1). Multi-day M
+    probing in that world needs its own registration first, then each day's Microgrids state carried into the next
+    day's world (split_rung) and the worlds chained the same way in rebuild_day's callers. Called before any work by
+    split_rung, one, main_cases.full and the diagnostics that rebuild a rung's days."""
+    kind = households.WORLD if kind is None else kind
+    if days > 1 and kind == "battery" and getattr(f, "der", "") and not households.flat_only(f):
+        raise NotImplementedError(f"{f.name}: {days} probing days of an M case in the battery world; it runs one day "
+                                  "per passive history (the second day would start from the passive charge)")
+
+
 def split_rung(f, k, seconds=SECONDS, days=None):
     """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days (or the first `days` of them: 6 + 1 is
-    k = 2, days = 1, against 7 passive days), each ended by Algorithm 1."""
+    k = 2, days = 1, against 7 passive days), each ended by Algorithm 1. An M case in the "battery" world runs one
+    probing day only (battery_days)."""
+    battery_days(f, k if days is None else min(days, k))
     s0 = time.perf_counter()
     sim = Simulator(f)
     start = f.hours-24*k
@@ -1212,5 +1228,7 @@ def assemble(top, passive, splits):
 
 def one(f, D_tree, splits=(1, 2), seconds=SECONDS):
     """The equal-data ladder (node_probe2.one's row format): 8 + 0 is the proposed tree on 8 passive days; k + (8-k)
-    runs Algorithm 1 on the first 8 - k days and then k probing days."""
+    runs Algorithm 1 on the first 8 - k days and then k probing days (an M case in the "battery" world: k = 1 only,
+    refused before any part runs: battery_days)."""
+    battery_days(f, max(splits, default=0))
     return assemble(head(f, D_tree, seconds), passive_rung(f, seconds), {k: split_rung(f, k, seconds) for k in splits})

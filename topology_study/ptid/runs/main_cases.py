@@ -1729,6 +1729,12 @@ PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of
                        # solves, a 30 s node MIQP, no warm start.
 
 
+def world_kind(switches):
+    """The participants' world a run's probing switches choose (households.WORLD; probe_settings sets it): "flat" with
+    flat_world, "menus" with menus_world, else "battery" (D20, 2026-12-18)."""
+    return "flat" if "flat_world" in switches else "menus" if "menus_world" in switches else "battery"
+
+
 def probe_settings(budget, switches=(), arm="D"):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
     resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings: arm `arm` with
@@ -1774,7 +1780,7 @@ def probe_settings(budget, switches=(), arm="D"):
                                    "moves_first": ("MOVES_FIRST", True)}[s])
     from dataclasses import replace
     from ptid.runs import households
-    households.WORLD = "flat" if "flat_world" in switches else "menus" if "menus_world" in switches else "battery"
+    households.WORLD = world_kind(switches)
     households.SHARE = .2 if "share20" in switches else .6 if "share60" in switches else .4
     scale = .5 if "price05" in switches else 2. if "price2" in switches else 1.
     node_probe.PS = replace(node_probe.PS, price_up=node_probe.PS.price_up*scale,
@@ -1823,6 +1829,9 @@ def full(args):
             if f.name not in done][:args.limit or None]
     print(f"{len(todo)} evaluations to run ({len(done)} done), budget {args.budget} -> {out}, {pout}", flush=True)
     sw = args.probe_switches
+    if "v1" not in sw and args.splits:          # an M case in the battery world runs one probing day: refused at once,
+        for f in todo:                          # before any part runs (probe_cert.battery_days; --splits 1 or
+            probe_cert.battery_days(f, max(args.splits), world_kind(sw))   # menus_world for the others)
     a = proposed_arm(args.arms)                 # the ladder starts from this arm's tree and runs it inside probing
     print(f"proposed arm {a}: the ladder starts from its tree, Algorithm 1 inside probing runs its settings", flush=True)
     fin = lambda x: f"{x['found']}/{x['certified']} w{x['wrong']}"

@@ -9,8 +9,13 @@ M2p_1 s81 (F1's first case, meter 50) among them:
      and the import within max(limit, counterfactual);
   V4 a meter without a battery offers and delivers nothing;
   V5 the offers use no future information;
-  V6 the random and NOORD days go through the same world (probe_cert.probe_day);
-  V7 probe_cert.rebuild_day rebuilds a logged day of the new kind as it ran, and the old kinds as before."""
+  V6 the random and NOORD days go through the same world (probe_cert.probe_day), and both order_rate calls take the
+     hour's ranges;
+  V7 probe_cert.rebuild_day rebuilds a logged day of the new kind as it ran, and the old kinds as before.
+The review of 4538c48 (2026-12-18) added: one probing day per passive history (F1: probe_cert.battery_days), the import
+counter only for DER kinds with a contracted import (F4), the battery limits asserted (F5), order_rate's ranges (F6),
+the replays' world change (F7), the world's own settings in the rows (F8) and the probe settings reset after the day's
+tests (F9)."""
 import copy
 import importlib.util
 import json
@@ -29,7 +34,8 @@ CASES = [(layout, draw) for layout in ("M1", "M2s", "M2p", "M0") for draw in (0,
 IDS = [f"{layout}_{draw}" for layout, draw in CASES]
 TOL = 1e-9                                      # kW, kWh: the limits' tolerance (households.LIMIT_TOL)
 BATCH_TOL = 1e-11                               # pu: hour-by-hour against one-batch simulation (physics.power_flow's
-                                                # stopping tolerance; test_v2)
+                                                # stopping tolerance; measured up to 2e-12 on these cases, in every
+                                                # world: the definition of NOORD's equivalence, households.Microgrids)
 
 
 @lru_cache(maxsize=None)
@@ -37,6 +43,10 @@ def case(layout, draw):
     """(case, its simulator): the seed-81 development case at 5 + 1 (the simulator is stateless: shared)."""
     f = replace(mc.make_main(layout, 81, draw, "dev"), hours=START+24)
     return f, Simulator(f)
+
+
+class Stop(Exception):
+    """Ends a probing day early once a test has what it checks."""
 
 
 def world(layout="M2p", draw=1):
@@ -277,7 +287,8 @@ def day_setup(monkeypatch):
         return SIGMA2["s"]
 
     monkeypatch.setattr(model_module, "saturated_sigma2", once)
-    return f, sim, tree
+    yield f, sim, tree
+    mc.probe_settings((12, 2000, 30000, 20000))                  # the registered budget again (NOORD set no CNY)
 
 
 def test_v6_probe_day_orders_from_the_hours_ranges(day_setup, monkeypatch):
@@ -337,6 +348,116 @@ def test_v6_random_and_noord_days_go_through_the_world(day_setup, monkeypatch):
     for h in range(24):
         passive = join(passive, sim.hours(START+h, 1))
     assert most(data, passive) == 0. and most(data, sim.hours(0, START+24)) <= BATCH_TOL
+
+
+@pytest.mark.parametrize("branch", ("phi", "aim_log"))
+def test_v6_order_rate_takes_the_hours_ranges(day_setup, monkeypatch, branch):
+    """Both order_rate calls of probe_day receive the hour's ranges (off in WG, HALF_GAP on): with HALF_GAP off (the
+    accuracy weights' phi_R) and with PHI off (AIM_LOG's phi_off, after the order); the day stops at the first call."""
+    f, sim, tree = day_setup
+    w = hh.world(f, sim, START)
+    got = []
+
+    def order_rate(model, trees, lead, k, delta, data, first_hour, up, down, *rest):
+        got.append((up, down, w.hour_ranges(), rest[-1] is w))
+        raise Stop
+
+    monkeypatch.setattr(P, "order_rate", order_rate)
+    if branch == "phi":
+        monkeypatch.setattr(P, "HALF_GAP", False)
+    else:
+        monkeypatch.setattr(P, "PHI", False)
+        monkeypatch.setattr(P, "order", lambda *a, **k: (None, dict(rule="test")))
+    assert P.STAKES and P.WEIGHTS == "accuracy" and P.PI == "decided" and P.AIM_LOG
+    with pytest.raises(Stop):
+        P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
+    (up, down, (h_up, h_down), same), = got
+    assert same and np.array_equal(up, h_up) and np.array_equal(down, h_down)
+
+
+# ------------------------------------------------------------------ the review of 4538c48
+def test_one_probing_day_per_passive_history():
+    """F1: an M case in the battery world runs one probing day (its world starts from the passive charge); a second
+    day is refused before any work, in split_rung, one and the rebuilds, while the A set, the earlier worlds and one
+    day pass."""
+    f, _ = case("M2p", 1)
+    a = mc.make_main("A2s2", 81, 1, "dev")
+    P.battery_days(f, 1, "battery")
+    for g, kind in ((f, "menus"), (f, "flat"), (a, "battery")):
+        P.battery_days(g, 3, kind)
+    with pytest.raises(NotImplementedError, match="one day"):
+        P.battery_days(f, 2, "battery")
+    mc.probe_settings((12, 2000, 30000, 20000))
+    assert hh.WORLD == "battery"
+    with pytest.raises(NotImplementedError):
+        P.split_rung(f, 2)
+    with pytest.raises(NotImplementedError):
+        P.one(f, None, (1, 2))
+    bad = dict(switches=P.run_switches(), days=[dict(hourly=[]), dict(hourly=[])])
+    pb = diagnostic("probed_baselines")
+    with pytest.raises(NotImplementedError):
+        pb.probed_data(replace(f, hours=START+48), bad)
+    assert mc.world_kind(()) == "battery" and mc.world_kind(("menus_world",)) == "menus"
+    assert mc.world_kind(("flat_world", "share20")) == "flat"
+
+
+def test_import_counter_needs_a_contracted_import():
+    """F4: a DER kind without a contracted import ("mg": no import_kw, as mg_net) counts no import violation, even with
+    every microgrid ordered at its battery power each hour; the import report still reads the fuse."""
+    f, _ = case("M2p", 1)
+    g = replace(f, der="mg")
+    w = hh.world(g, Simulator(g), START, "battery")
+    assert type(w) is hh.Microgrids and w.B.imp is None and w.limit[0] == g.fuse_kw()
+    rng = np.random.default_rng(3)
+    mg = np.flatnonzero(w.B.is_mg)
+    for h in range(24):
+        w.menu(h)
+        u = np.zeros(g.n)
+        u[mg] = rng.choice((-1., 1.), len(mg))*w.room[mg]
+        assert w.deliver(h, u)[2]["violations"] == [0, 0, 0], h
+
+
+@pytest.mark.parametrize("broken", ("power", "charge"))
+def test_battery_limits_are_asserted(monkeypatch, broken):
+    """F5: a quarter-hour with a battery outside [-P, P] or a charge outside [0, E] stops the day (V3: asserted and
+    counted); the import term stays counted only."""
+    w = world()
+    step = w.B.order_step
+
+    def bad(t, sa, sb, delta, pre=None, parts=None):
+        na, sa, nb, sb = step(t, sa, sb, delta, pre, parts)
+        if broken == "power":
+            parts["b"] = parts["b"]+2*w.B.bat
+        else:
+            sa = sa+w.B.kwh+1.
+        return na, sa, nb, sb
+
+    w.menu(0)
+    monkeypatch.setattr(w.B, "order_step", bad)
+    with pytest.raises(AssertionError, match="outside its limits"):
+        w.deliver(0, None)
+
+
+def diagnostic(name):
+    """A module of experiments/node_miqp/diagnostics."""
+    path = Path(__file__).resolve().parents[2]/"experiments"/"node_miqp"/"diagnostics"/f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_replays_say_when_an_m_row_changes_world():
+    """F7: day_replay names the M rows whose world changes (an old "menus" row replayed in the battery world), not
+    those replayed in their own world (+menus_world) nor the A rows (the same homes in both)."""
+    dr = diagnostic("day_replay")
+    menus = {"world": {"kind": "menus"}}
+    rows = [dict(feeder="main_edp_dev_M2p_1_n74_s81", splits={"1": dict(switches=menus)}),
+            dict(feeder="main_edp_dev_M1_0_n44_s81", switches=["menus_world"], splits={"1": dict(switches=menus)}),
+            dict(feeder="main_edp_dev_A1_0_n52_s81", splits={"1": dict(switches=menus)}),
+            dict(feeder="main_edp_dev_M0_1_n60_s81", splits={"1": dict(switches={"world": {"kind": "battery"}})})]
+    assert dr.world_changes(rows, 1) == {("menus", "battery"): ["main_edp_dev_M2p_1_n74_s81"]}
+    assert dr.world_changes(rows, 1, [["+menus_world"]]) == {("battery", "menus"): ["main_edp_dev_M0_1_n60_s81"]}
 
 
 # ------------------------------------------------------------------ V7
@@ -407,7 +528,10 @@ def test_world_switches():
     ones) and the rows record it."""
     for switches, kind in (((), "battery"), (("menus_world",), "menus"), (("flat_world",), "flat")):
         mc.probe_settings((12, 2000, 30000, 20000), switches)
-        assert hh.WORLD == kind and P.run_switches()["world"]["kind"] == kind
+        world = P.run_switches()["world"]
+        assert hh.WORLD == kind and world["kind"] == kind
+        assert world.get("battery_world") == (hh.battery_world() if kind == "battery" else None)
+    assert hh.battery_world()["version"] == hh.BATTERY_VERSION == 1
     mc.probe_settings((12, 2000, 30000, 20000))
     with pytest.raises(AssertionError):
         hh.world(*case("M2p", 1), START, "rooms")

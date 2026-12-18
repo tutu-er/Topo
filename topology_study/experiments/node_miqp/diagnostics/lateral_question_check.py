@@ -9,7 +9,7 @@ import json
 import sys
 import time
 
-from ptid.runs import main_cases as mc, node_probe2, probe_cert as P
+from ptid.runs import households, main_cases as mc, node_probe2, probe_cert as P
 from ptid.runs.node_probe2 import outcome
 from ptid.runs.node_study import Simulator, root_lines, truth
 
@@ -42,6 +42,8 @@ def check(rows_file, feeder, split, on, der=None):
     out = outcome(model, end, f, P.SECONDS)
     asked = sorted({k for e in log for k in e["open"] if k.startswith("add")})
     print(json.dumps(dict(feeder=row["feeder"], split=int(split), lateral_questions=bool(int(on)),
+                          world=dict(logged=households.kind_of(row["splits"][split].get("switches")),
+                                     rerun=households.WORLD),
                           leader=right(f, lead), end=right(f, end), kept_leader=kept, certified=out["certified"],
                           questions=targets["questions"], asked_additions=asked, cost=round(sum(e["cost"] for e in log)),
                           end_gaps=targets["end"], seconds=round(time.perf_counter()-t0))), flush=True)

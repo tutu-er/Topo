@@ -8,7 +8,7 @@ import json
 import sys
 import time
 
-from ptid.runs import main_cases as mc, probe_cert as P
+from ptid.runs import households, main_cases as mc, probe_cert as P
 from ptid.runs.node_probe2 import outcome
 from ptid.runs.node_study import Simulator, model_of
 
@@ -28,6 +28,7 @@ def check(rows_file, feeder, split="1"):
     orders = [e for e in log if e["order"] is not None]
     old = S["days"][0]
     print(json.dumps(dict(feeder=row["feeder"], switches=row.get("switches"), split=int(split),
+                          world=dict(logged=households.kind_of(S.get("switches")), rerun=households.WORLD),
                           new=dict(certified=out["certified"], found=out["found"], wrong=out["wrong"],
                                    meter_gap=[g if g is None else round(g, 2) for g in out["meter_gap"]], cost=round(sum(e["cost"] for e in log)),
                                    hours=len(orders), questions=targets["questions"], end=targets["end"],
