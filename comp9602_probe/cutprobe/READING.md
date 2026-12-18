@@ -1,114 +1,106 @@
-# Prior work, scope and course connections
+# Related work and course map
 
-The numbers below follow the report. Comparisons use selected passages
-of full texts, including public author manuscripts. Page numbers refer to
-the linked versions. They describe the specific distinction supported by
-each passage. The survey is focused on the course problem and does not
-establish priority across all network design or power systems literature.
+Numbers match the [English paper](report/main.tex). The comparisons below
+use the indicated parts of full texts. Some links are public author manuscripts,
+so their pagination or title can differ from the published citation. The
+full-text links are sufficient for these comparisons. No institutional login
+was needed. This is a focused course survey, with no claim of field-wide priority.
 
-## How observations limit the question
+## Separating candidate sums
 
-1. [Cavraro and Kekatos, inverter probing, Theorem 1 and discussion, p. 6](https://arxiv.org/pdf/1802.06027#page=6).
-   Their recovery condition uses probing at the leaves, sufficient input
-   rank and a full vector of bus voltages. That is valuable when the task
-   is recovering the grid. One fast customer voltage cannot support the
-   same goal in our junction.
-2. [Cavraro and Kekatos, graph algorithms, Assumption 1 and Sec. V, pp. 2–4](https://arxiv.org/pdf/1803.04506#page=2).
-   Metered level sets recover a reduced grid under their access assumptions.
-   We use a different observation pattern. The reporting lateral does not
-   act, and the acting customers do not supply fast voltages. Restricting
-   the disputed line to the reporter's path removes an explicit ambiguity.
-3. [Bhela, Kekatos and Veeramachaneni, Part II, (6)–(12), pp. 2–4](https://arxiv.org/pdf/1806.08836#page=3).
-   Their design screens feasible injections and promotes diversity to
-   learn loads. Here we can check the whole command envelope at one fixed
-   forecast. Covering all endpoints still leaves an invisible group if
-   the only tests transfer within that group.
+1. [Dai and Milenkovic, Definition 1 and Theorem 1, pp. 3–5](https://arxiv.org/pdf/0806.2682#page=3).
+   Weighted superimposed codes separate sparse integer combinations. Code
+   rates and packing make the cost of large libraries explicit. The equal
+   vector norms and bounded sparsity used there do not give the answer for
+   all proper subsets, varying common gains and a fitted background.
+2. [Goldenshluger, Juditsky and Nemirovski, Sec. 2.3.1, pp. 5–6](https://arxiv.org/pdf/1311.6765#page=6).
+   For a Gaussian observation model, nearest points of two convex mean sets
+   determine a test. This motivates separating entire fitted sets. The
+   experiment designer in the present game also chooses the sets through
+   the signals. The AC error counts use direct simulation.
 
-## What to protect against
+## Optimizing the inputs
 
-4. [Harman and Müller, Secs. 2.1–2.3, Proposition 2.1](https://pmc.ncbi.nlm.nih.gov/articles/PMC9328432/).
-   Symmetric discrimination allows both parameter vectors to move and
-   yields a criterion concave in design weights. The report uses this
-   principle. The two additional discrete choices are subsets of laterals.
-   Each vector must fit one whole experiment and the historical record.
-5. [Skanda and Lebiedz, (36) and Algorithm 1, pp. 11–13](https://arxiv.org/pdf/1101.3663#page=12).
-   Their dynamic discrimination design iteratively adds adverse parameter
-   scenarios. Our static, matched active-power changes yield affine
-   comparisons after squaring amplitudes. We can identify the exact worst
-   comparison by a cut under a historical support condition. We make no
-   KL interpretation of the AC trial counts.
+3. [Harman and Müller, symmetric model discrimination, pp. 7–8, proof p. 16](https://arxiv.org/pdf/1709.10320#page=8),
+   [journal article](https://doi.org/10.1002/bimj.201900074).
+   Fitting both models removes the need to designate either as correct.
+   Their squared-distance criterion is concave in design measures for
+   the specified nominal sets. It motivates independent parameter fits
+   on the two sides here. The signed vectors now interact through their
+   common span and their sum.
+4. [Skanda and Lebiedz, (36) and Algorithm 1, pp. 11–13](https://arxiv.org/pdf/1101.3663#page=12).
+   Iteratively adding adverse scenarios handles dynamic discrimination
+   problems but requires repeated optimization over nuisance parameters.
+   The static game admits an explicit family of singleton comparisons.
+5. [Cheong and Manchester, Secs. V–VI, pp. 5–6](https://arxiv.org/pdf/1310.7262#page=5).
+   Semidefinite lifting handles a large class of input constraints.
+   A higher-rank relaxation can call for randomized recovery. The present
+   construction exploits a specific projection constraint and verifies all
+   subset pairs for the recovered signals.
 
-## What the graph contributes
+## Probing a feeder
 
-6. [Chakrabarty, Mehta and Vazirani, Secs. 1 and 3.1, manuscript pp. 1, 3, 5–6](https://www.cs.dartmouth.edu/~deepc/PUBS/CMV-full.pdf#page=6)
-   and [journal record](https://doi.org/10.1137/080735898).
-   Budgeted maximin network design and using a minimization oracle for
-   separation have precedents. Their ellipsoid analysis motivates using
-   such an oracle. In the small examples we include all cuts in one conic program.
-   For larger instances we discuss adding violated cuts. Re-estimating the trunk creates
-   additional edges whose capacities cannot be purchased independently.
-7. [Dörfler and Bullo, Schur complement and Theorem 3.4(3), pp. 1–2 and 15](https://arxiv.org/pdf/1102.2950#page=15).
-   Kron reduction explains the complete graph obtained by removing a
-   star center. Our center is the shared error in the trunk estimate. A
-   Schur complement alone gives a lower bound. A feasible pair of wiring
-   maps must also attain it. The lighter-side construction in Claim 1
-   provides that pair.
+6. [Cavraro and Kekatos, Theorem 1 and discussion, p. 6](https://arxiv.org/pdf/1802.06027#page=6).
+   Probing the leaves with sufficient rank and observing bus voltages gives
+   an identifiability result for a tree. One fast reporting lateral lacks
+   that observation pattern.
+7. [Cavraro and Kekatos, Assumption 1 and Proposition 3, pp. 2–4](https://arxiv.org/pdf/1803.04506#page=4).
+   Under partial observations, level sets can recover a reduced graph.
+   In our examples a line bypassing the reporter may be invisible, so
+   only membership on one segment upstream of that reporter is queried.
+8. [Bhela, Kekatos and Veeramachaneni, Part II, (6)–(12), pp. 2–4](https://arxiv.org/pdf/1806.08836#page=3).
+   The design screens feasible setpoints and promotes response diversity
+   for learning loads. Feasibility screening is useful in the two
+   illustrations, while the objective protects the closest fitted pair
+   of candidate subsets.
 
-## Inputs, course and independent verification
+## Convexity, graph reduction and inputs
 
-8. Topo, revision `65a72617c7cb2cd28b4e9846888ee585bdc62353`.
-   [Input lock](../source_lock.json) and [preparation](../prepare.py).
-   The simulator, residual scaling and path sensitivities are reused.
-   The cut oracle, historical witnesses, device caps, conic design
-   and AC comparison on this candidate family are implemented here. The old tariff problem
-   has a separate protocol.
-9. Chuan Wu, *COMP9602 Optimization*, HKU, Fall 2026. The page map below
-    refers to the local course PDFs.
-10. [Stoer and Wagner, Sec. 2, Theorem 2.1 and minimum-cut phases, pp. 586–589](https://www.cs.dartmouth.edu/~ac/Teach/CS105-Winter05/Handouts/stoerwagner-mincut.pdf).
-    The dense implementation adds one vertex at a time by maximum adjacency,
-    records the last cut and contracts the last two vertices. It uses integer
-    capacities after clearing denominators. This is a known algorithm. The
-    mathematical work is showing how it solves the worst comparison and
-    deriving when the design must mix actions.
-11. [Sion, Theorem 3.4, journal p. 174](https://msp.org/pjm/1958/8-1/pjm-v8-n1-p14-p.pdf).
-    On the compact convex hull of all squared action-response vectors the
-    payoff is bilinear on the capped expenditure simplex and the adversary's
-    mean vector. Minimax interchange applies. Conditional on any pair,
-    Jensen's inequality lets the adversary use a single parameter vector
-    for that pair. Multiplying its coordinates by the pair probability
-    gives a convex perspective. This yields the independent program in
-    [limited.py](limited.py), function `benchmark`. Budget and upper-bound
-    prices replace the uncapped maximum over actions. [reference.py](reference.py)
-    also checks all pairs directly at fixed candidate allocations. Both checks
-    use the engineering boxes. The historical witnesses attain the same minimum
-    inside the screened sets.
+9. Chuan Wu, *COMP9602 Optimization*, HKU, Fall 2026. Page numbers below
+   refer to the local lecture PDFs. The comparisons with this report are
+   applications of lecture concepts.
+10. [Dörfler and Bullo, Schur complement, pp. 1–2, and Theorem 3.4, p. 15](https://arxiv.org/pdf/1102.2950#page=2).
+    Eliminating an interior variable in a Laplacian network produces a
+    Schur complement. Profiling the background in a general signal matrix
+    gives a related quadratic form. Its off-diagonals need not be
+    nonpositive. The proof constructs a complete graph lower bound and
+    checks when the shift realizes it exactly.
+11. Topo, revision `65a72617c7cb2cd28b4e9846888ee585bdc62353`.
+    The [input lock](../source_lock.json) and [preparation](../prepare.py)
+    pin the simulator and data. The overlap game, supporting bounds,
+    signal construction and calendar comparisons were developed for this
+    assignment. The access windows are hypothetical.
 
-| Lecture PDF | Pages | Use in the report |
+| Lecture PDF | Pages | Application |
 | --- | --- | --- |
-| 2, convex sets | 7, 16, 22 | Intersections of comparison halfspaces and separating supports |
-| 3, convex functions | 6, 20 | Hypograph of a lower envelope of affine scores |
-| 4, convex programs | 6–11 | Why maximizing that envelope admits global bounds |
-| 7, duality I | 13–18 | Weak duality and upper bounds from averaged affine comparisons |
-| 8, duality II | 5–6 | Using multipliers to prioritize tight comparisons |
-| 9, duality III | 6–11 | A tight affine upper bound and a feasible six-home solution with matching value |
-| 15, localization | 3–6 | Finding a violated cut for an optional restricted problem |
+| 2, convex sets | 7, 16, 22 | Affine sections, cones and supporting halfspaces |
+| 3, convex functions | 6, 20 | Concave lower envelopes of affine bounds and budget sensitivity |
+| 4, convex programs | 6–11 | Affine objective over an intersection of second-order cones |
+| 7, duality I | 13–18 | A valid upper bound from any nonnegative weighting of comparisons |
+| 8, duality II | 5–6 | Choosing the weights that cancel a common denominator |
+| 9, duality III | 6–11 | Matching an upper bound with a feasible construction |
+| 15, localization | 3–6 | Halving a scalar interval with a monotone test |
 
-The project brief (`project_COMP9602_Fall2026.pdf`, pp. 1–3) asks for
-a newly formulated optimization problem, prior work, model, algorithm,
-correctness, performance, conclusions and numbered references in at
-most five IEEE double-column pages. The project derives the cut identity
-for one disputed segment with a single reporting lateral, its history
-condition, and the capacity threshold under one reservation per action.
-The novelty claimed is the course formulation and its derivation. The
-minimum-cut algorithm, conic programming and maximin principle are
-established tools.
+## What is developed here
 
-| Printed pages | Contents |
+The projection budget is invariant to simultaneous orthogonal changes of
+basis. The resulting normal form is a private component, a shared component
+and orthogonal contrasts. Weighted singleton tests give a quadratic
+nonnegative on a half-line. Splitting its condition between two rotated
+cones and constructing a complete graph certify the same worst distance
+for all labels. The contact parameter yields bisection and the exact cost
+of balancing the shared round when the chord fits. A separate common-shift
+argument solves the equal-energy restriction. The course contribution lies
+in this formulation and proof. Least squares, projection, graph cuts,
+convex cones and bisection are standard techniques.
+
+| Printed pages | Where to check |
 | --- | --- |
-| English 1–2 | Observation pattern, literature, device limits, robust program (6) |
-| English 2–3 | Common nuisance parameter, tightness condition (9), cut (10), equal spending (13), conic program (14) and verification |
-| English 3–4 | Protocol, voltage and history checks, two examples, algorithm performance |
-| English 5 | Replay, slot reuse, eight daily demand caps, limitations, future work, assistance and references |
-| Chinese 1–4 | Signal model, derivation, historical witnesses and six-home optimum |
-| Chinese 5–7 | Capacity threshold, ten-home upper bound, simple algorithm and its scaling |
-| Chinese 8–10 | AC counts, reusable slots, equal-spending guarantee, eight daily demand caps and error ranking |
+| English 1 | Question, related work, projection budget, fitted-label game (1)–(2) |
+| English 2 | Change of basis, universal bound, two cones (5), construction and cut (6)–(7) |
+| English 2–3 | Matching support (8), inverse map, convergence, strict imbalance and time limits |
+| English 3–4 | Solver checks, two calendars, historical witnesses, measured performance and commands |
+| English 4–5 | Equal-energy optimum (14), AC comparison, conclusion and references |
+| Chinese 1–5 | Motivation, normal form, singleton inequalities, auxiliary variable counterexample and cut proof |
+| Chinese 6–9 | Contact formulas, implementation, scheduling failures, equal-energy solution |
+| Chinese 10–12 | Historical domains, controller amplitudes, two calendar checks and error counts |

@@ -244,3 +244,66 @@ def test_invalid_parameters():
         point(3, Q(1, 8))
     with pytest.raises(ValueError):
         price(4, 0, Q(1, 2))
+
+
+@pytest.mark.parametrize("m", [2, 3, 4, 8])
+def test_overlap_is_projected_energy_independent_of_coordinates(m):
+    """Check full rank, dependent columns, p=0, and u entirely in the late span."""
+    rng = np.random.default_rng(316 + m)
+    for mode in ("usual", "redundant", "zero_tail", "in_span", "normal", "zero"):
+        rows = 2 * m + 1
+        a = rng.standard_normal(rows)
+        w = rng.standard_normal((rows, m - 1))
+        if mode == "redundant":
+            w[:, -1] = w[:, 0] if m > 2 else 0
+        if mode in ("zero_tail", "zero"):
+            w[:] = 0
+        if mode in ("in_span", "zero"):
+            a = w.sum(axis=1)
+        if mode == "normal":
+            a -= w @ np.linalg.lstsq(w, a, rcond=None)[0]
+
+        # Build the axes from a rank-revealing decomposition, including degeneracies.
+        basis, sv, _ = np.linalg.svd(w, full_matrices=True)
+        r = np.sum(sv > 1e-11)
+        P = basis[:, :r] @ basis[:, :r].T
+        p = P @ a
+        expected = p @ p
+        first = a - p if np.linalg.norm(a - p) > 1e-12 else basis[:, r]
+        first /= np.linalg.norm(first)
+        second = p if np.linalg.norm(p) > 1e-12 else basis[:, 0].copy()
+        second -= first * (first @ second)
+        if np.linalg.norm(second) < 1e-12:
+            second = basis[:, 1].copy()
+        second /= np.linalg.norm(second)
+        axes = np.linalg.qr(np.column_stack((first, second, w)), mode="complete")[0]
+        raw = np.column_stack((a, w))
+        normal = axes.T @ raw
+        np.testing.assert_allclose(normal[0, 1:], 0, atol=1e-11)
+        np.testing.assert_allclose(normal[2:, 0], 0, atol=1e-11)
+        assert normal[1, 0] ** 2 == pytest.approx(expected, abs=1e-11)
+        np.testing.assert_allclose(normal.T @ normal, raw.T @ raw, atol=1e-11)
+        assert np.linalg.matrix_rank(normal[2:], tol=1e-11) <= m - 2
+
+        # The Gram condition is also valid when the late block is singular.
+        gram = raw.T @ raw
+        gram[0, 0] = expected
+        assert np.linalg.eigvalsh(gram)[0] > -1e-10
+        gram[0, 0] -= 1e-4
+        assert np.linalg.eigvalsh(gram)[0] < 0
+
+
+@pytest.mark.parametrize("m", [2, 3, 4, 16])
+def test_equality_forces_an_opposing_sum_larger_than_the_projection(m):
+    q = Q(1, 2 * m)
+    sol = solve(m, q)
+    n, t = m - 1, sol.t
+    mult = n * t / (1 - n * t * t)
+    assert mult > 1
+    rot = np.linalg.qr(np.random.default_rng(m).normal(size=(m, m)))[0]
+    a = rot @ frame(m, sol.point)
+    u, w = a[:, 0], a[:, 1:]
+    p = w @ np.linalg.lstsq(w, u, rcond=None)[0]
+    assert abs(float(q) - p @ p) < 1e-9
+    np.testing.assert_allclose(w.sum(axis=1), -float(mult) * p, atol=1e-12)
+    assert (1 + 2 * float(q) / sqrt(n)) / (m + 2 / sqrt(n)) < sol.lower

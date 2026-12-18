@@ -1,76 +1,72 @@
 \begin{abstract}
-A short line missing from a feeder drawing can change which homes
-experience a voltage drop together. A utility can test a suspected
-line by changing demand, but a different trunk resistance can mimic
-the response at its only fast customer meter. I choose the amplitudes
-of individual and paired changes to maximize the smallest separation
-between wiring models that each refit their impedances. Eliminating
-one common trunk error turns separate tests into weighted edges.
-Under a check on historical fits, a minimum cut gives the exact worst
-squared distance. With one slot per test, the weakest device determines
-when equal transfers are optimal and when every optimum must also use
-individual changes. The ten-home problem needs seven second-order
-cones. At 60\% curtailable demand, optimization raises worst squared
-distance by \TenGain\% over capped equal spending. Mean error in
-30,000 nonlinear trials falls from 26.72\% to 26.34\%.
+A sensor records the sum of an unknown subset of signals, with
+unknown gain and a common background proportional to the sum of
+all signals. Making every probe sum to zero removes this background
+but can waste a short opportunity to probe jointly. I limit the energy of one signal's
+projection onto the span of the others. A rotation turns this
+geometric constraint into a budget on one shared round. I reduce the nonconvex maximin problem to two
+second-order cones for any number of players. A weighted sum of
+singleton comparisons bounds every design. An explicit construction
+attains the bound against all subset pairs. For intermediate budgets
+every optimum leaves a nonzero sum in this round.
+Bisection and a conic solver agreed within $6.2\times10^{-11}$
+on 62 inputs. In a ten-home example, optimizing the signals
+while keeping all column energies equal sacrifices less than
+0.005\% of the optimal guarantee.
 \end{abstract}
 
 \section{Introduction}
-Suppose an old drawing shows three laterals A, B and C meeting
-at one junction. A technician suspects that B actually shares a short
-line with A or C. Knowing which loads share that line matters when
-predicting the voltage at B during a load change. In Fig.~\ref{fig:network},
-a test on A changes the drop on both the trunk and the suspect
-line. A longer trunk alone could explain the same observation.
+Which customers share a short line upstream of a voltage meter?
+Suppose A and C can vary demand while B reports voltage. A change
+at A affects B through the common trunk and possibly through the
+short line. Equal and opposite changes at A and C cancel the trunk
+drop. If the extra line serves A and B, the remaining signal has
+one sign. If it serves B and C, the sign reverses. If it is absent,
+the signal vanishes.
 
-There are two ways to resolve this ambiguity. Change
-A and C separately and compare their responses, or increase demand
-on A while decreasing it equally on C. The latter cancels the trunk in
-one step. Yet the first adjustable home on A draws only 1.49~kW
-at the forecast. Asking it to reduce by 2.12~kW when the command
-reverses would require export.
+What if A leaves just as C arrives? Figure~\ref{fig:calendar}
+shows the optimal response in a six-home example. During their
+only joint round, C moves \emph{more} than A. The private reading
+allows both observations to be used despite the unknown trunk. This raises the worst
+squared separation from $0.37330$ with a balanced joint round
+to $0.42774$.
 
-How should a controller spend a fixed adjustment budget when every
-pair can coordinate but each device has limited range? I derive the
-worst comparison over both line membership and impedances. This
-leads to a small convex program and a rule for deciding when equal
-spending suffices. I then test which conclusions survive if the
-controller can reassign time slots.
-
-\begin{figure}[t]
+\begin{figure}[b]
 \centering
-\includegraphics[width=.99\columnwidth]{figures/feeder.pdf}
-\caption{Two possible feeder drawings. Each endpoint represents
-a two-home lateral. The source (0) and B report fast voltages.
-The highlighted line of resistance $r$ serves B and A on the
-left, B and laterals 1 and 2 on the right. The trunk has resistance
-$\tau$.}
-\label{fig:network}
+\includegraphics[width=.95\columnwidth]{figures/calendar.pdf}
+\caption{Six homes, two controls. Each column gives a demand change
+in kW followed by its reversal. A cross means unavailable. A zero is
+a choice. The net change in the middle column is deliberate.}
+\label{fig:calendar}
 \end{figure}
 
+How much can one gain by letting signals overlap? The unknown subset can have any size short of the full set.
+An adversary can refit both gain and background for each competing
+explanation. The design must separate even the closest two explanations. Can an upper bound from individual
+players be attained against \emph{all} subsets?
+
 \section{Related Work}
-\emph{Observability.}
-Cavraro and Kekatos~\cite{cavraro,graphs} give a noiseless
-recovery condition with full-rank probing at the leaves and
-voltages at all buses. Their graph methods also recover reduced
-trees under partial observation and leaf access. Here the acting
-customers supply no fast voltages. I therefore ask about one line
-on the path to B. A line serving only A and C can be invisible at B.
+\emph{Codes and tests.} Dai and Milenkovic~\cite{dai} bound code
+rates for separating sparse integer combinations of equal-norm
+vectors. Here the number of columns is fixed, their energies are
+free, and two sums may be rescaled. Goldenshluger et al.~\cite{gold}
+use closest points of Gaussian mean sets to construct tests.
+I design the signals that determine those sets.
 
-\emph{Experimental design.}
-Bhela et al.~\cite{bhela} screen feasible injections and promote
-diverse responses to infer loads. Exciting every customer can still
-leave some groups indistinguishable. Harman and M\"uller~\cite{harman}
-allow both models to refit their parameters, yielding a concave
-criterion in the design weights. Skanda and Lebiedz~\cite{skanda}
-iteratively add adverse parameters in dynamic experiments.
-Here a direct search would also compare every pair of possible
-customer groups. There are already 105 pairs for four controls.
+\emph{Experiment design.}
+Harman and M\"uller~\cite{harman} allow both models to refit,
+giving a concave criterion in experimental weights.
+Skanda and Lebiedz~\cite{skanda} add adverse parameter values
+iteratively for dynamic models. These approaches accommodate rich
+uncertainty, but here the unknowns include signed simultaneous inputs.
+Cheong and Manchester~\cite{cheong} lift such input problems to
+semidefinite relaxations. Higher-rank solutions may require
+randomization. The projection constraint here permits
+direct recovery of the signals.
 
-\emph{Network optimization.}
-Chakrabarty et al.~\cite{design} use a minimization oracle for
-budgeted maximin design. Eliminating a star center by a Schur
-complement creates a clique in Kron reduction~\cite{kron}. In my
-model, the center is a common estimation error. The resulting
-edges cannot be bought independently. The key step is to construct
-two feasible wiring models that attain the cut bound.
+\emph{Feeder identification.} Cavraro and Kekatos~\cite{cavraro,graphs}
+recover trees or reduced trees under specified probing and metering
+conditions. Bhela et al.~\cite{bhela} screen feasible inputs and
+promote response diversity for load inference. With one fast customer
+meter, a line bypassing it can be invisible. I therefore ask about
+membership on one line that would serve that meter.

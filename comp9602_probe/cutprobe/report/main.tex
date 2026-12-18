@@ -6,20 +6,20 @@
 \usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
 \usepackage[hidelinks]{hyperref}
 \IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
-\input{generated}
-\hypersetup{pdftitle={Robust Probe Allocation for Identifying Shared Feeder Lines Under Device Limits},
+\input{overlapdata}
+\hypersetup{pdftitle={Robust Subset Identification With Limited Overlap},
  pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
 \newcommand{\mm}{\mathrm{m}\Omega}
 \newcommand{\one}{\mathbf{1}}
 \newcommand{\T}{\mathsf{T}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
-\newcommand{\pd}{\partial}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
 \newcommand{\RR}{\mathbb R}
 \newcommand{\st}{\mathrm{s.t.}}
-\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\F}{\mathrm F}
 \hyphenation{topo-logy prob-ing max-i-min Kirch-hoff}
 \begin{document}
-\title{Robust Probe Allocation for Identifying Shared\\Feeder Lines Under Device Limits}
+\title{Robust Subset Identification With Limited Overlap}
 \author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
 \maketitle
 \input{introduction}

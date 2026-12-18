@@ -1,205 +1,230 @@
+
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.99\textwidth]{figures/performance.pdf}
-\caption{Ten homes, four controls and one fixed slot per action.
-The dotted vertical line marks the weakest device's threshold.
-Equal transfers reach the optimum to its right. Bars count
-Clarabel iterations for the same seven-cone model at every setting.}
+\includegraphics[width=.99\textwidth]{figures/envelope.pdf}
+\caption{Left and center, the optimal guarantee (solid), the bound
+$J_m$ for a balanced joint round (dashed) and the optimum without
+a private round (dotted). Circles mark test inputs and diamonds
+the feeder examples. Right, the scaled difference between the upper
+and lower bounds $B_+,B_-$ in all 44 interior runs. The two examples are
+highlighted. The horizontal line marks the stopping tolerance.}
 \label{fig:performance}
 \end{figure*}
 
-\section{Evaluation}
-\subsection{Inputs and checks}
-I used Python, CVXPY 1.7.5 and Clarabel 0.11.1. Each lateral
-has two homes, with the first used for control or fast metering.
-For each size I simulated a flat feeder in Topo~\cite{topo}
-(seed 21), fitted every map to the same 192 hourly records from
-all homes and averaged eight noon demands for the forecast.
-Both device allowances are 3~kW. The availability $\eta$ is a
-scenario input, independent of the impedance uncertainty.
-All simulated true parameters passed the historical gate.
-Allowing a line on A and C alone gave zero separation at B.
+\section{Evaluation}\label{sec:evaluation}
+\subsection{Checking the optimum}
+I tested $m=2,3,4,8,16,64$ at ten values of $mq$ from 0
+to 1.25, then added the two examples below. I solved
+\eqref{eq:cones} separately in Python with CVXPY 1.7.5
+and Clarabel 0.11.1. The largest absolute difference from
+bisection or the endpoint formulas was below $6.2\times10^{-11}$
+over the 62 inputs. Clarabel took \MinCP--\MaxCP{} iterations.
+Interior instances required \MinIter--\MaxIter{} bisections at
+$\varepsilon=10^{-10}$ (Fig.~\ref{fig:performance}).
+For each construction I also projected $U$ off $h$ and checked
+its Gram matrix against $(mz/n)(I-\one\one^\T/m)$. The
+largest entrywise discrepancy was below $1.4\times10^{-14}$.
+The exact zero sums matter. If only one round has a nonzero
+net change, a free background can absorb that entire reading,
+however small the imbalance.
 
-Old line resistance and reactance range over $[0,60]$ and
-$[0,30]\,\mm$. The added line uses $[4,16]$ and $[0,8]\,\mm$.
-For $N=192$ times the home count, set $\beta=\log N-1.96$.
-The gate $H$ adds $\beta+\chi^2_{d,0.95}/2$ to the best score
-over all maps, with $d=22,34$ parameters in the expanded
-six- and ten-home models, respectively. This is an engineering
-filter. For~\eqref{eq:witness}, I fixed the extra resistance at
-$4\,\mm$ and refitted the other parameters. The trunk witnesses
-are 20 and 16~$\mm$, respectively, with a further $2\,\mm$
-allowed on the flat maps. The smallest score margins below
-$H$ are \SixSlack{} and \TenSlack. All 18 and 300 combinations
-of signs, actions and maps passed transformer and voltage checks
-over the linear impedance boxes at the outer 3~kW amplitudes.
-Linear customer voltages stayed within 1.0066--1.0225
-per unit. Actual commands also obey~\eqref{eq:room}.
+\subsection{From a feeder to a game}
+I used two radial feeders simulated in Topo~\cite{topo}
+with three or five laterals, two homes per lateral. The first
+home on one lateral is meter B. The first home on each remaining
+lateral can change demand. The hidden line, if present, feeds
+B's lateral and the nonempty subset $S$ of controlled laterals.
+All laterals together would merely extend the trunk.
 
-I solved~\eqref{eq:soc} at $\eta=1$ for six homes and eleven
-settings for ten (Fig.~\ref{fig:performance}). All \NSettings{}
-solves took \MinIt--\MaxIt{} steps with verified gaps below
-$1.11\times10^{-10}$.
-I independently refitted all pairs over the wider engineering
-boxes. The witnesses ensure the same minimum for both domains.
-A second conic program uses minimax duality~\cite{sion},
-a probability per map pair and dual prices for the budget and
-caps. Its optima agreed within $6\times10^{-10}$ without any cut
-identity.
+A row represents a change of $3U_{ij}$ kW at each controlled
+home followed by its reversal. Under linear squared-voltage
+drop, the sensitivity at B is proportional to the resistance
+shared with each control. Subtracting the two drops and
+dividing by twice the response to 3~kW through $4\,\mm$ gives
+\eqref{eq:signal}. The trunk and extra resistances in these
+units are $\tau$ and $r$. The latter ranges from 1 to 4.
+In the game a zero gain would make all labels overlap.
+
+For the historical fit I used 192 hourly records per feeder
+(seed 21) shared across maps. Old line resistance and reactance
+lie in $[0,60]$ and $[0,30]\,\mm$
+and extra reactance in $[0,8]\,\mm$. The score is half the
+squared standardized residual plus $\beta$ per penalized line,
+where $\beta=\log(192\,N_{\rm homes})-1.96$. I accepted a score
+within $\beta+\chi^2_{d,0.95}/2$ of the best, for $d=22,34$
+respectively. This defines a filter for the examples.
+
+At $r=1$, every nonempty map admits the same trunk, 20 or
+16~$\mm$ respectively. The empty map admits that trunk plus
+any $0$--$2\,\mm$ by convexity and endpoint fits. Minimum score
+slacks were \SixSlack{} and \TenSlack. Thus shifts $b\in[0,1/2]$
+are feasible. For a larger shift up to one, use the complementary
+subset and $1-b$. This negates the residual. Hence every comparison
+in~\eqref{eq:bound} remains valid, and the lower bound already
+allows a free shift.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=.95\columnwidth]{figures/balance.pdf}
-\caption{Seven cut weights at 60\% flexibility. Each label names
-one side, e.g., 12 means $\{1,2\}\mid\{3,4\}$. Dotted lines
-show the two minima. Protecting home 2 costs some separation
-at homes 1 and 3.}
-\label{fig:balance}
+\includegraphics[width=.97\columnwidth]{figures/calendar4.pdf}
+\caption{Ten-home optimum in kW. Home 3 plays A. A range
+indicates repetition in each listed round. Rounds 9 and 10 are
+idle. Entries are rounded for display.}
+\label{fig:calendar4}
 \end{figure}
 
-\subsection{Six homes show the cost of a weak device}
-There are three maps, flat, AB and BC, and only one cut.
-Demand at A and C is 1.490 and 2.563~kW. An unrestricted
-transfer of $3/\sqrt{2}$~kW would cause 0.631~kW of export
-at A in one window. With $a=a_{\rm A}=\SixA$ the optimum is
-\begin{equation}
- \begin{aligned}
- w_{\rm AC}=p_{\rm A}&=a,\qquad p_{\rm C}=1-3a,\\
- \Phi^\star&=2a-\frac{a^2}{1-2a}=\SixPhi .
- \end{aligned}
- \label{eq:six}
-\end{equation}
-Indeed, at $b=a/(1-2a)$ the coefficients in~\eqref{eq:price}
-satisfy $1/2>(1-b)^2>b^2$. Fill the transfer, then A, then C.
-For these weights, the same $b$ minimizes the distance. Thus the
-bounds meet. The fitted design, which fixes each map at its best
-historical estimate, chooses the same plan. At A the solo and
-transfer both use 1.490~kW. At C the solo uses 1.529~kW.
-The one transfer alone spends less than half the budget.
+\subsection{Two calendars with peak limits}
+The access windows are hypothetical. Symmetric peaks equal
+100\% or 60\%
+of the average of eight noon demands, respectively. Only one
+round is shared with A, so $q$ is A's squared peak divided
+by nine. The other peaks and A's private limit must still be
+checked after~\eqref{eq:recover}.
 
-\subsection{Ten homes show what equal spending misses}
-The forecasts are $(1.659,1.221,2.218,1.531)$~kW.
-The sum of action caps is $\TotalCap\,\eta^2$. Below
-\AllFit\% all caps fit. At 50\% the design uses \LowEff\% of
-the budget and achieves $\LowPhi$. At \CapacitySwitch\% the
-weakest home can move $3/\sqrt{12}=0.866$~kW. Equal transfers
-then attain $1/4$.
+\emph{Six homes.} A can play in rounds 1 and 2, C in 2 and 3.
+Peaks are 1.490 and 2.563~kW. With $q=\SixQ$,
+$t=\SixT$ gives $(x,y,c)=(\SixX,\SixY,\SixC)$.
+A spends $x-q$ privately. C uses $3\sqrt y=\SixJoint$~kW
+in round 2 (Fig.~\ref{fig:calendar}).
 
-At 60\% home 2 can move only \TenLimit~kW. Capped equal
-spending saturates its solo but allocates just 0.690~kW to each
-of its three transfers. The optimizer raises all three to
-\TenLimit~kW. The other three homes use 0.915~kW individually
-and 0.674~kW when paired with one another. These unequal
-commands give all six effective edges the same weight to five
-decimals, 0.07607. All four singletons now tie at \TenPhi{}
-(Fig.~\ref{fig:balance}). Relative to capped equal spending,
-squared distance improves by \TenGain\% and radius by \TenRad\%.
-The point fit predicts \TenPredict{} but guarantees only \TenNom{}
-when the impedances can change.
+How much does imbalance buy? With a balanced joint round
+write $w$ for each player's joint effort and $p_A,p_C$ for
+the solo efforts. The squared residual for A against the
+empty set is
+\[
+ w+(1-b)^2p_A+b^2p_C,\qquad 2w+p_A+p_C\le1 .
+\]
+At $b=q/(1-2q)$ the return per unit cost is in descending
+order $1/2,(1-b)^2,b^2$. Since $w,p_A\le q$, fill both
+to $q$ and give C the rest. The same $b$ minimizes this plan's
+residual. The only other nonempty label is its complement,
+so the best balanced joint value is
+$2q-q^2/(1-2q)=\SixRestricted$. The unrestricted gain is
+\SixRestrictedGain\%.
 
-The gain can be traced to one cut. In~\eqref{eq:equal},
-$P=0.36512$, $q=0.05968$ and $t=0.05291$. Home 2 receives
-$3t=0.15872$ from transfers and 0.04993 from its solo contrast.
-After reallocation the two terms become 0.17904 and 0.04917.
-The transfer gain outweighs the small loss in solo contrast.
+\emph{Ten homes.} Home 3 plays in rounds 1 and 2. The others
+can use rounds 2--10. The peaks in home order are
+$(0.996,0.733,1.331,0.919)$~kW. At $q=\TenQ$,
+$t=\TenT$ gives $(x,y,c)=(\TenX,\TenY,\TenC)$.
+For the late block let $e_i$ denote the $i$th basis vector in
+$\mathbb R^n$. Since
+\[
+ \sum_{i<j}(e_i-e_j)(e_i-e_j)^\T=nI-\one\one^\T,
+\]
+the same Gram matrix results if each pair trades twice.
+Each endpoint moves by $3\sqrt{mz/(2n^2)}\approx0.702$~kW,
+within even the smallest peak (Fig.~\ref{fig:calendar4}).
+
+Here a balanced joint round can attain the chord. Put
+$J=J_m(q)$ and $d=J-q$. In the shared row let A spend $q$
+and the others cancel it equally. Let A spend $(1+1/\sqrt n)d$
+privately. In one late row the others split an aggregate
+of squared size $(1+\sqrt n)d$ equally. Use the six pair
+rows with $z=J$. This gives $x=J+d/\sqrt n$, $y=J+\sqrt n d$,
+$c=q$. The second cone is tight and the total cost is one.
+These nine rows fit. The optimum raises the guarantee by
+\TenRestrictedGain\% above this strongest balanced comparison.
 
 \begin{table}[t]
-\caption{Budget use, worst squared distance and AC errors}
+\caption{Effort, worst squared separation and AC errors}
 \label{tab:ac}
 \centering
-\setlength{\tabcolsep}{3.3pt}
+\setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lrrrrr@{}}
 \toprule
 Plan & Used (\%) & $\Phi$ & Errors & Rate (\%) & Half\\
 \midrule
-\multicolumn{6}{@{}l}{\emph{Six homes, $\eta=1$, 6,000 trials per plan}}\\
+\multicolumn{6}{@{}l}{\emph{Six homes, 6,000 trials per plan and noise level}}\\
 \SixRowsEn
 \midrule
-\multicolumn{6}{@{}l}{\emph{Ten homes, $\eta=0.6$, 30,000 trials per plan}}\\
+\multicolumn{6}{@{}l}{\emph{Ten homes, 30,000 trials per plan and noise level}}\\
 \TenRowsEn
 \bottomrule
 \end{tabular}
 \par\smallskip
 \begin{minipage}{.97\columnwidth}
 \footnotesize
-Errors and rate use 0.05\% relative meter noise. Half counts errors
-at 0.025\%. Equal pairs use~\eqref{eq:pairs}. Solo and all-action
-equal spending stop at each cap. Only the last row of each block
-can reassign slots.
+Used is the percentage of the common squared effort budget.
+Errors and rate use 0.05\% relative noise. Half counts errors
+at 0.025\%. In six homes, With solos is best among plans
+that balance the shared round.
 \end{minipage}
 \end{table}
 
-\subsection{How much does a larger guarantee help in practice?}
-I simulated nonlinear AC flows for every map at the same noon
-forecast, using a $4\,\mm$ line when present. For each map
-2,000 trials share fixed meter gains and use independent Gaussian
-relative errors on 1,800 magnitude readings per meter per window.
-Plans share the same random draws. All simulated operating checks
-passed. Stack $u^\T$ as rows of $U$. Project the observations and
-each $Us$ off $U\one$ when nonzero. Fit $r$ by scalar least
-squares clipped to $[1,4]$, using zero for the flat map. Choose
-the smallest residual. This decoder allows a free trunk. No
-ties occurred. Near 1.02 per unit, linearizing
-the squared readings gives a slot standard deviation of about
-$2(1.02)^2(0.0005)/(\Delta\sqrt{1800})=0.1635$. At 60\% the
-guaranteed radius is 0.2389 in ten dimensions. The AC replay
-squares the noisy readings directly.
+\subsection{Why equal effort works well}
+Every singleton bounds $\Phi$ by its own energy. How much
+does enforcing equal energies cost? Fix each column's squared
+norm at $e=1/m$ and take $q\le e$. Set $b=1/m$ for every
+singleton. Use A alone, then the average over all singletons.
+Since $\norm h^2\ge e+y-2\sqrt{qy}$, these two comparisons give
+\begin{equation}
+\begin{aligned}
+ z&\le (n^2 e+y+2n\sqrt{qy})/m^2,\\
+ z&\le e-(e+y-2\sqrt{qy})/m^2 .
+\end{aligned}\label{eq:equal}
+\end{equation}
+The first bound increases with $y$. The second decreases
+for $y\ge q$. They cross at the unique positive solution
+$Y$ of $Y+(n-1)\sqrt{qY}=ne$, where $Y\ge e$. This
+maximizes their minimum. Put
+\[
+ x=e,\quad y=Y,\quad c=\sqrt{qY},\quad z=e-(e-c)/m .
+\]
+These values make the budget and both cones tight.
+Construction~\eqref{eq:construct} has equal column energies
+by symmetry of the late block and attains both bounds. Thus
+the best equal design always reaches at least $1-1/m$ of the
+ceiling in the vector game.
 
-In Table~\ref{tab:ac}, the ten-home robust plan makes
-\MiddleDelta{} fewer errors than capped equal spending.
-The gain is 0.39 percentage points, with fewer errors on
-\MiddleMapsImproved{} of 15 maps. Halving the noise shrinks
-the difference to nine trials.
-At $\eta=1$ both the fitted four-edge cycle and equal transfers
-achieve $1/4$, yet make 7,544 and 7,050 errors respectively.
-At $r=1$, 44 versus 32 of the 105 pairs attain the minimum.
-Equal transfers make \HighFlatDelta{} more errors on the flat map
-but fewer on every other map. Both direction and distance
-matter. Only noise changes within each map and forecast.
+Table~\ref{tab:ac} distinguishes equal effort from a fixed
+choice of signals. Zero net uses the balanced construction at
+$z=q$. With solos adds individual probes, equally for ten
+homes. Simple split sets $x=y=e$, $c=\sqrt{qe}$ and keeps
+the late contrast scale at $z=e$. This gives each player
+energy $e$, but the A comparison after fitting the trunk gives
+only $(e+\sqrt{qe})/2$. In six homes the two A peaks permit
+only $2q<e$, so this rule uses $x=2q$, $y=1-2q$ instead.
+The optimum improves on it by just \SixEqualGain\%.
 
-\subsection{What if slots can be reassigned?}
-Split a command over $k$ slots at $1/\sqrt{k}$ of its original
-amplitude. Its total cost and every squared distance are unchanged.
-For a target $x$ this requires $\sum_{j:x_j>0}\lceil x_j/\bar
-x_j\rceil$ slots if each slot executes one action. In six homes,
-three transfers of 1.225~kW fit three slots. In ten homes at 60\%,
-split each transfer involving home 2 into two of 0.612~kW, and
-keep the other three at 0.866~kW. Nine of ten slots suffice.
-Both reach $1/m$ with no solos. Amplitudes shown are rounded.
+In ten homes the best equal design fits the calendar.
+Adjusting $y$ from 0.25 to \TenFairY{} at fixed column
+energies raises $\Phi$ from \TenEqual{} to \TenFair.
+Freeing the energies then gives \TenExact{}, a further
+\TenFairGain\%. Almost all the \TenEqualGain\% improvement
+over the simple rule comes from coordinating the signals.
 
-At 50\%, equal transfers need 15 slots. Even unequal ones
-cannot reach $1/4$ in ten. By~\eqref{eq:ceiling}, equality needs
-zero solos and singleton weights of $1/4$. Pairs touching
-home 2 and pairs avoiding it must each supply $1/4$ of edge
-weight. Their per-slot maxima are 0.04145 and 0.07647,
-requiring at least seven plus four slots.
+I checked every command against the peaks, budget and linear
+operating limits. For each plan I refitted all 3 or 105 label
+pairs using both exact arithmetic after projection and bounded
+least squares before projection. The minima agreed within
+$10^{-15}$. Both implemented optima were within
+$3.2\times10^{-12}$ of their upper bounds.
 
-\subsection{If demand is lower than forecast}
-I checked the fixed-slot robust plans in Table~\ref{tab:ac} on
-each of the eight historical noons. Demand caps were exceeded
-on \SixFailedDays{} days for six homes ($\eta=1$) and
-\TenFailedDays{} for ten ($\eta=0.6$). Enforcing all eight
-limits amounts to replacing $\hat\ell_i$ in~\eqref{eq:room}
-by the smallest observed demand at home $i$. The same conic
-program now gives \SixGuard{} and \TenGuard. Capped equal
-spending gives \SixGuardEq{} and \TenGuardEq. The gain in ten
-homes falls to \TenGuardGain\%.
+\subsection{Does a larger guarantee reduce average errors?}
+I replayed nonlinear AC power flows at the same noon demand
+for each label with an extra $4\,\mm$ where applicable.
+At each noise level, 2,000 trials per label used fixed meter
+gains and independent Gaussian relative errors on 1,800
+magnitude readings per meter and sign. Plans shared draws.
+I projected the measured differences and each $Us$ off $h$
+if nonzero, fitted the gain by least squares clipped to $[1,4]$
+and chose the smallest residual. No ties occurred.
 
-With reuse, the same three and nine occupied slots can still
-attain $1/m$. For ten homes, set total weights
-$w_{13}=w_{24}=0.09$ and all other pairs to 0.08. Keep two
-slots per pair involving home 2. Every singleton weighs 0.25
-and all other cuts weigh at least 0.32. This checks the eight
-demand limits only. Table~\ref{tab:ac} uses the original forecast.
+The optimum made \SixFewer{} and \TenFewer{} fewer errors
+than the simple split. Against the best equal design in
+ten homes, the optimum saves one error at the original noise
+level and makes one more at half noise. The balanced joint
+optimum beats the simple split on $\Phi$ yet makes more errors. The criterion protects the closest
+pair under refitting. Average error also depends on the other
+pairs and the noise distribution.
 
 \section{Conclusion}
-A common trunk refit turns separate measurements into
-pairwise evidence. Under the history check, a minimum cut
-then captures the most confusable wiring. Fixed slots force
-mixing below a device threshold, yet capped equal spending
-can be nearly optimal. Reusing slots mattered more in both
-examples. Future work should model tracking errors and
-changing loads between windows.
+A projection budget and a matching construction reduce
+robust subset separation to two cones and a scalar search.
+Across 44 interior cases, 34 halvings always sufficed.
+The ten-home example rewards coordination even when energy
+is shared equally. Removing private access changes the value
+at the same overlap budget. A next question is which other calendars admit
+the same bound with fewer contrast directions.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

@@ -1,183 +1,122 @@
-# Robust probe allocation under device limits
+# Robust subset identification with limited overlap
 
-[English paper](report/main.tex) · [中文推导](notes/main.tex) ·
-[Experiment settings](DEVICE.md) · [Readings and course pages](READING.md)
+The [English report](report/main.tex) and [Chinese derivation](notes/main.tex)
+ask how to choose real signals so that even the closest two fitted subset
+sums remain distinguishable. See [the reading guide](READING.md) for the
+literature, lecture pages and equation map, and [the study record](OVERLAP.md)
+for the settings and comparison changes.
 
-The current paper asks which laterals share a missing line with B.
-Only B and the source report fast voltages. A single controller can
-adjust one home per other lateral and synchronize any pair. Demand
-changes must work in both directions without export at the forecast.
-The operator reserves one slot for each action, including idle ones.
-This makes the design a continuous power allocation. The AC study also
-checks what changes if slots can be reassigned.
+## Which optimization problem is solved?
 
-## Main results
+Let $U=[u,W]$ have $m=n+1$ columns, $v=W\mathbf1$ and $h=u+v$. Before
+observing a signal choose the columns subject to $\|U\|_F^2\le1$ and
+$\|\operatorname{proj}_{\mathrm{range}(W)}u\|^2\le q$. Maximize the least
+squared norm of $U(r\mathbf1_S-r'\mathbf1_T)-bh$ over distinct proper
+subsets (including empty), gains in $[1,4]$ and one real background shift.
+The shift and each gain are common to all coordinates in a comparison.
 
-| Simulated junction | Curtailable demand | Capped equal | Point fit, re-evaluated | Robust | Equal transfers after splitting |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Six homes, 2 controls | 100% | 0.33739 | 0.37330 | 0.37330 | 0.50000 in 3 slots |
-| Ten homes, 4 controls | 50% | 0.16041 | 0.16041 | 0.16041 | Requires 15 slots of 10 |
-| Ten homes, 4 controls | 60% | 0.20865 | 0.21820 | 0.22821 | 0.25000 in 9 slots of 10 |
-| Ten homes, 4 controls | 100% | 0.22500 | 0.25000 | 0.25000 | No split needed |
+The vector game and the three blocks in [overlap.py](overlap.py) are
+equivalent. Rotate the first axis along the private component of $u$ and
+the second along its projection. For a zero component use any admissible
+orthogonal completion. In reverse, all other columns vanish in the first
+coordinate, so the shared amplitude bounds the projection norm. This
+argument uses Euclidean errors. Calendar-specific amplitudes need to be
+checked in the actual coordinates.
 
-Values are normalized worst squared distances. The robust column is for
-fixed slots. The last column permits repetitions in other slots and is a
-different feasible set. Powers in the text are rounded for reading. The
-records preserve the exact fractions or actual floating-point commands.
-The assumed 3 kW allowances and adjustable fractions are test settings.
-The true impedance parameters enter the simulator and validation only.
+A useful independent check is to put $G=U^\top U$. Replacing $G_{11}$
+by $q$ must give a positive semidefinite matrix. Indeed, for all $a$,
+$q-2u^\top Wa+a^\top W^\top Wa\ge0$ is exactly the projection cap,
+also for dependent columns. This is one way to see the underlying convex
+geometry. The solver needs only two second-order cones, independent of $m$.
 
-* [limited.py](limited.py) builds the capped spending domain and solves
-  the finite conic program in [alternatives.py](alternatives.py). The
-  only historical check needed for the cut identity is the inclusion
-  condition in (9), sufficient but not necessary. [feeder.py](feeder.py)
-  fixes the suspect resistance at 4 mΩ, refits other coordinates and
-  checks both flat-map endpoints. The simulator and input data come
-  from Topo at the [locked revision](../source_lock.json).
-* For each admissible wiring, one set of impedances explains all slots.
-  The fitted trunk difference acts as a common shift. Its removal
-  produces the extra pair weight $p_i p_j/P$. Equation (10) gives the
-  worst refit over all map pairs. The model is a semi-infinite LP
-  before reduction, with fixed-parameter affine upper bounds on the
-  guaranteed margin. Equation (14) uses one second-order cone per cut.
-  There is one cut for six homes and seven for ten. The dense
-  [minimum-cut routine](design.py) costs cubic time per evaluation.
-  The full list of cuts and the historical candidate list still grow
-  exponentially in the number of controls.
-* [device_study.py](device_study.py) runs all designs and AC replays.
-  After solving, it clips spending to the feasible domain, recomputes
-  the minimum cut with rational arithmetic and upper-bounds the optimum
-  by a convex average of feasible comparisons. It prices the budget
-  and each cap separately. The largest difference between bounds in the
-  12 settings is under 1.11e-10, against an acceptance tolerance of 1e-7.
-  Direct engineering-box refits check all pairs for each of five
-  policies at every setting. An independent minimax dual in `benchmark`
-  includes all map pairs and agrees within 6e-10. The history witnesses
-  ensure equality between the screened and wider-box minima.
-* [Designs](results/device_designs.csv) give thresholds, bounds,
-  iteration counts and reference values. [Actions](results/device_actions.csv)
-  list per-slot spending `cost`, spending cap `cap` and per-endpoint power
-  `kw`. A transfer costs twice one endpoint's squared normalized amplitude.
-  [Errors](results/device_errors.csv) include wrong and undecided
-  trials, denominators, mean and worst frequencies. In the archive,
-  `devices/counts.csv` gives the counts by map. The fitted policy
-  maximizes distance at each map's estimated point. All policies are
-  rescored after refitting. Ties count as failures.
-* [paper.py](paper.py) reconstructs all table rows and figures from
-  verified records. [Geometry](results/device_geometry.csv) holds a
-  supplementary linear calculation with the extra resistance fixed at
-  its floor. The `base` and `half` columns are expected numbers of
-  competing signals closer than the truth under the linear Gaussian
-  approximation at 0.05% and 0.025% meter noise. They are not AC error
-  rates. Its seven-action rows refer to the earlier menu, with the exact
-  symmetric allocation. The AC counts there use the stored numerical
-  allocations in [the old comparison](results/paired.csv).
+| Step | Evidence |
+| --- | --- |
+| Bound arbitrary designs | Weighted singleton comparisons, English (3)–(5). The auxiliary $x$ need not be the original first-column energy. Chinese p. 4 gives a counterexample. |
+| Recover a design | [frame](overlap.py) implements (6) with orthogonal rows or repeated late pairs. The complete graph in (7) protects every distinct pair. |
+| Solve | [solve](overlap.py) compares a monotone scalar function to $q$ with rational signs. It stops at a scaled gap of at most $10^{-10}$. Endpoints use formulas. |
+| Audit | [certify, cones and exact_game](overlap_check.py) check the interval, the conic reference, the Gram matrix and all label pairs for small designs. |
+| Compare evenly split energies | [equal_energy](overlap.py) implements the crossing of the two bounds in English (14). [Tests](../tests/test_cutprobe_overlap.py) check both this case and independent matrix upper bounds. |
+| Check fixed windows | [overlap_cases.py](overlap_cases.py) checks peaks, all commands, exact projected distances, bounded least squares and paired AC simulations. [feeder.py](feeder.py) checks the historical witnesses and operating envelope. |
 
-## Why equal spending is competitive
+## Quantitative results
 
-With every pair available, the weakest singleton is a minimum cut for
-equal spending capped by action. It simultaneously has the least solo
-weight and the least weight on every incident transfer. Under (9),
-both capped equal spending across all actions and the equal-transfer
-rule each guarantee at least $(m-1)/m$ of optimal squared distance.
-Neither guarantee needs homogeneous devices. With no binding caps,
-the fraction for equal spending on all actions is
-$1-2/[m(m+1)]$. For four controls it is 90%. At 60% flexibility the
-limiting transfer amplitude is 0.733 kW. The equal-action rule spends
-only 0.690 kW on the three transfers involving this home. Protecting
-these links raises the squared distance by 9.38% and the guaranteed
-radius by 4.58%. Mean AC error falls by 116 of 30,000 trials.
+| Homes | Controls | Overlap cap | No private round | Best balanced joint round | Simple split | Best equal columns | Optimum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 6 | 2 | 0.246762 | 0.24676 | 0.37330 | 0.42662 | Full equal budget infeasible | 0.427744 |
+| 10 | 4 | 0.196719 | 0.19672 | 0.23806 | 0.23588 | 0.246208 | 0.246220 |
 
-There is a separate analytical check after the planned split test.
-At 50% flexibility, the common ceiling 1/4 needs every vertex to have
-transfer degree 1/4 and no solo effort. The seven plus four slot bound on
-p. 5 of the paper proves that ten slots cannot reach it. Eleven would
-suffice. Set $w_{13}=w_{24}=0.120$ and the other four weights to 0.065,
-splitting a pair into the smallest feasible number of equal-amplitude
-repetitions. The slot counts in pair order 12, 13, 14, 23, 24, 34 are
-2, 2, 1, 2, 3, 1. This calculation has a unit test. The main comparison
-keeps ten slots. No AC result uses eleven slots.
+Entries are squared worst distances. In six homes A's two available slots
+cannot supply half of the total energy. In ten homes almost the entire
+gain over the simple split is attainable with equal column energies.
+Allowing unequal energies adds 0.0048% relative to the best equal plan.
+The two plans make 7,265 and 7,266 errors on the same 30,000 trials.
+At half noise the counts become 150 and 149. The minimum separation
+criterion does not optimize mean error.
 
-## What changes when all eight noon limits must be met?
+A cap on the total energy A can spend when others are available always
+gives the upper bound. It gives the exact optimum if a matching signal
+matrix fits. Without a private opportunity, A's entire energy is capped
+at $q$. The best all-balanced realization attains $\min(q,1/m)$ when
+it fits. Splitting rows at equal total energy preserves the Gram matrix,
+but a new window can change the total available $q$. All ten plans pass
+the actual peak and operating checks in the two illustrative calendars.
 
-The [additional sensitivity calculation](headroom.py) uses the same
-eight simulated noon demands after the original protocol. The mean-based
-fixed-slot commands exceed at least one daily cap on 4 of 8 days in
-the six-home example and 6 of 8 days at 60% in the ten-home example.
-These are in-sample equipment checks. No AC error rates are recalculated.
+* [Scalar intervals and conic solves](results/overlap_game.csv) cover six
+  sizes and ten budgets each plus two calendar settings. The largest
+  scaled gap is below 9.38e-11. All 62 solver values agree with the
+  scalar method within 6.2e-11. The 44 interior solves take 28–34 steps.
+* [Plan comparisons](results/overlap_examples.csv) include the supporting
+  upper bound and independent box fit. [Commands](results/overlap_commands.csv)
+  use the original home order and kW for the first sign of each trial.
+  The second sign reverses every entry. Peaks come from eight simulated
+  noon forecasts at 100% and 60%. The access windows are scenario inputs.
+* [Trial counts](results/overlap_errors.csv) include both relative noise
+  levels, right, wrong and undecided cases. Seed 21 fixes each history.
+  The draws use (20261217, 31, m, mask), paired across plans and scaled
+  between noise levels. Per label there are 2,000 repeats and 1,800
+  readings per meter per sign. The reported AC rates condition on the
+  same forecast, prescribed gains and line truth.
 
-Intersecting all eight daily limits amounts to replacing each mean
-demand by that home's minimum in (2). The feasible set has the same
-form, and the original minimum-cut derivation still applies. Solving
-the same program lowers the fixed-slot optima to 0.30985 and 0.20492.
-Capped equal spending gives 0.30985 and 0.20439. The optimizer's gain
-over equal spending is now 0.26% in the ten-home setting. The
-[additional output](results/device_headroom.csv) gives actual days,
-feasible costs in solo-then-pair order, both numerical bounds and the
-independent benchmark.
+## Reproduce the report
 
-The earlier schedule of three equal transfers in the six-home
-case is feasible on all eight days. Equal transfers in the ten-home
-case at 60% now require 11 slots. Keep the original nine occupied slots
-and the same pairs instead. Assign aggregate weights 0.09 to 13 and 24,
-and 0.08 to each remaining pair. Divide each weight touching 2 between
-its two slots. All eight demand constraints hold. The singletons weigh
-0.25 each, and the three other cuts weigh 0.32 or 0.34. Thus the
-ceiling is still attainable in these nine slots. The calculation only
-checks demand limits for these eight simulated noon values. It assumes
-a single power change per selected action per slot and no cumulative
-energy, ramp or tracking constraint.
-
-## Reproduce from the archive
-
-Run in `comp9602_probe`. The ZIP supplies the 19 pinned inputs.
-In a full checkout with the archived git objects, `prepare.py` can
-reconstruct them. The Git copy omits the personal byline and generated
-plots, and uses a neutral author until a local `report/author.tex` is present.
-The TeX archive already contains the byline, generated rows and figures.
-
-Use Python 3.10.20, the supplied package versions and one thread each for
-OpenBLAS, MKL and OpenMP. The recorded run uses NumPy 2.2.6, SciPy 1.15.3
-with bundled HiGHS 1.8.0, CVXPY 1.7.5 and Clarabel 0.11.1. Gurobi is an
-import dependency of the pinned code. The conic designs and independent
-check use Clarabel. NetworkX supports the archived decoder tests.
+Start in `comp9602_probe` with Python 3.10.20. The reproduction ZIP
+supplies `../overlap` and all 19 pinned Topo inputs. In the Git checkout
+`prepare.py` can recover those inputs from the locked Topo revision.
+Use a fresh output directory. In the ZIP run
 
     python -m pip install -r requirements.txt networkx==3.4.2
     python -B prepare.py
-    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py cutprobe/test_review.py
-    python -B -m cutprobe.device_study ../devices --check
-    python -B -m cutprobe.device_study ../recheck --compare ../devices
-    python -B -m cutprobe.device_study ../recheck --check
-    python -B -m cutprobe.paper ../recheck --geometry ../geometry-check.csv --headroom ../demand-check.csv
+    python -B -m pytest -p no:cacheprovider -q tests/test_cutprobe.py tests/test_cutprobe_feeder.py tests/test_cutprobe_devices.py tests/test_cutprobe_overlap.py cutprobe/test_review.py
+    python -B -m cutprobe.overlap_study ../overlap --check
+    python -B -m cutprobe.overlap_study ../recheck --compare ../overlap
+    python -B -m cutprobe.overlap_study ../recheck --check
+    python -B -m cutprobe.overlap_paper ../recheck
 
-The five commands following preparation test the implementation, verify
-the recorded hashes and bounds, rerun the whole device comparison into
-a fresh directory, verify that new run, and regenerate the two sets of
-figures and table inputs. The last command also recomputes both additional
-checks in the final sections. The new directory must not already exist.
-In a checkout without sibling `devices` use the following command in place of the two commands referring to `../devices`.
+In a checkout without the supplied archive replace the two lines that
+mention `../overlap` by `python -B -m cutprobe.overlap_study ../recheck`.
+The exact comparison checks parsed records and omits elapsed time. If
+solver choices vary on a different platform, omit `--compare` and keep the
+independent `--check`. The saved `environment.json` pins source hashes,
+packages and inputs. The archived run took 2.41 seconds on the original
+host for generation and writing through the six CSV files, excluding
+imports, tests, subsequent checks, plotting and TeX. See `timings.json`
+for the wall times of each scalar solve and reference solve.
 
-    python -B -m cutprobe.device_study ../recheck
+`overlap.json.gz` holds witnesses, linear envelopes, exact fractions,
+plans and simulated outcomes. The six CSV files cover 62 solves, 1,407
+bisection steps, 10 plans, 72 command rows, 204 per-label count rows
+and 20 aggregate count rows. [overlap_study.py](overlap_study.py) checks
+each supplied CSV against this record and re-evaluates the design
+certificates. The delivery also verifies full repeatability on extraction.
 
-On another platform omit `--compare` to permit differences in solver
-pivots or selections among tied optima. Retain `--check` for feasibility and
-bound verification. Time measurements are excluded from exact comparison.
+## Build and check the two documents
 
-The original device run took 6.71 s, excluding the two later sensitivity solves. The 12 small conic solves
-including bound checks took 0.014–0.034 s each on that host.
-`devices/environment.json` records versions and input/source hashes,
-`timings.json` records wall seconds, and `device.json.gz` contains the
-impedance witnesses, voltage envelopes, exact comparisons, solver output,
-full schedules and map-level replay data. History seed 21 and simulation
-seed sequence (20261217, 31, m, mask) keep trial draws paired across
-policies. The two noise levels reuse the same standardized draws. Trial
-counts describe repeated meter noise for two feeders and a fixed forecast.
-
-## Build and check the existing documents
-
-Use TeX Live with IEEEtran, BibTeX, XeLaTeX, ctex and Fandol. The plots
-use embedded vector fonts. Chinese labels use an installed DengXian,
-Noto Sans CJK SC, Source Han Sans CN or SimHei, with English fallback.
+Run the commands below after generating the figures, or use the separate
+LaTeX ZIP that already contains them. The English project uses IEEEtran and
+BibTeX, the Chinese project uses XeLaTeX, ctex and Fandol. The optional
+local `report/author.tex` supplies the byline. Regenerated Chinese figures
+use DengXian, Noto Sans CJK SC, Source Han Sans CN or SimHei if installed,
+with English fallback.
 
     latexmk -cd -pdf -interaction=nonstopmode -halt-on-error -latexoption=-no-shell-escape cutprobe/report/main.tex
     latexmk -cd -xelatex -interaction=nonstopmode -halt-on-error -latexoption=-no-shell-escape cutprobe/notes/main.tex
@@ -185,28 +124,22 @@ Noto Sans CJK SC, Source Han Sans CN or SimHei, with English fallback.
     python -B -m cutprobe.check_pdf cutprobe/report --render ../qa/en --save ../qa/en.json
     python -B -m cutprobe.check_pdf cutprobe/notes --render ../qa/zh --save ../qa/zh.json
 
-[check_pdf.py](check_pdf.py) checks the build logs, page count, embedded
-fonts, links, margins, bookmarks, equation labels and all 12 rows against
-the source counts at both noise levels. It renders each page at 144 dpi.
-The English report has five IEEE conference pages including 11 references.
-The ten-page Chinese derivation includes both hand calculations and the
-explanation of equal spending.
+The [PDF check](check_pdf.py) targets the supplied layout and font setup.
+It checks build logs, fonts, links, margins, bookmarks, 14 English equation
+numbers, seven Chinese tags, 11 references, figure commands and all ten
+table rows against the CSV values, then renders every page at 144 dpi.
 
 ## Earlier controls
 
-The [historical menu](PROTOCOL.md) and [its review](REVIEW.md)
-provide the old seven-action comparison used only in the last Chinese
-section. Its optional constraint-generation run is independent of
-the device study. From the archive, verify or repeat it with
+The earlier [fixed-slot study](DEVICE.md) and [separate transfer study](PROTOCOL.md)
+are retained for provenance. They use different feasible sets. The current
+documents use `overlap_paper`. The historical `paper` command generates
+other figures and tables.
 
-    python -B -m cutprobe.study ../results --check
-    python -B -m cutprobe.study ../repeat-old --compare ../results
-    python -B -m cutprobe.review ../results ../repeat-review
-
-The [original two-map control](../PROTOCOL.md) has its own trial price
-and allocation model. Its archived `baseline` contains two histories,
-six designs, 38 exchange iterations and 24,000 scored paths. It can
-be checked separately with
+The [original two-map control](../PROTOCOL.md) uses a separate action menu
+and prices. Its archived `baseline` contains two histories, six designs,
+38 exchange iterations and 24,000 scored paths. For an independent repeat
+use a fresh directory and run
 
     python -B -m probe.run --suite pair --out ../newpair
     python -B verify.py ../newpair

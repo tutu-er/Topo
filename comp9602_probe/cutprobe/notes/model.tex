@@ -1,35 +1,42 @@
-\parttitle{2}{先选功率，再让两种接法各自重估阻抗}
+\parttitle{2}{把线路问题写成一个鲁棒辨识游戏}
 
-\sub{一次试验测什么}
-令 $V=\{1,\ldots,m\}$ 为可调侧支集，$m\ge2$。$s_i=\mathbf1\{i\in S\}$ 表示第 $i$ 户是否与 B 共线。以 $4\,\ohm$ 为单位，$\tau\in[0,15]$，有额外线路时 $r\in[1,4]$，空集时 $r=0$。$4\,\ohm$ 是本题设定的最小辨识目标。若允许 $r=0$，有线接法可以退化成无额外线路。
-
-在两个等长窗口执行 $+Ku,-Ku$，其中 $K=3$ kW，$u\in\mathbb R^m$。其他有功负荷、无功和背景工况不变。记 $L^\pm$ 为窗口内 $V_0^2-V_{\rm B}^2$ 的均值。线性平方电压模型只保留调节户与 B 的共同路径，得到
+\sub{先选信号，再让对手选最难的一对解释}
+有 $m=n+1\ge2$ 个参与者。每人选一个 $\R^m$ 中的实向量，按列排成矩阵
 \[
- y=\frac{L^+-L^-}{2\Delta}=\tau\one^\T u+r s^\T u+\epsilon,\qquad
- \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}=0.00015 .
+ U=[u,w_1,\ldots,w_n],\qquad v=\sum_{j=1}^n w_j,\qquad h=u+v=U\one .
 \]
-基准为 200 kVA 和 $0.8\,\Omega$。$\Delta$ 中的 2 来自平方电压，对两个窗口作差再产生一个 2。$\epsilon$ 汇总测量误差和模型偏差。
-
-\sub{同一控制器能协调任意两户，每个动作预留一个时隙}
-时隙包括上述两个窗口。设 $e_i$ 是坐标单位向量。单户试验用 $u=\sqrt{p_i}e_i$，双户转移用 $u=\sqrt{w_{ij}}(e_i-e_j)$。转移指两处需求同时反向变化。每次只做一个动作，幅值为零则时隙闲置。若实际只能协调部分户对，就把其他 $w_{ij}$ 固定为零。
-
-第 $i$ 户向上、向下的设备余量为 $R_i^+,R_i^-$，午间预测需求为 $\hat\ell_i$。最多能削减其中的比例 $\eta$，在预测工况不允许反送。由于两种方向都要执行，取
+$u$ 属于 A，$v$ 是其余 $n$ 人的合计信号。令 $\mathcal L=\operatorname{span}\{w_1,\ldots,w_n\}$，$p$ 为 $u$ 到 $\mathcal L$ 的正交投影。设计者只受两个预算限制，
 \[
- d_i=\min(R_i^+,R_i^-,\eta\hat\ell_i),\qquad a_i=(d_i/K)^2 .
+ \norm U_\F^2=\sum_{i,j}U_{ij}^2\le1,\qquad \norm p^2\le q,\qquad q\ge0 .
 \]
-把每个动作的预算份额写成 $x=(p,2w)$，记 $P=\sum_i p_i$。各动作对应上限记为 $\bar x_j$。可行域 $\mathcal X$ 为
-\[
- 0\le p_i\le a_i,\qquad 0\le w_{ij}\le\min(a_i,a_j),\qquad P+2\sum_{i<j}w_{ij}\le1 .
-\]
-两端都调节，所以一对消耗 $2w_{ij}$。每个时隙只计一个方向，总功率平方上限为 $9\,\mathrm{kW}^2$。限额和预算对平方份额都是线性约束。
+前者限制总平方和。后者限制其余人线性组合能重现的 A 信号能量。
 
-\sub{原始鲁棒优化问题}
-令 $\mathcal H_S$ 是接法 $S$ 满足工程范围和历史拟合要求的 $(\tau,r)$ 集合。比较 $S,T$ 时令 $f_i=rs_i-r't_i$，$t$ 是 $T$ 的指示向量，$b=\tau'-\tau$。单户响应差为 $\sqrt{p_i}(f_i-b)$，双户响应差为 $\sqrt{w_{ij}}(f_i-f_j)$。将所有时隙的差平方后相加，得到
+候选标签 $S$ 是 $m$ 人的任意真子集，包括空集。以 $\one_S\in\{0,1\}^m$ 表示成员关系。若标签是 $S$，全部观测的无噪声均值为
 \[
- \boxed{\begin{aligned}
- \max_{x\in\mathcal X,\,z}\quad &z\\
- \text{约束}\quad & z\le D_x(f,b)=\sum_i p_i(f_i-b)^2+\sum_{i<j} w_{ij}(f_i-f_j)^2\\
- &\forall S\ne T,\quad\forall(\tau,r)\in\mathcal H_S,\quad\forall(\tau',r')\in\mathcal H_T .
- \end{aligned}}
+ \mu_S=\tau h+rU\one_S,\qquad \tau\in\R,\quad r\in[1,4].
 \]
-\key{同一接法必须用同一套阻抗解释所有时隙。} 固定一对接法和两组阻抗后，上式对 $(x,z)$ 是线性的。无限多个半空间相交仍为凸集。记 $\Phi(x)=\min D_x$，它是一族线性函数的逐点最小值，因而是凹函数。最大化它是凸优化。
+$\tau$ 是公共背景的系数，$r$ 是额外线路的增益。若 $S$ 为全集，第二项可并入第一项，与空集无法区分。若允许 $r=0$，任意标签都能与空集重合。
+
+\sub{鲁棒性具体保护什么}
+对手为 $S,T$ 分别选 $(\tau,r)$、$(\tau',r')$，同一解释的系数贯穿整组试验。设 $f=r\one_S-r'\one_T$、$b=\tau'-\tau$。原问题为
+\[
+ \boxed{\displaystyle
+ \Psi_m(q)=\max_{U\ \text{满足上述限制}}\Phi(U),\qquad
+ \Phi(U)=\min_{\substack{S\ne T,\ r,r'\in[1,4]\\ b\in\R}}\norm{Uf-bh}^2 .}
+\]
+每个对手给出关于 $U$ 的凸二次函数。最大化这些函数的下包络一般是非凸的。固定 $U$ 后，$h\ne0$ 时最优 $b=h^\T Uf/\norm h^2$，等价于用 $\proj=I-hh^\T/\norm h^2$ 投影。$h=0$ 时令 $\proj=I$。
+
+\sub{为什么三类轮次可以从几何问题推出}
+把所有列同时乘一个正交矩阵，内积、预算和所有候选之间的距离都不变。选第一根坐标轴垂直于 $\mathcal L$，当 $u-p\ne0$ 时就沿 $u-p$。这样的轴必然存在，因为 $\dim\mathcal L\le m-1$。再取第二轴沿 $p$，若 $p=0$ 就任选与第一轴正交的方向。补齐其余坐标轴后，自动得到
+
+\cen{\small\begin{tabular}{@{}lll@{}}
+\toprule
+轮次 & 可以参加的人 & 数学含义\\
+\midrule
+第 1 轮 & 只有 A & 长度为 $\norm{u-p}$ 的独有分量\\
+第 2 轮 & 全部 $m$ 人 & A 在该轮的能量 $\norm p^2\le q$\\
+余下 $n-1$ 轮 & 除 A 外的所有人 & 可以任意联动，$n=1$ 时省略\\
+\bottomrule
+\end{tabular}}
+
+反过来，其余列在第一轮都为零，故 A 投影后的能量不超过它在第二轮的能量。两个问题等价。增加维度也无妨，$m$ 列最多张成 $m$ 维空间。

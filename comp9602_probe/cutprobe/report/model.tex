@@ -1,101 +1,96 @@
-\section{Robust Model}
-\subsection{What the meter sees}
-Let $V=\{1,\ldots,m\}$ index the controllable laterals, $m\ge2$.
-Lateral B is passive. The flat map $S=\varnothing$ has no disputed
-line. Each nonempty proper subset $S\subsetneq V$ adds a line
-serving B and precisely $S$. A line serving everyone is part of
-the trunk. This leaves $2^m-1$ maps. Write $s_i=\one\{i\in S\}$.
-Measure resistance in units of $r_0=4\,\mm$, the smallest line
-targeted in this study. The trunk has $\tau\in[0,15]$. The added
-line has $r\in[1,4]$, with $r=0$ on the flat map.
+\section{A Robust Subset Game}
+\subsection{Moves and payoff}
+The designer selects $m=n+1\ge2$ real vectors in $\RR^m$.
+Write $U=[u,w_1,\ldots,w_n]$ with $u$ assigned to A.
+Let $v=\sum_jw_j$, $h=u+v$ and $p$ be the orthogonal projection
+of $u$ onto the span of the $w_j$. The two budgets are
+\[
+ \norm U_\F^2\le1,\qquad \norm p^2\le q .
+\]
+The first limits total energy. The second limits how much
+of A's signal the other players can synthesize, with $q\ge0$.
+The designer chooses $U$ before seeing any observations.
 
-In a slot the controller applies $+Ku$ and $-Ku$ in two equal
-windows, $K=3$~kW. Positive entries raise demand. Background
-loads and reactive power stay fixed. Let $L^\pm$ be the window
-means of $V_0^2-V_{\rm B}^2$ in per unit. In the linearized feeder
-model~\cite{topo}, only the path common to the acting home and B
-contributes to the change. Thus
+The label $S$ is any proper subset of the $m$ players, including
+the empty set. With $s=\one_S$, the observed mean is
 \begin{equation}
- y=\frac{L^+-L^-}{2\Delta}
-  =\tau\one^\T u+r s^\T u+\epsilon,\quad
- \Delta=\frac{3}{200}\frac{2(0.004)}{0.8}.
- \label{eq:signal}
+     \mu_S=\tau h+rUs,\qquad \tau\in\RR,\quad 1\le r\le4 .
+     \label{eq:signal}
 \end{equation}
-The bases are 200~kVA and $0.8\,\Omega$. Squared voltage gives
-the two in $\Delta$, and reversing $u$ gives the other factor of two.
-The residual $\epsilon$ includes measurement and model error.
+The empty label has no second term. The full set would be
+absorbed into $\tau$. Each explanation uses one offset coefficient
+and one gain across all rounds. Comparing distinct labels $S,T$,
+let $f=r\one_S-r'\one_T$ and $b=\tau'-\tau$. The designer maximizes over the allowed matrices, giving
+\begin{equation}
+ \Psi_m(q)=\max_U\Phi(U),\quad
+ \Phi(U)=\min_{S\ne T,\,r,r',\,b}\norm{Uf-bh}^2 .
+ \label{eq:game}
+\end{equation}
+By the triangle inequality, nearest-set decoding succeeds
+for errors of norm below $\sqrt{\Phi(U)}/2$. A midpoint
+gives a tie. Maximizing this lower envelope of quadratics
+in $U$ is generally nonconvex.
 
-\subsection{What a device can do}
-Reserve one slot per individual test $u=\sqrt{p_i}e_i$ and
-one per pair $u=\sqrt{w_{ij}}(e_i-e_j)$, where $e_i$ is a unit
-coordinate vector. A zero amplitude leaves the slot idle.
-These reservations describe devices with preassigned test windows.
-They remove any need to round counts or solve a scheduling problem.
-A common controller can synchronize any pair. Denote the set
-of pairs by $E$ so the derivation also covers missing pairs.
+\emph{A choice of coordinates.} Rotating all vectors preserves
+both budgets and every distance. Choose the first axis orthogonal
+to all $w_j$, along $u-p$ when nonzero. Take the second along
+$p$ if nonzero, or any orthogonal second axis otherwise. Equivalently,
+A has a private round, a shared round of squared amplitude
+at most $q$, and no part in the remaining $n-1$ rounds. The
+other players can use all but the first. Conversely, any such
+matrix obeys the projection cap. Extra dimensions add nothing
+since $m$ vectors span at most $m$ dimensions.
 
-The change must be possible in both directions. Given upward
-and downward allowances $R_i^+,R_i^-$, forecast demand
-$\hat\ell_i$ and curtailable fraction $\eta\in[0,1]$, set
+\subsection{An upper bound using only singleton labels}
+Take any $0\le z\le\Phi(U)$. Comparing each singleton with the
+empty set at unit gain and zero shift gives $mz\le\norm U_\F^2
+\le1$. To exploit overlap, weight A differently from the other
+players. Choose nonnegative shifts summing to one, so the
+residuals sum to zero. Give A shift $t/(1+t)$ and each other
+singleton $1/[n(1+t)]$ with $t\ge0$. Define
+\[
+ A_t=\frac{\norm{u-tv}^2}{(1+t)^2},\qquad
+ W=\sum_j\norm{w_j-v/n}^2.
+\]
+The first comparison gives $z\le A_t$. For the others, deviations
+from their mean sum to zero, so $nz\le W+A_t/n$. Multiply
+the first by $(1+t)^2-1/n\ge0$ and add. This choice
+clears the denominator of $A_t$. Writing
+$\kappa=n-1/n$, $D(t)=(1+t)^2+\kappa$ and $y=\norm v^2$ gives
 \begin{equation}
- d_i=\min\{R_i^+,R_i^-,\eta\hat\ell_i\},\qquad
- a_i=(d_i/K)^2 .
- \label{eq:room}
+\begin{aligned}
+ D(t)z&\le W+\norm{u-tv}^2\\
+ &\le 1+(t^2-1/n)y-2t\ip{u}{v}\\
+ &\le 1+(t^2-1/n)y+2t\sqrt{qy}.
+\end{aligned}
+\label{eq:bound}
 \end{equation}
-The last term prevents export at the forecast. Let $P=\sum_i p_i$.
-With one sign counted per slot, $x=(p,2w)$ records the spending
-on every action. The feasible set $\mathcal X$ is
-\begin{equation}
- \begin{aligned}
- 0\le p_i&\le a_i,\quad 0\le w_{ij}\le\min(a_i,a_j),\\
- P+2\sum_{ij\in E}w_{ij}&\le1 .
- \end{aligned}
- \label{eq:budget}
-\end{equation}
-A transfer uses both devices, hence its cost $2w_{ij}$. Total
-squared adjustment is at most $9\,\mathrm{kW}^2$. This measures
-deviation from the forecast over equally long slots.
+The second line uses $W+\norm u^2+y/n\le1$. The last
+uses $\ip uv=\ip pv$ and Cauchy--Schwarz.
 
-\subsection{Which impedances can explain all the tests?}
-Intersect the engineering box of each map with the same
-historical score limit
+\subsection{Compressing infinitely many inequalities}
+Set $x=1-y/n-\kappa z$. This is an auxiliary allowance.
+It can differ from $\norm u^2$ for a given design. Rearranging
+\eqref{eq:bound} gives, for all $t\ge0$,
 \begin{equation}
- \tfrac12\norm{A_S\theta-h}_2^2+\beta k_S\le H .
- \label{eq:history}
+ (x-z)+2t(\sqrt{qy}-z)+(y-z)t^2\ge0.
+ \label{eq:poly}
 \end{equation}
-Here $\theta$ contains all line resistances and reactances,
-$A_S,h$ are the centered, noise-weighted history matrix and data,
-and $k_S$ counts penalized internal lines. Project this convex set
-onto $(\tau,r)$ to obtain $\mathcal H_S$.
-
-Compare maps $S,T$ with indicator vectors $s,t$. Put
-$f_i=rs_i-r't_i$ and $b=\tau'-\tau$. Their mean responses differ
-by $\sqrt{p_i}(f_i-b)$ in a solo and by $\sqrt{w_{ij}}(f_i-f_j)$
-in a transfer. Define the squared separation
+The constant and leading coefficients must be nonnegative.
+If the middle coefficient is negative, minimizing the quadratic
+requires $z-\sqrt{qy}\le\sqrt{(x-z)(y-z)}$. This condition also
+handles a zero leading coefficient. Splitting the two square
+roots with $c=\min\{z,\sqrt{qy}\}$ gives the following bound.
 \begin{equation}
- D_x(f,b)=\sum_i p_i(f_i-b)^2+
-            \sum_{ij\in E}w_{ij}(f_i-f_j)^2 .
- \label{eq:distance}
+\boxed{\begin{aligned}
+ \max_{x,y,c,z}\quad & z\\
+ \st\quad & x+y/n+\kappa z\le1,\\
+ & x,y\ge z\ge c\ge0,\\
+ & c^2\le qy,\\
+ & (z-c)^2\le(x-z)(y-z).
+\end{aligned}}\label{eq:cones}
 \end{equation}
-Each map must use \emph{one} set of impedances across all slots.
-The controller chooses $x$ before knowing either map's parameters.
-The original robust program is
-\begin{equation}
- \begin{aligned}
- \max_{x\in\mathcal X,\,z}\quad &z\\
- \st\quad &z\le D_x(f,b) \quad\forall S\ne T,\\
- &\forall(\tau,r)\in\mathcal H_S,\ \forall(\tau',r')\in\mathcal H_T.
- \end{aligned}
- \label{eq:robust}
-\end{equation}
-For fixed opponents each constraint is affine in $(x,z)$.
-Their intersection is convex~\cite{course}, giving a semi-infinite
-linear program. Let $\Phi(x)$ denote
-the minimum of~\eqref{eq:distance} over all these comparisons.
-This pointwise minimum of linear functions is concave.
-
-For a nearest-set decoder an error vector of norm below
-$\sqrt{\Phi(x)}/2$ cannot bridge half the gap between two sets
-of feasible means. At the midpoint of a closest pair, both
-explanations are equally near. This is a worst-case radius in
-normalized units. It does not specify an error frequency.
+Conversely, any such $c$ implies \eqref{eq:poly}. Slack in the
+budget can be added to $x$. Both product inequalities are convex
+second-order cones since $a^2\le de$ for $d,e\ge0$ is equivalent
+to $\norm{(2a,d-e)}\le d+e$~\cite{course}.

@@ -1,188 +1,171 @@
-\section{From a Common Refit to a Minimum Cut}
-\subsection{Why individual tests create edges}
-First let the trunk difference $b$ vary freely. This can only
-decrease the worst distance. For $P>0$, its least-squares value
-is $\bar f=\sum_i p_i f_i/P$. Completing the square gives
+\section{Why the Upper Bound Is Attainable}
+\emph{Theorem 1.} The value of~\eqref{eq:cones} equals
+$\Psi_m(q)$ in the vector game for every $m\ge2$ and $q\ge0$.
+
+\emph{Construction.} For any feasible $z>0$, take $H$ with
+$n-1$ orthonormal rows perpendicular to $\one_n$. For $n=1$
+use no rows. The three blocks of the following matrix correspond
+to the private, shared and remaining rounds.
 \begin{equation}
- \begin{aligned}
- \min_b\sum_i p_i(f_i-b)^2
- &=\sum_i p_i f_i^2-\frac{(\sum_i p_i f_i)^2}{P}\\
- &=\sum_{i<j}\frac{p_i p_j}{P}(f_i-f_j)^2 .
- \end{aligned}
- \label{eq:variance}
+ U=\begin{pmatrix}
+ \sqrt{x-c^2/y}&0\\
+ c/\sqrt y&-(\sqrt y/n)\one_n^\T\\
+ 0&\sqrt{mz/n}\,H
+ \end{pmatrix}.
+ \label{eq:construct}
 \end{equation}
-In the six-home example, compare AB with the flat map at
-$r=1$. Two equal solo weights of $1/2$ give
-$\min_b [(1-b)^2+b^2]/2=1/4$ before device limits.
-Separate trunk choices of 1 and 0 would erase both responses.
-A common trunk leaves a measurable contrast.
+Here $x$ becomes A's actual effort. The private amplitude is real
+since $c\le z\le\min(x,y)$. The first cone limits A's shared effort
+to $q$. The last block costs $(n-1)mz/n=\kappa z$ and compares
+the other players without changing their sum. Thus
+$\norm U_\F^2=x+y/n+\kappa z\le1$.
 
-Thus the reduced distance is $\sum_{i<j}c_{ij}(f_i-f_j)^2$ on a
-graph whose vertices are the controls and whose edge weights are
+\emph{Guarantee against all pairs.} Write $f=(a,g)$ and
+$\bar g=\one_n^\T g/n$. The first two rows respond to
+$a-b$ and $\bar g-b$. By the second cone,
+\[
+ \begin{pmatrix}x&-c\\-c&y\end{pmatrix}
+ \succeq z\begin{pmatrix}1&-1\\-1&1\end{pmatrix}.
+\]
+Their squared response is at least $z(a-\bar g)^2$, regardless
+of $b$. The remaining rows give the within-group variance, hence
 \begin{equation}
- c_{ij}=w_{ij}+p_i p_j/P .
- \label{eq:edges}
+\begin{aligned}
+ \norm{Uf-bh}^2
+ &\ge z(a-\bar g)^2+\frac{mz}{n}\norm{g-\bar g\one_n}^2\\
+ &=\frac zn\sum_{i<j}(f_i-f_j)^2 .
+\end{aligned}
+\label{eq:cut}
 \end{equation}
-Set missing $w_{ij}$ to zero and omit the second term when $P=0$.
-The new term measures the value of comparing two separate tests.
-It creates no physical wire or synchronization requirement.
+This is the energy of a complete graph with edge weight $z/n$.
+The vector $\one_S-\one_T$ is nonconstant because the labels
+differ and the full set is excluded. Separate its highest level
+from the rest. Across that cut at least one membership changes.
+If both change, they change in opposite directions, so the two
+gains add. Every crossing contributes at least one squared unit.
+A side of size $k$ has $k(m-k)\ge n$ crossings, proving
+$\Phi(U)\ge z$. The upper and lower bounds therefore agree.\hfill$\square$
 
-\subsection{When the cut bound is exact}
-For a nonempty proper subset $S$, let $\pd S$ consist of pairs
-with exactly one endpoint in $S$. Write $u_S=\sum_{i\in S}p_i$
-and $W_S=\sum_{ij\in\pd S}w_{ij}$. Suppose that
-some trunk value $\tau_0$ satisfies
+The construction matters. Removing the background from an
+arbitrary design produces a Schur complement, as in network
+reduction~\cite{kron}, but it need not give a graph with positive
+weights. One row proportional to $(1,1,-2)$ separates every
+nonempty proper subset from the empty set, yet the first two
+singletons coincide. The graph in~\eqref{eq:cut} is a certificate
+for the constructed signals.
+
+\section{Solving the Two Cones by Bisection}
+\subsection{A matching pair of bounds}
+For $0\le t<1/\sqrt n$, maximize the right side
+of~\eqref{eq:bound} over $\sqrt y\ge0$ by completing the square.
+This gives an affine upper bound in $q$ for each $t$,
 \begin{equation}
- \begin{aligned}
-  (\tau_0,1)&\in\mathcal H_S &&\text{for every nonflat map},\\
-  (\tau_0+b,0)&\in\mathcal H_\varnothing &&(0\le b\le1/2).
- \end{aligned}
- \label{eq:witness}
-\end{equation}
-Convexity means two endpoint checks suffice on the second line.
-
-\emph{Claim 1.} Under~\eqref{eq:witness} the worst squared
-distance equals the global minimum cut,
-\begin{equation}
- \boxed{\displaystyle
- \Phi(x)=\min_{\varnothing\ne S\subsetneq V}
-       \left\{W_S+u_S-\frac{u_S^2}{P}\right\}.}
- \label{eq:cut}
-\end{equation}
-The solo contribution is zero at $P=0$.
-
-\emph{Lower bound.}
-For any different maps, $g=s-t$ takes at least two values.
-A constant nonzero difference would require the excluded full
-map. Across an edge, a change of one membership contributes at
-least one unit of resistance. When the memberships change in
-opposite directions their contributions add. Hence
-$|f_i-f_j|\ge|g_i-g_j|$. Separate the largest level of $g$ from
-the rest. Every crossing has squared difference at least one.
-Even the relaxed distance is at least the weight of this cut,
-which is at least the minimum cut.
-
-\emph{Attainment.}
-Orient a minimum cut so that its side $S$ has $u_S\le P/2$.
-Compare this map at $(\tau_0,1)$ against the flat map at
-$(\tau_0+u_S/P,0)$, using zero shift when $P=0$.
-Both are admissible by~\eqref{eq:witness}. Now $f=s$ and the
-trunk shift is exactly the minimizing mean. Only crossing edges
-contribute, each once. Their solo terms total $u_S(P-u_S)/P$.\hfill$\square$
-
-Thus $\Phi>0$ exactly when the effective graph is connected.
-Checking only singleton cuts could miss a split. For example,
-$w_{12}=w_{34}=1/4$ with all other weights zero gives each
-singleton weight $1/4$ but no information across $12\mid34$.
-Without~\eqref{eq:witness}, the cut remains a lower bound.
-If both trunks are known and equal, the preceding two-solo
-example gives $1/2$ instead of $1/4$.
-
-\section{When Equal Effort Suffices}
-Assume all pairs are available and let $a=\min_i a_i$.
-Summing the $m$ singleton cuts counts each edge twice.
-By Cauchy--Schwarz and~\eqref{eq:budget},
-\begin{equation}
- m\Phi\le 2\sum_{i<j}w_{ij}+P-\frac{\sum_i p_i^2}{P}
-       \le 1-P/m\le1 .
- \label{eq:ceiling}
-\end{equation}
-
-\emph{Claim 2.} Equal transfers alone attain the global optimum
-if $d_{\min}\ge K/\sqrt{m(m-1)}$. Below this threshold, with
-all $d_i>0$, every optimal fixed-slot plan mixes both test types.
-
-\emph{Proof.}
-Each of the $m-1$ transfers at the weakest device has weight
-at most $a$, so transfers alone achieve at most
-$\min\{1/m,(m-1)a\}$. Set
-\begin{equation}
- w_{ij}=\min\{a,1/[m(m-1)]\},\qquad p_i=0 .
- \label{eq:pairs}
-\end{equation}
-Every size-$k$ cut crosses $k(m-k)\ge m-1$ pairs, attaining
-the bound. At or above the threshold this reaches~\eqref{eq:ceiling}.
-Below it, the plan leaves $1-m(m-1)a>0$ unspent. A small
-equal positive solo weight at every vertex strictly raises all cuts.
-A solo-only plan achieves at most $a$ by the weakest singleton.
-Both types are necessary.\hfill$\square$
-
-In fact $\Phi^\star\le ma$ by that same singleton, so equal
-transfers guarantee at least $(m-1)/m$ of the optimum even
-under caps. A zero limit isolates one vertex and forces $\Phi=0$.
-
-\emph{Equal spending across all actions} is a different policy.
-Increase each cost $x_j$ to a common level $\lambda$ or its cap
-$\bar x_j$, whichever comes first, until the budget or all
-actions are exhausted. Let $q=\min(a,\lambda)$ and
-$t=\min(a,\lambda/2)$. Each cut has at least $m-1$ crossing
-transfers of weight at least $t$ and at least $q$ solo weight on
-each side. The weakest singleton attains both bounds, giving
-\begin{equation}
- \Phi_{\rm eq}=(m-1)t+q(1-q/P).
- \label{eq:equal}
-\end{equation}
-For $P=0$ omit the solo term. Without binding caps,
-$m\Phi_{\rm eq}=1-2/[m(m+1)]$. For $m=4$ this is already
-90\% of the ceiling. At the opposite extreme, if all caps together
-fit the budget, spending to every cap is optimal because every
-term in~\eqref{eq:distance} is nondecreasing in effort.
-
-Even with unequal limits, capped equal spending guarantees
-$(m-1)/m$ of optimum. If $t=a$, the first term alone is
-$(m-1)a$ and $\Phi^\star\le ma$. Otherwise, when the budget
-binds, $t=\lambda/2\ge1/[m(m+1)]$ because there are
-$m(m+1)/2$ actions. Since $q\ge t$ and $P\ge mq$,
-\eqref{eq:equal} gives $\Phi_{\rm eq}\ge(m-1)(1+1/m)t
-\ge(m-1)/m^2$. Apply~\eqref{eq:ceiling}.
-
-\section{Algorithm and Optimality Check}
-\subsection{One second-order cone program}
-A cut and its complement have equal weight. Keep one orientation
-of each of the $J=2^{m-1}-1$ cuts. With $v_S=W_S+u_S-z$,
-solve
-\begin{equation}
- \begin{aligned}
- \max_{x\in\mathcal X,\,z}\quad & z\\
- \st\quad&\norm{(2u_S,P-v_S)}_2\le P+v_S
-              \quad\forall S .
- \end{aligned}
- \label{eq:soc}
-\end{equation}
-Squaring shows this is $Pv_S\ge u_S^2$ with $P,v_S\ge0$.
-At $P=0$ it imposes $z\le W_S$. Thus no approximation or
-outer search is needed. Apply amplitudes $K\sqrt{p_i}$ and
-$K\sqrt{w_{ij}}$ in the reserved slots.
-
-\subsection{How to verify a solution}
-Reduce any numerical excess over a cap or the budget, then
-evaluate the feasible plan's minimum cut for a lower bound $L_{\rm b}$.
-For any fixed cut and $0\le b\le1/2$, the comparison
-in~\eqref{eq:witness} gives the affine upper bound
-\begin{equation}
- \Phi(x)\le W_S+(1-b)^2u_S+b^2(P-u_S).
+ \Psi_m(q)\le B_t(q)=
+ \frac{1+nqt^2/(1-nt^2)}{D(t)} .
  \label{eq:price}
 \end{equation}
-Average such rows with nonnegative weights summing to one.
-Maximize this linear average over $\mathcal X$ by filling the
-highest coefficient per unit cost first, up to each cap. The
-result is an upper bound $U_{\rm b}$. The solver's cone multipliers
-suggest weights and shifts. Repricing with rational arithmetic
-makes the bounds independent of dual accuracy. Require
-$U_{\rm b}-L_{\rm b}\le10^{-7}$. For an active cut with
-$0<u_S\le P/2$, choosing $b=u_S/P$ makes~\eqref{eq:price}
-tight. When cuts tie, the weights price their relative influence.
+To locate a point of contact, take $t>0$ and
+$c=\sqrt{qy}$. Equality in the square completion requires
+$\sqrt y=t\sqrt q/(1/n-t^2)$, or $c/y=1/(nt)-t$.
+The nonnegative quadratic in~\eqref{eq:poly} must vanish
+at an interior $t$, so its derivative vanishes too. This gives
+$z-c=t(y-z)$ and $x-z=t^2(y-z)$. Combining the two
+expressions for $c$ gives $y=nt(1+t)z$. A tight budget then
+gives the value and its corresponding overlap,
+\begin{equation}
+\begin{aligned}
+ Z(t)&=\frac{1}{(1+t)(1+nt^3)+\kappa},\\
+ Q(t)&=\frac{(1+t)(1-nt^2)^2}{nt}Z(t).
+\end{aligned}
+\label{eq:param}
+\end{equation}
+For verification, let $t_0$ solve $nt_0(1+t_0)=1$ with
+$t_0>0$ and $t_1=1/\sqrt n$. For $t_0\le t\le t_1$ set
+\begin{equation}
+\begin{aligned}
+ z&=Z(t),& y&=nt(1+t)z,\\
+ c&=z-t(y-z),& x&=z+t^2(y-z).
+\end{aligned}\label{eq:recover}
+\end{equation}
+Then $y\ge z$, $0\le c\le z$ and both cones are tight
+at $q=Q(t)$. Substitution gives $B_t(Q(t))=Z(t)$
+for $t<t_1$. At $t_1$ use~\eqref{eq:bound} directly with
+$q=0$. Thus the formulas directly certify optimality. Since
+$Q'(t)<0$ in the interior, $\Psi_m$ is differentiable there.
+The slope of $B_t$ is the marginal value of overlap.
 
-The program uses $m+|E|+1$ variables and $O(J(m+|E|))$
-dense data. With positive limits a small interior allocation and
-negative $z$ give strict feasibility and hence zero duality
-gap. I use a primal-dual interior-point solver and accept a
-result only with the preceding gap check. A dense Newton system
-of order $O(J+m+|E|)$ can be factored in cubic time per step.
+In fact the slack matrix in the preceding proof is
+$(y-z)(t,1)^\T(t,1)$. Choosing $b=(ta+\bar g)/(1+t)$
+makes~\eqref{eq:cut} exact. A singleton against the empty label
+at unit gain realizes the minimum cut.
 
-To avoid storing all
-cuts, one can start with a subset and add a violated global
-minimum cut. Each exact addition is new, so at most $J$ are
-needed. A dense Stoer--Wagner call~\cite{stoer} takes $O(m^3)$
-time and $O(m^2)$ space. This bounds one separation. Listing
-all historical fits and decoding all maps still scale exponentially.
+\subsection{Algorithm and cost}
+The factors $(1+t)/t$, $(1-nt^2)^2$ and $Z(t)$ decrease on
+$[t_0,t_1]$. Hence $Q(t)$ falls strictly from $1/m$ to zero.
+The optimal value rises from
+\begin{equation}
+ \Psi_m(0)=\frac{1}{m+2/\sqrt n}
+ \quad\text{to}\quad 1/m\quad(q\ge1/m).
+ \label{eq:ends}
+\end{equation}
+Use these endpoint values directly. For $0<q<1/m$
+use bisection.
+\begin{enumerate}
+\item Start with $[\ell,\rho]=[t_0,t_1]$. At the midpoint $t$,
+replace $\ell$ by $t$ if $Q(t)>q$, and replace $\rho$ by $t$ otherwise.
+\item Repeat until $m[Z(\ell)-Z(\rho)]\le\varepsilon$.
+Recover~\eqref{eq:recover} at $\rho$ and apply~\eqref{eq:construct}.
+\end{enumerate}
+The right endpoint is feasible since $Q(\rho)\le q$.
+Because $|Z'|\le8/n$ on $[0,1]$, the scaled gap after $k$
+halvings is at most $16\,2^{-k}$. Rational bisection can start
+at 0 and 1, clipping the bracket to the valid branch by testing
+$nt(1+t)\ge1$ and $nt^2\le1$. This takes
+$O(\log(1/\varepsilon))$ scalar steps, at most 38 for $10^{-10}$. Writing the dense probes
+takes $O(m^2)$ operations using normalized rows with $j$ ones
+followed by $-j$ and zeros, $j=1,\ldots,n-1$. Exhaustive
+decoding still has $2^m-1$ labels.
+
+\subsection{Why a nonzero sum is necessary}
+In the coordinates of Section III, suppose the opposing
+sum in the joint round cannot exceed A's amplitude. Then
+$-\ip uv\le q$. The second line of~\eqref{eq:bound} at $t=t_1$
+gives
+\begin{equation}
+ z\le J_m(q)=\frac{1+2q/\sqrt n}{m+2/\sqrt n}.
+ \label{eq:chord}
+\end{equation}
+This is the chord joining the endpoints in~\eqref{eq:ends}.
+In the interior, every optimal design must make both
+the last inequality in~\eqref{eq:bound} and the square completion
+in~\eqref{eq:price} tight. These equalities force
+\begin{equation}
+ \norm p^2=q,\qquad v=-\frac{nt}{1-nt^2}p .
+ \label{eq:force}
+\end{equation}
+Since $t>t_0$, this multiplier exceeds one. Hence every optimum
+uses an opposing aggregate larger than A's amplitude. The strict
+value gap also follows geometrically. The supporting line
+$B_t$ touches $\Psi_m$ at $q$, lies strictly above $J_m$
+at zero since $D(t)<D(t_1)$, and lies at least as high at
+$1/m$. Thus $\Psi_m(q)>J_m(q)$ for $0<q<1/m$.
+
+\subsection{What depends on the calendar?}
+For a fixed calendar let $u_o$ be A's signal restricted to
+rounds when others are available, zero elsewhere. Then
+$\norm p^2\le\norm{u_o}^2$. A cap $\norm{u_o}^2\le q$ thus
+preserves the upper bound. At an interior optimum attaining
+it,~\eqref{eq:force} forces $p=u_o$.
+Splitting a row into $k$ copies scaled by $1/\sqrt k$ preserves
+its Gram matrix, cost and payoff. Only the total cap $q$ matters
+when the three blocks can still be realized. If A has no
+private round, $z\le\norm u^2\le q$. The balanced
+choice $x=y=c=z=\min(q,1/m)$ attains this tighter bound if
+the shared row and the contrasts fit. Thus an identical $q$
+can give different optima. Even with $q\ge1/m$, suppose only
+one round is joint and all others allow one player apiece.
+Equality in the trace bound forces every column to have squared
+norm $1/m$ and to be orthogonal to $h$, or a small shift would
+improve the adversary's fit. Thus $h=0$. All solo rows vanish
+and the joint row has equal absolute entries. For $m\ge3$ two
+columns then coincide. The ceiling is unattainable.

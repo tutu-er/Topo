@@ -1,21 +1,19 @@
-# Which laterals share a feeder line?
+# Robust subset identification with limited overlap
 
-The [current COMP9602 project](cutprobe/README.md) designs a robust
-experiment for a junction with one fast reporting lateral. Under a
-verifiable condition on historical fits, the least squared distance
-between competing wiring maps equals a global minimum cut. An LP
-allocates effort between individual commands and synchronized transfers.
+The [COMP9602 project](cutprobe/README.md) designs real signals to
+separate every pair of fitted subset sums. A projection budget limits
+the overlap of one signal with the span of the others. Two second-order
+cones give the exact value. A scalar bisection and an explicit signal
+matrix attain it. Two feeder examples check which parts of the argument
+survive actual availability windows and amplitude caps.
 
 * [English report](cutprobe/report/main.tex) and [中文推导](cutprobe/notes/main.tex)
-* [Scope and settings](cutprobe/PROTOCOL.md) and [full-text reading guide](cutprobe/READING.md)
-* [Convergence](cutprobe/results/convergence.csv), [comparison](cutprobe/results/comparison.csv)
-  and [signed kW commands](cutprobe/results/commands.csv)
+* [Settings](cutprobe/OVERLAP.md), [reading guide](cutprobe/READING.md) and [solver](cutprobe/overlap.py)
+* [Convergence](cutprobe/results/overlap_game.csv), [comparisons](cutprobe/results/overlap_examples.csv), [signed commands](cutprobe/results/overlap_commands.csv) and [AC counts](cutprobe/results/overlap_errors.csv)
 
-The six-home case has a transfer-only optimum. Four controls are the
-first size at which every tree of approved transfers requires both types
-of test when all individual commands are available. The ten-home case
-illustrates this result. Equal spending has slightly lower mean AC error
-than the robust path despite a smaller guaranteed distance.
+The earlier [device limits](cutprobe/DEVICE.md) and [transfer graph](cutprobe/PROTOCOL.md)
+refer to different constraints. Their conclusions about reserving slots
+and mixing two trial types are specific to those settings.
 
 <details>
 <summary>Earlier formulations and the original two-tree experiment</summary>
