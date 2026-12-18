@@ -1079,7 +1079,26 @@ def arm_settings(st):
     # selects, line generation by W0's rule; the width at generation (WG) or in the pass-start tree (WS)
     arms["WG"] = replace(arms["W2"], select_price="gen")
     arms["WS"] = replace(arms["W2"], select_price="start")
+    # E2 (P0, 2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D5 and the orchestrator's
+    # decision 3): one component off from WG or W0, every dependent end step as theirs. WGB: WG with no node MIQP at
+    # nodes of more than K = 9 children (line generation and the swaps skip them; the enumeration up to K stays) and
+    # end_steps off, because one()'s branch for arms without the wide-node MIQP polishes at 1e-3 (SB's end) while WG's
+    # end steps are all off (finish with no root swap and the polish at margin inf: canonical order only); WGB keeps
+    # WG's certificate (certified_arm: a priced Re-selection). W0N: W0 with no Re-selection (identify.price:
+    # Settings.select, the only reader)
+    arms["WGB"] = replace(arms["WG"], wide_node_miqp=False, end_steps=False)
+    arms["W0N"] = replace(arms["W0"], select=False)
     return arms
+
+
+def certified_arm(name, st):
+    """Whether main_cases.one gives arm `name` (settings st) Algorithm 1's certificate: the D arms and the revised
+    Algorithm 1 with the wide-node MIQP (the gate until 2026-12-18, unchanged for every earlier arm), and, since P0's E2
+    (decision 3), the revised Algorithm 1 with a priced Re-selection (select_price: WG's family). Every earlier arm with
+    a select_price (WG, WS) has the wide-node MIQP, so every earlier arm is certified as before; WGB (WG without the
+    wide-node MIQP) keeps WG's certificate, and so does a copy of it under another name (a repeated control). The
+    certificate's node flip test evaluates the found tree; it is not part of the arm's search."""
+    return name.startswith("D") or (st.select_loop and (st.wide_node_miqp or bool(st.select_price)))
 
 
 def own_first(st):
@@ -1216,7 +1235,7 @@ def one(f, limit="short", label_seconds=60., arms=("B", "D")):
                                   log=pass_log(x))                 # W0-W2 (logging only)
                             for x in out["rounds"] if "trees" in x]
         t_cert = time.perf_counter()
-        if name.startswith("D") or (revised and st.wide_node_miqp):   # the proposed arms: Algorithm 1's certificate
+        if certified_arm(name, st):            # the proposed arms (and E2's WGB): Algorithm 1's certificate
             cs = st.cert_seconds or label_seconds    # the node flip test's limit (Settings.cert_seconds)
             with solvelog.stage("certificate"):      # phase N: its solves apart from the topology search's
                 cert = [certify(m, lines, support[rl], f.n, cs) if ok else None

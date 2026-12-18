@@ -33,7 +33,13 @@ from the rebuilt rivals (`check_at`; check (d) fails when the own check switched
 Read only. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/leader_fixed.py OUT.json ROWS [ROWS ...] [--certs] [--workers W]
         [--rows-out DIR --tag TAG] [--r4 [--arms B,B3,R4A,R4B,R4C,R4W]] [--only FEEDER,...]
-leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records."""
+        [--dual [--arms D] [--loop-arm WG] [--certs [--whole-tree]] [--audit]]
+leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records.
+P0 (2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D2 and D4), with --dual, both off by
+default: --whole-tree reuses the x5 day's logged certificates only for an arm whose whole tree (the unmetered-load leaf
+and the load decision included) is the day's tree (with that tree's full false-certificate check made here), and
+certifies every other arm's tree itself (job_dual, cert_reuse, full_check);
+--audit adds logging only (the solves with their gaps in H, WG's price terms: audit_terms)."""
 import argparse
 import json
 import sys
@@ -108,16 +114,23 @@ def meas(name, tree):
                 true=len(got & true), false=len(got-true), exact=int(got == true))
 
 
+def full_check(model, tree, f):
+    """The full false-certificate check (D4; wrong_cert_check): every false cabinet line of the tree certified on the
+    model, with the count certified (wrong) and those lines."""
+    from ptid.runs.node_probe2 import SECONDS
+    from wrong_cert_check import certify_all, false_cabinets
+    lines, false = false_cabinets(f, tree)
+    full = certify_all(model, lines, false, f.n, SECONDS) if false else []
+    return dict(false_cabinets=len(false), full_wrong=sum(x["decided"] for x in full),
+                full=[x for x in full if x["decided"]])
+
+
 def certs(model, tree, f):
     """node_probe2.outcome's certificate fields (as the rows) and the full check's certified false cabinet lines."""
     from ptid.runs.node_probe2 import SECONDS, outcome
-    from wrong_cert_check import certify_all, false_cabinets
     o = outcome(model, tree, f, SECONDS)
-    lines, false = false_cabinets(f, tree)
-    full = certify_all(model, lines, false, f.n, SECONDS) if false else []
     return o, dict(certified=int(sum(o["certified"])), found=int(sum(o["found"])), wrong=int(o["wrong"]),
-                   false_cabinets=len(false), full_wrong=sum(x["decided"] for x in full),
-                   full=[x for x in full if x["decided"]])
+                   **full_check(model, tree, f))
 
 
 def job(row, with_certs):
@@ -636,16 +649,182 @@ def refine(model, tree, st):
                 removed=sum(len(x["removed"]) for x in summary))
 
 
-def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
+def cert_reuse(tree, day, load, n, whole=False):
+    """Whether job_dual reuses the x5 day's logged certificates (node_probe2.outcome on the day's model and tree) for
+    an arm's tree on its model (`load`: whether that model has the unmetered load, leaf n), and why. Until P0 (whole
+    False, the default): when the meter groupings are the day's (meters(): leaf n dropped), so a tree that put the load
+    elsewhere, or a day model without the load, reused certificates made for another tree. P0 (the orchestrator's
+    decision 9; D4: "certificates recomputed where the unmetered-load placement or other structure differs"): only when
+    the whole tree is the day's, every line over the model's leaves (the load's leaf included: key()), and the load
+    decision is the day's (outcome() records the load's place exactly when the day's model has the load)."""
+    same = meters(tree, n) == meters(T(day["tree"]), n)
+    if not whole:
+        return same, "meter groupings" if same else "meter groupings differ"
+    if not same:
+        return False, "meter groupings differ"
+    if load != (day.get("load") is not None):
+        return False, "load decision differs"
+    if key(tree) != key(T(day["tree"])):
+        return False, "unmetered-load leaf differs"
+    return True, "whole tree"
+
+
+def node_h(log):
+    """P0 (logging only): the node MIQPs of a solve log (ptid.method.solvelog entries): proved (status 2), stopped,
+    and each stopped one's gap in H (incumbent - bound, half-BIC units, the units of m)."""
+    node = [x for x in log if x.get("kind") == "node"]
+    stopped = [x for x in node if x.get("status") != 2]
+    return dict(proved=len(node)-len(stopped), stopped=len(stopped), stopped_gaps_h=[x.get("gap") for x in stopped])
+
+
+def wg_rule():
+    """WG's registered Re-selection price (main_cases arm WG): node_gamma, node_price_from and K, whatever the loop."""
+    from ptid.runs import main_cases as mc
+    return mc.arm_settings(mc.limits("mid"))["WG"]
+
+
+def wg_line(model, tree, C, wg, Hc):
+    """P0 (logging only): line C against `tree` without it: the plain-H gain H(tree - C) - H(tree - C + C) when C is
+    laminar with the other lines (else None and the lines it crosses), its parent's width c there and the price WG's
+    Re-selection would charge it (wg.node_gamma ln(2^c - c - 2) H where wg.node_price_from says: c >= 3; else 0);
+    admit: gain above the price, a one-line reading of WG's admission (the Re-selection is joint). Hc: H of a tree,
+    cached."""
+    from ptid.method import identify, search
+    from ptid.method.sets import canonical, compatible
+    C = tuple(sorted(int(i) for i in C))
+    whole = canonical(tree)
+    base = canonical(D for D in whole if D != C)
+    out = dict(line=list(C), meters=sum(i < model.n for i in C), in_tree=C in set(whole))
+    cross = [list(D) for D in base if not compatible(C, D)]
+    if cross:
+        return dict(out, laminar=False, crosses=cross[:4], c=None, price_h=None, gain_h=None, admit=None)
+    c = identify.parent_width(model, base, C)
+    priced = c >= wg.node_price_from if wg.node_price_from else c > wg.K
+    price = search.node_price(model, c, wg.node_gamma)*model.N/2 if priced else 0.
+    gain = Hc(base)-Hc(canonical([*base, C]))
+    return dict(out, laminar=True, c=int(c), price_h=round(float(price), 4), gain_h=round(float(gain), 4),
+                admit=bool(gain > price))
+
+
+def origin(run, C, start):
+    """P0 (logging only): how line C came into a loop's final tree (refine's record): "start" (in the loop's start
+    tree, T_L^0 on the leader path), else the first stage of a pass that holds it: "generation" (line generation and
+    the Re-selection), "swap", "polish" (or prune), "pair swap" (first at a pass's start: the pair swap after the
+    previous pass), or "unknown"."""
+    C = tuple(int(i) for i in C)
+    if C in {tuple(D) for D in start}:
+        return "start"
+    for p in run["passes"]:
+        tr = (p.get("log") or {}).get("trees") or {}
+        for stage, label in (("start", "pair swap"), ("price", "generation"), ("swap", "swap"), ("polish", "polish"),
+                             ("prune", "polish")):
+            if C in {tuple(int(i) for i in D) for D in tr.get(stage, [])}:
+                return label
+    return "unknown"
+
+
+def audit_terms(model, runs, trees, why, N0, L0):
+    """P0 (logging only; D2's DUAL path audit, the orchestrator's decision 9, phaseW/dual_audit.py's three requests),
+    with WG's Re-selection price whatever the loop (wg_rule, wg_line):
+      entering    every line of T_L^0 not in T_N^0 (the leader path holds it without generating it): its gain and
+                  price joining T_N^0 (at_N0) and each T_N path's final tree (at_<path>), its own gain and width in
+                  T_L^0 (in_L0), and whether each path's final tree and each arm's tree hold it;
+      dual_not_N  per arm, each line of its tree not in its own T_N path's final tree: how it entered (origin, on the
+                  path the arm took) and its gain and price joining that T_N tree;
+      rejected    per path, every line its priced Re-selection did not keep (WG, WS: priced.rejected_new) with the
+                  passes, the charge at generation, its gain and price joining the tree the first rejecting pass
+                  selected (at_selected: identify.pass_log's trees["price"]; a gain above 0 but below the price:
+                  rejected by the price; at most 0: by H) and joining the path's final tree (at_final; later passes
+                  may change its neighbourhood or cross it); whether DUAL's trees hold it;
+      priced      per dual arm (B, D), each path's tree under WG's price relative to T_N^0 (H plus the price of each
+                  line not in T_N^0 at its width in the tree without it) and the choice under it against the plain-H
+                  choice (a reading only: D2 keeps plain H for the dual-path choice).
+    One Fitter evaluation per tree (cached)."""
+    from ptid.runs import node_probe2
+    wg, cache = wg_rule(), {}
+
+    def Hc(X):
+        k = key(X)
+        if k not in cache:
+            cache[k] = float(node_probe2.score(model, X))
+        return cache[k]
+
+    tag = lambda p, e: f"{p}:{'every' if e else 'cond'}"
+    sets = {tag(p, e): {tuple(C) for C in r["tree"]} for (p, e), r in runs.items()}
+    in_arms = lambda C: {a: tuple(C) in {tuple(D) for D in X} for a, X in trees.items()}
+    n0 = {tuple(C) for C in N0}
+    entering = []
+    for C in L0:
+        if tuple(C) in n0:
+            continue
+        x = dict(at_N0=wg_line(model, N0, C, wg, Hc), in_L0=wg_line(model, L0, C, wg, Hc),
+                 paths={k: tuple(C) in s for k, s in sets.items()}, arms=in_arms(C))
+        for (p, e), r in runs.items():
+            if p == "N":
+                x[f"at_{tag(p, e)}"] = wg_line(model, r["tree"], C, wg, Hc)
+        entering.append(x)
+    dual_not_N = {}
+    for arm, X in trees.items():
+        every, _ = DUAL_FORM[arm]
+        rn, p = runs[("N", every)], why[arm]["path"]
+        tn = {tuple(C) for C in rn["tree"]}
+        dual_not_N[arm] = [dict(origin=origin(runs[(p, every)], C, L0 if p == "L" else N0),
+                                **wg_line(model, rn["tree"], C, wg, Hc)) for C in X if tuple(C) not in tn]
+    rejected = {}
+    for (p, e), r in runs.items():
+        if p == "L" and r.get("shared"):
+            continue
+        got = {}
+        for k, x in enumerate(r["passes"]):
+            lg = x.get("log") or {}
+            pr = lg.get("priced") or {}
+            charged = {tuple(y["line"]): y.get("charged_h") for y in pr.get("lines", [])}
+            for C in pr.get("rejected_new", []):
+                g = got.setdefault(tuple(C), dict(passes=[], charged_h=charged.get(tuple(C)),
+                                                  selected=(lg.get("trees") or {}).get("price")))
+                g["passes"].append(k)
+        rejected[tag(p, e)] = [dict(line=list(C), passes=g["passes"], charged_h=g["charged_h"],
+                                    at_selected=None if g["selected"] is None else
+                                    wg_line(model, T(g["selected"]), C, wg, Hc),
+                                    at_final=wg_line(model, r["tree"], C, wg, Hc), arms=in_arms(C))
+                               for C, g in sorted(got.items(), key=lambda kv: (len(kv[0]), kv[0]))]
+    priced = {}
+    for arm in trees:
+        every, dual = DUAL_FORM[arm]
+        if not dual:
+            continue
+        val = {}
+        for p in ("N", "L"):
+            X = runs[(p, every)]["tree"]
+            val[p] = Hc(X)+sum(wg_line(model, X, C, wg, Hc)["price_h"] for C in X if tuple(C) not in n0)
+        choice = "L" if val["L"] < val["N"]-DUAL_TIE else "N"
+        priced[arm] = dict(N=round(val["N"], 4), L=round(val["L"], 4), choice=choice, plain=why[arm]["path"],
+                           differs=choice != why[arm]["path"])
+    return dict(rule=dict(node_gamma=wg.node_gamma, node_price_from=wg.node_price_from, K=wg.K),
+                entering=entering, dual_not_N=dual_not_N, rejected=rejected, priced=priced)
+
+
+def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, audit=False):
     """The 2 x 2 on one fixed day (the row's observations and orders): T_N^0 and T_L^0 on all data, each through the
     loop with conditional and with every-pass re-selection; the arms' trees, their accuracy, certificates (full check),
     single-line deletions left, seconds and solver status; check (a): the logged T_N's H on this model as logged.
     loop_arm (W0-W2): the loops use main_cases' arm of that name (its every-pass form; the conditional form is the same
-    with reselect_every off) in place of VAL0's loop; rec["loop_same_as_D"] says whether it equals D's loop."""
+    with reselect_every off) in place of VAL0's loop; rec["loop_same_as_D"] says whether it equals D's loop.
+    P0 (2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D2 and D4; the orchestrator's
+    decision 9), both off by default (the record as before): whole_tree, an arm reuses the x5 day's logged
+    certificates only when its whole tree is the day's, the unmetered-load leaf and the load decision included
+    (cert_reuse; until then: when its meter groupings were the day's), and otherwise is certified here (certs);
+    rec["cert_source"] says which and why, and a reused tree's full false-certificate check (D4: the day's record holds
+    only the restricted count) is made here (full_check, rec["cert_source"][arm]["full"]; no tree, choice or reused
+    certificate changes). audit (logging only: no tree, choice or certificate changes): this job's
+    solves (rec["solve_log"]: every MIQP with its step, status and gap in H, by step: the first tree, each loop, the
+    certificates), the node MIQPs proved and stopped with the stopped gaps in H (rec["node_h"]), and audit_terms
+    (rec["audit"]). rec["p0"] records both switches when either is on."""
+    from contextlib import nullcontext
     from dataclasses import asdict, replace
     from day_replay import settings_of
     from probed_baselines import case, probed_data
-    from ptid.method import identify
+    from ptid.method import identify, solvelog
     from ptid.method.sets import canonical
     from ptid.runs import main_cases as mc, node_probe2
     t0 = time.perf_counter()
@@ -666,9 +845,14 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
     tg, pv, nw = d["targets"], d["end_trace"]["prev"], d["end_trace"]["new"]
     f = case(row["feeder"], S["hours"]//24, mc.pf_of(S))
     data = probed_data(f, S)
+    if audit:                                           # P0 (logging only): this job's solves alone
+        solvelog.LOG.clear()
+        solvelog.STAGE[:] = ["other", None]
     t1 = time.perf_counter()
+    i0 = len(solvelog.LOG)
     model, gate, pool, N0, first, _ = identify.first_tree(data["P"], data["Q"], data["Y"], data["V0sq"],
                                                          data["Ppcc"], data["Qpcc"], st[False])
+    logs = {"first": solvelog.LOG[i0:]} if audit else None     # P0 (audit): each step's solves
     first_s = round(time.perf_counter()-t1, 1)
     N0 = canonical(N0)
     sc = lambda X: float(node_probe2.score(model, X))
@@ -687,9 +871,14 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
     inpool = set(canonical(pool))
     runs = {}
     for every in sorted({DUAL_FORM[a][0] for a in arms}):     # the P2 study: --arms D runs the every-pass loops only
+        i0 = len(solvelog.LOG)
         runs[("N", every)] = refine(model, N0, st[every])
+        i1 = len(solvelog.LOG)
         runs[("L", every)] = dict(runs[("N", every)], shared=True) if key(L0) == key(N0) else \
             dict(refine(model, L0, st[every]), shared=False)
+        if audit:
+            logs[f"N:{'every' if every else 'cond'}"], logs[f"L:{'every' if every else 'cond'}"] = \
+                solvelog.LOG[i0:i1], solvelog.LOG[i1:]
     trees, why = {}, {}
     for arm in arms:
         every, dual = DUAL_FORM[arm]
@@ -726,14 +915,33 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
     rec["outcomes"] = {}
     if with_certs:              # an arm's tree other than the logged one: its outcome and the full check
         rec["logged_certs"] = dict(certified=int(sum(d["certified"])), found=int(sum(d["found"])), wrong=int(d["wrong"]))
-        done = {}
+        done, full_done = {}, {}
+        i0 = len(solvelog.LOG)
         for arm in arms:
-            if meters(trees[arm], f.n) == meters(T(d["tree"]), f.n):
+            reuse, reason = cert_reuse(trees[arm], d, gate["load"], f.n, whole_tree)
+            if whole_tree:                              # P0 (decision 9): which certificates the arm reports, and why
+                rec.setdefault("cert_source", {})[arm] = dict(logged=reuse, reason=reason)
+            if reuse:
+                if whole_tree:                          # P0 (D4): the reused tree's full false-certificate check here
+                    kk = key(trees[arm])
+                    if kk not in full_done:
+                        with solvelog.stage("certificate") if audit else nullcontext():
+                            full_done[kk] = full_check(model, trees[arm], f)
+                    rec["cert_source"][arm]["full"] = full_done[kk]
                 continue
             kk = key(trees[arm])
             if kk not in done:
-                done[kk] = certs(model, trees[arm], f)
+                with solvelog.stage("certificate") if audit else nullcontext():    # (labels the solve log only)
+                    done[kk] = certs(model, trees[arm], f)
             rec["outcomes"][arm] = done[kk]
+        if audit:
+            logs["certificate"] = solvelog.LOG[i0:]
+    if whole_tree or audit:                             # P0: the switches this record ran with
+        rec["p0"] = dict(whole_tree=bool(whole_tree), audit=bool(audit))
+    if audit:                                           # P0 (logging only)
+        rec["solve_log"] = logs
+        rec["node_h"] = {k: node_h(v) for k, v in logs.items()}
+        rec["audit"] = audit_terms(model, runs, trees, why, N0, L0)
     rec["seconds"] = round(time.perf_counter()-t0, 1)
     return rec
 
@@ -753,7 +961,15 @@ def main(argv):
     ap.add_argument("--sets", default="AM", help="phase S: the case sets to run, A (A and N layouts) and / or M")
     ap.add_argument("--dual", action="store_true", help="phase S: the 2 x 2 dual-initialisation arms (job_dual)")
     ap.add_argument("--loop-arm", default=None, help="W0-W2, with --dual: the loops use this main_cases arm (W0, W1, W2)")
+    ap.add_argument("--whole-tree", action="store_true",
+                    help="P0 (decision 9), with --dual --certs: reuse the x5 day's certificates only for an arm whose "
+                         "whole tree (the unmetered-load leaf and the load decision included) is the day's, with that "
+                         "tree's full false-certificate check made here")
+    ap.add_argument("--audit", action="store_true",
+                    help="P0 (logging only), with --dual: the solves with their gaps in H and WG's price terms")
     a = ap.parse_args(argv)
+    assert a.dual or not (a.whole_tree or a.audit), "--whole-tree and --audit are --dual's"
+    assert a.certs or not a.whole_tree, "--whole-tree needs --certs (it decides which certificates DUAL reports)"
     a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
     rows = [json.loads(line) for p in a.rows for line in open(p, encoding="utf-8") if line.strip()]
@@ -765,7 +981,8 @@ def main(argv):
     arms = tuple(a.arms.split(","))
     out = {}
     with ProcessPoolExecutor(a.workers) as pool:
-        futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS, a.loop_arm) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
+        futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS, a.loop_arm, a.whole_tree,
+                            a.audit) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
                 pool.submit(job, r, a.certs) for r in rows]
         for fut in as_completed(futs):
             rec = fut.result()
