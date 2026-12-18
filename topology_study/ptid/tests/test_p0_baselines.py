@@ -45,11 +45,17 @@ def missing(why):
 
 
 def diagnostic(name, path=None):
-    """A module of experiments/node_miqp/diagnostics (its folder on the path, as the scripts run)."""
+    """A module of experiments/node_miqp/diagnostics (its folder on the path, as the scripts run). The module of the
+    same file that this process already imported is reused, never replaced: other tests (test_p0_dual_short's
+    `import day_replay`) monkeypatch that object, and leader_fixed imports from sys.modules at call time."""
     import sys
     if str(DIAG) not in sys.path:
         sys.path.insert(0, str(DIAG))
-    spec = importlib.util.spec_from_file_location(name, path or DIAG/f"{name}.py")
+    path = Path(path or DIAG/f"{name}.py")
+    had = sys.modules.get(name)
+    if had is not None and getattr(had, "__file__", None) and Path(had.__file__).resolve() == path.resolve():
+        return had
+    spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
     sys.modules[name] = mod
     spec.loader.exec_module(mod)

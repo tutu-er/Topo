@@ -84,6 +84,8 @@ def dual_stubs(monkeypatch):
     calls = dict(case=[], certs=[], stages=[], full=[])
     model = SimpleNamespace(n=N, leaves=N+1, N=100, penalty="p2", eta=.25, beta=2., T=25)
     monkeypatch.setattr(node_probe2, "ST", mc.arm_settings(mc.limits("mid"))["VAL0"])
+    for name, mod in (("day_replay", dr), ("probed_baselines", pb), ("wrong_cert_check", wcc)):
+        monkeypatch.setitem(sys.modules, name, mod)     # leader_fixed imports them from sys.modules at call time
     monkeypatch.setattr(dr, "settings_of", lambda row, settings=(): None)
 
     def case(name, days=None, pf=None):

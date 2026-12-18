@@ -88,7 +88,8 @@ folder; @W@ workers):
                                 START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0
                             R O/edp_x5_WGnoord_s81.jsonl --step day --passive-days 5 --expect 16 --kind noord
                                 --start-arm WG --commit $C
-                            W run noord_check.py O/edp_x5_WGnoord_s81.jsonl --expect 16
+                            W run noord_check.py O/edp_x5_WGnoord_s81.jsonl --live --expect 16   (decision 4:
+                                rebuilt and live, exact against the hour-by-hour passive day, 1e-11 against one batch)
                             W participants O/edp_x5_WGnoord_s81.jsonl --expect 16 --no-orders
                             W dual O/edp_end_WGnoord_s81.json O/edp_x5_WGnoord_s81.jsonl --dual --arms D --loop-arm WG
                                 --certs --whole-tree --audit --workers @W@;  W dual-check O/edp_end_WGnoord_s81.json
