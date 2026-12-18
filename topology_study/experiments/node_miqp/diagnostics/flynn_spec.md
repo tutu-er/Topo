@@ -466,8 +466,9 @@ measure), MAST first; the grid mode on 81-83 only; apply mode only with a commit
    floor, decisions involving s last, PAR before SIB, indices) as reconstructed. FT26 2.5.4, the dedicated
    description, words it as the pair with the smallest Lambda, then its relation. No single passage describes the
    built combination. The rule changes the rows: LAMBDA is reported beside every Flynn row as a labelled sensitivity
-   from the same fit (registration: seed-81 numbers). Which one is "the published algorithm" is a judgement for the
-   user.
+   from the same fit (registration: seed-81 numbers; Section 13). On seed 81 every LAMBDA library stopped at the
+   500-candidate cap (16 of 16; no GLOBAL library did), so the lambda readings also depend on the cap of item 9.
+   Which one is "the published algorithm" is a judgement for the user.
 7. Tpar's exact form (absolute value; the better of the two valid orientations; orientation sign: the code makes i the
    child when mean Phi > 0, physically right and agreeing with FG24 eq. 22 / FT26 eq. 3.1 but against the sentences of
    FG24 3.2 and FT26 3.2.2); FG24's variants with |Phi| (eq. 23-24) are Fang's, not used. Restriction 2 clips at 0
@@ -550,4 +551,11 @@ row holds or how it is counted.
   or the wall guard (search limits that are not F23's own), so they are read apart (tables).
 - Section 11: the as-built program size, memory and time, and the advice to check the largest feeder before a
   calibration is scheduled.
-- The seed-81 check was rerun at the review-fix commit with the lambda readings (registration).
+- The seed-81 check was rerun at 95cbcb5 with the lambda readings (8 passive days, instance _0 of each L8 layout;
+  registration). Both arms' 16 rows are identical to those of 31d25ea (trees, library sizes, selected candidates and
+  program objectives bit for bit). Pooled MAST meters kept: `flynn` 93/498 (0.187), its lambda reading 98/498
+  (0.197); `flynn_v0` 88/498 (0.177), its lambda reading 146/498 (0.293); rg 173/498, rnj 155/498 for reference. The
+  lambda readings add false lines (86 and 106 against 29 and 21) and every LAMBDA library hit the 500 cap. The rule
+  matters little for `flynn`, whose offset sits at the (C1) bound (Section 3: the relation test of a pair with s
+  still reads it), and much for `flynn_v0`. M2p_0's two fixed-power-factor meters (21, 38) share one ratio: their
+  R_ij is listed as unfixed (set by the solver, not the data).
