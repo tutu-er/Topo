@@ -5224,6 +5224,13 @@ seeds 93-94 yet."
   finish without interruption. Do not launch additional large-scale experiments, introduce new method variants or
   freeze the method until I review the consolidated plan." Seeds 93-94 stay untouched until the final method and the
   confirmation protocol are approved. VAL0 (452c6be) and the third freeze stay as recorded; nothing is retagged.
+- *Consolidated plan (2026-12-18 08:13 UTC; for the user's review).* `PAPER_PLAN_2026-12-18.md`: the reference
+  method checked against the code at ea6c5b7 (11 items; every step whose output counts runs the reference; the x5 rows'
+  own day end is VAL0's, so every 5 + 1 reading takes DUAL from `end_WG_s8186.json`), claims C1-C6, experiments
+  E1-E7, a reuse audit, costed reruns (minimum about 3,150 job-h, about $260 with gaps; extended about 4,970), paper
+  tables and 23 decisions for the user. Main new finding: an M-set order may use a battery's full rating on top
+  of its own dispatch, and the state of charge is not tracked (households.py:186, 198); an offline replay (A1)
+  is proposed before any new closed-loop batch. Nothing registered, launched or adopted; seeds 93-94 untouched.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
