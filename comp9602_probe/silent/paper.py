@@ -206,7 +206,7 @@ def convergence(trace, paths):
     left.text(3.6, 7.25, "Lower", fontsize=7.3, ha="center", color=BLUE)
     left.set_title(r"(a) Energy $B/\sigma^2$", fontsize=7.7, pad=4)
     for key, c, style, short in [
-        ("h6-wide", BLUE, "--", "6, wide"),
+        ("h6-2.5", BLUE, "--", "6, 2.5%"),
         ("h10-7.5", ORANGE, "-", "10, 7.5%"),
     ]:
         z = [x for x in trace if x["case"] == key]
@@ -214,15 +214,15 @@ def convergence(trace, paths):
         right.plot(range(len(z)), w, ls=style, color=c, label=short, lw=1.25)
     right.set(
         yscale="log",
-        ylim=(3e-13, 45),
+        ylim=(1.6e-14, 65),
         yticks=[1, 1e-4, 1e-8, 1e-12],
-        xticks=[0, 10, 20, 30, 40],
+        xticks=[0, 10, 20, 30],
         xlabel="Bisections",
-        xlim=(-0.7, 40.5),
+        xlim=(-0.7, 35.7),
     )
     right.set_title(r"(b) Width for $D_\star$", fontsize=7.7, pad=4)
     right.legend(
-        loc="lower left",
+        loc="upper right",
         fontsize=6.6,
         borderaxespad=0.1,
         handletextpad=0.4,
@@ -339,6 +339,10 @@ def verify(out):
             abs(float(row["silent_pct"]) - 100 * (u[:, 1:] ** 2).sum()) < 1e-6,
             "Share mismatch",
         )
+        require(
+            abs(float(row["fixed"]) - 16 / x["fixed_pair_gap"] ** 2) < 1e-6,
+            "Pair mismatch",
+        )
         if percent is not None:
             require(
                 abs(float(row["equal"]) - 16 / x["nominal_gap"] ** 2) < 1e-6,
@@ -390,6 +394,7 @@ def macros(out, rows, detail, history):
                 sample,
                 f"{float(r['gap']):.4f}",
                 equal,
+                f"{float(r['fixed']):.2f}",
                 f"{float(r['energy']):.2f}",
                 f"{float(r['silent_pct']):.1f}",
                 r["bisections"],
@@ -420,7 +425,11 @@ def macros(out, rows, detail, history):
         < Decimal("3e-9"),
         "Energy precision",
     )
-    require(max(int(r["bisections"]) for r in rows) == 39, "Unexpected iteration count")
+    require(
+        max(int(r["bisections"]) for r in rows) == 35
+        and sum(int(r["bisections"]) == 0 for r in rows) == 5,
+        "Unexpected iteration count",
+    )
     return "\n".join(values) + "\n"
 
 

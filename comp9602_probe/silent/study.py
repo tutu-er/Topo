@@ -15,7 +15,7 @@ import numpy as np
 from threadpoolctl import threadpool_limits
 
 from .decision_check import adversarial_pair, benchmarks, check_rules
-from .design import mode, recover, solve
+from .design import initial, mode, recover, solve
 from .history import audit, data, local_centers, require, widths
 from .proof import certify, enclose, rounded
 from .reference import historical, nominal_gap, nuclear, refit
@@ -54,8 +54,11 @@ def trajectory(b, n, run, key):
     """Replay supports and certify each step, outside the timed design."""
     low, high = None, None
     for row in run.trace:
-        left = mode(b, n, row["left"])
-        right = left if row["right"] == row["left"] else mode(b, n, row["right"])
+        if row["step"] == 0:
+            left, right = initial(b, n)
+        else:
+            left = mode(b, n, row["left"])
+            right = left if row["right"] == row["left"] else mode(b, n, row["right"])
         best = min((left, right), key=lambda x: x.value)
         u, v, kind = recover(left, right)
         v = np.vstack((v[:-1], np.tile(v[-1] / np.sqrt(n), (n, 1))))
@@ -118,6 +121,18 @@ def evaluate(case, percent, ref_tolerance):
     require(difference < 5e-7, "Reference value mismatch")
     baseline = nominal_gap(b, n)
     reference = benchmarks(k, n)
+    require(k % 2 == 0, "Closed-form comparator expects an even group")
+    beta = np.sqrt(n / (k + n))
+    # Same real, balanced pair for every calibration. Optimize its detector anew.
+    fixed_pair = np.column_stack(
+        (np.ones(k), np.tile([1.0, -1.0], k // 2) * np.sqrt(beta))
+    )
+    fixed_pair /= np.sqrt(k * (1 + beta))
+    fixed_gap = refit(b, n, fixed_pair)["value"]
+    require(
+        fixed_gap <= x.upper + 1e-9 and baseline <= x.upper + 1e-9,
+        "Baseline exceeds upper bound",
+    )
     if percent is None:
         require(baseline < 1e-11, "Nominal overlap")
         require(
@@ -134,6 +149,8 @@ def evaluate(case, percent, ref_tolerance):
         gap=f"{x.lower:.9f}",
         energy=f"{16 / x.lower**2:.6f}",
         equal=eq_energy,
+        fixed=f"{16 / fixed_gap**2:.6f}",
+        saving_pct=f"{round(100 * (1 - (max(baseline, fixed_gap) / x.lower) ** 2), 6) + 0.0:.6f}",
         hard=f"{36 / x.lower**2:.6f}",
         silent_pct=f"{100 * share:.6f}",
         bisections=steps,
@@ -160,6 +177,8 @@ def evaluate(case, percent, ref_tolerance):
         deterministic_energy=det,
         checks=checks,
         nominal_gap=baseline,
+        fixed_pair_gap=fixed_gap,
+        fixed_pair=fixed_pair,
         per_trial_refit_gap=drift,
         adversary=laws,
         analytic_wide=reference,

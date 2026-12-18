@@ -9,6 +9,9 @@ The number of bisections is the machine-independent performance measure.
 * `summary.csv` reports eight settings. Energies are divided by the
   contrast variance cap. The nominal plan applies the same signal at every
   interior meter and still gets the best decision rule for its actual uncertainty.
+  The fixed pair uses the explicit balanced contrast with the wide-case
+  energy split, also with a fresh optimal detector for every row.
+  The saving is relative to the better of those two inputs.
 * `designs.json` gives probes, detectors, independently fitted distances,
   decision probabilities and adverse laws. `unit_probe` has unit energy.
   `decision.probe` is scaled to meet the target at noise scale one.

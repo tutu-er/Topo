@@ -87,6 +87,20 @@ def recover(lo, hi):
     return u, v, "contrast"
 
 
+def initial(b, n):
+    """At a feasible common/contrast tie, both supports are explicit."""
+    k = len(b)
+    beta = np.sqrt(n / (k + n))
+    t = k * beta / (1 + beta)
+    if b.min() >= t:
+        high = np.ones(k, dtype=bool)
+        u = np.ones(k) / np.sqrt(k)
+        v = np.r_[beta * u, -np.sqrt(k / (k + n))]
+        return Mode(t, t, high, -beta / k, u, v), Mode(t, t, high, 1 / k)
+    hi = mode(b, n, b.max())
+    return (hi, hi) if hi.slope <= 0 else (mode(b, n, 0.0), hi)
+
+
 def solve(widths, n=1, tol=1e-9):
     """Return a design for k local difference bounds and n reference meters.
 
@@ -101,9 +115,7 @@ def solve(widths, n=1, tol=1e-9):
     if not np.isfinite(tol) or tol <= 0:
         raise ValueError("Need a finite positive search tolerance")
 
-    lo, hi = mode(b, n, 0.0), mode(b, n, b.max())
-    if hi.slope <= 0:
-        lo = hi
+    lo, hi = initial(b, n)
     trace = []
     while True:
         u, v, kind = recover(lo, hi)
@@ -125,7 +137,7 @@ def solve(widths, n=1, tol=1e-9):
             reason = "endpoint or zero slope"
             break
         if hi.t - lo.t <= tol:
-            reason = "level tolerance"
+            reason = "closed form" if hi.t == lo.t else "level tolerance"
             break
         t = lo.t + (hi.t - lo.t) / 2
         if not lo.t < t < hi.t:

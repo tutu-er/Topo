@@ -42,6 +42,7 @@ def test_symmetric(k, n):
             a * max(k - b, 0), abs=1e-11
         )
         if b > t0:
+            assert len(x.trace) == 1 and x.reason == "closed form"
             dot = (x.probe * x.decoder[:k]).sum(axis=1)
             np.testing.assert_allclose(dot, 0, atol=1e-12)
             assert refit([b] * k, n, x.probe[:, 1:])["value"] < 1e-12
