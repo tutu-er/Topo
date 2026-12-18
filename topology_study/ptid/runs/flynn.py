@@ -20,20 +20,33 @@ given to Gurobi as variables (every two of them share an unknown, so the barrier
 with the fewest rows; (C3) is implied by (C2) and not passed. The same minimiser (checked: equal objectives to 1e-9 and
 equal libraries on seed 81's A1_0), a quarter of the time.
 
-Defaults (the "original" rows): ALPHA, KAPPA, EPS_R, N_CANDIDATES, WALL_S, BETA (Section 8). Tuning parameters
-(the "calibrated" rows, D21: fixed on seeds 81-83 only): params = dict(eps_r=..., alpha=..., beta=...), eps_r as a
-fraction of the median fitted root depth R_ii (0 = the original 0 pu), alpha for flynn only, beta four selection
-weights on the library's z-scored features (fit_beta). kappa, the cap and the wall guard are not tuned.
+Defaults (the "original" rows): ALPHA, KAPPA, EPS_R, N_CANDIDATES, WALL_S, BETA (Section 8). Of these only KAPPA is
+F23's own published value; ALPHA and N_CANDIDATES are Fang's values when he ran F23; EPS_R (unpublished, set to 0),
+WALL_S and BETA (the published weights are fitted and not open) are ours (R). Tuning parameters (the "calibrated" rows,
+D21: fixed on seeds 81-83 only): params = dict(eps_r=..., alpha=..., beta=...), eps_r as a fraction of the median
+fitted root depth R_ii (0 = the original 0 pu), alpha for flynn only, beta four selection weights on the library's
+z-scored features (fit_beta). kappa, the cap and the wall guard are not tuned.
+
+Pair rule (Section 5.1; spec Section 12 item 6, no open text settles it): GLOBAL (the arms' rule) takes the smallest
+error over every valid decision of every pair (FT26 3.2.1's rule, which that section says F23 shares), with s never a
+sibling; LAMBDA (a labelled sensitivity, never an arm's row) is FT26 2.5.4's dedicated wording: the pair with the
+smallest Lambda_ij = Tsib, then parent-child if Tpar <= Tsib, with s allowed as a sibling (the invalid set of FG24 3.1
+and FT26 3.2.1 holds only "a leaf as parent, s as child"; FT26 Fig. 3.1 merges s as a sibling) and the tree re-rooted
+at s. The two give different trees on our data. Either rule reads decisions involving s, whose errors move with the
+common offset of R (Section 3, unidentifiable: FT26 Theorem 5.1), so the trees depend on how the program sets it.
 
 Numerical floor (an implementation detail no text fixes; R): FLOOR times the median fitted root depth. Decisions whose
 errors differ by no more than it are ties (broken by the spec's key), a branch no longer than eps_r plus it is "too
 short" (restriction 3), and an alternative is reserved only when both errors exceed it. With noisy data it moves
 nothing (errors differ by far more); with exact tree metrics it makes the rule's exact-arithmetic answer the one taken.
 
-Identifiability guard (ours; R): when every meter's (dP/U, dQ/U) steps are collinear or zero (fixed power factors,
-constant data) no distance on R is identified and the run stops with ValueError (run_baseline: status "failed"). A
-meter of its own with such steps only leaves its own leaf length open, which no grouping test reads: the run goes on
-and lists it (identifiable). F23 states no such check.
+Identifiability guard (ours; R; F23 states no such check): meters whose (dP/U, dQ/U) steps are collinear or zero are
+listed with their kind and the meter pairs whose R_ij the data cannot fix (identifiable); the run goes on, as F23
+would, unless no pair is fixed (e.g. one power factor at every meter, or constant data): then ValueError
+(run_baseline: status "failed"; tables count it as "failed (guard)", not as a failure of F23).
+
+Reuse (calibration): library(..., fitted=out) takes R, X, delta from an earlier library() result of the same data,
+arm and alpha and skips the program (eps_r, beta and the pair rule only change the grouping and the selection).
 """
 from __future__ import annotations
 
@@ -50,7 +63,8 @@ from ptid.method.sets import lines_of
 
 ALPHA = .01            # transformer-voltage penalty (FG24 4.1, FT26 4.3.1: Fang's run of F23; FT26 2.5.1 "about 0.01")
 KAPPA = 10.            # backtracking ratio (FT26 2.5.4: P22 and F23)
-EPS_R = 0.             # minimum sibling branch, fraction of the median root depth (R: P22's input, value not open)
+EPS_R = 0.             # minimum sibling branch, fraction of the median root depth (R: an input of P22's Algorithm 1
+#                        and F23's restriction 3, its value unpublished; 0 = no minimum beyond FLOOR, NOT a published value)
 N_CANDIDATES = 500     # candidate cap (FT26 3.6.1: Fang's cap, applied to F23 too); F23's own: none known
 WALL_S = 600.          # wall guard of the grouping per case-point (R)
 BETA = (1., 0., 0., 0.)  # selection weights on (F_sen, F_mea, F_pro, F_cor): the smallest sensitivity-fit error (R)
@@ -62,17 +76,24 @@ BARRIER = dict(BarConvTol=1e-10, BarQCPConvTol=1e-8)   # Gurobi barrier toleranc
 DEFAULTS = dict(alpha=ALPHA, eps_r=EPS_R, beta=BETA, kappa=KAPPA, n_candidates=N_CANDIDATES, wall_s=WALL_S)
 TUNABLE = ("eps_r", "alpha", "beta")
 SIB, PAR, END = "sib", "par", "end"
+GLOBAL, LAMBDA = "global", "lambda"    # pair rules (module docstring): the arms' rule and the labelled sensitivity
+RULES = (GLOBAL, LAMBDA)
 
 
 def settings(params=None, known_v0=False):
-    """The arm's parameters: the defaults, with params (tuning parameters only) applied."""
+    """The arm's parameters: the defaults, with params (tuning parameters only) applied; ValueError for anything else."""
     p = dict(DEFAULTS)
+    if params is not None and not isinstance(params, dict):
+        raise ValueError(f"Flynn's params must be a dict of {TUNABLE}, not {type(params).__name__}")
     for key, value in (params or {}).items():
         if key not in TUNABLE:
             raise ValueError(f"Flynn's tuning parameters are {TUNABLE}, not {key!r}")
         if key == "alpha" and known_v0:
             raise ValueError("flynn_v0 has no alpha (the PCC voltage steps are measured)")
-        p[key] = tuple(float(x) for x in value) if key == "beta" else float(value)
+        try:
+            p[key] = tuple(float(x) for x in value) if key == "beta" else float(value)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"bad Flynn parameter {key}={value!r}: {exc}") from None
     if len(p["beta"]) != len(FEATURES) or not np.all(np.isfinite(p["beta"])) or not 0 <= p["eps_r"] < np.inf \
             or not 0 < p["alpha"] < np.inf:
         raise ValueError(f"bad Flynn parameters {p} (beta: four finite weights; eps_r >= 0; alpha > 0, which bounds "
@@ -97,25 +118,55 @@ def differences(U, a, b, V0):
     return tuple(np.diff(x, axis=0) for x in (U, a, b, V0))
 
 
+GUARD = "unidentifiable sensitivities"      # the guard's error text (tables: "failed (guard)")
+RATIO_TOL = 1e-9                             # two fixed ratios Q/P are the same within this relative tolerance (R)
+
+
 def identifiable(da, db, diagnostics):
-    """Which meters separate R from X: the 2 x 2 Gram of a meter's (da_j, db_j) is singular when its P/U and Q/U steps
-    are proportional (a fixed power factor) or zero. Such a meter's coupling to every other meter is still identified
-    (symmetry: R_ij = R_ji is read in meter j's own voltage), only its own (R_jj, X_jj) is not; that shifts all of the
-    meter's distances by one amount, to which every grouping test is invariant (Tsib is a range over witnesses, Tpar a
-    difference with the mean), so the run goes on and lists them (collinear_meters). When no meter separates R from X,
-    no distance on R is identified: ValueError (run_baseline: status "failed")."""
-    conditions, collinear = [], []
-    for j in range(da.shape[1]):
+    """Which R entries the steps fix (an exact-collinearity check, assuming the meters' steps are otherwise linearly
+    independent; the factor's null_dimension in the diagnostics is the general count for flynn). A meter is collinear
+    when the 2 x 2 Gram of its (da_j, db_j) is singular: kind "constant" (no steps), "no_q" (db_j = 0), "no_p" (da_j =
+    0) or "ratio" (db_j = k_j da_j, k_j != 0: a fixed power factor). R_ij (i != j) appears in meter i's equation with
+    da_j and in meter j's with da_i: as R_ij + k_j X_ij and R_ij + k_i X_ij when the meters are collinear, so the two
+    together fix R_ij unless i and j share a nonzero k (k = inf for "no_p"), or one of them is "constant" and the other
+    collinear (then R_ij appears in one equation only, with X_ij); with k = 0 ("no_q") R_ij itself is fixed. A collinear
+    meter's own R_jj is open: that shifts all of meter j's distances by one amount; Tsib, Tpar and the new distances of
+    the other nodes do not read it, restriction 3's near/far choice and the clip at 0 of a new node's distance to j do.
+    The meters (collinear_meters, collinear_kinds) and the unfixed pairs (unidentified_pairs) are listed and the run goes
+    on, as F23 would; when no pair is fixed (every meter collinear and every pair unfixed: one power factor at every
+    meter, or constant data) no distance on R is identified: ValueError (run_baseline: status "failed")."""
+    n = da.shape[1]
+    conditions, collinear, kinds = [], [], {}
+    for j in range(n):
         z = np.column_stack((da[:, j], db[:, j]))
         with np.errstate(all="ignore"):
             cond = np.linalg.cond(z.T@z) if np.any(z) else np.inf
         conditions.append(float(cond) if np.isfinite(cond) else None)
         if not np.isfinite(cond) or cond >= 1/np.finfo(float).eps:
             collinear.append(j)
-    diagnostics.update(collinear_meters=collinear, max_step_condition=max((c for c in conditions if c is not None),
-                                                                          default=None))
-    if len(collinear) == da.shape[1]:
-        raise ValueError("unidentifiable sensitivities: every meter's P/U and Q/U steps are proportional or zero")
+            na, nb = float(np.linalg.norm(da[:, j])), float(np.linalg.norm(db[:, j]))
+            if na == 0.:
+                kinds[j] = ("constant", None) if nb == 0. else ("no_p", np.inf)
+            elif nb <= 1e-12*na:
+                kinds[j] = ("no_q", 0.)
+            else:
+                kinds[j] = ("ratio", float(da[:, j]@db[:, j])/na**2)
+
+    def unfixed(i, j):
+        (ki, ri), (kj, rj) = kinds[i], kinds[j]
+        if "constant" in (ki, kj):
+            return True
+        if ki != kj or ki == "no_q":
+            return False
+        return ki == "no_p" or abs(ri-rj) <= RATIO_TOL*max(abs(ri), abs(rj))
+    pairs = [[i, j] for a, i in enumerate(collinear) for j in collinear[a+1:] if unfixed(i, j)]
+    diagnostics.update(collinear_meters=collinear, collinear_kinds={j: k for j, (k, _) in kinds.items()},
+                       collinear_ratios={j: r for j, (k, r) in kinds.items() if k == "ratio"},
+                       unidentified_pairs=pairs, max_step_condition=max((c for c in conditions if c is not None),
+                                                                        default=None))
+    if len(collinear) == n and len(pairs) == n*(n-1)//2:
+        raise ValueError(f"{GUARD}: every meter's P/U and Q/U steps are zero or proportional with one ratio, so no "
+                         f"R_ij is fixed by the data")
 
 
 # ------------------------------------------------------------------ Section 3: the sensitivity program (Gurobi)
@@ -298,17 +349,38 @@ def node_of(index, n):
     return index-1 if index <= n else n-1-index
 
 
+def rerooted(edges, root=0):
+    """The same undirected edges [(u, v, dr, dx)] oriented away from root (breadth first, in list order)."""
+    adjacent = {}
+    for u, v, dr, dx in edges:
+        adjacent.setdefault(u, []).append((v, dr, dx))
+        adjacent.setdefault(v, []).append((u, dr, dx))
+    out, seen, queue = [], {root}, [root]
+    while queue:
+        u = queue.pop(0)
+        for v, dr, dx in adjacent.get(u, []):
+            if v not in seen:
+                seen.add(v)
+                queue.append(v)
+                out.append((u, v, dr, dx))
+    return out
+
+
 def grouping(Dr, Dx, n, kappa=KAPPA, eps_r=0., n_max=N_CANDIDATES, wall=WALL_S, floor=None, diagnostics=None,
-             copy_state=False):
+             copy_state=False, rule=GLOBAL):
     """The candidate library (Section 5): P22's recursive grouping (FT26 Algorithm 1) with F23's restrictions (a meter
-    is never a parent, s never a child or a sibling; new distances clipped at 0; a sibling join with a branch no longer
-    than eps_r (pu) becomes parent-child), LIFO backtracking over reserved alternatives (1/kappa <= Tpar/Tsib <= kappa),
-    at most n_max candidates and `wall` seconds. Decisions on Dr; Dx carried with the same updates.
+    is never a parent, s never a child; new distances clipped at 0; a sibling join with a branch no longer than eps_r
+    (pu) becomes parent-child), LIFO backtracking over reserved alternatives (1/kappa <= Tpar/Tsib <= kappa), at most
+    n_max candidates and `wall` seconds. Decisions on Dr; Dx carried with the same updates. rule: GLOBAL (the arms'
+    pair rule; s never a sibling) or LAMBDA (the labelled sensitivity; s may be a sibling, each candidate re-rooted at
+    s), see the module docstring.
 
     Each candidate: dict(edges [(parent, child, dr, dx)] in node ids (s -1, meters 0..n-1, hidden -2, -3, ...),
-    log [(kind, a, b, T, reserved)] (sib: a, b siblings; par: a under b; end: a under s), parent (the candidate it
-    branched from, None for the first), depth (the decision inverted, None for the first)). copy_state: snapshots
-    copy the distance matrices (a check of the shared-matrix restore; the library is the same)."""
+    log [(kind, a, b, T, reserved)] (sib: a, b siblings; par: a under b; end: the last two nodes joined), parent (the
+    candidate it branched from, None for the first), depth (the decision inverted, None for the first)). copy_state:
+    snapshots copy the distance matrices (a check of the shared-matrix restore; the library is the same)."""
+    if rule not in RULES:
+        raise ValueError(f"pair rule {rule!r}: one of {RULES}")
     t0 = perf_counter()
     diagnostics = {} if diagnostics is None else diagnostics
     size = 2*n+1
@@ -319,12 +391,16 @@ def grouping(Dr, Dx, n, kappa=KAPPA, eps_r=0., n_max=N_CANDIDATES, wall=WALL_S, 
     short = eps_r+floor
     masks = {}
     stats = dict(reserved=0, sib_to_par=0, clipped=0, decisions=0)
+    if rule == LAMBDA:
+        stats["s_sibling"] = 0
 
     def decide(K):
-        """(chosen, other or None, mean): decisions as (kind, a, b, T) on matrix indices (par: a under b). The chosen
-        one is the smallest valid decision by the key (T, involves s, PAR before SIB, a, b), errors within the floor
-        being ties (Section 5.1). K is kept sorted (a new hidden node has the largest index), so the first hit of
-        np.argwhere (row-major) is the smallest (a, b)."""
+        """(chosen, other or None, mean): decisions as (kind, a, b, T) on matrix indices (par: a under b). GLOBAL: the
+        chosen one is the smallest valid decision by the key (T, involves s, PAR before SIB, a, b), errors within the
+        floor being ties (Section 5.1). LAMBDA: the pair with the smallest Tsib (= Lambda), ties within the floor by
+        (decided parent-child first, a, b); parent-child if its better valid Tpar <= Tsib + floor (FT26 2.5.4's text;
+        Algorithm 1 line 6 has a strict <), else siblings. K is kept sorted (a new hidden node has the largest index), so
+        the first hit of np.argwhere (row-major) is the smallest (a, b)."""
         m = len(K)
         Ka = np.asarray(K)
         D = A[np.ix_(Ka, Ka)]
@@ -338,16 +414,33 @@ def grouping(Dr, Dx, n, kappa=KAPPA, eps_r=0., n_max=N_CANDIDATES, wall=WALL_S, 
         mean = (D.sum(1)[:, None]-D.sum(1)[None, :])/(m-2)                          # the masked terms cancel
         tpar = np.abs(D-mean)                                                      # tpar[i, j]: i under j
         is_s, is_meter = Ka == 0, (Ka >= 1) & (Ka <= n)
-        sib_ok = upper & ~is_s[:, None] & ~is_s[None, :]
         par_ok = off & ~is_s[:, None] & ~is_meter[None, :]
-        values = {SIB: np.where(sib_ok, tsib, np.inf), PAR: np.where(par_ok, tpar, np.inf)}
-        best = min(float(values[SIB].min()), float(values[PAR].min()))
-        with_s = is_s[:, None] | is_s[None, :]
-        for s_side, kind in ((False, PAR), (False, SIB), (True, PAR), (True, SIB)):
-            hit = np.argwhere((values[kind] <= best+floor) & (with_s == s_side))
-            if len(hit):
-                break
-        i, j = (int(x) for x in hit[0])
+        if rule == GLOBAL:
+            sib_ok = upper & ~is_s[:, None] & ~is_s[None, :]
+            values = {SIB: np.where(sib_ok, tsib, np.inf), PAR: np.where(par_ok, tpar, np.inf)}
+            best = min(float(values[SIB].min()), float(values[PAR].min()))
+            with_s = is_s[:, None] | is_s[None, :]
+            for s_side, kind in ((False, PAR), (False, SIB), (True, PAR), (True, SIB)):
+                hit = np.argwhere((values[kind] <= best+floor) & (with_s == s_side))
+                if len(hit):
+                    break
+            i, j = (int(x) for x in hit[0])
+        else:
+            sib_ok = upper                                                         # s may be a sibling
+            lam = np.where(upper, tsib, np.inf)
+            tp = np.where(par_ok, tpar, np.inf)
+            as_par = np.minimum(tp, tp.T) <= tsib+floor                            # the pair's decided relation
+            tied = lam <= float(lam.min())+floor
+            hit = np.argwhere(tied & as_par)
+            if not len(hit):
+                hit = np.argwhere(tied)
+            i, j = (int(x) for x in hit[0])
+            kind = SIB
+            if as_par[i, j]:
+                kind = PAR
+                ways = [(float(tpar[x, y]), K[x], x, y) for x, y in ((i, j), (j, i)) if par_ok[x, y]]
+                i, j = min(ways)[2:]
+            values = {SIB: tsib, PAR: tpar}
         T = float(values[kind][i, j])
         other = None
         if kind == SIB:
@@ -378,9 +471,11 @@ def grouping(Dr, Dx, n, kappa=KAPPA, eps_r=0., n_max=N_CANDIDATES, wall=WALL_S, 
             rb = A[a, b]-ra
             if ra <= short or rb <= short:                                          # restriction 3
                 near, far = (a, b) if ra <= rb else (b, a)
-                if near > n:                                                       # the near node may be a parent
-                    stats["sib_to_par"] += 1
+                if near > n or near == 0:                                          # the near node may be a parent
+                    stats["sib_to_par"] += 1                                       # (s is a sibling only in LAMBDA)
                     kind, a, b = PAR, far, near
+        if kind == SIB and 0 in (a, b):
+            stats["s_sibling"] += 1
         if kind == PAR:
             edges.append((b, a, float(A[a, b]), float(B[a, b])))
             K.remove(a)
@@ -408,8 +503,10 @@ def grouping(Dr, Dx, n, kappa=KAPPA, eps_r=0., n_max=N_CANDIDATES, wall=WALL_S, 
 
     def candidate(state, parent, depth):
         K, edges = state["K"], list(state["edges"])
-        s, x = K
+        s, x = K                                       # s first (index 0) unless a LAMBDA sibling join took it in
         edges.append((s, x, max(float(A[s, x]), 0.), max(float(B[s, x]), 0.)))
+        if any(c == 0 for _, c, _, _ in edges):        # s was made a sibling (LAMBDA only): orient the tree from s
+            edges = rerooted(edges)
         log = [*state["log"], (END, x, s, float(A[s, x]), False)]
         to = lambda v: node_of(v, n)
         return dict(edges=[(to(p), to(c), dr, dx) for p, c, dr, dx in edges],
@@ -542,39 +639,58 @@ def fit_beta(libraries, ridge=0., iterations=100):
 
 
 # ------------------------------------------------------------------ the arm
-def library(P, Q, Y, V0sq, known_v0=False, params=None, diagnostics=None):
-    """Every step of the arm: dict(library, features (candidates x 4), selected, R, X, delta, settings)."""
+def library(P, Q, Y, V0sq, known_v0=False, params=None, diagnostics=None, rule=GLOBAL, fitted=None):
+    """Every step of the arm: dict(library, trees, features (candidates x 4), selected, R, X, delta, settings, arm,
+    rule). rule: the pair rule (GLOBAL for the arms' rows; LAMBDA only as the labelled sensitivity). fitted: an earlier
+    library() result on the same data with the same arm and alpha, whose R, X, delta are reused (no program solved)."""
     diagnostics = {} if diagnostics is None else diagnostics
     p = settings(params, known_v0)
-    diagnostics.update(arm="flynn_v0" if known_v0 else "flynn", settings={k: v for k, v in p.items()},
-                       source="flynn_spec.md (3dc0dc1); F23 rebuilt from FG24 and FT26 (open)")
+    arm = "flynn_v0" if known_v0 else "flynn"
+    if rule not in RULES:
+        raise ValueError(f"pair rule {rule!r}: one of {RULES}")
+    diagnostics.update(arm=arm, settings={k: v for k, v in p.items()},
+                       source="flynn_spec.md (3dc0dc1, amended); F23 rebuilt from FG24 and FT26 (open)")
+    if rule != GLOBAL:
+        diagnostics["pair_rule"] = f"{rule} (labelled sensitivity, never an arm's row)"
     P, Q, Y, V0sq = (np.asarray(x, float) for x in (P, Q, Y, V0sq))
     U, a, b, V0 = inputs(P, Q, Y, V0sq)
     dU, da, db, dV0 = differences(U, a, b, V0)
     n = U.shape[1]
     if n < 2 or len(dU) < 2:
         raise ValueError("Flynn needs two meters and three hours at least")
-    identifiable(da, db, diagnostics)
-    R, X, delta = sensitivity(dU, da, db, p["alpha"], dV0 if known_v0 else None, diagnostics)
+    if fitted is None:
+        identifiable(da, db, diagnostics)
+        R, X, delta = sensitivity(dU, da, db, p["alpha"], dV0 if known_v0 else None, diagnostics)
+    else:
+        if fitted.get("arm") != arm or fitted["settings"]["alpha"] != p["alpha"]:
+            raise ValueError(f"fitted comes from {fitted.get('arm')} with alpha {fitted['settings']['alpha']}, not "
+                             f"{arm} with alpha {p['alpha']}")
+        R, X, delta = (np.array(fitted[k], float) for k in ("R", "X", "delta"))
+        if R.shape != (n, n) or X.shape != (n, n) or delta.shape != (len(dU),):
+            raise ValueError("fitted R, X, delta do not match the data's shape")
+        diagnostics["program"] = dict(reused=True)
     Dr, Dx = distances(R, X)
     depth = float(np.median(np.diag(R)))
     groups = diagnostics.setdefault("grouping", {})
-    lib = grouping(Dr, Dx, n, p["kappa"], p["eps_r"]*depth, p["n_candidates"], p["wall_s"], None, groups)
+    lib = grouping(Dr, Dx, n, p["kappa"], p["eps_r"]*depth, p["n_candidates"], p["wall_s"], None, groups, rule=rule)
     t0 = perf_counter()
     data = dict(U=U, a=a, b=b, dU=dU, da=da, db=db, sign=np.sign(U[:, :, None]-U[:, None, :]), corr=corr(U))
     F = np.array([features(c, data, delta, V0 if known_v0 else None) for c in lib])
     chosen = select(F, p["beta"])
     trees = [lines_of(tree_family([e[:3] for e in c["edges"]], n, -np.inf), n) for c in lib]
+    under_s = sum(1 for kind, _, b, _, _ in lib[0]["log"] if kind == PAR and b == -1)
     groups.update(distinct_trees=len(set(trees)), median_root_depth=depth, selected=chosen,
                   selected_is_first=chosen == 0, selected_features=dict(zip(FEATURES, map(float, F[chosen]))),
-                  first_tree=[list(C) for C in trees[0]], feature_seconds=perf_counter()-t0)
-    return dict(library=lib, trees=trees, features=F, selected=chosen, R=R, X=X, delta=delta, settings=p)
+                  first_tree=[list(C) for C in trees[0]], first_par_under_s=under_s,
+                  first_decisions=len(lib[0]["log"])-1, feature_seconds=perf_counter()-t0)
+    return dict(library=lib, trees=trees, features=F, selected=chosen, R=R, X=X, delta=delta, settings=p, arm=arm,
+                rule=rule)
 
 
-def run(P, Q, Y, V0sq, known_v0=False, params=None, diagnostics=None, keep=None):
+def run(P, Q, Y, V0sq, known_v0=False, params=None, diagnostics=None, keep=None, rule=GLOBAL):
     """The selected candidate's family (builders.tree_family at threshold -inf: every built subtree kept, as for
-    Park); keep: a dict that receives library()'s result (diagnosis runners)."""
-    out = library(P, Q, Y, V0sq, known_v0, params, diagnostics)
+    Park); keep: a dict that receives library()'s result (diagnosis runners); rule: see library()."""
+    out = library(P, Q, Y, V0sq, known_v0, params, diagnostics, rule)
     if keep is not None:
         keep.update(out)
     edges = out["library"][out["selected"]]["edges"]

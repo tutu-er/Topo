@@ -6,7 +6,11 @@ is drawn from seeded numpy or computed by our own power flow on hand-made feeder
 """
 from __future__ import annotations
 
+import itertools
 import json
+import math
+import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +20,8 @@ from ptid.runs import passive_baselines as pb
 
 GOLDEN = Path(__file__).resolve().parent/"golden"/"passive_baselines_96071c4.json"
 GOLDEN_METHODS = ("park", "rg", "nj", "rnj")
+GOLDEN_PLATFORM = "win32"        # the golden file was written on this project's Windows PC (sys.platform there)
+GOLDEN_FLOAT_TOL = 1e-12         # elsewhere (other BLAS / CPU, e.g. the Linux server) floats within this, rest exact
 
 
 # ------------------------------------------------------------------ fixed inputs
@@ -153,15 +159,58 @@ def write_golden(commit):
                       encoding="utf-8", newline="\n")
 
 
+def float_gap(a, b):
+    """The largest relative difference between two golden-form values (floats as "float:repr"), or None when they
+    differ in anything else (keys, lengths, statuses, trees, errors, ints, a nonfinite float)."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        if sorted(a) != sorted(b):
+            return None
+        gaps = [float_gap(a[k], b[k]) for k in a]
+    elif isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return None
+        gaps = [float_gap(x, y) for x, y in zip(a, b)]
+    elif isinstance(a, str) and isinstance(b, str) and a.startswith("float:") and b.startswith("float:"):
+        x, y = float(a[6:]), float(b[6:])
+        if x == y or (math.isnan(x) and math.isnan(y)):
+            return 0.
+        return abs(x-y)/max(abs(x), abs(y)) if math.isfinite(x) and math.isfinite(y) else None
+    else:
+        return 0. if a == b else None
+    return None if any(g is None for g in gaps) else max(gaps, default=0.)
+
+
 def test_existing_passive_baselines_bit_identical():
     """park, rg, nj, rnj and the nine builder trees give exactly the golden outputs (status, trees, errors and every
-    diagnostic, floats compared by repr), and passive_baselines' own selfcheck still passes."""
+    diagnostic, floats compared by repr), and passive_baselines' own selfcheck still passes. Bit-identity is asserted
+    on the platform the golden file was written on; elsewhere (another BLAS / CPU) statuses, trees, errors and ints
+    stay exact and floats must agree to GOLDEN_FLOAT_TOL, the largest difference reported as a warning."""
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))["outputs"]
     now = golden_outputs()
     assert sorted(now) == sorted(golden)
-    for key in golden:
-        assert now[key] == golden[key], key
+    if sys.platform == GOLDEN_PLATFORM:
+        for key in golden:
+            assert now[key] == golden[key], key
+    else:
+        worst = 0.
+        for key in golden:
+            gap = float_gap(now[key], golden[key])
+            assert gap is not None and gap <= GOLDEN_FLOAT_TOL, (key, gap)
+            worst = max(worst, gap)
+        if worst:
+            warnings.warn(f"golden floats differ by up to {worst:.1e} relative on {sys.platform} (written on "
+                          f"{GOLDEN_PLATFORM}); statuses, trees and errors are identical")
     assert pb.selfcheck()["passed"]
+
+
+def test_golden_float_gap():
+    """The comparison used off the golden platform: floats within a relative gap, everything else exact."""
+    a = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1.0", "y": [3, "float:nan"]}}
+    b = {"status": "ok", "tree": [[0, 1]], "d": {"x": "float:1.0000000000001", "y": [3, "float:nan"]}}
+    assert 0 < float_gap(a, b) < 1e-12 and float_gap(a, a) == 0.
+    for change in (dict(tree=[[0, 2]]), dict(status="failed"), dict(d={"x": "float:1.0", "y": [4, "float:nan"]}),
+                   dict(d={"x": "float:inf", "y": [3, "float:nan"]})):
+        assert float_gap(a, {**b, **change}) is None, change
 
 
 # ------------------------------------------------------------------ Flynn: our own AC power flow, noiseless
@@ -202,6 +251,19 @@ def ac_feeder(days=8, seed=20261218, v0_steps=True, layout="wide"):
     return P, Q, V0[:, None]**2-V**2, V0**2
 
 
+def junction_splits(layout):
+    """The lines a split of a junction with three or more children can add: for every such node of the layout (s
+    included), the union of the meter sets of exactly two of its children."""
+    cables = AC_CABLES[layout]
+    meters = sorted(b for _, b, _ in cables if b >= 10)
+    children = {}
+    for a, b, _ in cables:
+        children.setdefault(a, []).append(b)
+    below = lambda v: [meters.index(v)] if v >= 10 else [i for c in children[v] for i in below(c)]
+    return {tuple(sorted(below(x)+below(y))) for kids in children.values() if len(kids) >= 3
+            for x, y in itertools.combinations(kids, 2)}
+
+
 def no_seconds(x):
     """Diagnostics without the wall-clock fields (every key ending in "seconds")."""
     if isinstance(x, dict):
@@ -225,9 +287,11 @@ def check_candidate(cand, n):
     assert laminar(family)
 
 
-def test_flynn_defaults_are_the_published_values():
-    """The original rows' parameters (spec Section 8): alpha 0.01, kappa 10, eps_r 0, cap 500, wall guard 600 s,
-    beta (1, 0, 0, 0); flynn_v0 has no alpha; run_baseline records them; tuning parameters only for the Flynn arms."""
+def test_flynn_original_parameters():
+    """The original rows' parameters (spec Section 8): kappa 10 (F23's published value), alpha 0.01 and cap 500
+    (Fang's values when he ran F23), eps_r 0 (unpublished: our choice, not a published default), wall guard 600 s and
+    beta (1, 0, 0, 0) (ours); flynn_v0 has no alpha; run_baseline records them; tuning parameters only for the Flynn
+    arms, anything malformed refused with ValueError before any data are read."""
     from ptid.runs import flynn
     assert flynn.DEFAULTS == dict(alpha=.01, eps_r=0., beta=(1., 0., 0., 0.), kappa=10., n_candidates=500, wall_s=600.)
     assert flynn.settings() == flynn.DEFAULTS
@@ -241,7 +305,9 @@ def test_flynn_defaults_are_the_published_values():
     assert tuned["status"] == "ok" and tuned["diagnostics"]["settings"]["alpha"] == .1
     assert tuned["diagnostics"]["grouping"]["eps_r_pu"] == .02*tuned["diagnostics"]["grouping"]["median_root_depth"]
     for method, params in (("rg", {}), ("park", dict(eps_r=0.)), ("flynn_v0", dict(alpha=.01)),
-                           ("flynn", dict(kappa=5.)), ("flynn", dict(alpha=0.)), ("flynn", dict(beta=(1., 0.)))):
+                           ("flynn", dict(kappa=5.)), ("flynn", dict(alpha=0.)), ("flynn", dict(beta=(1., 0.))),
+                           ("flynn", dict(beta=1.)), ("flynn", dict(eps_r="x")), ("flynn", dict(alpha=None)),
+                           ("flynn", [("eps_r", 0.)])):
         try:
             pb.run_baseline(method, P, Q, Y, V0sq, params=params)
         except ValueError:
@@ -265,14 +331,17 @@ def test_flynn_ac_noiseless_recovers_the_tree():
     - "binary" (latent junctions of two children), the original parameters: both arms return the true meter groups,
       first and selected.
     - "wide" (latent junctions of three children, s with three), eps_r = 0.01 of the median root depth (a value of the
-      calibration grid; F23's restriction 3): both arms exact, first and selected. At the original eps_r = 0 every true
-      line is found and each extra line is a split of a three-child junction: with one witness left (|K| = 3) Tsib is
+      calibration grid; F23's restriction 3): both arms exact, first and selected. At the original eps_r = 0 (our
+      choice: the value is unpublished) every true line is found and each extra line is a split of a three-child
+      junction (the union of exactly two of its children, junction_splits): with one witness left (|K| = 3) Tsib is
       0, and the linearisation error (about 1e-4 of the distances, far above the floor) gives the third child's
       branch a length just above 0; restriction 3 with eps_r > 0 is what the method has against it."""
+    splits = junction_splits("wide")
+    assert splits == {(0, 1), (0, 2, 3), (1, 2, 3), (5, 6), (5, 7), (6, 7), (0, 1, 2, 3, 4), (0, 1, 2, 3, 5, 6, 7),
+                      (4, 5, 6, 7)}
     for layout, params in (("binary", None), ("wide", dict(eps_r=.01)), ("wide", None)):
         truth = set(AC_TRUTH[layout])
         P, Q, Y, V0sq = ac_feeder(layout=layout)
-        n = P.shape[1]
         for method in ("flynn", "flynn_v0"):
             r = pb.run_baseline(method, P, Q, Y, V0sq, params=params)
             assert r["status"] == "ok", r
@@ -283,7 +352,7 @@ def test_flynn_ac_noiseless_recovers_the_tree():
             if layout == "wide" and params is None:
                 extra = set(r["tree"])-truth
                 assert truth <= set(r["tree"]), (method, r["tree"])
-                assert all(any(set(E) < set(L) for L in [*truth, tuple(range(n))]) for E in extra), (method, extra)
+                assert extra <= splits, (method, extra)
                 continue
             assert set(r["tree"]) == truth, (layout, method, r["tree"])
             assert set(map(tuple, groups["first_tree"])) == truth
@@ -306,6 +375,77 @@ def test_flynn_grouping_exact_metrics():
         assert sorted(first) == sorted(truth), seed
         for cand in lib:
             check_candidate(cand, n)
+
+
+def test_flynn_lambda_rule_sensitivity():
+    """The labelled sensitivity rule (FT26 2.5.4's wording: the pair with the smallest Lambda = Tsib, then parent-child
+    if Tpar <= Tsib; s may be a sibling, the tree re-rooted at s): exact on the exact metrics of the same 50 random
+    trees (using s-sibling joins), every candidate valid and rooted at s on noisy metrics, the shared-matrix restore
+    equal to full copies; the arms' GLOBAL rule never makes s a sibling. Unknown rules are refused."""
+    from ptid.method.sets import lines_of
+    from ptid.runs import flynn
+    s_siblings = 0
+    for seed in range(50):
+        rng = np.random.default_rng(7000+seed)
+        n = int(rng.integers(5, 31))
+        edges, truth = random_tree(rng, n, trunk=bool(seed % 2))
+        S = shared_matrix(edges, n)
+        Dr, Dx = flynn.distances(S, .4*S)
+        diag = {}
+        lib = flynn.grouping(Dr, Dx, n, diagnostics=diag, rule=flynn.LAMBDA)
+        first = lines_of(builders.tree_family([e[:3] for e in lib[0]["edges"]], n, -np.inf), n)
+        assert sorted(first) == sorted(truth), seed
+        s_siblings += diag["s_sibling"]
+        for cand in lib:
+            check_candidate(cand, n)
+    assert s_siblings > 0
+    for seed in range(12):
+        rng = np.random.default_rng(9100+seed)
+        n = int(rng.integers(8, 18))
+        edges, _ = random_tree(rng, n, trunk=bool(seed % 2))
+        S = shared_matrix(edges, n)
+        E = .02*S.mean()*rng.normal(size=(n, n))
+        S = S+(E+E.T)/2
+        Dr, Dx = flynn.distances(S, .4*S)
+        diag = {}
+        lib = flynn.grouping(Dr, Dx, n, n_max=40, diagnostics=diag, rule=flynn.LAMBDA)
+        same = flynn.grouping(Dr, Dx, n, n_max=40, diagnostics={}, copy_state=True, rule=flynn.LAMBDA)
+        assert [c["edges"] for c in same] == [c["edges"] for c in lib]
+        for cand in lib:
+            check_candidate(cand, n)
+        glob = {}
+        lib = flynn.grouping(Dr, Dx, n, n_max=40, diagnostics=glob)
+        assert "s_sibling" not in glob
+        assert not any(kind == flynn.SIB and -1 in (a, b) for c in lib for kind, a, b, _, _ in c["log"])
+    try:
+        flynn.grouping(Dr, Dx, n, diagnostics={}, rule="smallest")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("an unknown pair rule was accepted")
+
+
+def test_flynn_fitted_reuse():
+    """library(..., fitted=earlier result) skips the program and gives the library a fresh run gives (the same arm,
+    alpha and data; other eps_r, beta or pair rule allowed); a fit of another arm or alpha is refused."""
+    from ptid.runs import flynn
+    P, Q, Y, V0sq = ac_feeder(days=3, seed=5)
+    for known in (True, False):
+        out = flynn.library(P, Q, Y, V0sq, known, None, {})
+        for params, rule in ((None, flynn.GLOBAL), (dict(eps_r=.02), flynn.GLOBAL), (None, flynn.LAMBDA)):
+            d = {}
+            again = flynn.library(P, Q, Y, V0sq, known, params, d, rule, fitted=out)
+            fresh = flynn.library(P, Q, Y, V0sq, known, params, {}, rule)
+            assert d["program"] == dict(reused=True)
+            assert [c["edges"] for c in again["library"]] == [c["edges"] for c in fresh["library"]]
+            assert again["features"].tolist() == fresh["features"].tolist() and again["selected"] == fresh["selected"]
+        refused = [(not known, None)] if known else [(True, None), (False, dict(alpha=.1))]
+        for other, params in refused:
+            try:
+                flynn.library(P, Q, Y, V0sq, other, params, {}, fitted=out)
+            except ValueError:
+                continue
+            raise AssertionError(f"a fit of {out['arm']} was reused for known_v0={other}, params={params}")
 
 
 def test_flynn_backtracking_last_in_first_out():
@@ -347,34 +487,50 @@ def test_flynn_backtracking_last_in_first_out():
 
 
 def test_flynn_failed_cases_are_reported_not_raised(monkeypatch):
-    """Nonpositive squared voltage, constant data, a fixed power factor at every meter (no sensitivity on R
-    identified), a nonfinite reading, a single meter and a program that does not reach optimality all give status
-    "failed" with the reason, never an exception. One meter at a fixed power factor is listed and the run goes on."""
+    """Nonpositive squared voltage, constant data (P, Q, Y and V0sq), one power factor at every meter (no R_ij fixed:
+    the guard), a nonfinite reading, a single meter and a program that stops at its barrier iteration limit (the real
+    status check, not a stub) all give status "failed" with the reason, never an exception. Collinear meters that leave
+    R fixed go on and are listed: one meter at a fixed power factor; two at the same one (their R_ij unfixed, listed);
+    a different fixed power factor at every meter (R_ij fixed by symmetry); no reactive power anywhere (R fixed)."""
     from ptid.runs import flynn
     P, Q, Y, V0sq = ac_feeder(days=2)
     bad_v = Y.copy()
     bad_v[5, 3] = V0sq[5]+1.
     nan = P.copy()
     nan[0, 0] = np.nan
-    cases = dict(nonpositive=(P, Q, bad_v, V0sq), constant=(np.full_like(P, .01), np.full_like(Q, .003), Y, V0sq),
-                 fixed_pf=(P, .3*P, Y, V0sq), nonfinite=(nan, Q, Y, V0sq), one_meter=(P[:, :1], Q[:, :1], Y[:, :1], V0sq))
+    constant = (np.full_like(P, .01), np.full_like(Q, .003), np.full_like(Y, float(Y.mean())),
+                np.full_like(V0sq, float(V0sq.mean())))
+    cases = dict(nonpositive=(P, Q, bad_v, V0sq), constant=constant, fixed_pf=(P, .3*P, Y, V0sq),
+                 nonfinite=(nan, Q, Y, V0sq), one_meter=(P[:, :1], Q[:, :1], Y[:, :1], V0sq))
     for name, args in cases.items():
         for method in ("flynn", "flynn_v0"):
             r = pb.run_baseline(method, *args)
             assert r["status"] == "failed" and r["tree"] is None and r["error"], (name, method, r)
+            if name in ("constant", "fixed_pf"):
+                assert r["error"].startswith(flynn.GUARD), r["error"]
 
-    one = Q.copy()
-    one[:, 4] = .3*P[:, 4]                     # one meter at a fixed power factor: listed, the run goes on
-    for method in ("flynn", "flynn_v0"):
-        r = pb.run_baseline(method, P, one, Y, V0sq)
-        assert r["status"] == "ok" and r["diagnostics"]["collinear_meters"] == [4], r
+    n = P.shape[1]
+    one, two = Q.copy(), Q.copy()
+    one[:, 4] = .3*P[:, 4]
+    two[:, [3, 4]] = .3*P[:, [3, 4]]
+    ratios = np.linspace(.2, .45, n)
+    go_on = dict(one=(one, [4], {4: "ratio"}, []), two=(two, [3, 4], {3: "ratio", 4: "ratio"}, [[3, 4]]),
+                 every=(ratios*P, list(range(n)), {j: "ratio" for j in range(n)}, []),
+                 no_q=(0.*P, list(range(n)), {j: "no_q" for j in range(n)}, []))
+    for name, (q, meters, kinds, pairs) in go_on.items():
+        for method in ("flynn", "flynn_v0"):
+            r = pb.run_baseline(method, P, q, Y, V0sq)
+            d = r["diagnostics"]
+            assert r["status"] == "ok", (name, method, r)
+            assert d["collinear_meters"] == meters and d["collinear_kinds"] == kinds, (name, method, d)
+            assert d["unidentified_pairs"] == pairs, (name, method, d)
 
-    def not_optimal(*args, **kwargs):
-        raise RuntimeError("Flynn's sensitivity program ended with status NUMERIC")
-    monkeypatch.setattr(flynn, "sensitivity", not_optimal)
+    monkeypatch.setitem(flynn.BARRIER, "BarIterLimit", 1)
     for method in ("flynn", "flynn_v0"):
         r = pb.run_baseline(method, P, Q, Y, V0sq)
-        assert r["status"] == "failed" and "NUMERIC" in r["error"]
+        assert r["status"] == "failed" and "ITERATION_LIMIT" in r["error"], r
+        assert r["diagnostics"]["program"]["status_name"] == "ITERATION_LIMIT"
+        assert r["diagnostics"]["program"]["retried_numeric"] is False
 
 
 def test_flynn_deterministic():
