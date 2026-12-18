@@ -5412,19 +5412,46 @@ methodological problem is reported at once; independent work continues.
     data-tuned clustering thresholds, all customers metered); Deka et al. 2018, Bolognani et al. 2013 and Weng et
     al. 2017 (no latent nodes, or need line impedances and hidden-node covariances we do not have).
 - *WG's 5 + 0 against OPT (R1, D1; 96 dev cases; starts copied 2026-12-18 ~13:30 UTC: `phaseW/starts_WG_s8186.jsonl`
-  md5 56dc5a42, `starts_OPT_s8286.jsonl` 1e3c46cb; readout `phaseW/WGS_starts_s8186.md`, wgs_full_report.py).*
-  MAST accuracy WG 95.1% (5682 of 5976) against OPT 95.0% (5679), OPT-W0 93.9% (5612); WG against OPT better 3, worse 5,
-  net +3 meters (A -5, M +8). Right paths 74.5% against 75.3% (-0.8 pt), behind cabinets 57.9% against 59.4% (-1.5 pt),
-  exact cabinet lines 76 against 78 of 120 (-2), exact trees 32 and 32, false lines 62 and 62, certified 20 and 20,
-  search-stopped trees 42 against 43. R1 pooled: **FAIL** on behind cabinets (-1.5 pt, limit -1) and exact cabinet
-  lines (-2, limit -1); wrong certificates UNDECIDED (no full check of the start trees yet: the x5 checks at the chains'
-  ends check each start tree, unchecked false cabinet lines WG 40, OPT 39). Seed 81 alone: MAST +24 (better 2, worse
-  0), every criterion passes but the certificates; seeds 82-86: MAST -21 (better 1, worse 5) and the two failures. Of
-  the 8 cases where the trees differ, 7 rest on searches with stopped solves on both sides (gaps 60-1017 H, above m);
-  the two lost cabinet lines (A2p_1 s83, M2p_1 s83) are among them; the one all-proved difference is A1_1 s81, +3 for
-  WG. Proved-only pairs: 51 of 96, net +3 (1 better, 0 worse). So WG now fails R1 at 8 + 0 and 6 + 0 on the solver
+  md5 56dc5a42, `starts_OPT_s8286.jsonl` 1e3c46cb; readout `phaseW/WGS_starts_s8186.md`, wgs_full_report.py).* MAST
+  accuracy WG 95.1% (5682 of 5976) against OPT 95.0% (5679), OPT-W0 93.9% (5612); WG against OPT better 3, worse 5,
+  net +3 meters (A -5, M +8). Right paths 74.5% against 75.3% (-0.8 pt), behind cabinets 57.9% against 59.4% (-1.5
+  pt), exact cabinet lines 76 against 78 of 120 (-2), exact trees 32 and 32, false lines 62 and 62, certified 20 and
+  20, search-stopped trees 42 against 43. R1 pooled: **FAIL** on behind cabinets (-1.5 pt, limit -1) and exact cabinet
+  lines (-2, limit -1); wrong certificates UNDECIDED at the time, settled 0 against 0 in the next item (no full check
+  of the start trees yet: the x5 checks at the chains' ends check each start tree, unchecked false cabinet lines WG
+  40, OPT 39). Seed 81 alone: MAST +24 (better 2, worse 0), every criterion passes but the certificates; seeds 82-86
+  alone (descriptive): MAST -21 (better 1, worse 5), right paths -1.1 pt, behind cabinets -2.0 pt, cabinet lines -2,
+  four criteria under their limits (corrected 2026-12-18 ~20:45 UTC; it read "and the two failures"). Of the 8 cases
+  where the trees differ, 7 rest on searches with stopped solves on both sides (gaps 60-1017 H, above m); the two lost
+  cabinet lines (A2p_1 s83, M2p_1 s83) are among them; the one all-proved difference is A1_1 s81, +3 for WG.
+  Proved-only pairs: 51 of 96, net +3 (1 better, 0 worse). So WG now fails R1 at 8 + 0 and 6 + 0 on the solver
   criterion and at 5 + 0 on two accuracy criteria whose differences rest on stopped solves; 5 + 1 (DUAL) follows when
   WG's day and day end are done. Reported to the user under D1 before any change of reference.
+- *WG against OPT at all four points with every full check (R1, D1; 96 dev cases; 2026-12-18 ~20:30 UTC). WG's chain
+  ended exit 0 at 20:01:00 UTC (copied 3407a6d: `phaseW/end_WG_s8186.json` md5 60532042, `chain_WG_full.log`
+  d0be14dc); readout `phaseW/WGS_full_s8186.md` (wgs_full_report.py with all 11 full-check logs). Every number checked
+  by two independent agents (workflow wf_de24c0ce-14f: certificates recomputed from the raw rows and logs without the
+  report's matching; R1 inputs recomputed with the project's scoring helpers): all confirmed.* Certificates settled:
+  wrong certificates (full check) WG against OPT 1 against 1 at 8 + 0 (M2p_1 s86, the same 21-meter line in identical
+  trees), 0 against 0 at 6 + 0 and at 5 + 0 (start trees checked through the x5 rows' start side, byte-identical), 2
+  against 2 at 5 + 1 (A2p_0 s85, M2p_0 s86, reused from the x5 day's checks; DUAL's own checks 0 wrong); no unchecked
+  false cabinet line for WG or OPT at any point. R1 pooled, the registered verdicts: 8 + 0 **FAIL** only on
+  search-stopped trees (18 against 15, limit 17; MAST +45, better 2 / worse 0); 6 + 0 **FAIL** only on search-stopped
+  trees (32 against 27; MAST +39, 4 / 1); 5 + 0 **FAIL** on behind cabinets (-1.51 pt) and exact cabinet lines (76
+  against 78), both entirely from A2p_1 s83 and M2p_1 s83, where both arms' searches stopped node MIQPs with gaps
+  128-1017 H; MAST passes at its limit (worse 5 = better 3 + 2) and right paths at -0.84 pt (limit -1); 5 + 1 (DUAL)
+  **comparable and better** (MAST +25, 3 / 0; search-stopped 16 against 18). Solver reading (D1, D23): the 3 trees
+  only WG stops on at 8 + 0 and the 6 at 6 + 0 all end in OPT's whole tree; the 8 + 0 fail rests on one tree, M2p_0
+  s84, whose only stopped solve is the first-tree MIQP (11.83 H): node MIQPs alone would give 17 against 15 (a pass),
+  but the registered count includes the first-tree MIQP, so the fail stands. 5 + 1: D20's reuse paragraph (not D1,
+  which says 5 + 1 is not downgraded) supersedes the 48 M days (old battery world) and reruns WG's and OPT's M days in
+  P1.2 for D1's 5 + 1 judgement; the A half alone (48 cases, valid) is comparable and better (net +23, 2 / 0; cabinet
+  lines +1; certified +2; wrong 1 against 1; search-stopped 3 against 5). WS (no DUAL yet): 6 + 0 certificates
+  UNDECIDED (3 unchecked false cabinet lines, M2p_1 s84 and s86: WS's s82-86 rows were never fully checked at 8 + 0 or
+  6 + 0; its other trees borrow identical trees' checks). Latent weaknesses of the readout, no effect on these
+  numbers: log coverage matched by tally, not per case or md5; the identical-tree key leaves out the penalty model
+  (W1's orig-penalty checks are in the registry; every WG and OPT start tree also has its own p2 check, all 0 wrong).
+  Reported to the user under D1.
 - *P0S-1: D20's corrected battery world on real closed-loop days (V1, V3, V7; the review of 4538c48, F2).* Server
   request P0S-1 (checkout ~/Topo_P0S at 96071c4e = c37c1b0 + diagnostics/battery_day.py; script P0/phaseP0S1.sh,
   d3aabe7), launched 12:04 UTC, exit 0 at 14:17:45 UTC 2026-12-18; copied into `P0/` (md5 starts_WG_s81sub ef7130dd,
