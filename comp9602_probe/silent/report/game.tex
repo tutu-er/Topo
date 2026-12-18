@@ -1,0 +1,95 @@
+\section{A Test Against Unknown Noise Laws}
+\subsection{Choices and uncertainty}
+Of $m=k+n$ sibling laterals, $k\ge2$ might share an extra
+line and $n\ge1$ are references. One meter per lateral
+reports a change in squared-voltage drop. The first $k$
+can change demand. Write $U\in\R^{k\times T}$ for the
+changes over $T$ trials. With $E=[I_k\ \ 0]^\T$,
+$J=\one_k\one_k^\T$ and nominal local responses subtracted,
+the $m\times T$ readings are
+\begin{equation}\label{eq:model}
+Y=\underbrace{\one_m z^\T+E(hJ+\diag\xi)U}_{\mu}+N .
+\end{equation}
+Here $z\in\R^T$ absorbs any common voltage shift.
+The disputed edge carries the sum of all inputs. Its
+normalized gain is $h=0$ under $H_0$ and $1\le h\le h_{\max}$
+under $H_1$. Each local path affects only its own meter
+with residual gain $|\xi_i|\le b_i/2$. Both trees can refit
+these gains, each fit holding across \emph{all} trials.
+
+Let $\mathcal C_j(U)$ collect the means under $H_j$.
+For noise laws $\mathcal P$ with $\E N=0$ and
+$\mathrm{Cov}(\mathrm{vec}\,N)\preceq\sigma^2 I$, every unit
+contrast has variance at most $\sigma^2>0$. No independence
+is required among readings. The covariance assumption
+is stronger than bounding each reading's variance.
+Declare $H_1$ with probability
+$\phi(Y)\in[0,1]$ using a private draw independent of $N$.
+For $0<\alpha<1/2$, solve
+\begin{equation}\label{eq:original}
+\begin{aligned}
+\inf_{T,U,\phi}\quad &\norm U_\F^2\\
+\text{s.t.}\quad &
+\sup_{\substack{\mu\in\mathcal C_j(U)\\ \mathcal L(N)\in\mathcal P}}
+  \E|\phi(\mu+N)-j|\le\alpha,\quad j=0,1 .
+\end{aligned}
+\end{equation}
+Any positive integer $T$ is allowed. The energy
+$B=\norm U_\F^2$ charges both signs equally. Both constraints
+must hold, so no class prior is needed.
+
+\subsection{The exact price of a probability guarantee}
+For fixed $U$, let $2a$ be the Frobenius distance between
+the two polyhedra of means. The minimax error is
+\begin{equation}\label{eq:risk}
+R_\star=
+\begin{cases}
+p/2 & \text{private draw},\\
+p   & \text{hard decision},
+\end{cases}
+\qquad p=\frac{\sigma^2}{a^2+\sigma^2}.
+\end{equation}
+
+\step{Lower bound}
+If $a=0$, both labels admit the same noiseless reading.
+Otherwise write a closest pair as $Y_c\pm aV$ with
+$\norm V_\F=1$. For each label put mass $p$ at $Y_c$ and
+$1-p$ at $Y_c\pm wV$, where $w=a+\sigma^2/a$.
+Since $(1-p)w=a$ and $(1-p)w^2-a^2=\sigma^2$, each
+law has the correct mean and noise variance $\sigma^2$
+along $V$, zero elsewhere. At the common atom~\cite{tv},
+the two losses sum to one. Their maximum is at least
+$1/2$, and is one for any deterministic rule.
+
+\step{Matching rule}
+By the nearest-point inequalities~\cite{course},
+$s=\ip{V}{Y-Y_c}$ has mean at most $-a$ or at least $a$.
+Use a uniform threshold on $[-w/2,w/2]$, giving
+\begin{equation}\label{eq:ramp}
+\phi(s)=\min\{1,\max\{0,1/2+s/w\}\}.
+\end{equation}
+Moving either projected mean to its boundary with the
+noise law fixed can only increase the error. For $H_1$,
+Fig.~\ref{fig:moment} illustrates $1-\phi(s)\le(1-s/w)^2/2$.
+At mean $a$ its expectation is at most
+$[(1-a/w)^2+\sigma^2/w^2]/2=p/2$. Reflection handles
+$H_0$. For a hard threshold at zero, dropping $1/2$ bounds
+the error indicator and gives $p$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=.91\columnwidth]{figures/moment.pdf}
+\caption{At $a=2\sigma$, the worst law for $H_1$ puts 20\% at
+the midpoint and 80\% at $2.5\sigma$. The quadratic bound is exact
+at both atoms. The error is $0.2(0.5)+0.8(0)=0.1$.}
+\label{fig:moment}
+\end{figure}
+
+Thus~\eqref{eq:original} requires a mean separation of at least
+\begin{equation}\label{eq:target}
+g=2\sigma\sqrt{1/(2\alpha)-1}.
+\end{equation}
+For a deterministic test replace $2\alpha$ by $\alpha$.
+At 10\% the gaps are $4\sigma$ and $6\sigma$.
+Since separation scales linearly with amplitude, the
+energy ratio is $4/9$.

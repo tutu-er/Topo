@@ -1,0 +1,37 @@
+% !TeX program = pdflatex
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\hypersetup{pdftitle={Minimum-Energy Probing for Shared-Line Detection Under Distributional Uncertainty},
+ pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\T}{\mathsf T}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\F}{\mathrm F}
+\newcommand{\Opt}{D_\star}
+\newcommand{\ohm}{\mathrm{m}\Omega}
+\newcommand{\step}[1]{\textit{#1.}\enspace}
+\hyphenation{min-i-mum max-i-mum topo-logy prob-ing de-tec-tor}
+\input{numbers}
+\begin{document}
+\title{Minimum-Energy Probing for Shared-Line Detection\\Under Distributional Uncertainty}
+\author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{opening}
+\input{game}
+\input{convex}
+\input{algorithm}
+\input{structure}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

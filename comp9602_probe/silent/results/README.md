@@ -29,10 +29,15 @@ The number of bisections is the machine-independent performance measure.
   bounds use outward rounding. `energy_lower` and `energy_upper` use the best
   bounds through each step. Some costs for earlier steps are loose.
 * `history.json` contains the 40 corner checks, the zero-floor overlap and
-  two endpoints of a feasible segment for an observed common offset.
+  two endpoints of a feasible segment with a known source-voltage offset.
+  The key `common_offset_known_slacks` leaves the main trunk resistance
+  unknown. A direct observation of the entire trunk drop changes the model.
 * `decision.json` compares the two tests at means −2 and 2, variance at most one.
   A 481-point distribution LP puts mass on the two contact points for the
-  private rule. The analytical proof covers the entire real line.
+  private rule. With a hard threshold that declares zero on ties,
+  the positive class reaches 20% and the negative class reaches about
+  19.22% on this grid. The worst of the two is 20%. The analytical
+  proof covers the entire real line.
 * `environment.json` records normalized input hashes and software versions.
   Across two primary runs, all six files agreed byte for byte.
 

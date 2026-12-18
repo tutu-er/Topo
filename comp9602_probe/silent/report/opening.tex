@@ -1,0 +1,74 @@
+\begin{abstract}
+How much probing energy guarantees low error under
+either feeder topology? Both trees may refit their
+resistances. Only the noise mean and a variance bound
+in every direction are known. I convert the two error
+constraints into a distance between sets of means.
+Jointly factoring the probes and the decision weights
+gives an exact nuclear-norm program. A scalar bisection
+recovers at most two real probes. One can leave the disputed
+line unexcited while revealing the local effects that mask
+it. I prove that the best single trial costs at most $9/8$
+as much, and that this constant is sharp.
+Five cases needed no search and three took 34 or 35
+halvings. With history alone a second trial saved
+\savesix{} and \saveten{} at six and ten homes. At 10\%
+worst-case error, a private random threshold cut energy
+to $4/9$ of the deterministic minimum.
+\end{abstract}
+
+\section{Introduction}
+Suppose homes 1 and 3 in Fig.~\ref{fig:feeder} increase
+demand equally. A shared line carries the sum. If the
+local paths can absorb the same extra voltage drop, both
+trees predict identical readings at any amplitude.
+
+Now increase one demand and decrease the other equally.
+The line sees no net change. This trial alone also fails.
+Yet the local adjustments that explain the first trial
+leave a trace in the second. The same resistances must
+explain both.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=.91\columnwidth]{figures/homes6.pdf}
+\caption{Six homes on three laterals. Contracting the highlighted edge
+removes the disputed line. Homes 1 and 3 probe and measure.
+Home 5 provides a reference. Open circles are other homes.}
+\label{fig:feeder}
+\end{figure}
+
+I choose all inputs in advance and minimize energy at a
+given error limit. An opponent chooses the tree, its gains
+and a noise law. With a single trial a meter may have
+to choose between probing and sensing. Two trials let
+it do both while canceling its own uncertainty.
+
+\section{Related Work}
+\step{Active probing}
+Cavraro and Kekatos~\cite{cavraro} give conditions for full
+recovery, including full-rank probing at all leaves with all
+nodal voltages observed. Bhela et al.~\cite{bhela} screen
+injections for feasibility and separate states for load
+inference. I isolate one edge and allow
+continuous signed inputs under an energy budget.
+
+\step{Discrimination designs}
+Harman and M\"uller~\cite{harman} compare two refitted
+mean surfaces. Skanda and Lebiedz~\cite{skanda} iteratively
+add adverse parameters for nonlinear dynamics using local
+searches. Cheong and Manchester~\cite{cheong} use semidefinite
+relaxation and randomized recovery. Here rank-one coupling
+plus diagonal errors allow exact recovery of real inputs.
+
+\step{Decision rules and matrix geometry}
+Moment bounds yield minimax hyperplanes~\cite{mpm}.
+I combine sharp distribution overlap~\cite{tv} and randomized
+decisions~\cite{mrc} with mean sets controlled by the probes.
+I use nuclear-norm duality~\cite{recht}. Grover's matrix
+subspace criterion~\cite{grover} permits a witness rank up
+to the leading singular multiplicity. A $\sqrt{9/8}$
+norm ratio occurs in a $3\times2$ matrix completion
+problem~\cite{ordower,levene}. I bound the energy ratio
+for centered rank-one line responses with bounded
+diagonal refits in every dimension.

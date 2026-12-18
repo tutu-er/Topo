@@ -1,0 +1,124 @@
+\section{When Does the Second Trial Matter?}
+\subsection{A shortcut and a six-home calculation}
+If $b_i=b$, put $\beta=\sqrt{n/m}$ and
+$t_0=k\beta/(1+\beta)=\sqrt{mn}-n$. At $d=t\one_k$,
+the common direction $u=\one_k/\sqrt k$ has gain
+$\beta|k-t|$ and every contrast has gain $t$. Minimizing
+their maximum gives
+\begin{equation}\label{eq:wide}
+ \Opt=\max\{\beta(k-b),t_0\}.
+\end{equation}
+The nominal input $u$ alone gives $\beta(k-b)_+$ by
+averaging the fits. It is optimal through $b=t_0$ and useless
+at $b\ge k$. Even with unequal bounds, if $\min b_i\ge t_0$,
+the two modes tie at a feasible $t_0\one_k$.
+Use~\eqref{eq:circle} directly.
+
+For even $k$, let $w$ have equally many $\pm1/\sqrt k$
+entries and $\lambda=1/(1+\beta)$. An optimal pair in
+this regime is
+\begin{align}\label{eq:even}
+ U&=[\sqrt\lambda\,u,\ \sqrt{1-\lambda}\,w],\nonumber\\
+ V&=[\sqrt\lambda\,PEu/\beta,\ -\sqrt{1-\lambda}\,Ew].
+\end{align}
+Each $Z_{ii}=[\lambda\beta-(1-\lambda)]/k=0$. The first
+trial supplies the signal. The second cancels all fixed
+local gains. With free drift and $b\ge k$, refitting
+$d=k\one_k$ then $d=0$ destroys this plan's separation.
+
+For Fig.~\ref{fig:feeder}, $t_0=\sqrt3-1$, $\lambda=0.6340$.
+At 10\% error, scaling~\eqref{eq:even} gives approximately
+\[
+ \frac U\sigma=\begin{bmatrix}3.076&2.338\\3.076&-2.338\end{bmatrix},
+ \quad V=\begin{bmatrix}.325&-.428\\.325&.428\\-.650&0\end{bmatrix}.
+\]
+Home 1's two local contributions cancel before rounding.
+Home 5 removes the common shift. A unit line gain moves
+the mean score by $4\sigma$.
+
+\subsection{The best single trial}
+Let $D_1$ be its unit gap and $B_1=(g/D_1)^2$.
+Normalize the inside detector entries $p_i$ to sum to one
+before dividing by the detector norm. Zero sum loses
+the signal. Equal outside entries $-1/n$ minimize that
+norm. Optimizing the input along the positive coefficients
+in~\eqref{eq:gap} gives
+\begin{equation}\label{eq:one}
+ D_1^2=\max_{p\ge0,\,\sum p_i=1}
+ \frac{\sum_i(1-b_i p_i)_+^2}{1/n+\sum_i p_i^2}.
+\end{equation}
+Originally $|p_i|$ enters the numerator. Removing negative
+weights and shrinking the others cannot decrease the
+ratio.
+If $b_i\ge1$ and $b_i^2>2\Opt^2$, then $p_i=0$ or
+$b_ip_i\ge1$ at an optimum. Otherwise transfer mass to
+and from another positive weight. The numerator minus
+$D_1^2$ times the denominator has curvature at least
+$2(b_i^2-2D_1^2)>0$, precluding a local maximum.
+
+For $\min b_i\ge k$, $\Opt=t_0<k/2$. Thus sensing and
+probing have disjoint supports. With $j$ listeners, equal weights are optimal, so
+\[
+ D_1^2=\max_{1\le j<k}\frac{nj(k-j)}{n+j}
+ =t_0^2-\min_{1\le j<k}\frac{n(j-t_0)^2}{n+j}.
+\]
+Thus one trial suffices exactly when $mn$ is a square.
+
+\subsection{A sharp bound for arbitrary widths}
+\step{Claim} $B_1/B_\star\le9/8$. This holds for all admissible inputs.
+
+\step{When one trial suffices}
+Take optimal unit factors $U,V$ and a minimizing level $t$.
+Equality throughout
+$L\le\ip V{M U}\le\norm{M U}_\F\le\Opt$ forces
+$M U=\Opt V$ and $M^\T V=\Opt U$ at $M=M(d(t))$.
+If $U$ has rank one we are done. Otherwise its two columns
+are independent. If $q=1$ or $\Opt\ne t$, all top inputs
+are constant on $H$. Take a nonzero column combination
+vanishing on $H$ and normalize it with its matching output. This singular pair has $f_i=0$ there
+and $f_i\le0$ elsewhere by~\eqref{eq:order}. It attains the
+bound alone.
+
+\step{When two trials can help}
+It remains that $q\ge2$ and $\Opt=t$. Write $\zeta=\sum_{i=1}^k V_i$. Each outside
+row is $-\zeta/n$. The singular equations give
+$tU_i+d_iV_i=\zeta$ and $tV_i+d_iU_i=\sum U_i-t\zeta/n$.
+The right sides coincide on $H$, where $d_i=t$.
+Hence $t(U_i+V_i)=\zeta$ there and $tU_i=tV_i=a_i\zeta$
+elsewhere, $a_i=t/(t+b_i)$. Put $s=k-q$ and
+\[
+ \gamma=t-\sum_{i\notin H}a_i,\qquad q-2\gamma=t^2/n .
+\]
+Indeed $t\sum_H V_i=\gamma\zeta$ and
+$t\sum_H U_i=(q-\gamma)\zeta$. Summing all inputs and
+using $\zeta\ne0$ gives the identity. A positive minimizing
+$d_i=t$ requires $U_i^\T V_i\ge0$ by~\eqref{eq:gap}. Thus
+$V_i^\T\zeta\ge0$ on $H$, giving $0\le\gamma<q/2$.
+
+\step{Rounding the number of listeners}
+Use $j$ members of $H$ as listeners. Start $x_i$ at one on these
+meters, zero on the rest of $H$, and $a_i$ outside. Add $\delta=(\gamma-j)/(s+j)$ to each positive
+entry. Now $p=x/t$ is feasible in~\eqref{eq:one}. Write
+$F=t^2/n+\sum x_i^2$, $G=\sum(1-b_ix_i/t)_+^2$.
+Initially $F-G=2(j-\gamma)$. Each change adds at most
+$2\delta+\delta^2$ by the tangent bound on the convex
+summand of $G$. Its derivative is zero at a listener and
+$-2b_i a_i/t$ at $a_i$. Thus $F-G\le(j-\gamma)^2/(s+j)$.
+Using $F\ge t^2/n+t^2/(s+j)$ yields
+\begin{equation}\label{eq:price}
+ \frac{B_1}{B_\star}\le\frac FG\le
+ 1+\frac{(j-\gamma)^2}{j(q-j)+C},\quad
+ C=t^2-\gamma^2+st^2/n .
+\end{equation}
+Since $a_i>1/2$, $C\ge s(q-\gamma)+s^2/4$.
+For $\gamma\ge1/2$ take the nearest integer, rounding
+halves up. The denominator is at least two except if
+$q=2,s=0$, where $j=1$ and $\gamma=t_0\ge\sqrt3-1$.
+For $\gamma<1/2$, $s\ge1$ and $C\ge7/4$.
+Choose the better of $j=0,1$. The two excess bounds are
+at most $4\gamma^2/7$ and $4(1-\gamma)^2/11$.
+At least one is at most $1/8$, since
+$\sqrt{7/32}+\sqrt{11/32}>1$. In all cases $s+j>0$ and
+$\delta\ge-1/2$ keep $x$ feasible.
+Finally $k=3$, $b_i\ge3$, $n\to\infty$ give
+$t_0^2\to9/4$ and $D_1^2\to2$, proving sharpness.

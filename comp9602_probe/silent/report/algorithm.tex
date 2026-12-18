@@ -1,0 +1,122 @@
+\section{One Scalar Search and Two Real Probes}
+Each SVD supplies both a supporting plane for the
+opponent's fit and a candidate signal.
+
+\subsection{Why a common level suffices}
+For $0\le t\le b_{\max}=\max_i b_i$, set
+\begin{equation}\label{eq:level}
+ d_i(t)=\min\{t,b_i\},\qquad H=\{i:b_i\ge t\},\quad q=|H|.
+\end{equation}
+At $d=d(t)$ take unit top singular vectors $u,v$ with
+$M(d)u=\rho(d)v$. The affine function $v^\T M(x)u$
+supports $\rho(x)$ at $d$, with subgradient
+$f_i=-u_i v_i$. Swapping any two entries of $d$ preserves
+$\rho$. Applying the support inequality to that swap gives
+\begin{equation}\label{eq:order}
+(f_i-f_j)(d_i-d_j)\ge0 .
+\end{equation}
+Average the support over permutations within $H$. Its
+entries there equal $s=q^{-1}\sum_{i\in H} f_i$ and all
+others are at most $s$. For $i\notin H$, $x_i-d_i\le0$
+throughout the box. Hence
+\begin{equation}\label{eq:support}
+\rho(x)\ge\rho(d)+s\sum_i(x_i-d_i).
+\end{equation}
+So $d(t)$ is optimal at its total $\sum_i d_i(t)$, and $s$
+is a subgradient of the convex value as a function of this
+total. These levels cover all nonnegative totals. At $t=0$,
+$s=-\sqrt{n/m}/k$ rules out negative totals.
+The total is increasing in $t$, so the sign of $s$ selects a
+half interval without assuming that $\rho(d(t))$ is convex
+in $t$.
+
+\subsection{Which singular vectors to use}
+Split the input into vectors constant on $H$ and zero-sum
+contrasts supported on $H$. The former give outputs
+constant on $H$, orthogonal to the contrast outputs $-tEu$.
+Compute the top SVD on the first subspace using the
+normalized indicator of $H$ and the other coordinates.
+
+If $q\ge2$ and $t$ is at least this restricted norm, record
+a \emph{contrast} with $\rho=t$ and $s=1/q$. Otherwise
+record the \emph{regular} pair $u,v$ from the SVD. Both
+are constant on $H$, so $s=\max_i f_i$ by~\eqref{eq:order}.
+For $q=1$ there is no contrast.
+
+\step{Bisection}
+Start at $0$ and $b_{\max}$ unless the shortcut in
+Section~VI-A applies. If the upper endpoint has
+$s\le0$, use its regular pair alone. All $f_i\le0$, so its
+worst fit is $d=b$ and the bound is attained. Otherwise
+bisect the level. Keep a regular left endpoint $\ell$ with
+$s_\ell<0$ and a right endpoint $r$ with $s_r>0$.
+A zero slope gives an exact single pair, since every
+uncapped coefficient then vanishes. Stop at $r-\ell\le
+\varepsilon$. Write $\rho_j=\rho(d(j))$ at an endpoint $j$.
+
+\subsection{Recovering a design from the two endpoints}
+\step{Regular right endpoint}
+Set $\lambda=s_r/(s_r-s_\ell)$. Take
+\begin{align*}
+ U&=[\sqrt\lambda\,u_\ell,\ \sqrt{1-\lambda}\,u_r],\\
+ V&=[\sqrt\lambda\,v_\ell,\ \sqrt{1-\lambda}\,v_r].
+\end{align*}
+All mixed subgradient entries are nonpositive and vanish
+on $H_r$. Hence $d(r)$ is a worst fit. With
+$\Delta=\sum_i[d_i(r)-d_i(\ell)]$, the achieved gap is
+\begin{equation}\label{eq:regular}
+ L=\lambda\rho_\ell+(1-\lambda)\rho_r+\lambda s_\ell\Delta .
+\end{equation}
+Only $H_\ell$ changes. Affinity gives the last term, bounded
+in magnitude by $r-\ell$ since $|H_\ell||s_\ell|\le1$.
+
+\step{Contrast right endpoint}
+A single real contrast with equal absolute entries need
+not exist on an odd number of meters. Use the larger
+set $H=H_\ell$, $q=|H|\ge2$. On $H$, let $a,c$ be
+the common entries of $u_\ell,v_\ell$, both positive
+after a sign choice since $s_\ell=-ac<0$.
+Set $\lambda=1/(1+qac)$ and $e=(1,0)^\T$. Start with
+$U=\sqrt\lambda\,u_\ell e^\T$, $V=\sqrt\lambda\,v_\ell e^\T$.
+Write rows as column vectors. On $H$ set
+$h_0=\sqrt\lambda(a+c)/2$ and replace each row by
+\begin{equation}\label{eq:circle}
+ U_i=h_0(e+z_i),\qquad V_i=h_0(e-z_i),
+\end{equation}
+where the planar unit vectors $z_i$ average to
+$(a-c)e/(a+c)$. For even $q$, take pairs with this
+horizontal coordinate and opposite vertical coordinates.
+For odd $q$, first take $e$ or $-e$ towards the target
+sum, then pair the remainder at the required average.
+
+Every new row satisfies $U_i^\T V_i=0$. The replacements
+preserve the two row sums. Thus the changes are $W$ and
+$-EW$, with $\one_k^\T W=0$. On each changed row,
+$(\sqrt\lambda\,a e+W_i)^\T(\sqrt\lambda\,c e-W_i)=0$.
+Summing yields $\norm W_\F^2=q\lambda ac=1-\lambda$.
+Both matrices therefore have unit norm and $V$ is
+centered. Outside $H$ the worst fit is the upper cap by
+\eqref{eq:order}. Evaluating at $d(\ell)$, where
+$M(d(\ell))W=-\ell EW$, gives
+\begin{equation}\label{eq:contrast}
+L=\lambda\rho_\ell+(1-\lambda)\ell .
+\end{equation}
+
+\step{Guarantee}
+In~\eqref{eq:contrast}, replacing $\ell$ by $\rho_r=r$
+costs at most $r-\ell$. Thus both constructions give
+\begin{equation}\label{eq:stop}
+L\le\Opt\le\min(\rho_\ell,\rho_r)\le L+r-\ell.
+\end{equation}
+Take $\varepsilon\downarrow0$. A subsequence of the unit
+two-column factors converges by compactness. Its
+limit attains equality in~\eqref{eq:dual} by continuity. A common rotation preserves $Z$ and aligns
+$\one_k^\T U$ with the first axis, making the second input
+silent on the line. For $L>0$ scale $U$ by $g/L$. With
+$R=\min(\rho_\ell,\rho_r)$, $(g/R)^2\le B_\star\le(g/L)^2$.
+
+There are at most $\lceil\log_2(b_{\max}/\varepsilon)\rceil$
+halvings if $b_{\max}>\varepsilon$, and none otherwise.
+The identical reference rows compress to one row weighted
+by $\sqrt n$. Each dense SVD costs $O(k^3)$ with $O(k^2)$
+working storage.

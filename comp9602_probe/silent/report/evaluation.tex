@@ -1,0 +1,128 @@
+\section{Evaluation}
+\subsection{History and calibration}
+Two simulated Topo histories~\cite{topo} use 192 hours,
+seed 21 and two homes per lateral. Six homes give
+$(k,n)=(2,1)$. Ten use A, B, C and E with D as
+reference. The first home per inside lateral probes. A
+$4$--$16\,\ohm$ shared line gives $1\le h\le4$ after
+dividing squared-voltage changes by
+$(3/200)(2\cdot0.004/0.8)=1.5\cdot10^{-4}$ per 3 kW step.
+
+I retained each tree's impedance bounds and history gate
+$\tfrac12\mathrm{RSS}_j+\beta_H k_j\le C_H$, using normalized
+squared residuals and a penalty per counted line.
+For six and ten homes the penalties were 5.089 and 5.600
+and common caps \capsix{} and \capten{}, respectively.
+The cap adds one penalty and half the 95th percentile
+of $\chi^2_d$ to the lowest candidate score, with $d$ the
+number of fitted $H_1$ parameters. This screens fits
+without assigning a coverage probability.
+Two local segments each span $[0,60]\,\ohm$, giving
+an outer box $b_i=30$.
+
+I copied the $H_0$ fit to both trees, adding $(R,X)=(4,0)\,\ohm$
+under $H_1$, then varied every inside lateral resistance
+by $\pm8\,\ohm$. All 40 vertices passed the history gates
+with minimum slacks \slacksix{} and \slackten{}.
+By convexity all $|d_i|\le4$ are attainable at $h=1$.
+These include $t_0\one_k$ and $k\one_k$, making the wide
+optima and nominal failure exact. At zero line impedance
+both trees can give identical readings. For tighter calibration
+I assumed $\pm\eta$ percent about each fitted local sum
+$\hat R_i$ and rounded $b_i=2(\eta/100)\hat R_i/(4\,\ohm)$ to
+three decimals. All these boxes lie inside the verified region.
+
+\begin{table}[t]
+\centering
+\caption{Energy divided by $\sigma^2$ at 10\% worst-case error}
+\label{tab:cases}
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}rrrrrrrrr@{}}
+\toprule
+Homes & $\eta$ (\%) & $\Opt$ & Equal & Pair & One & Opt. & Silent (\%) & Steps\\
+\midrule
+\sixrows
+\midrule
+\tenrows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/convergence.pdf}
+\caption{Running bounds from the initial endpoints. (a) Ten homes at
+7.5\% calibration. (b) Width of the unit-gap interval for two inputs,
+with endpoints rounded outwards to 13 decimals.}
+\label{fig:bounds}
+\end{figure}
+
+\subsection{Where optimization saves energy}
+I optimized each detector in Table~\ref{tab:cases}.
+Equal excites all inside meters identically. Pair
+uses~\eqref{eq:even}. One solves~\eqref{eq:one}. Opt.\ solves
+\eqref{eq:primal}. Wide uses history alone. Silent gives the
+zero-sum energy share (0.0 denotes less than $10^{-18}$).
+Four One values follow from disjoint supports. In three
+others the first column alone matches the dual upper
+bound within $10^{-10}$. The eighth requires a closer look.
+
+At ten homes and 2.5\%, Equal costs just 0.06\% extra.
+At 5\% the strongest input is at C, whose own reading
+gets zero weight to avoid its local error. At 7.5\%,
+$b=(1.922,0.860,2.707,1.956)$. The fitted level is
+1.2795. Three coordinates tie, and~\eqref{eq:circle} cancels
+their local effects.
+
+Let $x=p_B$ at a maximizer of~\eqref{eq:one}. By the curvature
+test the other three either listen or probe. If $j>0$ listen,
+their weights sum to $1-x$, giving
+\[
+ D_1^2\le\frac{3-j+(1-0.86x)^2}{1+x^2+(1-x)^2/j}.
+\]
+For $j\ge2$ this is at most $1.5$ by Cauchy--Schwarz.
+For $j=0$, $x=1$ gives 1.5098. For $j=1$, differentiation
+gives $2451x^2-11302x+3200=0$. The maximum 1.61430
+at $x\simeq0.30305$ is attained with one listener of
+weight $1-x$. Thus optimizing one trial already reduces
+energy from 12.38 to 9.91. The optimum saves 21.0\%
+against Equal and 5.12\% against Pair, but only \tenone{}
+against One. In fact a fixed trial charge $c\ge0$ gives
+the exact cost $\min\{B_1+c,B_\star+2c\}$. Here a charge
+above about $\tenextra\,\sigma^2$ favors One.
+
+\subsection{Numerical and statistical checks}
+Four cases used the shortcut and one the endpoint.
+Python took 34 or 35 halvings in the others at tolerance
+$10^{-10}$ (Fig.~\ref{fig:bounds}). Rational recentering,
+rescaling and elimination on $r^2I-M^\T M\succ0$ enclosed
+all optimal energies to widths below $3\cdot10^{-10}$.
+Raw least-squares refits, a nuclear-norm solve and two
+history solves (operator norm and fixed inputs) agreed on
+unit gaps within $5\cdot10^{-9}$. CVXPY 1.7.5 and Clarabel
+0.11.1 returned optimal for all 24 conic checks at $10^{-8}$.
+At $10^{-9}$ two ten-home checks flagged reduced accuracy,
+the nuclear program at 5\% and the wide history upper bound.
+The certificates use neither objective.
+
+Constructing the two adverse laws on the full readings
+gave 10\% error for both labels in every case.
+A separate probability LP on 481 scores in $[-12,12]$ at
+means $\pm2$ and variance at most one recovered 10\%
+for the private threshold and 20\% for the hard one.
+Under standard Gaussian noise the errors were
+\gaussprivate{} and \gausshard{}, respectively.
+
+\section{Conclusion}
+A trial silent on the common line can reveal the local
+parameters masking it. With fixed gains and signed inputs,
+two trials suffice. Even where equal probing fails, the
+$9/8$ bound limits the savings over an optimized single
+trial. A private threshold saves energy under moment
+uncertainty but sacrifices Gaussian accuracy. A next step
+is to bound the value of a second trial under gain drift.
+\smallskip
+
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+implementation, checks, writing and typesetting.

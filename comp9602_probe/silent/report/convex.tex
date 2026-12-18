@@ -1,0 +1,71 @@
+\section{An Exact Convex Program}
+\subsection{Eliminate the two independent fits}
+Write $P=I_m-\one_m\one_m^\T/m$ and $M(d)=PE(J-\diag d)$.
+Projection minimizes over the free common shifts. The
+difference $d=\xi^{(0)}-\xi^{(1)}$ fills $|d_i|\le b_i$.
+For line gain $h$ the remaining norm is
+$h\norm{M(d/h)U}_\F$. Since $d/h$ is feasible and $h=1$
+is allowed, the worst separation is
+\begin{equation}\label{eq:distance}
+D(U)=\min_{|d_i|\le b_i}\norm{M(d)U}_\F.
+\end{equation}
+The constraint $D(U)\ge g$ is nonconvex. A plan and its
+negative work equally well, but their midpoint fails.
+If instead $\norm N_\F\le e$, perfect discrimination is
+possible exactly when $2e<D(U)$. At equality both
+labels can reach the same midpoint.
+
+\subsection{Factor the signal and the score together}
+Choose a detector $V\in\R^{m\times T}$ with
+$\one_m^\T V=0$ and $\norm V_\F\le1$. With
+$\ip XY=\tr(X^\T Y)$ and $Z=VU^\T$, the smallest
+score difference at $h=1$ is
+\begin{equation}\label{eq:gap}
+L(Z)=A(Z)-\sum_{i=1}^k b_i|Z_{ii}|,\quad
+A(Z)=\ip{EJ}{Z}.
+\end{equation}
+Indeed $Z_{ii}$ multiplies local gain $i$ in $\ip VY$.
+The highest $H_0$ mean score is half the penalty, the
+lowest $H_1$ score is $A$ minus that half if $A>0$.
+Thus for $L\ge g$ use $s=\ip VY-A/2$, $a=g/2$ in~\eqref{eq:ramp}.
+
+Maximizing $L=\min_d\ip{V}{M(d)U}$ over $V$ gives $D(U)$.
+Cauchy--Schwarz gives the upper bound. For equality,
+take the least-norm point $G$ of the convex set
+$\{M(d)U: |d_i|\le b_i\}$. The projection inequality
+$\ip G{M(d)U-G}\ge0$ gives $L=D(U)$ at $V=G/\norm G_\F$.
+Take $V=0$ if $G=0$.
+
+The minimum square root of energy is therefore
+\begin{equation}\label{eq:primal}
+\boxed{\quad\min_{Z\in\R^{m\times k}}\ \norm Z_*
+\quad\text{s.t.}\quad \one_m^\T Z=0,\quad L(Z)\ge g.\quad}
+\end{equation}
+The nuclear norm sums singular values. A superlevel set
+of concave $L$ is convex, so this is a convex program.
+For exactness, $\norm{VU^\T}_*\le\norm V_\F\norm U_\F$.
+Conversely, take the compact singular value decomposition
+(SVD) $Z=Q\Sigma R^\T$, $c=\tr\Sigma$. Setting
+$V=Q\Sigma^{1/2}/\sqrt c$ and $U=\sqrt c\,R\Sigma^{1/2}$
+gives $\norm V_\F=1$ and $\norm U_\F=c$. The columns of
+$Q$ lie in the range of $Z$, ensuring centering. This recovers
+one trial per positive singular value.
+
+\subsection{An upper bound for any number of trials}
+Let $\Opt$ be the greatest unit-energy separation.
+Probing one meter and comparing another to a reference
+gives $\Opt>0$. Then $B_\star=(g/\Opt)^2$. Every feasible
+fit bounds all designs, since
+$\norm{M(d)U}_\F\le\norm{M(d)}_\op\norm U_\F$. Hence
+\begin{equation}\label{eq:dual}
+\Opt\le\min_{|d_i|\le b_i}\rho(d),\qquad
+\rho(d)=\norm{M(d)}_\op .
+\end{equation}
+This is the spectral dual of the unit nuclear-norm
+ball~\cite{recht}. A leading singular pair maximizes
+$\ip{M(d)}Z$ on that ball and respects centering.
+The inequality $\rho(d)\le r$ is equivalent to
+\[
+\begin{bmatrix}rI_m&M(d)\\M(d)^\T&rI_k\end{bmatrix}\succeq0 .
+\]
+I next prove equality in~\eqref{eq:dual} constructively.

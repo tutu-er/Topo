@@ -1,6 +1,25 @@
-# Robust Subset Probing Before the Cost Rule Is Known
+# Minimum-energy probing for shared-line detection
 
-The [current COMP9602 project](scoregame/README.md) designs signals before
+The [current COMP9602 project](silent/README.md) minimizes probing
+energy for a worst-case bound on each conditional error. One local
+gain fit must explain every trial. The probe and detector factor an
+exact nuclear-norm problem. A scalar bisection constructs at most two
+real probes. An optimized single trial costs at most 9/8 as much.
+The six- and ten-home examples separate the effects of calibration,
+trial count and the decision rule.
+
+* [English paper](silent/report/main.tex) and [中文推导](silent/notes/main.tex)
+* [Derivation and full-text references](silent/READING.md)
+* [Reproduction commands](silent/README.md#reproduce-the-study), [eight settings](silent/results/summary.csv) and [numerical checks](silent/results/README.md)
+* [Two-probe design](silent/design.py), [decision rule](silent/risk.py), [single trial](silent/single.py) and [rational bounds](silent/proof.py)
+
+Run `python -m silent 30 30` for the six-home example or
+`python -m silent 1.922 0.860 2.707 1.956` for the ten-home case
+with 7.5% calibration. Add `--deterministic` for a fixed threshold.
+
+## Previous version with an unknown cost rule
+
+The [earlier score game](scoregame/README.md) designs signals before
 learning how individual charges will be scored. It preserves the six-
 and ten-home input prices. Each score uses its own attainable minimum
 as the benchmark. At ten homes equal energies minimize the total, yet
