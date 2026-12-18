@@ -1,0 +1,114 @@
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.995\textwidth]{figures/curves.pdf}
+\caption{(a) Optimizing only the peak and total (Extremes)
+misses the worst score at $k=2$ for four synthetic prices.
+(b) The first 45 joint iterations with the ten-home prices.
+(c) Relative gaps $u_t/l_t-1$ for two joint runs and the slowest
+benchmark. Dots indicate stopping steps. Joint traces use
+the fixed upper budgets $B_k$.}
+\label{fig:curves}
+\end{figure*}
+
+\section{Evaluation}
+\subsection{Inputs and comparisons}
+In two simulated Topo feeders~\cite{topo}, each lateral
+has two homes. One lateral reports and the first home on
+each other lateral acts. From forecast noon demands $a_i$
+(192 hours, seed 21) I set $c_i=(\max_j a_j/a_i)^2$ to
+price equal fractions of demand equally. With a common gain per subset, use
+$b_e^\T/\sqrt{m-1}$ for every pair. Each player spends unit
+energy. Across the cut isolating those unique to one label,
+at least $m-1$ differences have magnitude at least one.
+Independent gains allow the trade-off studied here.
+
+For six homes, $(1,-1)$ attains both energy lower bounds
+at prices $(\SixPrices)$. The ten-home game gives
+\[
+ \begin{aligned}
+ c&=(\TenPrices),\\
+ \beta&=(\TenBeta),\\
+ (P_k/\beta_k)_{k=1}^4&=(\TenScores).
+ \end{aligned}
+\]
+I also test the synthetic prices $(1,1,5,6)$.
+
+\begin{table}[b]
+\caption{Worst cost divided by the score's own minimum}
+\label{tab:compare}
+\centering
+\begin{tabular*}{.96\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Design & Ten homes & $(1,1,5,6)$\\
+\midrule
+Equal energies & \TenEqual & \FourEqual\\
+Least total & \TenTotal & \FourTotal\\
+Least peak & \TenPeak & \FourPeak\\
+Two-price formula~\eqref{eq:r} & \TenFormula & \FourFormula\\
+Best projected diagonal & \TenTuned & \FourTuned\\
+Peak and total only & \TenEnds & \FourEnds\\
+All ranks & \textbf{\TenJoint} & \textbf{\FourJoint}\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+Compare $X_0$ to the best projected diagonal~\eqref{eq:star}.
+Feasibility requires the two largest $1/t_i$ to sum to at
+most one. Raising all others to the second largest, then
+saturating the sum, can only lower charges. Giving the
+costliest player the least energy weakly improves each
+prefix. At energy $1<x\le2n/(n+1)$, $n=m-1$, others use
+\[
+ y(x)=\frac{x}{n^2}\left(1+\frac{(n-1)^2}{x-1}\right).
+\]
+Each prefix is a maximum of convex functions of $x$, so
+bisection on a subgradient suffices.
+
+Equal energies minimize total cost exactly when the two
+lowest prices sum to at least the mean. Apply~\eqref{eq:subset} for
+sufficiency. Stationarity requires
+$(X_0 C X_0)_{ij}=4(\bar c-c_i-c_j)/m\le0$ for $i\ne j$.
+Ten homes pass ($2.7864>2.0449$).
+
+The best scalar design loses $0.15$ percentage points for
+ten homes and $6.42$ for synthetic prices (Table~\ref{tab:compare}).
+There the two-score design gives $1.05635$ at both ends,
+$1.03951$ at rank three and $1.08873$ at rank two. Only
+rank two exceeds the full optimum (Fig.~\ref{fig:curves}a).
+
+\subsection{Convergence and checks}
+With Python and NumPy ($\epsilon=10^{-8}$), the full routine
+took \SixTotalSteps{} steps on six homes, where the proposition
+gives an immediate solution. Ten homes took $(\TenSteps)$
+for calibration and \TenMainSteps{} for the joint solve.
+Screening used six steps per middle rank, cutting
+\TenTotalSteps{} to 405. The total formula saved another
+164, leaving \TenScreenSteps{}. On synthetic prices rank
+two failed, raising work from \FourTotalSteps{} to
+\FourScreenSteps{} with fallback. The single SDP took
+\SixSingleSteps, \TenSingleSteps{} and \FourSingleSteps{} larger
+interior-point steps (CVXPY, Clarabel).
+
+For an independent SDP use a fresh separator $v$ per
+difference box $[a-h,a+h]$, with $a^\T v-h^\T|v|\ge1$ and
+$X\succeq vv^\T$. The point $y$ nearest zero in the box image gives
+$v=U^\T y/\norm{y}$. All 16 values agreed within
+$5\times10^{-8}$ relative error. Least-squares refits
+confirmed unit separation.
+
+I checked the binary data with rational arithmetic, scaling
+each design by its largest inverse distance. For computed
+$v_e\approx Y^{-1} b_e$, row sums bound
+$\sum_e w_e v_e v_e^\T\preceq\kappa C$, giving the lower
+bound $\sum_e w_e(b_e^\T v_e)^2/\kappa$. All final relative
+gaps were below $2\times10^{-8}$.
+
+\section{Conclusion}
+The factor $3/2$ is sharp. A scalar search came close for
+ten homes, where intermediate ranks were redundant. The
+synthetic case needs rank two. Price patterns may guide
+which ranks to test first.
+\smallskip
+
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+implementation, verification, writing and typesetting.

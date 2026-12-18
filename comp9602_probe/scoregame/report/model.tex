@@ -1,0 +1,137 @@
+\section{A Design for an Unknown Cost Rule}
+\subsection{Original problem}
+A hidden proper subset $S\subsetneq[m]=\{1,\ldots,m\}$ of
+$m\ge2$ players may be empty. Player $i$
+sends column $u_i$ of $U\in\R^{T\times m}$, where the designer
+may choose any finite $T$. A player in $S$ has gain in $[1,2]$ and all
+others have gain zero. Let $\mathcal A_S$ be the box of
+these gain vectors. The set of noiseless responses is
+\begin{equation}
+ \mathcal Y_S(U)=
+ \{U(\tau\one+x):\ \tau\in\R,\ x\in\mathcal A_S\}.
+ \label{eq:signal}
+\end{equation}
+The background $\tau$ and gains $x_i$ are fixed over the
+rows. Both explanations of an observation can fit their own
+parameters. The full set with equal gains could imitate the
+empty set by shifting $\tau$, so it is excluded.
+
+Let $\Phi(U)$ be the minimum squared Euclidean distance
+between response sets of distinct labels. Require $\Phi(U)\ge1$.
+Then any additive error of norm below $1/2$ permits correct
+nearest-set decoding. At known price $c_i>0$, player $i$
+pays $d_i(U)=c_i\norm{u_i}^2$. For a norm $g$ let
+$b(g)=\min_{\Phi(V)\ge1}g(d(V))$. The problem is
+\begin{equation}
+ \opt=\min_{\Phi(U)\ge1}\ \sup_{g\in\mathcal N}
+           \frac{g(d(U))}{b(g)} .
+ \label{eq:game}
+\end{equation}
+The norms in $\mathcal N$ are invariant under permutations and
+sign changes and monotone on nonnegative vectors. They
+include the sum, maximum and Euclidean norm. Dividing by
+$b(g)$ removes arbitrary units and compares against a designer
+who knew $g$ in advance.
+
+\subsection{From pairs of subsets to pairs of players}
+Project every column orthogonally off $U\one$, doing
+nothing if $U\one=0$. Minimizing over the difference of the
+two backgrounds gives precisely this projection. It preserves
+$\Phi$ and can only reduce charges. Hence take $U\one=0$
+and put $X=U^\T U$. Every centered positive semidefinite
+$X$ factors into at most $m-1$ measurement rows.
+
+For $f=x-x'$ define $\osc(f)=\max_i f_i-\min_i f_i$.
+Distinct nested labels have a changed player and one absent
+from both, giving $\osc(f)\ge1$. Incomparable labels give
+opposite changes and $\osc(f)\ge2$.
+
+Conversely, every vector of oscillation one is a possible
+difference up to translation. Shift it to $v$ with $v_i=1$ and
+$v_j=0$ at its extremes. Take $S=[m]\setminus\{j\}$ and
+$S'=S\setminus\{i\}$. Give $i$ gain one. Each common player
+$l$ gets gains $1+v_l$ and $1$. This realizes every interior
+value simultaneously. By homogeneity, $\Phi\ge1$ is equivalent
+to $f^\T X f\ge\osc(f)^2$ for all $f\in\R^m$.
+
+Write $b_e=e_i-e_j$ for pair $e=\{i,j\}$ using coordinate
+vectors. Since $\osc(f)^2=\max_e(b_e^\T f)^2$, the exact
+feasible set is
+\begin{equation}
+ \F=\{X=X^\T:\ X\one=0,\ X\succeq b_e b_e^\T
+                          \ \text{for all }e\}.
+ \label{eq:metric}
+\end{equation}
+In particular $X_{ii}\ge1$. The contrasts span $\one^\perp$,
+so every feasible $X$ is positive definite there. Four players
+give six matrix inequalities in place of 105 label comparisons.
+
+On $\one^\perp$ a matrix inequality in~\eqref{eq:metric}
+is equivalent to $b_e^\T X^{-1}b_e\le1$ by congruence
+with $X^{-1/2}$. In fact, for any centered design of rank
+$m-1$ the same scaling argument gives
+\[
+ \Phi(U)=1/\max_e b_e^\T X^{-1} b_e .
+\]
+For pairwise signals $\sqrt{g_e}\,b_e^\T$ this denominator
+is the maximum effective resistance of the graph with
+conductances $g_e$~\cite{ghosh}. On a path of three unit
+edges, a unit change spreads into three steps of $1/3$.
+Squared separation is then $1/3$, although every cut has
+weight at least one.
+
+\subsection{From all norms to a finite list}
+Write $d_i(X)=c_iX_{ii}$ and $P_k(d)=\sum_{i=1}^k d_{[i]}$
+for charges sorted largest first. Define
+$\beta_k=\min_{X\in\F}P_k(d(X))$. These positive minima
+exist since bounded peak charge bounds every entry of $X$.
+The simultaneous optimization principle~\cite{gm,cs} gives
+\begin{equation}
+ \boxed{\ \opt=\min_{X\in\F}\ \max_{1\le k\le m}
+          \frac{P_k(d(X))}{\beta_k}.\ }
+ \label{eq:joint}
+\end{equation}
+Write $\rho$ for an upper bound on this maximum, so
+$P_k(d(X))\le\rho\beta_k$ for all $k$. Each $P_k$ applied to absolute values is an allowed
+norm. Conversely, the inequalities imply $P_k(d(X))\le
+\rho P_k(d(V))$ for every feasible competitor $V$ and every
+$k$. By duality and rearrangement, a symmetric norm on
+nonnegative vectors is a maximum of dot products of sorted
+charges with decreasing nonnegative weights. Each such dot
+product is a nonnegative combination of $P_k$ by differencing
+the weights. Taking the best $V$ for each norm proves the claim.
+
+Both the benchmarks and~\eqref{eq:joint} are convex. In
+particular, each prefix sum has the representation
+\begin{equation}
+ P_k(d)=\min_{a\in\R}\left\{ka+\sum_i(d_i-a)_+\right\}.
+ \label{eq:topk}
+\end{equation}
+Equality holds at $a=d_{[k]}$. Upper bounds on zero and
+$d_i-a$ linearize each positive part~\cite{course}.
+
+\subsection{A single semidefinite program}
+The denominators can also be eliminated. On $\one^\perp$
+let $C(p)$ be the restriction of $\diag(c_i p_i)$. The dual
+of benchmark $k$ is
+\begin{equation}
+\begin{aligned}
+ \beta_k=\max_{p,Z_e}\quad&\sum_e b_e^\T Z_e b_e\\
+ \text{s.t.}\quad &\sum_e Z_e=C(p),\qquad Z_e\succeq0,\\
+ &0\le p_i\le1,\qquad\textstyle\sum_i p_i=k .
+\end{aligned}\label{eq:dual}
+\end{equation}
+Bound every $k$-subset bill by one variable. The multipliers
+sum to one, giving inclusion probabilities $p_i$. These fill
+the polytope above since two fractional entries allow opposite
+changes at fixed sum. Stationarity in $X$ gives the matrix
+equality for the multipliers on~\eqref{eq:metric}. A large
+identity and a larger bill bound give strict feasibility and
+hence dual attainment.
+
+Add a copy of the constraints in~\eqref{eq:dual} for each
+$k$ with $p_i\le\rho$ and $\sum_i p_i=k\rho$. Replace
+$\rho\beta_k$ in the prefix bound by $\sum_e b_e^\T Z_e b_e$.
+Scaling optimal witnesses by $\rho$ and applying weak duality
+proves equivalence. This single semidefinite program (SDP)
+uses $m\binom m2$ matrix multipliers.

@@ -1,0 +1,130 @@
+\section{Computing the Best Instance-Specific Factor}
+\subsection{One routine for both stages}
+Minimize $D(d)=\max_{p\in\K}p^\T d$ in each call. For
+$D=P_k$ use the polytope in~\eqref{eq:dual}. For the joint
+$D=\max_k P_k/B_k$ with $B_k\ge\beta_k$, take the
+convex hull of $\one_S/B_{|S|}$ over nonempty $S$ and all
+nonnegative vectors below it.
+
+Work on $\one^\perp$. For $Y\succ0$ put $r_e=b_e^\T Y^{-1}b_e$,
+$R=\max_e r_e$, so $RY$ is feasible. Let the adversary
+choose $p\in\K$ and a distribution $w$ on the $N=\binom m2$ pairs.
+\begin{equation}
+ C=\diag(c_i p_i)\big|_{\one^\perp},\qquad
+ L=\sum_e w_e b_e b_e^\T .
+ \label{eq:weights}
+\end{equation}
+For positive weights compute the positive definite solution
+\begin{equation}
+ Y C Y=L,\qquad
+ Y=C^{-1/2}(C^{1/2}LC^{1/2})^{1/2}C^{-1/2}.
+ \label{eq:root}
+\end{equation}
+The charges $d=d(Y)$ and inverse distances have equal
+weighted sums $s=p^\T d=w^\T r=\tr(CY)$.
+Test each constraint $G\succeq b_e b_e^\T$ with $Y^{-1}b_e$,
+then sum with weights $w_e$. Since $Y^{-1}LY^{-1}=C$,
+\[
+ s^2\le\sum_e w_e r_e^2\le\tr(CG)\le D(d(G)).
+\]
+Use the second moment as lower bound and $R D(d)$ as upper.
+
+
+\subsection{Reweighting charges and pairs}
+Initialize $w$ uniformly and $p_i=k/m$ or $1/B_m$ in
+the two stages. Each iteration computes~\eqref{eq:root}, then
+\begin{equation}
+ z_i=\frac{p_i d_i}{s},\quad
+ \tilde w_e=\frac{w_e r_e}{s},\quad
+ \tilde p=\arg\max_{v\in\K}\sum_i z_i\log v_i .
+ \label{eq:update}
+\end{equation}
+Here $r_e>s$ increases $\tilde w_e$ relative to $w_e$, extending
+sensitivity weighting~\cite{yu}. The log step preserves feasibility.
+Mix each update with a fraction $\eta_t=(t+1)^{-4}$ of its
+initial vector at step $t\ge1$ to avoid underflow.
+
+For one rank, $\tilde p_i=\min(1,z_i/\lambda)$ with
+$\sum_i\tilde p_i=k$. For the joint problem set $B_j$ to
+the least $j$-prefix cost across feasible benchmark designs.
+Being the minimum of increasing concave curves, $B$ is
+increasing and concave. Put $a_i=B_i-B_{i-1}$, $B_0=0$. By decomposing
+a sorted price into nested sets, membership in the enlarged
+$\K$ is equivalent to $v\ge0$ and $\sum_i a_i v_{[i]}\le1$.
+Indeed each generating vector satisfies this convex inequality.
+
+Sort $z$ decreasingly. The optimizer has this order.
+Assign each singleton block $I$ the ratio
+$\sum_{i\in I}z_i/\sum_{i\in I}a_i$ ($+\infty$ for zero denominator).
+Merge adjacent blocks with increasing ratios and recompute
+until ordered. This is isotonic optimization~\cite{pav} of
+$\sum_i(z_i\log v_i-a_i v_i)$. Constant blocks maximize
+at their ratios, yielding $\sum_i a_i v_i=1$.
+
+\subsection{A finite stopping guarantee}
+Keep the best bounds $l_t,u_t$, also testing the rescaled
+mean $A_t=A_{t-1}\#_{1/t}Y_t$, $A_1=Y_1$, where
+\[
+ A\#_\theta Y=A^{1/2}(A^{-1/2}YA^{-1/2})^\theta A^{1/2}.
+\]
+This mean commutes with inversion. For any $v$, diagonalizing
+the middle matrix and applying scalar Jensen gives
+\[
+ v^\T(A\#_\theta Y)v\le(v^\T A v)^{1-\theta}(v^\T Yv)^\theta .
+\]
+Consequently each charge and inverse distance at $A_t$
+is bounded by the geometric mean of its past values.
+
+Put $h_i=z_i/\tilde p_i$. First-order optimality
+in~\eqref{eq:update} gives $D(h)=1$. Substituting the
+updates and telescoping the price ratios gives
+\[
+ \prod_{j=1}^t d_i(Y_j)
+ \le 2m\prod_{j=1}^t s_j h_{ij},\qquad
+ \prod_{j=1}^t r_e(Y_j)\le 2N\prod_{j=1}^t s_j .
+\]
+Here each weight grows by at most $m$ or $N$ relative to
+its start, and $\prod_j(1-\eta_j)\ge\prod_j(1-(j+1)^{-2})
+=1/2$. For every $p\in\K$, H\"older gives
+\[
+ \sum_i p_i\Big(\prod_{j=1}^t h_{ij}\Big)^{1/t}
+ \le\prod_{j=1}^t(p^\T h_j)^{1/t}\le1 .
+\]
+Combining both products with $s_j^2\le l_t$ gives
+\begin{equation}
+ u_t/l_t\le(4mN)^{1/t}.
+ \label{eq:rate}
+\end{equation}
+Stop at $u_t/l_t\le1+\epsilon$. Matrix operations cost
+$O(m^3)$ per step including all inverse distances by entry
+lookup. Sorting costs $O(m\log m)$. Thus $m+1$ calls cost
+$O(m^4\log(m)/\epsilon)$ operations for $0<\epsilon<1$.
+
+Each benchmark gives $l^{(k)}\le\beta_k\le B_k\le
+(1+\epsilon)l^{(k)}$. Use $B_k$ for the joint lower bound
+and $l^{(k)}$ to reassess the returned design. This costs
+at most one more factor $1+\epsilon$, so the final ratio of
+bounds is at most $(1+\epsilon)^2$ in exact arithmetic.
+
+\subsection{Can intermediate ranks be skipped?}
+To optimize only peak and total, fill missing budgets with
+$\min(kB_1,B_m)$. Let $X$ be the returned design, $Z$ any
+exact two-score optimizer, $l,u$ the certified bounds and
+$p$ the price witness for $l$. Both pay at most $u$ at $p$.
+Their geometric mean is feasible by the inverse bound, so
+\[
+ l\le p^\T d(X\#_{1/2} Z)
+ \le\sum_i p_i\sqrt{d_i(X)d_i(Z)} .
+\]
+Expanding squares bounds $\|\sqrt{d(X)}-\sqrt{d(Z)}\|_2$
+by $\delta=\sqrt{2(u-l)/\min_i p_i}$. As $\sqrt{P_k}$ is the
+largest length of a $k$-subvector of $\sqrt d$, omit rank $k$ if
+\begin{equation}
+ \sqrt{P_k(d(X))}+\delta<\sqrt{l\,l^{(k)}} .
+ \label{eq:screen}
+\end{equation}
+If all intermediate ranks pass, every two-score optimizer
+solves the full problem. The test
+$\sqrt{P_k(d(X))}-\delta>\sqrt{u\,u^{(k)}}$ certifies failure
+using a benchmark upper bound $u^{(k)}$. On failure or
+uncertainty solve all ranks.

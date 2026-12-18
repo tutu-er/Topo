@@ -1,0 +1,134 @@
+\section{A Sharp Guarantee from Two Prices}\label{sec:sharp}
+\emph{Theorem.} For every positive price vector,
+\begin{equation}
+ 1\le\opt\le\frac{3(m-1)}{2m-1}<\frac32,
+ \qquad \sup_{m,c}\opt=\frac32 .
+ \label{eq:bound}
+\end{equation}
+
+\subsection{An explicit design}
+Relabel so $c_1\ge\cdots\ge c_m$. For $j>1$ set
+\begin{equation}
+ r=\max\{1/2,c_2/c_1\},\quad
+ t_1=1+r,\quad t_j=1+1/r.
+ \label{eq:r}
+\end{equation}
+Start with orthogonal columns of squared lengths $t_i$.
+The diagonal Gram matrix dominates every $b_e b_e^\T$
+because $1/t_i+1/t_j\le1$ by construction. Projecting off
+the sum of the columns gives the feasible design
+\begin{equation}
+ X=\diag(t)-tt^\T/\textstyle\sum_i t_i .
+ \label{eq:star}
+\end{equation}
+Any $0<r\le1$ is feasible. With~\eqref{eq:r} the charges
+stay in price order since $c_1 t_1\ge c_2 t_2$ and player 1
+loses the smallest fraction in projection. For $m=2$ the energies both equal one, which
+is optimal for every score. Assume $m\ge3$ below.
+
+\subsection{Lower bounds that hold for every design}
+Give $q$ players weights $a_i\ge0$ such that
+$a_i+a_j\ge\bar a$ for each pair, where $\bar a$ is their
+mean. Project their columns off their sum to get $v_i$.
+Adding a constant to these $q$ coefficients preserves their
+contrasts, so projection preserves their inequalities. Thus
+$\norm{v_i-v_j}^2\ge4$. Expanding with $\sum_i v_i=0$ gives
+\begin{equation}
+\begin{aligned}
+ \sum_i a_i\norm{u_i}^2
+ &\ge \frac1q\sum_{i<j}(a_i+a_j-\bar a)\norm{v_i-v_j}^2\\
+ &\ge \frac{2(q-1)}q\sum_i a_i .
+\end{aligned}\label{eq:subset}
+\end{equation}
+For weights $(1,r,\ldots,r,0)$ with $q\ge3$, this requires
+$r\ge\bar a$, or $2r\ge1$. This explains the cutoff in~\eqref{eq:r}.
+
+For $k\ge2$ the top $k$ charges dominate the bill for the
+first $k$ players in price order. Divide prices by $c_1$ and
+set later prices to zero. This vector is a convex combination
+of layers
+\[
+ a^{(l)}=(1,\underbrace{r,\ldots,r}_{l-1},0,\ldots,0),
+ \qquad 1\le l\le k .
+\]
+Indeed the total coefficient on layers of length at least $j$
+is $c_j/(rc_1)$ for $2\le j\le k$. A singleton layer occurs
+only if $r=1/2$.
+
+For $l<m$ use~\eqref{eq:subset} on the layer and one extra
+player of weight zero. Every feasible design pays at least
+\[
+ \frac{2l}{l+1}(1+(l-1)r)\ \ge\ \tfrac23 l(1+r).
+\]
+The second inequality reduces to $(l-2)(2r-1)\ge0$.
+Our design pays at most $l(1+r)(m-1)/(m-1+r)$, since
+projection removes at least the fraction $r/(m-1+r)$.
+Their ratio is at most $3(m-1)/(2m-1)$. For $l=m$ the
+bill is $(m-1)(1+r)$. Dividing by~\eqref{eq:subset} with
+$q=m$ gives at most $3m/[2(m+1)]$, within the same bound.
+Adding the layer inequalities proves the claim for $k\ge2$.
+
+For $k=1$, $X_{11}\ge1$ suffices if $r=1/2$. Otherwise
+the peak is at least the average of the first two bills. Applying
+\eqref{eq:subset} with $(1,r,0)$ gives $\beta_1\ge2c_1(1+r)/3$,
+again yielding~\eqref{eq:bound}.
+
+\subsection{Why the constant cannot be lowered}
+Price $n=m-1$ players at one and the last at $h=\sqrt n$.
+Averaging over permutations of the first $n$ preserves
+feasibility and cannot raise any prefix sum. Write $x$ for the
+last energy and $z$ for the eigenvalue on contrasts among
+the first $n$. A pair across groups requires
+\begin{equation}
+ \frac1x+\frac{n-1}{nz}\le1 .
+ \label{eq:lowerstar}
+\end{equation}
+Indeed the contrast with the group mean and the deviation
+within the group have squared lengths $(n+1)/n$ and
+$(n-1)/n$, with respective eigenvalues $(n+1)x/n$ and $z$.
+
+Use~\eqref{eq:star} with $r=1/h$ to get $\beta_1\le h+1$
+and with $r=1$ to get $\beta_m\le2(n+h)$. The total bill
+includes $(n-1)z$, so~\eqref{eq:lowerstar} implies
+\begin{equation}
+ \opt\ge \min_{x>1}\max\left\{\frac{hx}{h+1},
+      \frac{(n-1)^2}{2n(n+h)}\frac{x}{x-1}\right\}.
+ \label{eq:limit}
+\end{equation}
+At the crossing the value is the sum of the two prefactors,
+which tends to $3/2$. This completes the proof.
+\subsection{When can one attain every minimum?}
+\emph{Proposition.} $\opt=1$ exactly when at least $m-1$
+players tie for highest price.
+
+If so, $X_0=2(I-\one\one^\T/m)$ attains~\eqref{eq:subset}
+for the whole group with weights $\one$ and $\one-e_m$.
+The total is a nonnegative combination of these bills. For
+$k<m$ the top $k$ average dominates the average over the
+first $m-1$, with equality at $X_0$.
+
+Let $X$ minimize $J=\tr(CX)$ for $C=\diag(c)$. The
+inverse constraints admit strict feasibility. Stationarity and
+complementary slackness give nonnegative $\lambda_e$ with
+\[
+ H=XCX=\sum_e\lambda_e b_e b_e^\T,\quad
+ \sum_e\lambda_e=\tr(X^\dagger H)=J .
+\]
+Here $\dagger$ inverts on $\one^\perp$. Since $H$ has rank
+$m-1$, its positive edges connect all players. Hence $X$
+has strictly negative off-diagonals. Indeed, for large $a$,
+$K=I-C^{1/2}HC^{1/2}/a$ is nonnegative. The expansion
+$C^{1/2}XC^{1/2}=\sqrt a(I-\sum_{j\ge1}\alpha_j K^j)$
+has all $\alpha_j>0$, and paths give positive entries in powers of $K$.
+
+Permute any two indices in $C,X$ to get $D,Y$. Frobenius
+Cauchy--Schwarz for $Y^{1/2}D^{1/2}$ and
+$(Y^\dagger)^{1/2}XC^{1/2}$ gives
+\[
+ \tr((DC)^{1/2}X)\le\sqrt{J\tr(Y^\dagger H)}\le J .
+\]
+Thus $c_i>c_j$ implies $\sqrt{c_i}X_{ii}\ge\sqrt{c_j}X_{jj}$
+and $d_i>d_j$. If $X$ also minimizes the peak, stationarity
+makes $X\diag(c_i p_i)X$ a Laplacian for some probability
+$p$ supported on peak charges. Two cheaper players would
+give a strictly positive off-diagonal entry, a contradiction.

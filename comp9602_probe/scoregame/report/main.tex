@@ -1,0 +1,33 @@
+% !TeX program = pdflatex
+\newcommand{\DoNotLoadEpstopdf}{}
+\documentclass[conference,10pt,letterpaper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
+\usepackage[hidelinks]{hyperref}
+\IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
+\hypersetup{pdftitle={Robust Subset Probing Before the Cost Rule Is Known},
+ pdfauthor={\studentname}, pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\T}{\mathsf T}
+\newcommand{\R}{\mathbb R}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\norm}[1]{\lVert#1\rVert}
+\newcommand{\opt}{\rho_\star}
+\newcommand{\F}{\mathcal F}
+\newcommand{\K}{\mathcal K}
+\hyphenation{max-i-mum topo-logy prob-ing re-weight-ing}
+\input{numbers}
+\begin{document}
+\title{Robust Subset Probing\\Before the Cost Rule Is Known}
+\author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
+\maketitle
+\input{introduction}
+\input{model}
+\input{guarantee}
+\input{algorithm}
+\input{evaluation}
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

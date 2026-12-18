@@ -1,0 +1,80 @@
+\begin{abstract}
+Minimizing the total cost of detecting a hidden
+subset can leave one participant with a large bill. I design
+signals before learning how the charges will be scored. Each
+score is compared with its own minimum. I reduce infinitely
+many scores and exponentially many subset pairs to a convex
+program.
+Using just the two largest prices, I construct a design within
+a factor $3/2$ of optimum for every monotone symmetric norm.
+No smaller constant works in all dimensions. To find the best
+factor on a given instance I reweight both the charges and the
+pairs of signals. For prices from a simulated ten-home feeder,
+the worst excess cost fell from $17.96\%$ under equal energies
+to $7.87\%$. Two tests cut the work from \TenTotalSteps{}
+to \TenScreenSteps{} matrix updates at a certified relative
+gap below $2\times10^{-8}$.
+\end{abstract}
+
+\section{Introduction}
+Consider three branches A, B and C with two homes each.
+A meter on B reports a linear response to changes on A
+and C. All three share a trunk. An extra line leading to B
+might also serve A or C. Raising demand on A by one unit
+and lowering it on C by one cancels the trunk contribution.
+The sign of the remaining response distinguishes A, C and
+neither. The two participants spend equal energy.
+
+With four participants, minimizing total cost makes
+the largest charge $17.96\%$ higher than necessary.
+Minimizing the peak raises the total by $24.03\%$
+(Fig.~\ref{fig:penalty}). How well can one design do if
+the choice of score comes later?
+
+\begin{figure}[b]
+\centering
+\includegraphics[width=\columnwidth]{figures/penalty.pdf}
+\caption{Ten homes, four participants. Each point compares
+the sum of the $k$ largest charges with the best sum achievable
+for that $k$. The joint design minimizes the largest excess.}
+\label{fig:penalty}
+\end{figure}
+
+I allow any monotone symmetric norm of the charges. The feeder motivates the hidden
+subset and a common background. Independent uncertain gains
+and unrestricted signals define the mathematical game.
+I compare a formula that
+uses the two highest prices with a full optimization over
+signal correlations.
+
+\section{Related Work}
+\emph{What must the probes distinguish?}
+Cavraro and Kekatos~\cite{cavraro} give conditions for identifying
+a network from voltage observations and probes. Bhela
+et al.~\cite{bhela} screen feasible probes and favor diverse
+responses for inferring loads. I keep one observer and seek the
+members of one subset. Superimposed codes~\cite{dai} protect
+sums of equal-norm signals with discrete weights. Here the
+weights are continuous and the norms are decisions.
+
+Harman and M\"uller~\cite{harman} compare two models after
+both refit their parameters. Skanda and Lebiedz~\cite{skanda}
+add adverse parameters iteratively, accommodating complex
+dynamics. Applying a separate comparison to every pair of
+subsets is expensive. The construction below needs only one
+constraint per pair of players.
+
+\emph{How should the costs be compared?}
+Goel and Meyerson~\cite{gm} reduce simultaneous guarantees
+to sums of the largest costs. Chakrabarty and Swamy~\cite{cs}
+use this principle for discrete optimization. The principle identifies which scores to
+check. I bound the loss using the particular geometry of
+uncertain subset sums.
+
+\emph{How can the design be computed?}
+Ghosh et al.~\cite{ghosh} describe minimizing maximum
+effective resistance by semidefinite programming. A weighted
+square-root dual also occurs in ellipsoid design~\cite{tang} and
+in the factorization norm $\gamma_2$~\cite{ghazi}. Here the
+pair constraints follow from refitting the gains. We must also
+learn which combinations of charges determine the loss.

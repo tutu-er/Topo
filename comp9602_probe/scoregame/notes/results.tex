@@ -1,0 +1,60 @@
+\parttitle{12}{十户怎样执行，哪里需要优化}
+\sub{可执行的数学方案}
+十户的四个单价由模拟需求换算而来，得到 $c=(\TenPrices)$。下式给出一组近似最优信号，行是试验，列是参与者，保留五位小数。
+\[
+ U\approx\begin{pmatrix}\TenMatrix\end{pmatrix}.
+\]
+四人账单约为 $(\TenCosts)$。原始信号的每行之和在浮点精度内为零。第二人的能量最低，单价却最高，所以他仍然付得最多。用未舍入信号逐对重拟合全部 105 组标签，最小平方距离约为 1。
+
+\sub{两张图各自说明什么}
+\cen{\includegraphics[width=.84\linewidth]{figures/graph.pdf}}
+\hint{左图标的是可用两人差分实现的能量。右图是对手权重，省略四舍五入到三位小数为零的边。图只画本例算出的数值，不要求先指定试验连边。}
+
+本例 $X=U^\T U$ 的非对角元都为负，可改用六行 $\sqrt{-X_{ij}}(e_i-e_j)^\T$，得到同一矩阵。右图则表示哪些对比限制了辨识能力。第二人周围的三条边占了几乎全部概率。两图的边权含义不同。
+
+\sub{完整优化是否值得}
+\cen{\begin{tabular}{@{}lrr@{}}
+\toprule
+按所有评分复评的最坏倍数 & 十户报价 & $(1,1,5,6)$\\
+\midrule
+均分能量 & \TenEqual & \FourEqual\\
+总账单独最优 & \TenTotal & \FourTotal\\
+最高一笔单独最优 & \TenPeak & \FourPeak\\
+第 6 页双价格公式 & \TenFormula & \FourFormula\\
+第 8 页对角方案调到最优 & \TenTuned & \FourTuned\\
+只优化最高一笔和总账 & \TenEnds & \FourEnds\\
+\bfseries 同时优化所有评分 & \bfseries \TenJoint & \bfseries \FourJoint\\
+\bottomrule
+\end{tabular}}
+十户中完整方案只比最佳对角方案少损失 $0.15$ 个百分点。右列两人价格都高，一个标量不能分别调整两人周围的信号相关性，差距增大到 $6.42$ 个百分点。
+
+\parttitle{13}{怎样排除“漏掉一档也无所谓”}
+\sub{一个四人反例}
+取合成价格 $(1,1,5,6)$。只优化 $k=1,4$ 得到的方案与完整方案逐项比较如下。
+\[
+\begin{array}{rcccc}
+ k & 1 & 2 & 3 & 4\\
+ \text{只看两端} &1.05635 &1.08873 &1.03951 &1.05635\\
+ \text{全部评分} &1.06019 &1.06019 &1.02959 &1.06019
+\end{array}
+\]
+去掉第 2 档后，第一行在其余三档都能低于 $1.05636$。而四档一起要求时，最优值严格高于 $1.06018$。\key{这就证明必须保留第 2 档。}联合对偶中第 $k$ 档的权重是 $B_k(p_{[k]}-p_{[k+1]})$。本例四项约为 $(0.455,0.225,0,0.320)$，由优化得到。
+
+\cen{\includegraphics[width=.99\linewidth]{figures/curves.pdf}}
+\hint{左图是该反例。中图是十户联合步骤前 45 轮的上下界。右图还给出十户第 3 档基准的缓慢收敛过程。联合图针对已固定的 $B_k$。}
+
+\sub{分母误差也要计入}
+设各档有证书 $l^{(k)}\le\beta_k\le B_k\le(1+\epsilon)l^{(k)}$。以 $B_k$ 为分母求联合问题得到的下界仍对原问题有效。用可行解重新计算 $\max_k P_k(d)/l^{(k)}$ 得原问题上界。两层合计的比值至多 $(1+\epsilon)^2$，而非 $1+\epsilon$。
+
+\cen{\begin{tabular}{@{}crrrr@{}}
+\toprule
+ &\multicolumn{2}{c}{十户报价}&\multicolumn{2}{c}{$(1,1,5,6)$}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+ $k$ & 基准值 & 迭代数 & 基准值 & 迭代数\\
+\midrule
+\RankRows\\
+\midrule
+ 联合 & \TenJoint & \TenMainSteps & \FourJoint & \FourMainSteps\\
+\bottomrule
+\end{tabular}}
+取 $\epsilon=10^{-8}$，十户含基准共 \TenTotalSteps{} 步，四人反例共 \FourTotalSteps{} 步。第 5 页直接模型在三个例子中分别用 \SixSingleSteps、\TenSingleSteps、\FourSingleSteps{} 次内点迭代。一次内点迭代和一次矩阵更新的工作量不同，小例中直接建模最方便。
