@@ -147,6 +147,14 @@ class Settings:
     # immediately after Line Generation and before Line Swaps, regardless of whether any new line has been generated")
     reselect_every: bool = False  # True: price()'s re-selection runs in every pass, over the pass's own lines when line
                                   # generation added none (a line the swaps or the polish made redundant can go)
+    # WG and WS (2026-12-18, the user: "test whether moving the node-price penalty from candidate generation to
+    # Re-selection improves the balance between structural discovery and false-line suppression"; registered in the
+    # notes, c857b2e). "" (every arm until then): node_gamma's price is charged in line generation where node_price_from
+    # says. "gen" (WG) / "start" (WS): line generation by W0's rule (no price), and the Re-selection charges every line it
+    # newly selects node_gamma ln(2^c - c - 2) where node_price_from says, c the width of the line's parent node at the
+    # scan that generated it ("gen") or in the pass-start tree T_k ("start"); the pass keeps T_k unless the penalised
+    # selection is strictly lower (price_select)
+    select_price: str = ""
 
 
 # ------------------------------------------------------------------ the load as a leaf
@@ -386,7 +394,8 @@ def pass_log(x):
                 polish_moves=x.get("polish_moves"),
                 scans=[dict(best=s.get("best"), raw_h=s.get("best_raw_h"), price_h=s.get("best_price_h"),
                             raw_best=s.get("raw_best"), nodes=s.get("node_gains", []))
-                       for s in p.get("scans", [])])
+                       for s in p.get("scans", [])],
+                **({"priced": p["priced_select"]} if p.get("priced_select") else {}))    # WG and WS only
 
 
 def passes(model, tree, pool, st, say=lambda *_: None):

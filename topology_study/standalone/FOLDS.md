@@ -13,6 +13,7 @@ The adopted method's values folded into the study's text (make_topo.py step 2), 
 | method/identify.py | identify | `if 'not st.select_loop': dropped` |
 | method/identify.py | price | `test '(added or st.reselect_every) and st.select' -> 'added or st.reselect_every'` |
 | method/identify.py | price | `if 'not st.node_refinement': dropped` |
+| method/identify.py | price | `if 'st.select_price': dropped` |
 | method/identify.py | solve | `'st.tighten' ? -> 'value'` |
 | method/identify.py | passes | `if 'st.loop_polish': dropped` |
 | method/model.py | Model | `P_S -> 2` |

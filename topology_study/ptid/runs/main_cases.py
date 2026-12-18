@@ -1073,6 +1073,12 @@ def arm_settings(st):
     arms["W1"] = arms["VLPE"]
     arms["W0"] = replace(arms["VLPE"], node_gamma=0.)
     arms["W2"] = replace(arms["VLPE"], node_price_from=3)
+    # WG and WS (2026-12-18, the user: "test whether moving the node-price penalty from candidate generation to
+    # Re-selection improves the balance between structural discovery and false-line suppression"; registered c857b2e):
+    # W2's price (gamma 0.5 at every node of 3 or more children) charged in the Re-selection on the lines it newly
+    # selects, line generation by W0's rule; the width at generation (WG) or in the pass-start tree (WS)
+    arms["WG"] = replace(arms["W2"], select_price="gen")
+    arms["WS"] = replace(arms["W2"], select_price="start")
     return arms
 
 

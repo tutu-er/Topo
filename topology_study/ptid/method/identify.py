@@ -35,6 +35,8 @@ from .miqp import tree_miqp
 from .model import GATE, Fitter, Model, balance, load_share
 from .search import best_addition, local_search, node_swap, pair_swap
 from .sets import canonical, crossing_map, lines_of
+from .search import node_price                  # WG and WS (price_select)
+from .sets import basis, children
 
 
 @dataclass(frozen=True)
@@ -146,6 +148,14 @@ class Settings:
     # immediately after Line Generation and before Line Swaps, regardless of whether any new line has been generated")
     reselect_every: bool = False  # True: price()'s re-selection runs in every pass, over the pass's own lines when line
                                   # generation added none (a line the swaps or the polish made redundant can go)
+    # WG and WS (2026-12-18, the user: "test whether moving the node-price penalty from candidate generation to
+    # Re-selection improves the balance between structural discovery and false-line suppression"; registered in the
+    # notes, c857b2e). "" (every arm until then): node_gamma's price is charged in line generation where node_price_from
+    # says. "gen" (WG) / "start" (WS): line generation by W0's rule (no price), and the Re-selection charges every line it
+    # newly selects node_gamma ln(2^c - c - 2) where node_price_from says, c the width of the line's parent node at the
+    # scan that generated it ("gen") or in the pass-start tree T_k ("start"); the pass keeps T_k unless the penalised
+    # selection is strictly lower (price_select)
+    select_price: str = ""
 
 
 END_ONLY = ("root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin",  # read only after the search
@@ -233,6 +243,8 @@ def price(model, tree, universe, require, seconds, st):
     universe and the new lines and keep the better tree (the score never rises). Returns (tree, info); info is the last
     scan's, and its "certified" holds only when the solve kept the scanned tree (2026-12-02: the scan that followed a
     changed tree only filled this record, and the next pass scans again, so it is gone)."""
+    if st.select_price:                     # WG and WS (2026-12-18): the node price in the Re-selection
+        return price_select(model, tree, universe, require, seconds, st)
     if not st.node_refinement:
         return tree, dict(disabled=True, certified=False, added=[], still_paying=None, re_solve=None,
                           enumerated=0, by_miqp=0, evaluated=0, unproved=0, wide_nodes=[])
@@ -262,6 +274,96 @@ def price(model, tree, universe, require, seconds, st):
             info = dict(info, certified=False)          # the scan was of the tree before the selection
     return tree, dict(info, scans=scans, added=[list(C) for C in added], still_paying=None if best is None else list(best),
                       re_solve=re_solve, reselect_removed=removed)
+
+
+def parent_width(model, tree, C):
+    """The number of children of line C's parent node in `tree` (C laminar with the tree's lines and not one of them):
+    the parent is the smallest support of the tree with its basis that strictly holds C (the root at most); its
+    children are search.best_addition's kids of that node (sets.children)."""
+    leaves = model.leaves
+    family = canonical([*basis(leaves), *lines_of(tree, leaves)])
+    parent = min((v for v in family if set(C) < set(v)), key=len)
+    return len(children(family, leaves)[parent])
+
+
+def price_select(model, tree, universe, require, seconds, st):
+    """WG and WS (2026-12-18; registered in the notes, c857b2e): price() with the node price moved from line generation
+    to the Re-selection. T_k = `tree`, the pass-start tree (passes() calls price with universe = T_k). Line generation
+    adds the best line while one lowers H at all (W0's rule: the scan's gamma 0; at most st.repairs lines), A_k. The
+    Re-selection solves min over the laminar T in P_k = T_k + A_k of H(T) + the sum of w_C over C in T and not in T_k,
+    w_C = node_price(c_C) where node_price_from charges it (c >= 3 in W2's rule, so w_C >= 0.5 ln 3 H), c_C the width
+    of C's parent at the scan that generated it (select_price "gen", WG) or in T_k ("start", WS); the prices are fixed in
+    the solve (solve's extra), its starts are T_k and T_k + A_k. The result replaces T_k only when its penalised value
+    is lower than H(T_k) by more than 1e-12 (crit); otherwise the pass keeps T_k. An accepted tree therefore has a lower
+    H than T_k. Returns (tree, info) as price(), with info["priced_select"] the record of the prices and the decision."""
+    if st.select_price not in ("gen", "start"):
+        raise ValueError(f"select_price must be '', 'gen' or 'start', not {st.select_price!r}")
+    if not (st.select_loop and st.select and st.node_refinement):
+        raise ValueError("select_price needs the revised Algorithm 1 with line generation and the Re-selection on "
+                         "(select_loop, select, node_refinement); without them no price would be charged")
+    leaves = model.leaves
+    start = lines_of(tree, leaves)                                  # T_k
+    if set(lines_of(universe, leaves)) != set(start):
+        raise ValueError("select_price: the Re-selection's pool must be the pass-start tree and its new lines "
+                         "(universe = T_k, as passes() calls price)")
+    priced = (lambda c: c >= st.node_price_from) if st.node_price_from else (lambda c: c > st.K)
+    half = model.N/2
+    added, c_gen, raw_h = [], {}, {}
+    scan = lambda T: best_addition(model, T, st.K, st.node_seconds, wide_node_miqp=st.wide_node_miqp, node_gamma=0.,
+                                   wide_greedy=st.wide_node_greedy, node_warm=st.node_warm, node_pairs=st.node_pairs,
+                                   price_from=st.node_price_from)
+    with solvelog.stage("generation"):
+        best, info = scan(start)
+        scans = [info]
+        current = start
+        while best is not None and len(added) < st.repairs:
+            new = [best]+([info["pair"]] if info.get("pair") else [])    # a pair of sibling lines (Settings.node_pairs)
+            for C in new:
+                key = lines_of([C], leaves)[0]
+                c_gen[key] = parent_width(model, current, key)              # its node's width at this scan
+                raw_h[key] = info.get("best_raw_h") if C is best else None
+            current = lines_of([*current, *new], leaves)
+            added += [lines_of([C], leaves)[0] for C in new]
+            best, info = scan(current)
+            scans.append(info)
+    c_start = {C: parent_width(model, start, C) for C in added}     # its node's width in T_k
+    width = c_gen if st.select_price == "gen" else c_start
+    w = lambda c: node_price(model, c, st.node_gamma) if priced(c) else 0.     # crit units
+    extra = {C: w(width[C]) for C in added}
+    generated = current
+    final, re_solve, removed = start, None, []
+    record = dict(rule=st.select_price, gamma=st.node_gamma,
+                  lines=[dict(line=list(C), c_gen=c_gen[C], c_start=c_start[C], w_gen_h=round(w(c_gen[C])*half, 4),
+                              w_start_h=round(w(c_start[C])*half, 4), charged_h=round(extra[C]*half, 4),
+                              raw_h=raw_h[C]) for C in added],
+                  H_start=_H(model, start), H_generated=_H(model, generated))
+    if added or st.reselect_every:          # the Re-selection (with reselect_every also when nothing was added)
+        t1 = time.perf_counter()
+        with solvelog.stage("reselect"):
+            again, re_solve = solve(model, [*start, *generated], list(dict.fromkeys([frozenset(start), frozenset(generated)])),
+                                    seconds, st, require, extra=extra)
+        re_solve["seconds"] = time.perf_counter()-t1
+        re_solve["penalised"] = bool(extra)  # its crit and bound include the prices of the new lines it holds
+        fit = Fitter(model, [*start, *generated, *again], extra)
+        pen_again, pen_start = fit.crit(again), fit.crit(start)      # no line of T_k is charged: pen(T_k) = H(T_k)
+        if pen_again < pen_start-1e-12:
+            final = lines_of(again, leaves)
+        record.update(pen_selected_h=round(pen_again*half, 4), H_selected=_H(model, again),
+                      pen_generated_h=round(fit.crit(generated)*half, 4), status=re_solve.get("status"))
+    else:
+        final = generated                  # nothing added and no Re-selection: T_k itself
+    kept = set(final)
+    removed = [list(C) for C in generated if C not in kept]
+    record.update(kept_start=kept == set(start) and set(generated) != set(start),
+                  selected_new=[list(C) for C in added if C in kept],
+                  rejected_new=[list(C) for C in added if C not in kept],
+                  dropped_old=[list(C) for C in start if C not in kept],
+                  charged_h=round(sum(extra[C] for C in added if C in kept)*half, 4))
+    if kept != set(generated):              # the last scan was of the generated tree, which the pass did not keep
+        best = None
+        info = dict(info, certified=False)
+    return final, dict(info, scans=scans, added=[list(C) for C in added], still_paying=None if best is None else list(best),
+                       re_solve=re_solve, reselect_removed=removed, priced_select=record)
 
 
 def swaps(model, tree, require, st):
@@ -398,7 +500,8 @@ def pass_log(x):
                 polish_moves=x.get("polish_moves"),
                 scans=[dict(best=s.get("best"), raw_h=s.get("best_raw_h"), price_h=s.get("best_price_h"),
                             raw_best=s.get("raw_best"), nodes=s.get("node_gains", []))
-                       for s in p.get("scans", [])])
+                       for s in p.get("scans", [])],
+                **({"priced": p["priced_select"]} if p.get("priced_select") else {}))    # WG and WS only
 
 
 def passes(model, tree, pool, st, say=lambda *_: None):

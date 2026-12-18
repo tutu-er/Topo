@@ -709,7 +709,8 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None):
                runs={f"{p}:{'every' if e else 'cond'}": {k: v for k, v in r.items() if k != "tree"}
                      for (p, e), r in runs.items()},
                why=why, H_logged=round(sc(logged), 3), loop_arm=loop_arm, loop_same_as_D=st[True] == d_loop,
-               loop_rule=dict(node_gamma=st[True].node_gamma, node_price_from=st[True].node_price_from, K=st[True].K),
+               loop_rule=dict(node_gamma=st[True].node_gamma, node_price_from=st[True].node_price_from, K=st[True].K,
+                              **({"select_price": st[True].select_price} if st[True].select_price else {})),
                seconds_logged=dict(N=round(float(nw.get("seconds_search", 0.))+float(nw.get("seconds_end", 0.)), 1),
                                    prev=pv.get("seconds")),
                trees={k: [list(C) for C in X] for k, X in {**trees, **paths, "N0": N0, "L0": L0,
