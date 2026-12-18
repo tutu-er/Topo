@@ -5100,6 +5100,14 @@ seeds 93-94 yet."
 - *Seed-81 queue:* phaseW/phaseWGS.sh (PART=s81: WG and WS at 8 + 0 and 6 + 0, 16 workers at most, their
   wrong-certificate check, and the W0/W2 reproduction on A1_0 and A1_1 at 8 + 0; PART=full: the 96-case extension,
   run only after the seed-81 checks are reported), from ~/Topo_WGS at ea6c5b7 into ~/runs/WGS.
+- *Controls reproduce (2026-12-18 04:28 UTC).* phaseWGS.sh PART=s81 launched 04:06 UTC by the coordinator (preflight
+  passed, 63 tests on the server). REPRO (W2 and W0 at 8 + 0 on A1_0 and A1_1 of seed 81, from ea6c5b7 on the same
+  server; phaseW/d8_{W2,W0}repro_s81.jsonl, chain_REPRO_s81.log): against OPT's and OPT-W0's rows from 8190842
+  (phaseW/d8_OPT_s81.jsonl, d8_OPTW0_s81.jsonl) every compared field is identical on all four runs: the tree, cabinet
+  lines found and certified, the certificate gaps, F1, false lines, the stop, every pass's lines, trees and H at each
+  stage, the Re-selection's status, the first tree and its score, and every node MIQP's status (28-29 solves, all
+  proved); the W0/W2 rows hold no priced record and no penalised label. Only the minutes differ (5.8-6.3 against
+  5.3-6.3). OPT's and OPT-W0's rows are therefore reused as the controls, as registered.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

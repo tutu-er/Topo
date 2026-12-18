@@ -1,0 +1,12 @@
+start 2026-12-18T04:06:16Z REPRO PART=s81, PTID_PENALTY=p2, commit ea6c5b7a
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81 --arms W2 --out /home/ubuntu/runs/WGS/d8_W2repro_s81.jsonl --workers 2
+  begin 2026-12-18T04:09:36Z (2 workers, 55 busy before)
+2 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d8_W2repro_s81.jsonl
+main_edp_dev_A1_0_n52_s81: evidence [60.6]; W2 [True] F1 0.971 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s81: evidence [68.4]; W2 [True] F1 1.000 extra 0 certified [False]; 7 min
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81 --arms W0 --out /home/ubuntu/runs/WGS/d8_W0repro_s81.jsonl --workers 2
+  begin 2026-12-18T04:19:08Z (2 workers, 58 busy before)
+2 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/WGS/d8_W0repro_s81.jsonl
+main_edp_dev_A1_0_n52_s81: evidence [60.6]; W0 [True] F1 0.971 extra 0 certified [True]; 7 min
+main_edp_dev_A1_1_n52_s81: evidence [68.4]; W0 [True] F1 1.000 extra 0 certified [False]; 7 min
+exit 0 2026-12-18T04:26:08Z
