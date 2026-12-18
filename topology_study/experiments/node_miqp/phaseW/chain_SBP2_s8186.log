@@ -1,0 +1,200 @@
+start 2026-12-17T19:26:14Z SBP2 = arm SB, PTID_PENALTY=p2, seeds 81,82,83,84,85,86, commit 81908429
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 8 --seeds 81,82,83,84,85,86 --arms SB --out /home/ubuntu/runs/W/d8_SBP2_s8186.jsonl --workers 18
+  begin 2026-12-17T19:32:36Z (18 workers, 44 busy before)
+96 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/W/d8_SBP2_s8186.jsonl
+main_edp_dev_A1_1_n52_s82: evidence [60.6]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_A1_0_n52_s82: evidence [72.3]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_A1_1_n52_s81: evidence [68.4]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_A1_0_n52_s81: evidence [60.6]; SB [False] F1 0.914 extra 1; 3 min
+main_edp_dev_M1_0_n52_s81: evidence [28.8]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_N0_0_n55_s81: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_1_n55_s81: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_M0_1_n55_s81: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_M1_1_n52_s81: evidence [45.5]; SB [False] F1 0.914 extra 1; 4 min
+main_edp_dev_M0_0_n55_s81: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_M1_1_n52_s82: evidence [40.7]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_N0_0_n55_s82: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_1_n55_s82: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_M1_0_n52_s82: evidence [38.1]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_A2s2_0_n68_s81: evidence [88.1, 67.9]; SB [False, False] F1 0.917 extra 1; 7 min
+main_edp_dev_M2s_0_n68_s81: evidence [55.2, 35.6]; SB [False, False] F1 0.894 extra 1; 8 min
+main_edp_dev_M2s_1_n68_s81: evidence [83.8, 55.9]; SB [False, False] F1 0.936 extra 0; 8 min
+main_edp_dev_A2s2_1_n68_s81: evidence [86.6, 60.4]; SB [False, False] F1 0.958 extra 0; 9 min
+main_edp_dev_A1_0_n52_s83: evidence [80.3]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_A2p_0_n74_s81: evidence [69.0, 33.0]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_A2s2_0_n68_s82: evidence [59.4, 92.2]; SB [False, False] F1 0.958 extra 0; 8 min
+main_edp_dev_A1_1_n52_s83: evidence [73.7]; SB [False] F1 0.971 extra 0; 2 min
+main_edp_dev_M0_0_n55_s82: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_M0_1_n55_s82: evidence []; SB [] F1 0.973 extra 0; 4 min
+main_edp_dev_M2s_1_n68_s82: evidence [61.8, 57.4]; SB [False, False] F1 0.917 extra 1; 7 min
+main_edp_dev_A2s2_1_n68_s82: evidence [73.1, 72.3]; SB [False, False] F1 0.939 extra 1; 9 min
+main_edp_dev_M1_0_n52_s83: evidence [50.1]; SB [False] F1 0.971 extra 0; 2 min
+main_edp_dev_M1_1_n52_s83: evidence [45.6]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_A2p_0_n74_s82: evidence [129.9, 43.5]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_M2s_0_n68_s82: evidence [48.4, 94.0]; SB [False, False] F1 0.936 extra 0; 9 min
+main_edp_dev_N0_1_n55_s83: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A2p_1_n74_s81: evidence [59.0, 23.5]; SB [False, False] F1 0.963 extra 0; 14 min
+main_edp_dev_N0_0_n55_s83: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_M2p_0_n74_s81: evidence [53.4, 34.3]; SB [False, False] F1 0.943 extra 0; 14 min
+main_edp_dev_A2p_1_n74_s82: evidence [101.3, 16.2]; SB [False, False] F1 0.945 extra 1; 12 min
+main_edp_dev_M2p_1_n74_s81: evidence [34.8, 35.1]; SB [False, False] F1 0.923 extra 0; 15 min
+main_edp_dev_A2s2_0_n68_s83: evidence [90.1, 104.1]; SB [False, False] F1 0.939 extra 1; 8 min
+main_edp_dev_A1_1_n52_s84: evidence [94.7]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_A1_0_n52_s84: evidence [99.6]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_A2s2_1_n68_s83: evidence [77.6, 53.5]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_M2p_0_n74_s82: evidence [107.6, 29.9]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_M0_1_n55_s83: evidence []; SB [] F1 0.947 extra 1; 4 min
+main_edp_dev_M2p_1_n74_s82: evidence [57.3, 16.8]; SB [False, False] F1 0.943 extra 0; 10 min
+main_edp_dev_M0_0_n55_s83: evidence []; SB [] F1 0.973 extra 0; 4 min
+main_edp_dev_M2s_0_n68_s83: evidence [70.4, 102.0]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_M1_1_n52_s84: evidence [92.9]; SB [False] F1 0.909 extra 0; 2 min
+main_edp_dev_M1_0_n52_s84: evidence [82.3]; SB [False] F1 0.857 extra 2; 3 min
+main_edp_dev_N0_1_n55_s84: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_0_n55_s84: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M2s_1_n68_s83: evidence [62.8, 53.2]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_A2p_0_n74_s83: evidence [100.6, 58.2]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_A2p_1_n74_s83: evidence [84.4, 30.8]; SB [False, False] F1 0.963 extra 0; 11 min
+main_edp_dev_M0_0_n55_s84: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A2s2_1_n68_s84: evidence [138.5, 93.8]; SB [False, False] F1 0.936 extra 0; 8 min
+main_edp_dev_A2s2_0_n68_s84: evidence [137.5, 105.4]; SB [False, False] F1 0.920 extra 2; 8 min
+main_edp_dev_A1_0_n52_s85: evidence [95.0]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_M0_1_n55_s84: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_A1_1_n52_s85: evidence [95.9]; SB [False] F1 0.914 extra 1; 4 min
+main_edp_dev_N0_0_n55_s85: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_1_n55_s85: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_0_n52_s85: evidence [47.4]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_M2s_1_n68_s84: evidence [96.0, 63.5]; SB [False, False] F1 0.889 extra 0; 8 min
+main_edp_dev_M2s_0_n68_s84: evidence [84.4, 68.4]; SB [False, False] F1 0.939 extra 1; 8 min
+main_edp_dev_M1_1_n52_s85: evidence [64.9]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_M2p_0_n74_s83: evidence [77.6, 48.9]; SB [False, False] F1 0.963 extra 0; 13 min
+main_edp_dev_M2p_1_n74_s83: evidence [44.3, 16.7]; SB [False, False] F1 0.943 extra 0; 13 min
+main_edp_dev_A2p_0_n74_s84: evidence [97.8, 69.9]; SB [False, False] F1 0.963 extra 0; 12 min
+main_edp_dev_A2p_1_n74_s84: evidence [50.4, 46.0]; SB [False, False] F1 0.963 extra 0; 12 min
+main_edp_dev_A2s2_0_n68_s85: evidence [184.4, 80.1]; SB [False, False] F1 0.920 extra 2; 8 min
+main_edp_dev_A1_0_n52_s86: evidence [45.6]; SB [False] F1 0.971 extra 0; 2 min
+main_edp_dev_M0_1_n55_s85: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_A1_1_n52_s86: evidence [57.0]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_M0_0_n55_s85: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_N0_0_n55_s86: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M2p_1_n74_s84: evidence [34.3, 30.7]; SB [False, False] F1 0.943 extra 0; 13 min
+main_edp_dev_A2p_0_n74_s85: evidence [108.3, 92.0]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_A2s2_1_n68_s85: evidence [87.6, 92.0]; SB [False, False] F1 0.920 extra 2; 11 min
+main_edp_dev_A2p_1_n74_s85: evidence [72.9, 93.3]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_N0_1_n55_s86: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_0_n52_s86: evidence [27.5]; SB [False] F1 0.944 extra 1; 3 min
+main_edp_dev_M1_1_n52_s86: evidence [41.0]; SB [False] F1 0.914 extra 1; 3 min
+main_edp_dev_M2s_1_n68_s85: evidence [105.6, 90.2]; SB [False, False] F1 0.917 extra 1; 10 min
+main_edp_dev_A2s2_0_n68_s86: evidence [92.1, 59.0]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_A2s2_1_n68_s86: evidence [35.8, 56.4]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_M2s_0_n68_s85: evidence [112.5, 37.3]; SB [False, False] F1 0.917 extra 1; 11 min
+main_edp_dev_M0_1_n55_s86: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M0_0_n55_s86: evidence []; SB [] F1 0.973 extra 0; 4 min
+main_edp_dev_M2p_1_n74_s85: evidence [52.1, 56.3]; SB [False, False] F1 0.902 extra 0; 10 min
+main_edp_dev_M2p_0_n74_s85: evidence [64.9, 49.0]; SB [False, False] F1 0.963 extra 0; 11 min
+main_edp_dev_A2p_0_n74_s86: evidence [138.2, 39.7]; SB [False, False] F1 0.945 extra 1; 10 min
+main_edp_dev_A2p_1_n74_s86: evidence [88.3, 35.4]; SB [False, False] F1 0.945 extra 1; 11 min
+main_edp_dev_M2s_0_n68_s86: evidence [84.8, 46.6]; SB [False, False] F1 0.889 extra 0; 11 min
+main_edp_dev_M2s_1_n68_s86: evidence [45.2, 50.9]; SB [False, False] F1 0.936 extra 0; 9 min
+main_edp_dev_M2p_0_n74_s86: evidence [129.3, 31.6]; SB [False, False] F1 0.963 extra 0; 9 min
+main_edp_dev_M2p_1_n74_s86: evidence [73.9, 38.9]; SB [False, False] F1 0.963 extra 0; 11 min
+main_edp_dev_M2p_0_n74_s84: evidence [60.3, 58.8]; SB [False, False] F1 0.885 extra 1; 29 min
++ python -B ptid/runs/main_cases.py run --loads edp --layouts A1,A2s2,A2p,N0,M1,M2s,M2p,M0 --per-seed 2 --limits mid --budget 12,2000,30000,20000 --days 6 --seeds 81,82,83,84,85,86 --arms SB --out /home/ubuntu/runs/W/d6_SBP2_s8186.jsonl --workers 11
+  begin 2026-12-17T20:27:13Z (11 workers, 51 busy before)
+96 feeders to run (0 done, limits mid) -> /home/ubuntu/runs/W/d6_SBP2_s8186.jsonl
+main_edp_dev_M1_0_n52_s81: evidence [22.2]; SB [False] F1 0.909 extra 0; 3 min
+main_edp_dev_A1_0_n52_s81: evidence [47.0]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_N0_1_n55_s81: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_N0_0_n55_s81: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A1_1_n52_s81: evidence [45.9]; SB [False] F1 0.914 extra 1; 3 min
+main_edp_dev_M1_1_n52_s81: evidence [29.0]; SB [False] F1 0.914 extra 1; 4 min
+main_edp_dev_A1_0_n52_s82: evidence [49.9]; SB [False] F1 0.857 extra 2; 2 min
+main_edp_dev_M0_1_n55_s81: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_M0_0_n55_s81: evidence []; SB [] F1 0.944 extra 0; 3 min
+main_edp_dev_A2s2_0_n68_s81: evidence [71.0, 43.9]; SB [False, False] F1 0.875 extra 2; 8 min
+main_edp_dev_A2s2_1_n68_s81: evidence [65.1, 47.3]; SB [False, False] F1 0.958 extra 0; 8 min
+main_edp_dev_A1_1_n52_s82: evidence [50.9]; SB [False] F1 0.971 extra 0; 2 min
+main_edp_dev_M2s_0_n68_s81: evidence [40.9, 17.0]; SB [False, False] F1 0.894 extra 1; 9 min
+main_edp_dev_A2p_0_n74_s81: evidence [52.1, 32.4]; SB [False, False] F1 0.943 extra 0; 10 min
+main_edp_dev_M2s_1_n68_s81: evidence [63.6, 40.2]; SB [False, False] F1 0.913 extra 0; 8 min
+main_edp_dev_N0_0_n55_s82: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_1_n55_s82: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A2p_1_n74_s81: evidence [49.3, 15.6]; SB [False, False] F1 0.963 extra 0; 12 min
+main_edp_dev_M1_0_n52_s82: evidence [25.8]; SB [False] F1 0.914 extra 1; 3 min
+main_edp_dev_A2s2_0_n68_s82: evidence [40.8, 68.8]; SB [False, False] F1 0.958 extra 0; 6 min
+main_edp_dev_M1_1_n52_s82: evidence [24.7]; SB [False] F1 0.941 extra 0; 2 min
+main_edp_dev_M2p_1_n74_s81: evidence [31.8, 23.6]; SB [False, False] F1 0.902 extra 0; 10 min
+main_edp_dev_A2s2_1_n68_s82: evidence [53.4, 41.8]; SB [False, False] F1 0.939 extra 1; 7 min
+main_edp_dev_M2p_0_n74_s81: evidence [38.0, 36.1]; SB [False, False] F1 0.943 extra 0; 12 min
+main_edp_dev_A1_0_n52_s83: evidence [60.6]; SB [False] F1 0.971 extra 0; 2 min
+main_edp_dev_A1_1_n52_s83: evidence [56.0]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_M0_1_n55_s82: evidence []; SB [] F1 0.973 extra 0; 4 min
+main_edp_dev_M0_0_n55_s82: evidence []; SB [] F1 0.973 extra 0; 4 min
+main_edp_dev_M2s_0_n68_s82: evidence [32.1, 73.4]; SB [False, False] F1 0.936 extra 0; 7 min
+main_edp_dev_A2p_0_n74_s82: evidence [104.1, 40.2]; SB [False, False] F1 0.963 extra 0; 11 min
+main_edp_dev_A2p_1_n74_s82: evidence [82.1, 14.3]; SB [False, False] F1 0.943 extra 0; 11 min
+main_edp_dev_M2s_1_n68_s82: evidence [46.7, 29.3]; SB [False, False] F1 0.917 extra 1; 8 min
+main_edp_dev_N0_1_n55_s83: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_1_n52_s83: evidence [33.5]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_M1_0_n52_s83: evidence [36.4]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_A2s2_1_n68_s83: evidence [54.9, 33.8]; SB [False, False] F1 0.958 extra 0; 6 min
+main_edp_dev_N0_0_n55_s83: evidence []; SB [] F1 0.944 extra 0; 5 min
+main_edp_dev_M2p_1_n74_s82: evidence [54.2, 12.2]; SB [False, False] F1 0.943 extra 0; 10 min
+main_edp_dev_M2p_0_n74_s82: evidence [88.0, 29.0]; SB [False, False] F1 0.943 extra 0; 11 min
+main_edp_dev_A2s2_0_n68_s83: evidence [71.5, 69.1]; SB [False, False] F1 0.917 extra 1; 8 min
+main_edp_dev_M0_1_n55_s83: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_A1_0_n52_s84: evidence [68.8]; SB [False] F1 0.914 extra 1; 3 min
+main_edp_dev_A1_1_n52_s84: evidence [63.6]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_M0_0_n55_s83: evidence []; SB [] F1 0.973 extra 0; 5 min
+main_edp_dev_M2s_0_n68_s83: evidence [56.0, 72.2]; SB [False, False] F1 0.936 extra 0; 9 min
+main_edp_dev_A2p_0_n74_s83: evidence [56.2, 43.0]; SB [False, False] F1 0.943 extra 0; 12 min
+main_edp_dev_M2s_1_n68_s83: evidence [43.2, 34.1]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_N0_0_n55_s84: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A2p_1_n74_s83: evidence [61.6, 23.1]; SB [False, False] F1 0.923 extra 0; 13 min
+main_edp_dev_M1_1_n52_s84: evidence [62.3]; SB [False] F1 0.909 extra 0; 3 min
+main_edp_dev_M1_0_n52_s84: evidence [62.3]; SB [False] F1 0.882 extra 1; 3 min
+main_edp_dev_N0_1_n55_s84: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_A2s2_0_n68_s84: evidence [78.3, 91.7]; SB [False, False] F1 0.958 extra 0; 9 min
+main_edp_dev_M2p_0_n74_s83: evidence [38.3, 33.0]; SB [False, False] F1 0.902 extra 0; 12 min
+main_edp_dev_A2s2_1_n68_s84: evidence [88.8, 76.7]; SB [False, False] F1 0.936 extra 0; 8 min
+main_edp_dev_M0_0_n55_s84: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_A1_1_n52_s85: evidence [68.8]; SB [False] F1 0.941 extra 0; 2 min
+main_edp_dev_M0_1_n55_s84: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_A1_0_n52_s85: evidence [63.0]; SB [False] F1 0.882 extra 1; 4 min
+main_edp_dev_M2s_0_n68_s84: evidence [47.3, 60.2]; SB [False, False] F1 0.894 extra 1; 9 min
+main_edp_dev_A2p_0_n74_s84: evidence [63.2, 49.3]; SB [False, False] F1 0.926 extra 1; 13 min
+main_edp_dev_A2p_1_n74_s84: evidence [34.6, 39.9]; SB [False, False] F1 0.963 extra 0; 13 min
+main_edp_dev_M2s_1_n68_s84: evidence [62.9, 51.6]; SB [False, False] F1 0.826 extra 2; 10 min
+main_edp_dev_M2p_1_n74_s83: evidence [34.9, 11.9]; SB [False, False] F1 0.863 extra 1; 18 min
+main_edp_dev_N0_0_n55_s85: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_N0_1_n55_s85: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_0_n52_s85: evidence [33.3]; SB [False] F1 0.941 extra 0; 4 min
+main_edp_dev_A2s2_0_n68_s85: evidence [134.5, 46.7]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_M1_1_n52_s85: evidence [51.1]; SB [False] F1 0.875 extra 0; 4 min
+main_edp_dev_A2s2_1_n68_s85: evidence [64.9, 67.2]; SB [False, False] F1 0.939 extra 1; 8 min
+main_edp_dev_M2p_0_n74_s84: evidence [37.6, 41.5]; SB [False, False] F1 0.880 extra 0; 14 min
+main_edp_dev_M2p_1_n74_s84: evidence [19.1, 26.8]; SB [False, False] F1 0.880 extra 0; 14 min
+main_edp_dev_M0_1_n55_s85: evidence []; SB [] F1 0.889 extra 1; 3 min
+main_edp_dev_A1_0_n52_s86: evidence [27.8]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_M0_0_n55_s85: evidence []; SB [] F1 1.000 extra 0; 4 min
+main_edp_dev_A2p_0_n74_s85: evidence [82.5, 57.1]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_A1_1_n52_s86: evidence [52.2]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_M2s_0_n68_s85: evidence [76.6, 17.9]; SB [False, False] F1 0.936 extra 0; 8 min
+main_edp_dev_M2s_1_n68_s85: evidence [88.0, 60.8]; SB [False, False] F1 0.917 extra 1; 7 min
+main_edp_dev_A2p_1_n74_s85: evidence [53.2, 65.1]; SB [False, False] F1 0.945 extra 1; 12 min
+main_edp_dev_N0_0_n55_s86: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_0_n52_s86: evidence [11.9]; SB [False] F1 0.941 extra 0; 3 min
+main_edp_dev_N0_1_n55_s86: evidence []; SB [] F1 1.000 extra 0; 3 min
+main_edp_dev_M1_1_n52_s86: evidence [34.9]; SB [False] F1 0.971 extra 0; 3 min
+main_edp_dev_A2s2_1_n68_s86: evidence [26.6, 42.1]; SB [False, False] F1 0.958 extra 0; 7 min
+main_edp_dev_M2p_1_n74_s85: evidence [41.0, 39.8]; SB [False, False] F1 0.840 extra 1; 11 min
+main_edp_dev_A2s2_0_n68_s86: evidence [64.3, 42.5]; SB [False, False] F1 0.958 extra 0; 9 min
+main_edp_dev_M0_0_n55_s86: evidence []; SB [] F1 0.973 extra 0; 3 min
+main_edp_dev_M2p_0_n74_s85: evidence [47.6, 28.8]; SB [False, False] F1 0.926 extra 1; 13 min
+main_edp_dev_M0_1_n55_s86: evidence []; SB [] F1 0.919 extra 1; 3 min
+main_edp_dev_A2p_0_n74_s86: evidence [94.1, 17.6]; SB [False, False] F1 0.923 extra 0; 10 min
+main_edp_dev_A2p_1_n74_s86: evidence [61.2, 17.5]; SB [False, False] F1 0.963 extra 0; 10 min
+main_edp_dev_M2s_1_n68_s86: evidence [30.4, 35.0]; SB [False, False] F1 0.889 extra 0; 10 min
+main_edp_dev_M2s_0_n68_s86: evidence [56.9, 28.6]; SB [False, False] F1 0.826 extra 2; 10 min
+main_edp_dev_M2p_0_n74_s86: evidence [90.5, 13.4]; SB [False, False] F1 0.923 extra 0; 11 min
+main_edp_dev_M2p_1_n74_s86: evidence [45.5, 19.0]; SB [False, False] F1 0.963 extra 0; 12 min
+exit 0 2026-12-17T21:30:48Z
