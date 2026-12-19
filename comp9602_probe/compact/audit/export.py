@@ -115,6 +115,9 @@ def latex(cases):
             ("one_excess_pct", "Excess", 6),
         ]:
             lines.append(rf"\newcommand{{\{label}{name}}}{{{t[key]:.{digits}f}}}")
+    for key in ("fixed", "meter", "pair", "separate"):
+        for name, t in [("Six", a), ("Ten", b)]:
+            lines.append(rf"\newcommand{{\Full{key.title()}{name}}}{{{t[key]:.6f}}}")
     lines.append(r"\newcommand{\SweepRows}{%")
     for s, t in zip(cases[:5], cases[5:]):
         assert s["tau"] == t["tau"]

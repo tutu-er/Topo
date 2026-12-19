@@ -1,0 +1,75 @@
+\begin{abstract}
+A voltage response at one home can reveal whether its
+feeder shares a line with another home. Which readings are
+reliable may become clear only after the experiment. I choose
+the probes in advance and then fit a linear unbiased estimate
+of the line strength to the reported precision bounds. The
+objective is minimum worst-case variance at fixed energy.
+An exact semidefinite formulation reduces to two norms
+and a scalar update. In six- and ten-home tests the update
+reaches a relative gap of $10^{-12}$ in \UpdatesSix{} and
+\UpdatesTen{} steps. When half the active meters have
+three times the noise standard deviation bound, the adaptive
+design saves \SaveSix\% and \SaveTen\% in energy over an
+optimized fixed rule. One weight per meter captures all of
+this gain at six homes. At ten homes, pair weights save
+\ExtraTen\% relative to optimized meter weights.
+\end{abstract}
+
+\section{Introduction}
+Raise demand at home 1 in Fig.~\ref{fig:feeders}(a).
+Home 3 sees the voltage drop along the disputed line $h$.
+Home 5 sees only the upstream change. Their difference
+therefore measures $h$ without knowing the resistance
+of the service to home 1. Reversing the roles of 1 and 3
+gives a second measurement. If one turns out to be noisy,
+we can rely more on the other.
+
+\begin{figure}[!b]
+\centering
+\includegraphics[width=\columnwidth]{feeders.pdf}
+\caption{The two candidates differ by contraction of the highlighted
+line. Each letter marks a lateral serving two homes. The reference
+lies outside the group that may share the line.}
+\label{fig:feeders}
+\end{figure}
+
+At ten homes, each meter can listen to three probes.
+Should it weight them equally? All four meters subtract
+one reference. I show how the resulting dependence
+changes the answer, and measure the separate gains from
+redesigning the probes and reweighting the responses.
+
+\section{Related Work}
+\lead{Probing and discrimination}
+Cavraro and Kekatos~\cite{cavraro} give a sufficient condition
+for noiseless grid recovery using all leaf nodes and full
+voltage observations. Bhela et al.~\cite{bhela} screen
+injections for feasibility and select diverse states to
+infer loads. Their screening addresses device constraints.
+Here the target is a single shared line and the resource is
+squared input amplitude.
+
+Harman and M\"uller~\cite{harman} let both competing
+models adjust their parameters in a separation criterion.
+Skanda and Lebiedz~\cite{skanda} add adverse parameters
+iteratively for nonlinear dynamics. Their local subproblems
+handle richer dynamics but complicate global verification.
+Cheong and Manchester~\cite{cheong} relax input design
+to a semidefinite program (SDP) and use randomized
+recovery. Allowing several trials here permits exact recovery
+of a probe matrix.
+
+\lead{Estimating one quantity}
+The $c$-optimal design problem minimizes the variance
+of one linear functional of the parameters.
+Sagnol~\cite{sagnol} gives a second-order cone
+form for a finite menu of multiresponse experiments.
+White et al.~\cite{white} optimize sensor placement using
+an average over failure scenarios. Lanckriet et al.~\cite{mpm}
+optimize a classification boundary under moment constraints
+for given observations. I keep the meters fixed
+and protect against every assignment of a precision profile.
+The question is which response weights can wait for the
+labels. The feeder structure yields two experimental modes
+and an explicit formula for each weight.

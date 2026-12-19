@@ -1,0 +1,174 @@
+\section{Evaluation}
+\subsection{Inputs and performance target}
+The two simulated Topo layouts~\cite{topo} (seed 21)
+have $k=2,4$ and $n=1$.
+For a 3~kW input unit, an extra resistance of
+$4$--$16\,\mathrm{m}\Omega$ corresponds to $h\in[1,4]$
+in squared voltage drop units of $1.5\cdot10^{-4}$.
+The design uses no fitted private impedances.
+
+In a stress test, $\ell$ meters have standard deviation cap
+$\tau$ and the rest have cap 1. I use $\ell=k/2,\tau=3$
+unless stated otherwise. Standard error at most $1/4$
+requires $B/\sigma^2=16V_\star$. Percentage savings
+$100(1-B_{\rm pair}/B_{\rm baseline})$ are independent
+of this target.
+
+\lead{From estimation to a line decision}
+A deterministic threshold at $1/2$ has one-sided error
+at most $\nu/(\nu+1/4)$ for variance $\nu$ by Cantelli's
+inequality. This gives 20\% at the chosen precision and
+requires $36V_\star$ energy units for a 10\% guarantee.
+Alternatively, draw a threshold uniformly on
+$[3/16,13/16]$, independently of the data. With signed
+error $z=\hat h-h$ for a false alarm and $z=h-\hat h$ for
+a miss, either conditional error is bounded by
+\begin{equation*}
+ \min\{1,\max\{0,\tfrac85z-\tfrac3{10}\}\}
+ \le \tfrac{32}{25}(z+1/8)^2 .
+\end{equation*}
+Subtracting the linear part leaves $32(z-1/2)^2/25$.
+Taking expectations gives at most 10\% for $\nu\le1/16$.
+
+\begin{table}[t]
+\centering
+\caption{Required energy $B/\sigma^2$ when half the inside
+meters have triple the standard deviation cap}
+\label{tab:main}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Design & Six homes & Ten homes\\
+\midrule
+Fixed, optimized probes & \FullFixedSix & \FullFixedTen\\
+By meter, optimized probes & \FullMeterSix & \FullMeterTen\\
+By pair, separate probes & \FullSeparateSix & \FullSeparateTen\\
+By pair, fixed rule's probe split & \FrozenSix & \FrozenTen\\
+By pair, one share update & \OneSix & \OneTen\\
+By pair, optimized probes & \FullPairSix & \FullPairTen\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the saving comes from}
+\lead{Fixed weights}
+This baseline already optimizes the input matrix.
+With $\bar v$ the mean variance cap, substituting the
+fixed $Z$ in~\eqref{eq:pq} gives
+\begin{equation}
+ V_{\rm fixed}
+  =\frac{(\sqrt{\bar v+k/n}+\sqrt{\bar v})^2}{k^2}.
+ \label{eq:fixed}
+\end{equation}
+Refitting the pair weights at this split gives row four of
+Table~\ref{tab:main}. Retuning the split saves another
+$0.00035\%$ and $1.04\%$. Most of the saving comes from
+waiting for the labels to combine the responses.
+
+\lead{Six homes}
+Let A and B have standard deviation caps 1 and 3. For separate
+unit-energy probes $U=I/\sqrt{2}$, the two usable
+responses have variance caps 4 and 20. Their optimal
+weighted average has variance $(1/4+1/20)^{-1}=10/3$.
+The optimized split $x=\ShareSix$ assigns weights
+$0.829$ and $0.171$ to the two responses. Compared
+with separate probes, the energy falls by \OrthSix\%.
+There is no additional choice within a row.
+
+\lead{Ten homes}
+At $x=\ShareTen$ the optimal unit-energy probe matrix
+has diagonal $0.463$ and off-diagonal $0.109$. Relative
+to probing each lateral in turn, this saves \OrthTen\%
+with the same access to labels. Fig.~\ref{fig:profile}
+shows the flatter curve near the optimum. Within row A
+of Fig.~\ref{fig:weights}, weights of $0.141$ become
+$0.179,0.129,0.129$. The overall saving over the
+optimized meter rule is \ExtraTen\%.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{sensitivity.pdf}
+\caption{Two separate comparisons at $k=4$. Left, varying the number of noisier meters.
+Right, varying the number of independent reference readings with the same individual cap.
+The right panel is a precision experiment with hypothetical extra references. Lines connect discrete cases.}
+\label{fig:sensitivity}
+\end{figure*}
+
+\begin{table}[!t]
+\centering
+\caption{Pair energy, saving over fixed weights (\%) and
+share updates to $10^{-12}$ at $\ell=k/2$}
+\label{tab:sweep}
+\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}crrrrrr@{}}
+\toprule
+&\multicolumn{3}{c}{Six homes} &\multicolumn{3}{c}{Ten homes}\\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+$\tau$ & Energy & Saving & Steps & Energy & Saving & Steps\\
+\midrule
+\SweepRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sensitivity and numerical checks}
+At equal precision, waiting for labels saves nothing.
+Table~\ref{tab:sweep} gives the effect of increasing
+$\tau$. In Fig.~\ref{fig:sensitivity}(a) the saving also
+vanishes if every meter degrades. In panel (b) with
+$\tau=3$, increasing $n$ from 1 to 4 cuts the extra
+saving over meter weights from \ExtraTen\% to 1.24\%.
+This is the effect predicted by~\eqref{eq:pair}.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.94\columnwidth]{convergence.pdf}
+\caption{Relative gap $(H-L)/L$ computed in double precision
+at $\tau=3$. Update zero uses $x=1/2$. The last points are
+near machine precision and were checked with rational arithmetic.}
+\label{fig:gap}
+\end{figure}
+
+After one update from $x=1/2$, \eqref{eq:bound} gives relative error
+bounds of $0.00922\%$ and $0.000506\%$. The one-step
+energies in Table~\ref{tab:main} exceed the converged values by
+$0.000353\%$ and $0.000032\%$, respectively.
+
+\lead{Global accuracy}
+In Python 3.10 with NumPy 2.2, a tolerance of $10^{-12}$
+takes \UpdatesSix{} and \UpdatesTen{} updates
+(Fig.~\ref{fig:gap}). I refit the weights for each rule at the
+returned floating-point share using rational arithmetic in an
+independent basis of admissible matrices. The exact relative
+bounds across 13 profiles and three rules were all below
+$5.03\cdot10^{-13}$.
+
+I also solved~\eqref{eq:sdp} without symmetry reduction
+in CVXPY 1.7.5 with Clarabel 0.11.1. All 39 programs returned optimal
+status. The maximum absolute variance discrepancy was
+$9.36\cdot10^{-8}$. Generalized least squares on the raw
+readings, including the upstream shifts as unknowns,
+independently reproduced the pair variances. Beyond Table~\ref{tab:sweep},
+I used $\ell=1,3$ at $k=4,\tau=3$ and caps $(1,1.7,2.3)$
+at $k=3,n=2$.
+
+\lead{What the guarantee needs}
+Allowing \emph{up to} $\ell$ degraded meters gives the
+same worst variance. Every smaller pattern is dominated by
+one with $\ell$ noisy meters. Its weights still work for the
+smaller pattern. If all meters can degrade, the all-noisy
+profile dominates and the saving from labels vanishes.
+A credible limit on joint degradation is essential.
+
+\section{Conclusion}
+Two laterals need one weight per meter. With more
+laterals and unequal precision, reference noise makes the
+probed lateral matter too. One share update meets a
+$0.01\%$ tolerance in both main cases. The reduction relies
+on interchangeable inputs and truthful labels. A next step
+is to bound the loss when a label can be wrong.
+
+\smallskip
+\noindent\emph{Assistance.} OpenAI Codex assisted with derivations,
+code, numerical checks, writing and typesetting.

@@ -1,0 +1,152 @@
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{weights.pdf}
+\caption{Weights on cross-responses for ten homes. A and B have standard deviation cap 1,
+C and E have cap 3. Each matrix sums to 100\% before rounding.
+A slash marks an excluded self-response. In row A the pair rule favors input B over C and E.}
+\label{fig:weights}
+\end{figure*}
+
+\section{Algorithm}
+\subsection{An explicit fit for a given share}
+At a given $x$, $F$ is a strictly convex quadratic in $Z$.
+Write $r=Z\one$, $w_i=1/v_i$ and let
+$\rho=(kx-1)/(k-1)$ be the normalized inner product of
+two different rows of $U$. Then $kX=(1-\rho)I+\rho J$.
+The following formulas suffice for $x\ge1/2$, which the
+iteration below preserves.
+
+\lead{By meter}
+Putting $Z_{ij}=r_i/(k-1)$ for $j\ne i$ in~\eqref{eq:pq}
+gives
+\begin{align}
+ p^2&=\frac{1/n+\sum_i v_i r_i^2}{k}, \nonumber\\
+ q_{\rm m}^2&=\frac{\sum_i v_i r_i^2}{k}
+       +\frac{\norm{r-\one/k}_2^2}{n(k-1)} . \label{eq:row}
+\end{align}
+The first identity holds for any $Z$. Substituting both
+in~\eqref{eq:perspective} and using $\sum_i r_i=1$ leaves
+a diagonal quadratic with minimizer
+\begin{equation}
+ r_i\ \propto\ \left(v_i+\frac{kx}{n(k-1)}\right)^{-1}.
+ \label{eq:meter}
+\end{equation}
+The common reference shrinks the differences between
+the usual inverse-variance weights.
+
+\lead{By pair}
+Put $s=n+\sum_i w_i$. Set $G_{ii}=0$. For $i\ne j$ let
+\begin{equation}
+ u_i=\frac{w_i}{s-(1-\rho)w_i},\qquad
+ G_{ij}=w_i(1-\rho u_i+u_j).
+ \label{eq:pair}
+\end{equation}
+Normalize $Z=G/\ip{J}{G}$. For optimality, off-diagonal
+derivatives of $F$ must agree since the entries sum to one.
+Let $d_i=1+(1-\rho)u_i$ and $a=\sum_i w_i(1-\rho u_i)$.
+As $w_i d_i=su_i$, column $j$ of $G$ sums to $a-nu_j$.
+It follows that
+\begin{align*}
+ CG&=(1+a/n)J-\rho u\one^\T-\diag d,\\
+ CGX^{-1}&=\frac{1/(1-\rho)+a/n}{x}\,J
+                  -\frac{k}{1-\rho}\diag d .
+\end{align*}
+Thus the gradient $2CZX^{-1}$ has the required property.
+This proves the formula without solving a linear system.
+
+Why does the precision of the sender's meter matter?
+With meter weights, column $j$ sums to $(1-r_j)/(k-1)$.
+A precise meter gets a large $r_j$ but cannot listen to
+itself. Its own column gets less weight. The reference cost
+$\norm{X^{-1/2}Z^\T\one}_2^2/n$ penalizes uneven column
+sums, so $u_j$ boosts that column's other listeners.
+
+\lead{Why the iterates stay in range}
+At $x\ge1/2$ we have $\rho\ge0$ and $1-\rho u_i>0$.
+All three fits have positive row sums totaling one.
+Replacing a pair fit by the meter rule with the same row
+sums preserves $p$. Optimality gives $q^2\le q_{\rm m}^2$.
+Since $\norm{r-\one/k}_2^2<1-1/k$,
+\eqref{eq:row} implies $q<p$ for every fit. The update
+$x^+=p/(p+q)$ therefore stays above $1/2$.
+
+\subsection{When do pair weights help?}
+For equal caps all three rules coincide by symmetry.
+For unequal caps, \eqref{eq:meter} gives unequal row sums,
+so the fixed rule is strictly worse. With $k=2$, each row
+has just one usable entry. With $k\ge3$, two unequal
+$u_j$ occur together in at least one row of~\eqref{eq:pair}.
+Strict convexity makes this fit strictly better than any
+row-constant fit. These comparisons apply at the optimal
+shares by convergence below. As reference variance
+$1/n$ tends to zero, $u_j$ vanishes and the meter and pair
+rules coincide in the limit. Fig.~\ref{fig:weights} shows
+the three sets of weights.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{profile.pdf}
+\caption{Energy for standard error at most $1/4$. Only probe correlation varies along each curve.
+The weights are refitted at every point. Dots mark the optimized designs.
+At six homes the meter and pair curves coincide. At $\rho=0$ each trial probes one lateral.}
+\label{fig:profile}
+\end{figure*}
+
+\subsection{A stopping test from reference noise}
+Let $\phi(x)=\min_Z F(x,Z)$. At its unique weight fit,
+set $H=F(x,Z)$. Differentiating at the fit gives
+\begin{equation}
+ g=\phi'(x)=\left(\frac q{1-x}\right)^2-\left(\frac px\right)^2 .
+ \label{eq:slope}
+\end{equation}
+The derivative through $Z$ vanishes along the affine
+constraints. The reference term $1/(knx)$ in~\eqref{eq:perspective}
+is independent of $Z$. Removing
+it leaves a jointly convex function, so partial minimization
+leaves $\phi(x)-1/(knx)$ convex. Thus $\phi$ is strongly
+convex with modulus $m=2/(kn)$. Minimizing its quadratic
+lower support $H+g(y-x)+m(y-x)^2/2$ over real $y$ yields
+\begin{equation}
+ D=\tfrac{kn}{4}g^2,\quad
+ L=\max\{1/(kn),H-D\}\le V_\star\le H .
+ \label{eq:bound}
+\end{equation}
+
+\begin{table}[!t]
+\centering
+\caption{Scalar iteration for one precision profile}
+\label{tab:algo}
+\begin{tabular}{@{}rl@{}}
+\toprule
+1 & Set $x=1/2$. Use any ordering of the caps.\\
+2 & Fit $Z$ by the chosen rule. Compute $p,q$ in~\eqref{eq:pq}.\\
+3 & Evaluate $H,g,D,L$ by~\eqref{eq:perspective}, \eqref{eq:slope} and~\eqref{eq:bound}.\\
+4 & If $D\le\varepsilon L$, return $x$ and $[L,H]$.\\
+5 & Otherwise set $x\gets p/(p+q)$ and repeat from 2.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\lead{Convergence}
+For the iteration in Table~\ref{tab:algo}, put $a_1=p/x$
+and $a_2=q/(1-x)$. Refitting $Z$ at $x^+$ gives
+\begin{align*}
+ \phi(x)-\phi(x^+)&\ge H-(p+q)^2\\
+   &=x(1-x)(a_1-a_2)^2
+    =\frac{x(1-x)}{(a_1+a_2)^2}g^2 .
+\end{align*}
+The initial sublevel set stays away from both endpoints.
+Indeed $p^2\ge1/(kn)$ and $q^2\ge\min_i v_i/k^2$.
+For the latter, each zero-diagonal row with sum $r_i$
+has squared norm at least $r_i^2/(k-1)$. Subtracting its
+mean removes $r_i^2/k$, and $\sum_i r_i^2\ge1/k$.
+Thus the coefficient of $g^2$ is bounded below by some
+$c>0$. Since $g^2\ge2m(H-V_\star)$, the objective gap
+contracts geometrically. The iterates approach the unique
+optimal share and $D$ tends to zero. Each step uses
+$O(k^2)$ work and storage by row and column sums.
+The number of steps is $O(\log(1/\varepsilon))$ for a
+fixed profile, since the fits are smooth near the optimum.
+
+Use~\eqref{eq:probe} for the trials. Once the labels arrive,
+compute $Z$ in the actual meter order.
