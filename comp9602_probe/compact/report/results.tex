@@ -1,140 +1,146 @@
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.96\textwidth]{coverage.pdf}
-\caption{Early design. (a) Open circles are feasible single trials. Two trials reach the star, where the precision bound for two
-precise meters agrees with that for four. (b) The minimum count in~\eqref{eq:threshold} increases with reference precision.
-With one reference the highlighted transition is from eight to nine inside laterals.}
-\label{fig:coverage}
-\end{figure*}
-
 \section{Evaluation}
-\subsection{Two simulated feeder layouts}
-The two Topo layouts~\cite{topo} (seed 21) use $k=2,4$
-and $n=1$. With 3~kW inputs and squared voltage drops
-in units of $1.5\cdot10^{-4}$, $4$--$16\,\mathrm{m}\Omega$
-gives $h\in[1,4]$. Half the inside meters have standard
-deviation cap $\tau=3$ in this stress test. Table~\ref{tab:main}
-reports $B/\sigma^2=16V$ for standard error at most $1/4$.
-A threshold of $1/2$ then bounds each one-sided error by
-$1/5$ via Cantelli's inequality.
+\subsection{Same information and budget}
+The simulated Topo layouts~\cite{topo} (seed 21) use
+$k=2,4$ and $n=1$. A 3~kW input and a squared voltage unit
+of $1.5\cdot10^{-4}$ map $4$--$16\,\mathrm{m}\Omega$ to
+$h\in[1,4]$. Half the inputs cost $r$ and half cost one.
+Half the meters have cap 9 and half have cap 1, in unknown
+order. Both lists are stress assumptions.
+Scaling $U,W$ inversely gives variance $\sigma^2 R/B$ at
+budget $B$. For standard error $1/4$ use $B/\sigma^2=16R$.
+Cantelli's inequality then bounds either one-sided error
+at threshold $1/2$ by $1/5$.
 
 \begin{table}[!t]
 \centering
-\caption{Required energy by information and design rule}
-\label{tab:main}
-\begin{tabular}{@{}lrr@{}}
+\caption{Unit-budget variance at price ratio two}
+\label{tab:risk}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Information and probe rule & Six homes & Ten homes\\
+&\multicolumn{2}{c}{Six homes}&\multicolumn{2}{c}{Ten homes}\\
+\cmidrule(r){2-3}\cmidrule(l){4-5}
+Rule&Mean&Worst&Mean&Worst\\
 \midrule
-No labels, optimal & \FullFixedSix & \FullFixedTen\\
-Late, optimal & \FullPairSix & \FullPairTen\\
-Early, optimal & \EarlySix & \EarlyTen\\
-\midrule
-Late, probe separately & \FullSeparateSix & \FullSeparateTen\\
-Late, share $1/2$ & \HalfSix & \HalfTen\\
-Late, keep no-label share $x_0$ & \FrozenSix & \FrozenTen\\
-Early, read all precise, one trial & \ListenSix & \ListenTen\\
-Early, best single trial & \SingleSix & \SingleTen\\
-\midrule
-All meters precise, optimal & \CleanSix & \CleanTen\\
+Mean optimum &6&10&1.75&2.75\\
+Reused directions& \ReuseBaseSix&\ReuseBaseSix&\ReuseBaseTen&\ReuseBaseTen\\
+Minimax&\RiskBaseSix&\RiskBaseSix&\RiskBaseTen&\RiskBaseTen\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \lead{Six homes}
-For separate probes $U=I/\sqrt2$ the two cross-responses
-have worst variances 4 and 20. Late weighting in the ratio
-$5:1$ gives variance $10/3$. With early labels $A=2$,
-$B'=10$, $\zeta=\sqrt{19}$, so $z=1$. Moving B alone and
-reading A gives variance 2, above the all-precise floor.
+At $r=2$ the mean optimum moves B and reads A
+(Table~\ref{tab:risk}).
+The worst assignment puts cap 9 on A. Equation~\eqref{eq:two}
+selects $z=2/3$ for minimax design. The rows have equal
+length and $R_\star=2(6+\sqrt{35})/3$. Relative to the mean
+optimum, worst variance falls \SaveBaseSix\% while mean
+variance rises \PremiumBaseSix\%. Each price group has
+only one member, outside~\eqref{eq:ratio}.
 
 \lead{Ten homes}
-Let A and B be precise and C and E noisy.
-Here $b(4)=\sqrt5-1<2$. Equation~\eqref{eq:pair}
-sets $r=(\sqrt5-1)/2$. The opposite second components
-cancel in the sum, yet each row remains perpendicular to
-its input. Both noisy meters receive zero weight, although
-their loads carry most of the probe energy
-(Fig.~\ref{fig:projection}). The required energy is exactly
-$16/(\sqrt5-1)^2=6+2\sqrt5$.
-For $n=1$, two precise meters suffice up to $k=8$.
-At $k=9$ they need $3.42857$ energy units compared
-with the all-precise $3.42213$.
+At $r=2$ the mean rule reads A and B while C and E move.
+If A and B both have cap 9, refitting their weights cannot
+help. Equal weights already minimize variance on that pair.
+Both mean rules also minimize single-trial worst variance.
+For each reader count, weight the most expensive meters
+equally by symmetry, leaving the cheapest inputs to move.
 
-\subsection{What accounts for the saving?}
-\lead{Information}
-Late labels save \SaveSix\% and \SaveTen\% over no labels.
-Early labels save \TimingSix\% and \TimingTen\% over late
-labels. Each design is optimal for its information.
-At $\tau=1$ all three costs coincide.
+For the minimax design, $P=3$, $v^\circ=(2,2,1,1)\rho$
+with $\rho=10/3$, and $d=3/(1+\sqrt{1.9})$.
+Use $a_i^2=2d/3$ on A and B and $d/6$ on C and E.
+Opposite transverse signs within each pair give two
+trials and $R_\star=\rho/d^2$. Worst variance falls
+\SaveBaseTen\% while the mean rises \PremiumBaseTen\%.
 
-\lead{Late probe design}
-Refit weights for every probe. Optimizing $x$ saves
-\OrthSix\% and \OrthTen\% over separate probes but only
-$0.00035\%$ and $1.04\%$ over $x_0$.
-Using $Z_\star$ in~\eqref{eq:two} bounds
-$\phi(x_0)/V_{\rm late}-1$ by
-$(x_0-x_\star)^2/[x_0(1-x_0)]$. In ten homes
-$x_0=0.572949$ and $x_\star=\ShareTen$, so the saving
-cannot exceed \TuneLimitTen\%.
-
-\lead{Early probe design}
-In ten homes, reading both precise meters in one trial
-leaves two loads to move and costs $16/I(2)=12$.
-Reading A alone frees B to move. The best single trial
-costs $16/I(1)=32/3$, saving \RolesTen\% (Fig.~\ref{fig:coverage}).
-A second trial saves a further \SecondTen\%.
-Neither step saves energy in six homes.
+Raise only the price at C to 2. With prices
+$(2,2,2,1)$, \eqref{eq:root} gives an interior mixture
+$(2,2,2,1)20/7$. Every optimum must have equal row
+norms, since a nonconstant vector of squared norms would
+increase variance in some feasible direction from that
+mixture. Equality in~\eqref{eq:cs2} then fixes the same
+cosines as~\eqref{eq:balanced}. The transverse lengths
+are $b,b,b,b'$ with $b<b'<3b$. No signs sum to zero.
+A quadrilateral closes, so three trials are necessary.
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=.96\columnwidth]{convergence.pdf}
-\caption{Late labels at $\tau=3$. The relative gap is
-$(H-L_0)/L_0$ in double precision. The last steps were also
-checked by rational refitting.}
+\includegraphics[width=.96\columnwidth]{frontier.pdf}
+\caption{Ten homes, $r=2$. The straight section consists of
+distinct optimal two-trial plans for the same weight $5/12$.
+The red point minimizes worst variance subject to $A\le2$.}
+\label{fig:frontier}
+\end{figure}
+
+\subsection{How much protection to buy}
+For $\lambda\in[0,1]$, minimize $(1-\lambda)A+\lambda R$
+by replacing $v_i$ with $\mu+\lambda(v_i-\mu)$. At $r=2$
+in ten homes,
+the mixture above first becomes available at
+$\lambda=5/12$ since $5+4\lambda=20/3$. From there
+to 1 the same balanced plan attains the same lower bound.
+At the breakpoint
+$7A+5R\ge12R_\star$. Set $c_A=c_B=c$,
+$c_C=c_E=(d-c)/2$ in~\eqref{eq:recover} for $v^\circ$
+and use mirror pairs. For $2d/3\le c\le1$, A and B have
+the largest powers, so the bound is attained throughout.
+As $c$ varies, $A=[1+5(d-c/2)/d^2]/(3-d)$ is affine.
+The segment in Fig.~\ref{fig:frontier} therefore has slope
+$-7/5$. Its unbalanced end has $A<R_\star$, so reducing
+$\lambda$ below $5/12$ strictly improves the weighted
+objective over the fully protected plan.
+At $A=2$ this proves
+\begin{equation}
+ \min_{A\le2}R=\frac{12R_\star-14}{5}=\CappedRisk,
+\end{equation}
+saving \CappedSave\% relative to the mean optimum's worst case.
+
+\subsection{What actually improves performance?}
+At $r=1.1$, mean optimization concentrates readout on
+the expensive group. In ten homes the concentration
+persists as $r\downarrow1$ because the preferred group
+alone can supply all required precision. At equality the
+tie permits a balanced design. This explains the jump
+in Fig.~\ref{fig:costs}.
+
+A stronger baseline retains the equal-price minimax
+readout directions and optimally adjusts the inputs by
+\eqref{eq:cs1}. It matches the six-home optimum throughout
+the plotted range. In ten homes, full redesign saves only
+\ExtraSmallTen\% over reuse at $r=1.1$, but
+\ExtraBaseTen\% at 2 and \ExtraLargeTen\% at 4.
+At 4 the expensive group stops moving. Keeping its old
+directions needlessly reduces the useful input.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=.95\columnwidth]{convergence.pdf}
+\caption{Ten homes with saturated rows. $H$ is the best
+feasible risk to date. $L$ is the best sorted variance floor
+from admissible mixtures at the tested midpoints.}
 \label{fig:gap}
 \end{figure}
 
-\begin{table}[!t]
-\centering
-\caption{Varying the standard deviation cap. Steps count late
-updates to $\epsilon=10^{-12}$. Early designs are direct.}
-\label{tab:sweep}
-\begin{tabular}{@{}crrr@{\qquad}rrr@{}}
-\toprule
-&\multicolumn{3}{c}{Six homes}&\multicolumn{3}{c}{Ten homes}\\
-\cmidrule(r){2-4}\cmidrule(l){5-7}
-$\tau$ & Late & Early & Steps & Late & Early & Steps\\
-\midrule
-\SweepRows
-\bottomrule
-\end{tabular}
-\end{table}
-
-\lead{Numerical checks}
-At $\tau=3$ one late update bounds the relative error by
-$0.00922\%$ and $0.000506\%$ (Table~\ref{tab:sweep},
-Fig.~\ref{fig:gap}). I checked the NumPy solutions against
-59 full SDPs in CVXPY with Clarabel. All returned optimal
-status, with maximum variance difference $9.36\cdot10^{-8}$.
-The checks cover 20 early designs and 39 fixed, late or
-row-constant fits. For the latter 39, rational refits at the
-returned share gave relative gaps below $5.03\cdot10^{-13}$.
-I verified~\eqref{eq:threshold} and raw least-squares variances
-on 450 combinations of $3\le k\le12$, $1\le m\le k$,
-$n\in\{1,2,5\}$ and $\tau\in\{1.1,3\}$.
+\lead{Verification}
+The two main cases at $r=2$ require no iteration.
+At each bisection midpoint,~\eqref{eq:balanced} gives
+a feasible cost and~\eqref{eq:info} a mixture bound.
+Continuity closes their gap.
+For $r=3,4,6$ the relative gap in Fig.~\ref{fig:gap}
+first drops below $10^{-8}$ after 12, 11 and 12 bisections.
+I checked 144 direct plans against raw signals and compared
+81 cases with the full SDP in CVXPY. SCS returned optimal
+status throughout. Its maximum absolute variance difference
+was below $7.71\cdot10^{-9}$. Clarabel reported reduced
+accuracy in four cases. Its maximum difference was
+below $3.42\cdot10^{-8}$.
 
 \section{Conclusion}
-Early labels save \TimingTen\% in ten homes. Retuning the
-late share $x_0$ saves $1.04\%$. Permutation averaging
-equalizes assignment costs, so uniform mean and worst
-variance have the same optimum here. The count
-in~\eqref{eq:threshold} assumes one junction, reliable labels
-and unrestricted inputs. In ten homes with early labels,
-a fee above $32/3-(6+2\sqrt5)\approx0.195$ normalized energy
-units per trial makes one trial optimal. A next step is
-to include the cost of checking precision.
+Reusing balanced directions captures most of the gain at
+small price differences. Redesign matters when one group
+stops moving. These results use a single junction, constant
+private gains and free trial count. Individual input limits
+would require a new projection step.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

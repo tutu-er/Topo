@@ -1,86 +1,79 @@
 
 \section{Model and Exact Convex Formulation}
-\subsection{Readings and uncertainty}
-Let $k\ge2$ inside laterals branch at one junction.
-There are $n\ge1$ outside reference meters. Each column
-of $U\in\R^{k\times T}$ is a trial of real demand changes.
-Any finite $T$ is allowed, with cost $B=\norm U_\F^2$
-and no charge per trial. Subtract the same reference mean
-from each inside reading in a trial to remove an arbitrary
-upstream shift. With $J=\one\one^\T$ the all-ones matrix,
-the resulting changes in squared voltage drop satisfy
+\subsection{A local line test}
+Let $k\ge2$ inside laterals branch at one junction. Column
+$t$ of $U\in\R^{k\times T}$ is a set of real demand changes.
+Subtract the mean of $n\ge1$ outside readings in the same
+trial from each inside reading. In normalized units the
+changes in squared voltage drop then obey
 \begin{equation}
- Y=(hJ+\diag\xi)U+N. \label{eq:model}
+ Y=(hJ+\diag\xi)U+N,\qquad J=\one\one^\T. \label{eq:model}
 \end{equation}
-The line carries the sum of the changes. Its normalized
-gain is $h=0$ if absent and $1\le h\le4$ if present.
-Each unknown private gain $\xi_i$ is constant across trials.
-The common junction makes these private effects diagonal.
+The disputed line carries the sum of all changes. Its gain
+is $h=0$ if absent and $h\in[1,4]$ if present. The private
+gains $\xi_i$ are arbitrary constants across trials.
+Each row $u_i$ costs $\kappa_i\norm{u_i}^2$ with $\kappa_i>0$.
+Any finite $T$ is allowed without a per-trial charge.
 
-A label gives the variance cap $v_i>0$ at meter $i$ in units
-of one reference variance $\sigma^2$. Its assignment $v$ is
-a permutation of a known list, fixed across trials. For each
-assignment allow any centered noise with
+A label is a variance cap in units of one reference
+variance $\sigma^2$. The list $v>0$ is known. Its assignment
+$q$ ranges over all permutations $\mathcal Q$ of $v$ and
+stays fixed across trials. Allow centered noise with
 \begin{equation}
- \operatorname{Cov}(\operatorname{vec}N)
- \preceq \sigma^2(I_T\otimes C_v),\qquad
- C_v=\diag v+J/n . \label{eq:cov}
+ \operatorname{Cov}(\operatorname{vec}N)\preceq
+ \sigma^2(I_T\otimes C_q),\quad C_q=\diag q+gJ,\quad g=1/n .
+ \label{eq:cov}
 \end{equation}
-The vector stacks columns. This joint cap controls all linear
-combinations. Independent raw errors at the caps attain it
-because subtracting the same reference average contributes
-$J/n$. Marginal variance bounds alone would be insufficient.
+Columns are stacked. Independent raw errors at their caps
+attain this joint bound. Subtracting the same reference
+average produces $gJ$. Marginal caps alone would not imply
+\eqref{eq:cov}.
 
-\subsection{Three information constraints}
-Write $\hat h=\ip{W_v}Y$ for the sum of elementwise products
-and $Z_v=W_v U_v^\T$. Expanding~\eqref{eq:model}, unbiasedness
-for every $h,\xi$ holds exactly when
+\subsection{Two decisions, one information set}
+Choose $U,W$ before observing the assignment. For
+$\hat h=\ip W Y$ let $Z=WU^\T$ and $G=WW^\T$.
+Unbiasedness for all $h,\xi$ requires and suffices that
 \begin{equation}
- \diag Z_v=0,\qquad \ip J{Z_v}=1. \label{eq:unbiased}
+ \diag Z=0,\qquad \ip JZ=1. \label{eq:unbiased}
 \end{equation}
-Each readout row must be perpendicular to its own probe
-row to cancel the corresponding private gain. The second
-constraint gives unit sensitivity to the shared line.
-For unit energy and reference variance the problem is
+Thus each weight row $w_i$ is perpendicular to its own
+input row, while the shared response has unit gain.
+At unit budget and $\sigma^2=1$ the exact worst variance
+for assignment $q$ is $V_q=\tr(C_qG)$. Define
+\begin{equation}
+ A=\tr(C_{\mu\one}G), \qquad R=\max_{q\in\mathcal Q}V_q,
+ \qquad \mu=k^{-1}\sum_i v_i .\label{eq:risks}
+\end{equation}
+Here $A$ averages $V_q$ uniformly over assignments. I
+minimize $R$ subject to~\eqref{eq:unbiased} and
+$\sum_i\kappa_i\norm{u_i}^2=1$. Write $R_\star$ for this
+minimum and $A_\star$ for the minimum of $A$ on the same
+set. A mean limit $A\le L$ is optional. Known labels
+correspond to a singleton $\mathcal Q$ and objective $V_q$.
+
+\subsection{Removing the bilinear product}
+Let $K=\diag\kappa$. The exact semidefinite program
+(SDP)~\cite{course} is
 \begin{equation}
 \begin{aligned}
- V_\star=\min_{T,\{U_v,W_v\}}\ &\max_v\ \tr(C_v W_vW_v^\T)\\
- \text{s.t.}\quad &\norm{U_v}_\F^2=1,\quad
- Z_v=W_vU_v^\T,\quad\eqref{eq:unbiased}\quad\forall v ,
-\end{aligned}\label{eq:primal}
+ \min_{X,Z,G,t}\quad &t\\
+ \text{s.t.}\quad &
+ \begin{bmatrix}X&Z^\T\\ Z&G\end{bmatrix}\succeq0,\quad
+ \tr(KX)=1,\quad\eqref{eq:unbiased},\\
+ &\tr(C_qG)\le t\qquad(q\in\mathcal Q).
+\end{aligned}\label{eq:sdp}
 \end{equation}
-with the following restrictions on the decision variables.
-\begin{center}
-\begin{tabular}{@{}lll@{}}
-\toprule
-Labels & Before the trials & After the trials\\
-\midrule
-None & Choose one $U,W$ & Apply $W$\\
-Late & Choose one $U$ & Choose $W_v$\\
-Early & Choose $U_v,W_v$ & Apply $W_v$\\
-\bottomrule
-\end{tabular}
-\end{center}
-Weights may use labels, never the realized noise. The trace
-is the attainable worst variance in~\eqref{eq:cov}. Nested
-decision sets give $V_{\rm early}\le V_{\rm late}\le V_{\rm none}$.
-Rescaling probes by $\sqrt B$ and weights by its reciprocal
-gives worst variance $\sigma^2V_\star/B$.
-
-\subsection{An exact semidefinite program}
-Replace the bilinear product by a block Gram matrix.
-Minimize $t$ subject to~\eqref{eq:unbiased} and, for every $v$,
-\begin{equation}
- \begin{bmatrix}X_v&Z_v^\T\\Z_v&R_v\end{bmatrix}\succeq0,\quad
- \tr X_v=1,\quad\tr(C_vR_v)\le t .\label{eq:sdp}
-\end{equation}
-Share $X_v$ across assignments for late labels and all three
-blocks for no labels. These are affine constraints on a
-semidefinite program (SDP)~\cite{course}. Any experiment
-gives $X_v=U_vU_v^\T$ and $R_v=W_vW_v^\T$.
-Conversely, block positivity implies $Z_v=Z_v X_v^\dagger X_v$
-and $R_v\succeq Z_v X_v^\dagger Z_v^\T$, with $\dagger$
-denoting the pseudoinverse. Taking $U_v=X_v^{1/2}$ and
-$W_v=Z_v U_v^\dagger$ obeys the information constraints
-and cannot increase the cost. This recovery uses $k$ trials.
-A smaller trial limit would require a separate rank argument.
+Indeed $X=UU^\T$ gives the forward map. A Gram factor
+of any feasible block gives $U,W$ by splitting its rows.
+All assignments share this factor. Positivity of costs
+and caps bounds both diagonal blocks on a sublevel set,
+so an optimum exists. The worst assignment pairs the
+largest caps with the largest $G_{ii}$ by a pairwise swap.
+For $\ell$ high caps $\tau^2$ and remaining caps 1, the
+extra variance is $(\tau^2-1)$ times the sum of the
+$\ell$ largest diagonal entries. This sum equals
+$\min_b\{\ell b+\sum_i(G_{ii}-b)_+\}$ by choosing $b$
+at the cutoff. Thus no enumeration is needed. If all prices
+agree, averaging simultaneous permutations of the blocks
+of a mean optimum~\cite{sym} gives constant $G_{ii}$ and
+proves $R_\star=A_\star$.

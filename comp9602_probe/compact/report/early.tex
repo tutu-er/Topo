@@ -1,136 +1,140 @@
 
-\section{Algorithm With Early Labels}
-\subsection{Bounding every possible experiment}
-An early design can be permuted with the labels, so solve
-one assignment and omit $v$ subscripts. Assume $k\ge3$,
-with $m$ precise meters of cap 1 and $k-m$ of cap
-$\tau^2>1$. Let $w_i,u_i\in\R^T$ denote the rows of
-$W,U$ as vectors and set $s=\sum_i w_i$. Since
-$s^\T\sum_i u_i=1$, we have $s\ne0$. Put $e=s/\norm s_2$.
-
-Project $e$ onto the line spanned by each $w_i$, calling
-the projection $p_i$ (zero for $w_i=0$). Let
-$c_i=\norm{p_i}_2^2=e^\T p_i$ and $d=\sum_i c_i$.
-Each $c_i$ lies in $[0,1]$. A large $d$ allows precise
-averaging, but leaves less room for excitation. Indeed,
-$w_i^\T u_i=0$ and Cauchy--Schwarz give
+\section{Algorithm for Known Variances}
+\subsection{Eliminating the inputs}
+Use a fixed $v$ for known labels or $v=\mu\one$ for the
+mean problem. Set $p_i=1/\kappa_i$, $P=\sum_i p_i$.
+By~\eqref{eq:unbiased}, $s=\sum_i w_i\ne0$. Write
+$e=s/\norm s$ and let $\pi_i$ project $e$ onto the span of
+$w_i$, taking $\pi_i=0$ for a zero row. Define
+$c_i=e^\T\pi_i=\norm{\pi_i}^2$ and $d=\sum_i p_i c_i$.
+The two uses of Cauchy--Schwarz are
 \begin{align}
- 1&=\norm s_2^2\Big(\sum_i(e-p_i)^\T u_i\Big)^2
-       \le\norm s_2^2(k-d), \label{eq:excite}\\
- \norm s_2^2&=\Big(\sum_i p_i^\T w_i\Big)^2
-       \le\Big(\sum_i c_i/v_i\Big)\sum_i v_i\norm{w_i}_2^2 .
-       \label{eq:listen}
+ 1&=\norm s^2\Big(\sum_i(e-\pi_i)^\T u_i\Big)^2
+     \le \norm s^2(P-d),\label{eq:cs1}\\
+ \norm s^2&=\Big(\sum_i\pi_i^\T w_i\Big)^2
+     \le \Big(\sum_i c_i/v_i\Big)\sum_i v_i\norm{w_i}^2 .
+ \label{eq:cs2}
 \end{align}
-For given $d$, assigning the $c_i$ to the most precise
-meters first gives the upper bound
-\[
- \sum_i c_i/v_i\le D(d)=\min(d,m)+(d-m)_+/\tau^2 ,
-\]
-where $(z)_+=\max(z,0)$. The variance equals
-$\sum_i v_i\norm{w_i}_2^2+\norm s_2^2/n$. Hence its reciprocal
-is at most
-\begin{equation}
- I(d)=\frac{(k-d)D(d)}{1+D(d)/n},\qquad 0\le d\le k .
- \label{eq:info}
-\end{equation}
-The two factors quantify excitation and measurement precision.
-This bound holds for any number of trials.
+The first is always tight after optimizing the inputs.
+Given any readout direction, choose
+$u_i=p_i(e-\pi_i)/\sqrt{P-d}$ and scale the weights so
+$\norm s=1/\sqrt{P-d}$. This cancels private gains
+even if a meter supplies no reading.
 
-\subsection{Maximizing a concave function}
-On each linear piece with $D'=a>0$,
-\[
- I'=\frac{a(k-d)-D-D^2/n}{(1+D/n)^2}.
-\]
-Differentiating gives $I''=-2a/(1+D/n)^2
--2(k-d)a^2/[n(1+D/n)^3]<0$. At $m$ the slope
-drops. This is a strictly concave maximization.
-Let $b(t)=t/(1+\sqrt{1+t/n})$, the positive root of
-$2b+b^2/n=t$. The stationary points on the two pieces
-satisfy $d=b(k)$ and $D=b(m+(k-m)/\tau^2)$, respectively.
-Clipping them at the join gives the unique maximum at
+For fixed $d$, maximize $\sum_i c_i/v_i$ over $0\le c_i\le1$
+with $p^\T c=d$. Call the result $D(d)$. Fill rows in
+increasing order of $\rho_i=v_i/\kappa_i$ since a unit of
+$d$ buys $1/\rho_i$ precision. Combining the inequalities,
 \begin{equation}
- d_\star=\min\{m,b(k)\}+
- \tau^2\big[b(m+(k-m)/\tau^2)-m\big]_+ .\label{eq:mass}
+ 1/V_v\le I(d)=\frac{(P-d)D(d)}{1+gD(d)}. \label{eq:info}
 \end{equation}
+On a piece of slope $a=1/\rho_i$ the derivative is
+$[a(P-d)-D-gD^2]/(1+gD)^2$. It decreases strictly
+and jumps down at a change of slope. Starting at
+$(d_0,D_0)$ solve $2D+gD^2=D_0+a(P-d_0)$ and clip
+to that piece. This finds the unique maximizing mass
+$d_\star$ after one sort and scan.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=.96\textwidth]{projection.pdf}
-\caption{Ten homes with early labels. (a) Each blue vector is perpendicular to the remaining red segment.
-The two vertical components cancel. (b) Both noisy locations C and E supply strong inputs.
-(c) Only A and B contribute readings. Values in (b) and (c) use unit total energy.}
-\label{fig:projection}
+\includegraphics[width=.95\textwidth]{geometry.pdf}
+\caption{Constructing the trials. (a) The input follows the residual after projecting the shared direction $e$ onto a readout row.
+(b) The four unit readout directions at prices $(2,2,1,1)$ cancel in opposite pairs across $e$.
+(c) At prices $(2,2,2,1)$ the transverse parts close a quadrilateral but cannot balance on one axis.}
+\label{fig:geometry}
 \end{figure*}
 
-\subsection{Attaining the bound in at most two trials}
-Set $e=(1,0)^\T$. Allocate projection totals
-$\min(d_\star,m)$ and $(d_\star-m)_+$ to the precise and
-noisy groups, respectively. For each group with total $z$,
-construct rows with $\sum p_i=ze$ and
-$\norm{p_i}_2^2=e^\T p_i$. If $z$ is integral, take $z$
-copies of $e$ and zeros elsewhere. Otherwise use
-$j=\max(0,\lfloor z\rfloor-1)$ copies of $e$ and the pair
+\subsection{Exactly when the sorted bound is attainable}
+Equality in~\eqref{eq:cs2} requires $w_i\propto\pi_i/v_i$
+with a common factor. Thus $\sum_i\pi_i/v_i=D e$.
+Use $\pi_i=e$ for full rows and zero for empty rows.
+In the partially filled tie group $B$, let
+$u=\sum_{i\in B}p_i c_i$ and $P_B=\sum_{i\in B}p_i$.
+The vectors $p_i(2\pi_i-e)$ have lengths $p_i$ and must
+sum to $(2u-P_B)e$. Consequently the exact test is
 \begin{equation}
- p_\pm=(r,\ \pm\sqrt{r(1-r)})^\T,\qquad
- r=(z-j)/2 .\label{eq:pair}
+ |2u-P_B|\ \ge\ (2\max_{i\in B}p_i-P_B)_+ . \label{eq:chain}
 \end{equation}
-Fill unused rows with zeros. A fractional precise total is
-$b(k)\ge1$ since $k\ge3$. If the noisy total is positive then
-$m<b(k)<k/2$, leaving at least two noisy rows.
-
-Take $\tilde u_i=e-p_i$ and $\tilde w_i=p_i/v_i$.
-The row pairs are perpendicular, their respective sums are
-$(k-d_\star)e$ and $D(d_\star)e$, and
-$\norm{\widetilde U}_\F^2=k-d_\star$. Thus
+Indeed lengths of total $H$ and maximum $M$ can realize
+every resultant from $(2M-H)_+$ to $H$ in the plane.
+Adding a length $l$ to a resultant $r$ gives the full
+interval $[|r-l|,r+l]$, proving this by induction.
+Backtrack through the prefix intervals to construct the
+vectors. Undo the affine map to obtain $\pi_i$, then take
 \begin{equation}
- U=\frac{\widetilde U}{\sqrt{k-d_\star}},\qquad
- W=\frac{\widetilde W}{D(d_\star)\sqrt{k-d_\star}}
+ u_i=\frac{p_i(e-\pi_i)}{\sqrt{P-d_\star}},\qquad
+ w_i=\frac{\pi_i}{v_iD(d_\star)\sqrt{P-d_\star}} .
  \label{eq:recover}
 \end{equation}
-gives unit energy, unit gain and equality in both bounds.
-Consequently $V_{\rm early}=1/I(d_\star)$.
-This direct construction takes $O(k)$ work and storage.
-One trial forces each $c_i$ to be zero or one. The best
-single trial therefore maximizes $I$ over integer $d$.
-A second trial is necessary precisely for nonintegral
-$d_\star$.
+With no partial group one trial works. A singleton cannot
+carry fractional mass alone. For $v=(1,1.44,4,9)$,
+unit prices and $g=1$, the variance floor $0.666529$
+is strictly below the optimum $2/3$. Read meter 1 and
+split excitation equally over the other three to attain
+$2/3$. To see optimality, set $M_0=J-\diag(1,1.5,1.5,1.5)$.
+Direct multiplication gives $M_0M_0^\T\preceq 1.5 C_v$
+by the positive leading minors of the trailing $3\times3$
+residual block and a zero first row. Hence
+$1=\ip{M_0}Z\le\norm{M_0^\T W}_\F\norm U_\F
+\le\sqrt{1.5 V_v}$.
 
-\subsection{How many precise meters suffice?}
-Even with arbitrary worse caps, $\sum_i c_i/v_i\le d$.
-Substituting $d$ for $D$ in~\eqref{eq:info} gives the all-precise variance floor
-$V_{\rm clean}=1/b(k)^2$. Strict concavity requires $d=b(k)$
-to reach it. Equality in $\sum_i c_i/v_i\le d$ requires
-all positive $c_i$ to come from precise meters, so $m\ge b(k)$.
-Conversely the construction then uses only those meters.
-Thus for any $v_i\ge1$, $m=\#\{i:v_i=1\}$ and $k\ge3$,
+\subsection{Why two trials still suffice if the test fails}
+Normalize $y_i=w_i/\norm s$. Let $x_i=e^\T y_i$,
+$z_i=\norm{y_i}^2$, $b_i=\sqrt{z_i-x_i^2}$. Feasible
+moments obey $\sum x_i=1$, $z_i\ge x_i^2$ and
 \begin{equation}
- \boxed{V_{\rm early}=V_{\rm clean}
- \quad\Longleftrightarrow\quad k\le 2m+m^2/n.}
- \label{eq:threshold}
+ 2\max_i b_i\le\sum_i b_i. \label{eq:polygon}
 \end{equation}
-The count applies to the inside group. The $n$ outside
-reference readings are still used.
-
-\subsection{Two laterals and more general precision profiles}
-With one precise meter and $k=2$, $b(2)<1$. One row
-cannot realize a fractional projection total on its own.
-An alternative exact convex formulation covers all $k,v$.
-Factor $L^\T L=C$. Then
+This last condition says the transverse vectors sum to zero.
+After~\eqref{eq:cs1}, the variance is
 \begin{equation}
- \sqrt{V_{\rm early}}=\min_{Z\ {\rm satisfying}\ \eqref{eq:unbiased}}
-                  \norm{LZ}_* ,\label{eq:nuclear}
+ \frac{N_v}{H}=\frac{g+\sum_i v_i z_i}
+ {P-\sum_i p_i x_i^2/z_i}, \qquad 0/0:=0,\quad H>0.
+ \label{eq:moments}
 \end{equation}
-where the nuclear norm sums singular values. Indeed
-$\norm{LZ}_*\le\norm{LW}_\F\norm U_\F$ by duality with
-the spectral norm. For $LZ=H\Sigma K^\T$, splitting
-$\sqrt{\Sigma}$ between $LW$ and $U$ and rescaling to unit
-energy attains equality.
+Dropping only~\eqref{eq:polygon} gives exactly the sorted
+bound since $x_i=c_i/(v_iD)$, $z_i=c_i/(v_iD)^2$
+attain it in the relaxed set.
 
-For $k=2$, write $Z_{12}=z$, $Z_{21}=1-z$ and
-$A=C_{11}\le B'=C_{22}$, $\zeta=\sqrt{\det C}$.
-The squared norm is $Az^2+B'(1-z)^2+2\zeta|z(1-z)|$
-by the sum of squared singular values and their product.
-Outside $[0,1]$ the cost exceeds the better endpoint.
-Inside, the minimum occurs at
-$z=\min\{1,(B'-\zeta)/(A+B'-2\zeta)\}$. This solves the
-exception in constant time.
+If~\eqref{eq:chain} fails, the relaxed value is strictly
+better. Suppose a true optimum of value $V$ had slack
+in~\eqref{eq:polygon}. Move its moments a small distance
+toward a relaxed optimizer. The polygon still closes by
+continuity. Since quadratic perspectives are convex,
+$N_v-VH$ is convex even at zero rows. It becomes negative,
+a contradiction. Thus the longest transverse vector balances
+all others on a line. Read $x=G\one/(\one^\T G\one)$ and
+$z=\diag G/(\one^\T G\one)$ from~\eqref{eq:sdp}, give
+the largest $b_i$ a positive sign and all others negative,
+and apply~\eqref{eq:cs1}. This proves two-trial sufficiency
+for arbitrary positive prices and known variances. The
+direct path costs $O(k\log k)$. If it fails, one convex
+solve precedes linear-time recovery.
+
+\subsection{A sharp limit on the benefit of the second trial}
+Assume unit prices, $g=\min v_i=1$ and $k\ge3$.
+One trial separates readers and movers. Its best information
+is $I_1=\max_{j=1,\ldots,k-1}I(j)$. Each integer is
+attainable by reading the $j$ best meters. As
+$I'(1^-)=(k-3)/4\ge0$, $d_\star\ge1$. An integer
+maximizer needs no second trial. Otherwise write
+$d_\star=j+t$, $0<t<1$, $D_j=D(j)$, $Q=D_j/a\ge1$
+on that piece. Stationarity gives $I_\star=D(d_\star)^2/a$
+and
+\[
+ I_\star-I(d)=a(d-d_\star)^2/(1+D(d)).
+\]
+Write $I_{\rm opt}$ for the true optimal information.
+The saving relative to the best single trial is
+$S=1-I_1/I_{\rm opt}\le1-I_1/I_\star$, even for a loose
+bound. Put $B=\sqrt{1+D_j}$, $B'=\sqrt{1+D_{j+1}}$. Then
+\begin{equation}
+ \sqrt S\le\frac{\min\{t/B,(1-t)/B'\}}{Q+t}
+ \le\frac{1}{(Q+1)B+QB'} .\label{eq:sharp}
+\end{equation}
+The first branch increases in $t$ and the second decreases,
+so their minimum peaks at the crossing.
+Since $B\ge\sqrt2$ and $Q^2(B')^2=Q^2B^2+QD_j
+\ge3$, $S\le(2\sqrt2+\sqrt3)^{-2}=4.8082\%$.
+Five unit caps attain it at $d_\star=\sqrt6-1$.
+With $v=\kappa=(1,2,2)$ the saving reaches $6.70\%$.

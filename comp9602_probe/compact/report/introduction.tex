@@ -1,83 +1,75 @@
 
 \begin{abstract}
-A load change at one home can reveal a line shared with
-another. A noisy meter can still sit at an excellent location
-for that change. How much energy could an operator save
-by learning meter precision before probing, instead of only
-when combining readings? I minimize the worst variance of
-a linear unbiased estimate over all assignments of noise
-limits. An exact semidefinite program separates the decisions
-made before and after disclosure. For early labels with caps
-$1$ and $\tau^2>1$, a scalar optimization gives an optimum in
-at most two trials. I derive the minimum number
-of precise meters needed to match an entirely precise group.
-In six- and ten-home examples, early disclosure saves
-\TimingSix\% and \TimingTen\% over the optimal late design.
-With the same early information, allowing a second trial
-saves only \SecondSix\% and \SecondTen\% over the best single
-trial. Late designs reach a relative variance gap of
-$10^{-12}$ in four and three scalar updates.
+A low-cost load change can expose a shared feeder line,
+yet leave its estimate dependent on the noisiest meters.
+I design load changes and a linear unbiased estimator before
+knowing which meters have high variance. I give an exact
+semidefinite formulation and construct short experiments
+by closing a polygon. Two trials suffice for arbitrary
+known variances and positive prices. Hidden labels can
+require three. For two equally large price groups of at
+least two laterals each, the minimum worst variance is at
+most $(1+\sqrt{2})/2$ times the minimum mean variance.
+The bound is sharp. In six- and ten-home examples a
+10\% price difference makes the mean designs vulnerable.
+Minimax design lowers their worst variances by
+\SaveSmallSix\% and \SaveSmallTen\%, at mean increases of
+\PremiumSmallSix\% and \PremiumSmallTen\%. I also derive
+the exact tradeoff when the operator caps the mean loss.
 \end{abstract}
 
 \section{Introduction}
-Increase demand at home 1 in Fig.~\ref{fig:feeders}(a).
-If A and B share the highlighted line, the voltage drop at
-home 3 changes even when its own demand stays fixed.
-Home 5 provides a reference outside the group. Subtracting
-its reading removes the upstream change. Reversing 1 and 3
-gives a second estimate of the shared line's gain.
+Suppose home 3 in Fig.~\ref{fig:feeders} can change its load
+more cheaply than home 1. Changing the load at 3 and reading 1
+reveals the drop on the disputed line. A reference at 5 removes
+the upstream shift. The difficulty is that meter 1 may be the
+noisy one. Reversing the roles helps in that case
+but raises the cost. Can a few simultaneous changes protect
+both assignments?
 
-Suppose one of the two inside meters has a high noise
-limit. Learning its identity after the trials lets us
-downweight its readings. Learning it before the trials
-lets us do something else entirely. We can put the load
-change at the noisy meter and read the precise one.
-At ten homes, could two precise meters do as well as four?
-To answer this question I optimize both the inputs and the
-estimator under three information constraints. I separate the
-value of observing a label from the gain of a better design
-using the same labels.
+This question disappears under a familiar symmetry. At
+equal prices, relabeling the laterals and averaging optimal
+designs equalizes assignment risks. Changing prices breaks
+that argument. I ask how much it costs to protect every
+assignment, which trials attain the guarantee, and how much
+of the benefit a simpler price adjustment captures.
 
 \begin{figure}[!b]
 \centering
 \includegraphics[width=\columnwidth]{feeders.pdf}
-\caption{The candidate feeders differ by contraction of line $h$.
-Each lateral serves two homes. Blue circles mark available inputs
-and meters. The reference is outside the disputed group.}
+\caption{Contracting the red edge gives the alternative tree.
+A letter denotes a lateral serving two homes. Blue nodes
+allow load changes and measurements. Green marks the reference.}
 \label{fig:feeders}
 \end{figure}
 
 \section{Related Work}
 \lead{Grid experiments}
-Cavraro and Kekatos~\cite{cavraro} give sufficient conditions
-for noiseless topology recovery with all leaves probed and
-voltages observed throughout the grid. Bhela et al.~\cite{bhela}
-screen injections for feasibility and select diverse states
-for load inference. I focus on one disputed line with
-limited observations and a quadratic input budget. This
-simplification permits a sharp lower bound but leaves out
-individual operating limits.
+Cavraro and Kekatos~\cite{cavraro} establish sufficient
+conditions for noiseless topology recovery with leaf inputs
+and full observation. Bhela et al.~\cite{bhela} screen
+injections for feasibility and select diverse states for load
+inference. I isolate one edge under partial observation.
+A single junction permits exact cancellation of private line
+effects, at the cost of excluding nested disputed branches.
 
 \lead{Robust discrimination}
-Harman and M\"uller~\cite{harman} allow both mean models to
-adjust their parameters when measuring separation.
-Skanda and Lebiedz~\cite{skanda} add adverse parameter
-scenarios for nonlinear experiments, with a stationarity
-analysis. Here private gains can be eliminated by exact
-orthogonality. Cheong and Manchester~\cite{cheong} use
-randomization to recover inputs from a semidefinite
-relaxation. Freedom to choose several trials gives exact
-recovery in the present model.
+Harman and M\"uller~\cite{harman} vary the parameters of
+both mean models to measure separation. Skanda and
+Lebiedz~\cite{skanda} refine adverse scenarios in nonlinear
+experiments with a stationarity analysis. Here a covariance
+assignment is adverse and a sorting rule finds it exactly.
+Cheong and Manchester~\cite{cheong} recover inputs by
+randomization after semidefinite relaxation. Here a variable
+number of trials permits deterministic recovery.
 
-\lead{Precision and information}
-The $c$-optimal design criterion targets the variance of
-one linear functional. Sagnol~\cite{sagnol} obtains a
-second-order cone program for a finite menu of multiresponse
-experiments. White et al.~\cite{white} place sensors to
-protect against failures. Here the sensors remain in place
-and any real load sequence is allowed. Following the
-distinction between fixed and adjustable variables in robust
-optimization~\cite{adjustable}, I vary which decisions may
-depend on precision. The question specific to this feeder
-is when the less precise meters can be ignored while their
-loads still contribute to an optimal experiment.
+\lead{Variance and information}
+Sagnol~\cite{sagnol} formulates $c$-optimal design for a
+finite menu of multiresponse experiments using second-order
+cones. White et al.~\cite{white} select sensors in the
+presence of failures. I keep the meters fixed and optimize
+continuous inputs and readout weights together. In the
+terminology of adjustable optimization~\cite{adjustable},
+both decisions are fixed before the labels are revealed.
+The specific problem is to connect the cost of that protection
+to the number and geometry of the required trials.

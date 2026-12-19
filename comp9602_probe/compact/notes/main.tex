@@ -3,7 +3,7 @@
 \usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={共用线路辨识中提前获知电表精度的价值},pdfauthor={COMP9602 课程研读资料}}
+\hypersetup{pdftitle={异质调节成本下的共用线路鲁棒探测},pdfauthor={COMP9602 课程研读资料}}
 \graphicspath{{../figures/}}
 \definecolor{ink}{HTML}{19283A}
 \definecolor{blue}{HTML}{204F92}
@@ -12,7 +12,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}共用线路辨识与精度信息}
+\fancyhead[R]{\small\color{sea}异质调节成本下的共用线路鲁棒探测}
 \fancyfoot[L]{\footnotesize\color{ink}六户与十户算例\quad\textbar\quad 模型、推导与复现}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
@@ -39,6 +39,11 @@
 \newcommand{\R}{\mathbb R}
 \newcommand{\E}{\mathbb E}
 \newcommand{\diag}{\operatorname{diag}}
+\newcommand{\clip}{\operatorname{clip}}
+\newcommand{\Vs}{V_{\rm opt}}
+\newcommand{\Rstar}{R_\star}
+\newcommand{\Astar}{A_\star}
+\newcommand{\rowtable}[1]{\cen{\renewcommand{\arraystretch}{1.16}#1}}
 \input{../results/values}
 \begin{document}
 \input{question}

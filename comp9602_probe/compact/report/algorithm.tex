@@ -1,109 +1,114 @@
 
-\section{Algorithm With Late or No Labels}
-\subsection{Two orthogonal modes}
-Unlike the early design, the probe must now be identical
-for every assignment. Simultaneously permuting inputs and
-meters preserves the SDP. Averaging the permuted feasible
-solutions~\cite{sym} gives an optimum with a common diagonal
-and a common off-diagonal in $X$. Let $Q=J/k$ and $P=I-Q$.
-Then for some $0<x<1$,
+\section{Robust Design Under Hidden Labels}
+\subsection{A constructive certificate}
+For any mixture $v^\circ$ of admissible assignments,
+$\min V_{v^\circ}\le R_\star$. I seek a plan that is
+optimal for this single mixture and has the same variance
+under every assignment. Equal row norms of $W$ ensure
+the latter. Put $M=\sum_i v_i$. The following scalar rule
+selects the longitudinal component $a_i$ of each unit row.
+For a fixed $d$, equal row lengths give a measurement term
+$M/(\sum a_i)^2$. Maximizing $\sum a_i$ on
+$\sum p_i a_i^2\le d$, $0\le a_i\le1$ gives the clipped
+solution below by the multiplier rule. For $t>0$ set $a_i=\min(1,t\kappa_i)$,
+$F=\sum_i a_i$ and $d=\sum_i p_i a_i^2$. Solve
 \begin{equation}
- X=xQ+\frac{1-x}{k-1}P,\qquad U=X^{1/2}.
- \label{eq:share}
+ P-d=tF(1+gF^2/M). \label{eq:root}
 \end{equation}
-Each lateral gets energy $1/k$. Only the share $x$ in the
-common direction varies. At $x=0$ the sum of inputs is
-zero. At $x=1$ the private gains confound the shared response.
-Late readouts for any one ordering give all others by
-permutation. With no labels averaging also fixes
-$Z=(J-I)/[k(k-1)]$.
+Monotonicity gives a unique positive root.
+With $K_0=\sum\kappa_i$, try
+$t^2=P/[K_0(1+\sqrt{1+gPK_0/M})]$.
+If $t\max\kappa_i>1$, bisect between the smallest and
+largest reciprocal prices. After $j$ steps the interval
+width falls by $2^{-j}$ with $O(k)$ work per step.
 
-For this square $U$, the estimate is $\ip Z{YU^{-1}}$.
-Thus $Z_{ij}$ weights the response at meter $i$ to input
-$j$. Put $p=\norm{C^{1/2}ZQ}_\F$ and
-$q=\sqrt{k-1}\norm{C^{1/2}ZP}_\F$. Inverting
-$X$ on its two eigenspaces gives
+Check that $v_i^\circ=Ma_i/F$ is a mixture and the
+lengths $\sqrt{1-a_i^2}$ close. For two levels, membership
+means $1\le v_i^\circ\le\tau^2$ and the correct sum.
+This follows since every vertex of the sliced box has all
+coordinates at endpoints. In general, test membership by
+checking that each descending partial sum is at most
+the corresponding sum for $v$.
+Choose unit vectors $\omega_i$ with
+longitudinal components $a_i$ and closing transverse parts.
+Set
 \begin{equation}
- F(x,Z)=\tr(CZX^{-1}Z^\T)
-       =\frac{p^2}{x}+\frac{q^2}{1-x}\ge(p+q)^2.\label{eq:two}
+ u_i=\frac{p_i(e-a_i\omega_i)}{\sqrt{P-d}},\qquad
+ w_i=\frac{\omega_i}{F\sqrt{P-d}}. \label{eq:balanced}
 \end{equation}
-The two terms are jointly convex quadratic perspectives.
-The gap equals $[p(1-x)-qx]^2/[x(1-x)]$, so the minimizing
-share is $p/(p+q)$. Eliminating $x$ gives
+Their common risk is $R_\star=(g+M/F^2)/(P-d)$.
+To verify optimality, $\pi_i=a_i\omega_i$ gives
+$D=F^2/M$. Saturated rows have the smallest
+$v_i^\circ/\kappa_i$. All remaining ratios tie at $Mt/F$.
+Equation~\eqref{eq:root} is precisely stationarity
+in~\eqref{eq:info} for this piece. Thus~\eqref{eq:recover}
+attains the mixture bound and equal norms protect every
+assignment. If a test fails, one can also try the assignment pairing
+larger caps with higher prices. Accept its known-label plan
+only if its worst risk equals that assignment's lower bound.
+Otherwise solve~\eqref{eq:sdp}.
+The moments in~\eqref{eq:moments} now preserve every $V_q$.
+A planar transverse polygon plus $e$ always gives at most
+three trials, regardless of $k$ (Fig.~\ref{fig:geometry}).
+
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{costs.pdf}
+\caption{The same cap list and prices are used for every design at a given $r$. Blue and green measure the
+reduction in worst variance from two different baselines. Orange measures the increase in mean variance over its minimum.
+At $r=1$ a balanced mean optimum is selected. The open circle is the right limit.}
+\label{fig:costs}
+\end{figure*}
+
+\subsection{A sharp price of protection}
+Let $m\ge2$ laterals cost $r\ge1$ each and another $m$
+cost one each. For any positive list of caps,
 \begin{equation}
- \sqrt{V_{\rm late}}=\min_{Z\ {\rm satisfying}\ \eqref{eq:unbiased}}
-          \big[p(Z)+q(Z)\big].
+ 1\le R_\star/A_\star\le(1+\sqrt2)/2 . \label{eq:ratio}
 \end{equation}
-Each norm epigraph is a second-order cone.
-With no labels the optimal share is
-$x_0=\sqrt{\bar v+k/n}/(\sqrt{\bar v+k/n}+\sqrt{\bar v})$
-for mean cap $\bar v$.
+For the mean design, fill the expensive meters first.
+At $d=m/r$ the right derivative in~\eqref{eq:info} is
+negative. Thus a mean optimum uses $c_i=c\in(0,1]$
+on the expensive group and zero elsewhere. Equal
+transverse lengths close within each group since $m\ge2$.
 
-\subsection{An explicit update and a stopping certificate}
-At fixed $x$ the fit is generalized least squares at the
-covariance cap. For $1/k\le x<1$, put
-$\rho=(kx-1)/(k-1)$, $a_i=1/v_i$, $S=n+\sum_i a_i$.
-Use $Z=G/\ip JG$ with $G_{ii}=0$ and, for $i\ne j$,
+To protect the design let $\beta=\sqrt2-1$ and give all
+readout rows equal norms with cosines $\sqrt c$ and
+$\beta\sqrt c$ in the two groups. Then $F=m\sqrt{2c}$
+so $M/F^2=\mu/(mc)$, exactly the old measurement term.
+The excitation factor $P-d$ drops by $m\beta^2c$ from
+at least $m$. Its retained fraction is at least
+$1-\beta^2$. Taking reciprocals proves~\eqref{eq:ratio}.
+For equality, set $m=2$, $g=1$, $r=1+\sqrt2$ and
+$v=(1,1,4r-1,4r-1)$. Then $c=1$, $t=1/r$ solves
+\eqref{eq:root} and its mixture lies in the sliced box.
+This attains the upper bound. Equal prices attain one.
+
+At $r=2$, $x=gm/\mu\le1$ gives $c=1$. Put
+$s_0=\sqrt{1+9x/4}$. The feasible plan~\eqref{eq:balanced}
+gives $R_\star/A_\star\le8(1+s_0)^2/[3(5+4s_0^2)]\le6/5$
+by $(4s_0-5)^2\ge0$. Both steps are tight at $m=2$,
+$g=1$, $v=(1,1,15,15)$.
+
+\subsection{Two laterals}
+For $k=2$ even the robust case admits a direct rule.
+Scale the readout rows to squared lengths $\kappa_2 z$
+and $\kappa_1(1-z)$, $0\le z\le1$, and call their angle
+cosine $b$. For fixed labels let
+$A_1=\kappa_2(v_1+g)$, $A_2=\kappa_1(v_2+g)$,
+$G_0=g\sqrt{\kappa_1\kappa_2}$, $H=A_1z+A_2(1-z)$.
+Projecting as in~\eqref{eq:cs1} gives variance
+$(H+2G_0 b\sqrt{z(1-z)})/(1-b^2)$.
+Minimizing in $b$ gives
 \begin{equation}
- f_i=\frac{a_i}{S-(1-\rho)a_i},\qquad
- G_{ij}=a_i(1-\rho f_i+f_j).
- \label{eq:fit}
+ f(z)=\tfrac12\left(H+\sqrt{H^2-4G_0^2z(1-z)}\right).
+ \label{eq:two}
 \end{equation}
-To derive this, equal off-diagonal derivatives of the
-strictly convex quadratic require
-$CZX^{-1}=\lambda J-k\diag \ell$.
-Right multiplication by $X$ gives column sums
-$\sum_i Z_{ij}=n(\lambda x-\ell_j)$ on the diagonal and
-$Z_{ij}=a_i(\ell_j-\rho \ell_i)$ elsewhere. Summing yields
-$[S-(1-\rho)a_j]\ell_j=n\lambda x+\rho\sum_i a_i \ell_i$.
-Its right side is constant, so $\ell_j$ is proportional to
-$1+(1-\rho)f_j$. Normalization gives~\eqref{eq:fit}.
-
-Start at $x=1/2$. Fit $Z$, compute $p,q$ and
-$H=F(x,Z)$. For $\phi(x)=\min_Z F(x,Z)$, differentiating
-at the unique fit gives $g=\phi'(x)=(q/(1-x))^2-(p/x)^2$.
-The fit's derivative drops out by stationarity.
-The reference contribution to $p^2$ is the constant $1/(kn)$.
-Removing $1/(knx)$ leaves a jointly convex objective, so
-$\phi$ has curvature at least $2/(kn)$. Minimizing its
-quadratic lower support gives
-\begin{equation}
- L_0=\max\{1/(kn),H-kng^2/4\}\le V_{\rm late}\le H .
- \label{eq:stop}
-\end{equation}
-Stop when $kng^2/4\le\epsilon L_0$. Otherwise set
-$x\gets p/(p+q)$ and repeat. For $x\ge1/2$ the fit is positive
-off the diagonal. Keeping its row sums $r=Z\one$ and
-averaging each row off the diagonal preserves $p$ and can
-only increase $q$. For that average, $q^2-p^2$ is
-$(\norm{r-\one/k}_2^2/(k-1)-1/k)/n<0$, so the next share
-exceeds $1/2$.
-
-Refitting after the update lowers the objective by at least
-$x(1-x)g^2/(p/x+q/(1-x))^2$ by~\eqref{eq:two}.
-Since $p^2\ge1/(kn)$ and $q^2\ge\min_i v_i/k^2$ by rowwise
-Cauchy--Schwarz and the zero diagonal, the initial sublevel
-set stays away from both endpoints. Thus the coefficient of
-$g^2$ is bounded below by a positive constant.
-Equation~\eqref{eq:stop} implies geometric decay of the gap.
-Row and column sums give $O(k^2)$ work and space per step.
-
-\subsection{Strict value of precision information}
-For unequal caps both information inequalities are strict.
-Indeed, column $j$ of $G$ sums to
-$\sum_i a_i(1-\rho f_i)-nf_j$. The $f_j$ increase strictly
-with $a_j$, so the optimal late column sums $\gamma=Z^\T\one$
-are unequal, even at $x_0$. Strict convexity in $Z$ then
-gives $V_{\rm late}<V_{\rm none}$.
-
-Now start at the late optimum. If the assignment is known
-early, multiply probe row $j$ by $k\gamma_j/g_0$, where
-$g_0=\sqrt{k}\norm{\gamma}_2$. Every row had energy $1/k$, so
-total energy remains one. Private gains still cancel and the
-shared gain becomes $k\sum_j\gamma_j^2/g_0=g_0$. Dividing $W$ by
-$g_0$ restores unbiasedness. Since $\sum_j\gamma_j=1$, this proves
-\begin{equation}
- V_{\rm early}\le V_{\rm late}/(k\norm{\gamma}_2^2)<V_{\rm late}.
- \label{eq:scale}
-\end{equation}
-Rescaling certifies a strict gain even before full redesign.
+The minimizing cosine is $b=-G_0\sqrt{z(1-z)}/f(z)$.
+The largest cap goes to the longer row, switching at
+$z=\kappa_1/(\kappa_1+\kappa_2)$. On each interval set
+$\eta=\sqrt{A_1A_2-G_0^2}$. Differentiation gives
+$f''=2G_0^2\eta^2/(H^2-4G_0^2 z(1-z))^{3/2}>0$.
+Clip $(A_2-\eta)/(A_1+A_2-2\eta)$ to the interval
+and take the better of the two candidates.
