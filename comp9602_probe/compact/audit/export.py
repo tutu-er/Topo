@@ -140,12 +140,14 @@ def main():
     macro("ThirdLimit", 100 * third, 6)
     study = records("many")
     assert len(study) == 240
+    macro("FoldMax", max(float(r["third_upper"]) for r in study), 4)
     for family, code in (("list", "List"), ("aligned", "Aligned"), ("shuffled", "Shuffled")):
         data = [r for r in study if r["family"] == family]
         assert len(data) == 80
         for key, prefix in (
             ("saved_pair", "Pair"),
             ("saved_menu", "Menu"),
+            ("folded_vs_menu", "Folded"),
             ("paid_min", "PaidLo"),
             ("paid_max", "PaidHi"),
             ("protected_min", "PriceLo"),

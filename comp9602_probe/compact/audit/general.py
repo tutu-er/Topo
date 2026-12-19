@@ -124,6 +124,29 @@ def templates():
     saving_limit = 1 - three / two_feasible
     assert sp.Rational(712881, 10**8) < saving_limit < sp.Rational(712882, 10**8)
     print("Third trial upper bound (%)", (100 * saving_limit).evalf(16))
+    b = [sp.Rational(u, 100) for u in (70, 70, -48, -92)]
+    H = sum(w**2 / p for w, p in zip(b, (2, 2, 2, 1)))
+    F = sum(sp.sqrt(1 - w**2) for w in b)
+    assert sum(b) == 0 and H == sp.Rational(3629, 2500)
+    improved = 1 - three * H / (1 + 20 / F**2)
+    assert sp.Rational(626856, 10**8) < improved < sp.Rational(626857, 10**8)
+    print("Refined witness upper bound (%)", (100 * improved).evalf(16))
+
+
+def three_meters():
+    """Check the exact arithmetic excluding two-trial risk <= 1.01."""
+    # c_i is the signed cosine, z_i is the normalized readout power.
+    # At caps (1/3,1/3,7/3), R <= 1.01 implies
+    # sum(c_i-sqrt(z_i))^2 + 2(max(z)-mean(z)) <= 3/100.
+    lo, hi, eps = sp.Rational(4, 5), sp.Rational(6, 5), sp.Rational(3, 100)
+    assert all((1 - q) ** 2 > eps * q for q in (lo, hi))
+    ratio = (lo / 3 - eps) / (lo / 3 + eps / 2)
+    max_cosine = sp.sqrt(hi / 3 + eps / 2) + sp.sqrt(eps)
+    assert ratio > sp.Rational(5, 6) and max_cosine < sp.Rational(82, 100)
+    assert ratio * (1 - max_cosine**2) > sp.Rational(1, 4)
+    # Thus all transverse lengths exceed half the largest. No signed closure.
+    assert 1 - 1 / sp.Rational(101, 100) > sp.Rational(713, 100000)
+    print("Three meters: saving from a third trial exceeds 1/101.")
 
 
 if __name__ == "__main__":
@@ -133,3 +156,4 @@ if __name__ == "__main__":
     balanced()
     protection()
     templates()
+    three_meters()

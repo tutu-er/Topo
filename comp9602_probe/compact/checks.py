@@ -85,8 +85,15 @@ def pattern_checks():
     check(witness._replace(lower=val), [1, 1, 3, 3], [2, 2, 2, 1], 1, "robust")
     r3 = design([1, 1, 3, 3], [2, 2, 2, 1]).lower
     assert 0.00712881 < 1 - r3 / val < 0.00712882
+    refined = two_trial_witness(refined=True)
+    val = risk(refined.W, [1, 1, 3, 3])
+    check(refined._replace(lower=val), [1, 1, 3, 3], [2, 2, 2, 1], 1, "robust")
+    assert 0.00626856 < 1 - r3 / val < 0.00626857
+    triple = design(np.sqrt([1 / 3, 1 / 3, 7 / 3]))
+    assert_allclose(triple.lower, 1.0, atol=1e-13)
+    assert triple.W.shape == (3, 3)
     assert_allclose(BETA, np.sqrt(2) - 1)
-    print("Two-pattern bound, exclusions, large-size limit and two-trial witness passed.")
+    print("Two-pattern bound, exclusions, size limit and both two-trial witnesses passed.")
 
 
 def main():

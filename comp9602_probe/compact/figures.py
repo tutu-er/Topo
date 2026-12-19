@@ -424,9 +424,7 @@ def study():
         ("shuffled", "Shuffled", RED, "-"),
     ]:
         values = sorted(float(row["saved_menu"]) for row in data if row["family"] == family)
-        left.plot(
-            np.arange(1, len(values) + 1), values, ls=style, color=color, lw=1.5, label=label
-        )
+        left.plot(np.arange(1, len(values) + 1), values, ls=style, color=color, lw=1.5, label=label)
     left.legend(
         loc="upper left", handlelength=2.1, handletextpad=0.5, labelspacing=0.23, fontsize=8.3
     )
@@ -538,6 +536,92 @@ def exposure():
     save(fig, "exposure")
 
 
+def protection():
+    """Cost under the mean, saving over the menu, and a two-trial bound."""
+    data = records("many")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.02, 2.54), width_ratios=[1.18, 1])
+    fig.subplots_adjust(left=0.066, right=0.968, top=0.85, bottom=0.215, wspace=0.32)
+    axes_style(left)
+    axes_style(right)
+    left.set_title("(a) What does protection cost?", pad=5)
+    for f, name, marker, color in [
+        ("list", "List", "o", BLUE),
+        ("aligned", "Proportional", "^", TEAL),
+        ("shuffled", "Shuffled", "s", RED),
+    ]:
+        rows = [r for r in data if r["family"] == f]
+        lo, hi, y = (
+            np.array([float(r[key]) for r in rows])
+            for key in ("paid_min", "paid_max", "saved_menu")
+        )
+        left.hlines(y, lo, hi, color=color, lw=1.1)
+        left.scatter(
+            lo,
+            y,
+            s=9.5,
+            marker=marker,
+            facecolors="none",
+            edgecolors=color,
+            linewidths=0.65,
+            label=name,
+            zorder=3,
+        )
+    left.set(
+        xlim=(-0.3, 20),
+        ylim=(-0.45, 10.4),
+        xticks=[0, 5, 10, 15, 20],
+        yticks=[0, 2.5, 5, 7.5, 10],
+        ylabel="Saving over menu (%)",
+        xlabel="Increase in mean variance (%)",
+    )
+    left.yaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
+    left.legend(
+        loc="upper left",
+        fontsize=8.1,
+        handlelength=1,
+        handletextpad=0.25,
+        borderpad=0.1,
+        labelspacing=0.23,
+    )
+    right.set_title("(b) What can a third trial save?", pad=5)
+    sizes = sorted(set(int(r["k"]) for r in data))
+    groups = [[float(r["third_upper"]) for r in data if int(r["k"]) == k] for k in sizes]
+    top, center = np.max(groups, axis=1), np.median(groups, axis=1)
+    j = np.arange(len(sizes))
+    right.set_yscale("log")
+    right.vlines(j, center, top, lw=1.4, color=RULE)
+    right.plot(j, top, ls="none", marker="D", color=RED, ms=4.5, label="Maximum")
+    right.plot(j, center, ls="none", marker="o", color=BLUE, ms=4.8, label="Median")
+    for i, t in enumerate(top):
+        right.annotate(
+            f"{t:.3g}",
+            (i, t),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            color=RED,
+            fontsize=8.3,
+        )
+    right.set(
+        xticks=j,
+        xticklabels=sizes,
+        xlim=(-0.4, 3.52),
+        ylim=(1e-5, 0.98),
+        xlabel="Inside meters $k$",
+        ylabel="Upper bound on saving (%)",
+    )
+    right.yaxis.set_minor_locator(mpl.ticker.NullLocator())
+    right.legend(
+        loc="lower left",
+        fontsize=8.1,
+        handlelength=1,
+        handletextpad=0.27,
+        labelspacing=0.3,
+        borderpad=0.1,
+    )
+    save(fig, "protection")
+
+
 if __name__ == "__main__":
     data_dir = OUT.parent / "results"
     if not (data_dir / "many.csv").exists():
@@ -556,4 +640,5 @@ if __name__ == "__main__":
         patterns_plot()
         study()
         exposure()
-    print("Nine figures written as PDF, editable SVG and 600 dpi PNG.")
+        protection()
+    print("Ten figures written as PDF, editable SVG and 600 dpi PNG.")

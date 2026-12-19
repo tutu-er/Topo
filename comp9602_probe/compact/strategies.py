@@ -60,7 +60,27 @@ def two_group_bound(v, n=1):
     return rc, 1 - ratio
 
 
-def two_trial_witness():
+def two_trial_witness(*, refined=False):
     """Feasible, not asserted best, for prices (2,2,2,1) and caps (1,1,9,9)."""
-    b = np.array([0.7, 0.7, -0.5, -0.9])
+    b = np.array([0.7, 0.7, -0.48, -0.92] if refined else [0.7, 0.7, -0.5, -0.9])
     return _finish(np.c_[np.sqrt(1 - b**2), b], np.array([2.0, 2.0, 2.0, 1.0]), "witness", 0.0)
+
+
+def fold(plan, price):
+    """Try two trials. Preserve row lengths before rescaling, then refit the inputs.
+
+    Greedy signs need not balance exactly. The final projection uses the NEW
+    sum of the rows, so the gain and budget are still exactly normalized.
+    """
+    if plan.W.shape[1] <= 2:
+        return plan
+    s = plan.W.sum(axis=0)
+    e = s / np.linalg.norm(s)
+    x = plan.W @ e
+    y = np.linalg.norm(plan.W - np.outer(x, e), axis=1)
+    total = 0.0
+    for i in np.argsort(-y, kind="stable"):
+        if total > 0:
+            y[i] = -y[i]
+        total += y[i]
+    return _finish(np.column_stack((x, y)), np.asarray(price), "fold", plan.lower)

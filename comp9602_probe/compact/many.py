@@ -7,6 +7,7 @@ import numpy as np
 
 from allocation import Experiment, optimize
 from screen import screen
+from strategies import fold
 
 SIZES = (16, 32, 64, 128)
 SEEDS = range(96020, 96030)
@@ -50,6 +51,11 @@ def evaluate(k, n, seed, family, fallback=True):
     if case.risk(menu.W) < case.risk(plan.W):
         plan = menu
     U, L = case.risk(plan.W), meta["lower"]
+    two = fold(plan, case.price)
+    err = max(err, verify(case, two))
+    V2 = case.risk(two.W)
+    if two.U.shape[1] > 2 or V2 < L * (1 - 1e-7):
+        raise ArithmeticError("Check the two-trial reconstruction.")
     if L > U * (1 + 1e-7):
         raise ArithmeticError("Lower bound exceeds feasible risk")
     avg = case.risk(plan.W, True)
@@ -67,6 +73,9 @@ def evaluate(k, n, seed, family, fallback=True):
         selected_trials=plan.U.shape[1],
         risk=U,
         relative_gap=U / L - 1,
+        folded=V2,
+        third_upper=100 * (1 - L / V2),
+        folded_vs_menu=100 * (1 - V2 / rs),
         average=avg,
         A_lower=AL,
         A_upper=AU,
@@ -138,6 +147,7 @@ def summary(rows):
                     low=min(gains),
                     high=max(gains),
                     max_gap=max(abs(r["relative_gap"]) for r in group),
+                    max_third=max(r["third_upper"] for r in group),
                 )
 
 
@@ -150,13 +160,11 @@ if __name__ == "__main__":
         len(rows), "matched problems. Max recovered gap", max(abs(r["relative_gap"]) for r in rows)
     )
     print("Full SDP calls", sum(r["sdp_status"] != "unused" for r in rows))
+    print("Largest third-trial saving bound (%)", max(r["third_upper"] for r in rows))
     for family in FAMILIES:
         group = [r for r in rows if r["family"] == family]
         print(
             family,
             "median reduction vs two patterns and enhanced menu (%)",
-            *(
-                round(np.median([r[key] for r in group]), 3)
-                for key in ("saved_pair", "saved_menu")
-            ),
+            *(round(np.median([r[key] for r in group]), 3) for key in ("saved_pair", "saved_menu")),
         )

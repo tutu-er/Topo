@@ -11,6 +11,7 @@ from allocation import Experiment, optimize
 from many import instance, verify, write
 from robust import design
 from screen import screen
+from strategies import fold
 
 HERE = Path(__file__).parent
 
@@ -113,7 +114,9 @@ def cross_checks():
             c = Experiment(price, b, 1, None if count < 0 else extra, max(count, 0))
             plan, meta = optimize(c)
             check = screen(c)
-            for p in [plan, *check]:
+            compressed = fold(plan, c.price)
+            assert compressed.W.shape[1] <= 2
+            for p in [plan, compressed, *check]:
                 verify(c, p)
                 assert c.risk(p.W) >= plan.lower * (1 - 1e-7)
             # Known caps at the two endpoints of the uncertainty budget.
@@ -150,6 +153,9 @@ def records():
         assert float(r["physical_residual"]) < 1e-10 and abs(float(r["relative_gap"])) < 1e-6
         assert float(r["menu"]) <= min(float(r["pair"]), float(r["one_prefix"])) + 1e-11
         assert float(r["saved_menu_upper"]) >= float(r["saved_menu"]) - 1e-7
+        limit = 100 * (1 - float(r["lower"]) / float(r["folded"]))
+        assert abs(limit - float(r["third_upper"])) < 1e-8 and -1e-6 < limit < 0.189
+        assert float(r["folded_vs_menu"]) <= float(r["saved_menu_upper"]) + 1e-7
     print(len(rows), "price/cap alignments, objective brackets and record keys passed.")
 
 
