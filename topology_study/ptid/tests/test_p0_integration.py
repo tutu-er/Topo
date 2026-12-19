@@ -97,8 +97,8 @@ def test_every_kinds_day_passes_the_settings_preflight(held, monkeypatch, capsys
     argv = ["settings", "--step", "day", "--passive-days", "5", "--seeds", "81", "--overrides", OVERRIDES[kind],
             "--kind", kind]
     assert pf.main(argv) == 0, capsys.readouterr().out
-    assert f"PREFLIGHT PASSED settings step=day passive_days=5 penalty=p2 eta_hours=120 world=battery v2 kind={kind}" \
-        in capsys.readouterr().out
+    assert (f"PREFLIGHT PASSED settings step=day passive_days=5 penalty=p2 eta_hours=120 world=battery v2 cap v2 "
+            f"kind={kind}") in capsys.readouterr().out
     other = "proposed" if kind in ("fq", "uw") else "fq"
     assert pf.main(argv[:-1]+[other]) == 1
     assert "overrides" in capsys.readouterr().out

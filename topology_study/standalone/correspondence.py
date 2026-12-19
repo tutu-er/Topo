@@ -209,6 +209,8 @@ def main():
             ("probe.RB_MAX", probe.RB_MAX, "the largest r + x tan(phi) an order's predicted effect uses (pu)"),
             ("probe_cert.KAPPA_MIN", probe_cert.KAPPA_MIN, "kappa_R's floor (its ceiling is 1)"),
             ("probe_cert.AGG_SHARE", probe_cert.AGG_SHARE, "an hour's orders move at most this share of the demand"),
+            ("probe_cert.CAP_VERSION", probe_cert.CAP_VERSION, "the power cap's revision: 2, from the passive days' "
+                                                               "demand only"),
             ("probe_cert.ORDER_SECONDS", probe_cert.ORDER_SECONDS, "the hour's order MIQP's limit (s)"),
             ("probe_cert.LEAD_MARGIN", probe_cert.LEAD_MARGIN, "the hourly leader changes only by this much"),
             ("alg2.DUAL_TIE", alg2.DUAL_TIE, "DUAL takes T_L only when its H is lower by more than this"),

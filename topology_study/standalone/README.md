@@ -154,7 +154,8 @@ Algorithm 2, one probing day:
 - DUAL at the day's end: Algorithm 1's first tree on all the day's data, T_N^0, and the day's leader, T_L^0, each
   through Algorithm 1's loop with PROP's settings; the lower H is kept, a tie keeping T_N.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
-  an hour's orders move at most 25% of the customers' mean demand.
+  an hour's orders move at most 25% of the customers' mean demand over the passive days (the probing day's own
+  demand never enters it; probe_cert.CAP_VERSION 2, recorded in run_switches "cap").
 - An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line, above every cable of the cases (a line
   the data cannot fix sits at the bound, 1 pu, and would predict far too much).
 
