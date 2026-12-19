@@ -124,6 +124,28 @@ def direct_two(case, info=None):
     return plan, residual / (info["D"] * np.sqrt(info["H"]))
 
 
+def _boundary(case, info, full):
+    """Interpolate normalized moments from any feasible W to an open cone optimum."""
+    s = full.W.sum(axis=0)
+    W = full.W / np.linalg.norm(s)
+    x0 = W @ W.sum(axis=0)
+    y0 = np.linalg.norm(W - np.outer(x0, W.sum(axis=0)), axis=1)
+    c, q, D = (info[k] for k in ("c", "q", "D"))
+    x1, y1 = c / (D * q), np.sqrt(c * (1 - c)) / (D * q)
+    j = y1.argmax()
+    lo, hi = 0.0, 1.0
+    for _ in range(56):
+        a = (lo + hi) / 2
+        # Mix x and z, evaluating z - x^2 without cancellation.
+        y = np.sqrt((1 - a) * y0**2 + a * y1**2 + a * (1 - a) * (x0 - x1) ** 2)
+        if 2 * y[j] > y.sum():
+            hi = a
+        else:
+            lo = a
+    y[j] *= -1
+    return _finish(np.c_[(1 - a) * x0 + a * x1, y], case.price, "SDP boundary", full.lower)
+
+
 def design(case, *, target=1e-7):
     """Return a physical Plan, the role thresholds and a checked relative gap."""
     info = thresholds(case)
@@ -141,6 +163,10 @@ def design(case, *, target=1e-7):
         from conic import recover
 
         full = recover(case.base, case.price, case.g, True, case=case, details=info)
+        if not info["closed"] and full.W.shape[1] > 2:
+            two = _boundary(case, info, full)
+            if case.risk(two.W) <= max(lower, full.lower) * (1 + target):
+                full = two
         if plan is None or case.risk(full.W) < case.risk(plan.W):
             plan = full
         plan = plan._replace(lower=max(lower, full.lower))

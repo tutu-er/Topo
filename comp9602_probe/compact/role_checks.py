@@ -66,9 +66,14 @@ def check_examples():
     expense = c.extra * np.sum(plan.W**2, axis=1)
     assert tie.sum() == 20 and expense[~tie].max() < expense[tie].min()
     assert_allclose(expense[tie], 0.0019215988305, rtol=1e-9, atol=0)
+    case = instance(16, 4, 96023, "shuffled")
+    plan, info = design(case)
+    assert not info["closed"] and info["sdp_status"] == "optimal"
+    assert plan.W.shape[1] == 2 and abs(info["gap"]) < 1e-7
+    verify(case, plan)
 
 
 if __name__ == "__main__":
     check_scalar()
     check_examples()
-    print("Passed 128 threshold brackets, 12 cone comparisons and four physical examples.")
+    print("Passed 128 threshold brackets, 12 cone comparisons and five physical examples.")
