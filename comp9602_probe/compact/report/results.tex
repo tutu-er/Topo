@@ -1,146 +1,152 @@
+
 \section{Evaluation}
-\subsection{Same information and budget}
-The simulated Topo layouts~\cite{topo} (seed 21) use
-$k=2,4$ and $n=1$. A 3~kW input and a squared voltage unit
-of $1.5\cdot10^{-4}$ map $4$--$16\,\mathrm{m}\Omega$ to
-$h\in[1,4]$. Half the inputs cost $r$ and half cost one.
-Half the meters have cap 9 and half have cap 1, in unknown
-order. Both lists are stress assumptions.
-Scaling $U,W$ inversely gives variance $\sigma^2 R/B$ at
-budget $B$. For standard error $1/4$ use $B/\sigma^2=16R$.
-Cantelli's inequality then bounds either one-sided error
-at threshold $1/2$ by $1/5$.
+\subsection{Two small feeder tests}
+The simulated Topo layouts~\cite{topo} use $k=2,4$ and
+$n=1$. Half the caps are 1 and half are 9 in unknown
+order. Costs and caps are stress assumptions.
+At budget $B_{\rm cost}$, scaling $U,W$ inversely gives
+variance $R/B_{\rm cost}$, so relative variance savings
+equal budget savings at fixed precision.
+
+\lead{Six homes}
+At prices $(2,1)$ the mean optimum moves B and reads A.
+Its average and worst variances are 6 and 10. The cone
+bound 7.19751 fails~\eqref{eq:polygon}. The SDP gives
+$2(6+\sqrt{35})/3=\RiskBaseSix$. Protection costs
+\PremiumBaseSix\% in mean variance. Each group has
+one member, outside~\eqref{eq:price}.
+
+\lead{Ten homes}
+For prices $(2,2,1,1)$ moving C and E equally and reading
+A and B minimizes the mean. Then $A=1.75$ and $R=2.75$.
+Equation~\eqref{eq:mix} gives $q^\circ=(2,2,1,1)10/3$.
+Opposite transverse signs in each pair give $R_\star=\RiskBaseTen$.
+The saving is \SaveBaseTen\% over the mean design but
+only $0.820\%$ over Rule C. At $r=1.1$ the corresponding
+figures are \SaveSmallTen\% and \ExtraSmallTen\%.
+The mean design concentrates on the costly pair as soon
+as the price tie breaks.
+
+\lead{Partial protection}
+For $r=2$, the adverse mixture equals $7/12$ times the
+mean vector plus $5/12$ times $(9,9,1,1)$. Thus
+$7A+5R\ge12R_\star$. With $u_\star=3/(1+\sqrt{1.9})$,
+take $c_A=c_B=c$ and $c_C=c_E=(u_\star-c)/2$ for
+$2u_\star/3\le c\le1$. Use mirror projections
+$(c_i,\pm\sqrt{c_i(1-c_i)})$ in~\eqref{eq:cs} so the
+costly pair has the largest powers. Equality holds along
+the entire segment. Substitution gives
+$A=[1+5(u_\star-c/2)/u_\star^2]/(3-u_\star)$.
+Hence an operator limiting $A$ to 2 can attain
+$R=(12R_\star-14)/5=\CappedRisk$.
+
+\lead{The third trial}
+Raise only C's price to 2. The mixture $(2,2,2,1)20/7$
+is relatively interior. All rows must have equal length,
+else shifting mass to a longer row contradicts optimality.
+Equality in~\eqref{eq:cs} fixes the unit transverse lengths
+$b,b,b,b'$ with $b\simeq0.63012$ and $b'\simeq0.92155$.
+As $b<b'<3b$, no signed sum vanishes, but a quadrilateral
+closes. Three trials are necessary and $R_\star=(4+\sqrt{30})^2/35$.
+Yet $(.7,.7,-.5,-.9)$ with positive cosines in~\eqref{eq:pattern}
+gives two-trial risk $V_2\simeq2.584648$. The best two
+have risk at most $V_2$, so a third saves at most $1-R_\star/V_2
+\simeq\ThirdLimit\%$. Replacing the last two entries by
+$(-.48,-.92)$ tightens this to below $0.627\%$.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{exposure.pdf}
+\caption{Shuffled increments, $k=32$, $n=8$, first seed. Left, cost shares
+above zero and squared readout weights as shares of their sum below zero.
+Right, the largest eight values of $\Delta_i z_i$ determine the adverse
+increment. Ranks differ across designs.}
+\label{fig:exposure}
+\end{figure*}
+
+\subsection{Beyond repeated prices and caps}
+I cross $k\in\{16,32,64,128\}$ with $n\in\{1,k/4\}$
+and ten seeds (96020--96029). Prices are geometrically spaced from 1
+to 9. Vectors $b$ and $b'$ independently permute this grid.
+The list contains $b+b'/2$ in unknown order. Two other
+families use~\eqref{eq:budget} with $\Gamma=k/4$ and
+$\Delta=2b$ (proportional) or $2b'$ (shuffled).
+Overall mean caps match. Each comparison holds
+information and budget fixed within a case.
+
+\lead{Benchmarks}
+Use the worst total cap divided by $k$ for $\mu$ in B
+and C. The menu adds all single-trial reader prefixes
+ordered by $\bar q_i/\kappa_i$ (ascending).
+Use equal weights for lists. For fixed readers in~\eqref{eq:budget},
+minimize $\sum 1/q_i$ on them over the adverse budget.
+KKT conditions clip a multiple of $\sqrt{\Delta_i}$ to each interval. Weights proportional to $1/q_i$ give a saddle
+point by first-order optimality.
+The menu adds a mean design and tests row lengths
+$f_i=1$. For identified meters I also try $b_i^{-1}$,
+$b_i^{-1/2}$, $\bar q_i^{-1}$, $\bar q_i^{-1/2}$,
+$(b_i+\Delta_i)^{-1}$ and $\Delta_i^{-1/2}$. The last
+equalizes shock contributions.
+For fixed $\sum p_i a_i^2$, maximizing $F=\sum f_i a_i$
+gives $a_i=\min(1,t_0 f_i\kappa_i)$ by the multiplier rule.
+With $M=\max_q\sum q_i f_i^2$, differentiating
+$(g+M/F^2)/H$ gives $H=t_0F(1+gF^2/M)$. The left side decreases and the right increases.
+I bisect 55 times and keep only closed plans.
+Testing all prefixes takes $O(k^2)$ work per step.
 
 \begin{table}[!t]
 \centering
-\caption{Unit-budget variance at price ratio two}
-\label{tab:risk}
+\caption{Median savings and penalties in mean variance (\%)}
+\label{tab:study}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-&\multicolumn{2}{c}{Six homes}&\multicolumn{2}{c}{Ten homes}\\
-\cmidrule(r){2-3}\cmidrule(l){4-5}
-Rule&Mean&Worst&Mean&Worst\\
+Family & vs.\ pair & vs.\ menu & Mean penalty & Within 5\%\\
 \midrule
-Mean optimum &6&10&1.75&2.75\\
-Reused directions& \ReuseBaseSix&\ReuseBaseSix&\ReuseBaseTen&\ReuseBaseTen\\
-Minimax&\RiskBaseSix&\RiskBaseSix&\RiskBaseTen&\RiskBaseTen\\
+List &\PairList&\MenuList&\PaidLoList--\PaidHiList&\FiveList/80\\
+Proportional &\PairAligned&\MenuAligned&\PaidLoAligned--\PaidHiAligned&\FiveAligned/80\\
+Shuffled &\PairShuffled&\MenuShuffled&\PaidLoShuffled--\PaidHiShuffled&\FiveShuffled/80\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\lead{Six homes}
-At $r=2$ the mean optimum moves B and reads A
-(Table~\ref{tab:risk}).
-The worst assignment puts cap 9 on A. Equation~\eqref{eq:two}
-selects $z=2/3$ for minimax design. The rows have equal
-length and $R_\star=2(6+\sqrt{35})/3$. Relative to the mean
-optimum, worst variance falls \SaveBaseSix\% while mean
-variance rises \PremiumBaseSix\%. Each price group has
-only one member, outside~\eqref{eq:ratio}.
+\lead{Results}
+Savings use the named baseline's worst variance as
+denominator. Table~\ref{tab:study} brackets the median
+of $100(A/A_\star-1)$ for the returned plans using
+\eqref{eq:cs} and a feasible mean design (rounded endpoints). The last column counts
+menu plans with $1-L/S_R\le0.05$ using just the cone.
+Joint design saved over $5\%$ on the other 17.
+With shuffled increments and 128 meters the median saving
+over the menu was $2.24\%$ for one reference and $4.37\%$
+for 32. More references reduce $g$.
 
-\lead{Ten homes}
-At $r=2$ the mean rule reads A and B while C and E move.
-If A and B both have cap 9, refitting their weights cannot
-help. Equal weights already minimize variance on that pair.
-Both mean rules also minimize single-trial worst variance.
-For each reader count, weight the most expensive meters
-equally by symmetry, leaving the cheapest inputs to move.
+Figure~\ref{fig:exposure} shows why the weights matter.
+The best prefix reads 17 meters. Joint design reads 21,
+equalizing 20 of their shock contributions to numerical
+precision. Worst variance falls from $0.048675$ to
+$0.046062$ ($5.37\%$) while the mean rises from
+$0.039601$ to $0.040517$.
 
-For the minimax design, $P=3$, $v^\circ=(2,2,1,1)\rho$
-with $\rho=10/3$, and $d=3/(1+\sqrt{1.9})$.
-Use $a_i^2=2d/3$ on A and B and $d/6$ on C and E.
-Opposite transverse signs within each pair give two
-trials and $R_\star=\rho/d^2$. Worst variance falls
-\SaveBaseTen\% while the mean rises \PremiumBaseTen\%.
+\lead{Would two trials suffice?}
+I assigned signs to transverse lengths in descending
+order, opposing the running sum, then recomputed inputs
+using the new sum of readouts in~\eqref{eq:input}.
+Across the 240 cases, $1-L/V_2<0.189\%$. All 17 gains
+above $5\%$ survived this reduction to two trials.
 
-Raise only the price at C to 2. With prices
-$(2,2,2,1)$, \eqref{eq:root} gives an interior mixture
-$(2,2,2,1)20/7$. Every optimum must have equal row
-norms, since a nonconstant vector of squared norms would
-increase variance in some feasible direction from that
-mixture. Equality in~\eqref{eq:cs2} then fixes the same
-cosines as~\eqref{eq:balanced}. The transverse lengths
-are $b,b,b,b'$ with $b<b'<3b$. No signs sum to zero.
-A quadrilateral closes, so three trials are necessary.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=.96\columnwidth]{frontier.pdf}
-\caption{Ten homes, $r=2$. The straight section consists of
-distinct optimal two-trial plans for the same weight $5/12$.
-The red point minimizes worst variance subject to $A\le2$.}
-\label{fig:frontier}
-\end{figure}
-
-\subsection{How much protection to buy}
-For $\lambda\in[0,1]$, minimize $(1-\lambda)A+\lambda R$
-by replacing $v_i$ with $\mu+\lambda(v_i-\mu)$. At $r=2$
-in ten homes,
-the mixture above first becomes available at
-$\lambda=5/12$ since $5+4\lambda=20/3$. From there
-to 1 the same balanced plan attains the same lower bound.
-At the breakpoint
-$7A+5R\ge12R_\star$. Set $c_A=c_B=c$,
-$c_C=c_E=(d-c)/2$ in~\eqref{eq:recover} for $v^\circ$
-and use mirror pairs. For $2d/3\le c\le1$, A and B have
-the largest powers, so the bound is attained throughout.
-As $c$ varies, $A=[1+5(d-c/2)/d^2]/(3-d)$ is affine.
-The segment in Fig.~\ref{fig:frontier} therefore has slope
-$-7/5$. Its unbalanced end has $A<R_\star$, so reducing
-$\lambda$ below $5/12$ strictly improves the weighted
-objective over the fully protected plan.
-At $A=2$ this proves
-\begin{equation}
- \min_{A\le2}R=\frac{12R_\star-14}{5}=\CappedRisk,
-\end{equation}
-saving \CappedSave\% relative to the mean optimum's worst case.
-
-\subsection{What actually improves performance?}
-At $r=1.1$, mean optimization concentrates readout on
-the expensive group. In ten homes the concentration
-persists as $r\downarrow1$ because the preferred group
-alone can supply all required precision. At equality the
-tie permits a balanced design. This explains the jump
-in Fig.~\ref{fig:costs}.
-
-A stronger baseline retains the equal-price minimax
-readout directions and optimally adjusts the inputs by
-\eqref{eq:cs1}. It matches the six-home optimum throughout
-the plotted range. In ten homes, full redesign saves only
-\ExtraSmallTen\% over reuse at $r=1.1$, but
-\ExtraBaseTen\% at 2 and \ExtraLargeTen\% at 4.
-At 4 the expensive group stops moving. Keeping its old
-directions needlessly reduces the useful input.
-
-\begin{figure}[!t]
-\centering
-\includegraphics[width=.95\columnwidth]{convergence.pdf}
-\caption{Ten homes with saturated rows. $H$ is the best
-feasible risk to date. $L$ is the best sorted variance floor
-from admissible mixtures at the tested midpoints.}
-\label{fig:gap}
-\end{figure}
-
-\lead{Verification}
-The two main cases at $r=2$ require no iteration.
-At each bisection midpoint,~\eqref{eq:balanced} gives
-a feasible cost and~\eqref{eq:info} a mixture bound.
-Continuity closes their gap.
-For $r=3,4,6$ the relative gap in Fig.~\ref{fig:gap}
-first drops below $10^{-8}$ after 12, 11 and 12 bisections.
-I checked 144 direct plans against raw signals and compared
-81 cases with the full SDP in CVXPY. SCS returned optimal
-status throughout. Its maximum absolute variance difference
-was below $7.71\cdot10^{-9}$. Clarabel reported reduced
-accuracy in four cases. Its maximum difference was
-below $3.42\cdot10^{-8}$.
+\lead{Checks}
+The cone solver took 11--21 iterations
+(Fig.~\ref{fig:study}). Ten recoveries used the SDP.
+All final gaps were below $6.1\cdot10^{-9}$.
+In 38 checks against~\eqref{eq:sdp}, absolute differences
+were below $5.58\cdot10^{-8}$.
 
 \section{Conclusion}
-Reusing balanced directions captures most of the gain at
-small price differences. Redesign matters when one group
-stops moving. These results use a single junction, constant
-private gains and free trial count. Individual input limits
-would require a new projection step.
+Even at 128 meters, a menu was within $1\%$ on every
+list test. Under shuffled shocks, the median gain fell
+from $\PairShuffled\%$ to $\MenuShuffled\%$ with a stronger benchmark.
+The cone bound tests how much redesign is worth.
+Nested branches or per-trial fees require a new analysis.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

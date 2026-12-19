@@ -1,75 +1,70 @@
 
 \begin{abstract}
-A low-cost load change can expose a shared feeder line,
-yet leave its estimate dependent on the noisiest meters.
-I design load changes and a linear unbiased estimator before
-knowing which meters have high variance. I give an exact
-semidefinite formulation and construct short experiments
-by closing a polygon. Two trials suffice for arbitrary
-known variances and positive prices. Hidden labels can
-require three. For two equally large price groups of at
-least two laterals each, the minimum worst variance is at
-most $(1+\sqrt{2})/2$ times the minimum mean variance.
-The bound is sharp. In six- and ten-home examples a
-10\% price difference makes the mean designs vulnerable.
-Minimax design lowers their worst variances by
-\SaveSmallSix\% and \SaveSmallTen\%, at mean increases of
-\PremiumSmallSix\% and \PremiumSmallTen\%. I also derive
-the exact tradeoff when the operator caps the mean loss.
+Is it worth redesigning a feeder experiment when meter
+precision is uncertain? I jointly choose load changes and
+linear readout weights to estimate one shared line gain.
+A semidefinite program gives the exact optimum. A smaller
+second-order cone program gives a lower bound and often
+recovers an optimal experiment in at most three trials.
+For a ten-home example, two fixed readout patterns leave at
+most $4.044\%$ of worst-case variance to save at any price ratio.
+The guarantee extends to larger groups under a dispersion
+condition. It can fail completely when meters have individual
+noise limits. Across 240 synthetic cases with 16 to 128 inside
+meters, full optimization saved at most $5\%$ over a
+broader menu of rules in 223 cases. All 17 larger gains
+occurred with meter-specific uncertainty.
 \end{abstract}
 
 \section{Introduction}
-Suppose home 3 in Fig.~\ref{fig:feeders} can change its load
-more cheaply than home 1. Changing the load at 3 and reading 1
-reveals the drop on the disputed line. A reference at 5 removes
-the upstream shift. The difficulty is that meter 1 may be the
-noisy one. Reversing the roles helps in that case
-but raises the cost. Can a few simultaneous changes protect
-both assignments?
+In Fig.~\ref{fig:feeders}, changing demand at home 3
+and reading home 1 reveals a possible shared voltage drop.
+Subtracting home 5's reading removes the upstream shift.
+A cheap change at 3 loses its appeal if meter 1 is noisy. Reading several meters spreads the risk,
+but changing demand at the other homes may cost more.
 
-This question disappears under a familiar symmetry. At
-equal prices, relabeling the laterals and averaging optimal
-designs equalizes assignment risks. Changing prices breaks
-that argument. I ask how much it costs to protect every
-assignment, which trials attain the guarantee, and how much
-of the benefit a simpler price adjustment captures.
+Protection can raise mean variance. A new design can lower
+worst variance, but how much would a simple rule leave
+to save? I bound both quantities and examine when the
+allocation of roles across meters matters more than an
+additional trial.
 
 \begin{figure}[!b]
 \centering
 \includegraphics[width=\columnwidth]{feeders.pdf}
 \caption{Contracting the red edge gives the alternative tree.
-A letter denotes a lateral serving two homes. Blue nodes
-allow load changes and measurements. Green marks the reference.}
+Each lateral serves two homes. Blue nodes permit probing
+and measurement. Green marks an outside reference.}
 \label{fig:feeders}
 \end{figure}
 
 \section{Related Work}
 \lead{Grid experiments}
-Cavraro and Kekatos~\cite{cavraro} establish sufficient
+Cavraro and Kekatos~\cite{cavraro} give sufficient
 conditions for noiseless topology recovery with leaf inputs
 and full observation. Bhela et al.~\cite{bhela} screen
-injections for feasibility and select diverse states for load
-inference. I isolate one edge under partial observation.
-A single junction permits exact cancellation of private line
-effects, at the cost of excluding nested disputed branches.
+feasible injections and select diverse states for load
+inference. I isolate one disputed edge under partial
+observation. A single junction permits exact cancellation
+of private line effects but excludes nested disputed branches.
 
-\lead{Robust discrimination}
-Harman and M\"uller~\cite{harman} vary the parameters of
+\lead{Discrimination and estimation}
+Harman and M\"uller~\cite{harman} vary parameters in
 both mean models to measure separation. Skanda and
 Lebiedz~\cite{skanda} refine adverse scenarios in nonlinear
-experiments with a stationarity analysis. Here a covariance
-assignment is adverse and a sorting rule finds it exactly.
-Cheong and Manchester~\cite{cheong} recover inputs by
-randomization after semidefinite relaxation. Here a variable
-number of trials permits deterministic recovery.
+experiments with a stationarity analysis. Here the adversary
+acts on covariance, and sorting gives its exact response.
+Cheong and Manchester~\cite{cheong} randomize inputs after
+semidefinite relaxation. A free trial count allows deterministic
+recovery here. Sagnol~\cite{sagnol} gives a conic formulation
+for $c$-optimal design on a finite menu. My inputs and
+readout weights vary continuously.
 
-\lead{Variance and information}
-Sagnol~\cite{sagnol} formulates $c$-optimal design for a
-finite menu of multiresponse experiments using second-order
-cones. White et al.~\cite{white} select sensors in the
-presence of failures. I keep the meters fixed and optimize
-continuous inputs and readout weights together. In the
-terminology of adjustable optimization~\cite{adjustable},
-both decisions are fixed before the labels are revealed.
-The specific problem is to connect the cost of that protection
-to the number and geometry of the required trials.
+\lead{Uncertainty}
+White et al.~\cite{white} optimize sensor placement under
+failures. Here all meters remain available. Both decisions
+precede the unknown assignment~\cite{adjustable}.
+I use the uncertainty budget of Bertsimas and Sim~\cite{budget}
+to limit simultaneous increases in variance. The design
+question is how this budget and the physics of a shared line
+affect the performance of simple experiments.

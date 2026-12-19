@@ -1,114 +1,146 @@
 
-\section{Robust Design Under Hidden Labels}
-\subsection{A constructive certificate}
-For any mixture $v^\circ$ of admissible assignments,
-$\min V_{v^\circ}\le R_\star$. I seek a plan that is
-optimal for this single mixture and has the same variance
-under every assignment. Equal row norms of $W$ ensure
-the latter. Put $M=\sum_i v_i$. The following scalar rule
-selects the longitudinal component $a_i$ of each unit row.
-For a fixed $d$, equal row lengths give a measurement term
-$M/(\sum a_i)^2$. Maximizing $\sum a_i$ on
-$\sum p_i a_i^2\le d$, $0\le a_i\le1$ gives the clipped
-solution below by the multiplier rule. For $t>0$ set $a_i=\min(1,t\kappa_i)$,
-$F=\sum_i a_i$ and $d=\sum_i p_i a_i^2$. Solve
+\section{When Do Simple Rules Suffice?}
+\subsection{Two readout patterns for a list}
+For $k=2m$, $m\ge2$, set the first $m$ prices to $r\ge1$
+and the rest to one. Use equal-length readout rows with
+unit directions $\omega_i$ of cosines $a_i=e^\T\omega_i$
+and cancel transverse parts within each group by a regular
+polygon (opposite signs for a pair). With
+$F=\sum a_i$ and $H=P-\sum p_i a_i^2$, choose
 \begin{equation}
- P-d=tF(1+gF^2/M). \label{eq:root}
+ w_i=\frac{\omega_i}{F\sqrt H},\quad
+ u_i=\frac{p_i(e-a_i\omega_i)}{\sqrt H},\quad
+ R=A=\frac{g+k\mu/F^2}{H}.
+ \label{eq:pattern}
 \end{equation}
-Monotonicity gives a unique positive root.
-With $K_0=\sum\kappa_i$, try
-$t^2=P/[K_0(1+\sqrt{1+gPK_0/M})]$.
-If $t\max\kappa_i>1$, bisect between the smallest and
-largest reciprocal prices. After $j$ steps the interval
-width falls by $2^{-j}$ with $O(k)$ work per step.
+Inputs use actual prices. Write $\chi=gk/\mu$ and $\beta=\sqrt2-1$.
 
-Check that $v_i^\circ=Ma_i/F$ is a mixture and the
-lengths $\sqrt{1-a_i^2}$ close. For two levels, membership
-means $1\le v_i^\circ\le\tau^2$ and the correct sum.
-This follows since every vertex of the sliced box has all
-coordinates at endpoints. In general, test membership by
-checking that each descending partial sum is at most
-the corresponding sum for $v$.
-Choose unit vectors $\omega_i$ with
-longitudinal components $a_i$ and closing transverse parts.
-Set
+\lead{Rule B}
+Use $a_i^2=1/(1+\sqrt{1+\chi})$ on every row.
+This minimizes~\eqref{eq:pattern} with a common cosine.
+\lead{Rule C}
+Use $a_i=1$ on the expensive half and $\beta$ on the
+cheap half. Only the latter moves. Denote the two risks
+in units of $\mu/k^2$ by
 \begin{equation}
- u_i=\frac{p_i(e-a_i\omega_i)}{\sqrt{P-d}},\qquad
- w_i=\frac{\omega_i}{F\sqrt{P-d}}. \label{eq:balanced}
+ B(r)=\frac{2rB_0}{1+r},\;\; B_0=(1+\sqrt{1+\chi})^2,\;\;
+ C=\frac{2(\chi+2)}{1-\beta^2}.
+ \label{eq:policies}
 \end{equation}
-Their common risk is $R_\star=(g+M/F^2)/(P-d)$.
-To verify optimality, $\pi_i=a_i\omega_i$ gives
-$D=F^2/M$. Saturated rows have the smallest
-$v_i^\circ/\kappa_i$. All remaining ratios tie at $Mt/F$.
-Equation~\eqref{eq:root} is precisely stationarity
-in~\eqref{eq:info} for this piece. Thus~\eqref{eq:recover}
-attains the mixture bound and equal norms protect every
-assignment. If a test fails, one can also try the assignment pairing
-larger caps with higher prices. Accept its known-label plan
-only if its worst risk equals that assignment's lower bound.
-Otherwise solve~\eqref{eq:sdp}.
-The moments in~\eqref{eq:moments} now preserve every $V_q$.
-A planar transverse polygon plus $e$ always gives at most
-three trials, regardless of $k$ (Fig.~\ref{fig:geometry}).
+Take the smaller risk $S=(\mu/k^2)\min\{B(r),C\}$.
 
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{patterns.pdf}
+\caption{Ten homes. Both lists have mean 5. With equal
+caps there is no assignment risk, yet the rules can miss
+the optimum by $17.16\%$ of their own variance.}
+\label{fig:patterns}
+\end{figure}
+
+\subsection{The price of protection}
+For any positive list and the two equal groups above,
+\begin{equation}
+ 1\le\frac{A(W_R)}{A_\star}\le\frac{R_\star}{A_\star}
+ \le\frac{1+\sqrt2}{2},
+ \label{eq:price}
+\end{equation}
+where $W_R$ is minimax. To see this, another use of
+Cauchy--Schwarz gives $t\le(\sum c_i/q_i)\sum q_i z_i$
+by writing $\sqrt t=\sum\pi_i^\T w_i$. Thus
+\begin{equation}
+ V_q\ge\frac{g+1/\sum_i(c_i/q_i)}{P-\sum_i p_i c_i},
+ \qquad w_i\propto\pi_i/q_i\ \text{at equality}.
+ \label{eq:cs}
+\end{equation}
+For the mean, set $q_i=\mu$. At fixed $\sum c_i=u$ fill
+costly rows first to maximize the denominator. For $u\ge m$
+the bound $(g+\mu/u)/(2m-u)$ is increasing. Hence a
+mean optimum uses $c_i=c$ on costly rows and zero
+elsewhere. Equal projections close within the costly group,
+so~\eqref{eq:cs} is tight. The denominator is then $H\ge m$.
+
+Protect this plan with cosines $\sqrt c,\beta\sqrt c$ in the
+two groups. Since $(1+\beta)^2=2$, the numerator in
+\eqref{eq:pattern} remains $g+\mu/(mc)$. The denominator
+drops by $m\beta^2 c\le\beta^2H$. This proves~\eqref{eq:price}
+and explains the choice of $\beta$.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=.96\textwidth]{costs.pdf}
-\caption{The same cap list and prices are used for every design at a given $r$. Blue and green measure the
-reduction in worst variance from two different baselines. Orange measures the increase in mean variance over its minimum.
-At $r=1$ a balanced mean optimum is selected. The open circle is the right limit.}
-\label{fig:costs}
+\includegraphics[width=.96\textwidth]{study.pdf}
+\caption{All 240 inputs. Left, cases ranked separately within each family.
+Right, the SOCP median (white), quartiles (bar) and range (line).
+Red counts show additional SDP solves.}
+\label{fig:study}
 \end{figure*}
 
-\subsection{A sharp price of protection}
-Let $m\ge2$ laterals cost $r\ge1$ each and another $m$
-cost one each. For any positive list of caps,
+\subsection{A sharp guarantee for the better rule}
+Set $\rho=k\mu/\sum\kappa_i$ and try the adverse mixture
+$q^\circ=\rho\kappa$. Whenever this lies in the convex hull
+of the list permutations,~\eqref{eq:cs} gives
 \begin{equation}
- 1\le R_\star/A_\star\le(1+\sqrt2)/2 . \label{eq:ratio}
+ R_\star\ge\min_{0<u<P}\frac{g+\rho/u}{P-u}
+ =\frac{\rho}{u_\star^2},\quad
+ u_\star=\frac{P}{1+\sqrt{1+gP/\rho}} .
+ \label{eq:mix}
 \end{equation}
-For the mean design, fill the expensive meters first.
-At $d=m/r$ the right derivative in~\eqref{eq:info} is
-negative. Thus a mean optimum uses $c_i=c\in(0,1]$
-on the expensive group and zero elsewhere. Equal
-transverse lengths close within each group since $m\ge2$.
+Here $u=\sum p_i c_i$. Differentiation gives the unique
+minimizer. Cosines $a_i=\kappa_i\sqrt{u_\star/\sum\kappa_j}$
+attain the bound when at most one in magnitude and the
+transverse lengths close. For sharpness in~\eqref{eq:price},
+take $m=2$, $g=1$, $r=1+\sqrt2$, $v=(1,1,4r-1,4r-1)$.
+Then $c=1$, the mixture is feasible and~\eqref{eq:mix}
+gives precisely Rule C. Every inequality binds.
 
-To protect the design let $\beta=\sqrt2-1$ and give all
-readout rows equal norms with cosines $\sqrt c$ and
-$\beta\sqrt c$ in the two groups. Then $F=m\sqrt{2c}$
-so $M/F^2=\mu/(mc)$, exactly the old measurement term.
-The excitation factor $P-d$ drops by $m\beta^2c$ from
-at least $m$. Its retained fraction is at least
-$1-\beta^2$. Taking reciprocals proves~\eqref{eq:ratio}.
-For equality, set $m=2$, $g=1$, $r=1+\sqrt2$ and
-$v=(1,1,4r-1,4r-1)$. Then $c=1$, $t=1/r$ solves
-\eqref{eq:root} and its mixture lies in the sliced box.
-This attains the upper bound. Equal prices attain one.
-
-At $r=2$, $x=gm/\mu\le1$ gives $c=1$. Put
-$s_0=\sqrt{1+9x/4}$. The feasible plan~\eqref{eq:balanced}
-gives $R_\star/A_\star\le8(1+s_0)^2/[3(5+4s_0^2)]\le6/5$
-by $(4s_0-5)^2\ge0$. Both steps are tight at $m=2$,
-$g=1$, $v=(1,1,15,15)$.
-
-\subsection{Two laterals}
-For $k=2$ even the robust case admits a direct rule.
-Scale the readout rows to squared lengths $\kappa_2 z$
-and $\kappa_1(1-z)$, $0\le z\le1$, and call their angle
-cosine $b$. For fixed labels let
-$A_1=\kappa_2(v_1+g)$, $A_2=\kappa_1(v_2+g)$,
-$G_0=g\sqrt{\kappa_1\kappa_2}$, $H=A_1z+A_2(1-z)$.
-Projecting as in~\eqref{eq:cs1} gives variance
-$(H+2G_0 b\sqrt{z(1-z)})/(1-b^2)$.
-Minimizing in $b$ gives
+Let $r_c=C/(2B_0-C)$ satisfy $1<r_c\le2$. Suppose the
+mean of the largest $m$ caps is at least $2\mu r_c/(1+r_c)$.
+For $1\le r\le r_c$, $q^\circ$ mixes the uniform mean with
+a random ordering of the largest half on the costly group
+and the rest on the cheap group. The largest squared cosine
+is $r/(1+\sqrt{1+\chi/\zeta})<1$ with $\zeta=4r/(1+r)^2$.
+Consequently
 \begin{equation}
- f(z)=\tfrac12\left(H+\sqrt{H^2-4G_0^2z(1-z)}\right).
- \label{eq:two}
+ \frac{R_\star}{S}
+ =\left(\frac{\sqrt\zeta+\sqrt{\zeta+\chi}}{1+\sqrt{1+\chi}}\right)^2
+ \quad(1\le r\le r_c).
+ \label{eq:near}
 \end{equation}
-The minimizing cosine is $b=-G_0\sqrt{z(1-z)}/f(z)$.
-The largest cap goes to the longer row, switching at
-$z=\kappa_1/(\kappa_1+\kappa_2)$. On each interval set
-$\eta=\sqrt{A_1A_2-G_0^2}$. Differentiation gives
-$f''=2G_0^2\eta^2/(H^2-4G_0^2 z(1-z))^{3/2}>0$.
-Clip $(A_2-\eta)/(A_1+A_2-2\eta)$ to the interval
-and take the better of the two candidates.
+The ratio decreases up to $r_c$. Beyond it $S$ is constant
+and higher prices cannot decrease $R_\star$ by budget
+rescaling. Thus the largest remaining saving occurs at
+$r_c$. For $\chi=0.8$ it is about $\PairLimit\%$, including
+every multiple of four with $n=k/4$ and
+caps evenly spaced from 1 to 9. The dispersion condition
+matters (Fig.~\ref{fig:patterns}).
+
+\subsection{What survives with arbitrary prices and caps?}
+\lead{Arbitrary prices}
+For $k\ge4$, let the most expensive $h=\lceil k/2\rceil$
+rows only read in C. Apply both rules via~\eqref{eq:pattern}.
+Then $S/R_\star\le1+\sqrt2$ for \emph{any} list and prices.
+To see this, put $u=\sum c_i$ for a minimax solution.
+If $u\le h$, compare B with~\eqref{eq:cs} at the mean.
+\[
+ \frac{S}{R_\star}\le
+ \frac{(1+\sqrt{1+\chi})^2}{\chi+k/h}
+ \le\frac{4h}{k}\le2.4.
+\]
+If $u>h$, $H$ cannot exceed the sum $P_L$ of reciprocal
+prices in the cheap group. Rule C has $F\ge k/\sqrt2$ and
+$H=(1-\beta^2)P_L$. Compared to $(g+\mu/k)/P_L$ this
+costs at most $2/(1-\beta^2)=1+\sqrt2$.
+For sharpness let even $k$ grow, with one unit price,
+other prices $k^3$, $g=1$ and every cap $k^2$.
+Moving only the cheap row and reading the rest yields
+$1+k^2/(k-1)$. Dividing the smaller rule risk by this
+value tends to $1+\sqrt2$.
+
+\lead{A failure with identified meters}
+Under~\eqref{eq:budget}, fix prices and let one meter
+have worst cap 2 while the others have base variance at
+least $M$. Every equal-length plan has $z_i\ge1/(Pk^2)$
+by~\eqref{eq:input}, hence $R\ge(k-1)M/(Pk^2)$.
+Reading only the first meter and moving the rest costs
+$(g+2)/(P-p_1)$ in variance. The ratio is unbounded
+as $M$ increases.

@@ -1,79 +1,83 @@
 
 \section{Model and Exact Convex Formulation}
-\subsection{A local line test}
-Let $k\ge2$ inside laterals branch at one junction. Column
-$t$ of $U\in\R^{k\times T}$ is a set of real demand changes.
-Subtract the mean of $n\ge1$ outside readings in the same
-trial from each inside reading. In normalized units the
-changes in squared voltage drop then obey
+\subsection{Local response and timing}
+Consider $k\ge2$ metered laterals at one junction.
+Each column of $U\in\R^{k\times T}$ specifies signed
+demand changes. Subtract the average of $n\ge1$
+outside readings from each inside reading. Normalized
+changes in squared voltage drop satisfy
 \begin{equation}
  Y=(hJ+\diag\xi)U+N,\qquad J=\one\one^\T. \label{eq:model}
 \end{equation}
-The disputed line carries the sum of all changes. Its gain
-is $h=0$ if absent and $h\in[1,4]$ if present. The private
-gains $\xi_i$ are arbitrary constants across trials.
-Each row $u_i$ costs $\kappa_i\norm{u_i}^2$ with $\kappa_i>0$.
-Any finite $T$ is allowed without a per-trial charge.
+The disputed line carries the sum of all changes. Its
+gain $h$ is zero if absent and lies in $[1,4]$ if present.
+Private gains $\xi_i$ are arbitrary constants across trials.
+Let $u_i,w_i\in\R^T$ denote rows of $U$ and readout
+weights $W$. The unit budget is $\sum_i\kappa_i\norm{u_i}^2=1$
+with known prices $\kappa_i>0$. Any finite $T$ is allowed
+without per-trial cost.
 
-A label is a variance cap in units of one reference
-variance $\sigma^2$. The list $v>0$ is known. Its assignment
-$q$ ranges over all permutations $\mathcal Q$ of $v$ and
-stays fixed across trials. Allow centered noise with
+For a variance assignment $q$ fixed across trials, let the
+centered noise satisfy
 \begin{equation}
  \operatorname{Cov}(\operatorname{vec}N)\preceq
- \sigma^2(I_T\otimes C_q),\quad C_q=\diag q+gJ,\quad g=1/n .
+ I_T\otimes C_q,\quad C_q=\diag q+gJ,\quad g=1/n .
  \label{eq:cov}
 \end{equation}
-Columns are stacked. Independent raw errors at their caps
-attain this joint bound. Subtracting the same reference
+Independent raw errors at their caps, with unit reference
+variances, attain this bound. Subtracting the same reference
 average produces $gJ$. Marginal caps alone would not imply
 \eqref{eq:cov}.
 
-\subsection{Two decisions, one information set}
-Choose $U,W$ before observing the assignment. For
-$\hat h=\ip W Y$ let $Z=WU^\T$ and $G=WW^\T$.
+\subsection{Two kinds of uncertainty}
+Both $U$ and $W$ must be fixed before observing $q$.
+In the \emph{list} model, $\mathcal Q$ comprises all
+permutations of known positive caps $v$. In the
+\emph{meter-specific} model, known base variances $b_i>0$
+can increase by $\Delta_i>0$ at up to $\Gamma$ meters,
+\begin{equation}
+ q_i=b_i+\Delta_i\theta_i,\qquad
+ 0\le\theta_i\le1,\quad \sum_i\theta_i\le\Gamma.
+ \label{eq:budget}
+\end{equation}
+For integer $1\le\Gamma<k$, a worst vertex selects the largest
+$\Gamma$ contributions. A list with $\Gamma$ nines and
+the rest ones has the same worst objective as $b_i=1$,
+$\Delta_i=8$ in~\eqref{eq:budget}.
+
+For $\hat h=\ip W Y$, set $Z=WU^\T$, $G=WW^\T$.
 Unbiasedness for all $h,\xi$ requires and suffices that
 \begin{equation}
  \diag Z=0,\qquad \ip JZ=1. \label{eq:unbiased}
 \end{equation}
-Thus each weight row $w_i$ is perpendicular to its own
-input row, while the shared response has unit gain.
-At unit budget and $\sigma^2=1$ the exact worst variance
-for assignment $q$ is $V_q=\tr(C_qG)$. Define
-\begin{equation}
- A=\tr(C_{\mu\one}G), \qquad R=\max_{q\in\mathcal Q}V_q,
- \qquad \mu=k^{-1}\sum_i v_i .\label{eq:risks}
-\end{equation}
-Here $A$ averages $V_q$ uniformly over assignments. I
-minimize $R$ subject to~\eqref{eq:unbiased} and
-$\sum_i\kappa_i\norm{u_i}^2=1$. Write $R_\star$ for this
-minimum and $A_\star$ for the minimum of $A$ on the same
-set. A mean limit $A\le L$ is optional. Known labels
-correspond to a singleton $\mathcal Q$ and objective $V_q$.
+Indeed, $\E\hat h=h\ip JZ+\sum_i\xi_i Z_{ii}$. In one
+trial a row cannot both read and move since
+$Z_{ii}=0$. Multiple trials allow both roles because each
+readout row need only be orthogonal to its own input.
+Write $V_q=\tr(C_qG)$ for the exact
+worst variance under~\eqref{eq:cov}. Let $R=\max_{q\in\mathcal Q}V_q$,
+and $A=V_{\bar q}$ for the uniform mean over permutations
+or over subsets of size $\Gamma$. Thus $\bar q_i=\mu=\sum v_i/k$
+or $\bar q_i=b_i+\Gamma\Delta_i/k$. This mean is a benchmark.
+Write $R_\star,A_\star$ for the respective minima.
 
-\subsection{Removing the bilinear product}
-Let $K=\diag\kappa$. The exact semidefinite program
-(SDP)~\cite{course} is
+\subsection{From trials to inner products}
+With $K=\diag\kappa$, the minimax problem becomes the
+semidefinite program (SDP)~\cite{course}
 \begin{equation}
 \begin{aligned}
- \min_{X,Z,G,t}\quad &t\\
- \text{s.t.}\quad &
+ \min_{X,Z,G,\tau}\quad&\tau\\
+ \text{s.t.}\quad&
  \begin{bmatrix}X&Z^\T\\ Z&G\end{bmatrix}\succeq0,\quad
  \tr(KX)=1,\quad\eqref{eq:unbiased},\\
- &\tr(C_qG)\le t\qquad(q\in\mathcal Q).
+ &\tr(C_qG)\le\tau\qquad(q\in\mathcal Q).
 \end{aligned}\label{eq:sdp}
 \end{equation}
-Indeed $X=UU^\T$ gives the forward map. A Gram factor
-of any feasible block gives $U,W$ by splitting its rows.
-All assignments share this factor. Positivity of costs
-and caps bounds both diagonal blocks on a sublevel set,
-so an optimum exists. The worst assignment pairs the
-largest caps with the largest $G_{ii}$ by a pairwise swap.
-For $\ell$ high caps $\tau^2$ and remaining caps 1, the
-extra variance is $(\tau^2-1)$ times the sum of the
-$\ell$ largest diagonal entries. This sum equals
-$\min_b\{\ell b+\sum_i(G_{ii}-b)_+\}$ by choosing $b$
-at the cutoff. Thus no enumeration is needed. If all prices
-agree, averaging simultaneous permutations of the blocks
-of a mean optimum~\cite{sym} gives constant $G_{ii}$ and
-proves $R_\star=A_\star$.
+Taking $X=UU^\T$ gives one direction. Conversely,
+split the rows of any Gram factor into $U,W$. Its column
+count is allowed, and all assignments share this factor.
+For a list, exchanging two labels pairs the largest caps
+with the largest diagonal entries of $G$. Equal prices then
+allow averaging simultaneously permuted Gram matrices
+of a mean optimum~\cite{sym}. Constant diagonal entries
+give $A_\star=R_\star$. Unequal prices break this symmetry.

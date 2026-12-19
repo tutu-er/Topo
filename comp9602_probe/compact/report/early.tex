@@ -1,140 +1,121 @@
 
-\section{Algorithm for Known Variances}
-\subsection{Eliminating the inputs}
-Use a fixed $v$ for known labels or $v=\mu\one$ for the
-mean problem. Set $p_i=1/\kappa_i$, $P=\sum_i p_i$.
-By~\eqref{eq:unbiased}, $s=\sum_i w_i\ne0$. Write
-$e=s/\norm s$ and let $\pi_i$ project $e$ onto the span of
-$w_i$, taking $\pi_i=0$ for a zero row. Define
-$c_i=e^\T\pi_i=\norm{\pi_i}^2$ and $d=\sum_i p_i c_i$.
-The two uses of Cauchy--Schwarz are
-\begin{align}
- 1&=\norm s^2\Big(\sum_i(e-\pi_i)^\T u_i\Big)^2
-     \le \norm s^2(P-d),\label{eq:cs1}\\
- \norm s^2&=\Big(\sum_i\pi_i^\T w_i\Big)^2
-     \le \Big(\sum_i c_i/v_i\Big)\sum_i v_i\norm{w_i}^2 .
- \label{eq:cs2}
-\end{align}
-The first is always tight after optimizing the inputs.
-Given any readout direction, choose
-$u_i=p_i(e-\pi_i)/\sqrt{P-d}$ and scale the weights so
-$\norm s=1/\sqrt{P-d}$. This cancels private gains
-even if a meter supplies no reading.
-
-For fixed $d$, maximize $\sum_i c_i/v_i$ over $0\le c_i\le1$
-with $p^\T c=d$. Call the result $D(d)$. Fill rows in
-increasing order of $\rho_i=v_i/\kappa_i$ since a unit of
-$d$ buys $1/\rho_i$ precision. Combining the inequalities,
+\section{Algorithm and Optimality Certificate}
+\subsection{A projection eliminates the inputs}
+Let $p_i=1/\kappa_i$, $P=\sum p_i$, $s=\sum w_i$,
+$t=\norm s^2>0$, $e=s/\sqrt t$. Project $e$ onto the
+span of $w_i$, calling the result $\pi_i$ (zero for a zero
+row). Put $c_i=\norm{\pi_i}^2$ and $H=P-\sum p_i c_i$.
+Since $w_i^\T u_i=0$, weighted Cauchy--Schwarz gives
 \begin{equation}
- 1/V_v\le I(d)=\frac{(P-d)D(d)}{1+gD(d)}. \label{eq:info}
+ 1=t\Big(\sum_i(e-\pi_i)^\T u_i\Big)^2\le tH.
+ \label{eq:input}
 \end{equation}
-On a piece of slope $a=1/\rho_i$ the derivative is
-$[a(P-d)-D-gD^2]/(1+gD)^2$. It decreases strictly
-and jumps down at a change of slope. Starting at
-$(d_0,D_0)$ solve $2D+gD^2=D_0+a(P-d_0)$ and clip
-to that piece. This finds the unique maximizing mass
-$d_\star$ after one sort and scan.
+For any readout directions with $H>0$, set
+$u_i=p_i(e-\pi_i)/\sqrt H$ and rescale all readouts together
+until $t=1/H$. Thus equality is always best.
 
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.95\textwidth]{geometry.pdf}
-\caption{Constructing the trials. (a) The input follows the residual after projecting the shared direction $e$ onto a readout row.
-(b) The four unit readout directions at prices $(2,2,1,1)$ cancel in opposite pairs across $e$.
-(c) At prices $(2,2,2,1)$ the transverse parts close a quadrilateral but cannot balance on one axis.}
-\label{fig:geometry}
-\end{figure*}
-
-\subsection{Exactly when the sorted bound is attainable}
-Equality in~\eqref{eq:cs2} requires $w_i\propto\pi_i/v_i$
-with a common factor. Thus $\sum_i\pi_i/v_i=D e$.
-Use $\pi_i=e$ for full rows and zero for empty rows.
-In the partially filled tie group $B$, let
-$u=\sum_{i\in B}p_i c_i$ and $P_B=\sum_{i\in B}p_i$.
-The vectors $p_i(2\pi_i-e)$ have lengths $p_i$ and must
-sum to $(2u-P_B)e$. Consequently the exact test is
+\subsection{One small cone per meter}
+Write $x_i=s^\T w_i$, $z_i=\norm{w_i}^2$ and
+$d_i=tc_i$, so $x_i^2=z_i d_i$. Dropping the requirement
+that transverse components close gives the following
+second-order cone program (SOCP).
 \begin{equation}
- |2u-P_B|\ \ge\ (2\max_{i\in B}p_i-P_B)_+ . \label{eq:chain}
+\begin{aligned}
+ \min_{t,x,z,d}\quad& gt+\max_{q\in\mathcal Q}q^\T z\\
+ \text{s.t.}\quad&
+ Pt-p^\T d\ge1,\qquad\sum_i x_i\ge t,\\
+ &0\le d_i\le t,\quad z_i\ge0,\quad x_i^2\le d_i z_i .
+\end{aligned}\label{eq:socp}
 \end{equation}
-Indeed lengths of total $H$ and maximum $M$ can realize
-every resultant from $(2M-H)_+$ to $H$ in the plane.
-Adding a length $l$ to a resultant $r$ gives the full
-interval $[|r-l|,r+l]$, proving this by induction.
-Backtrack through the prefix intervals to construct the
-vectors. Undo the affine map to obtain $\pi_i$, then take
-\begin{equation}
- u_i=\frac{p_i(e-\pi_i)}{\sqrt{P-d_\star}},\qquad
- w_i=\frac{\pi_i}{v_iD(d_\star)\sqrt{P-d_\star}} .
- \label{eq:recover}
-\end{equation}
-With no partial group one trial works. A singleton cannot
-carry fractional mass alone. For $v=(1,1.44,4,9)$,
-unit prices and $g=1$, the variance floor $0.666529$
-is strictly below the optimum $2/3$. Read meter 1 and
-split excitation equally over the other three to attain
-$2/3$. To see optimality, set $M_0=J-\diag(1,1.5,1.5,1.5)$.
-Direct multiplication gives $M_0M_0^\T\preceq 1.5 C_v$
-by the positive leading minors of the trailing $3\times3$
-residual block and a zero first row. Hence
-$1=\ip{M_0}Z\le\norm{M_0^\T W}_\F\norm U_\F
-\le\sqrt{1.5 V_v}$.
+Each physical plan gives a feasible point. For a list, sort
+prices and caps separately in descending order. We may
+impose $z_1\ge\cdots\ge z_k$ and use $v^\T z$ in place
+of the maximum. Indeed, sorting $d$ in descending order
+minimizes $p^\T d$, and pairing it with sorted $z$ maximizes
+$\sum\sqrt{z_i d_i}$. Thus the gain remains attainable.
+This ordering applies to the relaxation only.
 
-\subsection{Why two trials still suffice if the test fails}
-Normalize $y_i=w_i/\norm s$. Let $x_i=e^\T y_i$,
-$z_i=\norm{y_i}^2$, $b_i=\sqrt{z_i-x_i^2}$. Feasible
-moments obey $\sum x_i=1$, $z_i\ge x_i^2$ and
+For~\eqref{eq:budget}, the maximum equals
 \begin{equation}
- 2\max_i b_i\le\sum_i b_i. \label{eq:polygon}
+ b^\T z+\min_{\ell\ge0}
+ \left\{\Gamma\ell+\sum_i(\Delta_i z_i-\ell)_+\right\}.
+ \label{eq:top}
 \end{equation}
-This last condition says the transverse vectors sum to zero.
-After~\eqref{eq:cs1}, the variance is
+A cutoff between the $\Gamma$th and next largest
+contributions attains the sum of the largest $\Gamma$.
+Both models have $O(k)$ variables and constraints after
+sorting. I solve~\eqref{eq:socp} with Clarabel.
+
+\subsection{Recovering trials}
+At optimality $\sum x_i=t$. Any slack would allow
+$x\gets\alpha x,\ z\gets\alpha^2z$ for some $\alpha<1$,
+strictly decreasing the objective.
+The readout rows have longitudinal components $x_i/\sqrt t$
+and transverse lengths
 \begin{equation}
- \frac{N_v}{H}=\frac{g+\sum_i v_i z_i}
- {P-\sum_i p_i x_i^2/z_i}, \qquad 0/0:=0,\quad H>0.
- \label{eq:moments}
+ l_i=\sqrt{z_i-x_i^2/t},\qquad 2\max_i l_i\le\sum_i l_i .
+ \label{eq:polygon}
 \end{equation}
-Dropping only~\eqref{eq:polygon} gives exactly the sorted
-bound since $x_i=c_i/(v_iD)$, $z_i=c_i/(v_iD)^2$
-attain it in the relaxed set.
+The inequality is exactly the condition for transverse
+vectors to sum to zero. For lengths of total $S$ and
+maximum $M$, attainable planar resultant lengths fill
+$[(2M-S)_+,S]$. This follows by induction since adding a
+length $l$ to a resultant $r$ gives $[|r-l|,r+l]$.
+Backtracking through prefix intervals constructs the
+polygon in $O(k)$ operations.
 
-If~\eqref{eq:chain} fails, the relaxed value is strictly
-better. Suppose a true optimum of value $V$ had slack
-in~\eqref{eq:polygon}. Move its moments a small distance
-toward a relaxed optimizer. The polygon still closes by
-continuity. Since quadratic perspectives are convex,
-$N_v-VH$ is convex even at zero rows. It becomes negative,
-a contradiction. Thus the longest transverse vector balances
-all others on a line. Read $x=G\one/(\one^\T G\one)$ and
-$z=\diag G/(\one^\T G\one)$ from~\eqref{eq:sdp}, give
-the largest $b_i$ a positive sign and all others negative,
-and apply~\eqref{eq:cs1}. This proves two-trial sufficiency
-for arbitrary positive prices and known variances. The
-direct path costs $O(k\log k)$. If it fails, one convex
-solve precedes linear-time recovery.
+If the polygon closes, the recovered rows have
+$tc_i=x_i^2/z_i\le d_i$, with $0/0=0$. Equation~\eqref{eq:input}
+therefore gives a feasible design no worse than the lower
+bound, proving exactness. A signed balance needs only
+one transverse axis. In general a plane plus $e$ suffices.
+This argument applied to the rows of any optimal Gram
+factor proves that \emph{three trials always suffice},
+including when~\eqref{eq:socp} fails to close.
 
-\subsection{A sharp limit on the benefit of the second trial}
-Assume unit prices, $g=\min v_i=1$ and $k\ge3$.
-One trial separates readers and movers. Its best information
-is $I_1=\max_{j=1,\ldots,k-1}I(j)$. Each integer is
-attainable by reading the $j$ best meters. As
-$I'(1^-)=(k-3)/4\ge0$, $d_\star\ge1$. An integer
-maximizer needs no second trial. Otherwise write
-$d_\star=j+t$, $0<t<1$, $D_j=D(j)$, $Q=D_j/a\ge1$
-on that piece. Stationarity gives $I_\star=D(d_\star)^2/a$
-and
+\subsection{Checking the gap}
+For any admissible mixture $q$ and $\eta\ge0$, set
+\begin{equation}
+ D=\sum_i\max(p_i,\eta^2/q_i),\;
+ L=\left(\frac{\eta+\sqrt{\eta^2+gD}}{D}\right)^2.
+ \label{eq:bound}
+\end{equation}
+Completing the square gives
+$q_i z_i\ge 2\eta\sqrt L\,x_i-L\eta^2d_i/q_i$.
+Use $g+2\eta\sqrt L=LD$ and $t\ge d_i$ to obtain
+$gt+q^\T z\ge L\sum_i p_i(t-d_i)\ge L$.
+For sorted lists any positive $q$ with prefix sums bounded
+by those of $v$ works by summation by parts.
+
+In unscaled units take $\eta=\nu/(2\sqrt{\lambda})$
+from the gain and budget multipliers $\nu,\lambda$.
+The multipliers of the cutoff inequalities in~\eqref{eq:top}
+give $\theta$, clipped to the box and scaled down if over
+budget. For a list, the ordering multipliers $\alpha_i$
+give $q_i=v_i+\alpha_{i-1}-\alpha_i$ with zero end
+multipliers. I enforce positivity and the prefix inequalities
+before recomputing~\eqref{eq:bound}.
+
+I test recovered rows and two one-trial reader sets
+($x_i>0$ or $x_i>\sqrt t\,l_i$, discarding empty or full sets).
+If the best risk $U_R$ gives $U_R/L-1>10^{-6}$, I
+solve the SDP via its dual.
+For $M=J-\diag y$ and a mixture $q$, unbiasedness gives
 \[
- I_\star-I(d)=a(d-d_\star)^2/(1+D(d)).
+ 1=\ip MZ\le\sqrt{V_q}\,
+ \norm{C_q^{-1/2}M K^{-1/2}}_2.
 \]
-Write $I_{\rm opt}$ for the true optimal information.
-The saving relative to the best single trial is
-$S=1-I_1/I_{\rm opt}\le1-I_1/I_\star$, even for a loose
-bound. Put $B=\sqrt{1+D_j}$, $B'=\sqrt{1+D_{j+1}}$. Then
-\begin{equation}
- \sqrt S\le\frac{\min\{t/B,(1-t)/B'\}}{Q+t}
- \le\frac{1}{(Q+1)B+QB'} .\label{eq:sharp}
-\end{equation}
-The first branch increases in $t$ and the second decreases,
-so their minimum peaks at the crossing.
-Since $B\ge\sqrt2$ and $Q^2(B')^2=Q^2B^2+QD_j
-\ge3$, $S\le(2\sqrt2+\sqrt3)^{-2}=4.8082\%$.
-Five unit caps attain it at $d_\star=\sqrt6-1$.
-With $v=\kappa=(1,2,2)$ the saving reaches $6.70\%$.
+Minimize the squared spectral norm over $q,y$.
+For a bound $l$ on this square the Schur
+complement requires a positive semidefinite block with
+diagonal blocks $lC_q,K$ and cross block $M$. Use
+$lq\in l\operatorname{conv}\mathcal Q$ as the variable.
+This is the Lagrange dual of maximizing
+$2\ip JZ-\tr(KX)$ with the same Gram constraint,
+$\diag Z=0$ and $R\le1$. Scaling $U$ shows that this
+maximum is $1/R_\star$. A small positive multiple of the
+identity is strictly feasible, so strong duality applies.
+
+I check the gap again with this spectral bound.
+For a rule of risk $S_R$, at most $1-L/S_R$ remains
+to save, even if the cone solution fails to close.
