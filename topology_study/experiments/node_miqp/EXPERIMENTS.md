@@ -5847,6 +5847,11 @@ topology solve in 2 of 16 trees at 8 + 0, 9 at 6 + 0 and 8 at 5 + 0 (almost all 
 6 + 0, the 5 + 0 starts) and the day-end DUAL; the hourly probing loop keeps 240 s, since each hour's computation must
 fit in the hour on a real grid. First a seed-81 pilot on the 19 stopped tree-runs plus unstopped cases (does the longer
 limit prove the stopped solves, change the trees, and at what time?). Not frozen, not tagged.
+The P1 closed-loop batch (~/runs/P1/closed, launched 00:41 UTC) is STOPPED (requested 02:23 UTC; the user, asked
+"Stop the P1 closed-loop part now and rerun it from WGT starts?": "Yes, stop it"): its days start from WG's 240 s starts,
+half of which on seed 81 had a stopped solve. Its rows are a record only, never read as P1 results. P1.2, N4 and N7 run
+again from WGT starts after the pilot. The passive tune (~/runs/P1/passive/tune) keeps running; its N19 WG rows are of
+WG at 240 s and will be redone with WGT.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
