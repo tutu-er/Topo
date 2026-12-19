@@ -160,6 +160,21 @@ def main():
                 sum(1 - float(r["cone_lower"]) / float(r["menu"]) <= eps for r in data),
                 0,
             )
+    trials = records("comparison")
+    assert len(trials) == 240
+    for family, code in (("aligned", "Aligned"), ("shuffled", "Shuffled")):
+        rows = [r for r in trials if r["family"] == family]
+        assert len(rows) == 80
+        for key, prefix in (
+            ("vs_half", "RuleHalf"),
+            ("vs_prefix", "RulePrefix"),
+            ("vs_single_low", "RuleSingle"),
+            ("premium_low", "MeanFrom"),
+            ("premium_high", "MeanTo"),
+        ):
+            macro(prefix + code, np.median([float(r[key]) for r in rows]))
+        macro("TrialPeak" + code, max(float(r["vs_single_high"]) for r in rows))
+        macro("FeeTwo" + code, sum(r["fee2"] == "two" for r in rows), 0)
     (OUT / "values.tex").write_text("\n".join(macros) + "\n", encoding="ascii", newline="\n")
 
 

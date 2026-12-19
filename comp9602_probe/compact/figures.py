@@ -420,7 +420,7 @@ def study():
     fig.subplots_adjust(left=0.069, right=0.977, top=0.839, bottom=0.212, wspace=0.305)
     axes_style(left)
     axes_style(right)
-    left.set_title("(a) Gain over the best simple rule", pad=5)
+    left.set_title("(a) Gain over the restricted menu", pad=5)
     left.axhline(5, color=GRAY, ls=(0, (3, 3)), lw=0.8)
     for family, label, color, style in [
         ("list", "List", BLUE, (0, (2, 1.5))),
@@ -519,7 +519,7 @@ def exposure():
     right.axvspan(0.5, 8.5, color="#eef2f8")
     for key, label, col, ls in [
         ("mean", "Mean", RED, (0, (2, 1.2))),
-        ("prefix", "One trial", BLUE, (0, (4, 2))),
+        ("prefix", "Prefix", BLUE, (0, (4, 2))),
         ("joint", "Joint", TEAL, "-"),
     ]:
         y = sorted([1000 * float(r["exposure"]) for r in data if r["method"] == key], reverse=True)
@@ -626,6 +626,211 @@ def protection():
     save(fig, "protection")
 
 
+def role_plot():
+    """The 32-meter KKT certificate and the top-eight adversary."""
+    data = records("roles32")
+    rows = [r for r in data if r["method"] == "joint"]
+    x = np.arange(1, len(rows) + 1)
+    cost, base, q, c = (np.array([float(r[s]) for r in rows]) for s in ("price", "base", "q", "c"))
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.02, 2.25), width_ratios=[1.15, 1])
+    fig.subplots_adjust(left=0.063, right=0.968, bottom=0.208, top=0.865, wspace=0.31)
+    for a in (ax, bx):
+        axes_style(a)
+        a.set_xticks([1, 8, 16, 24, 32])
+    mixed = (c > 0) & (c < 1)
+    rho = np.median((q / cost)[mixed])
+    ax.set_title("(a) Which meters take both roles?", pad=5)
+    ax.set(
+        xlim=(0.25, 32.75),
+        ylim=(0, 6.35),
+        yticks=[0, 2, 4, 6],
+        ylabel="Variance / price",
+        xlabel="Meter, by increasing price",
+    )
+    ax.axhline(rho, color=RED, lw=0.75, ls=(0, (3, 2)))
+    ax.vlines(x, base / cost, q / cost, color="#96a4b4", lw=1.05)
+    ax.plot(x, base / cost, "_", color=GRAY, ms=4, markeredgewidth=0.7)
+    for use, label, marker, color in [
+        (c == 0, "Probe only", "^", BLUE),
+        (mixed, "Both", "D", RED),
+        (c == 1, "Read only", "o", TEAL),
+    ]:
+        ax.plot(
+            x[use],
+            (q / cost)[use],
+            marker=marker,
+            ms=4.1,
+            lw=0,
+            label=f"{label} ({use.sum()})",
+            mfc=color,
+            mec="white",
+            mew=0.38,
+        )
+    ax.legend(
+        loc="upper right",
+        handlelength=1.1,
+        labelspacing=0.25,
+        handletextpad=0.3,
+        borderpad=0.15,
+        fontsize=8.3,
+    )
+    ax.text(30.2, rho + 0.18, r"$\rho$", color=RED, fontsize=10)
+    bx.set_title("(b) How much risk can eight shocks add?", pad=5)
+    bx.set(
+        xlim=(0.5, 32.5),
+        ylim=(-0.09, 2.59),
+        yticks=[0, 0.5, 1, 1.5, 2, 2.5],
+        ylabel=r"$\Delta_i \Vert w_i\Vert^2$ ($\times 10^{-3}$)",
+        xlabel="Rank within each design",
+    )
+    bx.yaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
+    bx.axvspan(0.5, 8.5, color="#eaf0f8")
+    bx.text(4.5, 0.23, "Top 8", ha="center", fontsize=8.5, color=GRAY)
+    for key, label, color, style in [
+        ("prefix", "Prefix", GRAY, (0, (1.3, 1.3))),
+        ("one", "Best single", BLUE, (0, (4, 1.5))),
+        ("joint", "Joint", TEAL, "-"),
+    ]:
+        y = sorted((1e3 * float(r["exposure"]) for r in data if r["method"] == key), reverse=True)
+        bx.step(x, y, where="mid", lw=1.32, color=color, label=label, ls=style)
+    bx.legend(
+        loc="upper right",
+        fontsize=8.2,
+        handlelength=1.6,
+        handletextpad=0.4,
+        labelspacing=0.23,
+        borderpad=0.02,
+    )
+    top = np.array([1e3 * float(r["exposure"]) for r in rows])
+    tied = np.count_nonzero(np.isclose(top, top.max(), rtol=1e-9, atol=1e-12))
+    bx.annotate(
+        f"{tied} tied",
+        xy=(tied, top.max()),
+        xytext=(tied - 6, top.max() - 0.51),
+        color=TEAL,
+        ha="center",
+        fontsize=8.7,
+        arrowprops=dict(arrowstyle="-", lw=0.68, color=TEAL, shrinkB=2),
+    )
+    save(fig, "roles")
+
+
+def performance():
+    """Show every bisection iteration and the effect of charging for each trial."""
+    trace = records("thresholds")
+    data = records("comparison")
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.02, 2.34))
+    fig.subplots_adjust(left=0.088, right=0.982, top=0.872, bottom=0.215, wspace=0.33)
+    for a in (ax, bx):
+        axes_style(a)
+    ax.set_title("(a) Convergence of the cone bounds", pad=5)
+    ax.set(
+        xlim=(1, 32),
+        ylim=(1e-12, 5),
+        xticks=[1, 8, 16, 24, 32],
+        yscale="log",
+        ylabel="Relative gap",
+        xlabel="Bisection step",
+    )
+    ax.set_yticks([1, 1e-4, 1e-8, 1e-12])
+    ax.yaxis.set_minor_locator(mpl.ticker.NullLocator())
+    ax.axhline(1e-8, color=GRAY, ls=(0, (2, 2)), lw=0.82)
+    for k, col, ls in [
+        (16, BLUE, "-"),
+        (32, RED, (0, (4, 1.6))),
+        (64, TEAL, (0, (1.5, 1.3))),
+        (128, "#725491", (0, (6, 1, 1.2, 1))),
+    ]:
+        y = [float(r["worst"]) for r in trace if int(r["k"]) == k][:32]
+        ax.plot(range(1, 33), y, color=col, lw=1.2, ls=ls, label=f"$k={k}$")
+    ax.legend(
+        ncols=2,
+        columnspacing=0.8,
+        loc="lower left",
+        fontsize=8.0,
+        handlelength=1.7,
+        labelspacing=0.23,
+        handletextpad=0.32,
+        borderpad=0.07,
+        bbox_to_anchor=(0, 0.012),
+    )
+    bx.set_title("(b) When do two trials pay?", pad=5)
+    bx.set(
+        ylim=(-2.5, 84),
+        xlim=(0, 8),
+        xticks=[0, 1, 2, 3, 4, 5, 6, 7, 8],
+        yticks=[0, 20, 40, 60, 80],
+        ylabel="Cases choosing two (of 80)",
+        xlabel="Fee per trial (% of single-trial effort)",
+    )
+    bx.axvline(2, lw=0.72, color=GRAY, ls=(0, (2, 2)))
+    for family, name, col, ls, mark in [
+        ("aligned", "Proportional", BLUE, (0, (4, 1.4)), "s"),
+        ("shuffled", "Shuffled", TEAL, "-", "o"),
+    ]:
+        part = [r for r in data if r["family"] == family]
+        xs = np.sort([float(r["fee_two_until"]) for r in part])
+        assert max(float(r["fee_two_from"]) for r in part) < 0.2
+        x = np.r_[0.2, xs[xs >= 0.2], 8.0]
+        y = np.array([(xs > v).sum() for v in x])
+        bx.step(x, y, where="post", lw=1.32, label=name, color=col, ls=ls)
+        value = sum(r["fee2"] == "two" for r in part)
+        bx.plot(2, value, marker=mark, color=col, ms=4.3, mec="white", mew=0.45)
+        bx.annotate(
+            str(value),
+            (2, value),
+            xytext=(4, 4) if family == "shuffled" else (-5, -10),
+            ha="left" if family == "shuffled" else "right",
+            textcoords="offset points",
+            fontsize=8.3,
+            color=col,
+        )
+    bx.legend(
+        loc="upper right", fontsize=8.5, labelspacing=0.26, borderpad=0.16, handletextpad=0.38
+    )
+    save(fig, "performance")
+
+
+def baselines():
+    """How much does a stronger one-trial comparator change the result?"""
+    data = records("comparison")
+    fig, axs = plt.subplots(1, 2, figsize=(7.02, 2.62), sharey=True)
+    fig.subplots_adjust(left=0.073, right=0.982, top=0.765, bottom=0.19, wspace=0.1)
+    for ax, family, title in zip(
+        axs, ("aligned", "shuffled"), ("(a) Proportional", "(b) Shuffled")
+    ):
+        axes_style(ax)
+        part = [r for r in data if r["family"] == family]
+        ax.set_title(title, pad=5)
+        ax.set(
+            xlim=(1, 80),
+            xticks=[1, 20, 40, 60, 80],
+            xlabel="Rank within each comparison",
+            ylim=(-0.6, 24.7),
+            yticks=[0, 5, 10, 15, 20],
+        )
+        ax.axhline(5, ls=(0, (2, 2)), color="#7f8c9b", lw=0.86)
+        for key, label, col, style in [
+            ("vs_half", "Fixed half", GRAY, (0, (2, 1.6))),
+            ("vs_prefix", "Optimized prefix", BLUE, (0, (4, 1.8))),
+            ("vs_single_low", "Best single trial", TEAL, "-"),
+        ]:
+            y = sorted(float(r[key]) for r in part)
+            ax.plot(range(1, 81), y, lw=1.42, color=col, ls=style, label=label)
+        ax.text(
+            5,
+            20.4,
+            f"{sum(float(r['vs_single_low']) > 5 for r in part)} of 80 above 5%\nvs. best single trial",
+            va="top",
+            ha="left",
+            color=TEAL,
+            fontsize=8.8,
+        )
+    axs[0].set_ylabel("Saving in worst variance (%)")
+    top_legend(fig, axs[0])
+    save(fig, "baselines")
+
+
 if __name__ == "__main__":
     data_dir = OUT.parent / "results"
     if not (data_dir / "many.csv").exists():
@@ -634,6 +839,12 @@ if __name__ == "__main__":
         write(data_dir / "many.csv", list(trials()))
     if not all((data_dir / f"{name}.csv").exists() for name in ("exposure", "patterns")):
         generate()
+    if not all(
+        (data_dir / f"{name}.csv").exists() for name in ("roles32", "comparison", "thresholds")
+    ):
+        from comparison import run
+
+        run()
     with mpl.rc_context(STYLE):
         feeders()
         geometry()
@@ -645,4 +856,7 @@ if __name__ == "__main__":
         study()
         exposure()
         protection()
-    print("Ten figures written as PDF, editable SVG and 600 dpi PNG.")
+        role_plot()
+        performance()
+        baselines()
+    print("Thirteen figures written as PDF, editable SVG and 600 dpi PNG.")
