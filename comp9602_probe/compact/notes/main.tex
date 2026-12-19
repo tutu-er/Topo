@@ -3,7 +3,7 @@
 \usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={异质表计下的鲁棒探测与简单策略},pdfauthor={COMP9602 课程研读资料}}
+\hypersetup{pdftitle={共用线路辨识中第二轮试验的价值},pdfauthor={COMP9602 课程研读资料}}
 \graphicspath{{../figures/}}
 \definecolor{ink}{HTML}{19283A}
 \definecolor{blue}{HTML}{204F92}
@@ -12,7 +12,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}异质表计下的鲁棒探测与简单策略}
+\fancyhead[R]{\small\color{sea}共用线路辨识中第二轮试验的价值}
 \fancyfoot[L]{\footnotesize\color{ink}从六户到 128 块表\quad\textbar\quad 模型、推导与复现}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
@@ -47,10 +47,16 @@
 \input{../results/values}
 \begin{document}
 \input{question}
+\input{large}
+\input{thresholds}
+\input{cases}
+\input{rounds}
+\input{comparisons}
+\input{reproduce}
+\clearpage
+\fancyhead[R]{\small\color{sea}补充推导\quad 已知精度与匿名清单}
 \input{early}
 \input{derivation}
 \input{interpretation}
 \input{policies}
-\input{large}
-\input{reproduce}
 \end{document}

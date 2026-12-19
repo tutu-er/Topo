@@ -1,0 +1,74 @@
+\pagehead{07}{如何权衡调节能力与读数精度？}
+
+\sub{一个方差向量就能给所有方案定下界}
+任取第 5 页允许的 $q$，暂时固定它。在锥模型中设 $c_i=d_i/t\in[0,1]$。可用调节能力为 $H=\sum_i p_i(1-c_i)$，有效读数精度为 $D=\sum_i c_i/q_i$，两者都必须为正。由 $Pt-p^\T d\ge 1$ 和各行的小锥，
+\[
+ 1\le tH,\qquad
+ t\le\sum_i x_i\le\sum_i\sqrt{tc_i z_i}
+ \le\sqrt{tD\,q^\T z},\qquad
+ R\ge gt+q^\T z\ge\frac{g+1/D}{H}.
+\]
+$q$ 用来约束最优值。设计者依然不知道实际方差。
+
+\sub{第一个阈值决定角色}
+引入正数 $\rho$，表示愿意用多少调节能力换取一单位读数精度。每行的加权贡献是 $c_i$ 的一次函数，最大值在端点取得。因而
+\[
+ H+\rho D=\sum_i\left[p_i(1-c_i)+\rho c_i/q_i\right]
+ \le\underbrace{\sum_i\max\{p_i,\rho/q_i\}}_{M}.
+\]
+\rowtable{\begin{tabular}{@{}lll@{}}
+\toprule
+哪一项较大 & 取等要求 & 恢复后的角色\\
+\midrule
+$q_i/\kappa_i>\rho$ & $c_i=0$ & 只调节，$w_i=0$\\
+$q_i/\kappa_i<\rho$ & $c_i=1$ & 只读表，$u_i=0$\\
+$q_i/\kappa_i=\rho$ & $0\le c_i\le1$ & 可以两者兼任\\
+\bottomrule\end{tabular}}
+
+\sub{怎样消去两个未知总量}
+固定 $D$ 时，$H$ 越大方差界越低。把 $H$ 放大到 $M-\rho D$。再让 $D$ 在 $(0,M/\rho)$ 内变化。对 $(g+1/D)/(M-\rho D)$ 求导，导数符号等于 $\rho D(2+gD)-M$ 的符号。它严格递增，故唯一极小点及最小值为
+\[
+ \boxed{D_0=\frac{M/\rho}{1+\sqrt{1+gM/\rho}},
+ \qquad L=\frac1{\rho D_0^2}\le R_{\rm cone}\le\Rstar .}
+\]
+$R_{\rm cone}$ 表示第 6 页锥问题的最优方差。即使 $q$ 或 $\rho$ 选得不好，公式仍成立。想让全部不等式取等，必须满足 $D=D_0$，也即 $H=\rho D(1+gD)$。
+
+\sub{第二个阈值分配噪声预算}
+固定 $\rho$ 时，$M$ 越小越好。增加 $q_i$ 只在它到达 $\rho\kappa_i$ 以前有效。有效段上 $M$ 对 $\theta_i$ 的偏导为 $-\rho\Delta_i/q_i^2$。将预算乘子记为 $\rho/\sigma^2$，令内点的边际收益相等，再按两项边界截断，得
+\[
+ \boxed{q_i=\clip\!\left(\min\{\rho\kappa_i,\sigma\sqrt{\Delta_i}\},\,b_i,\,b_i+\Delta_i\right).}
+\]
+$\sigma$ 是填充水位，此处参考方差已归一化为 1。用完 $\Gamma$ 或达到全部有效上限即停。
+
+\pagehead{08}{为什么只需对一个阈值二分？}
+
+\sub{两个角色打平时如何分配}
+若 $q_i=\rho\kappa_i$，函数 $\max(p_i,\rho/q_i)$ 在折点处允许取任一支的斜率或其凸组合。令 $c_i$ 表示第二支的权重。对 $\theta_i$ 的支撑斜率便是 $-\rho c_i\Delta_i/q_i^2$。要使预算内无法进一步降低 $M$，只需
+\[
+ \frac{c_i\Delta_i}{q_i^2}
+ \begin{cases}\le1/\sigma^2,&\theta_i=0,\\
+ =1/\sigma^2,&0<\theta_i<1,\\
+ \ge1/\sigma^2,&\theta_i=1 .
+ \end{cases}
+\]
+折点内取 $c_i=q_i^2/(\sigma^2\Delta_i)$，下端点可取 0，上端点可取 $\min\{1,q_i^2/(\sigma^2\Delta_i)\}$。预算未用满时令 $\sigma=\infty$，乘子为零。其余位置按第 7 页表格选取。
+
+\sub{为什么能二分}
+令 $a=\sqrt{\rho}$，$F(a)=\min_{q\in\mathcal Q}\sum_i\max(p_i,a^2/q_i)$。二次除以正线性量是联合凸函数。取最大、求和及在固定凸集上部分极小化都保留凸性。令 $r=aD$，在最优 $q$ 处沿上面的支撑平面看，$\theta$ 部分与任意可行改变量的内积非负，故 $2r\in\partial F(a)$。要找的零点是
+\[
+ \Psi=2ar+gr^2-F(a)=\rho D(1+gD)-H .
+\]
+对 $a_2>a_1$，有 $r_2\ge r_1$，且 $F(a_2)-F(a_1)\le2r_2(a_2-a_1)$，因而 $\Psi_2-\Psi_1\ge(2a_1+g(r_2+r_1))(r_2-r_1)\ge0$。在最小 $b_i/\kappa_i$ 以下全调节，最大 $(b_i+\Delta_i)/\kappa_i$ 以上全读表，左右必异号。
+
+取几何中点，$\Psi<0$ 就提高左端。若跨过跳点，固定该点的 $q$，在左右两组 $c$ 之间插值到 $D=D_0$。这一步成立是因为将各上限截到有效段后，有效段内的 $\rho/q_i$ 严格凸，故截断后的解唯一。任何趋近跳点的解的极限都在该截断集内，并因原目标连续而最优，故两侧极限相同。斜率和预算乘子可一同插值。
+
+\sub{如何知道没有漏掉更坏的情景}
+到达零点后，取 $t=1/H$，令
+\[
+ x_i=\frac{tc_i}{Dq_i},\qquad d_i=tc_i,\qquad
+ z_i=\frac{tc_i}{D^2q_i^2},\qquad
+ \Delta_i z_i=\frac{t}{D^2}\frac{\Delta_i c_i}{q_i^2}.
+\]
+代回可知 $\sum x_i=t,\ x_i^2=d_i z_i$，两次柯西同时取等。最后一项的大小关系恰与本页开头一致，故此 $q$ 给出了前 $\Gamma$ 项的最大和。于是 $R_{\rm cone}=L$。数值中随时可用当前 $q,\rho$ 算下界，用当前 $c$ 重算前 $\Gamma$ 项得锥上界。只有第 6 页的横向向量也闭合，才直接得到实际试验的最优值。
+
+\note{每轮排序至多 $2k$ 个水位折点。折点间 $\sum_i(q_i-b_i)/\Delta_i$ 是线性的，一次扫描即可求出 $\sigma$。每步 $O(k\log k)$ 时间、$O(k)$ 空间。对数价格区间每次减半。}

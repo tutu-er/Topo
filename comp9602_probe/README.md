@@ -1,12 +1,12 @@
-# Robust probing for a shared feeder line
+# When is a second probe worth the cost?
 
-The [compact COMP9602 report and standalone scripts](compact/README.md) design the probes before the meter labels arrive. They minimize worst-case variance over all assignments of a precision profile. The six-home case needs one weight per meter. On the ten-home case, pair weights save another 6.65% over the optimized meter rule. Both main cases reach a 0.01% tolerance after one update of the energy split.
+The [COMP9602 report and standalone scripts](compact/README.md) jointly design continuous input changes and linear readouts for a disputed shared feeder line. Both decisions precede the unknown meter variances. Two thresholds solve a second-order cone relaxation. Signing the recovered lengths gives a feasible two-trial plan, including when that relaxation cannot close.
 
-* [NumPy solver](compact/robust.py), [raw-data checks](compact/checks.py) and [Python plots](compact/figures.py)
-* [Five-page English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [evidence and lecture pages](compact/READING.md)
-* [Energy comparisons](compact/results/energy.csv), [iteration traces](compact/results/iterations.csv) and [independent SDP checks](compact/audit/reference.csv)
+* [Ten-home and 32-meter examples](compact/roles.py), [best single-trial comparison](compact/single.py) and [plotting code](compact/figures.py)
+* [Five-page English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [full-text evidence and lecture pages](compact/READING.md)
+* [Matched comparisons](compact/results/comparison.csv), [direct two-trial bounds](compact/results/rates.csv), [32-meter matrices](compact/results/roles32.csv) and [rational check](compact/audit/certificate.py)
 
-Run `python compact/robust.py` and `python compact/figures.py` from this directory. The scripts have no dependency on Topo data or the older implementations.
+Run `python compact/roles.py` and `python compact/figures.py` from this directory. In the 32-meter example, joint design saves 4.69% in worst variance against the best single trial. Across the 160 meter-specific tests the median savings are 1.69% for proportional and 2.41% for shuffled increments. These calculations use synthetic variances and prices on a linear model at one junction.
 
 <details>
 <summary>Earlier decision-risk formulation with history fits and AC replay</summary>

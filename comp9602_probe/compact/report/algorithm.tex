@@ -7,23 +7,31 @@ transverse length
  2\max_i l_i\le\sum_i l_i .
  \label{eq:polygon}
 \end{equation}
-The inequality is necessary and sufficient for closure.
-For lengths of total $S$ and maximum $m$, attainable
-planar resultant lengths fill $[(2m-S)_+,S]$. Inductively,
-appending length $l$ to a resultant of length $v$ gives
-$[|v-l|,v+l]$. Backtracking through these intervals
-constructs a polygon in linear time. Then the recovered
-$W$ and~\eqref{eq:input} attain $L$ in at most three trials.
-If signs alone close the lengths, two suffice.
+The inequality characterizes closure. Planar resultants
+fill $[(2\max l_i-\sum l_i)_+,\sum l_i]$ by induction,
+since adding length $l$ to resultant $v$ gives $[|v-l|,v+l]$.
+Backtracking takes linear time. A closed polygon attains
+$L$ via~\eqref{eq:input}. Signed closure needs only two
+trials. Any Gram factor of~\eqref{eq:gram} already closes
+with lengths $\sqrt{z_i-x_i^2/t}$. Rebuilding these in a
+plane preserves $c_i$ and risk, so three trials suffice.
 
-Failure of one cone optimum to close leaves exactness
-open. I then solve~\eqref{eq:gram}. Any Gram factor already
-closes with transverse lengths $\sqrt{z_i-x_i^2/t}$.
-Rebuilding these in a plane preserves all projections
-$c_i$ in~\eqref{eq:input}. Thus three trials always suffice.
+\lead{When a cone optimum fails to close}
+Normalize $y=x/t$, $v=z/t$. Eliminating $d,t$ gives
+\[
+ \frac{g+\max_{q\in\mathcal Q}q^\T v}
+      {P-\sum_i p_i y_i^2/v_i},\qquad 0/0=0.
+\]
+This ratio is quasiconvex by a convex numerator and a
+positive concave denominator. Join the normalized SDP
+optimum to that cone optimum. By continuity of
+$\sqrt{v_i-y_i^2}$, the segment meets polygon equality.
+There two trials, with the longest edge opposing all
+others, attain the SDP optimum. If the cone bound is strictly lower,
+every SDP optimum must already lie on that boundary.
 
 \subsection{Two trials without a closure test}
-Instead, sign the lengths in decreasing order against
+Sign the lengths in decreasing order against
 their running sum. Even if~\eqref{eq:polygon} fails, the
 residual $\delta=\sum_i\epsilon_i l_i$ satisfies
 $|\delta|\le\max_i l_i$. Use rows $(x_i/\sqrt t,\epsilon_i l_i)$.
@@ -39,8 +47,8 @@ nonparallel rows. Expanding gives
 \[
  G'=1+(P_0+P-H-2\rho D)\delta^2 .
 \]
-In fact only mixed rows contribute to the cross term.
-There $p_i=\rho/q_i$, so
+Only mixed rows contribute to the cross term. There
+$p_i=\rho/q_i$, so
 $\sum_i p_i\epsilon_i\sqrt{c_i(1-c_i)}=\rho D\delta/\sqrt t$.
 The unscaled risk is $L+g\delta^2$ since each row norm
 is unchanged. Dividing by $G'$ and using~\eqref{eq:bisect}
@@ -101,19 +109,15 @@ Strict feasibility gives
  f_i(y)&=\min_{0\le v\le1}\left\{\frac1{b_i+\Delta_i v}+yv\right\}.
  \end{aligned}
 \]
-For $y\ge\max_i\Delta_i/b_i^2$ each minimizer is zero.
-Partition the remaining range. On each interval fix a
-feasible $v$ per row to bound
-$f_i$ above by an affine function. For each $S$ its
-maximum sum minus $\Gamma y$ occurs at an endpoint.
-At each endpoint allow fractional membership. Sorting
-by increasing $p_i$ per unit of bounded precision gives
-the best fractional allocation at each probe capacity,
-with at most one split row. Apply~\eqref{eq:lower} to the
-supporting line of this frontier for a lower bound. Branch
-on the interval or split row and test actual subsets to
-obtain upper bounds. This potentially exponential search
-is solely for the benchmark.
+Beyond $\max_i\Delta_i/b_i^2$ use $v=0$. On each
+remaining interval, fixing $v$ per row gives affine
+majorants $\bar f_i$. For each $S$ the resulting upper
+bound peaks at an endpoint. There, allowing fractional
+membership and sorting by $p_i/\bar f_i$ maximizes
+precision at each probe capacity with at most one split
+row. Apply~\eqref{eq:lower} to its supporting line. Branch
+on the interval or split row and test actual subsets for
+upper bounds. This benchmark can take exponential time.
 
 \subsection{A second trial can retain its value}
 For fixed $n$, reading the $m$ costliest rows

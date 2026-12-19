@@ -1,57 +1,68 @@
-\pagehead{25}{二阶锥恢复失败，如何得到完整解？}
+\pagehead{17}{二阶锥恢复失败，如何得到完整解？}
 
-\sub{两个入口，同一套原始约束}
-\texttt{allocation.py} 以方差为输入，统一采用第 20、21 页的锥模型和间隙检验。240 例中有 230 例在此结束，另 10 例需要完整半定规划。小锥模型的变量和约束数随 $k$ 线性增长。完整模型需要一个 $2k$ 阶半正定块，因而不能将前者的规模估计用于整个算法。
+\sub{何时需要半定规划}
+\texttt{roles.py} 只用排序和标量二分求逐表模型的锥解。若横向能闭合且相对间隙不超过 $10^{-7}$，就可以停止。否则 \texttt{conic.py} 给出完整半定规划解。160 例中 152 例直接恢复，另 8 例补算，其中 7 例为 16 块表，1 例为 32 块表。
 
-\texttt{robust.py} 的输入是标准差。该入口保留小算例的显式推导。两表用第 9 页，已知标签时先尝试第 5 页的排序，匿名清单先试第 8 页的等长构造和可达的单一排列下界。未能取等时，大清单转入锥模型，其余情况使用半定规划。
+另用 \texttt{allocation.py} 直接建锥模型，间隙超过 $10^{-6}$ 时补算半定规划。两组上下界逐例相交，最终风险相对差小于 $3.57\times10^{-9}$。完整模型含 $2k$ 阶矩阵。
 
-\sub{程序为何使用另一个等价的半定规划}
-令 $M_t=J-\diag t$，$t\in\R^k$ 是对角修正量。对任一无偏方案和允许混合 $v^\circ$，有 $\ip{M_t}Z=1$。给两个因子插入协方差和价格的平方根，再用矩阵范数不等式，
+\sub{锥最优解无法闭合时，两轮必然足够}
+令 $y_i=x_i/t$、$v_i=z_i/t$，将第 6 页的 $d,t$ 取最小可行值，得到
+\[
+ \frac{g+\max_{q\in\mathcal Q}q^\T v}{P-\sum_i p_i y_i^2/v_i},
+ \qquad \sum y_i=1,\quad v_i\ge y_i^2,\quad 0/0=0 .
+\]
+分子凸且为正，分母凹且限制为正，故任意子水平集凸。连接归一化的完整最优解与无法闭合的锥最优解。横向长度 $\sqrt{v_i-y_i^2}$ 连续变化，必经过最长边等于其余边之和的点。此点可用一正其余负实现，风险不高于完整最优值，故两轮最优。若锥值严格更低，线段内部的风险严格改善，完整最优解只能从一开始就在边界。程序沿线段二分，8 例均恢复到两轮。
+
+\sub{为何可以用谱范数检验完整解}
+令 $M_{\gamma}=J-\diag\gamma$，$\gamma\in\R^k$ 是对角修正量。对任一无偏方案和允许混合 $v^\circ$，有 $\ip{M_{\gamma}}Z=1$。给两个因子插入协方差和价格的平方根，再用矩阵范数不等式，
 \[
  1\le \sqrt{V_{v^\circ}}\,
- \norm{C_{v^\circ}^{-1/2}M_t K^{-1/2}}_2\,
+ \norm{C_{v^\circ}^{-1/2}M_{\gamma} K^{-1/2}}_2\,
  \underbrace{\norm{K^{1/2}U}_{\F}}_{=1}.
 \]
 谱范数平方的倒数给出方差下界。令 $\lambda$ 为谱范数平方上界，$a=\lambda v^\circ$，舒尔补给出程序 \texttt{conic.py} 中的凸问题
 \[
- \min_{\lambda,t,a}\lambda,\qquad
- \begin{pmatrix}\diag a+\lambda gJ&M_t\\M_t&K\end{pmatrix}\succeq0,
+ \min_{\lambda,\gamma,a}\lambda,\qquad
+ \begin{pmatrix}\diag a+\lambda gJ&M_{\gamma}\\M_{\gamma}&K\end{pmatrix}\succeq0,
  \quad a\in\lambda\,\operatorname{conv}\mathcal Q,\quad\lambda\ge0.
 \]
-为证明等价，先将最大方差限制为 1，保留 $\diag Z=0$，改为最大化 $2\ip JZ-\tr(KX)$。对 $U$ 的整体倍数求最大值，得到单位预算下的最大增益平方，即 $1/\Rstar$。将各极点方差约束的非负乘子相加为 $\lambda$，加权标签和为 $a$，给 $\diag Z$ 配乘子 $2t$，要求拉格朗日函数对半正定块有有限上确界，正好得到上述矩阵。取小正倍数单位矩阵作原问题严格可行点，故强对偶成立。
+为证明等价，先将最大方差限制为 1，保留 $\diag Z=0$，改为最大化 $2\ip JZ-\tr(KX)$。对 $U$ 的整体倍数求最大值，得到单位预算下的最大增益平方，即 $1/\Rstar$。将各极点方差约束的非负乘子相加为 $\lambda$，加权标签和为 $a$，给 $\diag Z$ 配乘子 $2\gamma$，要求拉格朗日函数对半正定块有有限上确界，正好得到上述矩阵。取小正倍数单位矩阵作原问题严格可行点，故强对偶成立。
 
 对于匿名清单，混合方差可写成双随机矩阵乘清单。两档时只需每行获得较大方差的边际概率。对于逐表模型，最坏值可在 $\sum_i\theta_i=\Gamma$ 处取到，令 $y_i=\lambda\theta_i$，便只需加 $0\le y_i\le\lambda$、$\sum_i y_i=\lambda\Gamma$ 和 $a_i=\lambda b_i+\Delta_i y_i$。
 
-\sub{从数值解恢复真实方案}
-对偶矩阵约束的乘子左上块就是读数矩阵的格拉姆矩阵 $G$。已知标签按第 6 页恢复。未知时，横向向量总可以在平面里闭合，加上 $e$ 最多三轮。这样保留 $x,z$，也就同时保留所有情景的风险。程序重新计算真实矩阵的风险，并与修正后的混合和谱范数下界比较。求解器输出属于数值检验，正文中的取等证明才给出精确最优性。
+矩阵乘子的左上块给出 $G$。按第 6 页恢复，重算原始风险与谱范数下界。
 
-\pagehead{26}{如何复现，哪些结论可以使用？}
+\pagehead{18}{复核路线与结论的边界}
 
 \begin{minipage}[c]{.52\linewidth}
 \fig{1}{convergence}
 \end{minipage}\hfill
 \begin{minipage}[c]{.45\linewidth}
-\key{图 10\quad 小算例二分。} 十户 $r=3,4,6$ 出现饱和行，实际方案给出上界 $H$，允许混合的排序下界给出 $L$。每步保留最小上界与最大下界。相对间隙 $H/L-1$ 首次低于 $10^{-8}$ 分别需要 12、11、12 步。两个 $r=2$ 主例直接构造，无须迭代。
+\key{图 6\quad 附录的另一条解法。} 十户 $r=3,4,6$ 出现饱和行，实际方案给出上界 $H$，允许混合的排序下界给出 $L$。每步保留最小上界与最大下界。相对间隙 $H/L-1$ 首次低于 $10^{-8}$ 分别需要 12、11、12 步。两个 $r=2$ 主例直接构造，无须迭代。
 \end{minipage}
 
-\sub{程序与独立核验}
-解压独立包后执行左列。要独立核查，请在完整复现包执行两列，先左后右。
+\sub{先运行哪一份代码}
+解压后在根目录执行左列。完整复现包再执行右列，两列都从上往下。独立包已带图表数据，直接执行 \texttt{python figures.py} 即可重新绘图。
 \begin{center}\footnotesize\ttfamily
 \begin{tabular}{@{}ll@{}}
 python -m pip install -r requirements.txt & python -m pip install -r audit/requirements.txt\\
-python robust.py & python -m audit.general\\
-python checks.py & python -m audit.verify\\
-python many.py & python -m audit.heterogeneous\\
-python evidence.py & python -m audit.export\\
+python roles.py & python -m audit.general\\
+python role\_checks.py & python -m audit.verify\\
+python single.py & python -m audit.heterogeneous\\
+python checks.py & python -m audit.single\\
+python many.py & python -m audit.certificate\\
+python comparison.py & python -m audit.compare\\
+python -m audit.rates & python -m audit.export\\
 python figures.py & \\
 \end{tabular}
 \end{center}
 
-用 144 组直接构造检查原始参考读数、私有增益抵消、预算、单位增益和风险。另对 81 组小输入核查完整分块模型。SCS 全部返回最优，最大绝对方差差异小于 $7.71\times10^{-9}$。Clarabel 有 4 组报告精度不足，最大差异小于 $3.42\times10^{-8}$。两套状态和约束残差均保留。
+\sub{哪些数字做过独立核验}
+直接检查 $U,W$ 的预算、逐行正交、共享增益与原始风险。160 例联合设计的相对间隙小于 $3\times10^{-9}$。另取 27 个逐表输入用 SCS 直接解分块模型，绝对风险差小于 $5.59\times10^{-8}$。单轮搜索访问 7 至 157 个节点，相对间隙小于 $7.82\times10^{-9}$。核对 153 个小输入，另对 40 个 16 表输入逐个穷举 65534 个非平凡集合。32 表还独立验证了角色、符号和单轮竞争者的有理区间。
 
-异质试验的 240 组锥模型各用 11 至 21 次迭代，10 次补算各用 15 至 23 次。最终最大相对间隙小于 $6.1\times10^{-9}$。另做 38 组 SCS 分块模型对照，含小规模枚举和 16 表输入，最大绝对方差差异小于 $5.58\times10^{-8}$。另将第 16 页的两组精确公式与一般锥解对照 108 次。
+附录核查 81 个小输入，SCS 全部报告最优，Clarabel 有 4 个报告精度不足。两个求解器的最大绝对差分别低于 $7.71\times10^{-9}$ 和 $3.42\times10^{-8}$，完整状态保存在复现包中。
 
-\sub{从方差换算到线路判定}
-给定归一化预算 $B$，将 $U$ 乘 $\sqrt B$，把 $W$ 除以 $\sqrt B$。最坏方差变为 $\sigma^2R/B$。标准误差目标为 $1/4$ 时需 $B/\sigma^2=16R$。在单价比 2 下，六户由 160 降到 127.10485，十户由 44 降到 33.52184。以 $1/2$ 为分界，两侧离阈值至少 $1/2$，由单侧切比雪夫不等式，任一假设下的错判概率至多为 $1/5$。
+\sub{从方差回到线路判定}
+标准误差目标为 $1/4$，若参考方差为 $\sigma_{\rm ref}^2$，需 $B/\sigma_{\rm ref}^2=16R$。六户由 160 降至 127.10485，十户由 44 降至 33.52184。以 $1/2$ 为分界，判错需单侧偏离至少 $1/2$。单侧切比雪夫界为 $(1/16)/(1/16+1/4)=1/5$，比英文报告的双侧界更紧。
 
-\key{适用范围。} Topo 模拟分组取自版本 \texttt{65a72617}、种子 21。以 3 kW 为调节单位，平方电压标度为 $(3/200)(2\times0.004/0.8)=1.5\times10^{-4}$。价格和精度是明示的数学情景。本次比较基于线性模型，未重拟合历史数据或重跑交流潮流。若改成多层分叉、逐轮限幅、固定开机费或跨轮变化的私有增益，应先重建约束再讨论轮数界。
+\key{适用范围。} 分组来自 Topo 版本 \texttt{65a72617}、种子 21。以 3 kW 为调节单位，平方电压标度为 $(3/200)(2\times0.004/0.8)=1.5\times10^{-4}$。价格和噪声区间是数学情景。这里验证线性模型的估计风险，未重拟合历史或重跑交流潮流。多层分叉、逐轮限幅或跨轮变化的私有增益都会改变推导。
