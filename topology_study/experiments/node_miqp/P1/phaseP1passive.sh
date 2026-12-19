@@ -50,6 +50,19 @@
 #      each committed file's md5 equals tune's output, and this script equals tune's copy (cmp; P1P_ACCEPT_SCRIPT=1
 #      accepts a changed script, logged with its diff). Outputs in RD/apply; tune's rows and fits (RD/tune) are read
 #      in place, never written.
+#   P1P_BTX=<run dir> (apply only; EXPERIMENTS.md, "Builder tolerance grid extended", 2026-12-19, recorded before any
+#      row): the builder tuning is phaseP1btx.sh's, not tune's: the grid builder_tol.GRID extended to 1.00 at X1 (a
+#      child of tune's commit that changes only builder_tol.py and test_builder_tol.py), rerun on tune's 144 tuning
+#      case-points, run dir RD/btx (or RD/btx<N>). Then apply refuses unless, beside the checks above: P1A_COMMIT
+#      descends from tune's commit and differs from it in exactly four files (the two P1tune files, builder_tol.py,
+#      test_builder_tol.py) and from btx's commit (its commit.txt) in exactly the two P1tune files; the committed
+#      builder_tol_P1.json equals btx's bt_tol_P1.json (md5; that file also equals its line in btx's md5_P1X.txt) and
+#      flynn_tune_P1.json still equals tune's; btx's log ends clean ("P1 passive btx ended ...: every chain exit 0");
+#      the bt_grid rows the apply tables read (ref/bt_grid_d8/d6/d5.jsonl: same_ain, table_insample) are btx's, copied
+#      and md5 checked against btx's md5_P1X.txt (step g_btx) in place of tune's; and the gate's GATE_EXTRA adds
+#      builder_tol.py and test_builder_tol.py (the smoke's commit differs from P1A_COMMIT in them too). This script then
+#      differs from tune's copy: the launch needs P1P_ACCEPT_SCRIPT=1 (the diff is logged). Without P1P_BTX nothing
+#      changes.
 # Inputs (read only, copied into <part>/ref and md5 checked): ~/runs/W/d8_SBP2_s8186.jsonl, d6_SBP2_s8186.jsonl (SB-P2,
 # 8190842), ~/runs/WGS/d8_WG_s81.jsonl, d8_WG_s8286.jsonl, d6_WG_s81.jsonl, d6_WG_s8286.jsonl (WG, ea6c5b7),
 # ~/runs/WGS/starts_WG_s8186.jsonl (WG's 96 5 + 0 starts); apply also tune's outputs. Never writes outside the run dir
@@ -64,7 +77,9 @@
 # commit (chain_preflight.log's start line) differs from the part's commit in ptid, the diagnostics, the standalone and
 # P1tune only by the P1 branch's additions (Flynn, passive_tol, passive_baselines' params, their tests and golden file,
 # diagnostics/arm_compare.py (review F2's Solver table: a readout, here for the tables only), *.md) and, in apply only,
-# by exactly the two P1tune files. Checked at the start, before anything is written, SETUP included (no such log, or a
+# by exactly the two P1tune files (with P1P_BTX also builder_tol.py and test_builder_tol.py: GATE_EXTRA, set before the
+# gate code, whose own comment names the P1tune files only). Checked at the start, before anything is written, SETUP
+# included (no such log, or a
 # smoke ended NOT CLEAN or held: refused at once), then after the start line: while the smoke runs (a log without its
 # end line), polled every 10 min for at most 8 h (then refused). P1P_GATE_LOG (only
 # ~/runs/P0S/smoke<N>/phaseP0smoke.log): the gate's log if P0S-2 is relaunched under another name. Before the wait only
@@ -95,6 +110,13 @@
 #   if [ ! -d $RD/tune ] || [ -e $RD/apply ]; then echo "no tune run or apply exists: not launched"; \
 #   else mkdir -p $RD/apply && cp phaseP1passive.sh $RD/apply/ && cd ~ && PART=apply P1P_RD=$RD P1A_COMMIT=<the \
 #   tuning-file commit, pushed> SETUP=1 nohup bash $RD/apply/phaseP1passive.sh > $RD/apply/phaseP1passive.log 2>&1 & fi
+#   PART=apply with the extended builder tuning (P1P_BTX; after phaseP1btx.sh ended clean and step 2 committed btx's
+#   bt_tol_P1.json and tune's flynn_tune_P1.json on top of X1; the D6 acknowledgement as for tune):
+#   unset CHAINS SLOTS SETUP DRYRUN SCHEDTEST PART P1A_COMMIT P0S2_LOG ${!P1P_*} ${!P1C_*} ${!P1X_*}; RD=~/runs/P1/passive; \
+#   if [ ! -d $RD/tune ] || [ ! -d $RD/btx ] || [ -e $RD/apply ]; then echo "no tune or btx run, or apply exists: not \
+#   launched"; else mkdir -p $RD/apply && cp phaseP1passive.sh $RD/apply/ && cd ~ && PART=apply P1P_RD=$RD \
+#   P1P_BTX=$RD/btx P1P_ACCEPT_SCRIPT=1 P1_D6_ACK=2026-12-19T00:06:01Z P1A_COMMIT=<X1 + the two tuning files, pushed> \
+#   SETUP=1 nohup bash $RD/apply/phaseP1passive.sh > $RD/apply/phaseP1passive.log 2>&1 & fi
 #   (CHAINS="...": a subset of the part's chains (tune: n3 n19wg n19sb bt park fl1..flK; apply: abt afl1..aflK
 #   ain1..ain4), others refused, bt only with n3;
 #   pause: touch <part dir>/.stop_p1p: each chain stops before its next step that takes slots; a running step finishes.
@@ -173,6 +195,13 @@ TUNEDIR=experiments/node_miqp/P1tune     # in the code branch: the two committed
 BTF=$TUNEDIR/builder_tol_P1.json; FLF=$TUNEDIR/flynn_tune_P1.json
 STOPF=$R/.stop_p1p                      # (the gate code: the stop file, and the files apply's commit adds, each exactly)
 GATE_EXTRA=; [ $PART = apply ] && GATE_EXTRA="topology_study/$BTF topology_study/$FLF"
+BTX=${P1P_BTX:-}                        # apply with the extended builder tuning: phaseP1btx.sh's run dir (header)
+BTXCODE="topology_study/experiments/node_miqp/diagnostics/builder_tol.py topology_study/ptid/tests/test_builder_tol.py"
+if [ -n "$BTX" ]; then
+    [ $PART = apply ] || { echo "P1P_BTX is for PART=apply only"; exit 1; }
+    case "$BTX" in $RD/btx|$RD/btx[0-9]|$RD/btx[0-9][0-9]) ;; *) echo "P1P_BTX is $BTX: give $RD/btx or $RD/btx<N> (N one or two digits)"; exit 1 ;; esac
+    GATE_EXTRA="$GATE_EXTRA $BTXCODE"   # (X1's two files: the smoke's commit differs from P1A_COMMIT in them too)
+fi
 GATE=$W/.slot.lock                      # the box gate: the W queues' lock (opened read only; no lock of our own)
 L=$R/logs
 utc() { date -u +%FT%TZ; }
@@ -400,10 +429,24 @@ if [ $PART = apply ]; then                # the two-launch flow's checks, before
     case "$last" in "P1 passive tune ended "*"every chain exit 0"*) ;; *) echo "APPLY REFUSED: tune's log does not end clean: '${last:-none}'"; exit 1 ;; esac
     [ ${#TC} = 40 ] && git merge-base --is-ancestor $TC $C || { echo "APPLY REFUSED: $C does not descend from tune's commit '$TC'"; exit 1; }
     changed=$(git diff --name-only $TC $C | sort | tr '\n' ' ')
-    want=$(printf '%s\n' topology_study/$BTF topology_study/$FLF | sort | tr '\n' ' ')
+    want=$(printf '%s\n' topology_study/$BTF topology_study/$FLF ${BTX:+$BTXCODE} | sort | tr '\n' ' ')
     [ "$changed" = "$want" ] || { echo "APPLY REFUSED: $C differs from tune's commit in '$changed', not exactly '$want'"; exit 1; }
-    [ "$(md5sum < $BTF)" = "$(md5sum < $T/bt_tol_P1.json)" ] && [ "$(md5sum < $FLF)" = "$(md5sum < $T/flynn_tune_P1.json)" ] \
-        || { echo "APPLY REFUSED: a committed tuning file differs from tune's output (bt_tol_P1.json, flynn_tune_P1.json)"; exit 1; }
+    BTSRC="tune's output (bt_tol_P1.json, flynn_tune_P1.json)"
+    [ -n "$BTX" ] && BTSRC="its source (builder_tol_P1.json: btx's $BTX/bt_tol_P1.json; flynn_tune_P1.json: tune's)"
+    [ "$(md5sum < $BTF)" = "$(md5sum < ${BTX:-$T}/bt_tol_P1.json)" ] && [ "$(md5sum < $FLF)" = "$(md5sum < $T/flynn_tune_P1.json)" ] \
+        || { echo "APPLY REFUSED: a committed tuning file differs from $BTSRC"; exit 1; }
+    if [ -n "$BTX" ]; then                # P1P_BTX: btx ended clean, its code is apply's but for the two tuning files
+        last=$(tail -n 1 $BTX/phaseP1btx.log 2>/dev/null)
+        case "$last" in "P1 passive btx ended "*"every chain exit 0"*) ;; *) echo "APPLY REFUSED: btx's log does not end clean: '${last:-none}'"; exit 1 ;; esac
+        XC=$(cat $BTX/commit.txt 2>/dev/null)
+        [ ${#XC} = 40 ] && git merge-base --is-ancestor $XC $C || { echo "APPLY REFUSED: $C does not descend from btx's commit '$XC'"; exit 1; }
+        changed=$(git diff --name-only $XC $C | sort | tr '\n' ' ')
+        want=$(printf '%s\n' topology_study/$BTF topology_study/$FLF | sort | tr '\n' ' ')
+        [ "$changed" = "$want" ] || { echo "APPLY REFUSED: $C differs from btx's commit $XC in '$changed', not exactly '$want'"; exit 1; }
+        [ "$(md5sum < $BTX/bt_tol_P1.json | cut -d' ' -f1)" = "$(grep ' ./bt_tol_P1.json$' $BTX/md5_P1X.txt 2>/dev/null | cut -d' ' -f1)" ] \
+            || { echo "APPLY REFUSED: btx's bt_tol_P1.json differs from its line in $BTX/md5_P1X.txt"; exit 1; }
+        echo "P1P_BTX $BTX: btx ended clean at $XC; builder_tol_P1.json = its bt_tol_P1.json; its bt_grid rows replace tune's"
+    fi
     if ! cmp -s "$0" $T/phaseP1passive.sh; then
         [ -n "$P1P_ACCEPT_SCRIPT" ] || { echo "APPLY REFUSED: this script differs from tune's copy $T/phaseP1passive.sh (P1P_ACCEPT_SCRIPT=1 accepts it)"; exit 1; }
         echo "this script differs from tune's copy (P1P_ACCEPT_SCRIPT=1):"; diff $T/phaseP1passive.sh "$0"
@@ -449,6 +492,10 @@ SB5=$R/d5_SBP2_s8186.jsonl; RWG=$R/d8_WG_regime_s8186.jsonl; RSB=$R/d8_SBP2_regi
 if [ $PART = apply ]; then
     SB5=$F/d5_SBP2_s8186.jsonl; RWG=$F/d8_WG_regime_s8186.jsonl; RSB=$F/d8_SBP2_regime_s8186.jsonl
     TUNED="d5_SBP2_s8186.jsonl d8_WG_regime_s8186.jsonl d8_SBP2_regime_s8186.jsonl park_s8486.jsonl bt_grid_d8.jsonl bt_grid_d6.jsonl bt_grid_d5.jsonl"
+    if [ -n "$BTX" ]; then                # P1P_BTX: the bt_grid rows (the extended grid's) from btx, by btx's md5 list
+        TUNED="d5_SBP2_s8186.jsonl d8_WG_regime_s8186.jsonl d8_SBP2_regime_s8186.jsonl park_s8486.jsonl"
+        BTXF="bt_grid_d8.jsonl bt_grid_d6.jsonl bt_grid_d5.jsonl"
+    fi
 fi
 mkdirs() { [ -n "$DRYRUN" ] || mkdir -p $F $R/fits $R/libs; }
 mkdirs
@@ -462,6 +509,10 @@ pre g_inputs 0 must "$(copyrefs)" "$(checkrefs)"
 if [ $PART = apply ]; then                # tune's rows by their md5 in tune's md5 list; the two tuning files registered
     pre g_tuned 0 must "for f in $TUNED; do cp $T/\$f $F/; grep \" ./\$f\$\" $T/md5_P1T.txt; done" \
         "for f in $TUNED; do [ \"\$(md5sum < $F/\$f | cut -d' ' -f1)\" = \"\$(grep \" ./\$f\$\" $T/md5_P1T.txt | cut -d' ' -f1)\" ] || { echo \"CHECK FAILED: \$f\"; exit 1; }; done; $(registered builder_tol $BTF) && $(registered passive_tol $FLF)"
+    if [ -n "$BTX" ]; then                # P1P_BTX: btx's bt_grid rows by their md5 in btx's md5 list
+        pre g_btx 0 must "for f in $BTXF; do cp $BTX/\$f $F/; grep \" ./\$f\$\" $BTX/md5_P1X.txt; done" \
+            "for f in $BTXF; do [ -s $F/\$f ] && [ \"\$(md5sum < $F/\$f | cut -d' ' -f1)\" = \"\$(grep \" ./\$f\$\" $BTX/md5_P1X.txt | cut -d' ' -f1)\" ] || { echo \"CHECK FAILED: \$f\"; exit 1; }; done"
+    fi
 fi
 pre g_tests 0 must "PTID_P0_STRICT=1 python -B -m pytest -q -p no:cacheprovider -rs $TESTS" \
     "tail -n 1 $L/g_tests.log | grep -Eq '^[0-9]+ passed' && ! tail -n 1 $L/g_tests.log | grep -Eq 'skipped|failed|error|deselected'"
