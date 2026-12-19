@@ -5780,6 +5780,50 @@ Pooled MAST meters kept (MAST accuracy):
 No method found a cabinet line or an exact tree. All 16 Flynn programs ended OPTIMAL. No GLOBAL library hit the cap or
 the wall; all 16 LAMBDA libraries hit the 500 cap.
 
+**P1 first batch: what runs, recorded before any P1 row (2026-12-19 ~00:30 UTC, Repository overview session; the
+user, 2026-12-18: "Once the P0 checks pass, proceed directly to P1").** Code: branch `exp/p1_20261218` at 9bdb0ab
+(pushed) = exp/p0m_20261218 a8d61a5 + the Flynn merge (c652d86) + `diagnostics/passive_tol.py` (Park and Flynn joined
+to the builder runner) + `arm_compare.py`'s Solver table; no closed-loop tool differs from a8d61a5. Server checkout
+`~/Topo_P1` at 9bdb0ab (made 2026-12-19 ~00:10 UTC; Linux pytest of test_flynn, test_passive_tol and test_builder_tol:
+238 passed, as on the PC). Scripts (notes repo, `P1/`): `phaseP1passive.sh` (md5 2938a340, 603 lines) and
+`phaseP1closed.sh` (md5 795a2ec3, 870 lines), built, reviewed, critic-checked and fixed by workflows wf_18aa5415-c47
+and wf_45ff8bb5-6ec. Nothing here is adopted, frozen or tagged; development seeds 81-86 only; no EDP hold-out feeder.
+- *Gate (both scripts, one textually identical block):* P0S-2 (`~/runs/P0S/smoke2`) ended "every chain exit 0", AND
+  its info list names neither `ratio_gate` (D6: a failed spend gate means "the procedure is revised and registered
+  again before any P1 row", so it holds the passive part too) nor `dualp_vs_p0s1`, its D6 field reads "BASELINE CHECK
+  PASSED", its 16 default chains and final chain each ended exit 0, and its commit differs from P1's only by the P1
+  additions (passive apply: also exactly the two P1tune files). A held gate waits for a person.
+- *Passive, PART=tune* (~82 job-h): N3 (SB-P2 and the nine builders at 5 + 0 on the 96, the data of WG's 5 + 0
+  starts); N19's regime panel (WG, SB-P2, builders, WG's wrong certificates; skipped rows fail the step); RG-t / RNJ-t
+  grid and registered choice on 81-83 at 8, 6, 5 days; Park on 81-86 at three lengths; Flynn original rows (eps_r 0,
+  labelled R; flynn_v0 and the lambda reading labelled) and the registered calibration grid on 81-83 (pair rule GLOBAL
+  as registered; the grid also stores the LAMBDA libraries, so a later decision on the pair rule needs no new fit);
+  information steps `n3_sbrepro` and `n19_wgrepro` (SB and WG at 8 days on the 8 seed-81 draw-0 cases at 9bdb0ab,
+  trees, data and settings against the stored rows). Data equivalence (every passive method at x + 0 reads the data
+  WG and SB-P2 read) is a must step (eta, data md5, tol-0 builder trees).
+- *Passive, PART=apply* (~20-35 job-h), a second launch after the tuning files are reviewed and committed alone
+  (`P1tune/builder_tol_P1.json`, `P1tune/flynn_tune_P1.json`) on top of 9bdb0ab, in a new checkout `~/Topo_P1A`:
+  RG-t / RNJ-t on the 96 and the regime panel; Flynn calibrated and original rows on 84-86 (held out); Flynn
+  calibrated rows on 81-83 labelled in-sample. Park on 84-86 runs in tune because Park has no calibration.
+- *Closed* (~405 job-h, 40 slots, ~11-13 h): P1.2 = WG's 48 M days again in the corrected battery world (D20) and
+  OPT's 48 M days beside them (D1); every reported 5 + 1 is the DUAL end with `--whole-tree --audit` (D3, D4). OPT's
+  ends use `--loop-arm W2`, its own loop as in its earlier ends (the P0 text says WG for every P1 DUAL: this is the
+  one disclosed exception, so that OPT is judged on its own loop). Added beyond the plan's rows: the A halves' days
+  stay valid (D20) and are not rerun, but their DUAL ends (made before P0, without the certificate source and the
+  full check) are made again from the same day rows (8 chains, ~32 job-h), so that all 96 ends of each arm are P1
+  DUAL ends. N4 = NOORD 5 + 1 on all 96, with the live check on every case (~70 job-h more than the rebuilt check
+  alone; P1C_NOORD_LIVE=edp would limit it). N7 = the 14 EDP own-load and 2 FIEEE cases through edp_wg.py's P1.4
+  chain, FIEEE at every point (D14 and the P0 registration, wider than the plan's N7 text). Final chain: the merged
+  96-row day files `x5_WG_P1_s8186.jsonl` (P1.3's PLAN) and `x5_OPT_P1_s8186.jsonl`, the merged ends, md5s.
+- *Commits of reused rows:* WG's 8 + 0, 6 + 0 rows and 5 + 0 starts ran at ea6c5b7; the regime panel's WG rows and
+  NOORD's days run at 9bdb0ab (`n19_wgrepro` and the settings checks show whether that matters). Tables name both.
+- *Not in this batch:* RAND and EXC (P1.3), the builders on probed data, P1.5, and RG-t / RNJ-t on the EDP x + 0
+  rows (D21 names EDP as held out: a small follow-up after the tuning commit and the e_d* rows exist, with P1.4's
+  readout or N6).
+- *Cost:* about 505-520 job-h in all (the plan's figure for the same rows: ~276; the extra is Flynn ~65-80, the A
+  re-ends 32, NOORD's live check ~70 and the whole-tree certificates); about 13 box-h. Launch order on the server:
+  passive tune first, closed after tune's start line (the checkout already exists, so neither needs SETUP).
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
