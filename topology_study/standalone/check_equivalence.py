@@ -3,6 +3,7 @@ as written.
 
     python check_equivalence.py              # all checks below; exit code 1 on any failure
     python check_equivalence.py --quick      # checks 1-5 (about a minute)
+    python check_equivalence.py --hours N    # check 8 alone, over the day's first N hours (1-24; 24: the whole day)
 
 Checks 1, 3, 4, 7 and 8 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
 they run it in a separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped:
@@ -36,8 +37,10 @@ printed [skip], and the exit code is 2 (0 with --allow-skip); the last line coun
    and M2p_1 (the microgrids' batteries) at 5 + 1, from the case's true tree, here and in the study's process, give
    the same hours exactly: each hour's menus (the participants' own), the offers the operator keeps, the order, the
    committed CNY, the delivery log (delivered energy, settled CNY), kappa_R, p_R and w_R unrounded, the hour's log
-   entry (but the solver's seconds and AIM_LOG's log-only entries) and the data the hours leave. Every Gurobi solve is limited by AM_WORK work units in place of its seconds
-   (in both runs), so the two runs are deterministic; the cases need the data (setup_data.py).
+   entry (but the solver's seconds and AIM_LOG's log-only entries) and the data the hours leave. Every Gurobi solve is
+   limited by AM_WORK work units in place of its seconds (in both runs), so the two runs are deterministic; the cases
+   need the data (setup_data.py). With --hours N, check 8 alone over the first N hours (OF's paired seed-81 check runs
+   N = 24: the whole day, its data and its leader at the end).
 """
 import json
 import sys
@@ -186,15 +189,21 @@ def plain(x):
     return x
 
 
-def closed_loop(pkg, layout, draw):
-    """Check 8's run in package pkg ("topo" here; "ptid" in the study's process, after the study's probe_settings for
-    PROP's day): the first AM_HOURS hours of the probing day (probe_cert.probe_day) on main case (layout, AM_SEED,
-    draw) at AM_PASSIVE + 1 from its true tree, the P2 price's eta_s from the passive hours, every Gurobi solve limited
-    by AM_WORK work units (the wall-clock limits set out of reach). Records each hour's menus (world.menu), the offers
-    the operator keeps (probe_order_exact.menu, as `order` reads it), the order, the committed CNY, the delivery log,
-    every kappa_R, p_R and w_R, the hour's log entry (but the solver's seconds) and a digest of the data the hours
-    leave."""
+def digest(data):
+    """{key: sha256 of the array's bytes}: the data a run leaves."""
     import hashlib
+    import numpy as np
+    return {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest() for k, v in sorted(data.items())}
+
+
+def closed_loop(pkg, layout, draw, hours=AM_HOURS):
+    """Check 8's run in package pkg ("topo" here; "ptid" in the study's process, after the study's probe_settings for
+    PROP's day): the first `hours` hours (AM_HOURS; 24: the whole day) of the probing day (probe_cert.probe_day) on
+    main case (layout, AM_SEED, draw) at AM_PASSIVE + 1 from its true tree, the P2 price's eta_s from the passive
+    hours, every Gurobi solve limited by AM_WORK work units (the wall-clock limits set out of reach). Records each
+    hour's menus (world.menu), the offers the operator keeps (probe_order_exact.menu, as `order` reads it), the order,
+    the committed CNY, the delivery log, every kappa_R, p_R and w_R, the hour's log entry (but the solver's seconds)
+    and a digest of the data the hours leave (the whole day: also its leader at the end)."""
     import importlib
     from dataclasses import replace
     import numpy as np
@@ -221,10 +230,8 @@ def closed_loop(pkg, layout, draw):
             return getattr(self.w, name)
 
         def menu(self, h):
-            if h >= AM_HOURS:                           # the day's data so far (probe_day's own), then stop
-                data = sys._getframe(1).f_locals["data"]
-                rec["data"] = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
-                               for k, v in sorted(data.items())}
+            if h >= hours:                              # the day's data so far (probe_day's own), then stop
+                rec["data"] = digest(sys._getframe(1).f_locals["data"])
                 raise Stop
             out = self.w.menu(h)
             rec["menus"].append(plain(out))
@@ -248,9 +255,11 @@ def closed_loop(pkg, layout, draw):
     P.offer_menu, P.kappa_of = recorded("offer_menu", "kept"), recorded("kappa_of", "kappa")
     P.p_wrong, P.question_weights = recorded("p_wrong", "p_R"), recorded("question_weights", "w_R")
     try:
-        P.probe_day(f, sim, sim.hours(0, first), [tuple(int(i) for i in C) for C in f.truth()[0]], first, 1e6, (),
-                    World(hh.world(f, sim, first)))
-        raise AssertionError("the day did not stop")
+        data, _, _, lead = P.probe_day(f, sim, sim.hours(0, first), [tuple(int(i) for i in C) for C in f.truth()[0]],
+                                       first, 1e6, (), World(hh.world(f, sim, first)))
+        if hours < 24:
+            raise AssertionError("the day did not stop")
+        rec["data"], rec["lead"] = digest(data), [[int(i) for i in C] for C in lead]       # the whole day
     except Stop:
         pass
     finally:
@@ -477,30 +486,31 @@ def check_alg2_as_tested():
     return "; ".join(out)
 
 
-def check_closed_loop():
+def check_closed_loop(hours=AM_HOURS):
     import alg2
     if not SRC.exists():
         return "skipped (the repository's ptid/ is not next to this directory)"
     out = []
     for layout, draw in AM_CASES:
         alg2.configure()
-        mine, theirs = closed_loop("topo", layout, draw), study("closed", alg2.BUDGET, (layout, draw))
+        mine, theirs = closed_loop("topo", layout, draw, hours), study("closed", alg2.BUDGET, (layout, draw, hours))
         bad = differ(mine, theirs)
         if bad:
             raise AssertionError(f"{layout}_{draw}: "+"; ".join(x[:300] for x in bad[:4]))
         orders = [o for o in mine["orders"] if o]
         if not orders:
-            raise AssertionError(f"{layout}_{draw}: no order in the first {AM_HOURS} hours (nothing compared)")
+            raise AssertionError(f"{layout}_{draw}: no order in the first {hours} hours (nothing compared)")
         d = mine["delivery"]
         offered = sum(len(o) for m in mine["menus"] for o in m.values())
         kept = sum(len(g)-1 for k in mine["kept"] for g in k.values())     # at the order hours' budgets
-        out.append(f"{layout}_{draw} s{AM_SEED}: the same {AM_HOURS} hours ({offered} offers in the participants' "
+        out.append(f"{layout}_{draw} s{AM_SEED}: the same {hours} hours ({offered} offers in the participants' "
                    f"menus at {sum(map(len, mine['menus']))} participant-hours, {kept} kept by the operator in the "
                    f"order hours, {len(orders)} orders at {sum(map(len, orders))} meters, "
                    f"{sum(mine['committed']):.1f} CNY committed, "
                    f"{sum(x.get('settled', 0.) for x in d):.1f} settled, "
                    f"{sum(x.get('kwh_delivered', 0.) for x in d):.2f} kWh delivered, {len(mine['kappa'])} kappa_R, "
-                   f"{sum(map(len, mine['w_R']))} w_R with their p_R; the same data)")
+                   f"{sum(map(len, mine['w_R']))} w_R with their p_R; the same data"
+                   f"{'' if hours < 24 else ' and the same leader at the end of the day'})")
     return "; ".join(out)
 
 
@@ -508,7 +518,12 @@ def main():
     quick = "--quick" in sys.argv
     checks = [("same code", check_same_code), ("names", check_names), ("Algorithm 1 settings", check_settings),
               ("Algorithm 2 settings", check_alg2_settings)]
-    if not quick:
+    if "--hours" in sys.argv:                           # check 8 alone, over the first N hours
+        hours = int(sys.argv[sys.argv.index("--hours")+1])
+        if not 1 <= hours <= 24:
+            sys.exit(f"--hours {hours}: give 1 to 24")
+        checks = [(f"A and M closed loop ({hours} hours)", lambda: check_closed_loop(hours))]
+    elif not quick:
         checks += [("Algorithm 1 as written", check_alg1_as_written), ("Algorithm 2 as tested", check_alg2_as_tested),
                    ("A and M closed loop", check_closed_loop)]
     checks.append(("independent", check_independent))
