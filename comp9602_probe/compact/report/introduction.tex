@@ -1,5 +1,5 @@
 \begin{abstract}
-Shared lines on the same feeder path can mimic one another when their resistances are uncertain. I minimize the effort of separating all $2^m$ ways of contracting $m$ candidate lines. If the width of the positive resistance interval is at least its lower endpoint, a closest pair differs by just one contraction. This gives an exact semidefinite program with $m$ information constraints. Its dual certifies when narrower intervals preserve optimality. A Newton barrier method reaches a relative gap of $10^{-7}$ in 52--71 steps on nine cases. With 32 inside meters and seven candidate lines, fixing budget shares before learning whether coordinated trials are allowed costs at least 9.41\% extra in one mode. With full coordination, robust design saves 5.70\% against the best protected plan within 0.1\% of nominal optimality.
+Two successive feeder lines can mimic each other when their resistances are uncertain. I minimize the effort needed to distinguish all $2^m$ ways to contract $m$ candidate lines. When the positive resistance interval is at least as wide as its lower endpoint, a closest pair differs by just one contraction. This yields an exact semidefinite program with $m$ information constraints and a Newton method with cost bounds. In 16 synthetic layouts where two lines share 28 of 32 meters, allowing 1\% extra effort at fixed resistances saves a median of at least 11.52\% under resistance refits relative to any fixed-resistance optimum. Against the best protected designs within 0.1\% of that optimum, median savings are 9.78\%, falling to 0.22\% with 16 shared meters.
 \end{abstract}
 
 \section{Introduction}
@@ -12,7 +12,7 @@ In Fig.~\ref{fig:feeder}(b), a perturbation at A may affect B through two shared
 \label{fig:feeder}
 \end{figure}
 
-Opposite changes in two groups can cancel the upstream response and reveal a child line. Repeating only that contrast hides the parent. A single sequence must protect both. Can we allocate effort to meters first and coordinate them later? I optimize both decisions, bound the cost of fixing shares early and measure the value of protection against resistance uncertainty.
+Opposite changes in two groups can cancel the upstream response and reveal a child line. Repeating only that contrast hides the parent. A single sequence must protect both. How much worst-case protection can we buy by giving up 1\% in the fixed-resistance model? I compare designs with the same prices, measurements and freedom to coordinate probes.
 
 \section{Related Work}
 \lead{Power network experiments}

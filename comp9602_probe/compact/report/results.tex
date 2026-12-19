@@ -51,63 +51,67 @@ With seven lines, Full saves 51.64\% over Pairs and 35.66\% over Augmented. With
 
 Even with unrestricted participation, same-sign trials require $X_{ij}\ge0$. For symmetric entrywise nonnegative $W$, using $H+W$ in~\eqref{eq:bounds} still gives a lower bound since $\ip W X\ge0$. The dual of~\eqref{eq:block} with $X_{ij}\ge0$ supplies a $W$ giving 1.9300407. Thus mixed signs save at least 14.38\% against any same-sign plan.
 
-\lead{Can spending shares be chosen first?}
-Let $P(X)$ keep only the diagonal. At unit spend, $X$ and $P(X)$ implement the same shares in Full and Solo. If the mode is revealed later, two copies of~\eqref{eq:block} minimize the worst cost ratio
-\[
- \min_{X\succeq0,\,\tr X=1}
- \max\left\{\frac{R(X)}{R^\star},\ \frac{R(P(X))}{R^\star_{\rm solo}}\right\}.
-\]
-Here each denominator is the optimum with advance notice. Adding the two tests in~\eqref{eq:bounds} gives the lower bound $(a_f/R^\star+a_s/R^\star_{\rm solo})/\lam(H_f+P(H_s))$ for Full and Solo witnesses. Rational checks put the excess at 0.0067--0.0068\% for ten homes and 9.4143--9.4145\% for seven lines. In the latter, our Solo plan spends nearly all its budget on meters 1, 9, 17 and 25. Full spends 23.36\% there.
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{probes}
-\caption{Seven candidate lines on 32 inside meters. (a) Priced changes $\sqrt{\kappa_i}u_{it}$ in a five-trial realization at unit effort. Vertical rules separate the four smallest groups. (b) Line variances $v_j$ at unit effort, computed for the original designs. Line 1 covers all meters, 2--3 cover halves and 4--7 cover quarters.}
-\label{fig:signals}
+\includegraphics[width=\textwidth]{overlap}
+\caption{(a) Meters 1--4 branch off before the child. With ordered prices and unit child difference, circles mark nominal tests and diamonds mark worst refits. (b) Savings from raising the nominal allowance from 0.1\% to 1\%. Bars show medians. (c) Medians against the same 0.1\% comparator.}
+\label{fig:overlap}
 \end{figure*}
 
-\lead{Resistance ranges}
-Retaining normalized weights above $10^{-6}$ gives rounded-up thresholds~\eqref{eq:width} of $(.136,.032,.032)$ for ten homes. Checking all 28 tree pairs, reducing both child widths to .05 preserves cost to six decimals. Reducing just the parent width to .05 lowers cost to 4.04058 by limiting its ability to mimic a child. For seven lines every threshold is at most .221. Even on $[1,1.221]$ the plan is within $8.6\cdot10^{-8}$ of optimality in relative cost.
+\lead{Resistance ranges and recovery}
+For ten homes the thresholds~\eqref{eq:width} are $(.136,.032,.032)$ after dropping weights below $10^{-6}$. Cutting both child widths to .05 preserves cost to six decimals. Cutting only the parent width to .05 lowers it to 4.04058. For seven lines the maximum threshold is .221. Even on $[1,1.221]$ relative loss is below $8.6\cdot10^{-8}$. Keeping five eigenvalues above $10^{-6}$ and zeroing priced rows of norm below $10^{-5}$ gives five trials with certified relative loss below $1.7\cdot10^{-7}$ on $[1,4]$.
 
-\lead{From a matrix to a short experiment}
-For seven lines I kept five eigenvalues above $10^{-6}$ and zeroed priced rows of norm below $10^{-5}$. Six meters only observe. The first trial contrasts the last two quarters in Fig.~\ref{fig:signals}(a). After normalizing by cost and removing zero private columns, I verified $1.652322245 F\succeq e_je_j^\T$ on the exported decimals. With lower bound 1.652321966, rational arithmetic in physical coordinates certifies relative loss below $1.7\cdot10^{-7}$.
+\subsection{How much protection can one percent buy?}
+For any unit-spend design, fix present shared gains at one. Nominal effort $N_0(X)$ is then the reciprocal of the least squared distance over nonzero ternary shared differences $z$ after private refits. This scores the same directions at another scale. Protection requires spending $R(X)$ up front. For allowance $\eta$ above $N_0^\star=\min N_0$, solve
+\[
+ R_\eta^\star=\min\{R(X): X\succeq0,\ \tr X=1,\ N_0(X)\le(1+\eta)N_0^\star\}.
+\]
+Minimizing $d^\T Fd$ over private differences leaves a quadratic form $z^\T Jz$. Thus $F\succeq EGE^\T$ is equivalent to $J\succeq G$ for symmetric $G\in\R^{m\times m}$. To find $1/N_0^\star$, maximize $t$ with $F\succeq EGE^\T$ and $z^\T Gz\ge t$ for every contrast. To find $1/R_\eta^\star$, fix $t=1/[(1+\eta)N_0^\star]$ and maximize $t_r$ with the additional constraints $G\succeq t_r e_je_j^\T$ in $m$ dimensions.
 
-\subsection{What is resistance protection worth?}
-Keep all directions available. If all present gains equal one, the nominal cost $N_0(X)$ is the reciprocal of the minimum squared distance over nonzero ternary shared differences after private refits. At unit spend, maximize $t$ with $X\succeq0$, $F\succeq EGE^\T$ and $G_{jj}\ge t$ for symmetric $G\in\R^{m\times m}$. Testing only single toggles upper-bounds nominal separation. Checking the plan on all $(3^7-1)/2=1{,}093$ sign classes brackets $N_0^\star$ in $[1.58145282,1.58145288]$.
+\lead{A certificate including ties}
+Let $V=[I_m\ \Delta^\T]^\T$ for any private refits $\Delta\in\R^{k\times m}$. For $b_z\ge0$ set $W=\sum_z b_z zz^\T$, $s=\sum_z b_z$. Each $Vz$ has quadratic form at least $1/N_0$. For $Q\in\R^{m\times m}$, column $j$ of $VQ$ gives at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing with $a=\sum_jQ_{jj}^2$ yields
+\begin{equation}\label{eq:near}
+ \frac aR+\frac{s}{N_0}\le\lam\!\left(\calF^*(V(W+QQ^\T)V^\T)\right)=:\rho .
+\end{equation}
+Thus $R_\eta^\star\ge a/(\rho-s/[(1+\eta)\overline N_0])$ for a nominal upper bound $\overline N_0$ and positive denominator. Setting $\eta=0$ covers all nominal ties. Rational checks verify the witnesses and enforce the cap using a lower bound on $N_0^\star$.
+
+For seven lines, single toggles in~\eqref{eq:near} and all 1,093 contrasts for feasibility give $1.75222688\le R_{.001}^\star\le1.75224351$. Uncapped savings are 5.70\%, versus 0.31\% for ten homes.
+
+\newpage
+\lead{Two successive lines}
+Order $J$ so its diagonal is $\alpha\ge\beta>0$ and put $r=|J_{12}|/\alpha\le1$. For unit change on the weaker line, the opposite effect of magnitude $x$ on the stronger gives $f(x)=\beta-2|J_{12}|x+\alpha x^2=\beta-\alpha r^2+\alpha(x-r)^2$. The reverse minimum is $(\alpha/\beta)f(r)$. Fixed gains test $x=0,1$, while a refit allows $x=r$. Thus
+\[
+ \frac1R=f(r),\qquad \frac1{N_0}-\frac1R=\alpha\min\{r^2,(1-r)^2\}.
+\]
+At fixed $\alpha$ this loss peaks at half cancellation, where the nominal tests tie in Fig.~\ref{fig:overlap}(a). Redesign helps if the reduction in this loss exceeds the nominal squared distance sacrificed.
 
 \begin{table}[t]
-\caption{Same probe set, different objectives ($k=32$, $m=7$)}
-\label{tab:matched}
 \centering
-\begin{tabular}{@{}lrr@{}}
+\caption{Effort saved under refits at a 1\% nominal allowance}
+\label{tab:caps}
+\begin{tabular}{@{}rrrrr@{}}
 \toprule
-Design & Fixed gain $N_0$ & Refitted gains $R$\\
+ & & vs.\ nominal optimum & \multicolumn{2}{c}{vs.\ best within 0.1\%}\\
+\cmidrule(l){4-5}
+Shared & Cases & Median bound & Median & Range\\
 \midrule
-Nominal solution &1.58145&1.95270\\
-Best at $0.1\%$ slack &1.58303&1.75223\\
-Robust solution &1.64173&1.65232\\
+28/32 &16&$\ge11.52\%$ &9.78\% &3.57--21.88\%\\
+24/32 &8 &$\ge2.45\%$ &1.97\% &1.17--6.83\%\\
+16/32 &4 &$\ge0.44\%$ &0.22\% &0.20--0.47\%\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Robust design saves 15.38\% over this nominal plan. To avoid dependence on one solution, I minimize $R$ over \emph{all} plans with $N_0\le1.001N_0^\star$ (Table~\ref{tab:matched}).
+\lead{Varying overlap}
+This exploratory comparison keeps both price orders, noise and all signed probes. A parent covers all 32 meters. A block of $g\in\{4,8,16\}$ meters branches off before the child. I test all blocks starting at $1,1+g,\ldots,33-g$ and all four nominal contrasts. Checking six tree pairs per plan recovers both squared distances within $10^{-13}$ across 168 records.
 
-\lead{A simultaneous bound}
-For any lift $V=[I_m\ \Delta^\T]^\T$, $\Delta\in\R^{k\times m}$, nonnegative $b_i$ and $Q\in\R^{m\times m}$ set $a=\sum_j Q_{jj}^2$, $s=\sum_i b_i$. Each column of $V$ toggles one line and has quadratic form at least $1/N_0$. Column $j$ of $VQ$ has quadratic form at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing at unit trace gives
-\begin{equation}\label{eq:near}
- \frac{a}{R}+\frac{s}{N_0}\le
- \lam\!\left(\calF^*(V(\diag(b)+QQ^\T)V^\T)\right)=:\rho .
-\end{equation}
-Consequently $R\ge a/(\rho-s/(1.001\overline N_0))$ for a feasible nominal upper bound $\overline N_0$ and positive denominator. Use dual witnesses from maximizing $t_r$ with $G\succeq t_r e_je_j^\T$ in $m$ dimensions at a fixed nominal floor. Rational checks of witnesses and a feasible mixture give $1.75222688\le \min R\le1.75224351$ under the cap. The saving is 5.70\%, against just 0.31\% for ten homes. Robust design pays 3.81\% more under fixed gains. With 1\%, 2\% or 3\% slack the saving falls to 2.27\%, 1.24\% or 0.42\%.
-
-\lead{Mean accuracy}
-Minimizing worst variance in Fig.~\ref{fig:signals}(b) lowers it from 2.290 to 1.652 but raises the mean from 1.086 to 1.528. Lines 2 and 4--7 tie to six decimals.
+Table~\ref{tab:caps} takes medians of paired savings $1-R_{.01}^\star/R_\eta^\star$. For $\eta=0$ a feasible numerator and the lower bound on the denominator give a guarantee. With 28 shared meters, 10 of 16 guarantees exceed 10\%. Against $\eta=.001$, uncapped designs save a median 22.91\% but pay a median 8.18\% above $N_0^\star$ at fixed gains.
 
 \lead{Nonlinear check}
-On the ten-home AC feeder at noon~\cite{topo}, robust and nominal plans used four opposite-input pairs at equal cost with their own readouts. Each $h\in\{0,1,4\}^3$ had 2,000 paired runs (1,800 readings per polarity, 0.05\% relative standard deviation). All bits were correct in 52,802 robust and 52,785 nominal runs out of 54,000 each. Only the robust plan succeeded in 123 runs and only the nominal plan in 106.
+On the ten-home AC feeder~\cite{topo}, I ran 2,000 paired trials per $h\in\{0,1,4\}^3$ at equal effort (four opposite-input pairs, 1,800 readings per polarity, 0.05\% relative noise). Robust and nominal plans identified the whole tree in 52,802 and 52,785 of 54,000 runs, respectively.
 
-\newpage
 \section{Conclusion}
-The interval condition reduces the closest pair search to one contraction at a time. The SDP separates the value of coordination from protection against resistance refits. For seven lines, fixing shares early cost at least 9.41\% in one mode. Large groups favored signed probes, while optimal pairs nearly sufficed at the finest resolution. The AC replay showed little change in average accuracy. The guarantee concerns worst-case separation under a linear response. Device limits or a trial cap can obstruct recovery.
+One constraint per line suffices under the interval condition. The value of a 1\% allowance depends on how well probes can expose fractional cancellations. The synthetic comparisons measure worst-case effort under linear response. Average AC accuracy changed little. A trial cap may prevent exact recovery.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations, programming, verification, writing and typesetting.
