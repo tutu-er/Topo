@@ -343,7 +343,9 @@ class Microgrids(Rooms):
                 accepted direction, at most the accepted);
       limits    each quarter-hour's battery power within [-P, P] and charge within [0, E] are asserted and counted
                 (V3); the import above max(the contracted import, the counterfactual) is counted only (it can follow
-                when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw).
+                when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw); the
+                ordered meters' quarter-hours with the battery at its power or at an end of its charge are logged
+                (at_limit, log only, from the hour's own arrays; since OF's point 6).
     Hours run in order from the day's first (menu(h), then deliver(h, u), h = 0, 1, ...).
     One probing day per passive history: the day starts from the passive history's charge, so a second probing day
     in a row would drop the first day's executed charge and its rebound. probe_cert.battery_days refuses it (the
@@ -477,6 +479,7 @@ class Microgrids(Rooms):
         e_del = DT*np.clip(sign*deliv, 0., None).sum(axis=0)                 # in the accepted direction
         e_rev = DT*np.clip(-sign*deliv, 0., None).sum(axis=0)*(sign != 0)    # in the opposite direction
         ordered = np.flatnonzero(acc)
+        on = (acc != 0) & self.B.is_mg                  # the ordered microgrids (at_limit; a plain home has no battery)
         off = DT*np.abs(dp).sum(axis=0)*BASE_KW         # kWh the meters differ from the passive world (the rebound)
         log = dict(
             soc={int(i): round(float(soc0[i]), 3) for i in mg},
@@ -490,7 +493,9 @@ class Microgrids(Rooms):
             committed=round(flat_cost(u), 3), settled=round(self.settle(u, deliv), 3),
             fuse_cut=round(cut, 4), kwh_off_passive=[round(float(off[acc != 0].sum()), 4),
                                                      round(float(off[acc == 0].sum()), 4)],
-            import_limit=self.import_check(pa, rows, acc), violations=bad)
+            import_limit=self.import_check(pa, rows, acc), violations=bad,
+            at_limit=dict(battery_power=int((on & (np.abs(bs) >= self.B.bat-LIMIT_TOL)).sum()),
+                          battery_charge=int((on & ((socs <= LIMIT_TOL) | (socs >= self.B.kwh-LIMIT_TOL))).sum())))
         return dp, np.zeros_like(dp), log
 
     def import_check(self, p_exec, rows, acc):
@@ -608,11 +613,17 @@ class Households:
         return float(total)
 
     def deliver(self, h, u):
-        """The hour quarter by quarter on the actual load b: (P change, Q change, log)."""
+        """The hour quarter by quarter on the actual load b: (P change, Q change, log). The log: the accepted and
+        delivered energy (kWh), the shortfall, the kWh the fuse cut, the rebound, the settled CNY, each ordered meter's
+        delivered kWh, and at_limit: the ordered participants' quarter-hours at a device limit after the delivery (a
+        battery at its power or its charge's bounds, a deferrable load at its energy room; log only, from the hour's
+        own arrays)."""
         rows = slice(4*(self.first+h), 4*(self.first+h)+4)
         b = self.base[rows]
         acc = np.zeros(self.f.n) if u is None else np.asarray(u, float)*BASE_KW
         load, bat = self.kind == LOAD, self.kind == BATTERY
+        on = acc != 0
+        at = np.zeros(3, int)                           # at_limit: battery power, battery charge, load energy
         unit = np.zeros(self.f.n)
         for i in np.flatnonzero(acc):
             unit[i] = self.committed(np.eye(self.f.n)[i]*acc[i]/BASE_KW)/abs(acc[i])
@@ -635,6 +646,9 @@ class Households:
             self.e = np.where(load, self.e+DT*(d+r), self.e)
             self.S = np.where(bat, self.S+DT*d, self.S)
             x[k], d_all[k] = d+r, d
+            at += [int((on & bat & (np.abs(d) >= BAT_KW-LIMIT_TOL)).sum()),
+                   int((on & bat & ((self.S <= LIMIT_TOL) | (self.S >= BAT_KWH-LIMIT_TOL))).sum()),
+                   int((on & load & (np.abs(self.e) >= LOAD_KWH-LIMIT_TOL)).sum())]
             rebound_kwh += float(DT*r.sum())
         sign = np.sign(acc)
         e_acc = np.abs(acc)
@@ -644,6 +658,7 @@ class Households:
         log = dict(kwh_accepted=round(float(e_acc.sum()), 4), kwh_delivered=round(float(np.minimum(e_del, e_acc).sum()),
                    4), kwh_short=round(float(np.clip(e_acc-e_del, 0., None).sum()), 4), fuse_cut=round(cut, 4),
                    rebound_kwh=round(rebound_kwh, 4), settled=round(settled, 3),
-                   delivered={int(i): round(float(e_del[i]*np.sign(acc[i])), 4) for i in ordered})
+                   delivered={int(i): round(float(e_del[i]*np.sign(acc[i])), 4) for i in ordered},
+                   at_limit=dict(battery_power=int(at[0]), battery_charge=int(at[1]), load_energy=int(at[2])))
         dp = x/BASE_KW
         return dp, self.tan*dp, log

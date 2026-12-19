@@ -127,10 +127,11 @@ ALG2 = [
         (PC, r"return {k: 2.*p for k, p in p_wrong(H, lead, delta).items()}"),
         (PC, r"offers = world.menu(h)"), (HH, r"offers = self.menu_of(up, down)"),
         (HH, r"def menu_of(up, down):"), (POE, r"def menu(case, budget):"),
+        (PC, r"groups = offer_menu(case, budget)"),
         (PC, r"u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)"),
         (PC, r"def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):"),
-        (POE, r"def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):"),
-        (POE, r"def shortlist_exact(case, budget, K=6):")]),
+        (POE, r"def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None, groups=None):"),
+        (POE, r"def shortlist_exact(case, budget, K=6, groups=None):")]),
     (13, "Place the order; the hour's readings join the data", [
         (PC, r"data = join(data, sim.hours(first_hour+h, 1, dp, dq))")]),
     (14, "The day's leader on all data: the best-scored tree only if better by m", [

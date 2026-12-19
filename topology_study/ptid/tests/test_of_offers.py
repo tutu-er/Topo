@@ -153,7 +153,8 @@ def test_the_operator_drops_and_never_resizes():
 # ------------------------------------------------------------------ the A set as before
 def test_a_menus_as_before():
     """The A set's homes form the same menus as before OF, byte for byte (repr), hour by hour through a day with an
-    order every hour (the states carried), and deliver the same."""
+    order every hour (the states carried), and deliver the same (the log: and the device limits it adds, OF's point
+    6)."""
     old = ref_module("ptid/runs/households.py", "households_of_ref")
     f, sim = case("A1", 0)
     new, ref = hh.world(f, sim, START), old.world(f, sim, START)
@@ -166,7 +167,10 @@ def test_a_menus_as_before():
         u[i] = a[i][(h*3) % len(a[i])][0]
         assert new.committed(u) == ref.committed(u)
         x, y = new.deliver(h, u), ref.deliver(h, u)
-        assert np.array_equal(x[0], y[0]) and np.array_equal(x[1], y[1]) and x[2] == y[2], h
+        log = {k: v for k, v in x[2].items() if k != "at_limit"}            # OF's point 6: the device limits logged
+        assert np.array_equal(x[0], y[0]) and np.array_equal(x[1], y[1]), h
+        assert log == y[2], h
+        assert set(x[2]["at_limit"]) == {"battery_power", "battery_charge", "load_energy"}
 
 
 # ------------------------------------------------------------------ the orders on real hours
@@ -279,6 +283,7 @@ def test_m_hour_delivery_and_settlement():
         assert log["accepted"][i] == acc[i]
     assert abs(log["settled"]-settled) <= 1e-3 and abs(log["kwh_delivered"]-kwh) <= 1e-4
     assert log["settled"] <= log["committed"]+1e-3 and log["committed"] == round(hh.flat_cost(u), 3)
+    assert set(log["at_limit"]) == {"battery_power", "battery_charge"} and min(log["at_limit"].values()) >= 0
     assert np.all(np.abs(tr["battery"]) <= w.B.bat+hh.LIMIT_TOL)
     assert tr["soc"].min() >= -hh.LIMIT_TOL and np.all(tr["soc"] <= w.B.kwh+hh.LIMIT_TOL)
     assert log["violations"][:2] == [0, 0]

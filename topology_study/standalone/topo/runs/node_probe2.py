@@ -45,10 +45,6 @@ Run from topology_study:
 from __future__ import annotations
 import math
 import time
-
-import numpy as np
-
-from topo.method import probe
 from topo.method.identify import identify
 from topo.method.model import Fitter
 from topo.method.sets import canonical, laminar
@@ -194,15 +190,6 @@ def outcome(model, tree, f, seconds=SECONDS):
         if getattr(f, "hidden", ()):
             out["load"]["path_right"] = sorted(map(tuple, place["path"])) == sorted(f.source_lines())
     return out
-
-
-def hour_fit(model, tree):
-    """How well the tree explains the last hour of the data: z = (RSS_h / sigma^2 - n) / sqrt(2 n), RSS_h the last
-    row's residual under the tree fitted on all rows (about N(0, 1) when the model holds)."""
-    last = dict(p=model.Pt[-1], q=model.Qt[-1], ybar=0.)
-    s = probe.prediction(model, tree, last)["s"]
-    rss = float(np.sum((model.Yt[-1]-s)**2))/model.sigma2
-    return round((rss-model.n)/math.sqrt(2*model.n), 2)
 
 
 def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None, root_swap=True):

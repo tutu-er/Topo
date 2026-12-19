@@ -82,9 +82,10 @@ def margin_of(case):
     return getattr(case, "margin", M)
 
 
-def exact(case, budget):
-    """Enumerate all complete orders. Include zero even when its voltage is outside the band."""
-    groups = menu(case, budget)
+def exact(case, budget, groups=None):
+    """Enumerate all complete orders. Include zero even when its voltage is outside the band. groups: `menu(case,
+    budget)` when the caller has it (probe_cert.order builds it once per hour)."""
+    groups = menu(case, budget) if groups is None else groups
     indices = list(groups)
     options = [np.asarray(groups[i]) for i in indices]
     dims = [len(a) for a in options]
@@ -136,11 +137,11 @@ def order_value(case, u):
     return node_probe.PS.psi*gain
 
 
-def shortlist_exact(case, budget, K=6):
+def shortlist_exact(case, budget, K=6, groups=None):
     """Exact enumeration over the K customers whose best single offer carries the most evidence value (before its
     price, so that customers worth buying only together are kept). With at most K eligible customers it is the exact
-    optimum of the menu. Returns (J, u, cost)."""
-    groups = menu(case, budget)
+    optimum of the menu. groups: `menu(case, budget)` when the caller has it. Returns (J, u, cost)."""
+    whole = groups = menu(case, budget) if groups is None else groups
     if len(groups) > K:
         preds = [case.lead, *case.rivals.values()]
         best = {}
@@ -156,7 +157,8 @@ def shortlist_exact(case, budget, K=6):
         offers = getattr(case, "offers", None)
         case = SimpleNamespace(**{**vars(case), "up": case.up*mask, "down": case.down*mask,
                                   "offers": None if offers is None else {i: o for i, o in offers.items() if i in keep}})
-    j, u, c, *_ = exact(case, budget)
+        whole = None                                    # the shortlist's own menu
+    j, u, c, *_ = exact(case, budget, whole)
     return j, u, c
 
 
@@ -207,7 +209,7 @@ def kappa_upper(delta, touch, top):
     return [a for a, _ in pts], [b for _, b in pts]
 
 
-def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):
+def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None, groups=None):
     """The hour's order as a binary quadratic program solved by Gurobi with a certificate.
 
     x_k in {0, 1} buys offer k (at most one per customer); u = P x. Each rival's separation q_j(x) = (d + G P x)' W
@@ -218,10 +220,11 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=No
     The solver maximises psi sum_j t_j - cost over the full menu, so its bound UB is an upper bound on the true optimum
     and the true J of its order (rescored with kappa) a lower bound. Refinement rounds add each rival's q at the
     solution as a touch point and solve again: the bound then equals the truth at that order, so the rounds stop at a
-    proven optimum (finitely many orders) or at the time limit. Returns (J, u, cost, UB, status)."""
+    proven optimum (finitely many orders) or at the time limit. groups: `menu(case, budget)` when the caller has it
+    (probe_cert.order builds it once per hour). Returns (J, u, cost, UB, status)."""
     import gurobipy as gp
     from topo.method.model import env
-    groups = menu(case, budget)
+    groups = menu(case, budget) if groups is None else groups
     offers = [(i, a, c) for i, opts in groups.items() for a, c in opts[1:]]
     n, N = case.model.n, len(offers)
     zero = np.zeros(n)

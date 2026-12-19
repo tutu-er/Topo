@@ -43,11 +43,12 @@ def reference_module():
 
 def as_before(log, targets):
     """A day's log and targets without what OF changed in the record only: the hourly "terms" (REF) and "p_R" (now),
-    the solver's menu counts "offered" and "kept" (now), and the targets' "devices" and "estimate" (REF's, always
-    empty with DEVICES 0); and without the order solver's wall-clock seconds."""
+    REF's "fit" (the last hour's fit z, log only, removed at OF's point 6), the solver's menu counts "offered" and
+    "kept" (now), and the targets' "devices" and "estimate" (REF's, always empty with DEVICES 0); and without the order
+    solver's wall-clock seconds."""
     drop = ("seconds", "offered", "kept")
     log = [{k: ({a: b for a, b in v.items() if a not in drop} if k == "solver" else v) for k, v in e.items()
-            if k not in ("terms", "p_R")} for e in json.loads(json.dumps(log, default=_plain))]
+            if k not in ("terms", "p_R", "fit")} for e in json.loads(json.dumps(log, default=_plain))]
     targets = {k: v for k, v in json.loads(json.dumps(targets, default=_plain)).items()
                if k not in ("devices", "estimate")}
     return log, targets
@@ -108,6 +109,35 @@ def test_weights_and_order_as_before():
         b = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., w_new)
         assert (a[0] is None) == (b[0] is None) and (a[0] is None or np.array_equal(a[0], b[0]))
         assert a[1]["J"] == b[1]["J"]
+
+
+def test_order_builds_the_menu_once(monkeypatch):
+    """OF's point 6: the hour's order builds the operator's menu once (probe_order_exact.menu, read by the shortlist
+    and the MIQP) and counts from it: "kept" = sum over participants of (group size - 1), the operator's zero option
+    left out; "offered" = every offer of the participants' menus (no zero option in them); the order as before."""
+    from ptid.runs import main_cases as mc, probe_order_exact as poe
+    from ptid.tests.test_probe_order import oa_case
+    mc.probe_settings((12, 2000, 30000, 20000))
+    calls = []
+    real = P.offer_menu
+
+    def counted(case, budget):
+        out = real(case, budget)
+        calls.append(sum(len(g)-1 for g in out.values()))
+        return out
+    monkeypatch.setattr(P, "offer_menu", counted)
+    monkeypatch.setattr(poe, "menu", lambda *a, **k: pytest.fail("a second menu"))   # the solvers read the order's
+    for seed in range(3):
+        c = oa_case(seed)
+        H = {"T": 0., **{k: 4.6-d for k, d in c.delta.items()}}
+        u, info = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150.,
+                          P.question_weights(H, "T", c.delta))
+        assert len(calls) == seed+1 and info["kept"] == calls[-1] and info["offered"] is None    # room-based blocks
+    offers = {0: [(.01, 1.), (-.01, .5)], 2: [(.02, 2.)]}
+    c = oa_case(0)
+    monkeypatch.setattr(poe, "menu", real)
+    u, info = P.order(c.model, {"T": c.lead, **c.pred}, "T", c.delta, c.fc, c.up, c.down, c.cap, 150., None, offers)
+    assert info["offered"] == 3 and info["kept"] == calls[-1] <= 3
 
 
 def test_smoke_day_as_before():

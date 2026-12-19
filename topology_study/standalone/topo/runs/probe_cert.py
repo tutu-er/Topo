@@ -62,8 +62,9 @@ One probing day from T, on all data so far:
         limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the consumption before PV
         and batteries in the DER cases), the transformer and every tree's voltage band (`order`): the
         certified per-rival MIQP, until 1% of its bound or 20 s, started from the exact optimum over the 6 customers
-        whose best single offer is worth most. With no positive J, no order. The last hour's fit z under the leader
-        is logged (`hour_fit`), not acted on. (order_oa implements the exact mixed-integer convex reformulation of
+        whose best single offer is worth most. With no positive J, no order. (Until OF, 2026-12-19, the last
+        hour's fit z under the leader was logged, "fit", node_probe2.hour_fit: log only, read by nothing.)
+        (order_oa implements the exact mixed-integer convex reformulation of
         experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
         best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
   4. End of the day: the leader climbs on all data as in step 1 (`climb`, END_CLIMB); Algorithm 1 on all data
@@ -84,7 +85,7 @@ from topo.method.model import balance
 from topo.method.sets import basis, canonical, children, laminar
 from topo.method.search import node_miqp
 from topo.runs import households, node_probe, node_probe2
-from topo.runs.node_probe2 import hour_fit, meter_moves
+from topo.runs.node_probe2 import meter_moves
 from topo.runs.node_study import BASE_KW, M, join, model_of, node_label, score, union_search
 from topo.runs.probe_order_exact import menu as offer_menu, order_miqp, shortlist_exact
 
@@ -292,16 +293,20 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offe
     rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
     from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). offers: the
     participants' menus (households.world's menu; None: the room-based blocks within up and down, the legacy
-    worlds). Returns (u in pu or None, info; info's "offered" and "kept": the offers in the participants' menus and
-    those the operator keeps at this hour's budget, probe_order_exact.menu; "offered" None for room-based blocks)."""
+    worlds). The operator's menu (probe_order_exact.menu at this hour's budget) is built once and read by both
+    solvers. Returns (u in pu or None, info). info's counts, each without a zero option: "offered", every offer in
+    the participants' menus (sum over participants of their offers; the menus hold no zero option; None for the
+    room-based blocks of the legacy worlds); "kept", the offers the operator keeps, sum over participants of (their
+    group's size - 1), the operator's zero option (no order) left out."""
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
                            down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
                            margin=M, weight=weight or {}, offers=offers)     # the solver's delta is d at any M
-    J0, u0, _ = shortlist_exact(case, budget)
-    info = dict(short6=float(J0), offered=None if offers is None else sum(len(o) for o in offers.values()),
-                kept=sum(len(g)-1 for g in offer_menu(case, budget).values()))
-    J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
+    groups = offer_menu(case, budget)                   # the operator's filter, once: {meter: [(0, 0), offers...]}
+    kept = sum(len(g)-1 for g in groups.values())
+    J0, u0, _ = shortlist_exact(case, budget, groups=groups)
+    info = dict(short6=float(J0), offered=None if offers is None else sum(len(o) for o in offers.values()), kept=kept)
+    J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP, groups=groups)
     if J0 >= J:
         J, u = J0, u0
     info.update(rule="miqp", J=float(J), bound=float(bound), status=status, seconds=time.perf_counter()-t0)
@@ -414,7 +419,6 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     questions0, lines0 = len(trees)-1, len(cabinet_lines(trees["T"]))
     for h in range(24):
         model, _ = model_of(data, load=load)
-        fit = hour_fit(model, trees[lead]) if log else None             # logged only (the model check's z)
         H = {k: score(model, T) for k, T in trees.items()}
         prev, best = lead, min(H, key=H.get)
         lead = best if H[best] < H[prev]-LEAD_MARGIN else prev          # a new leader only by LEAD_MARGIN (m)
@@ -437,7 +441,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         delta = open_questions(H, lead, need)
         entry = dict(hour=h, lead=lead, open={k: round(H[k]-H[lead], 2) for k in delta},
                      need={k: round(need[k], 2) for k in delta}, kappa={k: round(kappa[k], 2) for k in delta},
-                     asked=asked, fit=fit, order=None, cost=0.)
+                     asked=asked, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
         offers = world.menu(h)                          # the participants' menus (None: room-based blocks, legacy)
         if delta and budget > 1e-6:
@@ -446,16 +450,15 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             weight = question_weights(H, lead, delta)                         # HG-W (STAKES=0, UW: every rival 1)
             u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
-            if weight:                                  # this hour's w_R and p_R (HG-W's: w_R = 2 p_R)
-                p = p_wrong(H, lead, delta)
-                assert all(weight[k] == 2*p[k] for k in weight), "w_R is not 2 p_R"
-                entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
-                entry["p_R"] = {k: round(x, 4) for k, x in p.items()}
+            if weight:                                  # this hour's w_R and p_R = w_R / 2 (HG-W's w_R = 2 p_R: halving
+                entry["weight"] = {k: round(w, 4) for k, w in weight.items()}          # is exact, no recomputation)
+                entry["p_R"] = {k: round(w/2, 4) for k, w in weight.items()}
             seps ={k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
             e = evidence(seps, np.zeros(model.n) if u is None else u)
             last = {k: (H[k]-H[lead], e[k]) for k in delta}
             entry.update(solver={k: round(v, 3) if isinstance(v, float) else v for k, v in info.items()},
-                         passive={k: round(x, 3) for k, x in evidence(seps, np.zeros(model.n)).items()})   # a record
+                         passive={k: round(x, 3) for k, x in (e if u is None else evidence(seps, np.zeros(model.n))
+                                                              ).items()})                                  # a record
             if u is not None:                           # (this hour's passive evidence, e_R(0): E4b's aim checks)
                 entry.update(order={int(i): float(u[i]) for i in np.flatnonzero(u)}, cost=world.committed(u, offers),
                              expect={k: round(e[k], 3) for k in delta})

@@ -533,9 +533,9 @@ def run(module, f, sim, tree, world=None):
 
 def record(out):
     """A run's log and targets without what OF (2026-12-19) changed in the record only: the hourly "terms" (REF's,
-    the first freeze's p_R, pi_R, delta_R, phi_R) and "p_R" (HG-W's, since), and the targets' "devices" and
-    "estimate" (REF's, empty with DEVICES 0)."""
-    log = [{k: v for k, v in e.items() if k not in ("terms", "p_R")} for e in json.loads(out[1])]
+    the first freeze's p_R, pi_R, delta_R, phi_R), "p_R" (HG-W's, since) and "fit" (REF's model check, log only, removed
+    at OF's point 6), and the targets' "devices" and "estimate" (REF's, empty with DEVICES 0)."""
+    log = [{k: v for k, v in e.items() if k not in ("terms", "p_R", "fit")} for e in json.loads(out[1])]
     return log, {k: v for k, v in json.loads(out[2]).items() if k not in ("devices", "estimate")}
 
 

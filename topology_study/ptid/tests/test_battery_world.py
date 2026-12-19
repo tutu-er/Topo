@@ -172,6 +172,7 @@ def test_v2_a_day_without_orders_is_the_passive_day(layout, draw):
         dp, u, log, _ = hours[h]
         assert u is None and np.all(dp == 0.), h
         assert log["kwh_accepted"] == log["kwh_delivered"] == log["settled"] == log["committed"] == 0.
+        assert log["at_limit"] == dict(battery_power=0, battery_charge=0)                   # no order: none counted
         assert log["violations"] == [0, 0, 0] and log["kwh_off_passive"] == [0., 0.] and log["fuse_cut"] == 0.
         assert log["import_limit"]["caused"][:2] == [0, 0] and log["import_limit"]["worsened"][0] == 0
     assert most(data, passive) == 0.
@@ -236,6 +237,7 @@ def test_v4_a_meter_without_a_battery_offers_and_delivers_nothing(layout, draw):
         assert all(log["delivered"][int(i)] == [0., 0., 0., 0.] for i in plain)
         assert log["kwh_delivered"] == 0. and log["settled"] == 0. and log["kwh_short"] == log["kwh_accepted"]
         assert log["committed"] == round(hh.flat_cost(u), 3)
+        assert log["at_limit"] == dict(battery_power=0, battery_charge=0)                   # no battery: none counted
 
 
 # ------------------------------------------------------------------ V5
