@@ -5922,6 +5922,15 @@ user: "Yes, extend it". The grid (builder_tol.GRID, shared by both builders) bec
 case-points (seeds 81-83, the eight layouts, 2 draws: 48 per length, 8, 6 and 5 days), every tol-0 tree reproduced, and
 chosen by the same registered criterion (most MAST meters, then mean F1, fewer false lines, smaller tolerance). The
 8-value choice is superseded; its rows stay as the record. Flynn's tuning and every other tune row are unchanged.
+*Builder grid extension RESULT (btx, ended 2026-12-19 08:15 UTC, every chain exit 0; ~/runs/P1/passive/btx, copied
+with md5 checked).* At X1 0b8b96b; every tol-0 tree reproduced (48 of 48 per length) and tune's eight values gave the
+same rows (144 of 144 case-points). Chosen by the registered criterion (a registration, version 3): rnj 0.40 / 0.32 /
+0.32, rg 0.32 / 0.24 / 0.24 at 8 / 6 / 5 days; every choice now inside the grid (accuracy falls above it). Only rnj at
+8 days moved (0.24 -> 0.40: MAST 1380 -> 1479 of 2988 on the tuning cases; its curve is jagged: 0.32 gives 1350, 0.48
+1142). rnj at 6 and 5 days: 0.32 = 1334 and 1284, 0.40 = 1309 and 1135. Committed with Flynn's tune values (unchanged,
+pair rule the registered global one) as P1tune/builder_tol_P1.json and P1tune/flynn_tune_P1.json at 903f182
+(exp/p1_20261218, pushed); PART=apply with P1P_BTX requested next. If Flynn's pair rule is later tuned too (the open
+question), only Flynn's apply rows rerun.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
