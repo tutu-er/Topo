@@ -6110,6 +6110,25 @@ cabinet line (M1_1 s81, M2s_0 s84). Solver: stopped node MIQPs PROP 10 of 3469 (
 Re-selection gains 2.2 / 0.9 MAST points pooled, with large wins on every family at 8 + 0 and on cabinet-free layouts
 at 6 + 0, but at 6 + 0 it costs small amounts on cabinet layouts (two cabinet lines); not significant by the paired
 sign test at either length (p 0.15, 0.5).
+*OF and CAP, code DONE (2026-12-19 21:28 UTC; review pending).* CAP: exp/prop_cap_20261219 e9e5aec (on 71769df,
+order_cap's hunk alone, CAP_VERSION 2 recorded in run_switches "cap" and the preflight; test_order_cap). OF: exp/
+prop_offers_20261219 5e48e81 (after 1054fca, 09e741d: 6ff180a MIN_KW = the market's resolution, 0.01 kW; 39adcb1
+the hour's menu built once, "kept" from the order's own menu, offered/kept conventions written, the hourly `fit`
+removed, `at_limit` added; 5e48e81 one full-precision committed cost and full-precision settled). Combined head
+exp/prop_ofcap_20261219 90e65e0 (b6288b8 merges CAP; the preflight takes M probing days only at battery 2, cap 2,
+starts and A days at 1 or 2; of_check's cap by the row's version; check_equivalence --e2e). Tests at 90e65e0: 739
+passed, 0 skipped, 0 failed (strict); check_equivalence 8 of 8. Point 7 on P0's stored seed-81 rows: settled day
+totals move by at most 0.0024 CNY, r_S by less than 1e-5; the RAND plan and D6's r_S read settled. Equivalence,
+deterministic (timed solves stopped at 10 work units, frozen clock): D1 NOORD 5 + 1 on M2p_1 and M1_0 s81, a6f837c vs
+90e65e0: identical data, questions, leaders, hourly open/need/kappa, day row, DUAL record (log-format and switch
+records apart); D2 A1_0 s81 5 + 1: identical data, 11 orders, committed CNY, questions, DUAL (settled 121.333 ->
+121.332992 at full precision); D3 point 8, study vs standalone at 90e65e0 from PROP's 5-day trees (24 hours, DUAL,
+certificates): A1_0 (2175 offers, 11 orders, 129.7 CNY committed, 121.3 settled, 36.44 kWh) and M2p_1 (7344 offers,
+24 orders, 759.6 / 728.7 CNY, 292.32 kWh, 5 question rebuilds) identical in every compared field. Reruns under
+(battery 2, cap 2): every x + 0 row stays (no orders); A-set probing rows stay (D2); NOORD M rows are equivalent (D1,
+and with cap_day 0 no order is placed, so neither offers nor the cap enter the data) but the preflight refuses v1
+NOORD M rows until the user rules on their reuse; every v1 M probing row with orders (PROP, OPT, baselines) is
+historical and is redone at the combined head, first the planned seed-81 comparison.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
