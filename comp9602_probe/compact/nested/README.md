@@ -40,6 +40,7 @@ python nominal.py
 python readout.py
 python enumerate_pairs.py
 python certify.py
+python replay.py
 python figures.py
 ```
 
@@ -55,4 +56,12 @@ All rows in `results` use one-based line and meter numbers. `summary.csv` report
 
 `lines.csv` gives variances for each target and normalized weights of the best lower-bound witness. `probes.csv` gives full unit-spend Cholesky plans padded with trailing zeros. `ten_short.csv` and `depth3_short.csv` give shorter physical directions before scaling. Normalize by their actual priced norm and multiply by the square root of `short_hi`. The latter plan has five columns and six exactly silent rows. The rank cutoff alone gives no guarantee.
 
-`nominal.csv` reports both objectives and the trade-off for each cap in percent. `pairs.csv` records the direct minimum over boxes. `witness.json` and `support.json` supply proposals for `certify.py`. The rational results in `certified.csv` use lower and upper bounds rounded out to nine decimal places. The saved probes identify admissible contractions of the specified hierarchy. They have no individual power or voltage constraints and have not been screened by an AC power flow.
+`nominal.csv` reports both objectives and the trade-off for each cap in percent. `pairs.csv` records the direct minimum over boxes. `witness.json` and `support.json` supply proposals for `certify.py`. The rational results in `certified.csv` use lower and upper bounds rounded out to nine decimal places. The design identifies admissible contractions of the specified hierarchy. Individual power and voltage constraints are outside its feasible set.
+
+## Optional nonlinear validation
+
+`python replay.py` needs only NumPy, `operating.json` and the stored designs. It solves the constant-power radial AC equations in terminal coordinates. The fixed noon loads, trunk and private branch impedances, reference voltage and meter biases come from the same seed-21 Topo cases. Each additional line has 4 or 16 milliohms of resistance and reactance equal to 40% of that resistance. The stress grid includes 0 for a contraction. The grid weights are a test convention. They give no empirical prior for feeder states.
+
+For each column, apply both polarities with a common unit budget for the average of the two costs. This doubles the cost of a whole physical run relative to a single polarity for every method. Six homes have two columns, including an idle column for the single-input plan. Ten homes have four. Each signed observation is half the difference of voltage squares, with the reference subtracted. For each polarity average 1,800 squared readings under fixed fractional meter bias and independent relative Gaussian errors of standard deviation 0.0005. The exact normal and chi-square decomposition avoids materializing individual readings. The seed sequence is [20261219, k]. Methods share random draws within each setting, and every method uses its own minimum-norm readout and the same 0.5 threshold. Declare success only if every bit matches. There is no abstention option.
+
+`results/replay.csv` gives 2,000 repetitions per gain vector, the largest noiseless gain error, the smallest signed threshold margin with fixed meter bias, minimum and maximum AC voltages, and peak apparent input power. `only_robust` and `only_other` count paired disagreements in correctness. The optional `audit_topo.py` is a repository utility. It checks the saved operating points against the locked simulator and the archived single-line responses and compares all 114 settings against a separate radial sweep. It uses the original Topo vendor snapshot and `quality/ac_inputs.json`, so the standalone reproduction omits it. No loads, branch impedances or replay outputs enter `solve`.
