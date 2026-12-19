@@ -5987,6 +5987,16 @@ P1.2R and OF (2026-12-19 11:50 UTC): P1.2R's M-set PROP days (48) and OPT's M da
 the cap correction and by OF; its A-set PROP days (48) and NOORD days (96) stay valid (the A path unchanged, the
 cleanup log-only, no orders on a NOORD day). Asked "Keep the P1.2 rerun running as the pre-fix reference, or pause
 it?", the user: "Keep it running". Its M days are the pre-fix reference for the paired checks (same starts).
+*P1.1 passive APPLY RESULT (ended 2026-12-19 11:50 UTC, every chain exit 0; 438 outputs, copied to the PC with md5
+checked; x + 0 only, so untouched by the cap correction and by OF).* Held-out seeds 84-86 (48 case-points per length;
+MAST accuracy at 8 / 6 / 5 days): WG 98.5 / 97.4 / 94.5% (5 + 0: WG's start); SB-P2 56.6 / 53.3 / 49.8%; RNJ-t
+(tol 0.40 / 0.32 / 0.32) 46.9 / 45.6 / 44.3%; RG-t (0.32 / 0.24 / 0.24) 40.6 / 36.8 / 34.1%; Flynn calibrated 19.7 /
+19.3 / 19.0% (original 19.4 / 19.6 / 19.2% on all 48 of 84-86); Park 13.8 / 11.9 / 9.5% with 11 / 17 / 24 of 48 runs
+failed (counted as nothing found). Cabinet lines found: WG 49 / 44 / 36 of 60, every baseline 0. All 96 (8 days): WG
+99.0%, SB-P2 57.0%, RNJ-t 48.2%, RG-t 40.5%, the truth-selected best of the nine untuned builders 17.5%. Regime panel
+N19 (8 + 0, 48 A cases): WG 99.3%, SB-P2 40.2%, RNJ-t 44.1%, RG-t 26.3% (tolerances not tuned on these layouts). The
+WG rows are WG's (240 s); PROP's own 8 + 0 / 6 + 0 rows come from E2P. Tables P1A_table_*.md, N19_table_P1A.md
+(runs_mirror/P1_apply).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
