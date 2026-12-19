@@ -5983,6 +5983,10 @@ A-set day unchanged in decisions (the cleanup is log-only; the A path is unchang
 (PROP and every probing baseline). Checked before any rerun: regression tests, paired seed-81 days against the same
 code without the change (P1.2R's seed-81 rows, a6f837c, same starts), the standalone's equivalence on an A and an M
 day.
+P1.2R and OF (2026-12-19 11:50 UTC): P1.2R's M-set PROP days (48) and OPT's M days (48) will be superseded by
+the cap correction and by OF; its A-set PROP days (48) and NOORD days (96) stay valid (the A path unchanged, the
+cleanup log-only, no orders on a NOORD day). Asked "Keep the P1.2 rerun running as the pre-fix reference, or pause
+it?", the user: "Keep it running". Its M days are the pre-fix reference for the paired checks (same starts).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
