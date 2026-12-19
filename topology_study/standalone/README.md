@@ -141,8 +141,11 @@ Algorithm 2, one probing day:
   network limit or budget, the A homes four sizes a direction, the M set's microgrids k/4 of the largest change they
   can hold in all four quarter-hours from their exact charge (k = 1..4), at the flat prices, none below 0.01 kW. The
   operator drops an offer outside every tree's voltage band, the transformer or the hour's budget and never resizes
-  one. The A homes deliver on their actual load; the microgrids' batteries carry their charge through the day; both
-  are paid as delivered. An M case runs one probing day per passive history.
+  one; the baselines (RAND-H, RAND-F, EXC) choose among the same kept offers. The 0.01 kW floor (households.MIN_KW)
+  is the market's resolution, an assumption about the participants' market like the sizes and prices, separate from
+  the identification algorithm, which reads only the offers kept. The A homes deliver on their actual load; the
+  microgrids' batteries carry their charge through the day; both are paid as delivered. An M case runs one probing
+  day per passive history.
 - DUAL at the day's end: Algorithm 1's first tree on all the day's data, T_N^0, and the day's leader, T_L^0, each
   through Algorithm 1's loop with PROP's settings; the lower H is kept, a tie keeping T_N.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;

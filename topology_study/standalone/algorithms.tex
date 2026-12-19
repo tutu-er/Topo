@@ -150,8 +150,10 @@
 %    r + x tan(phi) taken at most 0.1 pu in the predictions. Offers (the battery world v2, OF): every participant
 %    forms its own discrete menu from its state before any network limit or budget (the A homes four sizes a
 %    direction; the M set's microgrids k/4 of the largest change they can hold in all four quarter-hours from their
-%    exact charge, k = 1..4, at the flat prices, none below 0.01 kW), and the operator drops an offer outside every
-%    tree's voltage band, the transformer or the hour's CNY budget, never resizing one; at most one offer per
+%    exact charge, k = 1..4, at the flat prices, none below 0.01 kW: households.MIN_KW, the market's resolution, an
+%    assumption about the participants' market, separate from the identification algorithm), and the operator drops
+%    an offer outside every tree's voltage band, the transformer or the hour's CNY budget, never resizing one (for
+%    PROP and the baselines RAND-H, RAND-F and EXC alike); at most one offer per
 %    customer, within the homes limit and the power cap. Solved by the order MIQP over all offers kept (each rival's
 %    kappa bounded through its own q; 20 s or 1% of its bound), started from the exact optimum over the 6 customers
 %    whose best single offer is worth most; the better of the two is placed.

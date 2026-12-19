@@ -30,7 +30,10 @@ Two worlds share one interface (`world`), used by probe_cert.probe_day:
               contracted import (F1's correction 1), and the charge it leaves drives the controller in later hours
               (the rebound the meters see). Pay as delivered at the flat prices.
 Households and Microgrids form their menus before any network limit or budget: the operator (probe_order_exact.menu)
-then drops an offer outside every tree's voltage band, the transformer or the hour's budget and never resizes one.
+then drops an offer outside every tree's voltage band, the transformer or the hour's budget and never resizes one, for
+PROP's order and for the baselines RAND-H, RAND-F and EXC alike (they choose among the same kept offers). MIN_KW, the
+smallest offer a participant makes (0.01 kW), is the market's resolution: an assumption about the participants'
+market, as the sizes and prices are, not a part of the identification algorithm (which reads only the offers kept).
 Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's), a deferrable load and its rebound
 at the device's own factor, 0.95 (assumed: the middle of the homes' 0.90-0.99, which vary by the hour with the rest
 of the home's load, main_cases.Case.tan): `order_tan` gives one factor per meter, for the prediction
@@ -67,7 +70,8 @@ LOAD_KW, LOAD_KWH = 2., 2.                  # a deferrable load (a water heater'
 DEFER = .25                # the share of the current demand that can be deferred (assumed; probe_cert.AGG_SHARE's 25%)
 REBOUND = .5               # the share of a deferrable load's deviation that returns in an hour
 SIZES = 4                  # offers per direction: k / SIZES of the largest, k = 1..SIZES
-MIN_KW = .01               # smaller offers are not made
+MIN_KW = .01               # the market's resolution (kW): smaller offers are not made (an assumption about the
+#                            participants' market, separate from the identification algorithm; module docstring)
 LOAD_TAN = float(np.tan(np.arccos(.95)))   # a deferrable device's power factor, 0.95 (main_cases.TAN_PF)
 FLAT_KW, FLAT_SHARE = 3., .4               # the first freeze's participants (node_probe.FLEX_KW, SHARE)
 DT = .25                   # h per quarter-hour
