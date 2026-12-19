@@ -6039,7 +6039,7 @@ MAST accuracy, 8 + 0 / 6 + 0: PROP 99.4 / 98.4%, W0T (PROP - node price in the R
 - Re-selection) 90.4 / 94.0%, WGBT (PROP - wide node MIQP and end steps) 58.1 / 58.8%; WG 99.3 / 98.4% (PROP's tree
 equal to WG's on all 32 at 6 + 0, one better at 8 + 0). Cabinet lines of 80 / 40: PROP 78 / 34, W0T 78 / 35, W0NT 77 /
 34, WGBT 0 / 0. Paired (wins / losses / ties of PROP): vs W0T 8/3/53 (p 0.11) / 3/4/25; vs W0NT 34/2/28 / 12/4/16; vs
-WGBT 48/0/16 / 26/0/6. Node price: PROP's wins are large (8 + 0: +7 to +27 meters, net +122 over 8 cases; 6 + 0: +9
+WGBT 48/0/16 / 26/0/6. Node price: PROP's wins are large (8 + 0: +7 to +27 meters, +122 over its 8 wins, -6 over its 3 losses; 6 + 0: +9
 to +13), W0T's small (+1 to +3) but one at 6 + 0 is a cabinet line (M1_1 s81: W0T 52/52, PROP 49/52 with 12 right
 paths); at 6 + 0 on seeds 81-82 the node price is a wash (net +23 meters over 7 cases, 4 W0T wins). Solver (8 + 0 /
 6 + 0): stopped node MIQPs PROP 1 of 1888 / 4 of 1116 (gaps up to 18 / 40 H), W0T 3 / 3, W0NT 2 / 2, WG 14 / 21.
