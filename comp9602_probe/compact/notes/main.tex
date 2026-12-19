@@ -1,0 +1,48 @@
+% !TeX program = xelatex
+\documentclass[UTF8,zihao=-4,scheme=plain,fontset=fandol,a4paper]{ctexart}
+\usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
+\usepackage[unicode,hidelinks]{hyperref}
+\hypersetup{pdftitle={共用线路辨识：从六户手算到十户最优实验设计},pdfauthor={COMP9602 课程研读资料}}
+\graphicspath{{../figures/}}
+\definecolor{ink}{HTML}{19283A}
+\definecolor{blue}{HTML}{204F92}
+\definecolor{sea}{HTML}{04675F}
+\definecolor{linegray}{HTML}{B9C8D4}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
+\fancyhead[R]{\small\color{sea}共用线路辨识}
+\fancyfoot[L]{\footnotesize\color{ink}六户与十户算例\quad\textbar\quad 模型、推导与复现}
+\fancyfoot[R]{\small\color{ink}\thepage}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.6pt plus 0.3pt}
+\linespread{1.26}
+\AtBeginDocument{\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}%
+  \setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{4pt}}
+\raggedbottom
+\newcommand{\pagehead}[2]{\clearpage\phantomsection\addcontentsline{toc}{section}{#1\space #2}%
+ {\zihao{2}\bfseries\color{ink}\textcolor{blue}{#1}\quad #2\par}\smallskip}
+\newcommand{\sub}[1]{\par\smallskip{\color{sea}\bfseries\zihao{4}#1\par}\nopagebreak}
+\newcommand{\key}[1]{\textcolor{blue}{\bfseries #1}}
+\newcommand{\cen}[1]{\par{\centering #1\par}}
+\newcommand{\fig}[2]{\par{\centering\includegraphics[width=#1\linewidth]{#2.pdf}\par}}
+\newcommand{\note}[1]{\par{\small\color{ink}#1\par}}
+\newcommand{\one}{\mathbf 1}
+\newcommand{\T}{\mathsf T}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\F}{\mathrm F}
+\newcommand{\R}{\mathbb R}
+\newcommand{\E}{\mathbb E}
+\newcommand{\diag}{\operatorname{diag}}
+\input{../results/values}
+\begin{document}
+\input{question}
+\input{derivation}
+\input{interpretation}
+\input{reproduce}
+\end{document}

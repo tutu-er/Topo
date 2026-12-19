@@ -1,6 +1,17 @@
-# Robust probes for one shared feeder line
+# Robust probing for a shared feeder line
 
-The [current COMP9602 project](quality/README.md) chooses the probes before the operator knows which meters have lost precision. It measures the value of waiting for the flags before combining the readings. The best precomputed linear score can use any flag-dependent decision. Allowing the weights themselves to change saves 44.45% and 45.51% in the main six- and ten-home stress cases. At equal precision the saving is zero.
+The [compact COMP9602 report and standalone scripts](compact/README.md) design the probes before the meter labels arrive. They minimize worst-case variance over all assignments of a precision profile. The six-home case needs one weight per meter. On the ten-home case, pair weights save another 6.65% over the optimized meter rule. Both main cases reach a 0.01% tolerance after one update of the energy split.
+
+* [NumPy solver](compact/robust.py), [raw-data checks](compact/checks.py) and [Python plots](compact/figures.py)
+* [Five-page English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [evidence and lecture pages](compact/READING.md)
+* [Energy comparisons](compact/results/energy.csv), [iteration traces](compact/results/iterations.csv) and [independent SDP checks](compact/audit/reference.csv)
+
+Run `python compact/robust.py` and `python compact/figures.py` from this directory. The scripts have no dependency on Topo data or the older implementations.
+
+<details>
+<summary>Earlier decision-risk formulation with history fits and AC replay</summary>
+
+The [earlier decision-risk project](quality/README.md) chooses the probes before the operator knows which meters have lost precision. It measures the value of waiting for the flags before combining the readings. The best precomputed linear score can use any flag-dependent decision. Allowing the weights themselves to change saves 44.45% and 45.51% in the main six- and ten-home stress cases. At equal precision the saving is zero.
 
 * [Five-page paper](quality/report/main.tex) and [中文推导](quality/notes/main.tex)
 * [Model, scope and runnable commands](quality/README.md) and [full-text references](quality/READING.md)
@@ -8,6 +19,8 @@ The [current COMP9602 project](quality/README.md) chooses the probes before the 
 * [Scalar solver](quality/model.py), [probe and decision rules](quality/policy.py), [fixed-score comparison](quality/scores.py) and [independent SDPs](quality/reference.py)
 
 Run `python -m quality 2 3 --flags 1 1/9` from this directory for the six-home case. The second argument multiplies the standard deviation bound. The flags are lower bounds on precision.
+
+</details>
 
 <details>
 <summary>Earlier course formulations, source preparation and the original Topo control</summary>
