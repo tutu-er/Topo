@@ -6033,6 +6033,16 @@ kWh and settled CNY as the world's rules give (M: flat prices on delivered energ
 a6f837c days, how many ordered M blocks were resized; then MAST first, cabinet lines, false lines, committed and
 settled CNY, delivered kWh, the solver check, case by case against the replica; for the baselines their spend
 against the plan (D6's r_S). Estimate about 60 job-h. No freeze, no rerun beyond these.
+*E2P PARTIAL 2 (2026-12-19 15:54 UTC; 96 of 192: 8 + 0 on seeds 81-84, 64 cases; 6 + 0 on 81-82, 32; readout
+arm_compare on copies, ~/readouts/E2P_partial2, runs_mirror/E2P_partial2 cmp_d8.md md5 2833d7da, cmp_d6.md c5675c8e).*
+MAST accuracy, 8 + 0 / 6 + 0: PROP 99.4 / 98.4%, W0T (PROP - node price in the Re-selection) 96.5 / 97.2%, W0NT (PROP
+- Re-selection) 90.4 / 94.0%, WGBT (PROP - wide node MIQP and end steps) 58.1 / 58.8%; WG 99.3 / 98.4% (PROP's tree
+equal to WG's on all 32 at 6 + 0, one better at 8 + 0). Cabinet lines of 80 / 40: PROP 78 / 34, W0T 78 / 35, W0NT 77 /
+34, WGBT 0 / 0. Paired (wins / losses / ties of PROP): vs W0T 8/3/53 (p 0.11) / 3/4/25; vs W0NT 34/2/28 / 12/4/16; vs
+WGBT 48/0/16 / 26/0/6. Node price: PROP's wins are large (8 + 0: +7 to +27 meters, net +122 over 8 cases; 6 + 0: +9
+to +13), W0T's small (+1 to +3) but one at 6 + 0 is a cabinet line (M1_1 s81: W0T 52/52, PROP 49/52 with 12 right
+paths); at 6 + 0 on seeds 81-82 the node price is a wash (net +23 meters over 7 cases, 4 W0T wins). Solver (8 + 0 /
+6 + 0): stopped node MIQPs PROP 1 of 1888 / 4 of 1116 (gaps up to 18 / 40 H), W0T 3 / 3, W0NT 2 / 2, WG 14 / 21.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
