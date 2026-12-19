@@ -1,86 +1,98 @@
+# 异质表计下的共用线路鲁棒探测
 
-# 异质调节成本下的共用线路鲁棒探测
+调节一组住户，用本组和组外的电表读数估计一条共用线的增益。输入 `U` 和读数权重 `W` 在未知噪声情景揭晓前一起决定。每行对应一条侧支，每列为一轮。不同住户有不同的调节平方单价。每个方案都使用一单位总预算，单轮没有固定费用。
 
-同一次试验要决定两件事，哪些住户调节，以及如何从电压变化中估计共用线路的增益。两种设计拿到相同的调节单价与方差清单，都不知道各块表对应哪一项。平均设计最小化均匀排列下的平均方差。鲁棒设计最小化最坏排列方差。
+## 最短运行路径
 
-## 独立运行
-
-Python 3.10 或以上版本。在脚本所在目录运行以下命令。两组主算例和全部图只需要 NumPy、Matplotlib，无需 Topo 仓库或外部数据。
+Python 3.10 或以上。解压后在脚本所在目录运行，无须 Topo 仓库或外部数据。
 
 ```bash
 python -m pip install -r requirements.txt
+python allocation.py
+```
+
+[allocation.py](allocation.py) 是通用入口。下例给出 32 块组内表、8 块参考表的首个打乱增量算例，以及两种自定义输入。`Experiment` 的输入是**方差**。
+
+```python
+from allocation import Experiment, optimize
+from many import instance
+from screen import screen
+from strategies import fold, two_group_bound
+
+anonymous = Experiment([2, 2, 1, 1], [1, 1, 9, 9])
+identified = Experiment([1, 3, 2], [2, 1, 4], n=2, extra=[3, 7, 1], count=1)
+case = instance(32, 8, 96020, "shuffled")
+plan, info = optimize(case)
+pair, single, menu, mean = screen(case)
+two = fold(plan, case.price)
+for p in (mean, pair, single, menu, plan, two):
+    print(p.method, p.U.shape[1], case.risk(p.W, average=True), case.risk(p.W))
+print(info["lower"], info["upper"], info["gap"])
+print(two_group_bound([1, 1, 9, 9]))       # (1.606887..., 0.04043278...)
+print(two_group_bound([4.7, 4.9, 5.1, 5.3]))  # 相同交点，峰值 0.1479035...
+```
+
+- `price` 为正单价向量，`n` 为单位方差参考表数。未给 `extra` 时，`base` 是一张仅知数值的匿名清单，对手可以任意重排。提供 `extra` 时，`base` 和 `extra` 逐表对应。最多 `count` 块表增加相应方差。最坏情景跨轮保持一致。
+- `plan.U` 和 `plan.W` 可直接使用。读数 `Y` 为减去当轮组外参考均值后的归一化平方电压降。估计量为 `(plan.W * Y).sum()`。若成本预算改为 `B`，输入乘以 `sqrt(B)`，读数权重除以同一数，方差除以 `B`。
+- `optimize` 先解每块表一个二阶锥的放松。横向长度能闭合就重建读数，再按正交投影重算输入。用修复后的乘子给出下界，按实际矩阵计算上界。若相对间隙超过 `1e-6`，由 [conic.py](conic.py) 解完整半定规划并再次检查。`exact_fallback=False` 可只返回锥下界、可行试验和实测间隙。此时须看间隙再判断精度。
+- [screen.py](screen.py) 比较两套固定方向、单轮前缀、增强候选集和平均方案。前缀内的权重已经对最坏增量优化。增强候选集还试若干种相对行长，并对方向做一维优化。该基准本身也需要计算。若平均下界不可达，返回可行的平均前缀作对照。
+- [strategies.py](strategies.py) 提供固定方向 B、C 和两轮构造。`two_group_bound(v, n)` 对等人数、两档价格、每组至少两行的任意正方差清单，返回交点和跨全部单价比的最大剩余节省。交点为 `inf` 时返回极限。`fold` 用完整设计的方向构造两轮方案，不能作为独立基准。
+- [robust.py](robust.py) 保留小算例直接解。它的 `design(sd, price, n, mode)` 输入是**标准差**。`mode` 可取 `"known"`、`"mean"`、`"robust"`。`protect` 最小化平均与最坏方差的加权和。[examples.py](examples.py) 的 `capped(2.0)` 给出十户平均方差上限为 2 的特定构造。
+
+## 复现实验和图件
+
+```bash
 python robust.py
 python checks.py
+python many.py
+python evidence.py
 python figures.py
 ```
 
-[robust.py](robust.py) 提供直接算法。[examples.py](examples.py) 给出六户、十户、均值上限与价格敏感性算例。[checks.py](checks.py) 用原始参考读数、单轮枚举、等号和反例检验结果。[figures.py](figures.py) 生成六幅图，每幅均有矢量 PDF、可编辑 SVG 和 600 dpi PNG。
+[checks.py](checks.py) 核查 144 组直接构造和额外的界与反例。[many.py](many.py) 生成 240 个受控输入的[逐例记录](results/many.csv)与[分组摘要](results/summary.csv)。组内表数为 16、32、64、128，参考表数为 1 或组内数的四分之一，每个组合使用种子 96020 至 96029。价格沿 1 到 9 的等比网格设置，基础值和另一组数值分别取网格的独立排列。[evidence.py](evidence.py) 导出[交点曲线](results/patterns.csv)和[首个 32 表打乱算例的全部输入与读数矩阵](results/exposure.csv)。
 
-对未通过直接构造检验的一般输入，[conic.py](conic.py) 会调用一次半定规划。用 `python -m pip install cvxpy clarabel` 加装依赖。枚举排列只用于小算例独立验证，一般求解无需枚举。
+[figures.py](figures.py) 用 Matplotlib 生成十幅矢量 PDF、文字可编辑 SVG 和 600 dpi PNG，保存在 `figures/`。已有上述 CSV 时，直接运行 `python figures.py` 即可重画。若更改了算例，先运行 `many.py` 和 `evidence.py` 更新 CSV。
 
-```python
-import numpy as np
-from robust import design, protect, risk
-from examples import capped
-
-sd, price = [1, 1, 3, 3], [2, 2, 1, 1]   # 十户，依次为 A、B、C、E
-for plan in [design(sd, price, mode="mean"),
-             design(sd, price), capped(2.0)]:
-    print(plan.method, plan.U.shape[1],
-          risk(plan.W, sd, mode="mean"), risk(plan.W, sd))
-
-q = design(sd, price)
-B = 16 * risk(q.W, sd)                    # 参考方差为 1，目标标准误差为 1/4
-U, W = np.sqrt(B) * q.U, q.W / np.sqrt(B)
-Y = (np.ones((4, 4)) + np.diag([2, 3, 4, 5])) @ U
-print(B, np.sum(W * Y))                   # 33.521835558...，1
-```
-
-- `sd` 是正的**标准差上限**，内部平方为方差。`price` 是各行调节平方的正单价，默认全 1。`n` 是单位参考表数，默认 1。行是组内侧支，列是一轮试验。`Y` 已减去每一轮的参考读数均值。
-- `design(sd, price, n, mode)` 返回 `U, W, method, lower`，依次是单位成本输入、共用线路读数权重、求解路径和该目标的方差下界。`robust` 为未知排列下的最坏目标，`mean` 为均匀排列平均，`known` 将输入顺序当作已知标签。已知标签时也可调用 `early(sd, n=1, price=None)`，返回 `U, W, V`。
-- `risk(W, sd, n, mode)` 评价固定方案。`protect(sd, price, radius, n)` 将目标改为 `(1-radius)*mean + radius*worst`。`capped(2.0)` 只用于指定的十户价格比 2 算例和直线段内的均值上限。一般均值约束可直接加入完整半定规划。
-- `two` 表示两侧支分段公式，`sorted` 表示精度单价比排序与合向量构造，`balanced` 表示等长读数和混合下界同时取等，`adverse` 表示某个排列已给出可达下界。`SDP` 表示通过 [conic.py](conic.py) 求最优矩阵后恢复。该路径会比较实际风险和谱范数下界，若相对偏差超过 `5e-6` 会报错。数字下界按浮点数计算。
-
-## 比较口径
-
-表中方差以单位调节成本和单位参考方差计。最坏降幅的分母为平均设计的最坏方差。平均增幅的分母为最小平均方差。末列的基准是固定同价时的均衡读数方向，按真实单价重算最优输入。
-
-| 户数 | 价格比 | 平均设计的最坏方差 | 鲁棒最坏方差 | 最坏降幅 | 平均增幅 | 相对沿用方向再省 |
-|---|---:|---:|---:|---:|---:|---:|
-| 六户 | 1.1 | 10.00000 | 6.24176 | 37.58% | 4.03% | 0.00% |
-| 十户 | 1.1 | 2.75245 | 1.79209 | 34.89% | 3.51% | 0.17% |
-| 六户 | 2 | 10.00000 | 7.94405 | 20.56% | 32.40% | 0.00% |
-| 十户 | 2 | 2.75000 | 2.09511 | 23.81% | 19.72% | 8.30% |
-| 十户 | 4 | 2.75000 | 2.11241 | 23.18% | 20.71% | 22.95% |
-
-- 已知任意正方差和单价时至多两轮。排序上界可能不可达，例如 `sd=[1,1.2,2,3]`、同价、一块参考表时，排序方差下界 0.666529，实际最优为 2/3。
-- 4.808164% 是同价、单参考、最小方差上限 1、至少三条组内侧支且标签已知时的最大单轮到多轮预算节省。它不限制未知排列下从平均设计改为鲁棒设计的收益。
-- 隐藏标签时三轮总够，`sd=[1,1,3,3]`、`price=[2,2,2,1]` 严格需要三轮。两个同样大小的价格组各至少两条侧支时，最小最坏方差与最小平均方差之比最多为 `(1+sqrt(2))/2`。六户每组一条，不适用。
-- 两种主例固定相同的精度清单，标签从未提供。十户价格比 2、平均方差不超过 2 时，最优最坏方差为 2.228275。更换标签获知时机属于另一项比较。
-
-| 图名 | 内容 |
+| 图名 | 读图时要区分的量 |
 |---|---|
-| `feeders` | 两种局部树、参与住户和参考表 |
-| `geometry` | 投影、两轮镜像和三轮必要性 |
-| `costs` | 两种公平对照、最坏方差降幅和平均代价 |
-| `frontier` | 最坏与平均方差的最优边界及均值上限 |
-| `limits` | 单轮改进紧界和鲁棒保护代价紧界 |
-| `convergence` | 价格比 3、4、6 时的方差上下界相对间隙 |
+| `feeders`、`geometry` | 六户和十户的组内侧支、参考表、读数投影与横向闭合 |
+| `frontier`、`limits` | 平均和最坏风险折中、已知标签的单轮界、未知标签的保护代价 |
+| `costs`、`patterns` | 沿用同价方向的损失、在两套方向中择优后的剩余节省 |
+| `study`、`exposure` | 增强候选集的剩余空间、锥迭代数、32 表预算与最坏八项 |
+| `protection`、`convergence` | 保护的平均代价、折回两轮后的余量、小算例二分间隙 |
+
+## 怎样解释收益
+
+`R` 是最坏方差。`A` 是所有排列或大小为 `count` 的子集均匀时的平均方差。均值是比较口径，未从实测频率拟合。对照风险为 `S`，联合方案最坏方差为 `U`，有效下界为 `L`。已实现的节省为 `1-U/S`，最多可节省 `1-L/S`。平均代价用返回方案的平均方差除以最小平均方差再减一。最小平均方差部分仅有上下界，取各端点的中位数，表中按两位小数显示。
+
+| 每类 80 例 | 相对 B、C 择优的中位节省 | 相对增强候选集 | 平均代价中位数范围 | 仅凭锥下界即可确认候选集余量不超过 5% |
+|---|---:|---:|---:|---:|
+| 匿名清单 `list` | 4.72% | 0.22% | 7.42%–7.43% | 80 |
+| 同比增量 `aligned` | 38.20% | 2.14% | 7.48%–7.68% | 76 |
+| 打乱增量 `shuffled` | 29.24% | 2.80% | 9.13%–9.19% | 67 |
+
+`saved_*`、`paid_*`、`protected_*`、`third_upper`、`folded_vs_menu` 列都已乘 100。`paid_*` 衡量所付的平均代价，`protected_*` 比较两种目标的最优值。`gap` 和 `relative_gap` 是相对数，前者对应求解器恢复的方案，后者允许在舍入误差下选择更好的候选。`folded` 为两轮可行值，`third_upper` 用下界核算第三轮最多还能省多少。不会把找到的可行值当成最佳两轮。
+
+- 十户价格比 1.1 时，最坏方差比平均最优方案低 34.89%，比 B 仅低 0.17%。价格比 2 时，比 B 低 8.30%，比 B、C 中较好者低 0.820%。价格比 4 时，后者仅剩 0.0011%。
+- 两档等人数且 `k/(n μ)=0.8` 时，清单不同可让峰值从约 4.0433% 变到 17.1573%。前者要求较大一半的均值达到门槛。不能将 4.04% 当作任意精度或价格的严格上界。
+- 单价 `(2,2,2,1)` 与清单 `(1,1,9,9)` 的第三轮严格必要。两组可行方向分别给出低于 0.713% 和 0.627% 的节省上界。三表反例的第三轮收益超过 1/101。240 组大输入的两轮可行方案给出的最大剩余空间低于 0.189%，只是这批输入的数值结果。
 
 ## 可选复核与报告
 
-完整工程中，先执行上面的独立运行命令，再运行
+在完整复现包中运行上述命令后，再执行
 
 ```bash
 python -m pip install -r audit/requirements.txt
-python -m audit.export
 python -m audit.general
 python -m audit.verify
+python -m audit.heterogeneous
+python -m audit.export
 latexmk -cd -pdf -interaction=nonstopmode -halt-on-error report/main.tex
 latexmk -cd -xelatex -interaction=nonstopmode -halt-on-error notes/main.tex
 ```
 
-- [主表](results/energy.csv) 含十组单价、方差与预算。[实际矩阵](results/matrices.csv) 记录单价比 2 的输入、权重以及三轮反例。[已知标签矩阵](results/early_plans.csv) 单列。其他结果为[价格扫描](results/sensitivity.csv)、[噪声扫描](results/stress.csv)、[前沿](results/frontier.csv)、[紧界和反例](results/threshold.csv)、[二分上下界](results/iterations.csv)和[排版数值](results/values.tex)。`pct` 列已乘 100，`gap` 为相对差，接近零处保留浮点舍入。
-- [符号检查](audit/general.py) 用 SymPy 验证关键恒等式和取等实例。[独立检查](audit/verify.py) 逐一构造完整分块半定规划，使用 CVXPY 的 SCS 和 Clarabel。见[已知精度 30 组](audit/early.csv)及[隐藏标签 51 组](audit/reference.csv)。SCS 全部返回最优，最大绝对方差差异小于 `7.71e-9`。Clarabel 在容差 `2e-9` 下有 4 组 `optimal_inaccurate`，最大绝对差异小于 `3.42e-8`。原始状态、迭代数和约束残差均保留。警告不参与解析证明。
-- [文献段落与课程对应](READING.md) 记录先前查阅的全文位置。六户和十户局部树源自 Topo 修订版 `65a72617`、种子 21。价格和噪声是指定的压力情景。计算只涉及单分叉线性模型，未重新拟合历史数据或运行交流潮流。上一版事前及事后标签对照可从任务分支提交 `38f96ce7` 追溯。
-- 主环境为 Python 3.10.20、NumPy 2.2.6、Matplotlib 3.10.8、CVXPY 1.7.5、Clarabel 0.11.1、SCS 3.2.11 和 SymPy 1.14.0。图件使用 STIX，英文用 IEEEtran 与 BibTeX，中文用 XeLaTeX 与 Fandol。未提供本地 `report/author.tex` 时署名为 Individual Project。
+- [英文稿](report/main.tex) 为 IEEE 双栏 10 pt 共 5 页。[中文推导](notes/main.tex) 26 页，快速阅读第 1–3、14–18、19–24 页。第 25、26 页为完整半定规划、核验和预算换算。图和排版数值来自 [figures.py](figures.py) 及 [audit/export.py](audit/export.py)。
+- [符号核查](audit/general.py) 验证关键恒等式、取等实例与反例。[小规模参考](audit/verify.py) 独立建立 81 个分块半定规划。见[已知精度 30 组](audit/early.csv)和[匿名清单 51 组](audit/reference.csv)。SCS 最大绝对方差差异小于 `7.71e-9`。Clarabel 有 4 组 `optimal_inaccurate`，最大绝对差异小于 `3.42e-8`。
+- [异质核查](audit/heterogeneous.py) 另做 38 次独立分块对照，记录于 [heterogeneous.csv](audit/heterogeneous.csv)，SCS 最大绝对差异小于 `5.58e-8`。还核查 108 个两组公式比较、40 个一般输入、七个倍增规模及无法闭合的反例。240 个受控算例中 10 个调用完整半定规划，最终最大相对间隙小于 `6.1e-9`。原始状态和残差保存在各 CSV。以上为浮点数核验。
+- [文献原文和课程对应](READING.md) 列出所用正文位置。两个小型模拟布局来自 Topo 修订版 `65a72617`，种子 21。价格和噪声为数学压力情景。计算限于线性单分叉、连续输入、逐轮无固定费、私有增益跨轮固定的情形。未重做历史拟合或交流潮流。
+- 核验环境为 Python 3.10.20、NumPy 2.2.6、Matplotlib 3.10.8、CVXPY 1.7.5、Clarabel 0.11.1、SCS 3.2.11、SymPy 1.14.0、TeX Live 2026。英文用 IEEEtran 和 BibTeX，中文用 XeLaTeX 和 Fandol。未提供本地 `report/author.tex` 时署名为 Individual Project。
