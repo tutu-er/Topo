@@ -12,7 +12,7 @@ import cvxpy as cp
 import numpy as np
 import sympy as sp
 
-from robust import solve
+from robust import early, solve
 
 
 def reference(sd, rule, n=1):
@@ -20,7 +20,8 @@ def reference(sd, rule, n=1):
     X = cp.Variable((k, k), symmetric=True)
     t = cp.Variable()
     constraints = [cp.trace(X) == 1]
-    for i, s in enumerate(sorted(set(permutations(sd)))):
+    profiles = [sd] if rule == "early" else sorted(set(permutations(sd)))
+    for i, s in enumerate(profiles):
         if i == 0 or rule != "fixed":
             R = cp.Variable((k, k), symmetric=True)
             Z = cp.Variable((k, k))
@@ -41,6 +42,51 @@ def reference(sd, rule, n=1):
         raise RuntimeError(problem.status)
     residual = max(float(np.max(c.violation())) for c in constraints)
     return problem.status, problem.value, residual
+
+
+def early_audit():
+    """No symmetry imposed. Compare each design to the block SDP at its true caps."""
+    main = [([1, t] * m, 1) for m in (1, 2) for t in (1, 1.5, 2, 3, 4)]
+    boundary = [
+        ([1.1, 1], 1),  # below the two-lateral switch
+        ([1, 3, 3], 1),  # k = 3, one reader
+        ([1, 3, 3, 3], 1),  # below the required count
+        ([1, 1.1, 1.1, 1.1], 1),  # mixed readers
+        ([1, 1, 2, 3, 4], 1),  # unequal nonminimal caps
+        ([1, 1] + [3] * 6, 1),  # k = 8, two readers
+        ([1, 1] + [3] * 7, 1),  # k = 9, two readers
+        ([1, 1] + [3] * 5, 2),  # a more precise reference
+        ([1, 1] + [1.2] * 7, 3),  # two good and two noisy readers
+        ([1] * 3 + [3] * 6, 1),  # first construction with three good readers
+    ]
+    with (
+        Path(__file__)
+        .with_name("early.csv")
+        .open("w", encoding="utf8", newline="") as f
+    ):
+        rows = csv.writer(f, lineterminator="\n")
+        rows.writerow(
+            "k,n,sd,trials,variance,sdp,status,abs_error,violation".split(",")
+        )
+        for sd, n in main + boundary:
+            U, _, value = early(sd, n)
+            status, ref, violation = reference(sd, "early", n)
+            err = abs(value - ref)
+            rows.writerow(
+                [
+                    len(sd),
+                    n,
+                    " ".join(map(str, sd)),
+                    U.shape[1],
+                    value,
+                    ref,
+                    status,
+                    err,
+                    violation,
+                ]
+            )
+            if not max(err, violation) < 2e-6:
+                raise ArithmeticError("Inspect the early SDP diagnostics.")
 
 
 def exact(sd, n, rule, x):
@@ -127,6 +173,8 @@ def check_additional():
 
 
 if __name__ == "__main__":
+    early_audit()
+    print("20 known-assignment SDP comparisons written to audit/early.csv.")
     check_additional()
     with (
         Path(__file__)

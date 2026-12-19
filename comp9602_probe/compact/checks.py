@@ -5,19 +5,37 @@ from itertools import permutations
 import numpy as np
 from numpy.testing import assert_allclose
 
-from robust import estimate, probes, solve, weights
+from robust import early, estimate, probes, solve, weights
 
 
 def raw_variance(U, sd, n):
-    """Least squares on raw meter readings with k local slopes and k offsets."""
-    k = len(sd)
-    zeros = np.zeros((n, k))
+    """Whiten raw readings, then remove the space of private gains and trial offsets."""
+    k, trials = U.shape
+    zeros = np.zeros((n, trials))
     signal = np.vstack([np.ones((k, k)) @ U, zeros])
     local = [np.vstack([e[:, None] * U, zeros]) for e in np.eye(k)]
-    offset = [np.tile(e, (k + n, 1)) for e in np.eye(k)]
+    offset = [np.tile(e, (k + n, 1)) for e in np.eye(trials)]
     scale = np.r_[sd, np.ones(n)][:, None]
     B = np.stack([(m / scale).ravel() for m in [signal, *local, *offset]], axis=1)
-    return np.linalg.inv(B.T @ B)[0, 0]
+    # A lateral that never moves has a zero column. Only h must be identifiable.
+    fit = np.linalg.lstsq(B[:, 1:], B[:, 0], rcond=None)[0]
+    residual = B[:, 0] - B[:, 1:] @ fit
+    return 1 / (residual @ residual)
+
+
+def check_early(sd, n=1):
+    U, W, V = early(sd, n)
+    assert U.shape == W.shape and U.shape[1] in (1, 2)
+    assert_allclose(np.sum(U**2), 1, atol=1e-14)
+    assert_allclose(np.sum(W * U, axis=1), 0, atol=2e-14)
+    assert_allclose(W.sum(axis=0) @ U.sum(axis=0), 1, atol=1e-14)
+    assert_allclose(V, raw_variance(U, sd, n), rtol=3e-12)
+    noise = np.sum((np.asarray(sd)[:, None] * W) ** 2) + np.sum(W.sum(axis=0) ** 2) / n
+    assert_allclose(V, noise, rtol=1e-13)
+    for h in (0, 1, 3.5):
+        Y = (h + np.diag(np.arange(1, len(sd) + 1))) @ U
+        assert_allclose(np.sum(W * Y), h, atol=5e-14)
+    return V
 
 
 def check(profile, n=1):
@@ -53,6 +71,9 @@ def check(profile, n=1):
                 assert_allclose(estimate(Y, x, Z, energy=7), h, atol=2e-14)
 
     fixed, meter, pair = values
+    if len(set(profile)) <= 2:
+        for sd in set(permutations(profile)):
+            assert check_early(sd, n) <= pair + 1e-11
     assert_allclose(fixed, exact, rtol=1e-12)
     if min(profile) == max(profile):
         assert_allclose(values, fixed, rtol=1e-12)
@@ -82,3 +103,35 @@ if __name__ == "__main__":
             C = np.diag(np.square(sd)) + 1
             assert_allclose(np.sum(W * (C @ W)), raw_variance(U, sd, 1), rtol=2e-12)
     print("13 profiles passed, including all distinct meter permutations.")
+    assert_allclose(check_early([1, 3]), 2)
+    assert_allclose(16 * check_early([1, 1, 3, 3]), 6 + 2 * np.sqrt(5))
+    r = (np.sqrt(5) - 1) / 2
+    probes10 = np.array([[r, np.sqrt(r)], [r, -np.sqrt(r)], [1 + r, 0], [1 + r, 0]])
+    U, W, _ = early([1, 1, 3, 3])
+    assert_allclose(U * np.sqrt(5 + np.sqrt(5)), probes10, atol=1e-14)
+    assert_allclose(W[2:], 0, atol=1e-15)
+    assert early([1, 1] + [3] * 6)[0].shape[1] == 1
+    with np.testing.assert_raises(ValueError):
+        early([1, 1.2, 2, 3])  # more than two levels below the coverage threshold
+    with np.testing.assert_raises(ValueError):
+        early([0.5, 2, 2])  # singleton fractional group
+    with np.testing.assert_raises(ValueError):
+        early([1, 1e200])
+    check_early([1.1, 1], n=1)  # two active readers in the two-lateral case
+    check_early([4, 1, 1, 2, 3])  # threshold still works with unequal worse meters
+    for n in (1, 2, 5):
+        for k in range(3, 13):
+            clean = ((np.sqrt(1 + k / n) + 1) / k) ** 2
+            for m in range(1, k + 1):
+                for tau in (1.1, 3):
+                    sd = [tau] * (k - m) + [1] * m
+                    value = check_early(sd, n)
+                    assert np.isclose(value, clean, rtol=1e-11, atol=1e-13) == (
+                        k * n <= 2 * m * n + m**2
+                    )
+                    # Exhaust all possible counts of listeners in a single trial.
+                    d = np.arange(1, k)
+                    D = np.cumsum(np.sort(1 / np.square(sd))[::-1])[:-1]
+                    best_one = np.min((1 / D + 1 / n) / (k - d))
+                    assert value <= best_one + 1e-12
+    print("450 two-level cases passed the threshold, GLS and one-trial checks.")

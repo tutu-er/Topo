@@ -1,7 +1,8 @@
 """Shared-line probing. Run 'python robust.py' with NumPy only.
 
 sd lists standard-deviation caps relative to a reference meter. n counts references.
-solve uses their unordered profile. weights uses their actual order after probing.
+early uses the actual assignment before probing. solve sees just the unordered
+list. For late labels, weights uses the actual assignment only after probing.
 """
 
 import numpy as np
@@ -13,7 +14,84 @@ def _variances(sd, n):
         raise ValueError("Supply at least two positive, finite standard deviations.")
     if not isinstance(n, (int, np.integer)) or n < 1:
         raise ValueError("n must count at least one reference meter.")
-    return s**2
+    with np.errstate(over="ignore", under="ignore"):
+        v = s**2
+    if not np.all(np.isfinite(v) & (v > 0)):
+        raise ValueError("Variance caps must be representable as positive floats.")
+    return v
+
+
+def _two(v, n):
+    """Two laterals. Minimize the squared nuclear norm over one cross-weight."""
+    order = np.argsort(v)
+    a, b = v[order] + 1 / n
+    if b - a >= 1 / (n**2 * a):  # the less precise row receives zero weight
+        U = np.array([[0.0], [1.0]])
+        return U[order], U[::-1][order], a
+    c = np.sqrt(a * b - 1 / n**2)
+    # Rationalize a-c and b-c to handle nearly equal inputs.
+    p = (1 / n**2 - a * (b - a)) / (a + c)
+    q = (1 / n**2 + b * (b - a)) / (b + c)
+    Z = np.array([[0, q], [p, 0]]) / (p + q)
+    L = np.linalg.cholesky([[a, 1 / n], [1 / n, b]]).T
+    H, s, Kt = np.linalg.svd(L @ Z)
+    U = Kt.T * np.sqrt(s / s.sum())
+    W = np.linalg.solve(L, H) * np.sqrt(s * s.sum())
+    return U[order], W[order], s.sum() ** 2
+
+
+def _project(P, rows, mass):
+    """Sum to (mass, 0) with each row p satisfying p[0] = ||p||^2."""
+    # Keep a mathematical integer endpoint from generating a spurious trial.
+    if abs(mass - round(mass)) <= 4 * np.spacing(mass):
+        mass = round(mass)
+    if mass == int(mass):
+        P[rows[: int(mass)], 0] = 1
+        return
+    full = max(0, int(mass) - 1)
+    P[rows[:full], 0] = 1
+    r = (mass - full) / 2
+    s = np.sqrt(r * (1 - r))
+    P[rows[full : full + 2]] = [[r, -s], [r, s]]
+
+
+def early(sd, n=1):
+    """Return unit-energy probes U, coefficients W on differences, and variance.
+
+    One or two trials suffice for two precision levels with sd >= 1. Additional
+    levels are allowed when enough best meters attain the all-best lower bound.
+    """
+    v = _variances(sd, n)
+    k, a = len(v), v.min()
+    if k == 2:
+        return _two(v, n)
+    good, other = np.flatnonzero(v == a), np.flatnonzero(v != a)
+    m = len(good)
+
+    def root(h):
+        return h / (1 + np.sqrt(1 + h / (n * a)))
+
+    target = root(k)
+    P = np.zeros((k, 2))
+    if m == 1 and target < 1:
+        raise ValueError("A unique best meter with target < 1 needs the full SDP.")
+    _project(P, good, min(m, target))
+    if m < target:
+        if not np.all(v[other] == v[other[0]]):
+            raise ValueError("More than two active precision levels need the full SDP.")
+        ratio = v[other[0]] / a
+        extra = ratio * max(0.0, root(m + (k - m) / ratio) - m)
+        _project(P, other, extra)
+
+    if not P[:, 1].any():
+        P = P[:, :1]
+    U = -P
+    U[:, 0] += 1  # e - p_i is perpendicular to p_i within each row.
+    U /= np.linalg.norm(U)
+    W = P / v[:, None]
+    W /= W.sum(axis=0) @ U.sum(axis=0)
+    variance = np.sum(v[:, None] * W**2) + np.sum(W.sum(axis=0) ** 2) / n
+    return U, W, variance
 
 
 def _weights(x, v, n, rule):
@@ -104,13 +182,17 @@ def estimate(Y, x, Z, energy=1.0):
 
 
 if __name__ == "__main__":
-    print("homes  rule       share    variance   energy   updates")
+    print("homes  information    variance     energy   trials   updates")
     for homes, sd in [(6, [1, 3]), (10, [1, 1, 3, 3])]:
-        for rule in ("fixed", "meter", "pair"):
-            x, bounds = solve(sd, rule)
+        for name, rule in [("none", "fixed"), ("late", "pair")]:
+            _, bounds = solve(sd, rule)
             variance = bounds[-1, 1]
             # At unit reference noise, target standard error 1/4 needs 16 V.
             print(
-                f"{homes:5}  {rule:6}  {x:9.6f}  {variance:10.6f}  "
-                f"{16 * variance:7.3f}  {len(bounds) - 1:8}"
+                f"{homes:5}  {name:11}  {variance:10.6f}  "
+                f"{16 * variance:9.4f}  {len(sd):7}  {len(bounds) - 1:8}"
             )
+        U, W, value = early(sd)
+        print(
+            f"{homes:5}  early        {value:10.6f}  {16 * value:9.4f}  {U.shape[1]:7}  direct"
+        )
