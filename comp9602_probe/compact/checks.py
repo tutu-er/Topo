@@ -114,6 +114,10 @@ if __name__ == "__main__":
     print("13 profiles passed, including all distinct meter permutations.")
     assert_allclose(check_early([1, 3]), 2)
     assert_allclose(16 * check_early([1, 1, 3, 3]), 6 + 2 * np.sqrt(5))
+    # Same early labels and one trial. Move the homes whose meters are unused.
+    for d, cost in [(1, 32 / 3), (2, 12), (3, 16 * (1 + 9 / 19))]:
+        U = np.r_[np.zeros(d), np.ones(4 - d)][:, None] / np.sqrt(4 - d)
+        assert_allclose(16 * raw_variance(U, [1, 1, 3, 3], 1), cost, rtol=1e-13)
     r = (np.sqrt(5) - 1) / 2
     probes10 = np.array([[r, np.sqrt(r)], [r, -np.sqrt(r)], [1 + r, 0], [1 + r, 0]])
     U, W, _ = early([1, 1, 3, 3])

@@ -63,6 +63,8 @@ def case(k, tau, traces):
         same_split=energy(sd, row["x_fixed"]),
         half=energy(sd, 0.5),
         early_rescaled=pair / (k * (columns @ columns)),
+        # Half listen, half probe. At tau=1 any half can listen.
+        half_readers=float(single[k // 2 - 1]),
         best_single=float(min(single)),
         single_readers=int(d[np.argmin(single)]),
         early=16 * value,
@@ -76,9 +78,11 @@ def case(k, tau, traces):
     row["save_retune_pct"] = 100 * (1 - pair / row["same_split"])
     row["save_half_pct"] = 100 * (1 - pair / row["half"])
     row["save_timing_pct"] = 100 * (1 - row["early"] / pair)
+    row["save_roles_pct"] = 100 * (1 - row["best_single"] / row["half_readers"])
     row["save_single_pct"] = 100 * (1 - row["early"] / row["best_single"])
     row["retune_upper_pct"] = 100 * (
-        1 - 1 / (1 + (x - row["x_fixed"]) ** 2 / (row["x_fixed"] * (1 - row["x_fixed"])))
+        1
+        - 1 / (1 + (x - row["x_fixed"]) ** 2 / (row["x_fixed"] * (1 - row["x_fixed"])))
     )
     assert row["save_retune_pct"] <= row["retune_upper_pct"] + 1e-10
     assert np.isclose(energy(sd, x), pair, rtol=1e-12, atol=1e-13)
@@ -152,7 +156,9 @@ def matrices():
             x, _ = solve(sd, rule)
             Z, U = weights(sd, x, rule), probes(k, x)
             for (i, j), z in np.ndenumerate(Z):
-                yield dict(k=k, rule=rule, row=labels[i], column=labels[j], Z=z, U=U[i, j])
+                yield dict(
+                    k=k, rule=rule, row=labels[i], column=labels[j], Z=z, U=U[i, j]
+                )
 
 
 def latex(cases):
@@ -175,6 +181,8 @@ def latex(cases):
             ("save_retune_pct", "Tune", 6),
             ("early", "Early", 6),
             ("early_rescaled", "Rescaled", 6),
+            ("half_readers", "Listen", 6),
+            ("save_roles_pct", "Roles", 2),
             ("best_single", "Single", 6),
             ("clean", "Clean", 6),
             ("half", "Half", 6),
@@ -203,7 +211,9 @@ def latex(cases):
             )
         lines.append(" & ".join(cells) + r"\\")
     lines.append("}")
-    (OUT / "values.tex").write_text("\n".join(lines) + "\n", encoding="utf8", newline="\n")
+    (OUT / "values.tex").write_text(
+        "\n".join(lines) + "\n", encoding="utf8", newline="\n"
+    )
 
 
 if __name__ == "__main__":

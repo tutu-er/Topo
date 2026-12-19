@@ -64,5 +64,15 @@ if __name__ == "__main__":
     residual = 100 * (sp.Rational(3, 2) * C - M * M.T)
     assert residual[0, :] == sp.zeros(1, 4)
     assert all(residual[1:i, 1:i].det() > 0 for i in (2, 3, 4))
-    assert early([1, 1.2, 1.2, 1.2])[2] < 2 / 3
-    print("Distinct-cap example: exact spectral lower bound 2/3, attained in one trial.")
+    # Matching feasible trial: read meter 1 and split the input among 2, 3, 4.
+    u = sp.Matrix([0, 1, 1, 1]) / sp.sqrt(3)
+    w = sp.Matrix([1, 0, 0, 0]) / sp.sqrt(3)
+    assert u.dot(u) == 1 and u.multiply_elementwise(w).is_zero_matrix
+    assert sum(u) * sum(w) == 1 and w.dot(C * w) == sp.Rational(2, 3)
+    # Maximizing the sorted bound uses only the first two precision levels.
+    D = sp.sqrt(2 + 3 / v[1]) - 1
+    d = 1 + v[1] * (D - 1)
+    assert 1 < d < 2 and 1 / (v[1] * D**2) < sp.Rational(2, 3)
+    print(
+        "Distinct-cap example: exact spectral lower bound 2/3, attained in one trial."
+    )

@@ -34,7 +34,7 @@ Early, optimal & \EarlySix & \EarlyTen\\
 Late, probe separately & \FullSeparateSix & \FullSeparateTen\\
 Late, share $1/2$ & \HalfSix & \HalfTen\\
 Late, keep no-label share $x_0$ & \FrozenSix & \FrozenTen\\
-Early, rescale late probes~\eqref{eq:scale} & \RescaledSix & \RescaledTen\\
+Early, read all precise, one trial & \ListenSix & \ListenTen\\
 Early, best single trial & \SingleSix & \SingleTen\\
 \midrule
 All meters precise, optimal & \CleanSix & \CleanTen\\
@@ -58,34 +58,34 @@ its input. Both noisy meters receive zero weight, although
 their loads carry most of the probe energy
 (Fig.~\ref{fig:projection}). The required energy is exactly
 $16/(\sqrt5-1)^2=6+2\sqrt5$.
-With a single trial the best choice is $d=1$, giving
-$32/3$ (Fig.~\ref{fig:coverage}). Two precise meters suffice
-up to $k=8$ for $n=1$. At $k=9$ they need $3.42857$
-energy units compared with the all-precise $3.42213$.
+For $n=1$, two precise meters suffice up to $k=8$.
+At $k=9$ they need $3.42857$ energy units compared
+with the all-precise $3.42213$.
 
 \subsection{What accounts for the saving?}
 \lead{Information}
-Moving from no labels to late labels saves
-\SaveSix\% and \SaveTen\%. Moving from late to early
-saves \TimingSix\% and \TimingTen\% relative to the late
-optima. Both comparisons optimize each policy under
-its own information. The labels have no value when
-$\tau=1$.
+Late labels save \SaveSix\% and \SaveTen\% over no labels.
+Early labels save \TimingSix\% and \TimingTen\% over late
+labels. Each design is optimal for its information.
+At $\tau=1$ all three costs coincide.
 
-\lead{Design under identical information}
-With late labels and weights refitted throughout, replacing
-separate probes saves \OrthSix\% and \OrthTen\%. Starting
-at $x=1/2$ leaves \HalfGainSix\% and \HalfGainTen\%.
-Starting instead at $x_0$, the savings fall to
-$0.00035\%$ and $1.04\%$. Indeed, evaluating
-\eqref{eq:two} at the optimal $Z_\star$ bounds
+\lead{Late probe design}
+Refit weights for every probe. Optimizing $x$ saves
+\OrthSix\% and \OrthTen\% over separate probes but only
+$0.00035\%$ and $1.04\%$ over $x_0$.
+Using $Z_\star$ in~\eqref{eq:two} bounds
 $\phi(x_0)/V_{\rm late}-1$ by
 $(x_0-x_\star)^2/[x_0(1-x_0)]$. In ten homes
 $x_0=0.572949$ and $x_\star=\ShareTen$, so the saving
-cannot exceed \TuneLimitTen\%. With early labels the
-second trial saves \SecondSix\% and \SecondTen\% relative
-to the best single trial. Percentages use the starting
-energy of each comparison.
+cannot exceed \TuneLimitTen\%.
+
+\lead{Early probe design}
+In ten homes, reading both precise meters in one trial
+leaves two loads to move and costs $16/I(2)=12$.
+Reading A alone frees B to move. The best single trial
+costs $16/I(1)=32/3$, saving \RolesTen\% (Fig.~\ref{fig:coverage}).
+A second trial saves a further \SecondTen\%.
+Neither step saves energy in six homes.
 
 \begin{figure}[!t]
 \centering
@@ -126,13 +126,13 @@ on 450 combinations of $3\le k\le12$, $1\le m\le k$,
 $n\in\{1,2,5\}$ and $\tau\in\{1.1,3\}$.
 
 \section{Conclusion}
-At ten homes, early information saves \TimingTen\%,
-whereas refining the late share $x_0$ saves $1.04\%$.
-Early probes can use noisy locations to move load without
-relying on their readings. The threshold for doing so
-at the all-precise cost assumes a common junction,
-reliable labels and unrestricted inputs. A next step is to
-price a preliminary precision check against its energy saving.
+Early labels save \TimingTen\% in ten homes. Retuning the
+late share $x_0$ saves $1.04\%$. In fact, permutation averaging
+equalizes the assignment costs of an average-optimal SDP
+solution. Thus uniform mean and worst variance have the
+same optimum here. The savings come from adapting to
+labels. Matching the all-precise bound in~\eqref{eq:threshold}
+assumes one junction, reliable labels and unrestricted inputs.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

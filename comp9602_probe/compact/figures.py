@@ -66,7 +66,9 @@ def feeders():
     """Each lateral ends in two homes. The outside meter is read only."""
     fig, axes = plt.subplots(1, 2, figsize=(3.48, 1.68), width_ratios=[3, 5])
     fig.subplots_adjust(left=0.01, right=0.99, top=0.80, bottom=0.21, wspace=0.12)
-    for ax, labels, title in zip(axes, ["ABC", "ABCED"], ["(a) Six homes", "(b) Ten homes"]):
+    for ax, labels, title in zip(
+        axes, ["ABC", "ABCED"], ["(a) Six homes", "(b) Ten homes"]
+    ):
         k = len(labels) - 1
         x = np.arange(k + 1, dtype=float)
         x[-1] += 0.16  # a little space before the reference lateral
@@ -157,7 +159,9 @@ def weight_maps():
         ax.set_aspect("equal")
         for (i, j), val in np.ndenumerate(Z):
             if i == j:
-                ax.plot([j - 0.13, j + 0.13], [i + 0.13, i - 0.13], color="#8595a4", lw=0.7)
+                ax.plot(
+                    [j - 0.13, j + 0.13], [i + 0.13, i - 0.13], color="#8595a4", lw=0.7
+                )
             else:
                 ax.text(
                     j,
@@ -175,7 +179,9 @@ def weight_maps():
         ax.set_title(title, pad=5)
         ax.set_xlabel("Probed lateral $j$", labelpad=2)
     axes[0].set_ylabel("Measuring lateral $i$", labelpad=2)
-    bar = fig.colorbar(im, cax=fig.add_axes([0.915, 0.19, 0.014, 0.668]), ticks=[0, 6, 12, 18])
+    bar = fig.colorbar(
+        im, cax=fig.add_axes([0.915, 0.19, 0.014, 0.668]), ticks=[0, 6, 12, 18]
+    )
     bar.set_label("Weight (%)", labelpad=2)
     bar.outline.set_visible(False)
     bar.solids.set_rasterized(False)
@@ -216,8 +222,12 @@ def projection():
             )
         a, b = -p / np.linalg.norm(p), (e - p) / np.linalg.norm(e - p)
         ax.plot(*(p + 0.064 * np.array([a, a + b, b])).T, color=GRAY, lw=0.75)
-        ax.text(0.205, 0.315 * sign, rf"$p_{{{lab}}}$", color=BLUE, ha="center", va="center")
-        ax.text(1.04, 0.33 * sign, rf"$e-p_{{{lab}}}$", color=RED, ha="center", va="center")
+        ax.text(
+            0.205, 0.315 * sign, rf"$p_{{{lab}}}$", color=BLUE, ha="center", va="center"
+        )
+        ax.text(
+            1.04, 0.33 * sign, rf"$e-p_{{{lab}}}$", color=RED, ha="center", va="center"
+        )
     ax.set_title("(a) Two trials", pad=6)
     ax.set(xlim=(-0.16, 1.27), ylim=(-0.53, 0.53), aspect="equal")
     ax.axis("off")
@@ -279,7 +289,20 @@ def coverage():
     h = np.sqrt(5) - 1
     a.plot(h, h**2, marker="*", ms=9.4, color=RED, mec="white", mew=0.55, zorder=5)
     a.plot([h, h], [0, h**2], color=RED, lw=0.6, ls=(0, (2, 3)))
-    a.text(h + 0.08, 0.41, r"$d_\star=\sqrt{5}-1$", color=RED, fontsize=8.5)
+    for count, label, x, y in [
+        (1, "1 reader", 0.80, 0.84),
+        (2, "2 readers", 2.01, 0.84),
+    ]:
+        a.annotate(
+            label,
+            xy=(count, info[count * 100]),
+            xytext=(x, y),
+            ha="center",
+            color=INK,
+            fontsize=8.2,
+            arrowprops=dict(arrowstyle="-", color=GRAY, lw=0.65, shrinkB=4),
+        )
+    a.text(h + 0.08, 0.33, r"$d_\star=\sqrt{5}-1$", color=RED, fontsize=8.5)
     a.text(3.04, 1.125, "All precise", ha="center", color=GRAY, fontsize=8.3)
     a.text(2.80, 0.62, "Two precise", ha="right", color=BLUE, fontsize=8.3)
     a.set(
@@ -336,7 +359,9 @@ def information():
         values = []
         for t in tau:
             sd = [1, t] * (k // 2)
-            values.append([solve(sd, "fixed")[1][-1, 1], solve(sd)[1][-1, 1], early(sd)[2]])
+            values.append(
+                [solve(sd, "fixed")[1][-1, 1], solve(sd)[1][-1, 1], early(sd)[2]]
+            )
         series = 16 * np.array(values).T
         ax.axvline(3, color=RULE, lw=0.8, ls=(0, (2, 3)))
         for y, color, ls, marker, name in zip(
