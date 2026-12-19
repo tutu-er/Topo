@@ -63,7 +63,8 @@ def exact(sd, n, rule, x):
     p2 = sp.trace(C * Z * Q * Z.T)
     q2 = (k - 1) * sp.trace(C * Z * P * Z.T)
     high = p2 / x + q2 / (1 - x)
-    low = high**2 / max(p2 / x**2, q2 / (1 - x) ** 2)
+    slope = q2 / (1 - x) ** 2 - p2 / x**2
+    low = max(sp.Rational(1, k * n), high - k * n * slope**2 / 4)
     assert 0 < low <= high and high == 1 / sum(coefficients)
     return low, high
 
@@ -108,7 +109,25 @@ def run(stream):
                 raise ArithmeticError("Inspect SDP diagnostics.")
 
 
+def check_additional():
+    # Refit each plotted sensitivity case, plus the practical one-update rule.
+    for tau in (2, 3, 4):
+        for ell, n in [(j, 1) for j in range(5)] + [(2, j) for j in (2, 4, 8, 16)]:
+            sd = [1] * (4 - ell) + [tau] * ell
+            for rule in ("fixed", "meter", "pair"):
+                x, trace = solve(sd, rule, n)
+                low, high = exact(sd, n, rule, x)
+                assert high / low - 1 < sp.Rational(1, 10**12)
+                assert abs(float(high) - trace[-1, 1]) < 2e-13
+    for sd in ([1, 3], [1, 1, 3, 3]):
+        x, trace = solve(sd, tol=1e-4)
+        low, high = exact(sd, 1, "pair", x)
+        assert len(trace) == 2 and high / low - 1 < sp.Rational(1, 10**4)
+        print(len(sd), "inputs. One-update relative bound", float(high / low - 1))
+
+
 if __name__ == "__main__":
+    check_additional()
     with (
         Path(__file__)
         .with_name("reference.csv")

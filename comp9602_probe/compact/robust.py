@@ -59,9 +59,12 @@ def solve(sd, rule="pair", n=1, tol=1e-12):
         q = np.sqrt((k - 1) * contrast)
 
         upper = p**2 / x + q**2 / (1 - x)
-        lower = (upper / max(p / x, q / (1 - x))) ** 2
+        # The reference term 1/(k*n*x) gives curvature at least 2/(k*n).
+        slope = (q / (1 - x)) ** 2 - (p / x) ** 2
+        error = k * n * slope**2 / 4
+        lower = max(1 / (k * n), upper - error)
         trace.append((lower, upper))
-        if upper - lower <= tol * lower:
+        if error <= tol * lower:
             return x, np.array(trace)
         x = p / (p + q)
     raise ArithmeticError("Relative variance gap did not close in 200 iterations.")

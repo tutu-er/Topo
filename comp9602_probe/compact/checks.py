@@ -71,4 +71,14 @@ if __name__ == "__main__":
     check([1, 1.7, 2.3], n=2)
     check([1, 1, 1, 3])
     check([1, 3, 3, 3])
+    for sd in ([1, 3], [1, 1, 3, 3]):
+        x, trace = solve(sd, tol=1e-4)
+        assert len(trace) == 2  # the initial point and one update
+        assert trace[-1, 1] / solve(sd)[1][-1, 1] <= 1 + 1e-4
+        for x in (1 / len(sd), 0.5, 0.8):
+            Z = weights(sd, x)
+            U = probes(len(sd), x)
+            W = np.linalg.solve(U, Z.T).T
+            C = np.diag(np.square(sd)) + 1
+            assert_allclose(np.sum(W * (C @ W)), raw_variance(U, sd, 1), rtol=2e-12)
     print("13 profiles passed, including all distinct meter permutations.")
