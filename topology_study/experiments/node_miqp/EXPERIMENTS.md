@@ -6043,6 +6043,47 @@ WGBT 48/0/16 / 26/0/6. Node price: PROP's wins are large (8 + 0: +7 to +27 meter
 to +13), W0T's small (+1 to +3) but one at 6 + 0 is a cabinet line (M1_1 s81: W0T 52/52, PROP 49/52 with 12 right
 paths); at 6 + 0 on seeds 81-82 the node price is a wash (net +23 meters over 7 cases, 4 W0T wins). Solver (8 + 0 /
 6 + 0): stopped node MIQPs PROP 1 of 1888 / 4 of 1116 (gaps up to 18 / 40 H), W0T 3 / 3, W0NT 2 / 2, WG 14 / 21.
+*The user's decisions on OF's eight open points (2026-12-19 15:02 UTC; it reached the code agent mid-run, read from
+its transcript at 16:00).* (1) Remove passive_rate, SAMPLE_HOURS, Z_DAY, margin and the rates; use target(k) for
+question filtering and closure; keep PLACE_MARGIN, q_R(0) in the order objective and the hourly "passive" log. (2)
+Remove the KAPPA switch and the "leader" branch; keep kappa_R's usefulness form, update, p0 = 0.5, bounds and its use
+through shrink(); kappa_R = the realised effectiveness of predicted probing evidence (model approximation, parameter
+refitting, forecasting and physical delivery errors); remove ask()'s unused return values. (3) Regenerate the
+standalone and its documents; walkthrough.html if its generator exists, else mark it outdated. (4) BATTERY_VERSION 2
+approved; v1 passive starts and A-set rows accepted where their equivalence is verified; v1 M-set probing rows are
+historical references only; NOORD equivalence verified before its rows are reused; the aggregate-cap correction
+versioned apart from OF, both versions recorded in every relevant result and preflight check. (5) The unified A/M
+discrete offers, the common down-then-up order and MIN_KW = 0.01 kW approved; MIN_KW a market-resolution assumption,
+separate from identification; participants' offers independent of network limits and budgets; the operator rejects,
+never resizes; for PROP, RAND-H, RAND-F and EXC. (6) Keep "offered" and "kept" with explicit counting (no zero
+options); keep accepted offers, ordered and delivered energy, committed and settled costs and physical-limit
+diagnostics; no unnecessary diagnostic calculations in normal execution. (7) One full-precision committed cost
+internally, rounded only for presentation; committed for budget enforcement, settled for reported expenditure and
+matched-spend comparisons. (8) Keep the 3-hour A/M check as a fast regression; before any freeze, a full 5 + 1
+end-to-end equivalence (s81 A1_0, M2p_1, from the actual 5-day trees, 24 hours and the final DUAL, deterministic
+settings, apart from wall-clock performance). Also: C1b separate and decision-neutral against the reference (need,
+kappa_R, questions, orders, observations, trees), closure-boundary tests, kappa symmetry and shrink tests kept, the
+strict test set with no failure or skip; budget reset, ETA_HOURS, certificate consistency, data provenance and
+batch-failure handling followed up separately. Experiments: OF and CAP stay separate changes, but "a mandatory
+four-arm paired experiment is no longer necessary": a seed-81 comparison of the original and the final corrected
+resource models first, OF's and CAP's single effects only if it shows material discrepancies; no paired-day
+experiment, large rerun, freeze or confirmation until the review is complete; 93-94 untouched. So the paired seed-81
+check above (5748d4f) is SUPERSEDED, not run. Done so far: C1b 1054fca (720 tests passed, none skipped; check 8
+identical), of_check 09e741d (P0's stored v1 seed-81 rows: OF CHECK PASSED on 16 days, all 1796 M orders own-range
+blocks, none resized at those days; r_S 0.913-1.0). In progress: CAP branch (exp/prop_cap_20261219, the hunk of the
+audit's correction alone, CAP_VERSION), points 5-7, the combined head exp/prop_ofcap_20261219, the NOORD and A
+equivalence checks (a6f837c vs the combined head, deterministic) and point 8's end-to-end check.
+
+*Seed-81 comparison of the resource models, PLANNED 2026-12-19 16:03 UTC (for review; not run).* Original = battery
+v1 with the leaked cap: P1.2R's own seed-81 PROP M rows (a6f837c, PROP's starts, DUAL ends; already run). Final =
+battery 2, cap 2 at the combined head: PROP 5 + 1 + DUAL on the same 8 seed-81 M cases (M2p, M2s, M0, M1, draws 0,
+1), the same starts and commands as P1.2R's prop items; then RAND-H 1, RAND-F 1 and EXC on M2p_1 and M1_0 (days
+only, plan = the final PROP day) as a mechanism check. A days and NOORD days are not run: they are reused once their
+equivalence checks pass. Read: of_check on both (feasibility; resized blocks and cap-binding hours in the original);
+case by case MAST first, cabinet lines, false lines, committed and settled CNY, delivered kWh, orders, the solver
+check. Material (then OF and CAP apart): any of_check violation; a MAST change of 1 point pooled or a cabinet line
+found or lost on a case whose node MIQPs all proved in both; settled CNY or delivered kWh pooled changed by 10% or
+more. About 25 job-h.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
