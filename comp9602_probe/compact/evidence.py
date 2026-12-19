@@ -8,7 +8,7 @@ import numpy as np
 from examples import case
 from many import instance, optimize, screen, verify, write
 from robust import design, risk
-from strategies import patterns, two_group_bound, two_trial_witness
+from strategies import _group_risk, patterns, two_group_bound, two_trial_witness
 
 OUT = Path(__file__).resolve().parent / "results"
 
@@ -20,12 +20,16 @@ def switch():
         ans = design(sd, price)
         B, C = (risk(p.W, sd) for p in patterns(price, 5.0))
         uniform = design(np.full(4, np.sqrt(5.0)), price, mode="mean")
+        narrow = _group_risk(np.array([4.7, 4.9, 5.1, 5.3]), 1.0, 2, 1 / ratio)
+        assert abs(_group_risk(sd**2, 1.0, 2, 1 / ratio) - ans.lower) < 1e-11
+        assert uniform.lower - 1e-11 <= narrow <= ans.lower + 1e-11
         yield dict(
             price=ratio,
             B=B,
             C=C,
             optimum=risk(ans.W, sd),
             gain=100 * (1 - risk(ans.W, sd) / min(B, C)),
+            narrow_gain=100 * (1 - narrow / min(B, C)),
             uniform_gain=100 * (1 - uniform.lower / min(B, C)),
         )
 

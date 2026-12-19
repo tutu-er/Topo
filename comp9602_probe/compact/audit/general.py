@@ -112,6 +112,14 @@ def templates():
     # Rounding 4.043278... to 4.04 does not give a conservative inequality.
     assert sp.Rational(4043278, 10**8) < gain < sp.Rational(4043279, 10**8)
     print("B=C at", rc.evalf(16), "peak reduction (%)", (100 * gain).evalf(16))
+    h, low, p = sp.symbols("h l p", positive=True)
+    frac = (1 + r) / (h + r * low)
+    assert sp.factor(sp.diff(frac, r) - (h - low) / (h + r * low) ** 2) == 0
+    assert rc > 1 + sp.Rational(4, 5) / 2
+    assert sp.simplify(1 - sp.Rational(7, 4) / fixed - beta**2) == 0
+    # Squaring the no-saturation test reduces it to f(p)>=1, p=1/r.
+    lhs = (1 / p - 1) ** 2 - 1 - chi * (1 + p) ** 2 / (4 * p)
+    assert sp.expand(lhs * p**2 - (1 - 2 * p - chi * p * (1 + p) ** 2 / 4)) == 0
 
     b = [sp.Rational(u, 10) for u in (7, 7, -5, -9)]
     assert sum(b) == 0

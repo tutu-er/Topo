@@ -11,7 +11,7 @@ from allocation import Experiment, optimize
 from many import instance, verify, write
 from robust import design
 from screen import screen
-from strategies import fold
+from strategies import _group_risk, fold, patterns, two_group_bound
 
 HERE = Path(__file__).parent
 
@@ -139,6 +139,31 @@ def cross_checks():
     )
 
 
+def two_groups():
+    """Check the peak formula against the unsymmetrized solver."""
+    rng = np.random.default_rng(1203)
+    count = 0
+    for k in (4, 6, 12):
+        for chi in (0.8, 4, 35, 120):
+            for spread in (0.0, 0.25, 0.95):
+                v = 1 + rng.uniform(-spread, spread, k)
+                v *= (k / chi) / v.mean()
+                rc, peak = two_group_bound(v)
+                ratios = sorted(set([1.23, min(rc, 1e7), 4.0]))
+                for r in ratios:
+                    price = np.repeat([r, 1.0], k // 2)
+                    c = Experiment(price, v)
+                    plan, _ = optimize(c)
+                    value = _group_risk(v, 1.0, k // 2, 1 / r)
+                    assert abs(c.risk(plan.W) / value - 1) < 1e-6
+                    pair = min(c.risk(p.W) for p in patterns(price, v.mean()))
+                    assert 1 - value / pair <= peak + 1e-10
+                    if r == min(rc, 1e7):
+                        assert abs(1 - value / pair - peak) < 2e-7
+                    count += 1
+    print(count, "two-group comparisons, including small spreads and infinite-ratio limits.")
+
+
 def records():
     with (HERE.parent / "results" / "many.csv").open(encoding="utf8") as f:
         rows = list(csv.DictReader(f))
@@ -161,6 +186,7 @@ def records():
 
 if __name__ == "__main__":
     cross_checks()
+    two_groups()
     rows = list(independent())
     write(HERE / "heterogeneous.csv", rows)
     print(

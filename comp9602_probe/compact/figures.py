@@ -376,18 +376,22 @@ def geometry():
 def patterns_plot():
     """Same prices and cap mean, different spreads. Both use the same B and C."""
     data = records("patterns")
-    x, y, flat = [
-        np.array([float(r[key]) for r in data]) for key in ("price", "gain", "uniform_gain")
+    x, y, narrow, flat = [
+        np.array([float(r[key]) for r in data])
+        for key in ("price", "gain", "narrow_gain", "uniform_gain")
     ]
     star = np.argmax(y)
     fig, ax = plt.subplots(figsize=(3.47, 1.97))
     fig.subplots_adjust(left=0.152, right=0.962, bottom=0.235, top=0.95)
     axes_style(ax)
+    ax.fill_between(x, y, flat, color="#eef3f8", zorder=-1)
     ax.axvline(x[star], lw=0.85, ls=(0, (3, 2)), color=GRAY)
     ax.plot(x, flat, color=RED, ls=(0, (4, 2)), lw=1.45)
+    ax.plot(x, narrow, color=TEAL, ls=(0, (5, 1.1, 1, 1.1)), lw=1.45)
     ax.plot(x, y, color=BLUE, lw=1.9)
     ax.plot(x[star], y[star], "o", color=BLUE, mec="white", ms=5.3, zorder=3)
-    ax.text(2.16, 14.5, "Equal caps of 5", color=RED, fontsize=8.3, ha="center")
+    ax.text(2.44, 18.27, "All caps 5", color=RED, fontsize=8.3, ha="center")
+    ax.text(2.25, 12.35, "4.7, 4.9, 5.1, 5.3", color=TEAL, fontsize=8.3, ha="center")
     ax.annotate(
         "4.0433%",
         (x[star], y[star]),
@@ -400,7 +404,7 @@ def patterns_plot():
     ax.text(2.47, 2.15, "Caps 1, 1, 9, 9", color=BLUE, ha="center", fontsize=8.3)
     ax.set(
         xlim=(0.98, 3.02),
-        ylim=(-0.6, 18.3),
+        ylim=(-0.6, 20.5),
         xticks=[1, x[star], 2, 2.5, 3],
         xticklabels=["1", r"$r_c$", "2", "2.5", "3"],
         yticks=[0, 4, 8, 12, 16],

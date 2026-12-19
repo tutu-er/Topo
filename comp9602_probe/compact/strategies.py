@@ -37,27 +37,66 @@ def patterns(price, mean_cap, n=1):
         yield directions(price, angle, name="C")
 
 
-def two_group_bound(v, n=1):
-    """Exact maximum of 1-R*/min(B,C) over r>=1, when the sufficient tests pass.
+def _group_risk(v, g, m, p):
+    """Optimal risk for groups of m at prices 1/p and 1. p=0 is the limit."""
+    mu = v.mean()
+    chi = 2 * m * g / mu
 
-    The groups have equal sizes m>=2. Return None if the certificate is unavailable.
-    This is not a test for whether individual inputs can be optimized.
+    # The equal-length solution has cosine ratio max(p,t0). If its
+    # adverse group mean is unattainable, the largest half of v binds.
+    def stationarity(t):
+        return 2 * t + chi * t * (1 + t) ** 2 / 4
+
+    lo, hi = p, 1.0
+    if stationarity(p) < 1:
+        for _ in range(55):
+            t = (lo + hi) / 2
+            if stationarity(t) < 1:
+                lo = t
+            else:
+                hi = t
+    high = min(2 * mu / (1 + lo), np.sort(v)[m:].mean())
+
+    # Solve once for known group variances. H is remaining input capacity,
+    # D is total precision. Fill expensive readers first, then cheap ones.
+    H, D = m * (1 + p), 0.0
+    for q, price_inv in ((high, p), (2 * mu - high, 1.0)):
+        rho = q * price_inv
+        step = m / q
+        if rho > 0:
+            y = D + H / rho
+            step = np.clip(y / (1 + np.sqrt(1 + g * y)) - D, 0.0, step)
+        H -= rho * step
+        D += step
+        if step < m / q:
+            break
+    return (g + 1 / D) / H
+
+
+def two_group_bound(v, n=1):
+    """Exact peak of 1-R*/min(B,C) for two equal price groups of size m>=2.
+
+    Returns (price ratio, peak). Infinite ratio denotes a supremum as r grows.
+    A list of any positive variances is allowed, regardless of its dispersion.
     """
     v = np.asarray(v, float)
     k = v.size
-    if v.ndim != 1 or k < 4 or k % 2 or not np.all(np.isfinite(v) & (v > 0)) or n < 1:
-        raise ValueError("Use two groups of size m>=2, positive variances and n>=1.")
+    if (
+        v.ndim != 1
+        or k < 4
+        or k % 2
+        or not np.all(np.isfinite(v) & (v > 0))
+        or not isinstance(n, (int, np.integer))
+        or n < 1
+    ):
+        raise ValueError("Use two groups of size m>=2, positive variances and integer n>=1.")
     chi = k / (n * v.mean())
     B0 = (1 + np.sqrt(1 + chi)) ** 2
     C = 2 * (chi + 2) / (1 - BETA**2)
-    if not B0 < C < 2 * B0:
-        return None
-    rc = C / (2 * B0 - C)
-    if rc > 2 or np.sort(v)[k // 2 :].mean() < 2 * v.mean() * rc / (rc + 1):
-        return None
-    z = 4 * rc / (rc + 1) ** 2
-    ratio = ((np.sqrt(z) + np.sqrt(z + chi)) / (1 + np.sqrt(1 + chi))) ** 2
-    return rc, 1 - ratio
+    p = max(0.0, 2 * B0 / C - 1)  # reciprocal price ratio at the crossing
+    S = (v.mean() / k**2) * 2 * B0 / (1 + p)
+    optimum = _group_risk(v, 1 / n, k // 2, p)
+    return (1 / p if p else np.inf), 1 - optimum / S
 
 
 def two_trial_witness(*, refined=False):

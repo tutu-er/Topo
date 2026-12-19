@@ -65,7 +65,10 @@ def pattern_checks():
                 assert_allclose(saving, peak, atol=1e-12)
     # Ten homes, same average, nearly homogeneous but distinct caps.
     v = np.array([4.7, 4.9, 5.1, 5.3])
-    assert two_group_bound(v) is None
+    _, narrow = two_group_bound(v)
+    assert_allclose(narrow, 0.14790352883249, atol=1e-13)
+    assert_allclose(two_group_bound(np.full(4, 5.0))[1], BETA**2, atol=1e-13)
+    assert np.isinf(two_group_bound(np.full(4, 0.02))[0])
     price = np.array([2.0, 2.0, 1.0, 1.0])
     pair = min(risk(p.W, np.sqrt(v)) for p in patterns(price, v.mean()))
     assert 1 - one_trial(np.sqrt(v), price) / pair > 0.147
@@ -92,6 +95,8 @@ def pattern_checks():
     triple = design(np.sqrt([1 / 3, 1 / 3, 7 / 3]))
     assert_allclose(triple.lower, 1.0, atol=1e-13)
     assert triple.W.shape == (3, 3)
+    varied = design(np.sqrt([1 / 6, 1 / 2, 7 / 3]), [1, 1.001, 1.002])
+    assert varied.lower <= 1.002 and 1 - 1.002 / 1.01 > 0.00792
     assert_allclose(BETA, np.sqrt(2) - 1)
     print("Two-pattern bound, exclusions, size limit and both two-trial witnesses passed.")
 
