@@ -7,6 +7,7 @@ from numpy.testing import assert_allclose
 
 from examples import BREAK, capped, case, compare, face, frontier
 from robust import _chain, design, risk, sorted_bound
+from strategies import BETA, patterns, two_group_bound, two_trial_witness
 
 
 def one_trial(sd, price, n=1, known=False):
@@ -44,7 +45,52 @@ def check(plan, sd, price, n, mode, tol=3e-10):
     return val
 
 
+def pattern_checks():
+    # Same sharp constant for several sizes, even with all caps distinct.
+    for k in (4, 8, 16, 32, 64, 128):
+        v = np.linspace(1, 9, k)
+        n = k // 4
+        rc, peak = two_group_bound(v, n)
+        assert_allclose([rc, peak], [1.606887406189019, 0.040432783003944], atol=1e-13)
+        # Past the crossing monotonicity suffices. Large non-closing or
+        # non-majorized cases are checked with the scalable cone program.
+        for r in (1, 1.1, rc, 2):
+            price = np.repeat([r, 1.0], k // 2)
+            B, C = [risk(x.W, np.sqrt(v), n) for x in patterns(price, v.mean(), n)]
+            best = design(np.sqrt(v), price, n)
+            saving = 1 - risk(best.W, np.sqrt(v), n) / min(B, C)
+            assert -1e-11 <= saving <= peak + 1e-11
+            if r == rc:
+                assert_allclose(B, C, atol=1e-12)
+                assert_allclose(saving, peak, atol=1e-12)
+    # Ten homes, same average, nearly homogeneous but distinct caps.
+    v = np.array([4.7, 4.9, 5.1, 5.3])
+    assert two_group_bound(v) is None
+    price = np.array([2.0, 2.0, 1.0, 1.0])
+    pair = min(risk(p.W, np.sqrt(v)) for p in patterns(price, v.mean()))
+    assert 1 - one_trial(np.sqrt(v), price) / pair > 0.147
+    # A sequence approaching the sharp general factor from below.
+    for k in (4, 5, 8, 11, 64, 256):
+        price = np.r_[1.0, np.full(k - 1, k**3)]
+        candidates = list(patterns(price, float(k**2)))
+        simple = min(risk(p.W, np.full(k, k)) for p in candidates)
+        assert simple / (1 + k**2 / (k - 1)) <= 1 + np.sqrt(2)
+        if k == 256:
+            assert simple / (1 + k**2 / (k - 1)) > 2.39
+        for plan in candidates:
+            assert_allclose(np.sum(plan.U**2 * price[:, None]), 1, atol=1e-11)
+            assert_allclose((plan.W * plan.U).sum(axis=1), 0, atol=1e-11)
+    witness = two_trial_witness()
+    val = risk(witness.W, [1, 1, 3, 3])
+    check(witness._replace(lower=val), [1, 1, 3, 3], [2, 2, 2, 1], 1, "robust")
+    r3 = design([1, 1, 3, 3], [2, 2, 2, 1]).lower
+    assert 0.00712881 < 1 - r3 / val < 0.00712882
+    assert_allclose(BETA, np.sqrt(2) - 1)
+    print("Two-pattern bound, exclusions, large-size limit and two-trial witness passed.")
+
+
 def main():
+    pattern_checks()
     count = 0
     for k in (2, 4):
         for price_ratio in (1, 1.1, 2, 3, 4, 6):

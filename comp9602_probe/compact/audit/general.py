@@ -90,9 +90,46 @@ def protection():
     print("Sharp protection ratios: (1+sqrt(2))/2 and 6/5 for price ratio two.")
 
 
+def templates():
+    # Ratios are dimensionless after multiplying all three variances by k^2/mu.
+    r, chi = sp.symbols("r chi", positive=True)
+    beta = sp.sqrt(2) - 1
+    B = 2 * r * (1 + sp.sqrt(1 + chi)) ** 2 / (1 + r)
+    C = 2 * (2 + chi) / (1 - beta**2)
+    z = 4 * r / (1 + r) ** 2
+    opt = 8 * r**2 * (1 + sp.sqrt(1 + chi / z)) ** 2 / (1 + r) ** 3
+    ratio = ((sp.sqrt(z) + sp.sqrt(z + chi)) / (1 + sp.sqrt(1 + chi))) ** 2
+    assert sp.simplify(opt / B - ratio) == 0
+    assert sp.factor(sp.diff(z, r) - 4 * (1 - r) / (1 + r) ** 3) == 0
+    base = (7 + 3 * sp.sqrt(5)) / 8
+    fixed = 7 * (1 + sp.sqrt(2)) / 8
+    scale = sp.Rational(5, 16)
+    assert sp.simplify(scale * B.subs({r: 1, chi: sp.Rational(4, 5)}) - base) == 0
+    assert sp.simplify(scale * C.subs(chi, sp.Rational(4, 5)) - fixed) == 0
+    rc = fixed / (2 * base - fixed)
+    assert 1 < rc < 2 and 10 * rc / (1 + rc) < 9
+    gain = 1 - ratio.subs({r: rc, chi: sp.Rational(4, 5)})
+    # Rounding 4.043278... to 4.04 does not give a conservative inequality.
+    assert sp.Rational(4043278, 10**8) < gain < sp.Rational(4043279, 10**8)
+    print("B=C at", rc.evalf(16), "peak reduction (%)", (100 * gain).evalf(16))
+
+    b = [sp.Rational(u, 10) for u in (7, 7, -5, -9)]
+    assert sum(b) == 0
+    H = sum(w**2 / p for w, p in zip(b, (2, 2, 2, 1)))
+    F = sum(sp.sqrt(1 - w**2) for w in b)
+    assert H == sp.Rational(57, 40)
+    two_feasible = (1 + 20 / F**2) / H
+    d = sp.Rational(5, 2) / (1 + sp.sqrt(sp.Rational(15, 8)))
+    three = sp.Rational(20, 7) / d**2
+    saving_limit = 1 - three / two_feasible
+    assert sp.Rational(712881, 10**8) < saving_limit < sp.Rational(712882, 10**8)
+    print("Third trial upper bound (%)", (100 * saving_limit).evalf(16))
+
+
 if __name__ == "__main__":
     sharp()
     strict()
     two()
     balanced()
     protection()
+    templates()
