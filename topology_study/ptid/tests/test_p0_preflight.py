@@ -192,9 +192,9 @@ def test_the_world_kind_of_each_row():
 
 
 def test_the_cap_version_of_each_row():
-    """CAP (2026-12-19): an M probing day that may order needs the power cap from the passive days (version 2); the
-    reused passive starts, A days (their cap is the passive data's in both versions) and NOORD days (cap_day 0: the cap
-    decides nothing) may be of version 1 (no record)."""
+    """CAP (2026-12-19): an M probing day needs the power cap from the passive days (version 2), a NOORD day's too (OF +
+    CAP: M days are (battery 2, cap 2)); the reused passive starts and A days (their cap is the passive data's in both
+    versions) may be of version 1 (no record). The PASSED line counts the (battery, cap) versions."""
     old = lambda r: edit(r, S1+("switches",), {k: v for k, v in r["splits"]["1"]["switches"].items() if k != "cap"})
     assert pf.check_rows([day_row(M)], "day", 5, start_arm="WG") == []
     out = pf.check_rows([old(day_row(M))], "day", 5, start_arm="WG")
@@ -210,8 +210,13 @@ def test_the_cap_version_of_each_row():
         e.update(order=None, cost=0.)
     d.update(cost=0., settled=0.)
     no["budget"]["cap_day"] = 0.
+    out = pf.check_rows([no], "day", 5, kind="noord", start_arm="WG")
+    assert out and all("power cap version 1, not 2 (an M probing day, CAP)" in m for m in out), out
+    no["splits"]["1"]["switches"]["cap"] = cap()
     assert pf.check_rows([no], "day", 5, kind="noord", start_arm="WG") == []
-    assert pf.cap_counts([day_row(M), old(day_row(A)), old(start_row(M))]) == "v1:2,v2:1"
+    assert pf.version_counts([day_row(M), old(day_row(A)), old(start_row(M))]) == "b2/c1:2,b2/c2:1"
+    v1 = edit(old(start_row(M)), S1+("switches", "world"), world(1))
+    assert pf.version_counts([v1, day_row(A)]) == "b1/c1:1,b2/c2:1"
     assert pf.cap_version({}) == 1 and pf.cap_version({"cap": cap()}) == pf.CAP_VERSION == 2
 
 
@@ -607,12 +612,12 @@ def test_rand_fill_on_the_command_line(tmp_path, capsys):
     write("largest")
     assert pf.main(base+["--kind", "rand-h"]) == 1 and "give --fill largest" in capsys.readouterr().out
     assert pf.main(base+["--kind", "rand-h", "--fill", "largest"]) == 0
-    assert "kind=rand-h worlds=battery:1 caps=v2:1 fill=largest (the labelled spend comparison)" in \
+    assert "kind=rand-h worlds=battery:1 versions=b2/c2:1 fill=largest (the labelled spend comparison)" in \
         capsys.readouterr().out
     write("repair", "rand-f")
     assert pf.main(base+["--kind", "rand-f"]) == 0
     out = capsys.readouterr().out
-    assert "kind=rand-f worlds=battery:1 caps=v2:1 fill=repair" in out and "labelled" not in out
+    assert "kind=rand-f worlds=battery:1 versions=b2/c2:1 fill=repair" in out and "labelled" not in out
     assert pf.main(base+["--kind", "rand-f", "--fill", "largest"]) == 1 and "not 'largest'" in capsys.readouterr().out
     write(None, "proposed")
     assert pf.main(base) == 0 and "fill=" not in capsys.readouterr().out

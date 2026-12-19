@@ -11,8 +11,10 @@ row's world, each hour's menu, then the hour's order delivered, as probe_cert.re
             within 1e-9 pu) or resized (cut by the voltage band, the budget or the transformer, probe.feasible_blocks);
   budget    the hour's committed CNY (the matched offers' CNY; version-1 M: the flat cost) within min(cap_hour, cap_day
             - the day's committed before the hour), the day's within cap_day (1e-6 CNY); sum |u| within the power cap
-            (probe_cert.order_cap on the passive history, 1e-6 pu: the order MIQP's feasibility tolerance; a baseline
-            hour's logged cap_kw must be it); at most HOMES participants (the row's budget); the logged costs are the
+            as the row's code computed it (cap_of by the row's cap version: probe_cert.order_cap on the passive
+            history since CAP; before CAP the M set's from the demand over the case's hours, the probing day's own
+            included; 1e-6 pu: the order MIQP's feasibility tolerance; a baseline hour's logged cap_kw must be it); at
+            most HOMES participants (the row's budget); the logged costs are the
             offers' (the hour's to its 0.1 CNY rounding in rows before OF's point 7, unrounded since; the M delivery
             log's committed, which rows before point 7 hold, to 0.001; the day's to 1e-6);
   delivery  each hour delivered again from the world's state (an A order snapped to its offer, an M order at its
@@ -66,6 +68,21 @@ def name_of(r):
 def version_of(S):
     """The battery world's version a rung ran in (households.battery_world; None outside the battery world)."""
     return (((S.get("switches") or {}).get("world") or {}).get("battery_world") or {}).get("version")
+
+
+def cap_version_of(S):
+    """The power cap's revision a rung ran (probe_cert.CAP_VERSION, run_switches "cap"; rows without it ran 1)."""
+    return ((S.get("switches") or {}).get("cap") or {}).get("version", 1)
+
+
+def cap_of(f, passive, version):
+    """The hour's power cap (pu) as a row of cap version `version` computed it: 2 (CAP, 2026-12-19)
+    probe_cert.order_cap on the passive history; 1 (before CAP) the same, but the M set's from the demand over the
+    case's hours, the probing day's own realised demand included (the A set's was the passive data's in both)."""
+    from ptid.runs import probe_cert as P
+    if version == 1 and getattr(f, "der", ""):
+        return P.AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())
+    return P.order_cap(passive, f)
 
 
 def matched(offers, i, x, tol):
@@ -123,7 +140,8 @@ def check_day(f, S, r, d, plan_rows=None):
         bad["world not battery"] += 1
     first = f.hours-24
     sim = Simulator(f)
-    cap = P.order_cap(sim.hours(0, first), f)          # pu: probe_day's, on the passive history
+    cap_version = cap_version_of(S)
+    cap = cap_of(f, sim.hours(0, first), cap_version)  # pu: probe_day's, as the row's code computed it
     world = hh.world(f, sim, first, kind)
     world.hold_room = False                             # deliver the hours as the day did (rebuild_day)
     homes, cap_hour, cap_day = (float(r["budget"][x]) for x in ("homes", "cap_hour", "cap_day"))
@@ -189,7 +207,8 @@ def check_day(f, S, r, d, plan_rows=None):
     bad["day over its budget"] += spent > cap_day+CNY_TOL
     bad["day cost not the offers'"] += abs(spent-float(d["cost"])) > CNY_TOL
     base = S.get("baseline")
-    out = dict(feeder=name, set="M" if m_set else "A", version=version, rule=(base or {}).get("rule", "PROP"),
+    out = dict(feeder=name, set="M" if m_set else "A", version=version, cap_version=cap_version,
+               rule=(base or {}).get("rule", "PROP"),
                rep=(base or {}).get("rep"), cap_kw=cap*BASE_KW, committed_logged=float(d["cost"]),
                settled_logged=float(d.get("settled", 0.)), **{a: (round(v, 6) if isinstance(v, float) else v)
                                                               for a, v in rec.items()})

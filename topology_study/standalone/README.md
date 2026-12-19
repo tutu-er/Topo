@@ -181,7 +181,14 @@ tree is the day end's).
 8. the first 3 hours of the probing day on seed 81's A1_0 (homes) and M2p_1 (microgrids) at 5 + 1, from the true
    tree, are the study's own exactly: the menus, the offers the operator keeps, the orders, the committed and settled
    CNY, the delivered energy, kappa_R, p_R and w_R, and the data (every Gurobi solve limited by work units in both runs,
-   so both are deterministic; it needs the case data, `setup_data.py`).
+   so both are deterministic; it needs the case data, `setup_data.py`);
+9. alone, `--e2e STARTS` (hours of work): PROP's whole 5 + 1 day on A1_0 and M2p_1 from PROP's stored 5-day trees
+   (the study's `starts_WGT_s8186.jsonl`), the 24 hours, DUAL and the certificates, is the study's own exactly
+   (every hour's offers, orders, deliveries, devices' states, observations, kappa_R, p_R, w_R, the questions and the
+   leader changes; DUAL's starts, both paths, its choice and scores; the end tree and every certificate field). Every
+   timed solve stops by work units in place of its time limit (a stop by work read as one by time) and the code's
+   wall-clock stops read a frozen clock in both runs: implementation equivalence, not production wall-clock
+   performance.
 
 Without the repository's `ptid/` next to this directory, checks 1, 3, 4, 7 and 8 cannot run: they print `[skip]`, the
 last line counts passed, skipped and failed checks, and the exit code is 2.

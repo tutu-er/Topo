@@ -4,6 +4,7 @@ as written.
     python check_equivalence.py              # all checks below; exit code 1 on any failure
     python check_equivalence.py --quick      # checks 1-5 (about a minute)
     python check_equivalence.py --hours N    # check 8 alone, over the day's first N hours (1-24; 24: the whole day)
+    python check_equivalence.py --e2e STARTS [--cases A1_0,M2p_1]    # check 9 alone (not in the default run)
 
 Checks 1, 3, 4, 7 and 8 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
 they run it in a separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped:
@@ -41,6 +42,21 @@ printed [skip], and the exit code is 2 (0 with --allow-skip); the last line coun
    limited by AM_WORK work units in place of its seconds (in both runs), so the two runs are deterministic; the cases
    need the data (setup_data.py). With --hours N, check 8 alone over the first N hours (OF's paired seed-81 check runs
    N = 24: the whole day, its data and its leader at the end).
+9. End to end (--e2e STARTS, OF's point 8; alone, not in the default run; hours of work): PROP's whole 5 + 1 day on seed
+   81's A1_0 and M2p_1 (--cases) from PROP's own stored 5-day trees (the start rows in STARTS, the study's
+   starts_WGT_s8186.jsonl), here (alg2.day: the 24 hours, DUAL and the certificates) and in the study's process
+   (day_replay.job with --arm VAL0 and D3's overrides, its day end included, then leader_fixed.job_dual as PROP's
+   DUAL), give the same day: every hour's menus, the offers kept, the order, the committed CNY, the delivery log
+   (delivered energy, settled CNY), the devices' states after the hour, the observations before it, kappa_R, p_R and
+   w_R, the hour's log entry; the day's data (and the study's data rebuilt from its logged orders are the day's own),
+   its targets (the questions' builds, the leader changes, the day's leader) and the leader's tree; DUAL's two starts,
+   both paths (their trees and passes), the choice and the scores; the end tree and its certificates (every field of
+   node_probe2.outcome and the false cabinet lines certified). Deterministic: in both runs every timed Gurobi solve
+   (one the code gives a time limit) stops by E2E_WORK work units in place of its time limit, a stop by work reported
+   as one by time (Status 9, so the code takes its time-limit path; by_work), the untimed solves (the R-hat QP) run to
+   their end as in the study, and the code's Python-level wall-clock stops read a frozen clock (Frozen), so none stops
+   by time. Implementation equivalence, not production wall-clock performance: the solves stop by work, not by PROP's
+   time limits.
 """
 import json
 import sys
@@ -59,6 +75,8 @@ AM_CASES = (("A1", 0), ("M2p", 1))                  # check 8: seed 81's A and M
 AM_SEED, AM_PASSIVE, AM_HOURS = 81, 5, 3            # 5 + 1, the day's first 3 hours (kappa_R moves from hour 1)
 AM_WORK = 20.                                       # Gurobi work units per solve in check 8 (deterministic)
 AIM_KEYS = ("toward", "closed")                     # the hourly log's AIM_LOG entries (log only: LOG_ONLY)
+E2E_CASES = ("A1_0", "M2p_1")                       # check 9 (--e2e): seed 81's A and M cases at 5 + 1
+E2E_WORK = 10.                                      # Gurobi work units per timed solve in check 9 (by_work)
 
 
 def as_json(x):
@@ -121,6 +139,8 @@ def study_side(what, budget, load=False):
         for name, value in DAY_OVERRIDES:
             setattr(P, name, value)
         return closed_loop("ptid", *load)
+    if what == "e2e":                                           # check 9: load = (STARTS, case)
+        return e2e_study(*load)
     return study_smoke(budget, load)
 
 
@@ -270,6 +290,310 @@ def closed_loop(pkg, layout, draw, hours=AM_HOURS):
     rec["entries"] = [{k: ({a: b for a, b in v.items() if a != "seconds"} if k == "solver" else v)
                        for k, v in e.items() if k not in AIM_KEYS} for e in rec["entries"]]
     return json.loads(json.dumps(plain(rec)))
+
+
+class Frozen:
+    """--e2e's clock: perf_counter() stands at 0 (every other name is the time module's), so that no Python-level
+    wall-clock stop of the code acts (the local searches' deadlines, the bound loops' deadlines, the remaining-time
+    arithmetic of the Gurobi time limits): with every timed solve stopped by work (by_work), the runs are
+    deterministic."""
+    def __getattr__(self, name):
+        import time
+        return getattr(time, name)
+
+    @staticmethod
+    def perf_counter():
+        return 0.
+
+
+def freeze(prefixes):
+    """Every loaded module under `prefixes` (top-level names) reads the Frozen clock."""
+    import time
+    clock = Frozen()
+    for name, mod in list(sys.modules.items()):
+        if name.split(".")[0] in prefixes and getattr(mod, "time", None) is time:
+            mod.time = clock
+
+
+def real_clock(prefixes):
+    """The modules under `prefixes` on the real clock (imported after freeze: they could have stopped by time)."""
+    import time
+    return sorted(name for name, mod in list(sys.modules.items())
+                  if name.split(".")[0] in prefixes and getattr(mod, "time", None) is time)
+
+
+def by_work(work):
+    """--e2e's solves: gurobipy.Model replaced by a subclass whose timed solves (a TimeLimit set) stop by `work` work
+    units in place of the time limit and report a stop by work as a stop by time (Status 9: the code's time-limit
+    path); untimed solves run to their end. Returns the replaced class (restore: gurobipy.Model = it)."""
+    import gurobipy as gp
+    base = gp.Model
+
+    class ByWork(base):
+        def optimize(self, *a, **k):
+            if self.Params.TimeLimit < gp.GRB.INFINITY:
+                self.Params.TimeLimit = gp.GRB.INFINITY
+                self.Params.WorkLimit = work
+            return base.optimize(self, *a, **k)
+
+        @property
+        def Status(self):
+            s = base.getAttr(self, "Status")
+            return gp.GRB.TIME_LIMIT if s == gp.GRB.WORK_LIMIT else s
+    gp.Model = ByWork
+    return base
+
+
+def e2e_imports(pkg):
+    """Load every module the e2e day reaches in package pkg (before the clock is frozen)."""
+    import importlib
+    import pkgutil
+    method = importlib.import_module(f"{pkg}.method")
+    for m in pkgutil.iter_modules(method.__path__):
+        importlib.import_module(f"{pkg}.method.{m.name}")
+    for m in ("households", "main_cases", "node_probe", "node_probe2", "node_study", "probe_cert", "probe_order_exact"):
+        importlib.import_module(f"{pkg}.runs.{m}")
+
+
+def e2e_row(starts, case):
+    """PROP's start row of seed 81's case `case` (e.g. A1_0) in the file `starts`."""
+    rows = [json.loads(line) for line in Path(starts).read_text(encoding="utf-8").splitlines() if line.strip()]
+    mine = [r for r in rows if r["feeder"].startswith(f"main_edp_dev_{case}_n") and r["feeder"].endswith(
+        f"_s{AM_SEED}")]
+    if len(mine) != 1:
+        raise AssertionError(f"{len(mine)} rows of {case} s{AM_SEED} in {starts}")
+    return mine[0]
+
+
+def e2e(pkg, run):
+    """--e2e's record of one 5 + 1 day in package pkg: `run(P)` runs the day and DUAL there and returns (DUAL's record,
+    the certificates, the modules left on the real clock, extra entries). Recorded: each hour's menus (world.menu),
+    the offers the operator keeps (probe_order_exact.menu, as `order` reads it), the order, the committed CNY, the
+    delivery log, the devices' state after the hour (a digest of every array the participants hold), the observations
+    (a digest of the data before each hour), every kappa_R, p_R and w_R, the hour's log entry (but the seconds and
+    AIM_LOG's entries); at the hours' end (probe_day's return) the data's digest, the day's targets (the questions'
+    builds, the leader changes, the day's leader) and the leader's tree; then DUAL (both starts, both paths with their
+    passes, the choice and the scores) and the certificates (every field of the outcome and the false cabinet lines
+    certified). The hours' recorders are taken off when the hours end (the study's day end and DUAL rebuild worlds
+    of their own). Every timed Gurobi solve stops by E2E_WORK work units (by_work); `run` freezes the clock
+    (Frozen)."""
+    import importlib
+    import gurobipy as gp
+    import numpy as np
+    mod = lambda name: importlib.import_module(f"{pkg}.{name}")
+    P, hh = mod("runs.probe_cert"), mod("runs.households")
+    rec = dict(menus=[], kept=[], orders=[], committed=[], delivery=[], state=[], seen=[], kappa=[], p_R=[], w_R=[],
+               entries=[])
+    real = dict(offer_menu=P.offer_menu, kappa_of=P.kappa_of, p_wrong=P.p_wrong, question_weights=P.question_weights)
+    world, day, order_seconds, hours = hh.world, P.probe_day, P.ORDER_SECONDS, []
+
+    def recorded(name, key):
+        def call(*a, **k):
+            out = real[name](*a, **k)
+            rec[key].append(plain(out))
+            return out
+        return call
+
+    class World:                                    # the day's participants, recorded hour by hour
+        def __init__(self, w):
+            self.w = w
+
+        def __getattr__(self, name):
+            return getattr(self.w, name)
+
+        def menu(self, h):
+            out = self.w.menu(h)
+            rec["menus"].append(plain(out))
+            return out
+
+        def committed(self, u, offers=None):
+            out = self.w.committed(u, offers)
+            rec["committed"].append(out)
+            return out
+
+        def deliver(self, h, u):
+            frame = sys._getframe(1).f_locals
+            rec["entries"].append(frame["entry"])          # completed after the delivery
+            rec["seen"].append(digest(frame["data"]))      # the observations before this hour
+            rec["orders"].append(None if u is None else {int(i): float(u[i]) for i in np.flatnonzero(u)})
+            out = self.w.deliver(h, u)
+            rec["delivery"].append(plain(out[2]))
+            rec["state"].append(digest({k: v for k, v in vars(self.w).items() if isinstance(v, np.ndarray)}))
+            return out
+
+    def restore():                                  # the hours' recorders off
+        for name, value in real.items():
+            setattr(P, name, value)
+        hh.world = world
+
+    def probe_day(*a, **k):                         # the hours, then their end as returned
+        try:
+            data, log, targets, lead = out = day(*a, **k)
+        finally:
+            restore()
+        hours.append(dict(data=digest(data), targets=json.loads(json.dumps(plain(targets))), lead=plain(lead)))
+        return out
+
+    model = by_work(E2E_WORK)
+    P.ORDER_SECONDS = 1e6
+    P.offer_menu, P.kappa_of = recorded("offer_menu", "kept"), recorded("kappa_of", "kappa")
+    P.p_wrong, P.question_weights = recorded("p_wrong", "p_R"), recorded("question_weights", "w_R")
+    P.probe_day, hh.world = probe_day, lambda *a, **k: World(world(*a, **k))
+    try:
+        dual, certs, left, extra = run(P)
+    finally:
+        restore()
+        P.probe_day, P.ORDER_SECONDS = day, order_seconds
+        gp.Model = model
+    if left:
+        raise AssertionError(f"modules on the real clock: {left}")
+    if len(hours) != 1:
+        raise AssertionError(f"{len(hours)} probing days, not 1")
+    rec["entries"] = [{k: ({a: b for a, b in v.items() if a != "seconds"} if k == "solver" else v)
+                       for k, v in e.items() if k not in AIM_KEYS} for e in rec["entries"]]
+    rec.update(hours[0], dual=plain(dual), certs=plain(certs), **extra)
+    return json.loads(json.dumps(plain(rec)))
+
+
+def e2e_pass(p):
+    """A pass of Algorithm 1's loop as both pipelines log it: [lines added, the re-selection's status, swaps, polish
+    moves]."""
+    added = p["added"] if isinstance(p["added"], int) else len(p["added"])
+    status = p["reselect"] if "reselect" in p else (p["selection"] or {}).get("status")
+    return [added, status, p["swaps"], p["polish"]]
+
+
+def e2e_mine(starts, case):
+    """--e2e here: alg2.day (the hours, then DUAL and the certificates) from the row's start tree."""
+    import alg1
+    import alg2
+    from dataclasses import replace
+    from topo.method import model as model_module
+    from topo.method.sets import canonical
+    from topo.runs import main_cases as mc
+    from topo.runs.node_study import Simulator
+    row = e2e_row(starts, case)
+    S = row["splits"]["1"]
+    b = row["budget"]
+    if (b["homes"], b["cap_hour"], b["cap_day"], b["value"]) != tuple(alg2.BUDGET):
+        raise AssertionError(f"the row's budget {b}, not PROP's {alg2.BUDGET}")
+    _, layout, draw, _, _ = row["feeder"].replace("main_edp_", "").split("_")
+    f = replace(mc.make_main(layout, AM_SEED, int(draw), "dev"), hours=S["hours"], pf=tuple(S.get("pf", ())))
+    if f.name != row["feeder"]:
+        raise AssertionError(f"{f.name} is not {row['feeder']}")
+    e2e_imports("topo")
+    refined, refine = [], alg1.refine
+
+    def logged(model, T, st=None, say=None):        # DUAL's paths (alg2.dual: T_N, then T_L unless shared)
+        out = refine(model, T, st, say)
+        refined.append(out)
+        return out
+
+    def run(P):
+        freeze(MINE)
+        first = f.hours-24
+        model_module.ETA_HOURS = first
+        sim = Simulator(f)
+        alg1.refine = logged
+        try:
+            _, tree, day = alg2.day(f, sim, sim.hours(0, first), [tuple(int(i) for i in C) for C in S["start"]["tree"]],
+                                    first, [u["line"] for u in S["start"].get("undecided", [])])
+        finally:
+            alg1.refine = refine
+            model_module.ETA_HOURS = None
+        d = day["dual"]
+        rn = refined[0]
+        rl = refined[0] if d["shared"] else refined[1]
+        dual = dict(N0=d["N0"], L0=d["L0"], H_N0=round(d["H_N0"], 3), H_L0=round(d["H_L0"], 3),
+                    N=dict(tree=canonical(rn[0]), passes=[e2e_pass(p) for p in rn[1]], stop=rn[2]),
+                    L=dict(tree=canonical(rl[0]), passes=[e2e_pass(p) for p in rl[1]], stop=rl[2]),
+                    path=d["path"], H=round(d["H"], 3), H_N=round(d["H_N"], 3), H_L=round(d["H_L"], 3), tree=tree)
+        certs = dict({k: day[k] for k in OUTCOME_KEYS if k in day}, false_certified=sorted(day["false_certified"]))
+        return dual, certs, real_clock(MINE), {}
+    return e2e("topo", run)
+
+
+MINE = ("topo", "alg1", "alg2")                     # --e2e: the modules on the Frozen clock here
+THEIRS = ("ptid", "day_replay", "leader_fixed", "probed_baselines", "wrong_cert_check")    # and in the study's process
+OUTCOME_KEYS = ("tree", "found", "certified", "node_certified", "meter_gap", "extra_big", "wrong", "wrong_node",
+                "missing_laterals", "split", "f1", "load")                  # node_probe2.outcome's fields
+
+
+def e2e_study(starts, case):
+    """--e2e in the study's process: PROP's day as the study runs it (day_replay.job with --arm VAL0 and D3's
+    overrides, from the start row; its day end runs too, which DUAL replaces), then DUAL (leader_fixed.job_dual with
+    arms D, loop arm WG, limits WGT, certificates, whole tree) on the row it made; extra: a digest of the data DUAL
+    rebuilds from the logged orders (probed_baselines.probed_data) and where the end tree's certificates come from."""
+    import day_replay
+    import leader_fixed
+    import probed_baselines
+    import wrong_cert_check  # noqa: F401
+    from ptid.method import model as model_module
+    from ptid.runs import main_cases as mc, node_probe2
+    row = e2e_row(starts, case)
+    e2e_imports("ptid")
+    S0 = row["splits"]["1"]
+
+    def run(P):
+        freeze(THEIRS)
+        overrides = [[name, str(int(value))] for name, value in DAY_OVERRIDES]
+        model_module.ETA_HOURS = S0["hours"]-24                     # PTID_ETA_HOURS = the passive hours
+        node_probe2.ST = mc.arm_settings(mc.limits(mc.PROBE_LIMITS))[DAY_ARM]       # day_replay --arm VAL0
+        try:
+            day_replay.settings_of(row, overrides)                  # day_replay main: the settings before the jobs
+            x5 = day_replay.job(row, 1, S0["hours"], overrides, DAY_ARM, None, None)
+            S = x5["splits"]["1"]
+            f = probed_baselines.case(row["feeder"], S["hours"]//24, mc.pf_of(S))
+            rebuilt = digest(probed_baselines.probed_data(f, S))
+            rec = leader_fixed.job_dual(x5, True, ("D",), LOOP_ARM, True, False, DUAL_LIMITS)
+        finally:
+            model_module.ETA_HOURS = None
+        w, runs, trees = rec["why"]["D"], rec["runs"], rec["trees"]
+        path = lambda p: dict(tree=trees[f"{p}:every"], passes=[e2e_pass(x) for x in runs[f"{p}:every"]["passes"]],
+                              stop=runs[f"{p}:every"]["stop"])
+        dual = dict(N0=trees["N0"], L0=trees["L0"], H_N0=rec["start"]["H_N0"], H_L0=rec["start"]["H_L0"],
+                    N=path("N"), L=path("L"), path=w["path"], H=w["H"], H_N=w["H_N"], H_L=w["H_L"], tree=trees["D"])
+        src = rec["cert_source"]["D"]
+        o, full = (S["days"][0], src["full"]) if src["logged"] else rec["outcomes"]["D"]
+        certs = dict({k: o[k] for k in OUTCOME_KEYS if k in o}, false_certified=sorted(x["line"] for x in full["full"]))
+        return dual, certs, real_clock(THEIRS), dict(rebuilt=rebuilt, cert_source=src)
+    return e2e("ptid", run)
+
+
+def check_e2e(starts, cases=E2E_CASES):
+    """--e2e (OF's point 8): PROP's whole 5 + 1 day, here and in the study's process, from PROP's stored 5-day trees."""
+    import hashlib
+    import alg2
+    if not SRC.exists() or not DIAG.exists():
+        return "skipped (the repository's ptid/ or experiments/ is not next to this directory)"
+    out = [f"implementation equivalence, not production wall-clock performance (every timed solve stopped by "
+           f"{E2E_WORK:g} work units, the clock frozen); starts {Path(starts).name} md5 "
+           f"{hashlib.md5(Path(starts).read_bytes()).hexdigest()}"]
+    for case in cases:
+        mine = e2e_mine(starts, case)
+        theirs = study("e2e", alg2.BUDGET, [str(Path(starts).resolve()), case])
+        rebuilt, source = theirs.pop("rebuilt"), theirs.pop("cert_source")
+        bad = differ(mine, theirs) + ([] if rebuilt == theirs["data"] else
+                                      ["the study's data rebuilt from the logged orders are not the day's own"])
+        if bad:
+            raise AssertionError(f"{case}: "+"; ".join(x[:300] for x in bad[:6]))
+        orders = [o for o in mine["orders"] if o]
+        d, t, dual, c = mine["delivery"], mine["targets"], mine["dual"], mine["certs"]
+        offered = sum(len(o) for m in mine["menus"] for o in m.values())
+        kept = sum(len(g)-1 for k in mine["kept"] for g in k.values())
+        out.append(f"{case} s{AM_SEED} 5 + 1 from PROP's stored start tree: the same 24 hours ({offered} offers in the "
+                   f"participants' menus, {kept} kept by the operator in the order hours, {len(orders)} orders at "
+                   f"{sum(map(len, orders))} meters, {sum(mine['committed']):.1f} CNY committed, "
+                   f"{sum(x.get('settled', 0.) for x in d):.1f} settled, "
+                   f"{sum(x.get('kwh_delivered', 0.) for x in d):.2f} kWh delivered, the devices' states, "
+                   f"{len(mine['kappa'])} kappa_R, {sum(map(len, mine['w_R']))} w_R with their p_R, "
+                   f"{t['asks']} question rebuilds, the day's leader {t['lead']}), the same data (the study's rebuilt "
+                   f"from its logged orders too), the same DUAL (T_N^0 {len(dual['N0'])} and T_L^0 {len(dual['L0'])} "
+                   f"lines; paths N and L in {len(dual['N']['passes'])} and {len(dual['L']['passes'])} passes; "
+                   f"T_{dual['path']} kept, H {dual['H']}) and the same certificates (found {sum(c['found'])}, "
+                   f"certified {sum(c['certified'])}, wrong {c['wrong']}, {len(c['false_certified'])} false cabinet "
+                   f"lines certified; the study's {'reused from its day end' if source['logged'] else 'made by DUAL'})")
+    return "; ".join(out)
 
 
 def study(*args):
@@ -518,7 +842,11 @@ def main():
     quick = "--quick" in sys.argv
     checks = [("same code", check_same_code), ("names", check_names), ("Algorithm 1 settings", check_settings),
               ("Algorithm 2 settings", check_alg2_settings)]
-    if "--hours" in sys.argv:                           # check 8 alone, over the first N hours
+    if "--e2e" in sys.argv:                             # check 9 alone (OF's point 8), from PROP's stored starts
+        starts = sys.argv[sys.argv.index("--e2e")+1]
+        cases = sys.argv[sys.argv.index("--cases")+1].split(",") if "--cases" in sys.argv else E2E_CASES
+        checks = [(f"end to end, 5 + 1 with DUAL ({', '.join(cases)})", lambda: check_e2e(starts, cases))]
+    elif "--hours" in sys.argv:                         # check 8 alone, over the first N hours
         hours = int(sys.argv[sys.argv.index("--hours")+1])
         if not 1 <= hours <= 24:
             sys.exit(f"--hours {hours}: give 1 to 24")

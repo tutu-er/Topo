@@ -100,7 +100,9 @@ BATTERY_VERSION = 2                                     # OF (2026-12-19): the M
 OLD_VERSIONS = (1,)                                     # D20's battery world before OF: its passive rows and A days are
 #                                                         the same (Households unchanged), its M probing days are not
 CAP_VERSION = 2                                         # CAP (2026-12-19): the M set's power cap from the passive days
-#                                                         (probe_cert.order_cap); rows without run_switches "cap" ran 1
+#                                                         (probe_cert.order_cap); rows without run_switches "cap" ran 1.
+#                                                         OF + CAP: an M probing day of any kind (NOORD's too) must be
+#                                                         (battery 2, cap 2); starts and A days may be (1, 1)
 OLD_WORLDS = ("menus",)                                 # D20: the A set's homes and every passive row are the same in
 #                                                         "menus" and "battery"; M probing days need "battery" v2
 DIAG = os.path.dirname(os.path.abspath(__file__))
@@ -633,12 +635,13 @@ def cap_version(sw):
     return (sw.get("cap") or {}).get("version", 1)
 
 
-def check_cap(sw, m_order_day):
-    """CAP (2026-12-19): an M probing day that may order (not NOORD: cap_day 0, the cap decides nothing) needs the cap
-    from the passive days (version 2); starts, A days (the A cap is the passive data's) and NOORD days may be older."""
+def check_cap(sw, m_day):
+    """CAP (2026-12-19): an M probing day needs the cap from the passive days (version 2), NOORD's too (OF + CAP: as
+    its battery world's version 2, check_world_kind; a v1 NOORD day is reused only after its equivalence is shown);
+    starts and A days (the A cap is the passive data's in both versions) may be older."""
     v = cap_version(sw)
-    return [] if not m_order_day or v == CAP_VERSION else [f"power cap version {v}, not {CAP_VERSION} (an M probing "
-                                                           "day, CAP)"]
+    return [] if not m_day or v == CAP_VERSION else [f"power cap version {v}, not {CAP_VERSION} (an M probing day, "
+                                                     "CAP)"]
 
 
 def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None, fill=FILL):
@@ -659,7 +662,7 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
     sw = S.get("switches") or {}
     out += [f"{name}: {m}" for m in check_world_kind(households.kind_of(sw), sw.get("world") or {},
                                                       step == "day" and is_m(name) is True)]
-    out += [f"{name}: {m}" for m in check_cap(sw, step == "day" and is_m(name) is True and kind != "noord")]
+    out += [f"{name}: {m}" for m in check_cap(sw, step == "day" and is_m(name) is True)]
     if r.get("switches"):
         out.append(f"{name}: main_cases switches {r.get('switches')} added (the method runs none)")
     out += [f"{name}: {m}" for m in check_budget(r.get("budget") or (), kind)]
@@ -862,11 +865,17 @@ def world_counts(rows):
     return ",".join(f"{k}:{v}" for k, v in sorted(kinds.items()))
 
 
-def cap_counts(rows):
-    """The probing rows' power cap versions, counted (the PASSED line: which rows ran the cap before CAP)."""
+def version_counts(rows):
+    """The probing rows' (battery world, power cap) versions, counted, for the PASSED line: "b2/c2" is OF + CAP's,
+    "b1/c1" D20's before both, "b-" a row outside the battery world (households.battery_world, run_switches "world";
+    cap_version)."""
     from collections import Counter
-    caps = Counter(cap_version(((r.get("splits") or {}).get("1") or {}).get("switches") or {}) for r in rows)
-    return ",".join(f"v{k}:{v}" for k, v in sorted(caps.items()))
+
+    def pair(r):
+        sw = ((r.get("splits") or {}).get("1") or {}).get("switches") or {}
+        b = ((sw.get("world") or {}).get("battery_world") or {}).get("version")
+        return f"b{'-' if b is None else b}/c{cap_version(sw)}"
+    return ",".join(f"{k}:{v}" for k, v in sorted(Counter(pair(r) for r in rows).items()))
 
 
 def rows_mode(a):
@@ -892,7 +901,7 @@ def rows_mode(a):
         out.append("--allow-val0-loop reads a DUAL end (--end)")
     if a.dual_limits and not a.end:
         out.append("--dual-limits reads a DUAL end (--end)")
-    worlds = f" worlds={world_counts(rows)} caps={cap_counts(rows)}" if a.step in ("start", "day") else ""
+    worlds = f" worlds={world_counts(rows)} versions={version_counts(rows)}" if a.step in ("start", "day") else ""
     return out, (f"rows {' '.join(p.replace(chr(92), '/').rsplit('/', 1)[-1] for p in a.rows)} step={a.step} "
                  f"passive_days={a.passive_days} n={len(rows)} kind={a.kind}{worlds}"
                  + (f" fill={a.fill}{'' if a.fill == FILL else ' (the labelled spend comparison)'}"

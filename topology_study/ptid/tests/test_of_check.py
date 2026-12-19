@@ -43,6 +43,23 @@ def test_hour_orders_matches_the_menus():
     assert not oc.own_block(0., 0., .01, 4)
 
 
+def test_the_cap_by_the_rows_version():
+    """OF + CAP: the power cap as the row's code computed it, by its cap version (no record: 1, before CAP): an M case's
+    version-1 cap read the probing day's own demand, version 2 (probe_cert.order_cap) the passive days' only; an A
+    case's is the passive data's in both."""
+    from ptid.runs import probe_cert as P
+    for layout, draw, m_set in (("M2p", 1, True), ("A1", 0, False)):
+        f = replace(mc.make_main(layout, 81, draw, "dev"), hours=START+24)
+        passive = Simulator(f).hours(0, START)
+        v2, v1 = oc.cap_of(f, passive, 2), oc.cap_of(f, passive, 1)
+        assert v2 == P.order_cap(passive, f)
+        if m_set:
+            assert v1 == P.AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean()) and v1 != v2
+        else:
+            assert v1 == v2
+    assert oc.cap_version_of({}) == 1 and oc.cap_version_of({"switches": {"cap": {"version": 2}}}) == 2
+
+
 def logged_day(layout, draw, version=2, cut=None):
     """A toy row: the seed-81 case at 5 + 1 in the battery world, its first 3 hours ordered from the hour's own menus
     (each hour the 2 meters of the largest offers, their largest offer; `cut`: the first order cut to this share of its
