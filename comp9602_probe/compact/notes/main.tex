@@ -3,7 +3,7 @@
 \usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={共用线路辨识：从六户手算到十户最优实验设计},pdfauthor={COMP9602 课程研读资料}}
+\hypersetup{pdftitle={共用线路辨识中提前获知电表精度的价值},pdfauthor={COMP9602 课程研读资料}}
 \graphicspath{{../figures/}}
 \definecolor{ink}{HTML}{19283A}
 \definecolor{blue}{HTML}{204F92}
@@ -12,14 +12,14 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}共用线路辨识}
+\fancyhead[R]{\small\color{sea}共用线路辨识与精度信息}
 \fancyfoot[L]{\footnotesize\color{ink}六户与十户算例\quad\textbar\quad 模型、推导与复现}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
 \renewcommand{\footrulewidth}{0pt}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{5.6pt plus 0.3pt}
-\linespread{1.26}
+\linespread{1.23}
 \AtBeginDocument{\setlength{\abovedisplayskip}{7pt}\setlength{\belowdisplayskip}{7pt}%
   \setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{4pt}}
 \raggedbottom
@@ -42,6 +42,7 @@
 \input{../results/values}
 \begin{document}
 \input{question}
+\input{early}
 \input{derivation}
 \input{interpretation}
 \input{reproduce}

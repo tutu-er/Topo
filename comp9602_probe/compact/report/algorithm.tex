@@ -40,8 +40,8 @@ $x_0=\sqrt{\bar v+k/n}/(\sqrt{\bar v+k/n}+\sqrt{\bar v})$
 for mean cap $\bar v$.
 
 \subsection{An explicit update and a stopping certificate}
-For fixed $x$, the late fit is generalized least squares at the
-covariance cap. To compute it directly put
+At fixed $x$ the fit is generalized least squares at the
+covariance cap. For $1/k\le x<1$, put
 $\rho=(kx-1)/(k-1)$, $a_i=1/v_i$, $S=n+\sum_i a_i$.
 Use $Z=G/\ip JG$ with $G_{ii}=0$ and, for $i\ne j$,
 \begin{equation}
@@ -92,18 +92,18 @@ Row and column sums give $O(k^2)$ work and space per step.
 For unequal caps both information inequalities are strict.
 Indeed, column $j$ of $G$ sums to
 $\sum_i a_i(1-\rho f_i)-nf_j$. The $f_j$ increase strictly
-with $a_j$, so the optimal late column sums $c=Z^\T\one$
+with $a_j$, so the optimal late column sums $\gamma=Z^\T\one$
 are unequal, even at $x_0$. Strict convexity in $Z$ then
 gives $V_{\rm late}<V_{\rm none}$.
 
 Now start at the late optimum. If the assignment is known
-early, multiply probe row $j$ by $kc_j/g_0$, where
-$g_0=\sqrt{k}\norm c_2$. Every row had energy $1/k$, so
+early, multiply probe row $j$ by $k\gamma_j/g_0$, where
+$g_0=\sqrt{k}\norm{\gamma}_2$. Every row had energy $1/k$, so
 total energy remains one. Private gains still cancel and the
-shared gain becomes $k\sum_jc_j^2/g_0=g_0$. Dividing $W$ by
-$g_0$ restores unbiasedness. Since $\sum_jc_j=1$, this proves
+shared gain becomes $k\sum_j\gamma_j^2/g_0=g_0$. Dividing $W$ by
+$g_0$ restores unbiasedness. Since $\sum_j\gamma_j=1$, this proves
 \begin{equation}
- V_{\rm early}\le V_{\rm late}/(k\norm c_2^2)<V_{\rm late}.
+ V_{\rm early}\le V_{\rm late}/(k\norm{\gamma}_2^2)<V_{\rm late}.
  \label{eq:scale}
 \end{equation}
 Rescaling certifies a strict gain even before full redesign.
