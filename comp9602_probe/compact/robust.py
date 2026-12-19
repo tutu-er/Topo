@@ -1,198 +1,244 @@
-"""Shared-line probing. Run 'python robust.py' with NumPy only.
+"""Shared-line design. NumPy for all examples, optional conic.py for general data.
 
-sd lists standard-deviation caps relative to a reference meter. n counts references.
-early uses the actual assignment before probing. solve sees just the unordered
-list. For late labels, weights uses the actual assignment only after probing.
+Rows are laterals and columns are trials. Public inputs sd are standard deviations.
+Internal v are variances, kappa are positive effort prices, g is reference variance.
 """
+
+from typing import NamedTuple
 
 import numpy as np
 
 
-def _variances(sd, n):
-    s = np.asarray(sd, dtype=float)
-    if s.ndim != 1 or s.size < 2 or not np.all(np.isfinite(s) & (s > 0)):
-        raise ValueError("Supply at least two positive, finite standard deviations.")
-    if not isinstance(n, (int, np.integer)) or n < 1:
-        raise ValueError("n must count at least one reference meter.")
-    with np.errstate(over="ignore", under="ignore"):
-        v = s**2
-    if not np.all(np.isfinite(v) & (v > 0)):
-        raise ValueError("Variance caps must be representable as positive floats.")
-    return v
+class Plan(NamedTuple):
+    U: np.ndarray
+    W: np.ndarray
+    method: str
+    lower: float  # lower bound on unit-budget variance for the chosen objective
 
 
-def _two(v, n):
-    """Two laterals. Minimize the squared nuclear norm over one cross-weight."""
-    order = np.argsort(v)
-    a, b = v[order] + 1 / n
-    if b - a >= 1 / (n**2 * a):  # the less precise row receives zero weight
-        U = np.array([[0.0], [1.0]])
-        return U[order], U[::-1][order], a
-    c = np.sqrt(a * b - 1 / n**2)
-    # Rationalize a-c and b-c to handle nearly equal inputs.
-    p = (1 / n**2 - a * (b - a)) / (a + c)
-    q = (1 / n**2 + b * (b - a)) / (b + c)
-    Z = np.array([[0, q], [p, 0]]) / (p + q)
-    L = np.linalg.cholesky([[a, 1 / n], [1 / n, b]]).T
-    H, s, Kt = np.linalg.svd(L @ Z)
-    U = Kt.T * np.sqrt(s / s.sum())
-    W = np.linalg.solve(L, H) * np.sqrt(s * s.sum())
-    return U[order], W[order], s.sum() ** 2
+def risk(W, sd, n=1, mode="robust"):
+    """Evaluate the same readout for fixed, uniform-mean or adversarial labels."""
+    v = np.asarray(sd, float) ** 2
+    r = np.sum(W**2, axis=1)
+    if mode == "robust":
+        v, r = np.sort(v), np.sort(r)
+    elif mode == "mean":
+        v = np.full_like(v, v.mean())
+    elif mode != "known":
+        raise ValueError("mode must be known, mean or robust")
+    return float(v @ r + np.sum(W.sum(axis=0) ** 2) / n)
 
 
-def _project(P, rows, mass):
-    """Sum to (mass, 0) with each row p satisfying p[0] = ||p||^2."""
-    # Keep a mathematical integer endpoint from generating a spurious trial.
-    if abs(mass - round(mass)) <= 4 * np.spacing(mass):
-        mass = round(mass)
-    if mass == int(mass):
-        P[rows[: int(mass)], 0] = 1
-        return
-    full = max(0, int(mass) - 1)
-    P[rows[:full], 0] = 1
-    r = (mass - full) / 2
-    s = np.sqrt(r * (1 - r))
-    P[rows[full : full + 2]] = [[r, -s], [r, s]]
+def _finish(W, kappa, method, lower):
+    """Best probes for any nonzero readout direction. Normalize both matrices."""
+    W = W[:, np.any(W != 0, axis=0)]
+    s = W.sum(axis=0)
+    r = np.sum(W**2, axis=1)
+    t = np.divide(W @ s, r, out=np.zeros_like(r), where=r > 0)
+    U = (s - t[:, None] * W) / kappa[:, None]
+    scale = np.sqrt(np.sum(kappa[:, None] * U**2))
+    if not np.isfinite(scale) or scale == 0:
+        raise ArithmeticError("No shared signal in the recovered direction")
+    return Plan(U / scale, W / scale, method, float(lower))
 
 
-def early(sd, n=1):
-    """Return unit-energy probes U, coefficients W on differences, and variance.
-
-    One or two trials suffice for two precision levels with sd >= 1. Additional
-    levels are allowed when enough best meters attain the all-best lower bound.
-    """
-    v = _variances(sd, n)
-    k, a = len(v), v.min()
-    if k == 2:
-        return _two(v, n)
-    good, other = np.flatnonzero(v == a), np.flatnonzero(v != a)
-    m = len(good)
-
-    def root(h):
-        return h / (1 + np.sqrt(1 + h / (n * a)))
-
-    target = root(k)
-    P = np.zeros((k, 2))
-    if m == 1 and target < 1:
-        raise ValueError("A unique best meter with target < 1 needs the full SDP.")
-    _project(P, good, min(m, target))
-    if m < target:
-        if not np.all(v[other] == v[other[0]]):
-            raise ValueError("More than two active precision levels need the full SDP.")
-        ratio = v[other[0]] / a
-        extra = ratio * max(0.0, root(m + (k - m) / ratio) - m)
-        _project(P, other, extra)
-
-    if not P[:, 1].any():
-        P = P[:, :1]
-    U = -P
-    U[:, 0] += 1  # e - p_i is perpendicular to p_i within each row.
-    U /= np.linalg.norm(U)
-    W = P / v[:, None]
-    W /= W.sum(axis=0) @ U.sum(axis=0)
-    variance = np.sum(v[:, None] * W**2) + np.sum(W.sum(axis=0) ** 2) / n
-    return U, W, variance
+def _chain(lengths, target=0.0):
+    """Planar vectors of given lengths with sum (target,0), or None if impossible."""
+    r = abs(target)
+    hi = np.cumsum(lengths)
+    lo = np.maximum(2 * np.maximum.accumulate(lengths) - hi, 0)
+    tol = 2e-12 * hi[-1]
+    if r < lo[-1] - tol or r > hi[-1] + tol:
+        return None
+    # Work backwards along the chain, intersecting two intervals at each step.
+    z = np.empty(len(lengths), complex)
+    end = complex(target)
+    for i in range(len(z) - 1, 0, -1):
+        r, a = abs(end), lengths[i]
+        prev = (max(lo[i - 1], abs(r - a)) + min(hi[i - 1], r + a)) / 2
+        if r == 0:
+            start = complex(prev)
+        else:
+            x = (r * r + prev * prev - a * a) / (2 * r)
+            start = end / r * complex(x, np.sqrt(max(0, prev * prev - x * x)))
+        z[i], end = end - start, start
+    z[0] = end
+    return np.column_stack((z.real, z.imag))
 
 
-def _weights(x, v, n, rule):
-    """Minimize the variance at a fixed common-mode energy share x."""
-    k = len(v)
-    if rule == "fixed":
-        Z = np.ones((k, k))
-    elif rule == "meter":
-        r = 1 / (v + k * x / (n * (k - 1)))
-        Z = np.outer(r, np.ones(k))
-    elif rule == "pair":
-        # rho is the correlation between two probe rows. Our iterates have rho >= 0.
-        rho = (k * x - 1) / (k - 1)
-        w = 1 / v
-        u = w / (n + w.sum() - (1 - rho) * w)
-        Z = w[:, None] * ((1 - rho * u)[:, None] + u[None, :])
+def _transverse(b):
+    """Prefer signed pairs when possible, otherwise close a planar polygon."""
+    order = np.argsort(b)
+    line = b.copy()
+    line[order[::2]] *= -1
+    if abs(line.sum()) <= 1e-13 * b.sum():
+        return line[:, None]
+    if abs(2 * b.max() - b.sum()) <= 1e-12 * b.sum():
+        line = -b
+        line[b.argmax()] *= -1
+        return line[:, None]
+    return _chain(b)
+
+
+def _two(v, kappa, g, robust):
+    """Two laterals. Minimize on each side of the equal-power breakpoint."""
+    ka, kb = kappa
+    split = ka / (ka + kb)
+    low, high = sorted(v)
+    pieces = [(0, split, low, high), (split, 1, high, low)] if robust else [(0, 1, *v)]
+    best = np.inf
+    for left, right, a, b in pieces:
+        A, B = kb * (a + g), ka * (b + g)
+        G = g * np.sqrt(ka * kb)
+        eta = np.sqrt(ka * kb * (a * b + g * (a + b)))
+        denom = (np.sqrt(A) - np.sqrt(B)) ** 2 + 2 * G**2 / (np.sqrt(A * B) + eta)
+        z = np.clip((B * (B - A) + G * G) / ((B + eta) * denom), left, right)
+        H = A * z + B * (1 - z)
+        val = (H + np.sqrt((A * z - B * (1 - z)) ** 2 + 4 * eta**2 * z * (1 - z))) / 2
+        if val < best:
+            best = val
+            cos = -G * np.sqrt(z * (1 - z)) / val
+            W = np.array([[1, 0], [cos, np.sqrt(1 - cos * cos)]])
+            W *= np.sqrt([kb * z, ka * (1 - z)])[:, None]
+    return _finish(W, kappa, "two", best)
+
+
+def sorted_bound(v, kappa, g):
+    """Known variance vector. Return the scalar variance floor and a witness if tight."""
+    p = 1 / kappa
+    # Keep numerical ties (e.g. sqrt(2)**2 and 2) together. Round their
+    # variance/price ratios DOWN for the bound, leaving the actual risks intact.
+    ratios = v / kappa
+    order = np.argsort(ratios)
+    ranks = np.cumsum(np.r_[0, np.diff(ratios[order]) > 1e-13 * ratios[order][:-1]])
+    group = np.empty_like(order)
+    group[order] = ranks
+    rho = ratios[order[np.r_[True, np.diff(ranks) > 0]]]
+    mass = np.bincount(group, weights=p)
+    d1 = np.cumsum(mass)
+    D1 = np.cumsum(mass / rho)
+    P = d1[-1]
+    j = np.argmax(P - d1 <= rho * D1 * (1 + g * D1))  # first nonpositive left derivative
+    d0, D0 = (d1[j - 1], D1[j - 1]) if j else (0.0, 0.0)
+    h = D0 + (P - d0) / rho[j]
+    u = np.clip(rho[j] * (h / (1 + np.sqrt(1 + g * h)) - D0), 0, mass[j])
+    D = D0 + u / rho[j]
+    floor = (g + 1 / D) / (P - d0 - u)
+    pi = np.zeros((len(v), 2))
+    pi[group < j, 0] = 1
+    tie = group == j
+    if u >= mass[j] * (1 - 1e-13):
+        pi[tie, 0] = 1
+    elif np.ptp(p[tie]) == 0 and abs(u / p[tie][0] - round(u / p[tie][0])) < 1e-12:
+        pi[np.flatnonzero(tie)[: round(u / p[tie][0])], 0] = 1
+    elif u > 1e-13 * mass[j]:
+        chain = _chain(p[tie], 2 * u - mass[j])
+        if chain is None:
+            return floor, None
+        pi[tie] = ([1.0, 0.0] + chain / p[tie, None]) / 2
+    return floor, _finish(pi / (rho[group] * kappa)[:, None], kappa, "sorted", floor)
+
+
+def _in_hull(mix, v):
+    """Sorted partial sums characterize the convex hull of permutations."""
+    diff = np.cumsum(np.sort(mix)[::-1] - np.sort(v)[::-1])
+    return max(diff.max(), abs(diff[-1])) <= 1e-12 * v.sum()
+
+
+def balance(v, kappa, g, steps=55):
+    """Candidate with equal readout powers. Return direction cosines and bracket."""
+    M, K, P = v.sum(), kappa.sum(), (1 / kappa).sum()
+    t = np.sqrt(P / ((1 + np.sqrt(1 + g * P * K / M)) * K))
+    if t * kappa.max() <= 1:
+        return t * kappa, (t, t)
+    lo, hi = 1 / kappa.max(), 1 / kappa.min()
+    for _ in range(steps):
+        t = (lo + hi) / 2
+        a = np.minimum(t * kappa, 1)
+        A = a.sum()
+        if (a * a / kappa).sum() + t * A * (1 + g * A * A / M) < P:
+            lo = t
+        else:
+            hi = t
+    return np.minimum(kappa * ((lo + hi) / 2), 1), (lo, hi)
+
+
+def _balanced(v, kappa, g):
+    a, _ = balance(v, kappa, g)
+    if not _in_hull(v.sum() * a / a.sum(), v):
+        return None
+    y = _transverse(np.sqrt(np.maximum(0, 1 - a * a)))
+    if y is None:
+        return None
+    val = (g + v.sum() / a.sum() ** 2) / np.sum((1 - a * a) / kappa)
+    return _finish(np.column_stack((a, y)), kappa, "balanced", val)
+
+
+def design(sd, price=None, n=1, mode="robust"):
+    """Unit budget. Choose 'known' for given labels or 'mean' for uniform permutations."""
+    sd = np.asarray(sd, float)
+    kappa = np.ones_like(sd) if price is None else np.asarray(price, float)
+    if (
+        sd.ndim != 1
+        or sd.size < 2
+        or sd.shape != kappa.shape
+        or not np.all(np.isfinite(sd) & (sd > 0) & np.isfinite(kappa) & (kappa > 0))
+        or not np.isfinite(n)
+        or n < 1
+        or n != int(n)
+    ):
+        raise ValueError("Use k>=2 positive finite sd and prices and n>=1 references")
+    v, g = sd**2, 1 / n
+    if mode == "mean":
+        v[:] = v.mean()
+    if mode not in ("known", "mean", "robust"):
+        raise ValueError("mode must be known, mean or robust")
+    robust = mode == "robust" and np.ptp(v) > 0
+    if len(sd) == 2:
+        return _two(v, kappa, g, robust)
+    if robust or (mode == "mean" and np.ptp(kappa) == 0):
+        plan = _balanced(v, kappa, g)
+        if plan is None and robust:
+            # A single adverse assignment sometimes supplies a matching bound.
+            caps = np.empty_like(v)
+            caps[np.argsort(kappa)] = np.sort(v)
+            lower, fixed = sorted_bound(caps, kappa, g)
+            if fixed is not None and risk(fixed.W, sd, n) <= lower * (1 + 1e-11):
+                plan = fixed._replace(method="adverse")
     else:
-        raise ValueError("rule must be 'fixed', 'meter' or 'pair'.")
-    np.fill_diagonal(Z, 0.0)
-    return Z / Z.sum()
+        _, plan = sorted_bound(v, kappa, g)
+    if plan is None:
+        from conic import recover  # optional dependency, general instances only
+
+        plan = recover(v, kappa, g, robust)
+    return plan
 
 
-def solve(sd, rule="pair", n=1, tol=1e-12):
-    """Return the optimal share and [lower, upper] variance bounds per iterate.
-
-    Bounds use unit probe energy and unit reference noise variance.
-    Row zero of the trace is the initial split. Each later row is one update.
-    """
-    v = np.sort(_variances(sd, n))  # no meter identities at design time
-    k = len(v)
-    x, trace = 0.5, []
-    if not 0 < tol < 1:
-        raise ValueError("tol must lie between zero and one.")
-    for _ in range(200):
-        Z = _weights(x, v, n, rule)
-        r = Z.sum(axis=1)
-        centered = Z - r[:, None] / k
-        # Subtracting the same reference couples the rows.
-        p = np.sqrt((v @ (r**2) + 1 / n) / k)
-        contrast = (
-            v @ np.sum(centered**2, axis=1) + np.sum(centered.sum(axis=0) ** 2) / n
-        )
-        q = np.sqrt((k - 1) * contrast)
-
-        upper = p**2 / x + q**2 / (1 - x)
-        # The reference term 1/(k*n*x) gives curvature at least 2/(k*n).
-        slope = (q / (1 - x)) ** 2 - (p / x) ** 2
-        error = k * n * slope**2 / 4
-        lower = max(1 / (k * n), upper - error)
-        trace.append((lower, upper))
-        if error <= tol * lower:
-            return x, np.array(trace)
-        x = p / (p + q)
-    raise ArithmeticError("Relative variance gap did not close in 200 iterations.")
+def protect(sd, price, radius, n=1):
+    """Minimize (1-radius)*mean + radius*worst, with both decisions fixed."""
+    if not 0 <= radius <= 1:
+        raise ValueError("radius must be in [0, 1]")
+    if radius == 0:
+        return design(sd, price, n, "mean")
+    sd = np.asarray(sd, float)
+    if np.any(sd <= 0):
+        raise ValueError("Use positive standard deviations")
+    v = sd**2
+    return design(np.sqrt((1 - radius) * v.mean() + radius * v), price, n)
 
 
-def probes(k, x, energy=1.0):
-    """One column per trial. The sum of all squared entries is energy."""
-    if k < 2 or not 0 < x < 1 or not 0 < energy < np.inf:
-        raise ValueError("Need k >= 2, 0 < x < 1 and positive finite energy.")
-    Q = np.ones((k, k)) / k
-    return np.sqrt(energy * x) * Q + np.sqrt(energy * (1 - x) / (k - 1)) * (
-        np.eye(k) - Q
-    )
-
-
-def weights(sd, x, rule="pair", n=1):
-    """Cross-response weights Z. Row i listens, column j supplies the input."""
-    v = _variances(sd, n)
-    if not 1 / len(v) <= x < 1:
-        raise ValueError("The closed form uses nonnegative correlation, 1/k <= x < 1.")
-    return _weights(x, v, n, rule)
-
-
-def estimate(Y, x, Z, energy=1.0):
-    """Estimate h from the k trials in probes(). Reference rows come last."""
-    k = len(Z)
-    if np.shape(Z) != (k, k) or not 0 < x < 1 or not 0 < energy < np.inf:
-        raise ValueError("Use square weights, 0 < x < 1 and positive finite energy.")
-    Y = np.asarray(Y, dtype=float)
-    if Y.ndim != 2 or Y.shape[0] <= k or Y.shape[1] != k:
-        raise ValueError("Use one column per trial and include the reference rows.")
-    diff = Y[:k] - Y[k:].mean(axis=0)
-    mean = diff.mean(axis=1, keepdims=True)
-    # Apply the inverse probe matrix along the mean and contrast directions.
-    response = mean / np.sqrt(x) + (diff - mean) / np.sqrt((1 - x) / (k - 1))
-    return float(np.sum(Z * response) / np.sqrt(energy))
+def early(sd, n=1, price=None):
+    """Convenience interface for known labels."""
+    U, W, _, _ = design(sd, price, n, "known")
+    return U, W, risk(W, sd, n, "known")
 
 
 if __name__ == "__main__":
-    print("homes  information    variance     energy   trials   updates")
-    for homes, sd in [(6, [1, 3]), (10, [1, 1, 3, 3])]:
-        for name, rule in [("none", "fixed"), ("late", "pair")]:
-            _, bounds = solve(sd, rule)
-            variance = bounds[-1, 1]
-            # At unit reference noise, target standard error 1/4 needs 16 V.
-            print(
-                f"{homes:5}  {name:11}  {variance:10.6f}  "
-                f"{16 * variance:9.4f}  {len(sd):7}  {len(bounds) - 1:8}"
-            )
-        U, W, value = early(sd)
-        print(
-            f"{homes:5}  early        {value:10.6f}  {16 * value:9.4f}  {U.shape[1]:7}  direct"
-        )
+    for sd, price in [([1, 3], [2, 1]), ([1, 1, 3, 3], [2, 2, 1, 1])]:
+        print(f"sd={sd}, price={price}  (unit cost)")
+        for rule in ("known", "mean", "robust"):
+            U, W, method, lower = design(sd, price, mode=rule)
+            print(f"{rule:7} {method:9} T={U.shape[1]}  V={lower:.8f}", end="")
+            if rule != "known":
+                print(f"  mean={risk(W, sd, mode='mean'):.8f}  worst={risk(W, sd):.8f}", end="")
+            print()

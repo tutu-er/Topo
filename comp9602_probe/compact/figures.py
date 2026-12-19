@@ -5,10 +5,10 @@ from pathlib import Path
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 
-from robust import early, solve, weights
+from examples import D_STAR, bounds, capped, compare, frontier, price_curve
+from robust import design
 
 OUT = Path(__file__).resolve().parent / "figures"
 INK, BLUE, RED, TEAL = "#19283a", "#2357a6", "#bc4824", "#04766c"
@@ -66,9 +66,7 @@ def feeders():
     """Each lateral ends in two homes. The outside meter is read only."""
     fig, axes = plt.subplots(1, 2, figsize=(3.48, 1.68), width_ratios=[3, 5])
     fig.subplots_adjust(left=0.01, right=0.99, top=0.80, bottom=0.21, wspace=0.12)
-    for ax, labels, title in zip(
-        axes, ["ABC", "ABCED"], ["(a) Six homes", "(b) Ten homes"]
-    ):
+    for ax, labels, title in zip(axes, ["ABC", "ABCED"], ["(a) Six homes", "(b) Ten homes"]):
         k = len(labels) - 1
         x = np.arange(k + 1, dtype=float)
         x[-1] += 0.16  # a little space before the reference lateral
@@ -128,313 +126,258 @@ def feeders():
     save(fig, "feeders")
 
 
-def weight_maps():
-    """All three matrices share one scale. Gray cells are excluded."""
-    sd = [1, 1, 3, 3]
-    names = list("ABCE")
-    cmap = LinearSegmentedColormap.from_list(
-        "weight", ["#f4f9f8", "#9bd4cf", "#187a8a", "#103461"]
-    )
-    cmap.set_bad("#edf0f3")
-    fig, axes = plt.subplots(1, 3, figsize=(7.08, 2.32))
-    fig.subplots_adjust(left=0.068, bottom=0.19, right=0.91, top=0.858, wspace=0.25)
-    for ax, rule, title in zip(
-        axes, ["fixed", "meter", "pair"], ["(a) Fixed", "(b) By meter", "(c) By pair"]
-    ):
-        x, _ = solve(sd, rule)
-        Z = 100 * weights(sd, x, rule)
-        data = np.ma.array(Z, mask=np.eye(4, dtype=bool))
-        edges = np.arange(5) - 0.5
-        im = ax.pcolormesh(
-            edges,
-            edges,
-            data,
-            vmin=0,
-            vmax=18,
-            cmap=cmap,
-            edgecolors="white",
-            linewidth=0.8,
-        )
-        ax.invert_yaxis()
-        ax.set_aspect("equal")
-        for (i, j), val in np.ndenumerate(Z):
-            if i == j:
-                ax.plot(
-                    [j - 0.13, j + 0.13], [i + 0.13, i - 0.13], color="#8595a4", lw=0.7
-                )
-            else:
-                ax.text(
-                    j,
-                    i,
-                    f"{val:.1f}",
-                    color="white" if val >= 11 else INK,
-                    ha="center",
-                    va="center",
-                    fontsize=9.2,
-                )
-        ax.set_xticks(range(4), labels=names)
-        ax.set_yticks(range(4), labels=names)
-        ax.tick_params(which="both", length=0)
-        ax.spines[:].set_visible(False)
-        ax.set_title(title, pad=5)
-        ax.set_xlabel("Probed lateral $j$", labelpad=2)
-    axes[0].set_ylabel("Measuring lateral $i$", labelpad=2)
-    bar = fig.colorbar(
-        im, cax=fig.add_axes([0.915, 0.19, 0.014, 0.668]), ticks=[0, 6, 12, 18]
-    )
-    bar.set_label("Weight (%)", labelpad=2)
-    bar.outline.set_visible(False)
-    bar.solids.set_rasterized(False)
-    bar.solids.set_edgecolor("face")
-    bar.ax.tick_params(length=2, width=0.5)
-    save(fig, "weights")
-
-
-def projection():
-    """Each listener splits e into two perpendicular vectors. Then normalize."""
-    U, W, _ = early([1, 1, 3, 3])
-    fig, (ax, left, right) = plt.subplots(
-        1, 3, figsize=(7.08, 2.20), width_ratios=[1.25, 1, 1]
-    )
-    fig.subplots_adjust(left=0.012, right=0.99, bottom=0.138, top=0.83, wspace=0.3)
-    t = np.linspace(0, 2 * np.pi, 401)
-    ax.plot((1 + np.cos(t)) / 2, np.sin(t) / 2, color="#a6b6c2", lw=0.8)
-    ax.plot([0, 1], [0, 0], ls="--", color=GRAY, lw=0.8)
-    ax.text(-0.045, 0, "$0$", va="center", ha="right")
-    ax.text(1.05, 0, "$e$", va="center", ha="left")
-    e = np.array([1, 0])
-    for lab, sign in [("A", -1), ("B", 1)]:
-        r = (np.sqrt(5) - 1) / 2
-        p = np.array([r, sign * np.sqrt(r * (1 - r))])
-        for start, end, color in [(0 * e, p, BLUE), (p, e, RED)]:
-            ax.annotate(
-                "",
-                end,
-                start,
-                arrowprops=dict(
-                    arrowstyle="-|>",
-                    shrinkA=0,
-                    shrinkB=0,
-                    lw=1.3,
-                    color=color,
-                    mutation_scale=9,
-                ),
-            )
-        a, b = -p / np.linalg.norm(p), (e - p) / np.linalg.norm(e - p)
-        ax.plot(*(p + 0.064 * np.array([a, a + b, b])).T, color=GRAY, lw=0.75)
-        ax.text(
-            0.205, 0.315 * sign, rf"$p_{{{lab}}}$", color=BLUE, ha="center", va="center"
-        )
-        ax.text(
-            1.04, 0.33 * sign, rf"$e-p_{{{lab}}}$", color=RED, ha="center", va="center"
-        )
-    ax.set_title("(a) Two trials", pad=6)
-    ax.set(xlim=(-0.16, 1.27), ylim=(-0.53, 0.53), aspect="equal")
-    ax.axis("off")
-    cmap = LinearSegmentedColormap.from_list("sign", ["#b13a20", "#f2f4f6", "#10518c"])
-    for sub, data, title in [
-        (left, U, "(b) Probes $U$"),
-        (right, W, "(c) Readout $W$"),
-    ]:
-        sub.pcolormesh(
-            np.arange(3),
-            np.arange(5),
-            data,
-            cmap=cmap,
-            vmin=-0.61,
-            vmax=0.61,
-            edgecolors="white",
-            linewidth=1.0,
-        )
-        sub.set_xticks([0.5, 1.5], ["Trial 1", "Trial 2"])
-        sub.set_yticks(np.arange(4) + 0.5, list("ABCE"))
-        sub.tick_params(length=0, pad=4)
-        sub.invert_yaxis()
-        sub.spines[:].set_visible(False)
-        for (i, j), z in np.ndenumerate(data):
-            label = "0" if z == 0 else f"{z:.3f}".replace("-", "−")
-            sub.text(
-                j + 0.5,
-                i + 0.5,
-                label,
-                ha="center",
-                va="center",
-                color="white" if abs(z) > 0.44 else INK,
-                fontsize=9.0,
-            )
-        sub.set_title(title, pad=6)
-    save(fig, "projection")
-
-
-def coverage():
-    """Compare attainable precision to a perfect-profile bound and show its threshold."""
-    fig, (a, b) = plt.subplots(1, 2, figsize=(7.08, 2.52))
-    fig.subplots_adjust(left=0.073, right=0.985, bottom=0.193, top=0.844, wspace=0.28)
-    d = np.linspace(0, 4, 401)
-    D = np.minimum(d, 2) + np.maximum(d - 2, 0) / 9
-    info = (4 - d) * D / (1 + D)
-    clean = (4 - d) * d / (1 + d)
-    a.plot(d, clean, "--", lw=1.1, color=GRAY, label="All precise", zorder=2)
-    a.plot(d, info, lw=1.7, color=BLUE, label="Two precise", zorder=3)
-    a.fill_between(d, info, clean, color="#e2ebf2", zorder=1)
-    a.scatter(
-        [1, 2, 3],
-        info[[100, 200, 300]],
-        facecolors="white",
-        edgecolors=BLUE,
-        linewidths=1.1,
-        s=21,
-        zorder=4,
-    )
-    h = np.sqrt(5) - 1
-    a.plot(h, h**2, marker="*", ms=9.4, color=RED, mec="white", mew=0.55, zorder=5)
-    a.plot([h, h], [0, h**2], color=RED, lw=0.6, ls=(0, (2, 3)))
-    for count, label, x, y in [
-        (1, "1 reader", 0.80, 0.84),
-        (2, "2 readers", 2.01, 0.84),
-    ]:
-        a.annotate(
-            label,
-            xy=(count, info[count * 100]),
-            xytext=(x, y),
-            ha="center",
-            color=INK,
-            fontsize=8.2,
-            arrowprops=dict(arrowstyle="-", color=GRAY, lw=0.65, shrinkB=4),
-        )
-    a.text(h + 0.08, 0.33, r"$d_\star=\sqrt{5}-1$", color=RED, fontsize=8.5)
-    a.text(3.04, 1.125, "All precise", ha="center", color=GRAY, fontsize=8.3)
-    a.text(2.80, 0.62, "Two precise", ha="right", color=BLUE, fontsize=8.3)
-    a.set(
-        xlim=(0, 4),
-        ylim=(0, 1.7),
-        xticks=range(5),
-        yticks=[0, 0.5, 1, 1.5],
-        xlabel=r"Sum of squared projections $d$",
-        ylabel=r"Inverse variance $I(d)$",
-    )
-    a.set_title("(a) Ten homes, early labels", pad=6)
-    k = np.arange(3, 25)
-    for n, marker, color in [(4, "s", TEAL), (1, "o", BLUE)]:
-        m = np.array(
-            [next(j for j in range(1, i + 1) if i * n <= 2 * j * n + j * j) for i in k]
-        )
-        b.step(k, m, where="mid", lw=1.15, color=color, label=rf"$n={n}$")
-        b.plot(
-            k,
-            m,
-            ls="",
-            marker=marker,
-            ms=3.3,
-            mew=0.75,
-            mec=color,
-            mfc=color if n == 1 else "white",
-        )
-    b.plot([8, 9], [2, 3], ls="", marker="o", ms=5.6, mew=0.9, mec="white", mfc=RED)
-    b.text(7.85, 1.40, "8", color=RED, ha="center", fontsize=8)
-    b.text(9.35, 2.39, "9", color=RED, ha="center", fontsize=8)
-    b.text(18.94, 6.36, r"$n=4$", ha="center", color=TEAL)
-    b.text(20.5, 3.36, r"$n=1$", ha="center", color=BLUE)
-    b.set(
-        xlim=(2.5, 24.5),
-        ylim=(0.7, 7.6),
-        xticks=[3, 6, 9, 12, 15, 18, 21, 24],
-        yticks=range(1, 8),
-        xlabel=r"Inside laterals $k$",
-        ylabel="Minimum precise meters",
-    )
-    b.set_title("(b) Matching the all-precise bound", pad=6)
-    for ax in (a, b):
+def costs():
+    """Open limit at r=1 for k=4. Never connect across the tie discontinuity."""
+    fig, axes = plt.subplots(1, 2, figsize=(7.02, 2.30))
+    fig.subplots_adjust(left=0.07, right=0.979, bottom=0.21, top=0.723, wspace=0.21)
+    series = [
+        ("saving_pct", BLUE, "-", "Risk reduction vs. mean design"),
+        ("redesign_pct", TEAL, (0, (4, 2)), "Risk reduction vs. reuse"),
+        ("premium_pct", RED, (0, (1, 1.5)), "Mean penalty"),
+    ]
+    for ax, k, title in zip(axes, [2, 4], ["(a) Six homes", "(b) Ten homes"]):
+        data = list(price_curve(k))
+        x = np.array([r["ratio"] for r in data])
         axes_style(ax)
-    save(fig, "coverage")
-
-
-def information():
-    """The only change between lines is when the assignment is known."""
-    fig, axes = plt.subplots(1, 2, figsize=(7.08, 2.55))
-    fig.subplots_adjust(left=0.083, right=0.985, bottom=0.191, top=0.751, wspace=0.288)
-    tau = np.linspace(1, 4, 121)
-    for k, ax in zip([2, 4], axes):
-        axes_style(ax)
-        values = []
-        for t in tau:
-            sd = [1, t] * (k // 2)
-            values.append(
-                [solve(sd, "fixed")[1][-1, 1], solve(sd)[1][-1, 1], early(sd)[2]]
-            )
-        series = 16 * np.array(values).T
-        ax.axvline(3, color=RULE, lw=0.8, ls=(0, (2, 3)))
-        for y, color, ls, marker, name in zip(
-            series,
-            (GRAY, BLUE, TEAL),
-            ("--", "-", "-."),
-            ("s", "o", "^"),
-            ("No labels", "Late labels", "Early labels"),
-        ):
-            ax.plot(tau, y, ls=ls, color=color, lw=1.5, label=name)
-            val = y[np.argmin(np.abs(tau - 3))]
-            ax.plot(3, val, marker=marker, ms=5.0, mfc=color, mec="white", mew=0.65)
-            ax.annotate(
-                f"{val:.2f}",
-                (3, val),
-                xytext=(-5, -4 if color == TEAL else 4),
-                textcoords="offset points",
-                ha="right",
-                va="top" if color == TEAL else "bottom",
-                color=color,
-                bbox=dict(facecolor="white", edgecolor="none", pad=0.35),
-                fontsize=8.1,
-            )
-        ax.set_title(f"({'a' if k == 2 else 'b'}) {2 * k + 2} homes", pad=4)
-        ax.set(
-            xlim=(0.965, 4.045),
-            xticks=[1, 1.5, 2, 2.5, 3, 3.5, 4],
-            ylim=(0, 164) if k == 2 else (0, 45),
-            yticks=[0, 40, 80, 120, 160] if k == 2 else [0, 10, 20, 30, 40],
-            xlabel=r"Standard deviation cap $\tau$",
-            ylabel=r"Energy $B/\sigma^2$",
-        )
+        ax.set_title(title, pad=4)
+        for key, col, ls, lab in series:
+            y = np.array([r[key] for r in data])
+            j = int(k == 4 and key == "saving_pct")
+            ax.plot(x[j:], y[j:], color=col, ls=ls, lw=1.55, label=lab)
+            if j:
+                lim = 400 / (9 + 4 / (1 + np.sqrt(1.8)))
+                ax.plot(1, lim, "o", ms=4.2, mec=col, mfc="white")
+                ax.plot(1, 0, "o", ms=3.3, color=col, zorder=5)
+            for val in (1.1, 2.0, 4.0):
+                a = np.argmin(abs(x - val))
+                ax.plot(x[a], y[a], "o", ms=3.2, color=col)
+        ax.set(xlim=(0.945, 4.055), xticks=[1, 1.5, 2, 2.5, 3, 3.5, 4], xlabel=r"Price ratio $r$")
+        ax.set_ylim((-2.5, 63) if k == 2 else (-1.7, 42))
+        ax.set_yticks([0, 20, 40, 60] if k == 2 else [0, 10, 20, 30, 40])
+        ax.set_ylabel("Change (%)", labelpad=1)
+        ax.xaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
+    axes[0].text(1.16, 42, "37.6%", ha="left", color=BLUE, fontsize=8.3)
+    axes[1].text(1.17, 36, "34.9%", ha="left", color=BLUE, fontsize=8.3)
+    axes[1].text(2.10, 4.0, "8.3%", ha="left", color=TEAL, fontsize=8.3)
     top_legend(fig, axes[0])
-    save(fig, "information")
+    save(fig, "costs")
+
+
+def frontier_plot():
+    """Ten homes, price ratio two. The line segment has exact slope -7/5."""
+    points = list(frontier(4))
+    part = [t for t in points if t["part"] == "segment"]
+    arc = [t for t in points if t["part"] == "arc"] + [part[0]]
+    val = part[-1]["worst"]
+    fig, ax = plt.subplots(figsize=(3.48, 2.09))
+    fig.subplots_adjust(left=0.162, right=0.956, bottom=0.23, top=0.948)
+    axes_style(ax)
+    for curve, col in [(arc, BLUE), (part, TEAL)]:
+        x, y = zip(*[(p["avg"], p["worst"]) for p in curve])
+        ax.plot(x, y, color=col, lw=1.8)
+    q = capped()
+    ax.plot([1.72, 2, 2], [q.lower, q.lower, 2.052], ls=(0, (3, 2)), lw=0.8, color=GRAY)
+    for x, y, color in [
+        (1.75, 2.75, BLUE),
+        (part[0]["avg"], part[0]["worst"], TEAL),
+        (2, q.lower, RED),
+        (val, val, TEAL),
+    ]:
+        ax.plot(x, y, "o", color=color, mec="white", mew=0.55, ms=5, zorder=3)
+    ax.text(1.769, 2.73, "Mean optimum", color=BLUE, va="center")
+    ax.text(1.805, 2.146, r"Slope $-7/5$", color=TEAL, ha="center", fontsize=8.6)
+    ax.annotate(
+        "",
+        xy=(1.972, 2.262),
+        xytext=(1.86, 2.157),
+        arrowprops=dict(arrowstyle="-", lw=0.6, color=TEAL),
+    )
+    ax.annotate(
+        "Mean cap 2",
+        xy=(2, q.lower),
+        xytext=(2.032, 2.362),
+        ha="center",
+        fontsize=8.7,
+        color=RED,
+        arrowprops=dict(arrowstyle="-", lw=0.65, color=RED),
+    )
+    ax.text(2.071, 2.093, "Minimax", color=TEAL, ha="right", va="center")
+    ax.set(
+        xlabel=r"Mean variance $A$",
+        ylabel=r"Worst variance $R$",
+        xlim=(1.727, 2.12),
+        ylim=(2.05, 2.80),
+        xticks=[1.75, 1.85, 1.95, 2, 2.10],
+        yticks=[2.1, 2.3, 2.5, 2.7],
+    )
+    save(fig, "frontier")
 
 
 def convergence():
-    fig, ax = plt.subplots(figsize=(3.48, 2.03))
-    fig.subplots_adjust(left=0.196, right=0.974, bottom=0.235, top=0.94)
+    fig, ax = plt.subplots(figsize=(3.48, 1.92))
+    fig.subplots_adjust(left=0.178, right=0.967, bottom=0.244, top=0.836)
     axes_style(ax)
-    for k, color, mark, ls in [(2, BLUE, "o", "-"), (4, RED, "s", "--")]:
-        _, bounds = solve([1, 3] * (k // 2))
-        lo, hi = bounds.T
+    for r, col, ls, m in [(3, BLUE, "-", "o"), (4, RED, "--", "s"), (6, TEAL, "-.", "^")]:
+        h = list(bounds(r, 16))
+        gap = [p["gap"] for p in h]
         ax.semilogy(
-            (hi - lo) / lo,
-            ls,
-            lw=1.2,
-            marker=mark,
-            ms=4,
-            color=color,
-            mfc="white" if k == 4 else color,
-            label=f"{2 * k + 2} homes",
+            range(len(gap)),
+            gap,
+            color=col,
+            label=f"$r={r}$",
+            lw=1.1,
+            ms=3.3,
+            ls=ls,
+            marker=m,
+            mfc="white",
+            mew=0.85,
+            markevery=2,
         )
-    ax.axhline(1e-12, color=GRAY, lw=0.8, ls=(0, (2.8, 2)))
-    ax.text(0.045, 2.3e-12, "Tolerance", fontsize=8, color=GRAY)
     ax.set(
-        xlim=(-0.09, 4.09),
-        xticks=range(5),
-        ylim=(1.0e-17, 21),
-        yticks=10.0 ** np.arange(-16, 1, 4),
-        xlabel="Energy-share updates",
-        ylabel="Relative variance gap",
+        xlim=(-0.35, 16.35),
+        ylim=(2e-13, 1.3),
+        xticks=[0, 4, 8, 12, 16],
+        yticks=10.0 ** np.arange(-12, 1, 3),
+        ylabel=r"Relative gap $H/L-1$",
+        xlabel="Bisection steps",
     )
-    ax.legend(loc="upper right", borderaxespad=0.22, handlelength=1.8)
+    ax.yaxis.set_minor_locator(mpl.ticker.NullLocator())
+    top_legend(fig, ax)
     save(fig, "convergence")
+
+
+def limits():
+    fig, axes = plt.subplots(1, 2, figsize=(7.02, 2.18))
+    fig.subplots_adjust(left=0.075, right=0.976, bottom=0.221, top=0.815, wspace=0.282)
+    ax = axes[0]
+    axes_style(ax)
+    d = np.linspace(0.65, 2.45, 350)
+    peak = np.sqrt(6) - 1
+    ax.plot(d, (5 - d) * d / (1 + d), color=BLUE, lw=1.6)
+    ax.plot([1, 2], [2, 2], "o", mfc="white", mec=INK, mew=1.0, ms=5)
+    ax.plot([1, 2], [2, 2], ls="--", lw=0.7, color=GRAY, zorder=0)
+    ax.plot(peak, peak * peak, "*", color=RED, ms=8)
+    ax.text(peak + 0.06, 2.096, r"$d^\star=\sqrt{6}-1$", color=RED, va="bottom", fontsize=8.7)
+    ax.text(1.5, 1.965, "One trial", ha="center", color=GRAY, fontsize=8.6)
+    ax.set(
+        xlim=(0.67, 2.4),
+        ylim=(1.83, 2.148),
+        xticks=[0.75, 1, 1.5, 2, 2.25],
+        yticks=[1.85, 1.95, 2, 2.05, 2.1],
+        ylabel=r"Information $I(d)$",
+        xlabel=r"Projection mass $d$",
+    )
+    ax.set_title("(a) Five known unit variances", pad=5)
+    ax = axes[1]
+    axes_style(ax)
+    z = np.linspace(2, 6, 151)
+    for r, col, ls in [(2, BLUE, "-"), (3, TEAL, "--")]:
+        y = [compare(4, r, val)["premium_pct"] for val in z]
+        ax.plot(z, y, lw=1.55, color=col, ls=ls)
+    for tau, p, col in [
+        (np.sqrt(15), 20, BLUE),
+        (np.sqrt(4 * (1 + np.sqrt(2)) - 1), 50 * (np.sqrt(2) - 1), TEAL),
+    ]:
+        ax.axhline(p, lw=0.7, ls=":", color=col)
+        ax.plot(tau, p, "o", ms=4.4, color=col)
+    ax.text(2.54, 18.25, "$r=2$", color=BLUE, ha="left")
+    ax.text(4.92, 20.87, "$r=3$", color=TEAL, ha="center")
+    ax.set(
+        xlim=(1.97, 6.03),
+        ylim=(15.85, 21.52),
+        xticks=np.arange(2, 7),
+        yticks=[16, 17, 18, 19, 20, 21],
+        xlabel=r"Standard deviation cap $\tau$",
+        ylabel="Mean increase (%)",
+    )
+    ax.set_title("(b) Four hidden labels, two price groups", pad=5)
+    save(fig, "limits")
+
+
+def arrow(ax, a, b, color, lw=1.5):
+    ax.annotate(
+        "",
+        xy=b,
+        xytext=a,
+        arrowprops=dict(
+            arrowstyle="-|>", color=color, shrinkA=0, shrinkB=0, lw=lw, mutation_scale=8
+        ),
+    )
+
+
+def geometry():
+    """Orthogonality, signed cancellation and the three-trial obstruction."""
+    fig, axes = plt.subplots(1, 3, figsize=(7.02, 2.02))
+    fig.subplots_adjust(left=0.015, right=0.98, bottom=0.052, top=0.818, wspace=0.18)
+    for ax in axes:
+        ax.set_aspect("equal")
+        ax.axis("off")
+    ax = axes[0]
+    t = np.linspace(0, np.pi, 100)
+    ax.plot(0.5 + 0.5 * np.cos(t), 0.5 * np.sin(t), color=RULE, lw=1.0)
+    q = np.array([0.34, np.sqrt(0.34 * 0.66)])
+    e = np.array([1.0, 0.0])
+    arrow(ax, (0, 0), e, INK, 1.0)
+    arrow(ax, (0, 0), q, BLUE)
+    arrow(ax, q, e, RED)
+    a = -0.08 * q / np.linalg.norm(q)
+    b = 0.08 * (e - q) / np.linalg.norm(e - q)
+    ax.plot(*(q + np.stack((a, a + b, b))).T, color=GRAY, lw=0.7)
+    ax.text(0.019, 0.285, r"$\pi_i$", color=BLUE, fontsize=10)
+    ax.text(0.714, 0.285, r"$e-\pi_i$", color=RED, fontsize=10)
+    ax.text(1.015, -0.015, "$e$", va="center", fontsize=10)
+    ax.text(0.5, -0.14, r"$w_i^\mathsf{T}u_i=0$", ha="center", va="center")
+    ax.set(xlim=(-0.05, 1.13), ylim=(-0.23, 0.65))
+    ax.set_title("(a) Removing private gains", pad=5)
+    ax = axes[1]
+    t = np.linspace(-np.pi / 2, np.pi / 2, 101)
+    ax.plot(np.cos(t), np.sin(t), color=RULE, lw=1.0)
+    ax.plot([0, 0], [-1, 1], color=RULE, lw=0.8)
+    arrow(ax, [0, 0], [1.14, 0], GRAY, 0.7)
+    for name, c, sign, col in zip(
+        "ABCE", [2 * D_STAR / 3] * 2 + [D_STAR / 6] * 2, [1, -1, 1, -1], [BLUE, BLUE, TEAL, TEAL]
+    ):
+        x, y = np.sqrt(c), sign * np.sqrt(1 - c)
+        arrow(ax, [0, 0], [x, y], col)
+        ax.plot([x, x], [0, y], ls=":", lw=0.75, color=col)
+        ax.text(x + 0.048, y + 0.06 * sign, name, color=col, va="center")
+    ax.text(1.185, 0.005, "$e$", va="center")
+    ax.text(-0.08, 0.50, "$+$", ha="right", va="center", color=GRAY)
+    ax.text(-0.08, -0.50, "$-$", ha="right", va="center", color=GRAY)
+    ax.set(xlim=(-0.34, 1.33), ylim=(-1.08, 1.08))
+    ax.set_title("(b) Two mirror pairs", pad=4)
+    ax = axes[2]
+    p = design([1, 1, 3, 3], [2, 2, 2, 1])
+    f = np.linalg.norm(p.W[:, 1:], axis=1) / np.linalg.norm(p.W, axis=1)
+    a, b = f[0], f[-1]
+    h = np.sqrt(a * a - ((b - a) / 2) ** 2)
+    rect = [(-b / 2, 0), (-a / 2, h), (a / 2, h), (b / 2, 0), (-b / 2, 0)]
+    for j in range(4):
+        x, y = np.mean(rect[j : j + 2], axis=0)
+        col = BLUE if j < 3 else TEAL
+        arrow(ax, rect[j], rect[j + 1], col)
+        offset = [(-0.095, 0), (0, 0.098), (0.095, 0), (0, -0.112)][j]
+        ax.text(
+            x + offset[0],
+            y + offset[1],
+            "$b$" if j < 3 else "$b'$",
+            color=col,
+            ha="center",
+            va="center",
+            fontsize=10,
+        )
+    ax.text(0, h * 0.46, r"$b<b'<3b$", ha="center", va="center", fontsize=9)
+    ax.set(xlim=(-0.70, 0.70), ylim=(-0.23, h + 0.225))
+    ax.set_title("(c) Two transverse axes", pad=5)
+    save(fig, "geometry")
 
 
 if __name__ == "__main__":
     with mpl.rc_context(STYLE):
         feeders()
-        weight_maps()
-        projection()
-        coverage()
-        information()
+        geometry()
+        costs()
+        frontier_plot()
+        limits()
         convergence()
-    print(f"Saved PDF, SVG and 600 dpi PNG files in {OUT}.")
+    print("Six figures written as PDF, editable SVG and 600 dpi PNG.")
