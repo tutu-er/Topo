@@ -6098,6 +6098,18 @@ readout 2026-12-19 19:23 UTC, cmp_d8f.md md5 ed6fe2c0, runs_mirror/E2P_partial2)
 1/0/95. Node price at 8 + 0: PROP's 10 wins +7 to +27 meters (+139), on every layout family; W0T's 5 wins +1 or +2
 (+8), on A1, M2p and M2s; in M2p_1 s85 PROP keeps both cabinet lines that W0T loses (W0T one meter more). Solver:
 stopped node MIQPs PROP 2 of 2713 (gap 32 H), W0T 4, W0NT 3, WG 21, WGBT 0 of 11.
+*E2P ENDED CLEAN (2026-12-19 21:17 UTC; every chain exit 0; 8 + 0 96/96, 6 + 0 96/96; d6_E2P_s8186.jsonl md5
+253eccc8, d8 3bd92a65; all 58 outputs copied to the PC, md5 checked, runs_mirror/E2P; the script's readouts
+E2P_d8.md, E2P_d6.md).* 6 + 0, 96 cases: MAST PROP 98.0% (A 99.1%, M 96.9%), W0T 97.1%, W0NT 91.3%, WGBT 55.5%, WG
+97.8%; cabinet lines of 120 PROP 89, W0T 91, W0NT 90, WG 92, WGBT 0. Paired, PROP vs: W0T 8/7/81 (p 0.5; all proved
+8/6/74); W0NT 40/8/48 (p 2e-6); WGBT 74/0/22 (p 5e-23); WG 4/1/91. Node price at 6 + 0: PROP's 8 wins +6 to +13
+meters (+67), on M0, N0, A1_0 s82 and A2s2_0 s85; W0T's 7 wins +1 to +3 (+14), all on M1, M2p and M2s, two of them a
+cabinet line (M1_1 s81, M2s_0 s84). Solver: stopped node MIQPs PROP 10 of 3469 (gaps up to 99 H), W0T 9, W0NT 8, WG
+68, WGBT 1 of 7. Reading of E2P (PROP's ablation, x + 0): the wide node MIQP with the end steps is essential (58.0 /
+55.5% without, no cabinet line found); the Re-selection is necessary (47/3 and 40/8 cases); the node price in the
+Re-selection gains 2.2 / 0.9 MAST points pooled, with large wins on every family at 8 + 0 and on cabinet-free layouts
+at 6 + 0, but at 6 + 0 it costs small amounts on cabinet layouts (two cabinet lines); not significant by the paired
+sign test at either length (p 0.15, 0.5).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
