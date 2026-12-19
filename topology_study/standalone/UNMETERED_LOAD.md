@@ -194,7 +194,7 @@ The day reports the load's path and place gap, and `path_right` when the truth i
 | the day's leaves | `topo/runs/node_study.py`: `model_of(data, load=...)`; `topo/runs/node_probe2.py`: `on_leaves`, `refit` (identify's lines with the load) |
 | the forecast's flows | `topo/runs/probe_cert.py`: `leaf_flows` |
 | the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`, `target`; `alternatives` (the load's moves across a line) |
-| the questions' weights | `topo/runs/probe_cert.py`: `question_weights` (HG-W) |
+| the questions' weights | `topo/runs/probe_cert.py`: `question_weights` (HG-W, w_R = 2 p_R) and `p_wrong` (p_R) |
 | a check feeder with a hidden load | `topo/runs/node_study.py`: `LoadFeeder` (12 meters, the load at a lateral's bus) |
 | the study's cases with a hidden load | `cases.case(..., hidden=(place, share, kind))`, `run_case.py --hidden cabinet,0.10,homes` (main_cases' E8 twins) |
 

@@ -90,7 +90,7 @@
 \begin{algorithm}[t]
 \caption{One probing day (PROP)}\label{alg:probe}
 \begin{algorithmic}[1]
-\Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
+\Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' own menus, $\mathcal O_h$ the offers the operator keeps at hour $h$; the caps
   (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
   $V=20000$ CNY
 \Ensure the day's tree
@@ -102,12 +102,12 @@
     \State $\ell\gets T$; restart the calibration \Comment{the leader is the working tree}
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
-  \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{evidence that arrives, either way}
+  \State $\kappa_R\gets$ the posterior mean of the realised share, within $[0.25, 1]$ \Comment{realised effectiveness}
   \State $\text{need}_R\gets m_R$ \Comment{answered: gap $\ge m_R$; $m_R=m_s$ for the load's place, else $m$}
   \State $\delta_R\gets \text{need}_R-(H(R)-H(\ell))$ for the open rivals ($\delta_R>0$)
   \If{some rival is open and budget is left}
-    \State $u\gets\arg\max_u\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
-      \Comment{$w_R=2/(1+e^{(H(R)-H(\ell))/2})$ (HG-W)}
+    \State $u\gets\arg\max_{u\in\mathcal O_h}\ \psi\sum_R w_R\big[\kappa(\delta_R,q_R(u))-\kappa(\delta_R,q_R(0))\big]-\text{cost}(u)$
+      \Comment{$w_R=2p_R$, $p_R=1/(1+e^{g_R/2})$}
   \EndIf
   \State place $u$ for hour $h$;\ \ $D\gets D\,\cup$ hour $h$'s readings
 \EndFor
@@ -134,23 +134,28 @@
 %    the working tree: the working tree moves at m for every rival, the load's place included: a place question stays
 %    open, from the new working tree, until its gap reaches m_s. A rival better than the leader by less than m stays
 %    open, its shortfall above m.
-%  Feedback (line 8): under one leader, each open rival's hourly gap changes r_h against their predictions e_h (eq. 13
-%    at the order placed); S = sum r_h, E = sum e_h. If the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right
-%    N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader taken as even when the sums begin. kappa_R = the posterior mean
-%    of kappa on [0, 2] with the prior N(1, 1): density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4)
-%    [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}]; within [0.25, 1]. Evidence that goes R's way lowers the gap, not
-%    kappa.
-%  Weights (line 12), recomputed every hour: HG-W, the half-gap weights: w_R = 2 / (1 + e^{g_R / 2}),
-%    g_R = H(R) - H(l), and nothing else; a rival scored above the leader (g_R < 0) takes the same formula.
-%    1/(1 + e^{g_R / 2}) is the chance the leader is wrong on R as calibrated against the truth.
+%  Feedback (line 8): kappa_R is the realised effectiveness of the predicted probing evidence, the share of the
+%    evidence the orders were predicted to give that arrives; it absorbs the model's approximation, the parameters'
+%    refitting, the forecasts' errors and the participants' delivery errors. Under one leader, each open rival's
+%    hourly gap changes r_h against their predictions e_h (eq. 13 at the order placed); S = sum r_h, E = sum e_h. If
+%    the leader is right r_h ~ N(kappa e_h, 2 e_h), if R is right N(-kappa e_h, 2 e_h); p0 = 1/2, R and the leader
+%    taken as even when the sums begin. kappa_R = the posterior mean of kappa on [0, 2] with the prior N(1, 1):
+%    density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}]; within
+%    [0.25, 1]. Evidence that goes R's way lowers the gap, not kappa. The order sees each rival's predicted
+%    separation scaled by kappa_R (line 12).
+%  Weights (line 12), recomputed every hour: HG-W, the half-gap weights: w_R = 2 p_R, p_R = 1 / (1 + e^{g_R / 2}),
+%    g_R = H(R) - H(l), and nothing else; a rival scored above the leader (g_R < 0) takes the same formula. p_R is
+%    the chance the leader is wrong on R as calibrated against the truth; the day logs p_R and w_R every hour.
 %  Order: kappa(delta, q) = E[min(delta, Z)], Z ~ N(q/2, q), the expected evidence of the hour counted up to the
 %    shortfall (eq. 13); q_R(u) from the rival's prediction moved toward the leader's by sqrt(kappa_R), each line's
-%    r + x tan(phi) taken at most 0.1 pu in the predictions; offers are the participants' (the corrected battery world
-%    v1, D20: the A homes' menus, the M set's microgrids with their batteries' charge carried through the day), within
-%    the hour's CNY budget, the transformer and every tree's voltage band, at most one per customer, within the homes
-%    limit and the power cap. Solved by the order MIQP over all offers (each rival's kappa bounded through its own q;
-%    20 s or 1% of its bound), started from the exact optimum over the 6 customers whose best single offer is worth
-%    most; the better of the two is placed.
+%    r + x tan(phi) taken at most 0.1 pu in the predictions. Offers (the battery world v2, OF): every participant
+%    forms its own discrete menu from its state before any network limit or budget (the A homes four sizes a
+%    direction; the M set's microgrids k/4 of the largest change they can hold in all four quarter-hours from their
+%    exact charge, k = 1..4, at the flat prices, none below 0.01 kW), and the operator drops an offer outside every
+%    tree's voltage band, the transformer or the hour's CNY budget, never resizing one; at most one offer per
+%    customer, within the homes limit and the power cap. Solved by the order MIQP over all offers kept (each rival's
+%    kappa bounded through its own q; 20 s or 1% of its bound), started from the exact optimum over the 6 customers
+%    whose best single offer is worth most; the better of the two is placed.
 %  DUAL (lines 15-18): Algorithm 1's searches with PROP's settings, the 3600 s limits included; the day's data are its
 %    passive hours and the probed hours. The leader of line 14 enters as a start only: its lines need not be in
 %    Algorithm 1's pool. (History: VAL0's day end climbed the leader on all data, polished it at m and kept the lower

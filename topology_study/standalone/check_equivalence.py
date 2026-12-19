@@ -4,7 +4,7 @@ as written.
     python check_equivalence.py              # all checks below; exit code 1 on any failure
     python check_equivalence.py --quick      # checks 1-5 (about a minute)
 
-Checks 1, 3, 4 and 7 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
+Checks 1, 3, 4, 7 and 8 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
 they run it in a separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped:
 printed [skip], and the exit code is 2 (0 with --allow-skip); the last line counts passed, skipped and failed checks.
 1. Same code: each topo/ module is the study's module as make_topo.py copies and folds it, trimmed: every top-level
@@ -32,6 +32,12 @@ printed [skip], and the exit code is 2 (0 with --allow-skip); the last line coun
    WGT), its day as day_replay runs it (probe_cert.probing_day with VAL0's day end, which DUAL replaces) and DUAL
    (leader_fixed.job_dual with arms D, --loop-arm WG, --dual-limits WGT, --certs --whole-tree) on the day's data
    rebuilt from the logged orders, which the check also finds to be the day's own data.
+8. A and M closed loop (OF, 2026-12-19): the first AM_HOURS hours of PROP's probing day on seed 81's A1_0 (the homes)
+   and M2p_1 (the microgrids' batteries) at 5 + 1, from the case's true tree, here and in the study's process, give
+   the same hours exactly: each hour's menus (the participants' own), the offers the operator keeps, the order, the
+   committed CNY, the delivery log (delivered energy, settled CNY), kappa_R, p_R and w_R unrounded, the hour's log
+   entry (but the solver's seconds and AIM_LOG's log-only entries) and the data the hours leave. Every Gurobi solve is limited by AM_WORK work units in place of its seconds
+   (in both runs), so the two runs are deterministic; the cases need the data (setup_data.py).
 """
 import json
 import sys
@@ -46,6 +52,10 @@ DAY_ARM = "VAL0"                                    # the arm the study's day ru
 DAY_OVERRIDES = (("START_CLIMB", False), ("SWITCH_CLIMB", False))     # day_replay's START_CLIMB=0,SWITCH_CLIMB=0 (D3)
 LOOP_ARM = "WG"                                     # DUAL's loop (leader_fixed --loop-arm WG) and its limits' arm
 DUAL_LIMITS = "WGT"                                 # (--dual-limits WGT)
+AM_CASES = (("A1", 0), ("M2p", 1))                  # check 8: seed 81's A and M cases (ptid/tests/test_of_offers.py)
+AM_SEED, AM_PASSIVE, AM_HOURS = 81, 5, 3            # 5 + 1, the day's first 3 hours (kappa_R moves from hour 1)
+AM_WORK = 20.                                       # Gurobi work units per solve in check 8 (deterministic)
+AIM_KEYS = ("toward", "closed")                     # the hourly log's AIM_LOG entries (log only: LOG_ONLY)
 
 
 def as_json(x):
@@ -103,6 +113,11 @@ def study_side(what, budget, load=False):
         dual = replace(arms[LOOP_ARM], node_seconds=lim.node_seconds, first_seconds=lim.first_seconds)
         return as_json(dict(proposed=as_json(arms[STUDY_ARM]), targets=targets, start=start, day=day,
                             run_switches=P.run_switches(), switches=switches, dual=as_json(dual)))
+    if what == "closed":                                        # check 8: load = (layout, draw)
+        mc.probe_settings(tuple(budget), (), DAY_ARM)             # the day (day_replay ... --arm VAL0 overrides)
+        for name, value in DAY_OVERRIDES:
+            setattr(P, name, value)
+        return closed_loop("ptid", *load)
     return study_smoke(budget, load)
 
 
@@ -153,6 +168,101 @@ def study_smoke(budget, load):
     return dict(alg2_smoke.summary(f, S0["tree"], end, dual, S["switches"]), data_rebuilt_same=bool(same))
 
 
+class Stop(Exception):
+    """Check 8: the day stopped after AM_HOURS hours."""
+
+
+def plain(x):
+    """x as JSON holds it (floats exact; numpy scalars and arrays as numbers and lists; keys as strings)."""
+    import numpy as np
+    if isinstance(x, dict):
+        return {str(k): plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [plain(v) for v in x]
+    if isinstance(x, np.ndarray):
+        return plain(x.tolist())
+    if isinstance(x, np.generic):
+        return x.item()
+    return x
+
+
+def closed_loop(pkg, layout, draw):
+    """Check 8's run in package pkg ("topo" here; "ptid" in the study's process, after the study's probe_settings for
+    PROP's day): the first AM_HOURS hours of the probing day (probe_cert.probe_day) on main case (layout, AM_SEED,
+    draw) at AM_PASSIVE + 1 from its true tree, the P2 price's eta_s from the passive hours, every Gurobi solve limited
+    by AM_WORK work units (the wall-clock limits set out of reach). Records each hour's menus (world.menu), the offers
+    the operator keeps (probe_order_exact.menu, as `order` reads it), the order, the committed CNY, the delivery log,
+    every kappa_R, p_R and w_R, the hour's log entry (but the solver's seconds) and a digest of the data the hours
+    leave."""
+    import hashlib
+    import importlib
+    from dataclasses import replace
+    import numpy as np
+    mod = lambda name: importlib.import_module(f"{pkg}.{name}")
+    P, hh, mc, mm = mod("runs.probe_cert"), mod("runs.households"), mod("runs.main_cases"), mod("method.model")
+    f = replace(mc.make_main(layout, AM_SEED, draw, "dev"), hours=24*(AM_PASSIVE+1))
+    sim, first = mod("runs.node_study").Simulator(f), 24*AM_PASSIVE
+    rec = dict(menus=[], kept=[], orders=[], committed=[], delivery=[], kappa=[], p_R=[], w_R=[], entries=[])
+    real = dict(offer_menu=P.offer_menu, kappa_of=P.kappa_of, p_wrong=P.p_wrong, question_weights=P.question_weights,
+                ORDER_SECONDS=P.ORDER_SECONDS)
+
+    def recorded(name, key):
+        def call(*a, **k):
+            out = real[name](*a, **k)
+            rec[key].append(plain(out))
+            return out
+        return call
+
+    class World:                                    # the day's participants, recorded hour by hour
+        def __init__(self, w):
+            self.w = w
+
+        def __getattr__(self, name):
+            return getattr(self.w, name)
+
+        def menu(self, h):
+            if h >= AM_HOURS:                           # the day's data so far (probe_day's own), then stop
+                data = sys._getframe(1).f_locals["data"]
+                rec["data"] = {k: hashlib.sha256(np.ascontiguousarray(v).tobytes()).hexdigest()
+                               for k, v in sorted(data.items())}
+                raise Stop
+            out = self.w.menu(h)
+            rec["menus"].append(plain(out))
+            return out
+
+        def committed(self, u, offers=None):
+            out = self.w.committed(u, offers)
+            rec["committed"].append(out)
+            return out
+
+        def deliver(self, h, u):
+            rec["entries"].append(sys._getframe(1).f_locals["entry"])     # completed after the delivery
+            rec["orders"].append(None if u is None else {int(i): float(u[i]) for i in np.flatnonzero(u)})
+            out = self.w.deliver(h, u)
+            rec["delivery"].append(plain(out[2]))
+            return out
+
+    mm.ETA_HOURS = first
+    mm.env().setParam("WorkLimit", AM_WORK)
+    P.ORDER_SECONDS = 1e6
+    P.offer_menu, P.kappa_of = recorded("offer_menu", "kept"), recorded("kappa_of", "kappa")
+    P.p_wrong, P.question_weights = recorded("p_wrong", "p_R"), recorded("question_weights", "w_R")
+    try:
+        P.probe_day(f, sim, sim.hours(0, first), [tuple(int(i) for i in C) for C in f.truth()[0]], first, 1e6, (),
+                    World(hh.world(f, sim, first)))
+        raise AssertionError("the day did not stop")
+    except Stop:
+        pass
+    finally:
+        for name, value in real.items():
+            setattr(P, name, value)
+        mm.env().setParam("WorkLimit", 1e100)
+        mm.ETA_HOURS = None
+    rec["entries"] = [{k: ({a: b for a, b in v.items() if a != "seconds"} if k == "solver" else v)
+                       for k, v in e.items() if k not in AIM_KEYS} for e in rec["entries"]]
+    return json.loads(json.dumps(plain(rec)))
+
+
 def study(*args):
     """study_side(*args) in a separate process that imports ptid (this one never does), with the study's PROP
     environment: PTID_PENALTY=p2, no PTID_ETA_HOURS or PTID_P_S (set per step)."""
@@ -179,9 +289,11 @@ def study_values():
 
 
 def differ(a, b, path=""):
-    """Where two JSON values differ: ['path: a != b', ...]."""
+    """Where two JSON values differ: ['path: a != b', ...] (lists of the same length item by item)."""
     if isinstance(a, dict) and isinstance(b, dict):
         return [x for k in sorted(set(a) | set(b)) for x in differ(a.get(k), b.get(k), f"{path}.{k}" if path else k)]
+    if isinstance(a, list) and isinstance(b, list) and len(a) == len(b) and a != b:
+        return [x for k, (u, v) in enumerate(zip(a, b)) for x in differ(u, v, f"{path}[{k}]")]
     return [] if a == b else [f"{path}: {a!r} != {b!r}"]
 
 
@@ -365,12 +477,38 @@ def check_alg2_as_tested():
     return "; ".join(out)
 
 
+def check_closed_loop():
+    import alg2
+    if not SRC.exists():
+        return "skipped (the repository's ptid/ is not next to this directory)"
+    out = []
+    for layout, draw in AM_CASES:
+        alg2.configure()
+        mine, theirs = closed_loop("topo", layout, draw), study("closed", alg2.BUDGET, (layout, draw))
+        bad = differ(mine, theirs)
+        if bad:
+            raise AssertionError(f"{layout}_{draw}: "+"; ".join(x[:300] for x in bad[:4]))
+        orders = [o for o in mine["orders"] if o]
+        if not orders:
+            raise AssertionError(f"{layout}_{draw}: no order in the first {AM_HOURS} hours (nothing compared)")
+        d = mine["delivery"]
+        out.append(f"{layout}_{draw} s{AM_SEED}: the same {AM_HOURS} hours ({sum(len(m) for m in mine['menus'])} "
+                   f"menus' offers, {sum(sum(len(g)-1 for g in k.values()) for k in mine['kept'])} kept by the "
+                   f"operator, {len(orders)} orders at {sum(map(len, orders))} meters, "
+                   f"{sum(mine['committed']):.1f} CNY committed, "
+                   f"{sum(x.get('settled', 0.) for x in d):.1f} settled, "
+                   f"{sum(x.get('kwh_delivered', 0.) for x in d):.2f} kWh delivered, {len(mine['kappa'])} kappa_R, "
+                   f"{sum(map(len, mine['p_R']))} p_R and w_R; the same data)")
+    return "; ".join(out)
+
+
 def main():
     quick = "--quick" in sys.argv
     checks = [("same code", check_same_code), ("names", check_names), ("Algorithm 1 settings", check_settings),
               ("Algorithm 2 settings", check_alg2_settings)]
     if not quick:
-        checks += [("Algorithm 1 as written", check_alg1_as_written), ("Algorithm 2 as tested", check_alg2_as_tested)]
+        checks += [("Algorithm 1 as written", check_alg1_as_written), ("Algorithm 2 as tested", check_alg2_as_tested),
+                   ("A and M closed loop", check_closed_loop)]
     checks.append(("independent", check_independent))
     failed = skipped = 0
     for name, fn in checks:              # a check that could not run says "skipped": [skip], not [ok] (a code review,

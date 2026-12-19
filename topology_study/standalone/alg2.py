@@ -16,12 +16,21 @@ switch:
     new lines       the one-edit questions include the node MIQP's best new line at every node with >= 5 children
     answered        a question is answered when its gap reaches m (4.6), checked every hour; a question about the
                     unmetered load's place when it reaches m + ln 50 (8.5)
-    weights         HG-W, the half-gap weights: the hour's order weighs each open question by w_R = 2 / (1 +
-                    e^(g_R / 2)), g_R = H(R) - H(leader)
-    feedback        kappa_R, the share of the predicted evidence that arrives (posterior mean, prior N(1, 1), within
-                    [0.25, 1])
-    world           the corrected battery world v1 (D20): the A homes' menus and delivery, the M set's microgrids
-                    with their batteries' charge carried through the day (households.Microgrids)
+    weights         HG-W, the half-gap weights: the hour's order weighs each open question by w_R = 2 p_R, p_R =
+                    1 / (1 + e^(g_R / 2)) the chance the leader is wrong on R, g_R = H(R) - H(leader) (both logged
+                    every hour: "weight", "p_R")
+    feedback        kappa_R, the realised effectiveness of the predicted probing evidence: the share of the evidence
+                    the orders were predicted to give that arrives, either way (it absorbs the model's approximation,
+                    the parameters' refitting, the forecasts' errors and the participants' delivery errors); a
+                    posterior mean, prior N(1, 1), within [0.25, 1]; the order sees each rival's predicted
+                    separation scaled by it (probe_cert.shrink)
+    world           the battery world v2 (D20, 2026-12-18; OF, 2026-12-19): every participant forms its own discrete
+                    menu from its state before any network limit or budget (the A homes as before; the M set's
+                    microgrids k/4 of the largest change they can hold from their exact charge, k = 1..4, at the flat
+                    prices, none below 0.01 kW), and the operator drops an offer outside every tree's voltage band,
+                    the transformer or the hour's budget, never resizing one (probe_order_exact.menu); the A homes
+                    deliver on their actual load, the microgrids' batteries with their charge carried through the day
+                    (households.Microgrids), paid as delivered
     line price      P2: beta = 1/2 ln[N (1 + (N - 1) eta_s)], eta_s from the passive hours only (model.ETA_HOURS =
                     the passive hours for the start, every hour of the day and DUAL)
     attached        Algorithm 1's undecided lines are questions of the day; PROP has no decided step, so there are
@@ -142,7 +151,7 @@ def day(f, sim, data, tree, first_hour, attached=()):
     orders = [e for e in log if e["order"] is not None]
     kw = probe_cert.BASE_KW
     return data, tree, dict(day=1, **out, targets=targets, dual=end, solver=solver, undecided=[],   # PROP: no decided step
-                            cost=sum(e["cost"] for e in log)+probe_cert.DEVICE_CNY*len(targets["devices"]),
+                            cost=sum(e["cost"] for e in log),
                             settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),
                             kwh=sum(abs(a) for e in orders for a in e["order"].values())*kw,

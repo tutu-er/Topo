@@ -13,6 +13,7 @@ A1, A2, ID, SE, MQ, MO, BU = "alg1.py", "alg2.py", "topo/method/identify.py", "t
     "topo/method/miqp.py", "topo/method/model.py", "topo/method/builders.py"
 NP2, NS, PC, POE = "topo/runs/node_probe2.py", "topo/runs/node_study.py", "topo/runs/probe_cert.py", \
     "topo/runs/probe_order_exact.py"
+HH = "topo/runs/households.py"
 
 ALG1 = [
     (1, "Gate: the unmetered power u and the 1% rule", [
@@ -88,7 +89,7 @@ ALG1 = [
 ALG2 = [
     (1, "Ask from T0 (the one-edit rivals of T0 itself, no climb: D3); leader T", [
         (A2, r"data, log, targets, lead = probe_cert.probe_day(f, sim, data, tree, first_hour, probe_cert.SECONDS, attached)"),
-        (PC, r"trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,"),
+        (PC, r"trees, _, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,"),
         (PC, 'lead, log, spent, led, asks = "T", [], 0., [], 0'),
         (PC, r"def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None,"),
         (PC, r"def built(model, tree, seconds=SECONDS, up=None):"),
@@ -104,9 +105,9 @@ ALG2 = [
         (PC, 'led.append(trees["T"])'),
         (PC, r"trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,")]),
     (6, "The leader is the working tree; the calibration restarts", [
-        (PC, 'lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1')]),
+        (PC, 'lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1')]),
     (7, "Calibration sums", [(PC, r"a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e")]),
-    (8, "kappa, the realised share (posterior mean, either way)", [
+    (8, "kappa, the realised effectiveness of the predicted evidence (posterior mean, either way)", [
         (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
         (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., .5])")]),
     (9, "The gap each rival needs (answered rule)", [
@@ -114,11 +115,16 @@ ALG2 = [
         (PC, r"def margin(rate, hours_left, aim=M):")]),
     (10, "Open rivals and their shortfalls", [(PC, r"delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),
     (11, "Order only with open rivals and budget left", [(PC, r"if delta and budget > 1e-6:")]),
-    (12, "The hour's order (eq. 15) with HG-W, the half-gap weights w_R = 2 / (1 + e^(g_R / 2))", [
-        (PC, r"weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)"),
-        (PC, r"def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):"),
-        (PC, r"out = {k: 2./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}"),
-        (PC, r"u, info = order(model, felt, lead, delta, fc, hup, hdown, cap, budget, weight, offers)"),
+    (12, "The hour's order (eq. 15) with HG-W, the half-gap weights w_R = 2 p_R, p_R = 1 / (1 + e^(g_R / 2)), over "
+         "the offers the operator keeps from the participants' own menus", [
+        (PC, r"felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}"),
+        (PC, r"def shrink(lead, rival, kappa):"), (PC, r"weight = question_weights(H, lead, delta)"),
+        (PC, r"def question_weights(H, lead, delta):"), (PC, r"def p_wrong(H, lead, delta):"),
+        (PC, r"return {k: 1./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}"),
+        (PC, r"return {k: 2.*p for k, p in p_wrong(H, lead, delta).items()}"),
+        (PC, r"offers = world.menu(h)"), (HH, r"offers = self.menu_of(up, down)"),
+        (HH, r"def menu_of(up, down):"), (POE, r"def menu(case, budget):"),
+        (PC, r"u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)"),
         (PC, r"def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):"),
         (POE, r"def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=None):"),
         (POE, r"def shortlist_exact(case, budget, K=6):")]),

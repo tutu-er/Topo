@@ -30,10 +30,12 @@ def expected_gain(delta, q):
 
 
 def menu(case, budget):
-    """{meter: [(0, 0), (signed pu, CNY), ...]}: the room-based blocks (probe.feasible_blocks: four sizes within the
-    room and the voltage band), or with case.offers (the participants' own menus, topo.runs.households) the offers
-    that keep every tree's voltages in the band, the PCC within the transformer, and cost at most the budget: an
-    offer outside them is dropped, not resized."""
+    """{meter: [(0, 0), (signed pu, CNY), ...]}: the operator's filter. With case.offers (the participants' own menus,
+    topo.runs.households: the A set's homes and, since OF, 2026-12-19, the M set's microgrids, each formed before any
+    network limit or budget) the offers that keep every tree's voltages in the band, the PCC within the transformer,
+    and cost at most the budget: an offer outside them is dropped, never resized, and every other is kept exactly.
+    Without offers (the legacy worlds, households.Flat and Rooms, for replays of their rows; the order benches) the
+    room-based blocks (probe.feasible_blocks: the room clipped to the band and the budget, then cut in four sizes)."""
     ps = node_probe.PS
     groups = defaultdict(lambda: [(0., 0.)])
     offers = getattr(case, "offers", None)
@@ -68,13 +70,13 @@ def predictions(case):
 
 
 def weight(case, k):
-    """Question k's weight in the objective (probe_cert.STAKES: the share of meters whose path it decides; 1 without)."""
+    """Question k's weight in the objective (probe_cert.question_weights, HG-W's w_R = 2 p_R with STAKES; 1 without)."""
     return getattr(case, "weight", {}).get(k, 1.)
 
 
 def margin_of(case):
     """The closure margin m that the case's states count against (state "high" = m - delta, so delta = m - high):
-    case.margin, which probe_cert.order and probe_cert.day_estimate set from probe_cert.M when they are called; M
+    case.margin, which probe_cert.order sets from probe_cert.M when it is called; M
     (node_study's 4.6) without it. Until the P0 review (2026-12-17) every path here used M, so an arm that changed
     probe_cert.M alone (phase R's C arms) was solved with delta + 4.6 - m instead of delta."""
     return getattr(case, "margin", M)

@@ -67,13 +67,13 @@ FIXES = {                                          # data and result paths: this
 # (main_cases.probe_settings at the registered budget, then day_replay's overrides START_CLIMB=0,SWITCH_CLIMB=0: D3 of
 # the P0 decisions, the intraday climb off; preflight.py settings checks every one of them before each study step).
 SWITCHES = {
-    "runs/probe_cert.py": dict(WEIGHTS="accuracy", PI="decided", KAPPA="usefulness", A_R="one", PHI=True, STAKES=True,
-                               STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=True,
-                               DEVICES=0, AIM_LOG=False, ATTACH=True,    # ATTACH: Algorithm 1's undecided lines are
-                               HALF_GAP=True, RANDOM=None,                # questions of the next day (2026-12-06);
-                               START_CLIMB=False, SWITCH_CLIMB=False,     # HALF_GAP: HG-W, w_R = 2 / (1 + e^(g_R / 2))
-                               FREEZE_QUESTIONS=False),                   # (the second freeze, 2026-12-06);
-                                                                          # RANDOM: the random baselines, off in the
+    "runs/probe_cert.py": dict(KAPPA="usefulness", STAKES=True,  # STAKES: HG-W, w_R = 2 p_R, p_R = 1 / (1 +
+                               STEADY=True, NEW_LINES=True,       # e^(g_R / 2)) (the second freeze, 2026-12-06; the
+                               END_CLIMB=True, ADDITIONS=True,    # only weight rule since OF, 2026-12-19, which removed
+                               AIM_LOG=False, ATTACH=True,        # the other rules, pi_R, phi_R and the devices);
+                               RANDOM=None,                       # ATTACH: Algorithm 1's undecided lines are
+                               START_CLIMB=False, SWITCH_CLIMB=False,     # questions of the next day (2026-12-06);
+                               FREEZE_QUESTIONS=False),                   # RANDOM: the random baselines, off in the
                                                                           # method; START_CLIMB, SWITCH_CLIMB: D3, the
                                                                           # questions from the leader itself (no climb);
                                                                           # FREEZE_QUESTIONS: FQ, a labelled ablation.
@@ -85,8 +85,9 @@ SWITCHES = {
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),
     "method/model.py": dict(P_S=2,               # p_s = 2 on every feeder (the default since 2026-12-04, the user)
                             PENALTY="p2"),       # the P2 line price (2026-12-17): beta = 1/2 ln[N (1 + (N - 1) eta_s)]
-    "runs/households.py": dict(WORLD="battery"),  # the corrected battery world v1 (D20, 2026-12-18): the A homes'
-}                                                 # menus, the M set's microgrids with their batteries' charge
+    "runs/households.py": dict(WORLD="battery"),  # the battery world v2 (D20, 2026-12-18; OF, 2026-12-19): the A
+}                                                 # homes' and the M set's microgrids' own menus (the microgrids'
+                                                  # batteries' charge carried), filtered by the operator
 # Algorithm 1's settings that PROP fixes, folded where a branch tests st.<name> (every kept `st` is identify.Settings,
 # and the drivers run PROP's settings only, alg1.settings()). PROP = WGT = WG with 3600 s per node MIQP and for the
 # first tree's MIQP; WG = W2 + select_price "gen"; W2 = VLPE + node_price_from 3; VLPE = VLP + reselect_every; VLP =

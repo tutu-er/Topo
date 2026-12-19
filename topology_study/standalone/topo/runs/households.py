@@ -21,12 +21,16 @@ Two worlds share one interface (`world`), used by probe_cert.probe_day:
               corrected M-set world"): F1's state-of-charge world (arm "soc", PHASE_F_MODEL.md), live. Each
               microgrid's battery runs mg_net's self-consumption controller quarter-hour by quarter-hour (`Batteries`),
               its charge carried from the passive history (which must equal mg_net's to 1e-12: F1's check V1, asserted
-              every day); every hour it offers, each way, the largest change it can hold in all four quarter-hours
-              under its own forecast from its exact charge, at most its battery power, at the flat prices (the order
-              code cuts the ranges into its four sizes, probe.feasible_blocks); an order is executed on top of the
-              counterfactual dispatch within the battery's power, its charge and the contracted import (F1's
-              correction 1), and the charge it leaves drives the controller in later hours (the rebound the meters
-              see). Pay as delivered at the flat prices.
+              every day); every hour it forms its own discrete menu, as a home does: each way, k / SIZES of the
+              largest change it can hold in all four quarter-hours under its own forecast from its exact charge (at
+              most its battery power), k = 1..SIZES, each at the flat prices, sizes below MIN_KW not made (OF,
+              2026-12-19; until then the order code cut the ranges into four sizes after clipping them to the voltage
+              band, the budget and the transformer, probe.feasible_blocks, so the network resized M offers); an
+              order is executed on top of the counterfactual dispatch within the battery's power, its charge and the
+              contracted import (F1's correction 1), and the charge it leaves drives the controller in later hours
+              (the rebound the meters see). Pay as delivered at the flat prices.
+Households and Microgrids form their menus before any network limit or budget: the operator (probe_order_exact.menu)
+then drops an offer outside every tree's voltage band, the transformer or the hour's budget and never resizes one.
 Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's), a deferrable load and its rebound
 at the device's own factor, 0.95 (assumed: the middle of the homes' 0.90-0.99, which vary by the hour with the rest
 of the home's load, main_cases.Case.tan): `order_tan` gives one factor per meter, for the prediction
@@ -37,13 +41,12 @@ simulated feeders (node_study.Feeder: the method checks and the standalone's smo
 label: they keep that world (`flat_only`).
 
 Interface: rating() (up, down) in pu, each meter's largest possible offer (the questions' participants, `additions`);
-menu(h) {meter: [(signed pu, CNY), ...]}, or None for the room-based order (the hour's bids, kept for committed);
-offers_at(h), the same from the current state without keeping it (the day's evidence estimates at later hours); tan,
-the order's Q per P (a number or one per meter); committed(u, offers), the accepted offers' CNY; deliver(h, u) -> (P
-change, Q change, log): the changes
-for Simulator.hours (pu, per meter or quarter-hours x meters; None: none) and the hour's delivery log ({} if none).
-A world whose room changes by the hour (Microgrids) also has hour_ranges(): (up, down) in pu of the hour menu(h) was
-last called for, which the order code takes in place of rating() (probe_cert.probe_day); the questions keep rating().
+menu(h) {meter: [(signed pu, CNY), ...]}, the hour's menus kept for committed (None in the legacy worlds, Rooms and
+Flat: the room-based order, probe.feasible_blocks, for replays of their rows); offers_at(h), the same from the current
+state without keeping it; tan, the order's Q per P (a number or one per meter); committed(u, offers), the accepted
+offers' CNY; snap(u), each order replaced by the nearest current offer (a logged order is rounded); deliver(h, u) ->
+(P change, Q change, log): the changes for Simulator.hours (pu, per meter or quarter-hours x meters; None: none) and
+the hour's delivery log ({} if none).
 """
 from __future__ import annotations
 
@@ -141,7 +144,7 @@ def world(f, sim, first_hour, kind=None):
 
 class Flat:
     """The first freeze's world: room-based orders at flat prices, every order at the loads' power factor, delivered
-    as accepted."""
+    as accepted. A legacy world (and the simulated feeders'): unchanged at OF (2026-12-19), it forms no menu."""
 
     def __init__(self, f):
         self.f, self.tan = f, LOAD_TAN
@@ -171,7 +174,8 @@ ROOM_TOL = 1e-9     # pu: an offer's largest block (probe.feasible_blocks: low +
 class Rooms(Flat):
     """The M set: each microgrid's battery power as its room (mg_rating), flat prices, P only; an order is delivered
     within each battery's power (a meter without one delivers nothing), and the contracted import holds per
-    quarter-hour (cap_import)."""
+    quarter-hour (cap_import). The legacy "menus" world (2026-12-06 to 2026-12-18): unchanged at OF (2026-12-19), it
+    forms no menu (the room-based order), so its rows replay as they ran; Microgrids extends its delivery."""
 
     def __init__(self, f, sim, first_hour, cap_import=True):
         super().__init__(f)
@@ -217,7 +221,8 @@ class Rooms(Flat):
 HOLD_TOL = 1e-7     # kW: a change is held when it is delivered within this in every quarter-hour (F1's TOL)
 BISECT = 40         # bisection steps of an hour's range (F1's): to 2^-40 of the battery's power
 LIMIT_TOL = 1e-9    # kW and kWh: the tolerance of the limit-violation counters (Microgrids.deliver)
-BATTERY_VERSION = 1     # Microgrids' revision, recorded in every row of the "battery" world (battery_world)
+BATTERY_VERSION = 2     # Microgrids' revision, recorded in every row of the "battery" world (battery_world): 1 (D20,
+                        # 2026-12-18) the hour's ranges, cut by the order code; 2 (OF, 2026-12-19) its own menu
 
 
 def battery_world():
@@ -225,7 +230,9 @@ def battery_world():
     of 4538c48, F8), so a later revision of Microgrids can be told apart in the rows."""
     return dict(version=BATTERY_VERSION, hold_tol=HOLD_TOL, bisect=BISECT, limit_tol=LIMIT_TOL,
                 forecast="the same quarter-hour's mean over every earlier day of the net power before the battery",
-                start="the passive history's charge (one probing day per passive history)")
+                start="the passive history's charge (one probing day per passive history)",
+                offers=f"k/{SIZES} of each way's holdable range, k = 1..{SIZES}, at the flat prices, none below "
+                       f"{MIN_KW} kW (the operator drops, never resizes)")
 
 
 class Batteries:
@@ -317,16 +324,19 @@ class Microgrids(Rooms):
       offers    each hour (`menu`), per microgrid and direction, the largest change it can hold in all four
                 quarter-hours under its own forecast of its net power before the battery (the same quarter-hour's mean
                 over the earlier days: no future information) from its exact charge, at most its battery power
-                (`ranges`, by bisection, as F1); homes without a battery offer nothing. menu returns None (the
-                room-based order: probe.feasible_blocks cuts each range into its four sizes at the flat prices), and
-                hour_ranges() gives the ranges to the order code; rating() stays each battery's power (the questions);
+                (`ranges`, by bisection, as F1); from it the microgrid's own menu (OF, 2026-12-19, as Households):
+                k / SIZES of that change each way, k = 1..SIZES, each at the flat prices (CNY per kWh times the kWh
+                over the hour), sizes below MIN_KW not made; homes without a battery offer nothing. The operator
+                filters the menu (probe_order_exact.menu: dropped, never resized); rating() stays each battery's power
+                (the questions);
       delivery  per quarter-hour, with the actual net power (`deliver`), the counterfactual track (the controller from
                 the hour's starting charge, no order) and the executed track (Batteries.order_step); delivered =
                 executed minus counterfactual net power; the charge after the hour is the executed track's, so the
                 controller's rebound shows at the meters in later hours, also at meters with no order and in hours
                 with none; P only (unity power factor);
-      money     committed: the flat cost of the accepted order (Rooms.committed); settled: pay as delivered at the flat
-                prices (Rooms.settle: the delivered energy in the accepted direction, at most the accepted);
+      money     committed: the accepted offers' CNY (`committed`, each u_i one of the hour's offers; the flat cost of
+                the order); settled: pay as delivered at the flat prices (Rooms.settle: the delivered energy in the
+                accepted direction, at most the accepted);
       limits    each quarter-hour's battery power within [-P, P] and charge within [0, E] are asserted and counted
                 (V3); the import above max(the contracted import, the counterfactual) is counted only (it can follow
                 when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw).
@@ -349,6 +359,7 @@ class Microgrids(Rooms):
         self.room_kw = self.room*BASE_KW                # each battery's power (kW): the largest range (F1's room)
         self.hour = 0                                   # the day's next hour to deliver
         self.last = None                                # (hour, up kW, down kW) of the last menu
+        self.offers = None                              # the last menu (committed)
         self.trace = None                               # the last hour's quarter-hour arrays (tests and audits)
 
     # -------------------------------------------------------------- offers
@@ -385,16 +396,43 @@ class Microgrids(Rooms):
         return out
 
     def menu(self, h):
-        """Computes and keeps hour h's ranges (hour_ranges); None: the room-based order at the flat prices."""
+        """The hour's menus, kept for `committed` (and the hour's ranges, for the delivery log)."""
         assert h == self.hour, f"menu for hour {h} while the charge is at hour {self.hour}"
         up, down = self.ranges(h)
         self.last = (h, up, down)
-        return None
+        self.offers = self.menu_of(up, down)
+        return self.offers
 
-    def hour_ranges(self):
-        """(up, down) in pu: the current hour's ranges (menu(h) of the hour not yet delivered)."""
-        assert self.last is not None and self.last[0] == self.hour, "hour_ranges before the hour's menu"
-        return self.last[1]/BASE_KW, self.last[2]/BASE_KW
+    def offers_at(self, h):
+        """{meter: [(signed pu, CNY), ...]} at hour h of the day from the current charge (nothing kept)."""
+        return self.menu_of(*self.ranges(h))
+
+    @staticmethod
+    def menu_of(up, down):
+        """{meter: [(signed pu, CNY), ...]}: each microgrid's own menu from its ranges (kW): k / SIZES of each way's
+        largest holdable change, k = 1..SIZES, down then up (as Households), each at the flat prices, CNY per kWh times
+        its kWh over the hour; sizes below MIN_KW are not made, a meter without a range offers nothing."""
+        p_up, p_down = prices()
+        out = {}
+        for i in np.flatnonzero((up > 0) | (down > 0)):
+            opts = []
+            for sign, top, price in ((-1., down[i], p_down), (1., up[i], p_up)):
+                for k in range(1, SIZES+1):
+                    q = sign*top*k/SIZES
+                    if abs(q) >= MIN_KW:
+                        opts.append((q/BASE_KW, abs(q)*price))
+            if opts:
+                out[int(i)] = opts
+        return out
+
+    def committed(self, u, offers=None):
+        """The accepted offers' CNY (each u_i one of meter i's offers), as Households."""
+        return Households.committed(self, u, offers)
+
+    def snap(self, u):
+        """u with each order replaced by the nearest of the meter's current offers, as Households (rebuild_day
+        replays an M day from its delivery log's unrounded accepted kW instead)."""
+        return Households.snap(self, u)
 
     # -------------------------------------------------------------- the hour
     def deliver(self, h, u):

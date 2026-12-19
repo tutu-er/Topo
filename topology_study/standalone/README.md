@@ -15,7 +15,7 @@ ablations are named "PROP - component". The earlier names (WG, W2, VAL0, X240 an
 | `cases.py` | the case studies: layouts A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrid PCCs), seeds and draws; the accuracy measures |
 | `run_case.py` | one case at one experiment point: x + 0 (8, 6 or 5 passive days), the 5 + 0 start, or the 5 + 1 rung against 6 + 0 |
 | `run_all.py` | the case set at one point in parallel, with the pooled table |
-| `check_equivalence.py` | seven checks that this is the study's code and method (below) |
+| `check_equivalence.py` | eight checks that this is the study's code and method (below) |
 | `alg2_smoke.py` | a short run of PROP's rung 2 + 1 (start, probing day, DUAL) on a 12-meter feeder, deterministic |
 | `setup_data.py` | puts the two data sets into `data/` |
 | `make_topo.py` | makes `topo/` from the study's `ptid/` |
@@ -50,7 +50,7 @@ works); every solve uses one thread.
 ```
 pip install -r requirements.txt
 python setup_data.py          # copies the data from the repository, or: python setup_data.py --from DIR
-python check_equivalence.py   # all seven checks; --quick: checks 1-5, about a minute
+python check_equivalence.py   # all eight checks; --quick: checks 1-5, about a minute
 python alg2_smoke.py out.json # PROP's rung 2 + 1 on a 12-meter feeder
 ```
 
@@ -129,13 +129,20 @@ Algorithm 2, one probing day:
   from a new leader.
 - A question is answered when its gap reaches m (the load's place: m + ln 50, as in Algorithm 1), checked every hour;
   the questions kept are the rivals within that gap.
-- Feedback: kappa_R, the share of the predicted evidence that arrives, either way (a posterior mean; when a
-  question's sums begin, it and the leader are taken as even, p0 = 1/2).
-- The hour's order weighs each open question by HG-W, the half-gap weights: w_R = 2 / (1 + e^(g_R / 2)), g_R = H(R) -
-  H(leader), and nothing else. 1 / (1 + e^(g_R / 2)) is the chance the leader is wrong on R, calibrated against the
-  truth.
-- The participants: the corrected battery world v1 (the A homes' menus and delivery; the M set's microgrids with their
-  batteries' charge carried through the day). An M case runs one probing day per passive history.
+- Feedback: kappa_R, the realised effectiveness of the predicted probing evidence: the share of the evidence the
+  orders were predicted to give that arrives, either way. It absorbs the model's approximation, the parameters'
+  refitting, the forecasts' errors and the participants' delivery errors. A posterior mean (prior N(1, 1), within
+  [0.25, 1]; when a question's sums begin, it and the leader are taken as even, p0 = 1/2); the order sees each rival's
+  predicted separation scaled by it.
+- The hour's order weighs each open question by HG-W, the half-gap weights: w_R = 2 p_R, p_R = 1 / (1 + e^(g_R / 2)),
+  g_R = H(R) - H(leader), and nothing else. p_R is the chance the leader is wrong on R, calibrated against the truth;
+  the day logs p_R and w_R every hour.
+- The participants (the battery world v2): every participant forms its own discrete menu from its own state before any
+  network limit or budget, the A homes four sizes a direction, the M set's microgrids k/4 of the largest change they
+  can hold in all four quarter-hours from their exact charge (k = 1..4), at the flat prices, none below 0.01 kW. The
+  operator drops an offer outside every tree's voltage band, the transformer or the hour's budget and never resizes
+  one. The A homes deliver on their actual load; the microgrids' batteries carry their charge through the day; both
+  are paid as delivered. An M case runs one probing day per passive history.
 - DUAL at the day's end: Algorithm 1's first tree on all the day's data, T_N^0, and the day's leader, T_L^0, each
   through Algorithm 1's loop with PROP's settings; the lower H is kept, a tie keeping T_N.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;
@@ -161,9 +168,13 @@ tree is the day end's).
 5. nothing from the repository is imported;
 6. `alg1.py` gives the study's tree on three test feeders, one with an unmetered load;
 7. `alg2_smoke.py`'s rung is the study's own (its start, its day as `day_replay.py` runs it, and
-   `leader_fixed.py --dual`), every hour's order and DUAL's choice included, with and without the load.
+   `leader_fixed.py --dual`), every hour's order and DUAL's choice included, with and without the load;
+8. the first 3 hours of the probing day on seed 81's A1_0 (homes) and M2p_1 (microgrids) at 5 + 1, from the true
+   tree, are the study's own exactly: the menus, the offers the operator keeps, the orders, the committed and settled
+   CNY, the delivered energy, kappa_R, p_R and w_R, and the data (every Gurobi solve limited by work units in both runs,
+   so both are deterministic; it needs the case data, `setup_data.py`).
 
-Without the repository's `ptid/` next to this directory, checks 1, 3, 4 and 7 cannot run: they print `[skip]`, the
+Without the repository's `ptid/` next to this directory, checks 1, 3, 4, 7 and 8 cannot run: they print `[skip]`, the
 last line counts passed, skipped and failed checks, and the exit code is 2.
 
 `run_all.py` reuses a row only when it was made by the same commit (a clean checkout) at the same point, and tables

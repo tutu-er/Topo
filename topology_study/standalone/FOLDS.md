@@ -55,14 +55,7 @@ PROP's values folded into the study's text (make_topo.py step 2), in the definit
 | runs/probe_cert.py | run_switches | `households.WORLD -> 'battery'` |
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |
 | runs/probe_cert.py | run_switches | `model_module.P_S -> 2` |
-| runs/probe_cert.py | run_switches | `DEVICES -> 0` |
-| runs/probe_cert.py | run_switches | `HALF_GAP -> True` |
-| runs/probe_cert.py | run_switches | `PHI -> True` |
-| runs/probe_cert.py | run_switches | `KAPPA_HALF -> True` |
 | runs/probe_cert.py | run_switches | `KAPPA -> 'usefulness'` |
-| runs/probe_cert.py | run_switches | `PI -> 'decided'` |
-| runs/probe_cert.py | run_switches | `A_R -> 'one'` |
-| runs/probe_cert.py | run_switches | `WEIGHTS -> 'accuracy'` |
 | runs/probe_cert.py | run_switches | `STAKES -> True` |
 | runs/probe_cert.py | run_switches | `END_CLIMB -> True` |
 | runs/probe_cert.py | run_switches | `NEW_LINES -> True` |
@@ -72,25 +65,16 @@ PROP's values folded into the study's text (make_topo.py step 2), in the definit
 | runs/probe_cert.py | probe_day | `if 'RANDOM is not None and "baseline" in entry': dropped` |
 | runs/probe_cert.py | probe_day | `if 'RANDOM is not None': its elif kept` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
-| runs/probe_cert.py | probe_day | `'KAPPA_HALF' ? -> '.5'` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | probe_day | `SWITCH_CLIMB -> False` |
 | runs/probe_cert.py | probe_day | `'not FREEZE_QUESTIONS and lead != "T" and H["T"]-H[lead] >= (SWITCH_MARGIN if STEADY else 0.)' -> 'lead != "T" and H["T"]-H[lead] >= (SWITCH_MARGIN if STEADY else 0.)'` |
 | runs/probe_cert.py | probe_day | `if 'RANDOM is not None': dropped` |
-| runs/probe_cert.py | probe_day | `if 'DEVICES': dropped` |
 | runs/probe_cert.py | probe_day | `if 'AIM_LOG': dropped` |
 | runs/probe_cert.py | probe_day | `START_CLIMB -> False` |
 | runs/probe_cert.py | ask | `'ATTACH' ? -> 'attached'` |
 | runs/probe_cert.py | ask | `'climb_it' ? -> 'built(model, tree, seconds, up)'` |
 | runs/probe_cert.py | kappa_of | `if 'KAPPA == "leader"': dropped` |
-| runs/probe_cert.py | question_weights | `if 'HALF_GAP': kept` |
-| runs/probe_cert.py | question_weights | `if 'WEIGHTS == "context"': dropped` |
-| runs/probe_cert.py | question_weights | `if 'WEIGHTS == "stakes"': dropped` |
-| runs/probe_cert.py | probing_settles | `test 'reach is None or not PHI or PI != "decided"' -> 'reach is None'` |
-| runs/probe_cert.py | odds | `if 'PI == "week"': else kept` |
 | runs/probe_cert.py | questions | `if 'NEW_LINES': kept` |
 | runs/probe_cert.py | questions | `test 'ADDITIONS and up is not None' -> 'up is not None'` |
-| runs/probe_cert.py | probe_day | `if 'AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided"': dropped` |
-| runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(trees, lead, H, delta, '` |
-| runs/probe_cert.py | probe_day | `if 'STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP': else kept` |
+| runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(H, lead, delta)'` |
 | runs/probe_cert.py | probe_day | `'STEADY' ? -> 'SWITCH_MARGIN'` |
