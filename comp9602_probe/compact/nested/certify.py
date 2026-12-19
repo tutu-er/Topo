@@ -1,4 +1,4 @@
-"""Exact rational sign checks for the two headline cases. Run after study.py and nominal.py.
+"""Rational sign checks for the small cases and the overlap study. Run after study.py and nominal.py.
 
 Only the proposals (including a congruence for checking definiteness) use floats.
 An unsuccessful check stops the script. No solver status is used as a bound.
@@ -47,8 +47,8 @@ def posdef(A):
 
 
 class Audit:
-    def __init__(self, name):
-        net = benchmark(name)
+    def __init__(self, name, net=None):
+        net = benchmark(name) if net is None else net
         k, m = net.k, net.m
         self.k, self.m = k, m
         self.price = p = rat(net.price.round(6))
@@ -56,8 +56,12 @@ class Audit:
         self.groups = net.groups
         self.A = integer(net.A)
         self.E = integer(net.E)
-        n = {"ten": 1, "depth3": 8}[name]
-        h = 1 / rat((net.C.diagonal() - 1 / n).round(6))
+        n = {"ten": 1, "depth3": 8, "mixed": 8}[name]
+        q = (net.C.diagonal() - 1 / n).round(6)
+        require(np.array_equal(net.price, net.price.round(6)), "price precision")
+        require(np.array_equal(net.C, np.diag(q) + 1 / n), "reference covariance")
+        require(np.min(q) > 0 and m <= 8, "only small enumerated audits")
+        h = 1 / rat(q)
         W = np.diag(h) - np.outer(h, h) / (n + sum(h))
         self.M = self.A.T @ W @ self.A
         self.codes = integer([d for d in product((-1, 0, 1), repeat=m) if d > (0,) * m])
@@ -164,7 +168,12 @@ class Audit:
         b, Y = rat(data["b"]), rat(data["Q"])
         require(min(b) >= 0, "negative price")
         rho = up(data["rho"] * (1 + 1e-9))
-        posdef(rho * self.K - self.adjoint(V @ (np.diag(b) + Y @ Y.T) @ V.T))
+        codes = rat(data.get("codes", np.eye(self.m)))
+        require(codes.shape == (len(b), self.m), "contrast shape")
+        require(all(z in (-1, 0, 1) for z in codes.flat), "non-ternary contrast")
+        require(all(any(row) for row in codes), "null contrast")
+        W = (codes.T * b) @ codes
+        posdef(rho * self.K - self.adjoint(V @ (W + Y @ Y.T) @ V.T))
         return sum(Y.diagonal() ** 2), sum(b), rho
 
 

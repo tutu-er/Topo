@@ -1,4 +1,4 @@
-"""Vector figures from the stored runs. Run this script after readout.py."""
+"""Vector figures from the stored runs. Run last, after all case studies."""
 
 import csv
 import json
@@ -375,6 +375,118 @@ def spending():
     save(fig, "spending")
 
 
+def overlap():
+    records = table("overlap")
+    example = {
+        row["mode"]: row
+        for row in table("overlap_plans")
+        if (row["order"], row["tap"], row["first"]) == ("ordered", "4", "1")
+    }
+    fig = plt.figure(figsize=(7.14, 2.02))
+    ax = fig.add_axes([0.064, 0.235, 0.241, 0.58])
+    bx = fig.add_axes([0.400, 0.235, 0.245, 0.58])
+    cx = fig.add_axes([0.738, 0.235, 0.247, 0.58])
+    for pane, label in zip(
+        (ax, bx, cx),
+        ("Parent cancellation", "Meters on both lines", "Nominal allowance (%)"),
+    ):
+        clean(pane)
+        pane.set_xlabel(label, labelpad=2)
+
+    heading(ax, "(a)  A fractional refit")
+    heading(bx, "(b)  Savings at 1% allowance")
+    heading(cx, "(c)  Median savings")
+    x = np.linspace(0, 1, 301)
+    for mode, color, style in [("full", BLUE, "-"), ("0.1", RED, "--")]:
+        a, b, c = [float(example[mode][z]) for z in ("a", "b", "c")]
+        y = a * x**2 - 2 * c * x + b
+        ax.plot(x, y, color=color, ls=style, lw=1.3)
+        ax.plot([0, 1], y[[0, -1]], "o", ms=4, mfc="white", mew=1.0, color=color)
+        ax.plot(c / a, b - c**2 / a, "D", ms=4, color=color)
+    ax.set(
+        xlim=(-0.04, 1.04),
+        ylim=(6.5, 16),
+        xticks=[0, 0.5, 1],
+        yticks=[7, 9, 11, 13, 15],
+    )
+    ax.set_ylabel("Squared distance", labelpad=2)
+    ax.text(0.37, 13.6, "Uncapped", color=BLUE)
+    ax.text(0.03, 7.23, "0.1% cap", color=RED)
+
+    def savings(tap, pct, order=None):
+        data = [
+            float(r["vs_tight_lo"])
+            for r in records
+            if int(r["tap"]) == tap
+            and float(r["allowance_pct"]) == pct
+            and (order is None or order == r["order"])
+        ]
+        assert len(data) == (2 if order is None else 1) * (32 // tap)
+        return np.array(data)
+
+    taps = [16, 8, 4]
+    for i, g in enumerate(taps):
+        for j, (order, marker, color) in enumerate(
+            [("ordered", "o", TEAL), ("shuffled", "^", GRAY)]
+        ):
+            vals = savings(g, 1, order)
+            xx = i + 0.34 * (j - 0.5) + np.linspace(-0.115, 0.115, len(vals))
+            bx.plot(
+                xx,
+                vals,
+                ls="none",
+                marker=marker,
+                ms=3.5,
+                mfc="white",
+                mew=0.95,
+                color=color,
+                label=order.title() if i == 0 else None,
+            )
+        bx.hlines(
+            np.median(savings(g, 1)), i - 0.34, i + 0.34, color=INK, lw=1.15, zorder=1.8
+        )
+    bx.set(xlim=(-0.47, 2.48), xticks=range(3), xticklabels=[32 - g for g in taps])
+    bx.legend(
+        loc="upper left",
+        handlelength=1.0,
+        handletextpad=0.3,
+        borderpad=0.05,
+        labelspacing=0.22,
+    )
+
+    allowed = [0.1, 1, 3, 5]
+    for g, m, color, style in [
+        (4, "o", BLUE, "-"),
+        (8, "s", RED, "--"),
+        (16, "^", TEAL, ":"),
+    ]:
+        y = [np.median(savings(g, p)) for p in allowed]
+        cx.plot(
+            allowed,
+            y,
+            color=color,
+            ls=style,
+            marker=m,
+            lw=1.25,
+            ms=4,
+            mew=1,
+            mfc="white",
+            label=f"{32 - g} shared",
+        )
+    cx.set(xlim=(-0.13, 5.2), xticks=allowed, xticklabels=["0.1", "1", "3", "5"])
+    cx.legend(
+        loc="upper left",
+        handlelength=1.25,
+        handletextpad=0.3,
+        borderpad=0.02,
+        labelspacing=0.15,
+    )
+    for pane in (bx, cx):
+        pane.set(ylim=(-1.25, 24.8), yticks=[0, 5, 10, 15, 20])
+        pane.set_ylabel("Effort saved (%)", labelpad=2)
+    save(fig, "overlap")
+
+
 if __name__ == "__main__":
     with mpl.rc_context(STYLE):
         feeder()
@@ -382,3 +494,4 @@ if __name__ == "__main__":
         probes()
         tradeoff()
         spending()
+        overlap()

@@ -29,7 +29,7 @@ print(estimate > 0.5)
 
 `r.X` has trace one in price coordinates. `net.inputs(r.X)` spends one, and multiplying by the square root of `r.upper` enforces unit separation. A measured matrix must use the same row order, units and sign as `U`. The decision is guaranteed when the Frobenius norm of the whitened error over all trials is strictly below 1/2 at that scale. No probability model is required. A step cap returns `converged=False` and the best bounds so far.
 
-For new inputs construct `design.Feeder(groups, price, covariance)`. The groups are distinct sets of at least two **zero-based** row indices. Any two must be nested or disjoint. Prices are positive and the noise matrix must be positive definite. The proof allows all such matrices. The exact-number audit below is specific to the stated two inputs. Scaling all probes by a common factor multiplies squared separation and spend by its square. A hard limit on columns or discrete changes requires a new recovery analysis.
+For new inputs construct `design.Feeder(groups, price, covariance)`. The groups are distinct sets of at least two **zero-based** row indices. Any two must be nested or disjoint. Prices are positive and the noise matrix must be positive definite. The proof allows all such matrices. The rational checks below use the stated six-decimal inputs and common-reference covariance. Scaling all probes by a common factor multiplies squared separation and spend by its square. A hard limit on columns or discrete changes requires a new recovery analysis.
 
 ## Reproduce the tables and plots
 
@@ -47,6 +47,7 @@ python certify.py
 python shares.py
 python intervals.py
 python replay.py
+python overlap.py
 python figures.py
 ```
 
@@ -63,6 +64,17 @@ All rows in `results` use one-based line and meter numbers. `summary.csv` report
 `lines.csv` gives variances for each target and normalized weights of the best lower-bound witness. `probes.csv` gives full unit-spend Cholesky plans padded with trailing zeros. `ten_short.csv` and `depth3_short.csv` give shorter physical directions before scaling. Normalize by their actual priced norm and multiply by the square root of `short_hi`. The latter plan has five columns and six exactly silent rows. The rank cutoff alone gives no guarantee.
 
 `nominal.csv` reports both objectives and the trade-off for each cap in percent. `pairs.csv` records the direct minimum over boxes. `witness.json` and `support.json` supply proposals for `certify.py`. The rational results in `certified.csv` use lower and upper bounds rounded out to nine decimal places. The design identifies admissible contractions of the specified hierarchy. Individual power and voltage constraints are outside its feasible set.
+
+## How much protection can one percent buy?
+
+Run `python overlap.py` for a self-contained comparison that takes a few minutes. The 32-meter input retains its variances, eight references, gain ranges and both price orders. There are two successive uncertain lines. The parent covers all 32 meters. A group of g meters branches off before the child. For g in {4, 8, 16}, remove each consecutive non-overlapping block in turn, starting at meter 1. Both price orders give 16, 8 and 4 settings respectively. These are structured sensitivity cases chosen after exploration, not a sample of real networks or all subsets.
+
+At unit spend let N be the effort for unit separation with every present shared gain fixed at one. Let R be the effort when both hypotheses may refit their gains. Private gains refit throughout. R(eta) denotes the minimum R under N <= (1 + eta) N*, with N* the minimum nominal effort. Every design may use all signed directions. A 1% allowance means eta = 0.01. With two lines the four ternary contrasts up to sign are enforced in the SDP. With the reduced information matrix [[a,c],[c,b]], put L = max(a,b), z = abs(c)/L. Then 1/R = min(a,b) - L z^2 and 1/N - 1/R = L min(z, 1-z)^2. This second quantity is a loss of squared separation for a fixed design. It is distinct from the savings after redesign.
+
+* `overlap_plans.csv` contains the two endpoints and four capped plans per input. It records the reduced matrix, the best cancellation z, the squared-distance loss, solver status, any mixing weight and independent checks of all six pairs at both widths. The script checks all proposals by rational inequalities, including the three flagged by Clarabel in the recorded run. One required a 0.000142 mixture towards the nominal design to respect the cap. A feasible uncapped solution is reused when it already meets the cap.
+* `overlap.csv` gives 112 rows. `Rstar` is the uncapped robust optimum, `Rcap` the optimum for `allowance_pct` and `Rnom_lower` a lower bound on R for **every** exact nominal minimizer. The last bound evaluates the same supporting inequalities at zero allowance. It does not require a numerical solver to resolve ties. For the two-sided cost bounds [l,u], savings are bounded below by 100(1 - u_new/l_old) and above by 100(1 - l_new/u_old).
+* `vs_exact_lo` compares the returned capped plan with every exact nominal minimizer. `vs_tight` compares R(eta) with the best protected R(0.001). `full_save` compares uncapped R* with R(eta). `premium` is the percentage nominal cost increase of the returned uncapped design. None measures classification accuracy.
+* `overlap_summary.csv` takes medians **after** computing paired percentages. The two `above_10` columns count the cases above 10% for `full_save` only. At 28 common meters, the median lower bound for `vs_exact` at 1% is 11.52%. The median against the optimized 0.1% comparator is 9.78%, falling to 1.97% and 0.22% at 24 and 16 common meters. The uncapped design costs a median 8.18% more than N* at 28 common meters.
 
 ## Can one budget split serve two modes?
 

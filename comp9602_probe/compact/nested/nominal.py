@@ -31,8 +31,8 @@ def costs(net, X, D):
     return 1 / np.min((D * (D @ T)).sum(axis=1)), np.linalg.inv(T).diagonal().max()
 
 
-def support(net, floor=None):
-    """Relax nominal separation by testing single toggles. Check all codes separately.
+def support(net, floor=None, *, all_codes=False):
+    """Test all nominal contrasts or use single toggles to form an outer bound.
 
     Without floor maximize nominal separation. With floor maximize robust
     separation subject to the requested nominal separation. The dual provides
@@ -48,7 +48,9 @@ def support(net, floor=None):
     F = cp.multiply(net.M * np.outer(d, d), net.B.T @ X @ net.B)
     E = d[:, None] * net.E / np.sqrt(scale)
     big = F - E @ S @ E.T >> 0
-    fixed = cp.diag(S) >= (t if floor is None else floor * scale)
+    D = codes(m) if all_codes else np.eye(m)
+    contrasts = cp.hstack([z @ S @ z for z in D]) if all_codes else cp.diag(S)
+    fixed = contrasts >= (t if floor is None else floor * scale)
     targets = [] if floor is None else [S >> t * np.outer(e, e) for e in np.eye(m)]
     prog = cp.Problem(cp.Maximize(t), [X >> 0, cp.trace(X) == 1, big, fixed, *targets])
     prog.solve(
@@ -75,11 +77,15 @@ def support(net, floor=None):
         Z = con.dual_value
         if Z[j, j] > 1e-12:
             Q[:, j] = Z[:, j] / np.sqrt(Z[j, j])
-    G = net.adjoint(V @ (np.diag(b) + Q @ Q.T) @ V.T)
+    W = (D.T * b) @ D
+    G = net.adjoint(V @ (W + Q @ Q.T) @ V.T)
     rho = np.linalg.eigvalsh(G)[-1]
     a = Q.diagonal() @ Q.diagonal()
     lower = b.sum() / rho if not targets else a / (rho - b.sum() * floor)
-    return Y, lower, prog.status, dict(L=L.tolist(), b=b.tolist(), Q=Q.tolist(), rho=rho)
+    witness = dict(L=L.tolist(), b=b.tolist(), Q=Q.tolist(), rho=rho)
+    if all_codes:
+        witness["codes"] = D.tolist()
+    return Y, lower, prog.status, witness
 
 
 def main():
