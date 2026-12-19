@@ -5912,6 +5912,16 @@ DUAL 4/4 (29 of 29 tree-runs; MAST 98.0%, 97.7%, 95.0%, 100% both). Topology sol
 -> 2.14, 4.32 -> 7.34, 6.14 -> 9.04, 1.28 -> 1.59 (13.1 -> 20.1, x 1.5); M2p_1 6 + 0 alone 0.6 -> 3.4 h. Reading: on
 seed 81 the longer limits prove almost every stopped solve and change no tree; the solves WG stopped had already found
 the solution used. Seed 83's cases (A2p_1, M2p_1, WG's 5 + 0 losses to OPT) come with the 96 starts (~/runs/WGT/full).
+*Builder tolerance grid extended (2026-12-19 07:09 UTC, recorded before any row; a disclosed deviation from the
+registered grid).* The P1 tune (ended 06:37 UTC, clean) chose by the registered criterion rnj 0.24 / 0.32 / 0.32 and
+rg 0.32 / 0.24 / 0.24 at 8 / 6 / 5 days; rnj at 6 and 5 days and rg at 8 days took the grid's top value 0.32, rnj
+still rising there (5 days: 1200 -> 1284 MAST meters from 0.24 to 0.32; 6 days: 1300 -> 1334; rg 8 days flat, 1203 ->
+1206), so the baseline may be under-tuned. Asked "Extend the rnj tolerance grid above 0.32 before the apply step?", the
+user: "Yes, extend it". The grid (builder_tol.GRID, shared by both builders) becomes 0, .01, .02, .04, .08, .16, .24,
+.32, .40, .48, .56, .64, .80, 1.00 (fractions of the median root depth); the whole grid is rerun on the same tuning
+case-points (seeds 81-83, the eight layouts, 2 draws: 48 per length, 8, 6 and 5 days), every tol-0 tree reproduced, and
+chosen by the same registered criterion (most MAST meters, then mean F1, fewer false lines, smaller tolerance). The
+8-value choice is superseded; its rows stay as the record. Flynn's tuning and every other tune row are unchanged.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
