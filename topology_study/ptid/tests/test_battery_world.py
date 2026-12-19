@@ -150,7 +150,7 @@ def test_v1_port_equals_f1_soc_arm(layout, draw):
         dp, _, log = w.deliver(h, u)
         assert np.array_equal(ref.soc, w.soc), h
         e = ref.log[-1]
-        assert e["delivered"] == log["delivered"] and e["settled"] == log["settled"]
+        assert e["delivered"] == log["delivered"] and e["settled"] == round(log["settled"], 3)    # F1's to 0.001
         assert e["import_limit"] == log["import_limit"] and e["kwh_short"] == log["kwh_short"]
         assert e["soc"] == log["soc"] and e["offered_up"] == log["offered_up"]
 
@@ -171,7 +171,7 @@ def test_v2_a_day_without_orders_is_the_passive_day(layout, draw):
         passive = join(passive, sim.hours(START+h, 1))
         dp, u, log, _ = hours[h]
         assert u is None and np.all(dp == 0.), h
-        assert log["kwh_accepted"] == log["kwh_delivered"] == log["settled"] == log["committed"] == 0.
+        assert log["kwh_accepted"] == log["kwh_delivered"] == log["settled"] == 0. and "committed" not in log
         assert log["at_limit"] == dict(battery_power=0, battery_charge=0)                   # no order: none counted
         assert log["violations"] == [0, 0, 0] and log["kwh_off_passive"] == [0., 0.] and log["fuse_cut"] == 0.
         assert log["import_limit"]["caused"][:2] == [0, 0] and log["import_limit"]["worsened"][0] == 0
@@ -207,7 +207,8 @@ def test_v3_random_orders_keep_every_battery_within_its_limits(layout, draw):
         assert np.array_equal(np.array(cf), tr["counterfactual"])
         assert np.all(executed <= np.maximum(w.limit, np.array(cf))+TOL), h
         assert log["violations"] == [0, 0, 0]
-        assert log["kwh_delivered"] <= log["kwh_accepted"]+1e-4 and log["settled"] <= log["committed"]+1e-3
+        committed = 0. if u is None else hh.flat_cost(u)        # the order's at the flat prices (not offers here)
+        assert log["kwh_delivered"] <= log["kwh_accepted"]+1e-4 and log["settled"] <= committed+1e-9
         if u is not None:
             up, down = log["offered_up"], log["offered_down"]
             beyond += sum(abs(u[i])*BASE_KW > (up if u[i] > 0 else down).get(int(i), 0.)+1e-3 for i in np.flatnonzero(u))
@@ -236,8 +237,7 @@ def test_v4_a_meter_without_a_battery_offers_and_delivers_nothing(layout, draw):
         assert np.all(dp[:, plain] == 0.), h
         assert all(log["delivered"][int(i)] == [0., 0., 0., 0.] for i in plain)
         assert log["kwh_delivered"] == 0. and log["settled"] == 0. and log["kwh_short"] == log["kwh_accepted"]
-        assert log["committed"] == round(hh.flat_cost(u), 3)
-        assert log["at_limit"] == dict(battery_power=0, battery_charge=0)                   # no battery: none counted
+        assert "committed" not in log and log["at_limit"] == dict(battery_power=0, battery_charge=0)
 
 
 # ------------------------------------------------------------------ V5

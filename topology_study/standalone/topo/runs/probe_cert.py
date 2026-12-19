@@ -466,9 +466,9 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         if delivery:                                    # rebound of earlier orders); the meters measure it
             entry["delivery"] = delivery
             entry["fuse_cut"] = delivery.get("fuse_cut", 0.)
-        spent += entry["cost"]                          # the day budgets with the committed cost
-        log.append(entry)
-        data = join(data, sim.hours(first_hour+h, 1, dp, dq))
+        spent += entry["cost"]                          # the day budgets with the committed cost; settled (the
+        log.append(entry)                               # delivery log's) is the reported expenditure and P0's plans',
+        data = join(data, sim.hours(first_hour+h, 1, dp, dq))     # carry's and r_S's basis; both full precision
     model, _ = model_of(data, load=load)
     H = {k: score(model, T) for k, T in trees.items()}
     top = min(H, key=H.get)

@@ -13,9 +13,11 @@ row's world, each hour's menu, then the hour's order delivered, as probe_cert.re
             - the day's committed before the hour), the day's within cap_day (1e-6 CNY); sum |u| within the power cap
             (probe_cert.order_cap on the passive history, 1e-6 pu: the order MIQP's feasibility tolerance; a baseline
             hour's logged cap_kw must be it); at most HOMES participants (the row's budget); the logged costs are the
-            offers' (the hour's to its 0.1 CNY rounding, the M delivery log's committed to 0.001, the day's to 1e-6);
+            offers' (the hour's to its 0.1 CNY rounding in rows before OF's point 7, unrounded since; the M delivery
+            log's committed, which rows before point 7 hold, to 0.001; the day's to 1e-6);
   delivery  each hour delivered again from the world's state (an A order snapped to its offer, an M order at its
-            accepted kW): delivered kWh, accepted kWh and settled CNY equal the logged ones exactly (the world's rules:
+            accepted kW): delivered kWh, accepted kWh and settled CNY equal the logged ones exactly (settled: rows
+            before OF's point 7 hold it to 0.001 CNY, equal to the recomputed one so rounded) (the world's rules:
             an M microgrid is paid the flat price on the energy delivered in the accepted direction, at most the
             accepted; an A home at its offer's unit price, as delivered); delivered at most accepted, settled at most
             committed;
@@ -23,7 +25,11 @@ row's world, each hour's menu, then the hour's order delivered, as probe_cert.re
             the same case (settled CNY: P0's D6 basis); the record gives r_S = settled / the plan (D6's settled ratio,
             as baseline_ratio.py);
   participants  participants_check's counters on each file must be 0 (no room, over room, room_cut, over range,
-            violations).
+            violations);
+  precision (a record, OF's point 7) the day's settled CNY at full precision (recomputed) less the logged; on a
+            baseline day also its plan hours' targets and carry again with the full-precision settled (from the
+            logged plan, the day's own hourly budget, its basis): the largest |change| of a target and of a carry,
+            and the change of the unspent CNY: by how much a day logged with settled to 0.001 CNY moves.
 It prints a line per day and per file, then "OF CHECK PASSED" or "OF CHECK FAILED: {violation: count}" (exit 1).
 --expect N: the files hold N rows in all. --json OUT: the per-day records (orders, offers, own-range and resized
 blocks, committed and settled CNY, accepted and delivered kWh, the power cap, r_S) for the readout. Runs on rows of
@@ -122,8 +128,11 @@ def check_day(f, S, r, d, plan_rows=None):
     world.hold_room = False                             # deliver the hours as the day did (rebuild_day)
     homes, cap_hour, cap_day = (float(r["budget"][x]) for x in ("homes", "cap_hour", "cap_day"))
     rec, spent = Counter(), 0.
+    basis = ((d.get("targets") or {}).get("baseline") or {}).get("basis", "settled")
+    carry, drift = 0., dict(target=0., carry=0.)        # precision: the carry again at full precision
     for e in d["hourly"]:
         h = int(e["hour"])
+        budget = min(cap_hour, cap_day-spent)
         offers = world.menu(h) or {}
         ranges = (world.last[1]/BASE_KW, world.last[2]/BASE_KW) if m_set and kind == "battery" else None
         dl, o = e.get("delivery") or {}, e.get("order") or {}
@@ -139,13 +148,12 @@ def check_day(f, S, r, d, plan_rows=None):
                 near = matched(offers, i, u[i], np.inf)
                 ud[i] = near[0] if near else 0.
             c = x["cny"] if x["cny"] is not None else hh.flat_cost(u) if m_set else float(e["cost"])
-            budget = min(cap_hour, cap_day-spent)
             bad["hour over its budget"] += c > budget+CNY_TOL
             bad["over the power cap"] += float(np.abs(u).sum()) > cap+CAP_TOL
             bad["over HOMES"] += len(o) > homes
             bad["hour cost not the offers'"] += abs(c-float(e["cost"])) > HOUR_COST_TOL
-            if m_set:
-                bad["M committed not the offers'"] += abs(c-float(dl.get("committed", np.inf))) > MG_COST_TOL
+            if m_set and "committed" in dl:             # (rows before OF's point 7: the log's rounded copy)
+                bad["M committed not the offers'"] += abs(c-float(dl["committed"])) > MG_COST_TOL
             spent += c
         if x["not_offer"]:
             bad["order not one of its participant's offers"] += len(x["not_offer"])
@@ -154,12 +162,20 @@ def check_day(f, S, r, d, plan_rows=None):
             bad["power cap not the day's"] += 1
         _, _, again = world.deliver(h, ud)
         for key in ("kwh_accepted", "kwh_delivered", "settled"):
-            if dl.get(key) != again.get(key):
+            same = dl.get(key) == again.get(key) or (key == "settled" and again.get(key) is not None and
+                                                     dl.get(key) == round(again[key], 3))     # before point 7
+            if not same:
                 bad[f"{key} not reproduced"] += 1
                 notes.append(f"{name} hour {h}: {key} logged {dl.get(key)}, again {again.get(key)}")
         bad["delivered above accepted"] += float(again.get("kwh_delivered", 0.)) > float(
             again.get("kwh_accepted", 0.))+1e-4
         bad["settled above committed"] += float(again.get("settled", 0.)) > c+1e-3
+        b = e.get("baseline") or {}
+        if "plan" in b:                                 # a plan hour of a baseline day: its target and carry again
+            goal = float(b["plan"])+carry
+            drift["target"] = max(drift["target"], abs(min(budget, goal)-float(b["target"])))
+            carry = max(0., goal-(c if basis == "committed" else float(again.get("settled", c))))
+            drift["carry"] = max(drift["carry"], abs(carry-float(b["carry_out"])))
         rec["hours"] += 1
         rec["order hours"] += bool(o)
         rec["orders"] += len(o)
@@ -180,6 +196,8 @@ def check_day(f, S, r, d, plan_rows=None):
     for a in ("orders", "order hours", "offers", "own", "resized", "committed", "settled", "kwh_accepted",
               "kwh_delivered"):
         out.setdefault(a, 0)
+    out["drift"] = dict(settled=rec["settled"]-out["settled_logged"], **(dict(
+        drift, unspent=carry-float((d.get("targets") or {}).get("baseline", {}).get("unspent", 0.))) if base else {}))
     if base:
         out["plan_cny"] = float(base["plan_cny"])
         out["r_S"] = rec["settled"]/out["plan_cny"] if out["plan_cny"] > 0 else None
@@ -226,7 +244,8 @@ def check_file(path, plan_rows=None):
                   f"v{rec['version']}: {rec['orders']} orders in {rec['order hours']} hours ({rec['offers']} offers), "
                   f"own-range {rec['own']}, resized {rec['resized']}; committed {rec['committed']:.2f}, settled "
                   f"{rec['settled']:.2f} CNY; {rec['kwh_delivered']:.3f} of {rec['kwh_accepted']:.3f} kWh delivered"
-                  f"{rs}{'; ' + str(dict(+b_)) if sum(b_.values()) else ''}")
+                  f"{rs}; precision {' '.join(f'{k} {v:.2g}' for k, v in rec['drift'].items())}"
+                  f"{'; ' + str(dict(+b_)) if sum(b_.values()) else ''}")
     c = pc.check(path)
     for key in COUNTERS:
         for x in ("A", "M"):

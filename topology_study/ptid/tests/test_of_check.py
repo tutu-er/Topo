@@ -95,6 +95,7 @@ def test_days_from_the_menus_pass(tmp_path, days, capsys):
     recs = json.loads((tmp_path/"of.json").read_text(encoding="utf-8"))
     assert [r["set"] for r in recs] == ["A", "M"] and all(r["orders"] == 6 and r["resized"] == 0 for r in recs)
     assert all(abs(r["committed"]-r["committed_logged"]) < 1e-6 and r["settled"] > 0 for r in recs)
+    assert all(r["drift"] == dict(settled=0.) for r in recs)       # point 7: settled logged at full precision
 
 
 @pytest.mark.parametrize("which", ["A1", "M2p"])

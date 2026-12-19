@@ -160,7 +160,7 @@ def day(f, sim, data, tree, first_hour, attached=()):
                                 abs(a) for a in (e["order"] or {}).values())*kw) for e in log),
                             fuse_cut=sum(e.get("fuse_cut", 0.) for e in log),
                             rivals=[len(e["open"]) for e in log],
-                            hourly=[dict(e, cost=round(e["cost"], 1),
+                            hourly=[dict(e,     # cost and settled at full precision (OF's point 7, as the study's)
                                          order={i: round(a*kw, 6) for i, a in (e["order"] or {}).items()})
                                     for e in log])
 

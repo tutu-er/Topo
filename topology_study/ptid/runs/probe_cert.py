@@ -1053,9 +1053,9 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             b.update(committed=entry["cost"], over=entry["cost"]-rb, settled=float((delivery or {}).get(
                 "settled", entry["cost"])), kwh_delivered=float((delivery or {}).get("kwh_delivered", b["kw"])),
                      carry_out=carry)
-        spent += entry["cost"]                          # the day budgets with the committed cost
-        log.append(entry)
-        data = join(data, sim.hours(first_hour+h, 1, dp, dq))
+        spent += entry["cost"]                          # the day budgets with the committed cost; settled (the
+        log.append(entry)                               # delivery log's) is the reported expenditure and P0's plans',
+        data = join(data, sim.hours(first_hour+h, 1, dp, dq))     # carry's and r_S's basis; both full precision
     model, _ = model_of(data, load=load)
     H = {k: score(model, T) for k, T in trees.items()}
     top = min(H, key=H.get)
@@ -1239,9 +1239,9 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(
                                 abs(a) for a in (e["order"] or {}).values())*BASE_KW) for e in log),
                             fuse_cut=sum(e.get("fuse_cut", 0.) for e in log),
                             rivals=[len(e["open"]) for e in log],
-                            hourly=[dict(e, cost=round(e["cost"], 1),     # kW to 1e-6 (to 0.01 until 2026-12-06)
+                            hourly=[dict(e,     # cost (committed CNY) at full precision (to 0.1 until OF's point 7,
                                          order={i: round(a*BASE_KW, 6) for i, a in (e["order"] or {}).items()})
-                                    for e in log])
+                                    for e in log])      # 2026-12-19); kW to 1e-6 (to 0.01 until 2026-12-06)
 
 
 def assemble(top, passive, splits):

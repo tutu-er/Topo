@@ -44,11 +44,12 @@ def reference_module():
 def as_before(log, targets):
     """A day's log and targets without what OF changed in the record only: the hourly "terms" (REF) and "p_R" (now),
     REF's "fit" (the last hour's fit z, log only, removed at OF's point 6), the solver's menu counts "offered" and
-    "kept" (now), and the targets' "devices" and "estimate" (REF's, always empty with DEVICES 0); and without the order
-    solver's wall-clock seconds."""
+    "kept" (now), and the targets' "devices" and "estimate" (REF's, always empty with DEVICES 0); the hour's cost to
+    REF's 0.1 CNY (unrounded since OF's point 7); and without the order solver's wall-clock seconds."""
     drop = ("seconds", "offered", "kept")
-    log = [{k: ({a: b for a, b in v.items() if a not in drop} if k == "solver" else v) for k, v in e.items()
-            if k not in ("terms", "p_R", "fit")} for e in json.loads(json.dumps(log, default=_plain))]
+    log = [{k: ({a: b for a, b in v.items() if a not in drop} if k == "solver" else round(v, 1) if k == "cost" else v)
+            for k, v in e.items() if k not in ("terms", "p_R", "fit")} for e in json.loads(json.dumps(log,
+                                                                                                    default=_plain))]
     targets = {k: v for k, v in json.loads(json.dumps(targets, default=_plain)).items()
                if k not in ("devices", "estimate")}
     return log, targets

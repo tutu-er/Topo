@@ -147,9 +147,10 @@ Algorithm 2, one probing day:
   microgrids' batteries carry their charge through the day; both are paid as delivered. An M case runs one probing
   day per passive history. Every hour's log keeps the accepted offers (the order, kW per meter), the ordered and
   delivered energy, the committed CNY (the accepted offers' prices: the budgets use it), the settled CNY (paid as
-  delivered: the reported expenditure) and the device limits the delivery reached (`at_limit`). The order's counts
-  leave out every zero option: "offered", the offers in the participants' menus (which hold none), and "kept", the
-  offers the operator keeps (each participant's group less the operator's zero option, no order).
+  delivered: the reported expenditure) and the device limits the delivery reached (`at_limit`); both costs are kept
+  at full precision and rounded only for presentation. The order's counts leave out every zero option: "offered",
+  the offers in the participants' menus (which hold none), and "kept", the offers the operator keeps (each
+  participant's group less the operator's zero option, no order).
 - DUAL at the day's end: Algorithm 1's first tree on all the day's data, T_N^0, and the day's leader, T_L^0, each
   through Algorithm 1's loop with PROP's settings; the lower H is kept, a tie keeping T_N.
 - Budget: 12 customers per order, 2000 CNY per hour, 30000 CNY per day, a value of 20000 CNY per decided question;

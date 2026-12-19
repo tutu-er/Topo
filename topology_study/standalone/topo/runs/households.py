@@ -339,8 +339,10 @@ class Microgrids(Rooms):
                 controller's rebound shows at the meters in later hours, also at meters with no order and in hours
                 with none; P only (unity power factor);
       money     committed: the accepted offers' CNY (`committed`, each u_i one of the hour's offers; the flat cost of
-                the order); settled: pay as delivered at the flat prices (Rooms.settle: the delivered energy in the
-                accepted direction, at most the accepted);
+                the order), probe_cert's entry "cost", which the budgets use (the delivery log held a rounded copy
+                until OF's point 7, 2026-12-19); settled: pay as delivered at the flat prices (Rooms.settle: the
+                delivered energy in the accepted direction, at most the accepted), logged at full precision (the
+                reported expenditure and P0's plans and carry; to 0.001 CNY until OF's point 7);
       limits    each quarter-hour's battery power within [-P, P] and charge within [0, E] are asserted and counted
                 (V3); the import above max(the contracted import, the counterfactual) is counted only (it can follow
                 when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw); the
@@ -490,7 +492,7 @@ class Microgrids(Rooms):
             kwh_accepted=round(float(e_acc.sum()), 4), kwh_delivered=round(float(np.minimum(e_del, e_acc).sum()), 4),
             kwh_short=round(float(np.clip(e_acc-e_del, 0., None).sum()), 4),
             kwh_over=round(float(np.clip(e_del-e_acc, 0., None).sum()), 4), kwh_reverse=round(float(e_rev.sum()), 4),
-            committed=round(flat_cost(u), 3), settled=round(self.settle(u, deliv), 3),
+            settled=self.settle(u, deliv),
             fuse_cut=round(cut, 4), kwh_off_passive=[round(float(off[acc != 0].sum()), 4),
                                                      round(float(off[acc == 0].sum()), 4)],
             import_limit=self.import_check(pa, rows, acc), violations=bad,
@@ -614,10 +616,11 @@ class Households:
 
     def deliver(self, h, u):
         """The hour quarter by quarter on the actual load b: (P change, Q change, log). The log: the accepted and
-        delivered energy (kWh), the shortfall, the kWh the fuse cut, the rebound, the settled CNY, each ordered meter's
-        delivered kWh, and at_limit: the ordered participants' quarter-hours at a device limit after the delivery (a
-        battery at its power or its charge's bounds, a deferrable load at its energy room; log only, from the hour's
-        own arrays)."""
+        delivered energy (kWh), the shortfall, the kWh the fuse cut, the rebound, the settled CNY (full precision: the
+        reported expenditure, P0's plans and carry; committed is the order's, probe_cert's entry "cost"), each ordered
+        meter's delivered kWh, and at_limit: the ordered participants' quarter-hours at a device limit after the
+        delivery (a battery at its power or its charge's bounds, a deferrable load at its energy room; log only, from
+        the hour's own arrays)."""
         rows = slice(4*(self.first+h), 4*(self.first+h)+4)
         b = self.base[rows]
         acc = np.zeros(self.f.n) if u is None else np.asarray(u, float)*BASE_KW
@@ -657,7 +660,7 @@ class Households:
         ordered = np.flatnonzero(acc)
         log = dict(kwh_accepted=round(float(e_acc.sum()), 4), kwh_delivered=round(float(np.minimum(e_del, e_acc).sum()),
                    4), kwh_short=round(float(np.clip(e_acc-e_del, 0., None).sum()), 4), fuse_cut=round(cut, 4),
-                   rebound_kwh=round(rebound_kwh, 4), settled=round(settled, 3),
+                   rebound_kwh=round(rebound_kwh, 4), settled=settled,
                    delivered={int(i): round(float(e_del[i]*np.sign(acc[i])), 4) for i in ordered},
                    at_limit=dict(battery_power=int(at[0]), battery_charge=int(at[1]), load_energy=int(at[2])))
         dp = x/BASE_KW
