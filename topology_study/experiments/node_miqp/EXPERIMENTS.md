@@ -5880,6 +5880,12 @@ trees, its one stopped node MIQP proved. WGT on all 96 at x + 0: script `WGT/pha
 first, for P1.2; then 8 + 0, 6 + 0; WG's commands with --arms WGT; readout against WG's stored rows). It covers the
 5 + 0 cases WG lost to OPT (A2p_1 s83, M2p_1 s83, gaps 128-1017 H at 240 s). Estimate 112-308 job-h (about 210),
 wall 4-15 h at 34 slots.
+*The method's name is PROP (2026-12-19 05:14 UTC; the user, asked "Which name should the method have in the notes and
+paper?" with PROP or NMS: "PROP (proposed)").* PROP = the code arm WGT (main_cases arms["WGT"] = WG with node_seconds
+3600 and first_seconds 3600, exp/wgt_20261219 a6f837c; the day-end DUAL with `leader_fixed.py --dual-limits WGT`; the
+hourly probing loop with WG's limits). Result files keep the label WGT (d8_WGT_*, d6_WGT_*, starts_WGT_*), so nothing is
+rerun for the name. In the notes, tables and paper: PROP for the method, PROP − <component> for its ablations (to be
+designed with the user); WG, W2 (OPT), WS and earlier arms are history.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
