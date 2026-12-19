@@ -17,8 +17,8 @@ the share of the weight on cabinet-scale questions (the rival changes a line of 
 the context rule); each order's homes, cost and expected evidence on the questions toward the truth.
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/weight_precheck.py
-Runs at commit 71769df or earlier: it reads probe_cert.WEIGHTS, A_R, ROOT, line_suspicion, CABINET_SCALE and the first
-freeze's question_weights, removed from the probing day at OF (2026-12-19).
+Runs at commit 71769df or earlier: it reads probe_cert.WEIGHTS, A_R, ROOT, line_suspicion, CABINET_SCALE, the first
+freeze's question_weights, margin and ask's passive rates, removed from the probing day at OF (2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace

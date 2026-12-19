@@ -89,9 +89,10 @@ ALG1 = [
 ALG2 = [
     (1, "Ask from T0 (the one-edit rivals of T0 itself, no climb: D3); leader T", [
         (A2, r"data, log, targets, lead = probe_cert.probe_day(f, sim, data, tree, first_hour, probe_cert.SECONDS, attached)"),
-        (PC, r"trees, _, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,"),
+        (PC, r"trees = ask(model, tree, seconds, up=up, attached=attached, status=fates, climb_it=False)"),
         (PC, 'lead, log, spent, led, asks = "T", [], 0., [], 0'),
-        (PC, r"def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led=(), attached=(), status=None,"),
+        (PC, r"def ask(model, tree, seconds=SECONDS, up=None, led=(), attached=(), status=None, climb_it=True):"),
+        (PC, r'trees = {k: T for k, T in trees.items() if k == "T" or H[k]-H["T"] < target(k)}'),
         (PC, r"def built(model, tree, seconds=SECONDS, up=None):"),
         (PC, r"def questions(model, tree, seconds=SECONDS, within=M, up=None):"),
         (PC, r"def load_places(model, tree):"), (PC, r"def leaf_flows(data, model):"),
@@ -103,17 +104,19 @@ ALG2 = [
         (PC, 'asked = lead != "T" and H["T"]-H[lead] >= SWITCH_MARGIN'), (PC, r"LEAD_MARGIN = M")]),
     (5, "Earlier leaders stay rivals; Ask from the new leader", [
         (PC, 'led.append(trees["T"])'),
-        (PC, r"trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,")]),
+        (PC, r"trees = ask(model, trees[lead], seconds, up=up, led=led, attached=attached,")]),
     (6, "The leader is the working tree; the calibration restarts", [
-        (PC, 'lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1')]),
+        (PC, 'lead, acc, asks = "T", {}, asks+1')]),
     (7, "Calibration sums", [(PC, r"a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e")]),
     (8, "kappa, the realised effectiveness of the predicted evidence (posterior mean, either way)", [
         (PC, r"kappa = {k: kappa_of(*acc[k]) if k in acc else 1. for k in trees if k != lead}"),
         (PC, r"def kappa_of(realised, predicted, p0=0.):"), (PC, r"a = acc.setdefault(k, [0., 0., .5])")]),
-    (9, "The gap each rival needs (answered rule)", [
-        (PC, r"need = {k: margin(kappa[k]*rates[lead][k], 24-h, target(k)) for k in trees if k != lead}"),
-        (PC, r"def margin(rate, hours_left, aim=M):")]),
-    (10, "Open rivals and their shortfalls", [(PC, r"delta = {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),
+    (9, "The gap each rival needs: its target, m (m_s for the load's place; answered rule)", [
+        (PC, r"need = {k: target(k) for k in trees if k != lead}"),
+        (PC, r"def target(k):")]),
+    (10, "Open rivals and their shortfalls", [
+        (PC, r"delta = open_questions(H, lead, need)"),
+        (PC, r"return {k: need[k]-(H[k]-H[lead]) for k in need if H[k]-H[lead] < need[k]}")]),
     (11, "Order only with open rivals and budget left", [(PC, r"if delta and budget > 1e-6:")]),
     (12, "The hour's order (eq. 15) with HG-W, the half-gap weights w_R = 2 p_R, p_R = 1 / (1 + e^(g_R / 2)), over "
          "the offers the operator keeps from the participants' own menus", [
@@ -203,7 +206,6 @@ def main():
             ("model.BOUND", model_module.BOUND, "upper bound of every line's r and x (pu)"),
             ("model.GATE", model_module.GATE, "the unmetered load is modelled from this share of the metered power"),
             ("probe.RB_MAX", probe.RB_MAX, "the largest r + x tan(phi) an order's predicted effect uses (pu)"),
-            ("probe_cert.Z_DAY", probe_cert.Z_DAY, "dropped: a question is answered at its margin"),
             ("probe_cert.KAPPA_MIN", probe_cert.KAPPA_MIN, "kappa_R's floor (its ceiling is 1)"),
             ("probe_cert.AGG_SHARE", probe_cert.AGG_SHARE, "an hour's orders move at most this share of the demand"),
             ("probe_cert.ORDER_SECONDS", probe_cert.ORDER_SECONDS, "the hour's order MIQP's limit (s)"),

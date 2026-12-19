@@ -16,8 +16,8 @@ day with no order, and the gaps of the same trees on 7, 8 and 9 days of data (th
   toward         the rival is closer to the truth than the leader (MAST distance): then the gap should shrink.
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/passive_rate_check.py
-Runs at commit 71769df or earlier: it reads probe_cert.passive_settles (PI "week"), removed from the probing day at OF
-(2026-12-19).
+Runs at commit 71769df or earlier: it reads probe_cert.passive_settles (PI "week"), passive_rate, margin and ask's
+passive rates, removed from the probing day at OF (2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace

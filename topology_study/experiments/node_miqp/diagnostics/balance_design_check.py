@@ -8,8 +8,8 @@ room for probing, as A does? Per (layout, draw, DER setting), `days` passive day
   - the PCC exchange: mean |P| per meter, and the hour's order cap.
 DER setting "" is the A twin (plain homes, the same customers and days). Run from topology_study:
     python -B experiments/node_miqp/diagnostics/balance_design_check.py M1,M2s,M2p,M0 81 3 ,mg_today,mg_balanced 8 >> OUT
-Runs at commit 71769df or earlier: it reads probe_cert.day_estimate and day_enough, removed from the probing day at OF
-(2026-12-19).
+Runs at commit 71769df or earlier: it reads probe_cert.day_estimate, day_enough and passive_rate, removed from the
+probing day at OF (2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 import dataclasses

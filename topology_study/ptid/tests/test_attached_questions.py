@@ -18,7 +18,6 @@ def toy(monkeypatch, gain):
     monkeypatch.setattr(P, "meter_moves", lambda model, tree, n, cross=None: {})
     monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
     monkeypatch.setattr(P, "polish", lambda model, tree, n, margin=1e-3: (tree, []))
-    monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
     monkeypatch.setattr(P, "union_search", lambda model, tree, kids: None)
     monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: (None, None, 0))
     return P, SimpleNamespace(leaves=8, n=8)
@@ -46,21 +45,21 @@ def test_refit_passes_the_lines_its_decided_step_dropped(monkeypatch):
 
 def test_the_day_asks_each_attached_line(monkeypatch):
     P, model = toy(monkeypatch, {(0, 1, 2): 10., (3, 4): 1.})
-    trees, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4)])
+    trees = P.ask(model, [(0, 1, 2)], attached=[(3, 4)])
     assert trees["undecided 0"] == canonical([(0, 1, 2), (3, 4)])           # T + L, 1 better than T: open
 
 
 def test_no_attached_question_when_the_tree_holds_it_or_it_would_cross(monkeypatch):
     P, model = toy(monkeypatch, {(0, 1, 2): 10.})
-    trees, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(0, 1, 2), (2, 3)])
+    trees = P.ask(model, [(0, 1, 2)], attached=[(0, 1, 2), (2, 3)])
     assert not any(k.startswith("undecided") for k in trees)
 
 
 def test_attach_off_gives_the_questions_of_the_tree_alone(monkeypatch):
     P, model = toy(monkeypatch, {(0, 1, 2): 10., (3, 4): 1.})
-    alone, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24)
+    alone = P.ask(model, [(0, 1, 2)])
     monkeypatch.setattr(P, "ATTACH", False)
-    off, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4)])
+    off = P.ask(model, [(0, 1, 2)], attached=[(3, 4)])
     assert off == alone
 
 
@@ -69,11 +68,10 @@ def test_each_attached_line_has_a_logged_fate(monkeypatch):
     same tree as another question; out of reach (T + L at least m worse: answered without probing)."""
     P, model = toy(monkeypatch, {(0, 1, 2): 10., (3, 4): 1., (5, 6): -9.})
     fates = []
-    trees, _, _ = P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4), (0, 1, 2), (2, 3), (3, 4), (5, 6)],
-                        status=fates)
+    trees = P.ask(model, [(0, 1, 2)], attached=[(3, 4), (0, 1, 2), (2, 3), (3, 4), (5, 6)], status=fates)
     assert fates == ["asked", "held", "crossing", "duplicate", "out of reach"]
     assert "undecided 0" in trees and "undecided 4" not in trees
     monkeypatch.setattr(P, "ATTACH", False)
     fates = []
-    P.ask(model, [(0, 1, 2)], None, 0, 24, attached=[(3, 4)], status=fates)
+    P.ask(model, [(0, 1, 2)], attached=[(3, 4)], status=fates)
     assert fates == []

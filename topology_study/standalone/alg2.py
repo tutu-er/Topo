@@ -23,7 +23,8 @@ switch:
                     the orders were predicted to give that arrives, either way (it absorbs the model's approximation,
                     the parameters' refitting, the forecasts' errors and the participants' delivery errors); a
                     posterior mean, prior N(1, 1), within [0.25, 1]; the order sees each rival's predicted
-                    separation scaled by it (probe_cert.shrink)
+                    separation scaled by it (probe_cert.shrink), and only the order: the targets and the questions
+                    do not depend on it
     world           the battery world v2 (D20, 2026-12-18; OF, 2026-12-19): every participant forms its own discrete
                     menu from its state before any network limit or budget (the A homes as before; the M set's
                     microgrids k/4 of the largest change they can hold from their exact charge, k = 1..4, at the flat

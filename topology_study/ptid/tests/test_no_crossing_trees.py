@@ -28,7 +28,6 @@ def toy(monkeypatch, gain):
     monkeypatch.setattr(P, "meter_moves", lambda model, tree, n, cross=None: {})
     monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
     monkeypatch.setattr(P, "polish", lambda model, tree, n, margin=1e-3: (tree, []))
-    monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
     monkeypatch.setattr(P, "union_search", lambda model, tree, kids: None)
     monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: (None, None, 0))
     return P, SimpleNamespace(leaves=8, n=8)
@@ -49,7 +48,7 @@ def test_a_crossing_rival_is_dropped_however_well_it_scores(monkeypatch):
     trees, _ = P.questions(model, [(0, 1, 2, 3)], within=100.)
     assert all(laminar(T) for T in trees.values())
     assert canonical(CROSS) not in trees.values()
-    trees, _, _ = P.ask(model, [(0, 1, 2, 3)], None, 0, 24, led=[CROSS])     # a crossing earlier leader: not a rival
+    trees = P.ask(model, [(0, 1, 2, 3)], led=[CROSS])     # a crossing earlier leader: not a rival
     assert canonical(CROSS) not in trees.values()
 
 

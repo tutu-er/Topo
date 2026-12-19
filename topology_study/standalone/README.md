@@ -133,7 +133,7 @@ Algorithm 2, one probing day:
   orders were predicted to give that arrives, either way. It absorbs the model's approximation, the parameters'
   refitting, the forecasts' errors and the participants' delivery errors. A posterior mean (prior N(1, 1), within
   [0.25, 1]; when a question's sums begin, it and the leader are taken as even, p0 = 1/2); the order sees each rival's
-  predicted separation scaled by it.
+  predicted separation scaled by it, and only the order: the targets and the questions do not depend on it.
 - The hour's order weighs each open question by HG-W, the half-gap weights: w_R = 2 p_R, p_R = 1 / (1 + e^(g_R / 2)),
   g_R = H(R) - H(leader), and nothing else. p_R is the chance the leader is wrong on R, calibrated against the truth;
   the day logs p_R and w_R every hour.

@@ -281,7 +281,7 @@ def day_setup(monkeypatch):
     mc.probe_settings((12, 2000, 30000, 20000))
     f, sim = case("M2p", 1)
     tree = [tuple(C) for C in f.truth()[0]]
-    monkeypatch.setattr(P, "ask", lambda model, T, *a, **k: ({"T": T, "R": list(T)}, {}, {"R": .05}))
+    monkeypatch.setattr(P, "ask", lambda model, T, *a, **k: {"T": T, "R": list(T)})
     real = model_module.saturated_sigma2
 
     def once(*a, **k):

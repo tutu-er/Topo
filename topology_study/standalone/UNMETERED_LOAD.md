@@ -168,9 +168,9 @@ In eq. 13:
 - `G` is the response to orders `v` at the meters. Each order moves a meter's flow through that meter's lines, and
   those are the same in both trees. So `G` differs only through the refitted coefficients.
 
-A place question is therefore answered by the load's own variation over the day (the passive rate
-`e_R(0) = q_R(0)/2`), not by orders. The order MIQP gives it next to no value: whatever its weight, the best order
-for it adds next to nothing to the expected evidence. That is the physics, not a gap in the method.
+A place question is therefore answered by the load's own variation over the day (the passive evidence
+`e_R(0) = q_R(0)/2` an hour), not by orders. The order MIQP gives it next to no value: whatever its weight, the best
+order for it adds next to nothing to the expected evidence. That is the physics, not a gap in the method.
 
 **The day's end (DUAL).** It is the same as without the load. Algorithm 1's first tree on all the day's data makes its
 own gate decision on those data (it may differ from the day's start); the day's leader enters on that model's leaves

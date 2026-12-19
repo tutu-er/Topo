@@ -503,9 +503,11 @@ def day(monkeypatch):
 
 
 def same_questions(monkeypatch, *modules):
-    """The questions: the start tree and itself again (open every hour, no MIQP), in each module given."""
+    """The questions: the start tree and itself again (open every hour, no MIQP), in each module given (ask returns
+    the trees alone since OF, 2026-12-19; REF's also its {question: meter} and passive rates)."""
     for m in modules:
-        monkeypatch.setattr(m, "ask", lambda model, T, *a, **k: ({"T": T, "R": list(T)}, {}, {"R": .05}))
+        monkeypatch.setattr(m, "ask", lambda model, T, *a, m=m, **k: {"T": T, "R": list(T)} if m is P else
+                            ({"T": T, "R": list(T)}, {}, {"R": .05}))
 
 
 def meter_order(world):
@@ -779,13 +781,15 @@ def test_noord_starts_change_only_the_daily_budget(tmp_path):
 # ------------------------------------------------------------------ FQ and UW in the day
 def fq_questions(monkeypatch, start, other, module=P):
     """The questions (in `module`): from `start` one rival, `other`; from `other` the start again. Returns the list of
-    (the tree the questions were built from, its rival), one per build."""
+    (the tree the questions were built from, its rival), one per build. ask returns the trees alone since OF
+    (2026-12-19); REF's also its {question: meter} and passive rates."""
     calls = []
 
     def ask(model, T, *a, **k):
         T, a_, b_ = (canonical(node_probe2.on_leaves(x, model)) for x in (T, start, other))
         calls.append((T, b_ if T != b_ else a_))
-        return {"T": T, "R": calls[-1][1]}, {}, {"R": .05}
+        trees = {"T": T, "R": calls[-1][1]}
+        return trees if module is P else (trees, {}, {"R": .05})
 
     monkeypatch.setattr(module, "ask", ask)
     return calls

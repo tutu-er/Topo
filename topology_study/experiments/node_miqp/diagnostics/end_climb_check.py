@@ -49,7 +49,7 @@ h0 = score(model, T)
 right = lambda tree: sum(path(canonical(tree), i) == path(T, i) for i in range(f.n))
 t0 = time.perf_counter()
 up, _ = node_probe.participants(f)
-trees, _, _ = P.ask(model, d["targets"]["lead_tree"], data, start+24, 1, up=up)
+trees = P.ask(model, d["targets"]["lead_tree"], up=up)
 climbed = trees["T"]
 print(json.dumps(dict(feeder=r["feeder"], steady=P.STEADY, new_lines=P.NEW_LINES,
                       leader=f"{right(d['targets']['lead_tree'])}/{f.n} {score(model, canonical(d['targets']['lead_tree']))-h0:+.2f}",

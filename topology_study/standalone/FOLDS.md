@@ -55,7 +55,6 @@ PROP's values folded into the study's text (make_topo.py step 2), in the definit
 | runs/probe_cert.py | run_switches | `households.WORLD -> 'battery'` |
 | runs/probe_cert.py | run_switches | `ATTACH -> True` |
 | runs/probe_cert.py | run_switches | `model_module.P_S -> 2` |
-| runs/probe_cert.py | run_switches | `KAPPA -> 'usefulness'` |
 | runs/probe_cert.py | run_switches | `STAKES -> True` |
 | runs/probe_cert.py | run_switches | `END_CLIMB -> True` |
 | runs/probe_cert.py | run_switches | `NEW_LINES -> True` |
@@ -73,7 +72,6 @@ PROP's values folded into the study's text (make_topo.py step 2), in the definit
 | runs/probe_cert.py | probe_day | `START_CLIMB -> False` |
 | runs/probe_cert.py | ask | `'ATTACH' ? -> 'attached'` |
 | runs/probe_cert.py | ask | `'climb_it' ? -> 'built(model, tree, seconds, up)'` |
-| runs/probe_cert.py | kappa_of | `if 'KAPPA == "leader"': dropped` |
 | runs/probe_cert.py | questions | `if 'NEW_LINES': kept` |
 | runs/probe_cert.py | questions | `test 'ADDITIONS and up is not None' -> 'up is not None'` |
 | runs/probe_cert.py | probe_day | `'STAKES' ? -> 'question_weights(H, lead, delta)'` |

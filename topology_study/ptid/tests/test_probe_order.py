@@ -117,24 +117,43 @@ def test_cert_lines():
     assert P.cabinet_lines(tree) == [(1, 2, 3, 4, 5), (1, 2, 3, 4, 5, 6, 7, 8)]
 
 
-def test_cert_margin():
-    """Since 2026-12-04 (Z_DAY = 0, the user) a question is answered at its target now: m, and m + ln 50 for the
-    unmetered load's place. With Z_DAY = 1.64 (until then) the passive rest of the day had to keep its gap above m with
-    95% confidence: the margin m + max(0, 1.64 sqrt(2E) - E), E = rate x hours left; m at the end of the day; at most
-    m + 1.64^2 / 2."""
+def test_cert_target(monkeypatch):
+    """A question is answered when its gap reaches its target, the day's need: m, and PLACE_MARGIN = m + ln 50 for the
+    unmetered load's place (since 2026-12-04, the user: Z_DAY = 0; the passive rate, its margin and Z_DAY were removed
+    at OF, 2026-12-19). ask keeps a rival while its gap is below its target, whatever the hour or the data."""
     from ptid.runs import probe_cert as P
-    assert P.Z_DAY == 0. and all(P.margin(r, h) == P.M for r in (0., .05, 1.) for h in (0, 12, 24))
+    assert not any(hasattr(P, x) for x in ("margin", "passive_rate", "Z_DAY", "SAMPLE_HOURS", "KAPPA"))
     assert P.target("load to L3") == P.PLACE_MARGIN and abs(P.PLACE_MARGIN-(P.M+np.log(50))) < 1e-12
-    assert P.target("L3 meter 4") == P.M and P.margin(.05, 20, P.target("load to root")) == P.PLACE_MARGIN
-    old_z, P.Z_DAY = P.Z_DAY, 1.64
-    assert P.margin(.05, 0) == P.M and P.margin(0., 24) == P.M
-    E = .05*20
-    assert abs(P.margin(.05, 20)-(P.M+1.64*np.sqrt(2*E)-E)) < 1e-12               # 1.32 above m
-    top = P.M+P.Z_DAY**2/2
-    assert all(P.M <= P.margin(r, h) <= top+1e-12 for r in np.linspace(0, 1, 41) for h in range(25))
-    assert abs(P.margin(P.Z_DAY**2/2/24, 24)-top) < 1e-12                           # the largest, at E = 1.64^2 / 2
-    assert P.margin(.5, 24) == P.M                                                  # the passive day alone answers it
-    P.Z_DAY = old_z
+    assert P.target("L3 meter 4") == P.M and P.target("load to root") == P.PLACE_MARGIN
+    assert P.target("undecided 0") == P.target("led 1") == P.target("add 0 1") == P.target("new at root") == P.M
+    P, model = toy_questions(monkeypatch, {})
+    T, below, at = P.canonical([(0, 1)]), P.canonical([(0, 1), (2, 3)]), P.canonical([(0, 1), (4, 5)])
+    H = {T: 0., below: P.M-1e-12, at: P.M}                           # every other tree 50 worse: not a rival
+    monkeypatch.setattr(P, "score", lambda model, tree: H.get(P.canonical(tree), 50.))
+    trees = P.ask(model, T, led=[below, at])
+    assert trees == {"T": T, "led 0": below}                         # gap m - 1e-12: open; gap m: answered
+
+
+def test_cert_closure_boundaries(monkeypatch):
+    """The exact closure boundaries (the user, 2026-12-19): an ordinary question is open while its gap is below m and
+    answered at m; the unmetered load's place while below PLACE_MARGIN = m + ln 50 and answered at it (a gap of m leaves
+    it open). The same in the hour (open_questions: the shortfalls the order sees) and in ask's filter."""
+    from types import SimpleNamespace
+    from ptid.runs import probe_cert as P
+    M, S, e = P.M, P.PLACE_MARGIN, 1e-12
+    gaps = {"T": 0., "L1 meter 2": M-e, "L1 meter 3": M, "add 4 5": M+e, "load to L2": S-e, "load to L3": S,
+            "load to root": M, "load to L4": S+e}
+    need = {k: P.target(k) for k in gaps if k != "T"}
+    delta = P.open_questions(gaps, "T", need)
+    assert set(delta) == {"L1 meter 2", "load to L2", "load to root"}
+    assert abs(delta["L1 meter 2"]-e) < 1e-15 and abs(delta["load to L2"]-e) < 1e-14
+    assert abs(delta["load to root"]-(S-M)) < 1e-12 and abs(S-M-np.log(50)) < 1e-12
+    shifted = {k: g+7.5 for k, g in gaps.items()}                       # only gaps to the leader count
+    assert P.open_questions(shifted, "T", need) == delta
+    trees = {k: ((0, 1), (2, j)) for j, k in enumerate(gaps)}
+    monkeypatch.setattr(P, "built", lambda model, tree, seconds=0., up=None: (dict(trees), {}, dict(gaps)))
+    model = SimpleNamespace(n=8, leaves=8)
+    assert set(P.ask(model, trees["T"], climb_it=False)) == {"T", "L1 meter 2", "load to L2", "load to root"}
 
 
 def test_lateral_additions():
@@ -159,7 +178,6 @@ def toy_questions(monkeypatch, gain):
     monkeypatch.setattr(P, "meter_moves", lambda model, tree, n, cross=None: {})
     monkeypatch.setattr(P, "node_label", lambda model, tree, L, seconds: {"other": None})
     monkeypatch.setattr(P, "polish", lambda model, tree, n, margin=1e-3: (tree, []))
-    monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, keys, data, first: dict.fromkeys(keys, 0.))
     monkeypatch.setattr(P, "union_search", lambda model, tree, kids: None)
     monkeypatch.setattr(P, "node_miqp", lambda model, tree, kids, seconds, start=None: (None, None, 0))
     return P, SimpleNamespace(leaves=8, n=8)
@@ -195,11 +213,11 @@ def test_ask_climbs_and_keeps_leaders(monkeypatch):
     it; a rival better by less than m stays a question instead. The trees the questions were built from earlier that
     day stay rivals ("led j") while not answered."""
     P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -6.})
-    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(4, 5)]])
+    trees = P.ask(model, [(0, 1), (2, 3)], led=[[(4, 5)]])
     assert trees["T"] == P.canonical([(0, 1)])                      # climbed: 6 >= m
     assert P.canonical([(4, 5)]) not in trees.values()               # 10 worse: answered, out
     P, model = toy_questions(monkeypatch, {(0, 1): 10., (2, 3): -2., (6, 7): -1.})
-    trees, _, _ = P.ask(model, [(0, 1), (2, 3)], None, 0, 24, led=[[(0, 1), (2, 3), (6, 7)]])
+    trees = P.ask(model, [(0, 1), (2, 3)], led=[[(0, 1), (2, 3), (6, 7)]])
     assert trees["T"] == P.canonical([(0, 1), (2, 3)])              # 2 better is not decided: no climb
     assert P.canonical([(0, 1)]) in trees.values()                   # ... it is a question
     assert trees["led 0"] == P.canonical([(0, 1), (2, 3), (6, 7)])  # 1 worse: still a rival
@@ -223,15 +241,7 @@ def test_cert_feedback():
     makes q_R(u) kappa times eq. 13's and leaves its voltages alone."""
     from ptid.method import probe
     from ptid.runs import probe_cert as P
-    old = P.KAPPA
-    try:
-        P.KAPPA = "leader"                                             # the rule until 2026-12-03
-        assert P.kappa_of(0., 0.) == 1.                                # nothing seen: the prior
-        assert P.kappa_of(5., 3.) == 1.                                # more than predicted: never above 1
-        assert abs(P.kappa_of(1., 4.)-(1+.5)/(1+2.)) < 1e-12           # 0.5
-        assert P.kappa_of(-3., 4.) == P.KAPPA_MIN                      # (1 - 1.5) / 3 < 0: the floor
-    finally:
-        P.KAPPA = old
+    assert abs(P.kappa_of(0., 0.)-1.) < 1e-12 and abs(P.kappa_of(0., 0., .5)-1.) < 1e-12   # nothing seen: the prior
     assert P.kappa_of(0., 0., .3) > .99 and P.kappa_of(5., 3., .3) == 1.     # "usefulness": the same two limits
     assert P.kappa_of(-3., 4., .3) > .7 > .45 > P.kappa_of(-3., 4., 0.)     # the rival's way: useful unless ruled out
     rng = np.random.default_rng(3)

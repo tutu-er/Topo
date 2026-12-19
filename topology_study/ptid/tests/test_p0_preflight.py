@@ -453,13 +453,17 @@ def test_registry_and_defaults_of_this_checkout():
     assert pf.check_day_defaults() == []
     from ptid.runs import probe_cert
     P = SimpleNamespace(START_CLIMB=False, SWITCH_CLIMB=True, SWITCH_MARGIN=4.6, LEAD_MARGIN=4.6, M=4.6, STAKES=True,
-                        ATTACH=True, END_CLIMB=True, STEADY=True, NEW_LINES=True, Z_DAY=0., RANDOM=None,
-                        question_weights=probe_cert.question_weights)
+                        ATTACH=True, END_CLIMB=True, STEADY=True, NEW_LINES=True, RANDOM=None,
+                        question_weights=probe_cert.question_weights, target=probe_cert.target,
+                        PLACE_MARGIN=probe_cert.PLACE_MARGIN)
     assert [m for m in pf.check_day_defaults(P) if "START_CLIMB" in m] == pf.check_day_defaults(P)
     P.START_CLIMB = True
     assert pf.check_day_defaults(P) == []
     stale = SimpleNamespace(**vars(P), HALF_GAP=True)                   # a checkout before OF (2026-12-19)
     assert [m for m in pf.check_day_defaults(stale) if "are gone" in m] == pf.check_day_defaults(stale) != []
+    for name in ("Z_DAY", "KAPPA", "passive_rate", "margin", "SAMPLE_HOURS"):     # a checkout before OF C1b
+        rate = SimpleNamespace(**vars(P), **{name: 0.})
+        assert [m for m in pf.check_day_defaults(rate) if "passive rate" in m] == pf.check_day_defaults(rate) != []
     first = SimpleNamespace(**dict(vars(P), question_weights=lambda H, lead, delta: dict.fromkeys(delta, 1.)))
     assert [m for m in pf.check_day_defaults(first) if "HG-W" in m] == pf.check_day_defaults(first) != []
     P.FREEZE_QUESTIONS = True

@@ -94,11 +94,11 @@
   (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
   $V=20000$ CNY
 \Ensure the day's tree
-\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
+\State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
 \For{$h=0,\dots,23$}
   \State refit $T$ and every rival $R\in\mathcal Q$ on $D$;\ \ $\ell'\gets\arg\min H$
   \If{$H(\ell')<H(\ell)-m$} \Comment{the leader changes only by $m$; as $\ell=T$, only on decided evidence}
-    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', D, 24-h, \mathcal L)$
+    \State $\mathcal L\gets\mathcal L\cup\{T\}$;\ \ $(T,\mathcal Q)\gets\textsc{Ask}(\ell', \mathcal L)$
     \State $\ell\gets T$; restart the calibration \Comment{the leader is the working tree}
   \Else\ add last hour's realised and predicted gap changes to each rival's calibration
   \EndIf
@@ -126,10 +126,9 @@
 %    child bigger or smaller at its node, and at a cabinet line NodeMIQP's best other union there; a lateral added
 %    (2-4 single-meter children of a node, one of them flexible); at every node with 5 or more children NodeMIQP's
 %    best new line.
-%  Ask(T, D, h, L): Q <- the rivals of T itself within m_R (m; m_s for the load's place), with no polish and no climb
-%    first (D3); the trees of L stay rivals; rho_R <- the passive evidence per hour against R (eq. 13 at no order,
-%    mean over 5 sample hours); keep R with H(R) - H(T) < m_R. (Algorithm 1's undecided lines would be rivals T u {C}
-%    too; PROP has none.)
+%  Ask(T, L): Q <- the rivals of T itself within m_R (m; m_s for the load's place), with no polish and no climb first
+%    (D3); the trees of L stay rivals; keep R with H(R) - H(T) < m_R, its target (the questions not yet answered).
+%    (Algorithm 1's undecided lines would be rivals T u {C} too; PROP has none.)
 %  The leader changes only to a tree better than it by m (lines 4 and 14; probe_cert.LEAD_MARGIN), so the leader is
 %    the working tree: the working tree moves at m for every rival, the load's place included: a place question stays
 %    open, from the new working tree, until its gap reaches m_s. A rival better than the leader by less than m stays
@@ -142,7 +141,7 @@
 %    taken as even when the sums begin. kappa_R = the posterior mean of kappa on [0, 2] with the prior N(1, 1):
 %    density proportional to exp(-(kappa-1)^2/2 - kappa^2 E/4) [(1-p0) e^{kappa S/2} + p0 e^{-kappa S/2}]; within
 %    [0.25, 1]. Evidence that goes R's way lowers the gap, not kappa. The order sees each rival's predicted
-%    separation scaled by kappa_R (line 12).
+%    separation scaled by kappa_R (line 12), and only there: the targets m_R and the questions do not depend on it.
 %  Weights (line 12), recomputed every hour: HG-W, the half-gap weights: w_R = 2 p_R, p_R = 1 / (1 + e^{g_R / 2}),
 %    g_R = H(R) - H(l), and nothing else; a rival scored above the leader (g_R < 0) takes the same formula. p_R is
 %    the chance the leader is wrong on R as calibrated against the truth; the day logs p_R and w_R every hour.

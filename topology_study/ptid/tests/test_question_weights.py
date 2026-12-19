@@ -18,23 +18,17 @@ def test_kappa_half_keeps_harmful_evidence_useful():
 
 
 def test_kappa_measures_usefulness_not_direction():
-    """KAPPA = "usefulness": evidence that arrives as predicted keeps kappa at 1 whichever way it goes (when the rival
-    was not ruled out); evidence that does not arrive lowers it. The old rule ("leader") read the rival's way as
-    useless."""
-    assert P.KAPPA == "usefulness"
-    assert P.kappa_of(0., 0., .3) > .99                        # no data: the prior's mean, 1
+    """kappa_of's one rule, "usefulness": evidence that arrives as predicted keeps kappa at 1 whichever way it goes
+    (when the rival was not ruled out); evidence that does not arrive lowers it. (The old rule, "leader", read the
+    rival's way as useless; it and its switch KAPPA were removed at OF, 2026-12-19.)"""
+    assert not hasattr(P, "KAPPA")
+    assert P.kappa_of(0., 0., .3) > .99                       # no data: the prior's mean, 1
     useful = P.kappa_of(4., 4., .3)                           # the gap grew as predicted
     harmful = P.kappa_of(-4., 4., .3)                         # it shrank as much: the rival's way
     useless = P.kappa_of(0., 4., .3)                          # it did not move
     assert useful > .9 and harmful > .7 and useless < .6
     assert P.kappa_of(-4., 4., 0.) < .4                        # a rival ruled out at the start: a shrinking gap is noise
-    old = P.KAPPA
-    try:
-        P.KAPPA = "leader"
-        assert P.kappa_of(-4., 4., .3) == P.KAPPA_MIN and math.isclose(P.kappa_of(2., 4., 0.), 2/3)
-    finally:
-        P.KAPPA = old
-    assert 2/3 < P.kappa_of(2., 4., 0.) < .85                 # p0 = 0: the old rule's posterior kept at kappa >= 0
+    assert 2/3 < P.kappa_of(2., 4., 0.) < .85                 # p0 = 0: above the old rule's (1 + S/2) / (1 + E/2)
 
 
 def test_truth_direction_on_a_check_feeder():

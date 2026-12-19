@@ -305,11 +305,10 @@ def test_ask_builds_from_the_tree_itself_without_the_climb(monkeypatch):
                         or ({"T": tree}, {}))
     monkeypatch.setattr(P, "polish", lambda *a, **k: seen.append("polish") or (a[1], []))
     monkeypatch.setattr(P, "score", lambda model, T: 1.)
-    monkeypatch.setattr(P, "passive_rate", lambda model, trees, lead, ks, data, h: {})
     model = type("M", (), {"n": 3})()
-    trees, _, _ = P.ask(model, ("t",), None, 0, 24, 1.)
+    trees = P.ask(model, ("t",), 1.)
     assert trees["T"] == ("c",) and seen == ["climb"]                                # D0: the climbed tree's questions
     seen.clear()
-    trees, _, _ = P.ask(model, ("t",), None, 0, 24, 1., climb_it=False)
+    trees = P.ask(model, ("t",), 1., climb_it=False)
     assert trees["T"] == ("t",) and seen == [("questions", ("t",), P.M)]             # D1 / D3: no polish, no climb
     assert P.START_CLIMB is True and P.SWITCH_CLIMB is True                          # VAL0's day (D0)

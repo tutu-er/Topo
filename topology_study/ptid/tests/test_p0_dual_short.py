@@ -317,7 +317,7 @@ def test_day_replay_starts_and_days_at_x_plus_1(monkeypatch, X):
     monkeypatch.setattr(dr, "model_of", lambda data, load=None: (SimpleNamespace(n=3, leaves=3), False))
     monkeypatch.setattr(households, "world", lambda f, sim, first: seen.__setitem__("world", first) or
                         SimpleNamespace(rating=lambda: (np.zeros(3), np.zeros(3))))
-    monkeypatch.setattr(P, "ask", lambda *a, **k: ([None], None, None))
+    monkeypatch.setattr(P, "ask", lambda *a, **k: {"T": None})
     out = dr.start_job(row, 1, 24*(X+1))
     assert seen["refit"] == 24*X and seen["world"] == 24*X and out["splits"]["1"]["start"]["hours"] == 24*X
     assert out["splits"]["1"]["start"]["penalty"] == dict(kind="p2", eta_hours=24*X,

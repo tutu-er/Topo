@@ -1,9 +1,11 @@
 """OF's cleanup (EXPERIMENTS.md, "Offer formation and cleanup (OF)", finding 2): the probing day lost what no longer
 decided anything under HG-W (the first freeze's weight rules and their pi_R, phi_R, order rates and switches, the
-temporary devices, KAPPA_HALF folded to p0 = 1/2), and the hourly log's "terms" became HG-W's "p_R". It changes no
-decision: against probe_cert as of REF (the commit before OF, loaded from git), the same weights to the bit on fixed
-inputs, the same order, and the same probing day on alg2_smoke's 12-meter check feeder (check 7's) with the real
-order: the same data, hourly log (but "terms" / "p_R"), targets (but the devices' fields), costs and trees.
+temporary devices, KAPPA_HALF folded to p0 = 1/2), and the hourly log's "terms" became HG-W's "p_R"; OF C1b removed
+the passive rate, its margin, Z_DAY and SAMPLE_HOURS (with Z_DAY = 0 a question's need was its target whatever the
+rate) and the KAPPA switch with kappa_of's "leader" rule. It changes no decision: against probe_cert as of REF (the
+commit before OF, loaded from git), the same weights, needs and kappa_R to the bit on fixed inputs, the same order, and
+the same probing day on alg2_smoke's 12-meter check feeder (check 7's) with the real order: the same data, hourly log
+(but "terms" / "p_R"; its "need" and "kappa" compared), targets (but the devices' fields), costs and trees.
 PTID_P0_STRICT=1: a test that needs git's REF fails instead of being skipped. Run from topology_study:
     python -m pytest -q ptid/tests/test_of_cleanup.py"""
 import json
@@ -58,6 +60,23 @@ def test_ref_is_the_method_of_the_second_freeze():
     ref = reference_module()
     assert ref.HALF_GAP is True and ref.WEIGHTS == "accuracy" and ref.KAPPA_HALF is True and ref.DEVICES == 0
     assert ref.STAKES is True and ref.Z_DAY == 0. and ref.PHI is True and ref.PI == "decided"
+    assert ref.KAPPA == "usefulness" and ref.KAPPA_MIN == P.KAPPA_MIN
+
+
+def test_needs_and_kappa_as_before():
+    """OF C1b: REF's need, margin(kappa_R x passive rate, hours left, target), is today's target to the bit for any
+    rate, kappa_R and hour (Z_DAY = 0), and REF's kappa_of with KAPPA "usefulness" is today's to the bit."""
+    ref = reference_module()
+    rng = np.random.default_rng(12191)
+    keys = ("L3 meter 4", "load to root", "load to L2", "undecided 0", "led 1", "add 0 1", "new at root", "L1 removed")
+    for _ in range(2000):
+        k, h = keys[int(rng.integers(len(keys)))], int(rng.integers(0, 25))
+        rate, kappa = float(rng.uniform(0., 2.))*(rng.random() < .9), float(rng.uniform(P.KAPPA_MIN, 1.))
+        assert ref.margin(kappa*rate, 24-h, ref.target(k)) == P.target(k) == ref.target(k)
+    for _ in range(300):
+        S, E, p0 = float(rng.normal(0., 4.)), float(rng.uniform(0., 12.)), (0., .5, float(rng.uniform(0., 1.)))[
+            int(rng.integers(3))]
+        assert ref.kappa_of(S, E, p0) == P.kappa_of(S, E, p0)
 
 
 def test_weights_and_order_as_before():
@@ -130,6 +149,7 @@ def test_smoke_day_as_before():
     la, tga = as_before(a["hourly"], a["targets"])
     lb, tgb = as_before(b["hourly"], b["targets"])
     assert la == lb and tga == tgb
+    assert all("need" in e and "kappa" in e for e in la) and any(e["need"] for e in la) and any(e["kappa"] for e in la)
     assert any(e["order"] for e in la) and any("p_R" in e for e in a["hourly"])        # the order branch ran
     assert all(math.isclose(sum(e["p_R"].values())*2, sum(e["weight"].values()), abs_tol=1e-3)
                for e in a["hourly"] if "p_R" in e)

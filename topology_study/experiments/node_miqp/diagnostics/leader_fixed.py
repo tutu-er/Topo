@@ -316,7 +316,7 @@ def climb_priced(model, tree, seconds, up, gamma, K=K_WIDE):
     from ptid.method.sets import canonical
     from ptid.runs import probe_cert as P
     step = P.SWITCH_MARGIN if P.STEADY else 0.
-    within = P.M+P.Z_DAY**2/2
+    within = P.M
     log = []
     for _ in range(P.CLIMB):
         tree, _ = P.polish(model, tree, model.n, max(step, 1e-3))

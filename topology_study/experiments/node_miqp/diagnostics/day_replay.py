@@ -261,8 +261,8 @@ def start_job(row, k, hours, search=None, shared=None):
     fates = []
     up = households.world(f, sim, start).rating()[0]
     with solvelog.stage("questions"):
-        trees, _, _ = P.ask(m, node_probe2.on_leaves(tree, m), data, start, 24, P.SECONDS, up=up,
-                            attached=[C for C, _ in undecided], status=fates)
+        trees = P.ask(m, node_probe2.on_leaves(tree, m), P.SECONDS, up=up, attached=[C for C, _ in undecided],
+                      status=fates)
     S["solve_log"] = list(solvelog.LOG)         # the start's solves: search (shared or not), end steps, certificate
     S["attached_status"] = fates
     S["questions"] = len(trees)-1

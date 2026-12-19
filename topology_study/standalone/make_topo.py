@@ -67,11 +67,14 @@ FIXES = {                                          # data and result paths: this
 # (main_cases.probe_settings at the registered budget, then day_replay's overrides START_CLIMB=0,SWITCH_CLIMB=0: D3 of
 # the P0 decisions, the intraday climb off; preflight.py settings checks every one of them before each study step).
 SWITCHES = {
-    "runs/probe_cert.py": dict(KAPPA="usefulness", STAKES=True,  # STAKES: HG-W, w_R = 2 p_R, p_R = 1 / (1 +
+    "runs/probe_cert.py": dict(STAKES=True,                       # STAKES: HG-W, w_R = 2 p_R, p_R = 1 / (1 +
                                STEADY=True, NEW_LINES=True,       # e^(g_R / 2)) (the second freeze, 2026-12-06; the
                                END_CLIMB=True, ADDITIONS=True,    # only weight rule since OF, 2026-12-19, which removed
-                               AIM_LOG=False, ATTACH=True,        # the other rules, pi_R, phi_R and the devices);
-                               RANDOM=None,                       # ATTACH: Algorithm 1's undecided lines are
+                               AIM_LOG=False, ATTACH=True,        # the other rules, pi_R, phi_R, the devices, the
+                               RANDOM=None,                       # passive rate, its margin, Z_DAY and the KAPPA
+                                                                  # switch: kappa_of has one rule, a question is
+                                                                  # answered at its target);
+                                                                  # ATTACH: Algorithm 1's undecided lines are
                                START_CLIMB=False, SWITCH_CLIMB=False,     # questions of the next day (2026-12-06);
                                FREEZE_QUESTIONS=False),                   # RANDOM: the random baselines, off in the
                                                                           # method; START_CLIMB, SWITCH_CLIMB: D3, the
