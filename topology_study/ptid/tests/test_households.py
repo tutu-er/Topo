@@ -258,7 +258,7 @@ def test_the_day_and_its_end_climb_share_the_participants(layout, kind, monkeypa
     microgrids, each with its battery's power (3-6 kW) each way, 0 at the plain homes. Until the fix the households
     world's Rooms took Flat.rating (40% of the meters at 3 kW, homes without a battery among them), as did the flat
     world, whose first freeze had used the microgrids. The "battery" world (D20, 2026-12-18) asks from the same
-    participants (its orders take each hour's ranges, households.Microgrids.hour_ranges)."""
+    participants (its orders take the microgrids' own menus of each hour, households.Microgrids.menu, OF)."""
     from ptid.runs import node_probe
     monkeypatch.setattr(hh, "WORLD", kind)
     f = case(layout)

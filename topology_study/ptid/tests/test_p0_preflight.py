@@ -33,7 +33,7 @@ def pf_arms():
     return mc.arm_settings(mc.limits("mid"))
 
 
-def world(version=1, kind="battery"):
+def world(version=2, kind="battery"):
     return {"kind": kind, "battery_world": {"version": version}}
 
 
@@ -154,8 +154,9 @@ def test_the_world_of_each_day():
 
 
 def test_the_world_kind_of_each_row():
-    """D20 and decision 10: "battery" v1 on M probing days; the reused passive starts (and NOORD's copies of them) and
-    A days of the old kind "menus" stay valid (the same homes); "flat" and a "battery" row of another version never."""
+    """D20, decision 10 and OF: "battery" v2 (OF, 2026-12-19: the microgrids' own menus) on M probing days; the reused
+    passive starts (and NOORD's copies of them) and A days of the old kind "menus" or of "battery" v1 (D20) stay valid
+    (the same homes; a start delivers nothing); an M day of v1, "flat" and a "battery" row of another version never."""
     menus = {"kind": "menus"}
     for name in (A, M):                                         # the reused 5 + 0 starts, both sets
         assert pf.check_rows([edit(start_row(name), S1+("switches", "world"), menus)], "start", 5,
@@ -171,6 +172,13 @@ def test_the_world_kind_of_each_row():
                                                            start_arm="WG")), (bad, step)
     assert pf.check_world_kind("battery", world(), True) == [] and pf.check_world_kind("menus", menus, False) == []
     assert pf.check_world_kind("menus", menus, True)
+    for name in (A, M):                                         # D20's battery world v1: starts and A days only
+        assert pf.check_rows([edit(start_row(name), S1+("switches", "world"), world(1))], "start", 5,
+                             start_arm="WG") == [], name
+    assert pf.check_rows([edit(day_row(A), S1+("switches", "world"), world(1))], "day", 5, start_arm="WG") == []
+    out = pf.check_rows([edit(day_row(M), S1+("switches", "world"), world(1))], "day", 5, start_arm="WG")
+    assert out and all("an M probing day, OF" in m for m in out), out
+    assert pf.check_world_kind("battery", world(1), False) == [] and pf.check_world_kind("battery", world(1), True)
     rows = [day_row(A), edit(day_row(A.replace("A1_0", "A1_1")), S1+("switches", "world"), menus), day_row(M)]
     assert pf.world_counts(rows) == "battery:2,menus:1"
     # EDP feeder cases: the own-load layouts and FIEEE have Households, the M twins (F...M) Microgrids
@@ -486,7 +494,7 @@ def test_world_after_probe_settings():
         assert households.WORLD == "menus"
         assert pf.check_world((12, 2000, 30000, 20000)) == []                 # probe_settings sets the world again
         orig = households.BATTERY_VERSION
-        households.BATTERY_VERSION = 2
+        households.BATTERY_VERSION = 1                                     # D20's, before OF
         try:
             assert any("version" in m for m in pf.check_world((12, 2000, 30000, 20000)))
         finally:

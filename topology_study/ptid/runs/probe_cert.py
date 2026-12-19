@@ -89,7 +89,7 @@ from ptid.method.search import node_miqp
 from ptid.runs import households, node_probe, node_probe2
 from ptid.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
 from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
-from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
+from ptid.runs.probe_order_exact import kappa_slope, menu as offer_menu, order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
                        # seed-81 iteration 2:
@@ -415,14 +415,16 @@ def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offe
     """The hour's order (eq. 15 over the offer menu): the certified per-rival MIQP (probe_order_exact.order_miqp, each
     rival's kappa bounded through its own q), stopped within ORDER_GAP of its bound or after ORDER_SECONDS, started
     from the exact optimum over the 6 customers whose best single offer is worth most (shortlist_exact). offers: the
-    participants' menus (households.world's menu; None: the room-based blocks within up and down). Returns (u in pu
-    or None, info)."""
+    participants' menus (households.world's menu; None: the room-based blocks within up and down, the legacy
+    worlds). Returns (u in pu or None, info; info's "offered" and "kept": the offers in the participants' menus and
+    those the operator keeps at this hour's budget, probe_order_exact.menu; "offered" None for room-based blocks)."""
     t0 = time.perf_counter()
     case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc, up=up,
                            down=down, max_total=cap, now={k: dict(high=M-d, kind="inside") for k, d in delta.items()},
                            margin=M, weight=weight or {}, offers=offers)     # the solver's delta is d at any M
     J0, u0, _ = shortlist_exact(case, budget)
-    info = dict(short6=float(J0))
+    info = dict(short6=float(J0), offered=None if offers is None else sum(len(o) for o in offers.values()),
+                kept=sum(len(g)-1 for g in offer_menu(case, budget).values()))
     J, u, _, bound, status = order_miqp(case, budget, seconds=ORDER_SECONDS, start=u0, gap=ORDER_GAP)
     if J0 >= J:
         J, u = J0, u0
@@ -549,7 +551,8 @@ def baseline_seed(name, rep, mode, slot):
 
 def baseline_menu(case, menu_budget):
     """The offers P0's baselines choose from: the menu the proposed order would see at this state
-    (probe_order_exact.menu at the day's own hourly budget `menu_budget`: the households' menus in A, the four blocks of
+    (probe_order_exact.menu at the day's own hourly budget `menu_budget`: the participants' own menus, the A set's homes
+    and the M set's microgrids alike since OF, 2026-12-19, as the operator keeps them; until then the four blocks of
     each hour's range in the M set's battery world), less the offers smaller than households.MIN_KW (0.01 kW, below
     which the A households make no offer: in the battery world a range found by bisection can be a few nW, whose
     blocks are numerical dust that would take a participant's place). {meter: [(0, 0), (signed pu, CNY), ...]} with
@@ -936,9 +939,10 @@ def truth_direction(f, trees):
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), world=None):
     """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). world: the
     participants (households.world: what they offer each hour and deliver; FLEX_MODEL.md, 2026-12-06; None: the
-    case's own). A world with hour_ranges (the "battery" world's M set, D20, 2026-12-18) gives the orders (`order`, the
-    baselines) each hour's ranges in place of rating(), which the questions keep (each meter's largest possible
-    offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
+    case's own). Every hour the participants form their menus (world.menu: the A set's homes and, since OF,
+    2026-12-19, the M set's microgrids alike; None in the legacy worlds, the room-based order), and the orders (`order`,
+    the baselines) choose among the offers the operator keeps; the questions keep rating() (each meter's largest
+    possible offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
     end of the day). RANDOM (None in the method): the baselines' orders in place of eq. 15's (phase Q's random order;
     P0's RAND-H, RAND-F and EXC with their targets and carry, logged per hour in "baseline" and for the day in
     targets["baseline"]); FREEZE_QUESTIONS (False in the method): FQ, no rebuild of the questions. With the unmetered
@@ -1005,10 +1009,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 entry["toward"] = toward                # question through the hour it is answered)
             entry["closed"] = {k: round(H[k]-H[lead], 2) for k in trees if k != lead and k not in delta}
         u, budget = None, min(cap_hour, cap_day-spent)
-        offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
-        hour_ranges = getattr(world, "hour_ranges", None)       # the battery world's M set (D20, 2026-12-18): this
-        hup, hdown = hour_ranges() if hour_ranges else (up, down)   # hour's ranges for the orders (the questions
-        # keep each meter's largest offer, rating()); the other worlds' rooms stay the same all day
+        offers = world.menu(h)                          # the participants' menus (None: room-based blocks, legacy)
         if RANDOM is not None:                          # the baselines (off in the proposed day): phase Q's random order
             rule = RANDOM.get("rule")                   # within the proposed day's CNY of this hour (rule None), or
             if rule is None:                            # P0's RAND-H, RAND-F and EXC (D6, D22) within the hour's target
@@ -1026,7 +1027,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                 fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
                 pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
                 case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k] for k in delta}, forecast=fc,
-                                       up=hup, down=hdown, max_total=cap, offers=offers)
+                                       up=up, down=down, max_total=cap, offers=offers)
                 if rule is None:
                     u = random_order(case, rb, random_seed(f.name, RANDOM["rep"], h))
                     entry["random"] = round(rb, 1)
@@ -1049,7 +1050,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
             weight = question_weights(H, lead, delta) if STAKES else None     # HG-W (STAKES=0, UW: every rival 1)
-            u, info = order(model, felt, lead, delta, fc, hup, hdown, cap, budget, weight, offers)
+            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
             if weight:                                  # this hour's w_R and p_R (HG-W's: w_R = 2 p_R)
                 p = p_wrong(H, lead, delta)
                 assert all(weight[k] == 2*p[k] for k in weight), "w_R is not 2 p_R"
@@ -1104,16 +1105,16 @@ def rebuild_day(f, sim, data, first_hour, hourly, kind="flat"):
     world = households.world(f, sim, first_hour, kind)
     world.hold_room = False                             # deliver the logged orders as the day did (an M row made before
     exact = isinstance(world, households.Microgrids)    # the P0 fix, 2026-12-17, ordered at homes without a battery)
-    for e in hourly:
-        o, u = e.get("order") or {}, None
-        if exact and o:
+    for e in hourly:                                    # (the M set's battery world: its menu, version 2 since OF, or
+        o, u = e.get("order") or {}, None               # the ranges, version 1, never changes the accepted kW, so both
+        if exact and o:                                 # rebuild as they ran, unsnapped)
             o = e["delivery"]["accepted"]
         if o:
             u = np.zeros(f.n)
             for i, a in o.items():
                 u[int(i)] = a/BASE_KW
         world.menu(e["hour"])
-        dp, dq, _ = world.deliver(e["hour"], world.snap(u))
+        dp, dq, _ = world.deliver(e["hour"], u if exact else world.snap(u))
         data = join(data, sim.hours(first_hour+e["hour"], 1, dp, dq))
     return data
 

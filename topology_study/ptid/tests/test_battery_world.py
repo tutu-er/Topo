@@ -9,7 +9,8 @@ M2p_1 s81 (F1's first case, meter 50) among them:
      and the import within max(limit, counterfactual);
   V4 a meter without a battery offers and delivers nothing;
   V5 the offers use no future information;
-  V6 the random and NOORD days go through the same world (probe_cert.probe_day);
+  V6 the proposed, random and NOORD days go through the same world (probe_cert.probe_day), the orders choosing among
+     the hour's menu (OF, 2026-12-19: each microgrid's own k/4 of its hour's ranges; until then the ranges themselves);
   V7 probe_cert.rebuild_day rebuilds a logged day of the new kind as it ran, and the old kinds as before.
 The review of 4538c48 (2026-12-18) added: one probing day per passive history (F1: probe_cert.battery_days), the import
 counter only for DER kinds with a contracted import (F4), the battery limits asserted (F5), order_rate's ranges (F6;
@@ -53,13 +54,20 @@ def most(a, b):
     return max(float(np.abs(np.asarray(a[k])-np.asarray(b[k])).max()) for k in b)
 
 
+def hour_ranges(w):
+    """(up, down) in pu: the current hour's ranges (kW in w.last), from which menu(h) formed the hour's offers (until
+    OF, 2026-12-19, Microgrids.hour_ranges, which the order code took)."""
+    assert w.last is not None and w.last[0] == w.hour, "the hour's ranges before its menu"
+    return w.last[1]/BASE_KW, w.last[2]/BASE_KW
+
+
 def random_order(w, rng, h):
     """A random order for hour h of the day (pu), or None (every fourth hour, so the rebound shows in hours without
     one): six microgrids, each up or down, inside its hour's range, at its edge, or beyond it (up to twice the battery's
-    power), and one plain home at 3 kW."""
+    power), and one plain home at 3 kW (the world's physics, not its menu: offers or not)."""
     if h % 4 == 3:
         return None
-    up, down = w.hour_ranges()
+    up, down = hour_ranges(w)
     room = w.room
     mg, plain = np.flatnonzero(w.B.is_mg), np.flatnonzero(~w.B.is_mg)
     u = np.zeros(w.f.n)
@@ -80,12 +88,12 @@ def live_day(w, sim, rng, orders=None):
     per-hour (dp, u, log, trace))."""
     data, log, hours = sim.hours(0, START), [], []
     for h in range(24):
-        assert w.menu(h) is None
+        assert w.menu(h) == hh.Microgrids.menu_of(w.last[1], w.last[2])     # the hour's own menu (OF)
         u = random_order(w, rng, h) if orders is None else orders.get(h)
         dp, dq, delivery = w.deliver(h, u)
         hours.append((dp, u, delivery, w.trace))
         log.append(dict(hour=h, order=None if u is None else {int(i): float(u[i]) for i in np.flatnonzero(u)},
-                        cost=0. if u is None else w.committed(u), delivery=delivery))
+                        cost=0. if u is None else hh.flat_cost(u), delivery=delivery))    # (not offers: flat CNY)
         data = join(data, sim.hours(START+h, 1, dp, dq))
     hourly = [dict(e, cost=round(e["cost"], 1), order={i: round(a*BASE_KW, 6) for i, a in (e["order"] or {}).items()})
               for e in log]
@@ -136,7 +144,6 @@ def test_v1_port_equals_f1_soc_arm(layout, draw):
     rng = np.random.default_rng(81)
     for h in range(24):
         w.menu(h)
-        up, down = w.hour_ranges()
         assert np.array_equal(ref.up_kw, w.last[1]) and np.array_equal(ref.down_kw, w.last[2]), h
         u = random_order(w, rng, h)
         ref.hours(START+h, 1, u, None)
@@ -217,9 +224,9 @@ def test_v4_a_meter_without_a_battery_offers_and_delivers_nothing(layout, draw):
     plain = np.flatnonzero(~w.B.is_mg)
     assert len(plain) and np.all(w.room[plain] == 0.)
     for h in range(24):
-        w.menu(h)
-        up, down = w.hour_ranges()
-        assert np.all(up[plain] == 0.) and np.all(down[plain] == 0.)
+        menu = w.menu(h)
+        up, down = hour_ranges(w)
+        assert np.all(up[plain] == 0.) and np.all(down[plain] == 0.) and not set(menu) & set(plain.tolist())
         top = w.room*(1+1e-12)                                   # kW to pu and back: an ulp
         assert np.all(up >= 0.) and np.all(down >= 0.) and np.all(up <= top) and np.all(down <= top)
         u = np.zeros(f.n)
@@ -244,15 +251,16 @@ def test_v5_offers_use_no_future_information(layout, draw):
     for h in range(20):
         w.menu(h)
         if h in (6, 13, 19):
-            up, down = w.hour_ranges()
+            up, down = hour_ranges(w)
+            menu = w.offers
             other = copy.copy(w)                                 # the same charge and simulator, its own batteries
             other.B = copy.copy(w.B)
             t0 = 4*(START+h)
             other.B.pre = w.B.pre.copy()
             other.B.pre[t0:] += noise.normal(0., 2., other.B.pre[t0:].shape)
             other.last = None
-            other.menu(h)
-            assert all(np.array_equal(a, b) for a, b in zip(other.hour_ranges(), (up, down))), h
+            assert other.menu(h) == menu                         # the same offers (and the same ranges)
+            assert all(np.array_equal(a, b) for a, b in zip(hour_ranges(other), (up, down))), h
             u = random_order(w, rng, h)
             u = np.where(w.room > 0, -w.room, 0.) if u is None else u
             assert not np.array_equal(other.deliver(h, u)[0], w.deliver(h, u)[0])
@@ -286,20 +294,23 @@ def day_setup(monkeypatch):
     mc.probe_settings((12, 2000, 30000, 20000))                  # the registered budget again (NOORD set no CNY)
 
 
-def test_v6_probe_day_orders_from_the_hours_ranges(day_setup, monkeypatch):
-    """The order code receives each hour's ranges (Microgrids.hour_ranges) in place of the battery power, which the
-    questions keep; meter 50 (F1's first case) ordered at its full range each hour stays within its range and every
-    limit."""
+def test_v6_probe_day_orders_from_the_hours_menu(day_setup, monkeypatch):
+    """The order code receives each hour's menu (OF, 2026-12-19: Microgrids' own offers, k/4 of the hour's ranges;
+    until then the ranges, Microgrids.hour_ranges) with the battery power as up and down, which the questions keep;
+    meter 50 (F1's first case) ordered at its largest offer each hour stays within its range and every limit, and
+    the hour's cost is that offer's."""
     f, sim, tree = day_setup
     w = hh.world(f, sim, START)
     assert hh.WORLD == "battery" and type(w) is hh.Microgrids
     seen = []
+    rated = w.rating()
 
     def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):
-        h_up, h_down = w.hour_ranges()
-        seen.append(np.array_equal(up, h_up) and np.array_equal(down, h_down) and offers is None)
+        seen.append(offers is w.offers and offers == hh.Microgrids.menu_of(w.last[1], w.last[2])
+                    and np.array_equal(up, rated[0]) and np.array_equal(down, rated[1]))
         u = np.zeros(len(up))
-        u[50] = up[50] if up[50] >= down[50] else -down[50]
+        if 50 in offers:
+            u[50] = max(offers[50], key=lambda o: abs(o[0]))[0]
         return (u if np.any(u) else None), dict(rule="test")
 
     monkeypatch.setattr(P, "order", order)
@@ -308,32 +319,36 @@ def test_v6_probe_day_orders_from_the_hours_ranges(day_setup, monkeypatch):
     rated = w.rating()[0][50]*BASE_KW
     assert any(e["delivery"]["offered_up"][50] < rated-1e-3 or e["delivery"]["offered_down"][50] < rated-1e-3
                for e in log)                                     # the ranges are not the battery's power
+    assert sum(1 for e in log if e["order"]) >= 6
     for e in log:
         dl = e["delivery"]
         assert dl["violations"] == [0, 0, 0]
         if e["order"]:
             kw = e["order"][50]*BASE_KW
             assert abs(kw) <= dl["offered_up" if kw > 0 else "offered_down"][50]+1e-3
+            price = hh.prices()[0 if kw > 0 else 1]
+            assert abs(e["cost"]-abs(dl["accepted"][50])*price) <= 1e-9*e["cost"]    # the offer's flat CNY
 
 
 def test_v6_random_and_noord_days_go_through_the_world(day_setup, monkeypatch):
-    """The random baseline (probe_cert.RANDOM) orders within each hour's ranges; NOORD (a daily budget of 0) orders
-    nothing, and its data are the passive day's."""
+    """The random baseline (probe_cert.RANDOM) orders the hour's offers (within its ranges); NOORD (a daily budget of
+    0) orders nothing, and its data are the passive day's."""
     f, sim, tree = day_setup
     w = hh.world(f, sim, START)
     got, deliver = [], w.deliver
 
     def record(h, u):
-        got.append((w.hour_ranges(), u))
+        got.append((hour_ranges(w), u, w.offers))
         return deliver(h, u)
 
     monkeypatch.setattr(w, "deliver", record)
     monkeypatch.setattr(P, "RANDOM", dict(plan={h: 400. for h in range(24)}, rep=0))
     data, log, _, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
-    ordered = [(r, u) for r, u in got if u is not None]
+    ordered = [(r, u, o) for r, u, o in got if u is not None]
     assert len(got) == 24 and len(ordered) >= 12
-    for (up, down), u in ordered:
+    for (up, down), u, offers in ordered:
         assert np.all(u <= up+1e-12) and np.all(-u <= down+1e-12) and np.all(u[~w.B.is_mg] == 0.)
+        assert all(any(a == u[i] for a, _ in offers[int(i)]) for i in np.flatnonzero(u))     # an offer, not resized
     assert all(e["delivery"]["violations"] == [0, 0, 0] for e in log)
     monkeypatch.setattr(P, "RANDOM", None)
     mc.probe_settings((12, 2000, 0, 20000))                      # NOORD: no CNY for the day
@@ -501,7 +516,7 @@ def test_world_switches():
         world = P.run_switches()["world"]
         assert hh.WORLD == kind and world["kind"] == kind
         assert world.get("battery_world") == (hh.battery_world() if kind == "battery" else None)
-    assert hh.battery_world()["version"] == hh.BATTERY_VERSION == 1
+    assert hh.battery_world()["version"] == hh.BATTERY_VERSION == 2          # 2: OF's menus (1: D20's ranges)
     mc.probe_settings((12, 2000, 30000, 20000))
     with pytest.raises(AssertionError):
         hh.world(*case("M2p", 1), START, "rooms")

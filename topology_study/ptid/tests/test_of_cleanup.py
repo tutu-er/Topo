@@ -41,9 +41,10 @@ def reference_module():
 
 def as_before(log, targets):
     """A day's log and targets without what OF changed in the record only: the hourly "terms" (REF) and "p_R" (now),
-    and the targets' "devices" and "estimate" (REF's, always empty with DEVICES 0); and without the order solver's
-    wall-clock seconds."""
-    log = [{k: ({a: b for a, b in v.items() if a != "seconds"} if k == "solver" else v) for k, v in e.items()
+    the solver's menu counts "offered" and "kept" (now), and the targets' "devices" and "estimate" (REF's, always
+    empty with DEVICES 0); and without the order solver's wall-clock seconds."""
+    drop = ("seconds", "offered", "kept")
+    log = [{k: ({a: b for a, b in v.items() if a not in drop} if k == "solver" else v) for k, v in e.items()
             if k not in ("terms", "p_R")} for e in json.loads(json.dumps(log, default=_plain))]
     targets = {k: v for k, v in json.loads(json.dumps(targets, default=_plain)).items()
                if k not in ("devices", "estimate")}

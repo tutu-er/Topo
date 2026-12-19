@@ -21,10 +21,10 @@ settings (before a step): the environment, the arm registry and the switches.
     FREEZE_QUESTIONS off);
   - --step day: the overrides are exactly D3 (START_CLIMB=0,SWITCH_CLIMB=0) and the kind's own (fq: FREEZE_QUESTIONS=1,
     uw: STAKES=0); no other step takes overrides;
-  - the world after main_cases.probe_settings at the kind's budget: kind "battery" (D20) with battery_world version 1,
-    12 homes, the caps, psi; with --world-cases also the A1_0 and M1_0 s81 cases at X + 1 days: Households for A,
-    Microgrids for M, the participants the day's end climb asks, an M hour's ranges within the rating and 0 without a
-    battery (V4);
+  - the world after main_cases.probe_settings at the kind's budget: kind "battery" (D20) with battery_world version 2
+    (OF, 2026-12-19: the M set's own menus), 12 homes, the caps, psi; with --world-cases also the A1_0 and M1_0 s81
+    cases at X + 1 days: Households for A, Microgrids for M, the participants the day's end climb asks, an M hour's
+    menu of k/4 of its ranges, within the rating, none below MIN_KW and none without a battery (V4);
   - Gurobi 13.0.0; with --commit, the checkout at that commit and clean (without it the PASSED line says the commit
     was not checked).
 rows (after a step): ROWS (--step x0: main_cases run rows; start: day_replay starts rows; day: the probing days, x5)
@@ -96,9 +96,11 @@ FILL = FILLS[0]                                         # session's A2, before a
 BUDGET = (12., 2000., 30000., 20000.)                   # homes, CNY per hour, CNY per day, CNY per question (psi m)
 PSI_VALUES = (0., 5000., 20000., 80000.)                # D9's psi x 4.6 (reference 20000)
 WORLD = "battery"                                       # D20's corrected world
-BATTERY_VERSION = 1
+BATTERY_VERSION = 2                                     # OF (2026-12-19): the M set's microgrids form their own menus
+OLD_VERSIONS = (1,)                                     # D20's battery world before OF: its passive rows and A days are
+#                                                         the same (Households unchanged), its M probing days are not
 OLD_WORLDS = ("menus",)                                 # D20: the A set's homes and every passive row are the same in
-#                                                         "menus" and "battery"; M probing days need "battery" v1
+#                                                         "menus" and "battery"; M probing days need "battery" v2
 DIAG = os.path.dirname(os.path.abspath(__file__))
 EDP_WRAPPER = "edp_wg"                                  # track C's wrapper (ext_spec 1.5): install() at its import
 #                                                         registers F36, F100, F101 at run time
@@ -373,11 +375,12 @@ def check_world(budget, arm="WG"):
 
 def check_world_cases(X, seed=81):
     """A1_0 and M1_0 at X + 1 days, the probing day's first hour 24 X: Households (A) and Microgrids (M), the rating
-    the day's end climb asks (node_probe.participants), an M hour's ranges within it and 0 without a battery (V4)."""
+    the day's end climb asks (node_probe.participants), and an M hour's menu (OF): k/4 of the hour's ranges each way,
+    within the rating, none below MIN_KW, none without a battery (V4), at the flat prices."""
     from dataclasses import replace
     import numpy as np
     from ptid.runs import households, main_cases as mc, node_probe
-    from ptid.runs.node_study import Simulator
+    from ptid.runs.node_study import BASE_KW, Simulator
     out = []
     for layout, cls in (("A1", households.Households), ("M1", households.Microgrids)):
         f = replace(mc.make_main(layout, seed, 0, "dev"), hours=24*(X+1))
@@ -389,12 +392,20 @@ def check_world_cases(X, seed=81):
         if not np.array_equal(up, node_probe.participants(f)[0]):
             out.append(f"{f.name}: the world's rating is not node_probe.participants'")
         if cls is households.Microgrids:
-            w.menu(0)
-            hu, hd = w.hour_ranges()
-            if np.any(hu > up+1e-12) or np.any(hd > down+1e-12):
-                out.append(f"{f.name}: an hour's range above the rating")
-            if np.any(hu[up == 0] != 0) or np.any(hd[down == 0] != 0):
-                out.append(f"{f.name}: a meter without a battery offers a range (V4)")
+            offers = w.menu(0)
+            _, ru, rd = w.last                                  # the hour's ranges (kW)
+            p_up, p_down = households.prices()
+            K = households.SIZES
+            for i, opts in offers.items():
+                top, price = {1.: ru[i], -1.: rd[i]}, {1.: p_up, -1.: p_down}
+                want = [(s*top[s]*k/K/BASE_KW, abs(s*top[s]*k/K)*price[s]) for s in (-1., 1.) for k in range(1, K+1)
+                        if abs(s*top[s]*k/K) >= households.MIN_KW]
+                if opts != want:
+                    out.append(f"{f.name}: meter {i}'s menu is not k/{households.SIZES} of its ranges at the flat prices")
+                if any(a > up[i]+1e-12 or -a > down[i]+1e-12 for a, _ in opts):
+                    out.append(f"{f.name}: meter {i} offers above the rating")
+            if any(up[i] == 0 and down[i] == 0 for i in offers):
+                out.append(f"{f.name}: a meter without a battery offers (V4)")
     return out
 
 
@@ -593,11 +604,15 @@ def refit_of(arm):
 
 def check_world_kind(kind_w, world, m_day):
     """A row's world (D20, decision 10): an M probing day needs the corrected world, "battery" with battery_world
-    version 1; a start (passive: it delivers nothing) and an A day (Households, the same homes in both kinds) may also be
-    of the old kind "menus" (reused). Any "battery" row has version 1; "flat" (the first freeze's) is refused."""
+    version 2 (OF, 2026-12-19); a start (passive: it delivers nothing) and an A day (Households, the same homes in both
+    kinds) may also be of the old kind "menus" or of "battery" version 1 (reused). Any other "battery" version and
+    "flat" (the first freeze's) are refused."""
     version = (world.get("battery_world") or {}).get("version")
     if kind_w == WORLD:
-        return [] if version == BATTERY_VERSION else [f"world {WORLD!r} version {version}, not {BATTERY_VERSION}"]
+        if version == BATTERY_VERSION or (version in OLD_VERSIONS and not m_day):
+            return []
+        return [f"world {WORLD!r} version {version}, not {BATTERY_VERSION}" + (" (an M probing day, OF)" if
+                                                                                   version in OLD_VERSIONS else "")]
     if m_day:
         return [f"world {kind_w!r} version {version}, not {WORLD!r} {BATTERY_VERSION} (an M probing day, D20)"]
     if kind_w not in OLD_WORLDS:

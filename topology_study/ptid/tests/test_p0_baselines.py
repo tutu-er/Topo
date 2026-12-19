@@ -572,11 +572,13 @@ def test_switches_off_is_the_day_before_p0(day, monkeypatch, random, layout, dra
 
 
 def battery_hours(world, monkeypatch):
-    """Records (the hour's ranges, the order) at each delivery of the battery world."""
+    """Records (the hour's ranges in pu, the order, the hour's menu) at each delivery of the battery world (the ranges
+    from which Microgrids formed the hour's menu, OF; until then Microgrids.hour_ranges, which the orders took)."""
     got, deliver = [], world.deliver
 
     def record(h, u):
-        got.append((world.hour_ranges(), None if u is None else u.copy()))
+        assert world.last[0] == h
+        got.append(((world.last[1]/BASE_KW, world.last[2]/BASE_KW), None if u is None else u.copy(), world.offers))
         return deliver(h, u)
 
     monkeypatch.setattr(world, "deliver", record)
@@ -587,8 +589,8 @@ def battery_hours(world, monkeypatch):
 def test_baseline_days_in_the_battery_world(day, monkeypatch, rule, fill):
     """V6: RAND-H, RAND-F (the registered fill "repair", a baseline dict's default) and EXC days (and RAND-H with the
     labelled comparison "largest") on M2p_1 s81 (meter 50, F1's
-    first case) go through the corrected world: every order within the hour's ranges (none at a meter without a
-    battery), the limits held, orders only in plan hours, no hour above its target, the carry on the settled basis
+    first case) go through the corrected world: every order one of the hour's offers as the microgrid made it (OF:
+    within the hour's ranges, none at a meter without a battery), the limits held, orders only in plan hours, no hour above its target, the carry on the settled basis
     (here with delivery shortfalls: the world's settled halved), each plan hour's stop logged, and the day's unspent
     carry."""
     f, sim, tree = day("M2p", 1)
@@ -608,10 +610,11 @@ def test_baseline_days_in_the_battery_world(day, monkeypatch, rule, fill):
                                           **({} if fill is None else {"fill": fill})))
     data, log, targets, _ = P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
     fill = None if rule == "EXC" else fill or "repair"                          # the fill the day ran (A2's default)
-    ordered = [(r, u) for r, u in got if u is not None]
+    ordered = [(r, u, o) for r, u, o in got if u is not None]
     assert len(got) == 24 and ordered
-    for (up, down), u in ordered:
+    for (up, down), u, offers in ordered:
         assert np.all(u <= up+1e-12) and np.all(-u <= down+1e-12) and np.all(u[~w.B.is_mg] == 0.)
+        assert all(any(a == u[i] for a, _ in offers[int(i)]) for i in np.flatnonzero(u))     # an offer, not resized
     carry = 0.
     for e in log:
         assert e["delivery"]["violations"] == [0, 0, 0]

@@ -43,10 +43,12 @@ def expected_gain(delta, q):
 
 
 def menu(case, budget):
-    """{meter: [(0, 0), (signed pu, CNY), ...]}: the room-based blocks (probe.feasible_blocks: four sizes within the
-    room and the voltage band), or with case.offers (the participants' own menus, ptid.runs.households) the offers
-    that keep every tree's voltages in the band, the PCC within the transformer, and cost at most the budget: an
-    offer outside them is dropped, not resized."""
+    """{meter: [(0, 0), (signed pu, CNY), ...]}: the operator's filter. With case.offers (the participants' own menus,
+    ptid.runs.households: the A set's homes and, since OF, 2026-12-19, the M set's microgrids, each formed before any
+    network limit or budget) the offers that keep every tree's voltages in the band, the PCC within the transformer,
+    and cost at most the budget: an offer outside them is dropped, never resized, and every other is kept exactly.
+    Without offers (the legacy worlds, households.Flat and Rooms, for replays of their rows; the order benches) the
+    room-based blocks (probe.feasible_blocks: the room clipped to the band and the budget, then cut in four sizes)."""
     ps = node_probe.PS
     groups = defaultdict(lambda: [(0., 0.)])
     offers = getattr(case, "offers", None)
