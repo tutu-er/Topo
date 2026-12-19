@@ -36,9 +36,11 @@ def check_reference():
 
 def check_focus(result):
     rows = records("roles32")
-    assert len(rows) == 160
+    assert len(rows) == 192
+    greedy = next(r for r in records("rates") if key(r) == key(result))
+    result = dict(result, greedy=greedy["greedy"], A_greedy=greedy["greedy_mean"])
     by_name = {r["quantity"]: r for r in audit("certificate")}
-    for method in ("half", "prefix", "one", "folded", "joint"):
+    for method in ("half", "prefix", "one", "folded", "joint", "greedy"):
         group = [r for r in rows if r["method"] == method]
         assert [int(r["meter"]) for r in group] == list(range(1, 33))
 
@@ -82,7 +84,7 @@ def check_focus(result):
             assert np.count_nonzero((col("c") > 0) & (col("c") < 1)) == 9
         if method == "one":
             assert set(1 + np.flatnonzero(z)) == {5, *range(12, 19), 20, *range(23, 33)}
-    print("Checked five designs against the original constraints and the 32-meter certificate.")
+    print("Checked six designs against the original constraints and the 32-meter certificate.")
 
 
 def check_comparison():

@@ -12,7 +12,7 @@ import numpy as np
 
 from allocation import optimize
 from many import instance, verify, write
-from roles import design, two_trials
+from roles import design, direct_two, two_trials
 from screen import prefixes
 from single import half, single
 
@@ -198,10 +198,11 @@ def run():
             data, plans, info = comparison(case, ref, trace)
             rows.append(dict(**key, **data))
             if tuple(key.values()) == (32, 8, 96020, "shuffled"):
+                plans["greedy"], _ = direct_two(case, info)
                 focus = list(records32(case, plans, info))
             if trace:
                 history.append([item[-1] for item in trace])
-    assert len(rows) == 240 and len(focus) == 160 and len(history) == 160
+    assert len(rows) == 240 and len(focus) == 192 and len(history) == 160
     curves = []
     for k in (16, 32, 64, 128):
         block = [

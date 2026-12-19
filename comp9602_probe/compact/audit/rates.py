@@ -45,6 +45,7 @@ def check(case):
     return dict(
         lower=L,
         greedy=V,
+        greedy_mean=case.risk(plan.W, True),
         delta=delta,
         formula_error=err,
         greedy_gap=100 * gap,

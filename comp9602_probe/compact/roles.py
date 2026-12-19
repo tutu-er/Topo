@@ -205,11 +205,32 @@ def two_trials(plan, case):
 
 
 if __name__ == "__main__":
+    from allocation import Experiment
     from many import instance
+    from single import half, single
 
-    trial = instance(32, 8, 96020, "shuffled")
-    plan, info = design(trial)
-    print("rho, sigma, risk, gap:", *(info[key] for key in ("rho", "sigma", "risk", "gap")))
-    print("meter    c   theta    Delta*z")
-    for i, (c, theta, w) in enumerate(zip(info["c"], info["theta"], plan.W)):
-        print(f"{i + 1:3d}    {c:.3f} {theta:.3f}   {trial.extra[i] * (w @ w):.9f}")
+    ten = Experiment([2, 2, 1, 1], np.ones(4), 1, np.full(4, 8.0), 2)
+    for case in (ten, instance(32, 8, 96020, "shuffled")):
+        joint, a = design(case)
+        two, delta = direct_two(case, a)
+        one, stats = single(case)
+        polished = two_trials(joint, case)
+        print(f"\n{case.k} inside meters. rho = {a['rho']:.8f}, sigma = {a['sigma']:.8f}")
+        print("plan               trials   mean variance   worst variance")
+        for label, plan in [
+            ("fixed half", half(case)),
+            ("single", one),
+            ("greedy signs", two),
+            ("balanced signs", polished),
+            ("joint", joint),
+        ]:
+            print(
+                f"{label:18s} {plan.W.shape[1]:4d}  {case.risk(plan.W, True):15.10f}"
+                f"  {case.risk(plan.W):15.10f}"
+            )
+        print(
+            f"single gap {stats['gap']:.2g}, joint gap {a['gap']:.2g}, greedy residual {delta:.6g}"
+        )
+        print("meter    c   theta    Delta*z")
+        for i, (c, theta, w) in enumerate(zip(a["c"], a["theta"], joint.W)):
+            print(f"{i + 1:3d}    {c:.3f} {theta:.3f}   {case.extra[i] * (w @ w):.9f}")
