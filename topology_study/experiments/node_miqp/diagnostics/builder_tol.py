@@ -13,14 +13,18 @@ denominator), false lines (main_cases' builder_extra), cabinet lines found, exac
 Modes (one per run):
   --grid           tuning (D21, decision 8): the registered grid GRID on the tuning cases only: seeds 81-83, the eight
                    development layouts L8, pool dev; refused anywhere else (no tuning on 84-86, EDP or test seeds).
-                   --grid T,... runs another grid (mode "grid-custom", a diagnosis: choose never registers it)
+                   --grid T,... runs another grid (mode "grid-custom", a diagnosis: choose never registers it).
+                   GRID: 0, .01, .02, .04, .08, .16, .24, .32, .40, .48, .56, .64, .80, 1.00 of the median root depth,
+                   since 2026-12-19 (EXPERIMENTS.md "Builder tolerance grid extended", a disclosed deviation: the first
+                   P1 tune's grid stopped at .32, where RNJ-t's choice sat with its accuracy still rising); choose's
+                   JSON version 3; a file of the 8-value grid (version 2) is no registration
   --tol-file F     apply: each builder at the tolerance of the case-point's length from F (choose's JSON, or inline
                    "rnj=0.04,rg=0.16" / "rnj@8=0.04,..."; the switch PTID_BUILDER_TOL gives it when --tol-file is
                    absent). Outside the tuning cases (seeds 84-86, the EDP feeders) and on probed data, F must be a
-                   file committed in this checkout, unmodified, and a registration (choose's JSON with partial false:
-                   the registered grid, all three lengths, every tol-0 tree reproduced; `registered`); its commit is
-                   recorded in every row; every builder needs a tolerance for every length asked (checked before
-                   any case)
+                   file committed in this checkout, unmodified, and a registration (choose's JSON of VERSION with
+                   partial false: the registered grid GRID, all three lengths, every tol-0 tree reproduced;
+                   `registered`); its commit is recorded in every row; every builder needs a tolerance for every
+                   length asked (checked before any case)
   neither          the original builders only (tol 0), on the tuning cases or on probed data
 --probed X5 [...] [--split K]: the builders on probed data (5 + 1, P1.5's transfer cells; never the grid: probed data
   never enter the tuning). Each row's rung K (its probing days logged) is rebuilt exactly as probed_baselines.py
@@ -80,7 +84,8 @@ HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
-GRID = (0., .01, .02, .04, .08, .16, .24, .32)          # fractions of the median depth (ext_spec 2.3; holds .04, .16)
+GRID = (0., .01, .02, .04, .08, .16, .24, .32, .40, .48, .56, .64, .80, 1.00)   # fractions of the median depth
+#        (ext_spec 2.3, holds .04 and .16; above .32 since 2026-12-19: EXPERIMENTS.md "Builder tolerance grid extended")
 BUILDERS = ("rnj", "rg")
 TUNING_SEEDS = (81, 82, 83)
 L8 = ("A1", "A2s2", "A2p", "N0", "M1", "M2s", "M2p", "M0")
@@ -91,7 +96,9 @@ MAX_SEED = 92
 ENV = "PTID_BUILDER_TOL"
 CRITERION = ("per builder and per length: (1) most MAST meters kept pooled over the length's tuning case-points; "
              "(2) higher mean line F1 (exact); (3) fewer false lines; (4) smaller tolerance; ties = equal integers")
-VERSION = 2                  # choose's JSON: 2 = the protocol (grid, lengths, reproduction) checked before registering
+VERSION = 3                  # choose's JSON (registered needs it); the versions before it and why they are not
+VERSIONS = {1: "made before choose checked the protocol (grid, lengths, reproduction)",
+            2: "the 8-value grid to .32, superseded by the extended grid (2026-12-19)"}
 PROBED_LENGTH = "the rung's days of data, X + K"        # the tolerance's length on probed data (--probed)
 
 
@@ -101,7 +108,7 @@ class Refused(SystemExit):
 
 
 def key(t):
-    """A tolerance as the rows' keys write it (0, 0.01, ..., 0.32)."""
+    """A tolerance as the rows' keys write it (0, 0.01, ..., 0.32, 0.4, ..., 0.8, 1)."""
     return f"{float(t):g}"
 
 
@@ -207,14 +214,15 @@ def committed(path):
 
 def registered(meta):
     """The unmet conditions of a tolerance file (choose's JSON) for use outside the tuning cases or on probed data
-    (empty: a registration): choose's kind and version, partial false, the registered grid, all three lengths, every
-    tol-0 tree reproduced (or its difference accepted by name)."""
+    (empty: a registration): choose's kind and version (VERSION), partial false, the registered grid GRID, all three
+    lengths, every tol-0 tree reproduced (or its difference accepted by name)."""
     meta = meta or {}
     why = []
     if meta.get("kind") != "builder_tol":
         return ["not choose's JSON (kind builder_tol)"]
-    if int(meta.get("version", 1)) < VERSION:
-        why.append(f"version {meta.get('version', 1)}, made before choose checked the protocol (version {VERSION})")
+    v = int(meta.get("version", 1))
+    if v < VERSION:
+        why.append(f"version {v}, {VERSIONS.get(v, 'older')} (version {VERSION} needed)")
     if meta.get("partial") is not False:
         why.append("partial (a smoke)")
     if meta.get("grid") != list(GRID):

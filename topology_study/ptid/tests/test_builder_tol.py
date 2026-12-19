@@ -3,8 +3,9 @@ builder_tol.py. tol 0 is the registered builders bit for bit (against builders.p
 runner's geometry is builder_trees' own, every grid value gives a valid tree, the switch's parse, the refusals (seeds
 above 92; no tuning outside seeds 81-83; a committed registered tolerance file elsewhere and on probed data), the
 registered criterion, choose's protocol (the registered grid, the three lengths, every tol-0 tree reproduced or
-accepted by name), a case-point's row and its reproduction check, run's resume, and the probed mode (probed_baselines'
-cases and data, the tolerance of the rung's days of data)."""
+accepted by name), the grid extended to 1.00 (version 3; the 8-value grid's version-2 file no registration), a
+case-point's row and its reproduction check, run's resume, and the probed mode (probed_baselines' cases and data, the
+tolerance of the rung's days of data)."""
 import json
 import subprocess
 import sys
@@ -188,6 +189,27 @@ def test_a_registration_is_the_protocol():
                 dict(COMPLETE, lengths=[8]), dict(COMPLETE, lengths=[8, 6]), dict(COMPLETE, reproduced=False),
                 {k: v for k, v in COMPLETE.items() if k != "reproduced"}, dict(COMPLETE, kind="other"), {}, None):
         assert BT.registered(bad)
+
+
+FIRST_GRID = [0., .01, .02, .04, .08, .16, .24, .32]       # the first P1 tune's grid (choose's JSON version 2)
+
+
+def test_the_extended_grid_and_the_first_tunes_file():
+    """EXPERIMENTS.md "Builder tolerance grid extended" (2026-12-19): GRID runs to 1.00 (the first eight values kept,
+    six above .32), version 3; the first tune's registration (version 2, the 8-value grid) applies nowhere now, by its
+    version and by its grid, each alone; the rows' keys of the new values; the grid survives choose's JSON."""
+    assert BT.GRID == (0., .01, .02, .04, .08, .16, .24, .32, .40, .48, .56, .64, .80, 1.00) and BT.VERSION == 3
+    assert list(BT.GRID[:8]) == FIRST_GRID and list(BT.GRID) == sorted(set(BT.GRID))
+    assert [BT.key(t) for t in BT.GRID[8:]] == ["0.4", "0.48", "0.56", "0.64", "0.8", "1"]
+    assert {float(BT.key(t)) for t in BT.GRID} == set(BT.GRID)
+    first = dict(COMPLETE, version=2, grid=FIRST_GRID)
+    why = BT.registered(first)
+    assert len(why) == 2 and why[0].startswith("version 2, the 8-value grid") and "version 3 needed" in why[0]
+    assert why[1].startswith(f"grid {FIRST_GRID}")
+    assert len(BT.registered(dict(first, version=3))) == 1 and len(BT.registered(dict(COMPLETE, version=2))) == 1
+    assert BT.registered(dict(COMPLETE, version=1))[0].startswith("version 1, made before choose checked")
+    assert json.loads(json.dumps(dict(COMPLETE)))["grid"] == list(BT.GRID)
+    assert BT.registered(json.loads(json.dumps(COMPLETE))) == []
 
 
 @pytest.mark.parametrize("kw", [
