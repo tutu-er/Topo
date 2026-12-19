@@ -5904,6 +5904,14 @@ supported at a point when its removal makes MAST worse on more cases than better
 but also false lines it is reported as a trade-off (discovery vs suppression), not as necessary; no effect is reported
 as no effect. Seed 81's readout is read as soon as both its steps end (a first look; the verdict uses all 96).
 Estimate 280-360 job-h, 8-11 h wall at 36 slots on a free box. Nothing is adopted or frozen from it.
+*WGT (PROP) seed-81 pilot RESULT (ended 2026-12-19 06:32 UTC, every chain exit 0; readout WGT_pilot_s81.md, rows
+copied to the PC with md5 checked).* Every tree identical to WG's: 8 + 0 4/4, 6 + 0 11/11, 5 + 0 starts 10/10, 5 + 1
+DUAL 4/4 (29 of 29 tree-runs; MAST 98.0%, 97.7%, 95.0%, 100% both). Topology solves stopped WG -> PROP: 4 -> 1,
+13 -> 2, 15 -> 2, 1 -> 0 (33 -> 5), the 5 left all in M2p_1 (generation node MIQPs of 24-29 lines at 3600 s, gaps
+7.5-65.7 H, were 105-581 H at 240 s); the formerly stopped solves that proved took 165-3450 s. Job-h WG -> PROP 1.38
+-> 2.14, 4.32 -> 7.34, 6.14 -> 9.04, 1.28 -> 1.59 (13.1 -> 20.1, x 1.5); M2p_1 6 + 0 alone 0.6 -> 3.4 h. Reading: on
+seed 81 the longer limits prove almost every stopped solve and change no tree; the solves WG stopped had already found
+the solution used. Seed 83's cases (A2p_1, M2p_1, WG's 5 + 0 losses to OPT) come with the 96 starts (~/runs/WGT/full).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
