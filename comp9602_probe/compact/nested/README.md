@@ -4,7 +4,9 @@ Use this directory by itself. All meters return voltages. A column of `U` is a s
 
 ## Quick start
 
-The core uses NumPy only. Run `python design.py` in this directory. In Python the same calculation is
+For a direct translation of equation (6), run `python example.py` with NumPy, CVXPY and Clarabel. The file defines the complete ten-home input, forms three matrix inequalities, recovers four probes, and rechecks their cost from the raw observation columns. The output spends about 4.104751 for unit distance. Different factors of the same matrix give equivalent experiments.
+
+The core algorithm in the paper uses NumPy only. Run `python design.py` in this directory. In Python the same calculation is
 
 ```python
 import numpy as np
@@ -34,12 +36,15 @@ For new inputs construct `design.Feeder(groups, price, covariance)`. The groups 
 Tested with CPython 3.10.20 on Windows. In a fresh environment install `python -m pip install -r requirements.txt`. For reproducible single-threaded runs set `OPENBLAS_NUM_THREADS=1` and `MKL_NUM_THREADS=1` before starting Python. On PowerShell use `$env:OPENBLAS_NUM_THREADS='1'` and `$env:MKL_NUM_THREADS='1'`. Run the commands in order, with assertions enabled.
 
 ```bash
+python example.py
+python design.py
 python checks.py
 python study.py
 python nominal.py
 python readout.py
 python enumerate_pairs.py
 python certify.py
+python shares.py
 python intervals.py
 python replay.py
 python figures.py
@@ -58,6 +63,12 @@ All rows in `results` use one-based line and meter numbers. `summary.csv` report
 `lines.csv` gives variances for each target and normalized weights of the best lower-bound witness. `probes.csv` gives full unit-spend Cholesky plans padded with trailing zeros. `ten_short.csv` and `depth3_short.csv` give shorter physical directions before scaling. Normalize by their actual priced norm and multiply by the square root of `short_hi`. The latter plan has five columns and six exactly silent rows. The rank cutoff alone gives no guarantee.
 
 `nominal.csv` reports both objectives and the trade-off for each cap in percent. `pairs.csv` records the direct minimum over boxes. `witness.json` and `support.json` supply proposals for `certify.py`. The rational results in `certified.csv` use lower and upper bounds rounded out to nine decimal places. The design identifies admissible contractions of the specified hierarchy. Individual power and voltage constraints are outside its feasible set.
+
+## Can one budget split serve two modes?
+
+Run `python shares.py` after `study.py`. This diagnostic asks whether the shares can be fixed before learning if coordinated trials are allowed. The operator chooses the signs and overall scale after learning the mode. For a price-weighted Gram matrix X of trace one, deleting its off-diagonal entries gives the solo design with the same shares. Use one copy of the block SDP (13) for each matrix. Minimize the larger of their effort ratios to the separate optima. This tests every possible allocation, including all ties.
+
+For each set of test columns write a for the sum of squared target entries and H for the adjoint of their summed outer products. At unit spend the sum of a/effort for the two sets is at most the largest eigenvalue of H_full plus the diagonal part of H_solo. Replacing the two separate optimum costs by upper bounds gives a lower bound on the best common ratio. An actual allocation and lower bounds for the separate optima give the other side. `shares.json` stores the plan and two sets of directions. `shares.csv` gives the checked intervals in rational arithmetic. The additional cost is about 0.0067% in the ten-home example and 9.4144% in the seven-line example. This comparison applies only to fixing the shares before the mode is known.
 
 ## Optional nonlinear validation
 

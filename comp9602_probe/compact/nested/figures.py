@@ -336,9 +336,49 @@ def tradeoff():
     save(fig, "tradeoff")
 
 
+def spending():
+    own = json.loads((DATA / "witness.json").read_text("utf8"))["depth3"]
+    joint = json.loads((DATA / "shares.json").read_text("utf8"))["depth3"]
+    fig = plt.figure(figsize=(6.48, 1.94))
+    ax = fig.add_axes([0.085, 0.223, 0.903, 0.686])
+    clean(ax)
+    x = np.arange(1, 33)
+    for j in (8.5, 16.5, 24.5):
+        ax.axvline(j, c="#adbccc", lw=0.6, zorder=0)
+    for Y, label, offset, marker, color in [
+        (own["solo"], "Solo optimum", -0.24, "s", BLUE),
+        (joint, "Common allocation", 0, "o", RED),
+        (own["full"], "Coordinated optimum", 0.24, "^", TEAL),
+    ]:
+        shares = np.diag(Y["X"]) * 100
+        active = shares > 0.005
+        xx, y = x[active] + offset, shares[active]
+        ax.vlines(xx, 0, y, color=color, lw=1.2)
+        ax.plot(xx, y, color=color, ls="none", marker=marker, ms=3.3, label=label)
+    ax.set(
+        xlim=(0.2, 32.8),
+        ylim=(-0.9, 45),
+        xticks=[1, 4, 8, 9, 12, 16, 17, 20, 24, 25, 28, 32],
+        yticks=[0, 10, 20, 30, 40],
+        xlabel="Meter",
+        ylabel="Budget share (%)",
+    )
+    ax.xaxis.labelpad = 1
+    ax.legend(
+        loc="upper left",
+        ncol=1,
+        handlelength=1,
+        borderpad=0.25,
+        labelspacing=0.2,
+        handletextpad=0.45,
+    )
+    save(fig, "spending")
+
+
 if __name__ == "__main__":
     with mpl.rc_context(STYLE):
         feeder()
         convergence()
         probes()
         tradeoff()
+        spending()
