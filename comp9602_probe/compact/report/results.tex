@@ -1,20 +1,18 @@
 
 \section{Evaluation}
 \subsection{Two small feeder tests}
-The simulated Topo layouts~\cite{topo} use $k=2,4$ and
-$n=1$. Half the caps are 1 and half are 9 in unknown
-order. Costs and caps are stress assumptions.
-At budget $B_{\rm cost}$, scaling $U,W$ inversely gives
-variance $R/B_{\rm cost}$, so relative variance savings
-equal budget savings at fixed precision.
+The Topo simulations~\cite{topo} use $k=2,4$, $n=1$.
+I assume half the caps are 1 and half 9, in unknown
+order. Scaling $U,W$ inversely gives risk $R/B_{\rm cost}$
+at budget $B_{\rm cost}$, so variance savings also measure
+budget savings at fixed precision.
 
 \lead{Six homes}
-At prices $(2,1)$ the mean optimum moves B and reads A.
-Its average and worst variances are 6 and 10. The cone
-bound 7.19751 fails~\eqref{eq:polygon}. The SDP gives
-$2(6+\sqrt{35})/3=\RiskBaseSix$. Protection costs
-\PremiumBaseSix\% in mean variance. Each group has
-one member, outside~\eqref{eq:price}.
+At prices $(2,1)$, moving B and reading A gives
+$A_\star=6$, $R=10$. The cone solution ($7.19751$)
+fails~\eqref{eq:polygon}. The SDP gives $R_\star\simeq\RiskBaseSix$.
+Mean variance rises by \PremiumBaseSix\%. Singleton
+groups fall outside~\eqref{eq:price}.
 
 \lead{Ten homes}
 For prices $(2,2,1,1)$ moving C and E equally and reading
@@ -22,23 +20,18 @@ A and B minimizes the mean. Then $A=1.75$ and $R=2.75$.
 Equation~\eqref{eq:mix} gives $q^\circ=(2,2,1,1)10/3$.
 Opposite transverse signs in each pair give $R_\star=\RiskBaseTen$.
 The saving is \SaveBaseTen\% over the mean design but
-only $0.820\%$ over Rule C. At $r=1.1$ the corresponding
-figures are \SaveSmallTen\% and \ExtraSmallTen\%.
-The mean design concentrates on the costly pair as soon
-as the price tie breaks.
+only $0.820\%$ over Rule C. At $r=1.1$ the mean design
+already concentrates on the costly pair. Savings are
+\SaveSmallTen\% over it and \ExtraSmallTen\% over B.
 
 \lead{Partial protection}
-For $r=2$, the adverse mixture equals $7/12$ times the
-mean vector plus $5/12$ times $(9,9,1,1)$. Thus
-$7A+5R\ge12R_\star$. With $u_\star=3/(1+\sqrt{1.9})$,
-take $c_A=c_B=c$ and $c_C=c_E=(u_\star-c)/2$ for
-$2u_\star/3\le c\le1$. Use mirror projections
-$(c_i,\pm\sqrt{c_i(1-c_i)})$ in~\eqref{eq:cs} so the
-costly pair has the largest powers. Equality holds along
-the entire segment. Substitution gives
-$A=[1+5(u_\star-c/2)/u_\star^2]/(3-u_\star)$.
-Hence an operator limiting $A$ to 2 can attain
-$R=(12R_\star-14)/5=\CappedRisk$.
+For $r=2$, $q^\circ=\tfrac7{12}\bar q+\tfrac5{12}(9,9,1,1)$,
+so $7A+5R\ge12R_\star$. Equality holds with mirror
+projections $(c_i,\pm\sqrt{c_i(1-c_i)})$ in~\eqref{eq:cs}
+for $c_A=c_B=c$, $c_C=c_E=(u_\star-c)/2$,
+$2u_\star/3\le c\le1$. The costly pair has the largest
+powers. At $c\simeq0.946142$ one gets $A=2$
+and $R=(12R_\star-14)/5=\CappedRisk$.
 
 \lead{The third trial}
 Raise only C's price to 2. The mixture $(2,2,2,1)20/7$
@@ -80,7 +73,7 @@ and C. The menu adds all single-trial reader prefixes
 ordered by $\bar q_i/\kappa_i$ (ascending).
 Use equal weights for lists. For fixed readers in~\eqref{eq:budget},
 minimize $\sum 1/q_i$ on them over the adverse budget.
-KKT conditions clip a multiple of $\sqrt{\Delta_i}$ to each interval. Weights proportional to $1/q_i$ give a saddle
+The multiplier rule clips a multiple of $\sqrt{\Delta_i}$ to each interval. Weights proportional to $1/q_i$ give a saddle
 point by first-order optimality.
 The menu adds a mean design and tests row lengths
 $f_i=1$. For identified meters I also try $b_i^{-1}$,
@@ -135,9 +128,8 @@ Across the 240 cases, $1-L/V_2<0.189\%$. All 17 gains
 above $5\%$ survived this reduction to two trials.
 
 \lead{Checks}
-The cone solver took 11--21 iterations
-(Fig.~\ref{fig:study}). Ten recoveries used the SDP.
-All final gaps were below $6.1\cdot10^{-9}$.
+The cone solver took 11--21 iterations (Fig.~\ref{fig:study}). Ten cases needed the SDP.
+All relative gaps were below $6.1\cdot10^{-9}$.
 In 38 checks against~\eqref{eq:sdp}, absolute differences
 were below $5.58\cdot10^{-8}$.
 

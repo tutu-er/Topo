@@ -3,7 +3,7 @@
 \usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={异质调节成本下的共用线路鲁棒探测},pdfauthor={COMP9602 课程研读资料}}
+\hypersetup{pdftitle={异质表计下的鲁棒探测与简单策略},pdfauthor={COMP9602 课程研读资料}}
 \graphicspath{{../figures/}}
 \definecolor{ink}{HTML}{19283A}
 \definecolor{blue}{HTML}{204F92}
@@ -12,8 +12,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}异质调节成本下的共用线路鲁棒探测}
-\fancyfoot[L]{\footnotesize\color{ink}六户与十户算例\quad\textbar\quad 模型、推导与复现}
+\fancyhead[R]{\small\color{sea}异质表计下的鲁棒探测与简单策略}
+\fancyfoot[L]{\footnotesize\color{ink}从六户到 128 块表\quad\textbar\quad 模型、推导与复现}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
 \renewcommand{\footrulewidth}{0pt}
@@ -50,5 +50,7 @@
 \input{early}
 \input{derivation}
 \input{interpretation}
+\input{policies}
+\input{large}
 \input{reproduce}
 \end{document}

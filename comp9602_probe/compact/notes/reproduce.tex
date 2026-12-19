@@ -1,10 +1,9 @@
+\pagehead{25}{二阶锥恢复失败，如何得到完整解？}
 
-\pagehead{15}{一般输入如何求解和复核？}
+\sub{两个入口，同一套原始约束}
+\texttt{allocation.py} 以方差为输入，统一采用第 20、21 页的锥模型和间隙检验。240 例中有 230 例在此结束，另 10 例需要完整半定规划。小锥模型的变量和约束数随 $k$ 线性增长。完整模型需要一个 $2k$ 阶半正定块，因而不能将前者的规模估计用于整个算法。
 
-\sub{优先用直接构造}
-两条侧支用第 9 页的分段闭式解。精度已知或求排列平均时，先排序，再检查第 5 页的合向量条件。精度未知且优化最坏值时，先做第 8 页的等长检验。若未通过，可尝试将较大方差配给较贵侧支。只有该单一排列的已知标签方案同时达到全排列的最坏下界时，才接受它。其余情况交给一次半定规划。
-
-排序耗时 $O(k\log k)$，向量恢复耗时 $O(k)$。等长设计有饱和行时，每步二分耗时 $O(k)$，$j$ 步后区间宽度是初始宽度的 $2^{-j}$。一般半定规划包含阶数 $2k$ 的半正定矩阵，不能把直接构造的复杂度用于全部输入。
+\texttt{robust.py} 的输入是标准差。该入口保留小算例的显式推导。两表用第 9 页，已知标签时先尝试第 5 页的排序，匿名清单先试第 8 页的等长构造和可达的单一排列下界。未能取等时，大清单转入锥模型，其余情况使用半定规划。
 
 \sub{程序为何使用另一个等价的半定规划}
 令 $M_t=J-\diag t$，$t\in\R^k$ 是对角修正量。对任一无偏方案和允许混合 $v^\circ$，有 $\ip{M_t}Z=1$。给两个因子插入协方差和价格的平方根，再用矩阵范数不等式，
@@ -13,39 +12,44 @@
  \norm{C_{v^\circ}^{-1/2}M_t K^{-1/2}}_2\,
  \underbrace{\norm{K^{1/2}U}_{\F}}_{=1}.
 \]
-谱范数平方的倒数给出方差下界。令 $\lambda$ 为谱范数平方上界，$b=\lambda v^\circ$，舒尔补给出程序 \texttt{conic.py} 中的凸问题
+谱范数平方的倒数给出方差下界。令 $\lambda$ 为谱范数平方上界，$a=\lambda v^\circ$，舒尔补给出程序 \texttt{conic.py} 中的凸问题
 \[
- \min_{\lambda,t,b}\lambda,\qquad
- \begin{pmatrix}\diag b+\lambda gJ&M_t\\M_t&K\end{pmatrix}\succeq0,
- \quad b\in\lambda\,\operatorname{conv}\mathcal Q,\quad\lambda\ge0.
+ \min_{\lambda,t,a}\lambda,\qquad
+ \begin{pmatrix}\diag a+\lambda gJ&M_t\\M_t&K\end{pmatrix}\succeq0,
+ \quad a\in\lambda\,\operatorname{conv}\mathcal Q,\quad\lambda\ge0.
 \]
-为什么没有损失？先将最大方差限制为 1，保留 $\diag Z=0$，改为最大化 $2\ip JZ-\tr(KX)$。对 $U$ 的整体倍数求最大值，得到单位预算下的最大增益平方，即 $1/\Rstar$。将各排列方差约束的非负乘子相加为 $\lambda$，加权标签和为 $b$，给 $\diag Z$ 配乘子 $2t$，要求拉格朗日函数对半正定块有有限上确界，正好得到上述矩阵。取小正倍数单位矩阵作原问题严格可行点，故强对偶成立。
+为证明等价，先将最大方差限制为 1，保留 $\diag Z=0$，改为最大化 $2\ip JZ-\tr(KX)$。对 $U$ 的整体倍数求最大值，得到单位预算下的最大增益平方，即 $1/\Rstar$。将各极点方差约束的非负乘子相加为 $\lambda$，加权标签和为 $a$，给 $\diag Z$ 配乘子 $2t$，要求拉格朗日函数对半正定块有有限上确界，正好得到上述矩阵。取小正倍数单位矩阵作原问题严格可行点，故强对偶成立。
+
+对于匿名清单，混合方差可写成双随机矩阵乘清单。两档时只需每行获得较大方差的边际概率。对于逐表模型，最坏值可在 $\sum_i\theta_i=\Gamma$ 处取到，令 $y_i=\lambda\theta_i$，便只需加 $0\le y_i\le\lambda$、$\sum_i y_i=\lambda\Gamma$ 和 $a_i=\lambda b_i+\Delta_i y_i$。
 
 \sub{从数值解恢复真实方案}
-对偶矩阵约束的乘子左上块就是读数矩阵的格拉姆矩阵 $G$。已知标签按第 6 页恢复。未知时，横向向量总可以在平面里闭合，加上 $e$ 最多三轮。这样保留 $x,z$，也就同时保留所有排列的风险。程序重新计算真实矩阵的风险，并与修正后的混合和谱范数下界比较。求解器输出属于数值检验，正文中的取等证明才给出精确最优性。
+对偶矩阵约束的乘子左上块就是读数矩阵的格拉姆矩阵 $G$。已知标签按第 6 页恢复。未知时，横向向量总可以在平面里闭合，加上 $e$ 最多三轮。这样保留 $x,z$，也就同时保留所有情景的风险。程序重新计算真实矩阵的风险，并与修正后的混合和谱范数下界比较。求解器输出属于数值检验，正文中的取等证明才给出精确最优性。
 
-\pagehead{16}{如何复现，哪些结论可以使用？}
+\pagehead{26}{如何复现，哪些结论可以使用？}
 
 \begin{minipage}[c]{.52\linewidth}
 \fig{1}{convergence}
 \end{minipage}\hfill
 \begin{minipage}[c]{.45\linewidth}
-\key{收敛检查。} 十户 $r=3,4,6$ 出现饱和行，实际方案给出上界 $H$，允许混合的排序下界给出 $L$。每步保留最小上界与最大下界。相对间隙 $H/L-1$ 首次低于 $10^{-8}$ 分别需要 12、11、12 步。两个 $r=2$ 主例直接构造，无须迭代。
+\key{图 10\quad 小算例二分。} 十户 $r=3,4,6$ 出现饱和行，实际方案给出上界 $H$，允许混合的排序下界给出 $L$。每步保留最小上界与最大下界。相对间隙 $H/L-1$ 首次低于 $10^{-8}$ 分别需要 12、11、12 步。两个 $r=2$ 主例直接构造，无须迭代。
 \end{minipage}
 
 \sub{程序与独立核验}
-在解压目录运行以下命令。前四行仅依赖 NumPy 和 Matplotlib。后四行在完整复现包内运行，使用独立的半定规划和符号代数检查推导。
-\begin{quote}\small\ttfamily
-python -m pip install -r requirements.txt\\
-python robust.py\\
-python checks.py\\
-python figures.py\\
-python -m pip install -r audit/requirements.txt\\
-python -m audit.export\\
-python -m audit.general\\
-python -m audit.verify
-\end{quote}
-直接测试共 144 组方案，检查原始参考读数、私有增益抵消、预算、单位增益和排列风险。另对 81 组输入独立建立第 3 页分块模型，已知精度 30 组，隐藏标签 51 组，后者含平均上限 $A\le2$ 的折中方案。SCS 全部返回最优，最大绝对方差差异小于 $7.71\times10^{-9}$。Clarabel 的 4 组报告精度不足，最大差异小于 $3.42\times10^{-8}$。两套状态和约束残差均保留在 \texttt{audit} 的 CSV 中。
+解压独立包后执行左列。要独立核查，请在完整复现包执行两列，先左后右。
+\begin{center}\footnotesize\ttfamily
+\begin{tabular}{@{}ll@{}}
+python -m pip install -r requirements.txt & python -m pip install -r audit/requirements.txt\\
+python robust.py & python -m audit.general\\
+python checks.py & python -m audit.verify\\
+python many.py & python -m audit.heterogeneous\\
+python evidence.py & python -m audit.export\\
+python figures.py & \\
+\end{tabular}
+\end{center}
+
+用 144 组直接构造检查原始参考读数、私有增益抵消、预算、单位增益和风险。另对 81 组小输入核查完整分块模型。SCS 全部返回最优，最大绝对方差差异小于 $7.71\times10^{-9}$。Clarabel 有 4 组报告精度不足，最大差异小于 $3.42\times10^{-8}$。两套状态和约束残差均保留。
+
+异质试验的 240 组锥模型各用 11 至 21 次迭代，10 次补算各用 15 至 23 次。最终最大相对间隙小于 $6.1\times10^{-9}$。另做 38 组 SCS 分块模型对照，含小规模枚举和 16 表输入，最大绝对方差差异小于 $5.58\times10^{-8}$。另将第 16 页的两组精确公式与一般锥解对照 108 次。
 
 \sub{从方差换算到线路判定}
 给定归一化预算 $B$，将 $U$ 乘 $\sqrt B$，把 $W$ 除以 $\sqrt B$。最坏方差变为 $\sigma^2R/B$。标准误差目标为 $1/4$ 时需 $B/\sigma^2=16R$。在单价比 2 下，六户由 160 降到 127.10485，十户由 44 降到 33.52184。以 $1/2$ 为分界，两侧离阈值至少 $1/2$，由单侧切比雪夫不等式，任一假设下的错判概率至多为 $1/5$。

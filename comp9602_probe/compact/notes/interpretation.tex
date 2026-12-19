@@ -49,7 +49,7 @@ $\frac43[(1+\sqrt{1+9x/4})/(1+\sqrt{1+3x})]^2$。该式随 $x$ 下降，因为 $
 \]
 右侧是凹函数的弦。对 $0\le q_0\le1/2$，$\beta+(1-\beta)q_0\ge\sqrt{q_0}$，故 $M/F^2\le\mu/\sum_i c_i$。新分母恰为原分母的 $1-\beta^2$ 倍。将横向长度同时除以 $\sqrt{1-\beta^2}$ 后，得到 $\sqrt{1-c_i}$，其总和至少为 $k-\sum c_i\ge2$，最长不超过 1，因此可闭合。条件未通过时，仍可用第 3 页的完整凸模型。
 
-\pagehead{14}{为什么会有大幅改善，又何时值得重设计？}
+\pagehead{14}{比较对象怎样影响节省比例？}
 
 \fig{1}{costs}
 \note{图 5\quad 蓝线以平均设计的最坏方差为基准。绿线以保留同价均衡读数方向、按新价格优化调节后的最坏方差为基准。红线是鲁棒设计相对于最小平均方差的增幅。每个横坐标下信息和预算相同。}
@@ -61,16 +61,16 @@ $r=1$ 时有多组平均最优解，选择四行等长者即可使 $A=R$。但 $
 \]
 这个跳变源于平均准则在同价处并列最优。十户在 $r=1.1$ 时，最坏方差下降 \SaveSmallTen\%，平均只升 \PremiumSmallTen\%，但均衡方向已经拿到大部分收益。
 
-\sub{与更强的简易方案比较}
-先在 $r=1$ 取均衡方向，固定这些读数方向，再用第 4 页公式针对真实价格重新优化每行输入。该对照已经知道价格并优化了输入。以它的最坏方差为分母，得到完整重设计的额外收益。
+\sub{先让均衡方案也利用价格信息}
+先在 $r=1$ 取均衡方向，固定这些读数方向，再用第 4 页公式针对真实价格重新优化每行输入。把它记为 B。再加一种让贵组只读表的方案 C，具体构造见下一页。后两列为联合优化相对这两个基准的节省。
 
-\rowtable{\begin{tabular}{@{}crrrr@{}}
+\rowtable{\small\begin{tabular}{@{}crrrrr@{}}
 \toprule
-十户单价比 & 平均设计的 $R$ & 沿用方向的 $R$ & 最优 $\Rstar$ & 额外节省\\
+单价比 & 平均设计的 $R$ & 沿用 B 的 $R$ & 最优 $\Rstar$ & 相对 B & 相对 B、C 择优\\
 \midrule
-1.1 & \ExposedSmallTen & \ReuseSmallTen & \RiskSmallTen & \ExtraSmallTen\%\\
-2 & \ExposedBaseTen & \ReuseBaseTen & \RiskBaseTen & \ExtraBaseTen\%\\
-4 & \ExposedLargeTen & \ReuseLargeTen & \RiskLargeTen & \ExtraLargeTen\%\\
+1.1 & \ExposedSmallTen & \ReuseSmallTen & \RiskSmallTen & \ExtraSmallTen\% & $0.169\%$\\
+2 & \ExposedBaseTen & \ReuseBaseTen & \RiskBaseTen & \ExtraBaseTen\% & $0.820\%$\\
+4 & \ExposedLargeTen & \ReuseLargeTen & \RiskLargeTen & \ExtraLargeTen\% & $0.0011\%$\\
 \bottomrule\end{tabular}}
 
-六户在图示价格范围内沿用方向就足够。十户贵组饱和后，方向余弦为 $(1,1,t,t)$，第 8 页的方程化为 $t^3+2t^2+11t-5=0$，正根 $t\simeq0.41645$。从 $r=1/t\simeq2.401$ 起，最优设计让贵组停止调节，继续涨价不影响该方案。沿用旧方向仍会损失可用输入。
+六户在图示范围内沿用方向已足够。十户的贵组从 $r\simeq2.401$ 起停止调节，最优方向趋于固定。表中的 \ExtraLargeTen\% 来自一直沿用同一方向。同样的 $r=4$，加入方案 C 就只剩 $0.0011\%$。第 15 至 17 页会证明两者择优在什么条件下才有保证。
