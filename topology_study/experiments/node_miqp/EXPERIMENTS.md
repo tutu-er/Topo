@@ -5837,6 +5837,17 @@ and wf_45ff8bb5-6ec. Nothing here is adopted, frozen or tagged; development seed
   gate passes and logs the acknowledgement; another end time or a dualp failure still holds. Server DRYRUN of both
   scripts on the real P0S-2 log: gate passed with the acknowledgement, smoke check passed (a8d61a5 vs 9bdb0ab).
 
+**The method is WG, with more solver time (2026-12-19 ~02:20 UTC; the user, after the P0 report: "Just use WG, but give
+solver more time").** WG (W2 + select_price "gen", ea6c5b7) is the method; its R1 fails against OPT rest on stopped
+solves (8 + 0, 6 + 0: the stopped-tree count alone; 5 + 0: two cases where both arms stopped). WG's limits so far: 240 s
+per node MIQP, 900 s for the first-tree MIQP (Threads 1; Gurobi stops when it proves). On seed 81, WG stopped a
+topology solve in 2 of 16 trees at 8 + 0, 9 at 6 + 0 and 8 at 5 + 0 (almost all line-generation node MIQPs; gaps up to
+581 H). Proposed, not yet run (this session; to be confirmed by the user before a 96-case rerun): WGT = WG with up to
+3600 s per node MIQP and 3600 s for the first-tree MIQP (as the existing reference XC), in the x + 0 searches (8 + 0,
+6 + 0, the 5 + 0 starts) and the day-end DUAL; the hourly probing loop keeps 240 s, since each hour's computation must
+fit in the hour on a real grid. First a seed-81 pilot on the 19 stopped tree-runs plus unstopped cases (does the longer
+limit prove the stopped solves, change the trees, and at what time?). Not frozen, not tagged.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
