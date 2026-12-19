@@ -5931,6 +5931,16 @@ same rows (144 of 144 case-points). Chosen by the registered criterion (a regist
 pair rule the registered global one) as P1tune/builder_tol_P1.json and P1tune/flynn_tune_P1.json at 903f182
 (exp/p1_20261218, pushed); PART=apply with P1P_BTX requested next. If Flynn's pair rule is later tuned too (the open
 question), only Flynn's apply rows rerun.
+*E2P PARTIAL readout (2026-12-19 10:33 UTC; 48 of 192 evaluations: seed 82 at 8 + 0 and 6 + 0, seed 81 at 8 + 0;
+arm_compare at a1672e9 on the finished parts with WG's stored rows; not the final readout, which waits for all 12
+steps).* MAST accuracy (16 cases each; s82 8 + 0 / s82 6 + 0 / s81 8 + 0): PROP (WGT) 99.9 / 98.7 / 99.2%, identical
+to WG's on all 48; PROP - node price in the Re-selection (W0T) 96.3 / 97.8 / 97.8%; PROP - Re-selection (W0NT) 88.7 /
+94.2 / 91.2%; PROP - wide node MIQP and end steps (WGBT) 60.8 / 59.7 / 61.5%, 0 of 60 cabinet lines found (PROP 59 of
+60). Paired MAST (PROP wins / losses / ties, 48 evaluations): vs W0T 5 / 2 / 41 (both losses s82 6 + 0 M2p_0, M2p_1,
+72 vs 74 of 74 meters, all node MIQPs proved in both arms: the price, not the solver); vs W0NT 25 / 4 / 19; vs WGBT
+36 / 0 / 12. Solver: PROP 2 of 1447 topology node MIQPs stopped (gaps 18 and 29 H), WG 12 of 1459. Reading so far:
+the wide node MIQP (with the end steps) carries the cabinet lines and most of the accuracy; the Re-selection adds
+much; the node price adds a little with two losses on M2p at 6 + 0. Readouts in runs_mirror/E2P_partial (PC).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
