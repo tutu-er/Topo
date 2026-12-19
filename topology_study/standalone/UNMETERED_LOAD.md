@@ -45,7 +45,9 @@ the data see.
 
 **Score.** It is the same as without the load (eqs 3-5):
 
-    H(T) = RSS(T) / (2 sigma^2) + beta k(T),    beta = p_s/2 ln N - lambda,    N = hours x n
+    H(T) = RSS(T) / (2 sigma^2) + beta k(T),    beta = 1/2 ln[N (1 + (N - 1) eta_s)],    N = hours x n
+
+(the P2 line price, `eta_s` the information ratio of the passive hours; `model.line_price`, `information_ratio`).
 
 The parts:
 - `RSS` is the bounded least-squares residual under `M`. `M` removes each row's offset and whitens the shared PCC error
@@ -86,15 +88,13 @@ its bound covers those unions too.
 
 **Line 12, swaps.** A line swaps for the best union of its parent's children, the load among them.
 
-**Line 14, polish.** Polish makes leaf moves. A move `(i -> D)` takes leaf `i` out of every line and hangs it
+**Line 13, polish (inside the loop).** Polish makes leaf moves. A move `(i -> D)` takes leaf `i` out of every line and hangs it
 directly from `D` (or from the root). `i` then joins `D` and every line that holds `D`, both taken without `i`, so the
 result is a tree. With the load, `i` ranges over the meters and `s`: a move of `s` is a move of the load's place. A
 line holds 2 to `n` leaves, so the trunk (all `n` meters) survives.
 
-**Lines 15-16, prune and the decided tree.** These are unchanged. They work on lines over `n + 1` leaves.
-
-**Line 17, the certificate of a cabinet line `L`.** A cabinet line is certified on its meters, which are what the
-paper measures. Whether the load is behind that cable is a separate question, the load's place (line 18). Both tests
+**Line 15, the certificate of a cabinet line `L`.** A cabinet line is certified on its meters, which are what the
+paper measures. Whether the load is behind that cable is a separate question, the load's place (line 16). Both tests
 must clear `m = 4.6`:
 - the node flip test: every other union of `L`'s node's children scores at least `m` worse, by the node MIQP's proved
   bound. The load is among the children when it hangs there. The one union that differs from `L` only by the load has
@@ -109,7 +109,7 @@ certified when the load counted against it: the node was open, and the one-leaf 
 place gap. On its meters it is certified (node decided, one-meter gap 8.89), and the load's place is reported as
 undecided (gap 2.94) by its own certificate (`experiments/node_miqp/diagnostics/load_cert_compare.py`).
 
-**Line 18, the load's place.** It reports:
+**Line 16, the load's place.** It reports:
 - `path`: the meter groupings of the lines that hold `s`, smallest first;
 - `place`: the first of them, or `root` when no line holds `s`.
 
@@ -156,8 +156,7 @@ built on the forecast hour's mean flows. The load's mean profile is in `Phi`, th
   (`probe_cert.load_places`). They are kept when within `m_s` of the leader, and then while not answered, that is
   while their gap is below `m_s` (`probe_cert.target`), as Algorithm 1 decides the place.
 
-The hourly refit, the leader rule, the calibration and the climb (whose polish moves `s` too) treat these questions
-as they treat any rival: the working tree takes another place for the load when it scores better by `m`, and the
+The hourly refit, the leader rule and the calibration treat these questions as they treat any rival: the working tree takes another place for the load when it scores better by `m`, and the
 question about the earlier place then stays open from the new working tree until its gap reaches `m_s`.
 
 **What answers a place question.** Two trees that differ only in the load's place differ only in which lines carry `u`.
@@ -170,14 +169,14 @@ In eq. 13:
   those are the same in both trees. So `G` differs only through the refitted coefficients.
 
 A place question is therefore answered by the load's own variation over the day (the passive rate
-`e_R(0) = q_R(0)/2`), not by orders. The order MIQP gives it next to no value, and so does its weight
-`w_R = 2 p_R (phi_R - pi_R) m / (n delta_R)`: the best order for it adds next to nothing to the passive rate, so
-`phi_R`, the chance that probing decides it, is about `pi_R`, the chance that passive data do. That is the physics, not
-a gap in the method.
+`e_R(0) = q_R(0)/2`), not by orders. The order MIQP gives it next to no value: whatever its weight, the best order
+for it adds next to nothing to the expected evidence. That is the physics, not a gap in the method.
 
-**The day's end.** It is the same as without the load: the leader climbs on all data, and Algorithm 1 on all data
-replaces it only when it scores better by `m`. The day reports the load's path and place gap, and `path_right` when
-the truth is known.
+**The day's end (DUAL).** It is the same as without the load. Algorithm 1's first tree on all the day's data makes its
+own gate decision on those data (it may differ from the day's start); the day's leader enters on that model's leaves
+(`node_probe2.on_leaves`: without leaf `s` when the model has no load; with it, a leader that does not hold `s` has the
+load at the root). Both go through Algorithm 1's loop, whose swaps and polish move `s` too, and the lower `H` is kept.
+The day reports the load's path and place gap, and `path_right` when the truth is known.
 
 ## 6. Code
 
@@ -191,18 +190,19 @@ the truth is known.
 | certificate with the load | `topo/runs/node_probe2.py`: `certify` (the one-meter check, meters only); `topo/runs/node_study.py`: `node_label` (the union that differs only by the load is excluded) |
 | the load's place and its gap | `topo/runs/node_probe2.py`: `load_place`, `PLACE_MARGIN`; `meter_lines` (the tree's meter groupings) |
 | the load's evidence | `topo/method/identify.py`: `evidence`, `place_costs` |
-| Algorithm 1 with the load | `alg1.py` (lines 1-19, the load in lines 1-6, 9-12, 14, 17, 18) |
+| Algorithm 1 with the load | `alg1.py` (lines 1-17, the load in lines 1-6, 9-13, 15, 16) |
 | the day's leaves | `topo/runs/node_study.py`: `model_of(data, load=...)`; `topo/runs/node_probe2.py`: `on_leaves`, `refit` (identify's lines with the load) |
 | the forecast's flows | `topo/runs/probe_cert.py`: `leaf_flows` |
 | the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`, `target`; `alternatives` (the load's moves across a line) |
-| the questions' weights | `topo/runs/probe_cert.py`: `question_weights`, `odds`, `settled_by_end`, `probing_settles`, `order_rate` |
+| the questions' weights | `topo/runs/probe_cert.py`: `question_weights` (HG-W) |
 | a check feeder with a hidden load | `topo/runs/node_study.py`: `LoadFeeder` (12 meters, the load at a lateral's bus) |
 | the study's cases with a hidden load | `cases.case(..., hidden=(place, share, kind))`, `run_case.py --hidden cabinet,0.10,homes` (main_cases' E8 twins) |
 
 ## 7. Checks
 
 - `check_equivalence.py`: Algorithm 1 as written gives the study's tree on the load feeder, and it reports the load's
-  path against the truth (check 6); the probing day on the load feeder is the study's own day (check 7).
+  path against the truth (check 6); PROP's rung on the load feeder (start, probing day, DUAL) is the study's own
+  (check 7).
 - `alg2_smoke.py out.json --load`: a probing day on the load feeder. It keeps a question about the load's place
   (named `load ...`) while the place is open, and reports where the load ends up. On this feeder the place is decided
   before the day (gap 12.5), so no place question is kept; the day ends with the path right (gap 25.8).

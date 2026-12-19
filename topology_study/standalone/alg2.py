@@ -1,80 +1,208 @@
-"""Algorithm 2: one probing day, as proposed, with Algorithm 1 (alg1.settings) at the ladder's start and at the end of
-each day.
+"""Algorithm 2 of PROP: one probing day from Algorithm 1's start tree, ended by DUAL.
 
-The day itself is topo.runs.probe_cert (probe_day for lines 1-14, day_end and node_probe2.refit for lines 15-17 of
-Algorithm 2 in algorithms.tex); CORRESPONDENCE.md maps every line to its code lines. Its options are folded into topo/
-by make_topo.py (FOLDS.md lists the folds), so there is nothing to switch:
+The hours of the day are topo.runs.probe_cert.probe_day (Alg. 2, lines 1-14 in algorithms.tex); its end is DUAL (Alg.
+2, lines 15-18), written here as the study runs it (experiments/node_miqp/diagnostics/leader_fixed.py job_dual with
+--dual --arms D --loop-arm WG --dual-limits WGT): Algorithm 1's first tree on all the day's data (passive hours and
+probed hours), T_N^0, and the leader after the day's last update, T_L^0, each through Algorithm 1's loop with PROP's
+settings (alg1.refine); the lower H is kept, a tie (within 1e-9) keeping T_N. CORRESPONDENCE.md maps every line to its
+code. The day's options are folded into topo/ by make_topo.py (FOLDS.md lists the folds), so there is nothing to
+switch:
 
-    steady          the working tree changes only on decided evidence: questions are rebuilt only when the leader beats
-                    the tree they came from by m, the climb takes only a rival better by m, the rebuild's polish moves
-                    a meter only for m
-    leader margin   the hourly leader (and the day's) changes only to a tree better than it by m (LEAD_MARGIN, the
-                    user, 2026-12-04), so it is the working tree; not folded: a constant in topo/runs/probe_cert.py
+    questions       the day's questions are the leader's one-edit rivals within reach (D3: built from the leader
+                    itself, at the day's start and after a leader change, with no climb first)
+    steady          questions are rebuilt only when the leader beats the tree they came from by m
+    leader margin   the hourly leader changes only to a tree better than it by m (LEAD_MARGIN; not folded: a
+                    constant in topo/runs/probe_cert.py)
     new lines       the one-edit questions include the node MIQP's best new line at every node with >= 5 children
     answered        a question is answered when its gap reaches m (4.6), checked every hour; a question about the
-                    unmetered load's place when it reaches m + ln 50 (8.5), as Algorithm 1 decides the place
-                    (probe_cert.target); the questions are the rivals within that reach
-    weights         HG-W, the half-gap weights (the second freeze, 2026-12-06): the hour's order weighs each open
-                    question by w_R = 2 / (1 + e^(g_R / 2)), g_R = H(R) - H(leader), twice the chance the leader is
-                    wrong on R as calibrated against the truth, and nothing else
-    feedback        kappa_R, the share of the predicted evidence that arrives, either way (posterior mean, prior N(1, 1),
-                    the rival and the leader taken as even when its sums begin, p0 = 1/2,
-                    within [0.25, 1])
-    end climb       at the end of the day the leader climbs on all data and is polished at m (no root swap, no prune)
-                    before Algorithm 1's rerun is weighed against it: the lower H is kept, a tie keeping the leader
-                    (VAL0, the fourth freeze, 2026-12-16: margin 0; until then the rerun had to be better by m)
-    attached        Algorithm 1's undecided lines (the lines its decided step dropped, each removal costing less than m)
-                    are questions of the day: T + L at every build, unless T holds L or T + L would cross. VAL0 has no
-                    decided step, so there are none (the code path stays as the study's). Algorithm 1
-                    at the rung's start passes its lines to day 1, each day's end to the next day (2026-12-06, the
-                    user: "when the probing day receiving a topo, we can attach questions; and when use ALG1 to
-                    generate topo, we can pass the questions")
+                    unmetered load's place when it reaches m + ln 50 (8.5)
+    weights         HG-W, the half-gap weights: the hour's order weighs each open question by w_R = 2 / (1 +
+                    e^(g_R / 2)), g_R = H(R) - H(leader)
+    feedback        kappa_R, the share of the predicted evidence that arrives (posterior mean, prior N(1, 1), within
+                    [0.25, 1])
+    world           the corrected battery world v1 (D20): the A homes' menus and delivery, the M set's microgrids
+                    with their batteries' charge carried through the day (households.Microgrids)
+    line price      P2: beta = 1/2 ln[N (1 + (N - 1) eta_s)], eta_s from the passive hours only (model.ETA_HOURS =
+                    the passive hours for the start, every hour of the day and DUAL)
+    attached        Algorithm 1's undecided lines are questions of the day; PROP has no decided step, so there are
+                    none (the code path stays as the study's)
 
-An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line (probe.RB_MAX: above every cable of the
-cases; a line the data cannot fix sits at the fit's bound, 1 pu). This driver sets the day's inputs and runs it. Run
-one 5 + 1 ladder rung (5 passive days, one probing day):  python run_case.py --layout M2p --probe
+Where the study differs from this driver, and why it does not change the day:
+  - The study's day (day_replay.py with --arm VAL0) sets node_probe2.ST to VAL0's settings for the hours. No hour reads
+    ST: it is read only by node_probe2.refit (the start, made with PROP's settings in the study too: day_replay
+    starts ...:WGT) and by VAL0's day end (probe_cert.day_end, an end climb and a refit against the leader at margin
+    0), which the study runs and DUAL then replaces. The study's row records VAL0's fields in run_switches()["refit"];
+    this driver records PROP's. Here ST is PROP's settings throughout.
+  - The study's DUAL rebuilds the day's data from the logged orders (probe_cert.rebuild_day: the A homes' orders
+    snapped to the offers they were, the M batteries run again with the accepted kW); this driver keeps the data the
+    day made. check_equivalence.py (check 7) shows that the two are the same arrays on its smoke feeders.
+  - The study certifies DUAL's tree again unless it is the day end's logged tree on the same load decision (then it
+    reuses that certificate); this driver always certifies it (node_probe2.outcome), which gives the same values.
+
+An order's predicted effect uses at most r + x tan(phi) = 0.1 pu per line (probe.RB_MAX). Run one 5 + 1 rung (5
+passive days, one probing day):  python run_case.py --layout M2p --probe
 """
 from __future__ import annotations
 
+import time
+
+import alg1
 from alg1 import settings
 
 BUDGET = (12, 2000., 30000., 20000.)   # homes per order, CNY per hour, CNY per day, CNY per decided question (psi =
                                        # value / m); the budget every study run used (main_cases --budget)
+DUAL_TIE = 1e-9                        # T_L replaces T_N only when its H is lower by more than this (leader_fixed)
 
 
 def configure(budget=BUDGET):
-    """Alg. 2, inputs, as the study's main_cases.probe_settings sets them for the proposed day (check_equivalence.py
-    compares): the homes per order, the CNY caps, psi, KEEP_MARGIN = m (read only by arms with prev_margin, which
-    VAL0 turns off: its day end keeps the lower H), the day's end polish by m, and Algorithm 1 with the proposed
-    settings inside the day. The order's power cap is probe_cert.AGG_SHARE
-    (25% of the customers' mean demand)."""
+    """Alg. 2, inputs, as the study's main_cases.probe_settings sets them for PROP's day (check_equivalence.py, check
+    4, compares): the homes per order, the CNY caps, psi, and Algorithm 1's settings for the start (node_probe2.ST,
+    read by refit). The order's power cap is probe_cert.AGG_SHARE (25% of the customers' mean demand)."""
     from topo.method import probe
     from topo.runs import node_probe, node_probe2, probe_cert, probe_order_exact
     homes, hour, day, value = budget
     probe_order_exact.HOMES = int(homes)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
     node_probe.PS = probe.ProbeSettings(psi=float(value)/node_probe.M)
-    node_probe2.KEEP_MARGIN = node_probe2.PREV_POLISH = node_probe2.M
-    node_probe2.ST = settings()                 # Algorithm 1 at the ladder's start and each day's end (refit)
+    node_probe2.ST = settings()                 # Algorithm 1 at the rung's start (refit); make_topo folds it as PROP
     return dict(budget=list(budget), order_seconds=probe_cert.ORDER_SECONDS, order_gap=probe_cert.ORDER_GAP,
-                agg_share=probe_cert.AGG_SHARE, keep_margin=node_probe2.KEEP_MARGIN,
-                prev_polish=node_probe2.PREV_POLISH)
+                agg_share=probe_cert.AGG_SHARE)
+
+
+def key(tree):
+    from topo.method.sets import canonical
+    return tuple(sorted(tuple(C) for C in canonical(tree)))
+
+
+def false_certified(f, model, tree):
+    """The full false-certificate check of a tree (an evaluation against the truth, as the study's DUAL records it:
+    leader_fixed.full_check with wrong_cert_check): every cabinet line of the tree (probe_cert.cabinet_lines) whose
+    meters are not a true line, certified on `model` (node_probe2.certify, 60 s). Returns the meter groupings of those
+    that pass. node_probe2.outcome's `wrong` counts only false lines over half the meters."""
+    from topo.method.sets import canonical
+    from topo.runs.node_probe2 import SECONDS, certify
+    from topo.runs.node_study import truth
+    from topo.runs.probe_cert import cabinet_lines
+    true = {tuple(sorted(C)) for C in truth(f)[0]}
+    lines = canonical(tuple(C) for C in tree)
+    meters = {L: tuple(sorted(i for i in L if i < f.n)) for L in cabinet_lines(lines)}
+    return [list(g) for L, g in meters.items() if g not in true and certify(model, lines, L, f.n, SECONDS)["decided"]]
+
+
+def dual(data, lead_tree):
+    """DUAL, Alg. 2, lines 15-18 (leader_fixed.job_dual's arm D with PROP's settings): Algorithm 1's first tree T_N^0 on
+    all data (alg1.first_tree), the leader T_L^0 on the model's leaves (node_probe2.on_leaves), each through
+    Algorithm 1's loop (alg1.refine; one run when T_L^0 is T_N^0), the lower H kept (T_L only when lower by more than
+    DUAL_TIE). Returns dict(tree, model, path, H, H_N, H_L, identical, shared, N0, L0, passes and seconds)."""
+    from topo.method.sets import canonical
+    from topo.runs import node_probe2
+    st = settings()
+    t0 = time.perf_counter()
+    one = alg1.first_tree(data, st)                         # Alg. 2, line 15: T_N^0 on all data
+    model = one["model"]
+    N0 = canonical(one["tree"])
+    L0 = canonical(node_probe2.on_leaves([tuple(int(i) for i in C) for C in lead_tree], model))   # line 16: T_L^0
+    first_s = time.perf_counter()-t0
+    H = lambda X: float(node_probe2.score(model, X))
+
+    def run(T0):                                            # Alg. 2, line 17: Algorithm 1's loop from T0
+        t1 = time.perf_counter()
+        X, passes, stop = alg1.refine(model, T0, st)
+        X = canonical(X)
+        return dict(tree=X, H=H(X), passes=passes, stop=stop, seconds=time.perf_counter()-t1)
+    rn = run(N0)
+    shared = key(L0) == key(N0)
+    rl = dict(rn) if shared else run(L0)
+    path = "L" if rl["H"] < rn["H"]-DUAL_TIE else "N"      # Alg. 2, line 18: the lower H; a tie keeps T_N
+    r = rl if path == "L" else rn
+    return dict(tree=r["tree"], model=model, load=one["load"], path=path, H=r["H"], H_N=rn["H"], H_L=rl["H"],
+                identical=key(rn["tree"]) == key(rl["tree"]), shared=shared,
+                N0=[list(C) for C in N0], L0=[list(C) for C in L0], H_N0=H(N0), H_L0=H(L0),
+                passes=dict(N=rn["passes"], L=rl["passes"]), stop=dict(N=rn["stop"], L=rl["stop"]),
+                seconds=first_s+rn["seconds"]+(0. if shared else rl["seconds"]),
+                first=dict(status=one["first"]["status"], pool=len(one["pool"]), seconds=first_s))
 
 
 def day(f, sim, data, tree, first_hour, attached=()):
-    """One probing day from `tree` with the questions `attached` to it (lines: Algorithm 1's undecided lines, alg1's
-    "undecided"; Alg. 2, lines 1-17). Returns (data with the day, the day's tree, the day's row; the row's "undecided"
-    are the lines the day's end left open, the next day's attached questions)."""
+    """One probing day from `tree` (Alg. 2, lines 1-18): the hours (probe_cert.probe_day), then DUAL. With the
+    questions `attached` (Algorithm 1's undecided lines: none in PROP). Returns (data with the day, the day's tree, the
+    day's row, as probe_cert.probing_day's with DUAL's tree, outcome and record in place of the study's day end)."""
+    from topo.method import solvelog
     from topo.runs import probe_cert
+    from topo.runs.node_probe2 import outcome
     configure()
-    return probe_cert.probing_day(f, sim, data, tree, first_hour, 1, attached=attached)
+    data, log, targets, lead = probe_cert.probe_day(f, sim, data, tree, first_hour, probe_cert.SECONDS, attached)
+    solvelog.LOG.clear()                                    # DUAL's solves (the solver check of the day's end)
+    solvelog.STAGE[:] = ["other", None]
+    end = dual(data, targets["lead_tree"])
+    model, tree = end.pop("model"), end["tree"]
+    with solvelog.stage("certificate"):
+        out = dict(outcome(model, tree, f, probe_cert.SECONDS), false_certified=false_certified(f, model, tree))
+    solver = alg1.solver_check(solvelog.LOG)
+    orders = [e for e in log if e["order"] is not None]
+    kw = probe_cert.BASE_KW
+    return data, tree, dict(day=1, **out, targets=targets, dual=end, solver=solver, undecided=[],   # PROP: no decided step
+                            cost=sum(e["cost"] for e in log)+probe_cert.DEVICE_CNY*len(targets["devices"]),
+                            settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
+                            hours=len(orders), homes=sum(len(e["order"]) for e in orders),
+                            kwh=sum(abs(a) for e in orders for a in e["order"].values())*kw,
+                            kwh_delivered=sum(e.get("delivery", {}).get("kwh_delivered", sum(
+                                abs(a) for a in (e["order"] or {}).values())*kw) for e in log),
+                            fuse_cut=sum(e.get("fuse_cut", 0.) for e in log),
+                            rivals=[len(e["open"]) for e in log],
+                            hourly=[dict(e, cost=round(e["cost"], 1),
+                                         order={i: round(a*kw, 6) for i, a in (e["order"] or {}).items()})
+                                    for e in log])
+
+
+def start(f, k=1):
+    """The rung's start (the study's day_replay starts with PROP's settings): Algorithm 1 on the passive hours before
+    the k probing days (node_probe2.refit: identify, then the end steps, none in PROP but finish's canonical order),
+    with the P2 price's eta_s from those hours. Returns (sim, data, tree, the start's row)."""
+    from topo.method import model as model_module, solvelog
+    from topo.runs import node_probe2, probe_cert
+    from topo.runs.node_study import Simulator
+    configure()
+    sim = Simulator(f)
+    hours = f.hours-24*k
+    data = sim.hours(0, hours)
+    model_module.ETA_HOURS = hours                          # PTID_ETA_HOURS = the passive hours (the study's)
+    t0 = time.perf_counter()
+    solvelog.LOG.clear()
+    solvelog.STAGE[:] = ["other", None]
+    undecided = []
+    tree, model, moves, _ = node_probe2.refit(data, probe_cert.SECONDS, undecided=undecided)
+    t1 = time.perf_counter()
+    with solvelog.stage("certificate"):
+        S = dict(**node_probe2.outcome(model, tree, f, probe_cert.SECONDS), moves=moves,
+                 undecided=probe_cert.rises(undecided), hours=hours,
+                 false_certified=false_certified(f, model, tree))
+    S.update(solver=alg1.solver_check(solvelog.LOG), seconds=time.perf_counter()-t0, seconds_search=t1-t0)
+    return sim, data, tree, S
 
 
 def ladder(f, k=1):
     """The equal-data rung (D - k) + k on the case's D days (f.hours; cases.case(..., days=D)): Algorithm 1 on the
-    first D - k days, then k probing days (Algorithm 2), each ended by Algorithm 1 (topo.runs.probe_cert.split_rung).
-    The default rung is 5 + 1 (D = 6; run_case.PASSIVE). Returns the rung: start and days, each with its tree and the
-    outcome against the truth."""
+    first D - k days (start), then the probing day (Algorithm 2) ended by DUAL. PROP's day is registered for one
+    probing day (k = 1; the battery world's M cases run one day per passive history, probe_cert.battery_days). The
+    default rung is 5 + 1 (D = 6). Returns the rung: start and day, each with its tree and the outcome against the
+    truth."""
+    from topo.method import model as model_module
     from topo.runs import probe_cert
+    if k != 1:
+        raise ValueError("PROP's probing day is one day after the passive history (k = 1)")
+    probe_cert.battery_days(f, k)
     info = configure()
-    return dict(probe_cert.split_rung(f, k), settings=info)
+    t0 = time.perf_counter()
+    sim, data, tree, S = start(f, k)
+    passive = f.hours-24*k
+    try:
+        model_module.ETA_HOURS = passive                    # the day's models and DUAL's: eta_s of the passive hours
+        t1 = time.perf_counter()
+        data, tree, d = day(f, sim, data, S["tree"], passive,          # from the start's row, as the study's day
+                            attached=[u["line"] for u in S["undecided"]])
+        d["seconds"] = time.perf_counter()-t1
+    finally:
+        model_module.ETA_HOURS = None
+    return dict(start=S, days=[d], switches=probe_cert.run_switches(), hours=f.hours,
+                pf=list(getattr(f, "pf", ())), settings=info, seconds=time.perf_counter()-t0)

@@ -1,17 +1,19 @@
-"""Make topo/: the study's code that Algorithms 1 and 2 run, copied from ptid/, fixed to the adopted method and trimmed
-to what it uses.
+"""Make topo/: the study's code that Algorithms 1 and 2 run, copied from ptid/, fixed to PROP (the proposed method)
+and trimmed to what it uses.
 
     python make_topo.py          # from the standalone directory, with the repository's ptid/ next to it
 
 1. Copy: each module of FILES from ../ptid, imports renamed ptid -> topo, line ends LF, and three data paths pointed at
    this directory's data/ and results/ (FIXES).
-2. Fold (2026-12-03, the user: simplify the standalone and sweep out what it does not use): the standalone runs one
-   method: Algorithm 1 with the proposed settings (alg1.PROPOSED) and the probing day with its adopted options. Their values (SWITCHES, and
-   SETTINGS for the branches on Algorithm 1's settings `st.<name>`) are folded into the copied text: a branch they
-   decide keeps only the side they take, a test they decide in part keeps the rest, and a switch's name is replaced by
-   its value. The study's other options and its log-only diagnostics are thus left out (step 3 drops what only they
-   used). Text the fold keeps is the study's, comments included; a comment on a decided `if` line or in a dropped
-   branch goes with it.
+2. Fold (2026-12-03, the user: simplify the standalone and sweep out what it does not use; 2026-12-19: PROP's alone):
+   the standalone runs one method, PROP: Algorithm 1 with PROP's settings (alg1.PROPOSED, the study's arm WGT) and the
+   probing day as the study runs PROP's day. Their values (SWITCHES; SETTINGS for the branches on Algorithm 1's
+   settings `st.<name>`; PARAMS for the parameters that every call on PROP's path passes with one value, each call
+   checked) are folded into the copied text: a branch they decide keeps only the side they take, a test they decide in
+   part keeps the rest, a switch's or parameter's name is replaced by its value, and the statements after a return or
+   raise that a fold left in the same block (they never run) are dropped. The study's other options, its other arms'
+   branches and its log-only switches are thus left out (step 3 drops what only they used). Text the fold keeps is the
+   study's, comments included; a comment on a decided `if` line or in a dropped branch goes with it.
 3. Trim: keep the top-level definitions (functions, classes, assignments) that the drivers (DRIVERS) reach, directly
    or through other kept definitions. Every name a kept definition mentions is kept, in any branch that is left, so a
    path the tests do not run still finds its names. Imports left unused are dropped, and so are the modules'
@@ -60,35 +62,61 @@ FIXES = {                                          # data and result paths: this
 }
 
 
-# The adopted method (EXPERIMENTS.md, 2026-12-03; KAPPA_HALF on since 2026-12-04, the user). Module switches, by the
-# module that defines them: the probing day's options and node_probe2's ladder rules as main_cases.probe_settings sets
-# them for the proposed day (no switches).
+# PROP, the proposed method (the user, 2026-12-19; in the study the arm WGT of main_cases.arm_settings). Module
+# switches, by the module that defines them: the probing day's options as the study's PROP day runs them
+# (main_cases.probe_settings at the registered budget, then day_replay's overrides START_CLIMB=0,SWITCH_CLIMB=0: D3 of
+# the P0 decisions, the intraday climb off; preflight.py settings checks every one of them before each study step).
 SWITCHES = {
     "runs/probe_cert.py": dict(WEIGHTS="accuracy", PI="decided", KAPPA="usefulness", A_R="one", PHI=True, STAKES=True,
                                STEADY=True, NEW_LINES=True, END_CLIMB=True, ADDITIONS=True, KAPPA_HALF=True,
                                DEVICES=0, AIM_LOG=False, ATTACH=True,    # ATTACH: Algorithm 1's undecided lines are
-                               HALF_GAP=True, RANDOM=None),               # questions of the next day (2026-12-06);
-                                                                          # HALF_GAP: HG-W, w_R = 2 / (1 + e^(g_R / 2))
-                                                                          # (the second freeze, 2026-12-06);
-                                                                          # RANDOM: phase Q's random baseline, off in
-                                                                          # the method (branch exp/val0_random_20261216)
+                               HALF_GAP=True, RANDOM=None,                # questions of the next day (2026-12-06);
+                               START_CLIMB=False, SWITCH_CLIMB=False,     # HALF_GAP: HG-W, w_R = 2 / (1 + e^(g_R / 2))
+                               FREEZE_QUESTIONS=False),                   # (the second freeze, 2026-12-06);
+                                                                          # RANDOM: the random baselines, off in the
+                                                                          # method; START_CLIMB, SWITCH_CLIMB: D3, the
+                                                                          # questions from the leader itself (no climb);
+                                                                          # FREEZE_QUESTIONS: FQ, a labelled ablation.
+                                                                          # END_CLIMB is read only by the study's day
+                                                                          # end, which PROP replaces by DUAL (alg2.py);
+                                                                          # its value is the study's (run_switches)
     "runs/node_probe2.py": dict(DECIDED=True, KEEP_BETTER=True, PRUNE_DAYS=True, DEVICES=0, BACKOFF=False,
                                 MOVES_FIRST=False, ORDER_RULE="shortlist"),
     "runs/main_cases.py": dict(PRUNE=True, DECIDED=True),
-    "method/model.py": dict(P_S=2),              # p_s = 2 on every feeder (the default since 2026-12-04, the user)
-    "runs/households.py": dict(WORLD="menus"),   # the participants' menus, delivery and power factors (FLEX_MODEL.md,
-}                                                # 2026-12-06)
-# Algorithm 1's on/off settings in the proposed settings (alg1.settings(); in the study the arm "VAL0", the fourth
-# freeze, 2026-12-16; until then X240), folded where a branch tests st.<name> (every kept `st` is identify.Settings;
-# the drivers run the proposed settings only). The last six are VAL0's end steps: no decided step, no root swap or
-# prune for a new tree or for the previous leader, the day end's margin 0 (node_probe2.refit reads them as ST.<name>,
-# which is not folded: alg2.configure sets ST to these settings)
+    "method/model.py": dict(P_S=2,               # p_s = 2 on every feeder (the default since 2026-12-04, the user)
+                            PENALTY="p2"),       # the P2 line price (2026-12-17): beta = 1/2 ln[N (1 + (N - 1) eta_s)]
+    "runs/households.py": dict(WORLD="battery"),  # the corrected battery world v1 (D20, 2026-12-18): the A homes'
+}                                                 # menus, the M set's microgrids with their batteries' charge
+# Algorithm 1's settings that PROP fixes, folded where a branch tests st.<name> (every kept `st` is identify.Settings,
+# and the drivers run PROP's settings only, alg1.settings()). PROP = WGT = WG with 3600 s per node MIQP and for the
+# first tree's MIQP; WG = W2 + select_price "gen"; W2 = VLPE + node_price_from 3; VLPE = VLP + reselect_every; VLP =
+# VAL0 + loop_polish, no end polish. So: line generation without a price, the Re-selection in every pass charging
+# each newly selected line the node price at its parent's width at generation (c >= 3), the polish inside the loop, and
+# no end step (no root swap, no polish after the loop, no prune, no decided step). The prev_* settings belong to the
+# study's VAL0 day end (node_probe2.refit with a previous leader), which PROP's day does not run (its day end is DUAL)
 SETTINGS = dict(tighten=True, evidence=False, node_refinement=True, wide_node_miqp=True, node_swap=True, labels=False,
                 until_stable=True, select_loop=True, loop_prune=False, wide_node_greedy=False, node_warm=True,
                 pair_swap=False, select=True, end_steps=True, node_pairs=False, decided_step=False, root_swap=False,
                 end_prune=False, prev_root_swap=False, prev_prune=False, prev_margin=False,
-                loop_polish=False, end_polish=True,      # phase R's development variants (2026-12-16), off: VAL0
-                select_price="")                        # WG and WS (2026-12-18), off: the price where VAL0 charges it
+                loop_polish=True, end_polish=False,     # the polish in the loop, none after it (VLP)
+                reselect_every=True,                    # the Re-selection in every pass (VLPE)
+                select_price="gen", node_price_from=3,  # the node price in the Re-selection, at c >= 3 (WG)
+                first_votes=3, first_extra=0.)          # the vote pool; no first-solve price
+# Parameters that every call on PROP's path passes with one value, folded inside the function (make() checks every
+# call in the kept code and the drivers): the wide-node search is the node MIQP, warm-started, one line at a time (not
+# the greedy union of the ablation XG, not skipped as in SB / WGB, no pair search of SP); no root swap at the end
+# (finish's polish alone, off_root of PROP's root_swap); the day's questions from the leader itself (D3: ask without
+# the climb); identify without a shared first solve; refit (PROP's start) without a previous leader (the study's VAL0
+# day end refits with one; PROP's day ends with DUAL, alg2.py); the line price of the P2 penalty
+PARAMS = {("method/search.py", "best_addition"): dict(wide_node_miqp=True, wide_greedy=False, node_warm=True,
+                                                      node_pairs=False),
+          ("method/search.py", "node_swap"): dict(wide_node_miqp=True, wide_greedy=False),
+          ("runs/node_probe2.py", "finish"): dict(root_swap=False),
+          ("runs/probe_cert.py", "ask"): dict(climb_it=False),
+          ("method/identify.py", "identify"): dict(paired_first=None),
+          ("runs/node_probe2.py", "off_root"): dict(on=False),
+          ("runs/node_probe2.py", "refit"): dict(prev=None),
+          ("method/model.py", "line_price"): dict(kind="p2")}
 
 
 def copied(rel):
@@ -104,7 +132,7 @@ def copied(rel):
 
 
 def folded(rel, report=None):
-    """copied(rel) with the adopted method folded in (step 2), repeated until nothing more folds."""
+    """copied(rel) with PROP folded in (step 2), repeated until nothing more folds."""
     s = copied(rel)
     for _ in range(200):
         edits = fold_edits(rel, s)
@@ -121,6 +149,7 @@ _OPS = {ast.Eq: lambda a, b: a == b, ast.NotEq: lambda a, b: a != b, ast.Is: lam
         ast.IsNot: lambda a, b: a is not b, ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b,
         ast.Lt: lambda a, b: a < b, ast.LtE: lambda a, b: a <= b, ast.Gt: lambda a, b: a > b,
         ast.GtE: lambda a, b: a >= b}
+_PURE = ("len", "isinstance")                            # calls a decided test may skip: they change nothing
 _LOW = (ast.Lambda, ast.NamedExpr, ast.IfExp)            # an expression put where a lower one stood needs parentheses
 _ATOM = (ast.Name, ast.Constant, ast.Attribute, ast.Call, ast.Subscript, ast.List, ast.Dict, ast.Set)   # need none
 
@@ -161,6 +190,84 @@ def switch_sets(rel, tree):
     return out
 
 
+def arg_names(fn):
+    return [a.arg for a in [*fn.args.posonlyargs, *fn.args.args, *fn.args.kwonlyargs]]
+
+
+def param_names(rel, tree):
+    """{Name node: value} of the PARAMS parameters read inside their own functions in module `rel`. A folded parameter
+    must never be assigned there, nor rebound by an inner function or lambda."""
+    out = {}
+    for top in tree.body:
+        fixed_args = PARAMS.get((rel, getattr(top, "name", None)))
+        if not fixed_args or not isinstance(top, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        missing = set(fixed_args)-set(arg_names(top))
+        if missing:
+            raise SystemExit(f"{rel}: {top.name} has no parameter {sorted(missing)} (PARAMS)")
+        for sub in ast.walk(top):
+            if sub is not top and isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) \
+                    and set(arg_names(sub)) & set(fixed_args):
+                raise SystemExit(f"{rel}:{sub.lineno}: an inner function rebinds a folded parameter of {top.name}")
+            if isinstance(sub, ast.Name) and sub.id in fixed_args:
+                if not isinstance(sub.ctx, ast.Load):
+                    raise SystemExit(f"{rel}:{sub.lineno}: {top.name} assigns its folded parameter {sub.id}")
+                out[sub] = fixed_args[sub.id]
+    return out
+
+
+def param_calls(where, node, signatures):
+    """Every call in `node` of a PARAMS function (by its name) that does not pass each folded parameter with its folded
+    value: ['where:line: why', ...]. A value is a constant, a folded setting st.<name> or a folded switch; a
+    **off_root(x) splat passes root_swap=False when x is False and nothing when x is True (node_probe2.off_root)."""
+    def value(e):
+        if isinstance(e, ast.Constant):
+            return True, e.value
+        if isinstance(e, ast.Attribute) and isinstance(e.value, ast.Name) and e.value.id in ("st", "ST") \
+                and e.attr in SETTINGS:
+            return True, SETTINGS[e.attr]
+        if isinstance(e, ast.Name):
+            for sw in SWITCHES.values():
+                if e.id in sw:
+                    return True, sw[e.id]
+        return False, None
+    bad = []
+    for sub in ast.walk(node):
+        if not isinstance(sub, ast.Call):
+            continue
+        name = sub.func.id if isinstance(sub.func, ast.Name) else sub.func.attr if isinstance(sub.func, ast.Attribute) \
+            else None
+        for (rel, fn), fixed_args in PARAMS.items():
+            if fn != name:
+                continue
+            positional, defaults = signatures[(rel, fn)]
+            passed = {}
+            for k, a in enumerate(sub.args):
+                if isinstance(a, ast.Starred) or k >= len(positional):
+                    bad.append(f"{where}:{sub.lineno}: {fn}(...) with *args (PARAMS cannot check it)")
+                    break
+                passed[positional[k]] = a
+            for kw in sub.keywords:
+                if kw.arg is not None:
+                    passed[kw.arg] = kw.value
+                    continue
+                call = kw.value
+                is_off_root = isinstance(call, ast.Call) and len(call.args) == 1 and not call.keywords and \
+                    (getattr(call.func, "id", None) or getattr(call.func, "attr", None)) == "off_root"
+                ok, on = value(call.args[0]) if is_off_root else (False, None)
+                if not ok:
+                    bad.append(f"{where}:{sub.lineno}: {fn}(...) with a **splat PARAMS cannot check")
+                    continue
+                if not on:
+                    passed["root_swap"] = ast.Constant(False)
+            for p, want in fixed_args.items():
+                ok, got = value(passed[p]) if p in passed else (True, defaults.get(p, "(no default)"))
+                if not ok or got != want or type(got) is not type(want):
+                    bad.append(f"{where}:{sub.lineno}: {fn}(...) passes {p}="
+                               f"{ast.unparse(passed[p]) if p in passed else repr(got)}, folded as {want!r}")
+    return bad
+
+
 def fold_edits(rel, s):
     """One round of the fold on the module text s: [(start, end, new text, what, the names of the top-level statement
     it is in)] that do not overlap."""
@@ -182,15 +289,19 @@ def fold_edits(rel, s):
 
     own = SWITCHES.get(rel, {})
     aliases = switch_aliases(rel, tree)
+    params = param_names(rel, tree)
 
     def fixed(node, test):
-        """(True, value) when the adopted method fixes node's value; st.<name> only inside a branch's test."""
+        """(True, value) when PROP fixes node's value; st.<name> only inside a branch's test."""
         if isinstance(node, ast.Constant):
             return True, node.value
+        if isinstance(node, ast.Name) and node in params:   # a folded parameter inside its function (PARAMS)
+            return True, params[node]
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in own:
             return True, own[node.id]
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and isinstance(node.ctx, ast.Load):
-            if test and node.value.id == "st" and node.attr in SETTINGS:
+            if test and (node.value.id == "st" or node.value.id == "ST" and rel == "runs/node_probe2.py") \
+                    and node.attr in SETTINGS:      # ST: node_probe2's arm, PROP's settings (alg2.configure sets it)
                 return True, SETTINGS[node.attr]
             mod = aliases.get(node.value.id)
             if mod is not None and node.attr in SWITCHES[mod]:
@@ -209,8 +320,9 @@ def fold_edits(rel, s):
                 return True, out
             is_and = isinstance(node.op, ast.And)
             for k, (ok, v) in enumerate(vals):           # in a test: False in an and (True in an or) decides it, when
-                if test and ok and bool(v) != is_and:    # nothing before it calls anything (so nothing is skipped)
-                    if not any(isinstance(x, ast.Call) for u in node.values[:k] for x in ast.walk(u)):
+                if test and ok and bool(v) != is_and:    # nothing before it calls anything but len or isinstance (so
+                    if not any(isinstance(x, ast.Call) and not (isinstance(x.func, ast.Name) and x.func.id in _PURE)
+                               for u in node.values[:k] for x in ast.walk(u)):     # nothing that acts is skipped)
                         return True, v
         if isinstance(node, ast.Compare) and all(type(o) in _OPS for o in node.ops):
             vals = [fixed(v, test) for v in [node.left, *node.comparators]]
@@ -293,6 +405,16 @@ def fold_edits(rel, s):
         add(a, b, new, what)
 
     for node in ast.walk(tree):                          # outer nodes first; inner ones fold in the next round
+        for field in ("body", "orelse", "finalbody"):    # statements after a return or raise (in the same block) never
+            stmts = getattr(node, field, None)           # run: a fold that kept a returning branch leaves them behind
+            if not isinstance(stmts, list) or isinstance(node, ast.Module):
+                continue
+            for k, x in enumerate(stmts[:-1]):
+                if isinstance(x, (ast.Return, ast.Raise)):
+                    add(starts[x.end_lineno], starts[stmts[-1].end_lineno], "",
+                        f"unreachable after the {type(x).__name__.lower()} of line {x.lineno}: {len(stmts)-k-1} "
+                        f"statements dropped")
+                    break
         if isinstance(node, ast.If):
             ok, val = fixed(node.test, True)
             indent = node.col_offset
@@ -333,6 +455,16 @@ def fold_edits(rel, s):
                     else:
                         text = block(k+1, node.end_lineno, node.orelse[0].col_offset-indent)
                     add(a, b, text, f"if {src(node.test)!r}: else kept")
+        elif isinstance(node, ast.BoolOp) and not fixed(node, False)[0]:
+            is_and = isinstance(node.op, ast.And)           # anywhere: a true operand of an and (a false one of an or)
+            keep = [v for v in node.values[:-1]             # that is not the last one: `a and b` is b when a is true,
+                    if not (fixed(v, False)[0] and bool(fixed(v, False)[1]) == is_and)]+[node.values[-1]]
+            if len(keep) < len(node.values):                # so dropping it keeps the value
+                text = " and ".join(map(grouped, map(src, keep))) if is_and else " or ".join(map(grouped, map(src, keep)))
+                if len(keep) == 1 and isinstance(keep[0], _LOW):
+                    text = f"({text})"
+                a, b = span(node)
+                inline(a, b, text, f"{src(node)!r} -> {text!r}")
         elif isinstance(node, ast.IfExp):
             ok, val = fixed(node.test, True)
             if ok:
@@ -529,11 +661,26 @@ def make():
                         need(item)
         if not hit and not rel.endswith("__init__.py"):
             raise SystemExit(f"{rel}: '{name}' is used but not defined there")
+    signatures = {}                                     # PARAMS functions: (positional names, {name: default})
+    for (rel, fn) in PARAMS:
+        top = next(n for n in mods[rel].body if isinstance(n, ast.FunctionDef) and n.name == fn)
+        a = top.args
+        pos = [x.arg for x in [*a.posonlyargs, *a.args]]
+        lit = lambda d: d.value if isinstance(d, ast.Constant) else "(not a constant)"
+        defaults = dict(zip(pos[len(pos)-len(a.defaults):], [lit(d) for d in a.defaults]))
+        defaults.update({x.arg: lit(d) for x, d in zip(a.kwonlyargs, a.kw_defaults) if d is not None})
+        signatures[(rel, fn)] = (pos, defaults)
+    bad_calls = []
     for rel, mod in [*mods.items(), *((d, Module(d, (HERE/d).read_text(encoding="utf-8"))) for d in DRIVERS)]:
         sets = switch_sets(rel, mod.tree)
         bad = [sets[k] for k in sorted(sets) if rel not in mods or k in keep[rel]]
         if bad:
             raise SystemExit("\n".join(bad))
+        for k, node in enumerate(mod.body):             # every call of a PARAMS function passes the folded values
+            if rel not in mods or k in keep[rel]:
+                bad_calls += param_calls(rel, node, signatures)
+    if bad_calls:
+        raise SystemExit("\n".join(bad_calls))
     if DST.exists():
         shutil.rmtree(DST)
     DST.mkdir()
@@ -582,7 +729,7 @@ def make():
     print(f"topo/: {len(FILES)-len(dropped)} of {len(FILES)} modules, {total[1]} of the study's {study_lines} lines "
           f"kept; {len(shown)} folds in the kept code ({len(report)} in all); not used: {', '.join(dropped) or 'none'}")
     (HERE/"FOLDS.md").write_text(
-        "# What make_topo.py folded (generated)\n\nThe adopted method's values folded into the study's text "
+        "# What make_topo.py folded (generated)\n\nPROP's values folded into the study's text "
         "(make_topo.py step 2), in the definitions topo/ keeps, in the order they were applied. Definitions that only "
         "a dropped branch used are left out of topo/ afterwards.\n\n| module | definition | fold |\n| --- | --- | --- |\n"
         + "".join(f"| {rel} | {', '.join(names) or '(module)'} | `{' '.join(what.split()).replace('|', '/')}` |\n"

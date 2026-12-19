@@ -37,15 +37,6 @@ VALUE = 2000.                       # CNY per resolved question (earlier study's
 PS = probe.ProbeSettings(psi=VALUE/M)
 
 
-def participants(f):
-    """Up and down headroom (pu) per meter: each participant's largest possible offer (topo.runs.households.rating;
-    FLEX_MODEL.md, 2026-12-06). A homes: 40% of them, drawn from the case's own stream, with a 3 kW battery or a 2 kW
-    deferrable load; M (main_cases.Case.der): the microgrids, each with Case.mg_room(). households.WORLD = "flat":
-    the first freeze's (a share of the homes from the (n, seed) stream with FLEX_KW each way)."""
-    from topo.runs import households
-    return households.rating(f)
-
-
 def band_ok(preds, u, fc, sigma2):
     """Every tree's predicted V0^2 - V^2 stays inside the voltage band (with z sigma_V of margin) under order u,
     and the PCC stays within the transformer rating."""

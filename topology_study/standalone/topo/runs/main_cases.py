@@ -540,37 +540,6 @@ def make_main(layout, seed, index=0, pool="dev", scale=LOAD_SCALE):
                 pf=PF_RANGE)
 
 
-def prune(model, tree, gamma=.5, K=9, trace=None):
-    """Drop lines that no longer pay their price: while some line's removal raises H by less than the extra price of
-    its node (gamma ln(2^c - c - 2) at nodes wider than K children, 0 at narrower ones; the base price is in H), remove
-    the one with the smallest margin. Pricing only adds lines, so a line added early can stop paying once a later line
-    explains the same data. Returns (tree, removed lines). trace: a list that gets (line, H rise of its removal, the
-    price it had to pay, its node's children) for each line removed (phase N, logging only)."""
-    import math
-    from topo.method.sets import basis, children
-    from topo.runs.node_study import score
-    tree, removed = [tuple(C) for C in canonical(tree)], []
-    while True:
-        h = score(model, tree)
-        worst = None
-        for C in tree:
-            rest = [D for D in tree if D != C]
-            fam = canonical([*basis(model.leaves), *rest])
-            parent = min((v for v in fam if set(C) < set(v)), key=len)
-            c = len(children(fam, model.leaves)[parent])
-            price = gamma*math.log(2**c-c-2) if c > K else 0.
-            margin = score(model, rest)-h-price
-            if margin < 0 and (worst is None or margin < worst[0]):
-                worst = (margin, C, price, c)
-        if worst is None:
-            return tree, removed
-        tree = [D for D in tree if D != worst[1]]
-        removed.append(worst[1])
-        if trace is not None:
-            trace.append(dict(line=list(worst[1]), rise=round(worst[0]+worst[2], 4), price=round(worst[2], 4),
-                              children=worst[3]))
-
-
 def right_paths(tree, f, meters=None):
     """Meters whose set of lines (their path to the transformer) is the true one: (right, of how many)."""
     true = set(map(tuple, f.truth()[0]))

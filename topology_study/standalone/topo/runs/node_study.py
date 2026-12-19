@@ -15,7 +15,6 @@ from dataclasses import dataclass
 import math
 import os
 from pathlib import Path
-import time
 
 for _key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(_key, "1")
@@ -274,12 +273,6 @@ def score(model, lines):
     return Fitter(model, lines).crit(lines)*model.N/2
 
 
-def widest(model, tree):
-    fam = canonical([*basis(model.leaves), *tree])
-    node, kids = max(children(fam, model.leaves).items(), key=lambda kv: len(kv[1]))
-    return node, list(kids)
-
-
 def union_search(model, tree, kids, start=None, forbid=None):
     """A quick local search over the unions of `kids` (sets of child indices): the best pair (or `start`), then
     one-child additions and removals while one scores better. `forbid` (a set) is never returned. For warm starts."""
@@ -304,55 +297,6 @@ def union_search(model, tree, kids, start=None, forbid=None):
             break
         S, value = T, v
     return S
-
-
-def node_scan(model, tree, seconds, seed=7, node=None, flip=True, warm=False):
-    """The node MIQP at `node` (default: the widest node of `tree`), and its flip test.
-
-    gain:      H(T) - H(T + S*) for the best union S* found (score units, refitted);
-    max_gain:  the most any union at the node can gain, from the solver's lower bound (None without a bound);
-    runner:    the best other union S2 (node MIQP with S* excluded by a no-good cut), with
-    runner_gap = H(T + S2) - H(T + S*) and runner_gap_low, its lower end from that solve's bound: every other union at
-               the node scores at least this much worse than S*.
-    Decision at margin M: present (gain >= M and runner_gap_low >= M: S* beats the flat node and every other union),
-    absent (max_gain <= -M: every union scores at least M worse than the flat node) or open."""
-    tree = canonical(tree)
-    if node is None:
-        node, kids = widest(model, tree)
-    else:
-        kids = list(children(canonical([*basis(model.leaves), *tree]), model.leaves)[node])
-    half = model.N/2
-    t0 = time.perf_counter()
-    start = union_search(model, tree, kids) if warm else None
-    line, value, status, bound = node_miqp(model, tree, kids, seconds, seed, return_bound=True, start=start)
-    base = Fitter(model, tree).crit(tree)
-    upper = base+model.alpha                       # any union with zero coefficients attains this
-    gain = refit = None
-    if line is not None:
-        refit = Fitter(model, [*tree, line]).crit([*tree, line])
-        upper = min(upper, refit)
-        gain = (base-refit)*half
-    max_gain = None
-    if bound is not None and bound <= upper+1e-7:
-        max_gain = (base-min(bound, upper))*half
-    out = dict(node=list(node), children=len(kids), line=None if line is None else list(line), gain=gain,
-               max_gain=max_gain, status=int(status), runner=None, runner_gap=None, runner_gap_low=None,
-               runner_status=None)
-    if flip and line is not None:
-        chosen = frozenset(a for a, kid in enumerate(kids) if set(kid) <= set(line))
-        start2 = union_search(model, tree, kids, forbid=chosen) if warm else None
-        line2, _, status2, bound2 = node_miqp(model, tree, kids, seconds, seed, return_bound=True, exclude=[chosen],
-                                              start=start2)
-        out.update(runner_status=int(status2))
-        if line2 is not None:
-            refit2 = Fitter(model, [*tree, line2]).crit([*tree, line2])
-            out.update(runner=list(line2), runner_gap=(refit2-refit)*half)
-            if bound2 is not None and bound2 <= refit2+1e-7:
-                out["runner_gap_low"] = (min(bound2, refit2)-refit)*half
-    out["seconds"] = time.perf_counter()-t0
-    present = gain is not None and gain >= M and (not flip or (out["runner_gap_low"] or -math.inf) >= M)
-    out["decision"] = "present" if present else ("absent" if max_gain is not None and max_gain <= -M else "open")
-    return out
 
 
 def node_label(model, tree, line, seconds, seed=7, warm=True):

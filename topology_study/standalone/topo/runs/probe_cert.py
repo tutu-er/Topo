@@ -87,8 +87,8 @@ from topo.method.model import balance
 from topo.method.sets import basis, canonical, children, laminar
 from topo.method.search import node_miqp
 from topo.runs import households, node_probe, node_probe2
-from topo.runs.node_probe2 import hour_fit, meter_moves, outcome, polish
-from topo.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
+from topo.runs.node_probe2 import hour_fit, meter_moves
+from topo.runs.node_study import BASE_KW, M, join, model_of, node_label, score, union_search
 from topo.runs.probe_order_exact import order_miqp, shortlist_exact
 
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
@@ -103,11 +103,9 @@ Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and kee
                        # 1.4 against 0.37 without a device, realised 0.21). 0.9% / 0.1% of the orders' value rested on
                        # it (diagnostics/false_leader_check.md section 9)
 PLACE_MARGIN = node_probe2.PLACE_MARGIN   # the unmetered load's place is answered at m + ln 50 (`target`)
-ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
-CLIMB = 10             # step 1 moves to a better one-edit rival and asks again, at most this many times
 SWITCH_MARGIN = M      # phase R (2026-12-16, the user: "Distinguish its roles in leader switching, question closure and
                        # certification"): m as the working tree's change threshold, apart from the questions: climb's
                        # step (polish moves and a better rival) and the rebuild of the questions once the leader beats
@@ -394,36 +392,6 @@ def shrink(lead, rival, kappa):
     return dict(rival, s=lead["s"]+a*(rival["s"]-lead["s"]), ds=lead["ds"]+a*(rival["ds"]-lead["ds"]))
 
 
-def climb(model, tree, seconds=SECONDS, up=None):
-    """Polish `tree` (with STEADY, moves of m or more) and take its one-edit rivals within m + Z_DAY^2 / 2 (m since
-    Z_DAY = 0; the load's places within PLACE_MARGIN)
-    (`questions`); while one of them scores better (by m with STEADY), start again from it (at most CLIMB times).
-    Returns (the rivals with the climbed tree as "T", {question: meter}, {question: H})."""
-    step = SWITCH_MARGIN                        # a change of the working tree needs this much
-    passes, last_moved = 0, False
-    for _ in range(CLIMB):
-        passes += 1
-        tree, _ = polish(model, tree, model.n, max(step, 1e-3))
-        trees, meters = questions(model, tree, seconds, within=M+Z_DAY**2/2, up=up)
-        H = {k: score(model, T) for k, T in trees.items()}
-        best = min(H, key=H.get)
-        if best == "T" or H["T"]-H[best] < step:
-            last_moved = False
-            break
-        last_moved = True
-        tree = trees[best]
-    CLIMBS.append((passes, last_moved))              # phase S (log only): a climb that ends on CLIMB passes with a move
-    return trees, meters, H                     # returns the rivals built before that last move
-
-
-CLIMBS = []     # phase S (log only, 2026-12-17): (passes, the last pass moved) of each climb of the current day
-# Phase S, the intraday Climb ablation (2026-12-17, the user: "D1: retain the initial Climb, but directly rebuild
-# Questions after each Leader switch. D3: remove both the initial and post-switch Climb. Directly construct Questions
-# from the current Leader, without additional Polish or iterative climbing"). True / True is VAL0's day (D0).
-START_CLIMB = True      # the day's first questions come from the climbed start tree (False: from the start tree)
-SWITCH_CLIMB = True     # after a leader switch, the questions come from the climbed leader (False: from the leader)
-
-
 def built(model, tree, seconds=SECONDS, up=None):
     """The questions from `tree` itself (no polish, no climb): `questions` within m + Z_DAY^2 / 2, as climb's first
     pass builds them from its polished tree. Returns (the rivals with `tree` as "T", {question: meter}, {question: H})."""
@@ -441,7 +409,7 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
     question), "held" (the climbed tree has it), "crossing" (T + L crosses), "duplicate" (T + L is another
     question's tree) or "out of reach" (T + L's gap is already at least the margin: answered without probing).
     climb_it False (phase S's D1 / D3): the questions from `tree` itself (`built`), no polish and no climb."""
-    trees, meters, H = climb(model, tree, seconds, up) if climb_it else built(model, tree, seconds, up)
+    trees, meters, H = built(model, tree, seconds, up)
     for j, T in enumerate(led):
         T = canonical(T)
         if T not in trees.values() and laminar(T):
@@ -465,10 +433,14 @@ def ask(model, tree, data, first_hour, hours_left, seconds=SECONDS, up=None, led
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), world=None):
     """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). world: the
     participants (households.world: what they offer each hour and deliver; FLEX_MODEL.md, 2026-12-06; None: the
-    case's own). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the end of the
-    day). With the unmetered load,
-    the day keeps one decision on modelling it (the gate at its start, or a start tree that holds it), so every tree of
-    the day has the same leaves. A crossing start
+    case's own). A world with hour_ranges (the "battery" world's M set, D20, 2026-12-18) gives the orders (`order`,
+    `order_rate`, the random baseline) each hour's ranges in place of rating(), which the questions keep (each meter's
+    largest possible offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
+    end of the day). RANDOM (None in the method): the baselines' orders in place of eq. 15's (phase Q's random order;
+    P0's RAND-H, RAND-F and EXC with their targets and carry, logged per hour in "baseline" and for the day in
+    targets["baseline"]); FREEZE_QUESTIONS (False in the method): FQ, no rebuild of the questions. With the unmetered
+    load, the day keeps one decision on modelling it (the gate at its start, or a start tree that holds it), so every
+    tree of the day has the same leaves. A crossing start
     tree is refused (ValueError): it is no network, so neither it nor any question built on it is probed (the user,
     2026-12-04; a replay from a start tree made before 79ba0b8 can cross, as M2p_0 s81's did in stage 0)."""
     if not laminar(tree):
@@ -482,7 +454,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     attached = [tuple(int(i) for i in L) for L in attached]
     fates = []                                          # each attached line's fate at the day's start (log)
     trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
-                              climb_it=START_CLIMB)
+                              climb_it=False)
     H = {k: score(model, T) for k, T in trees.items()}
     rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
     cap = order_cap(data, f)
@@ -501,7 +473,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
         if asked:                                       # the leader beats the questions' tree (by m, STEADY): its own
             led.append(trees["T"])                      # one-edit rivals (step 1 from it), the trees the questions
             trees, _, rate = ask(model, trees[lead], data, first_hour, 24-h, seconds, up=up, led=led,  # were built
-                                 attached=attached, climb_it=SWITCH_CLIMB)
+                                 attached=attached, climb_it=False)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
             lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1           # evidence sums restart. The
             # rates come from the day's SAMPLE_HOURS (until 2026-12-03 a rebuild at hour h sampled the clock hours h + 3,
@@ -523,6 +495,9 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
                      asked=asked, fit=fit, order=None, cost=0.)
         u, budget = None, min(cap_hour, cap_day-spent)
         offers = world.menu(h)                          # the participants' menus (None: room-based blocks)
+        hour_ranges = getattr(world, "hour_ranges", None)       # the battery world's M set (D20, 2026-12-18): this
+        hup, hdown = hour_ranges() if hour_ranges else (up, down)   # hour's ranges for the orders (the questions
+        # keep each meter's largest offer, rating()); the other worlds' rooms stay the same all day
         if delta and budget > 1e-6:
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
@@ -530,7 +505,7 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
             reach = None
             weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach)
-            u, info = order(model, felt, lead, delta, fc, up, down, cap, budget, weight, offers)
+            u, info = order(model, felt, lead, delta, fc, hup, hdown, cap, budget, weight, offers)
             if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R, phi_R)
                 entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
                 phi = probing_settles(H, lead, delta, reach, 24-h)
@@ -572,12 +547,14 @@ def run_switches():
     return dict(code=code_version(), steady=True, lead_margin=LEAD_MARGIN, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, half_gap=True, passive_hours=PASSIVE_HOURS,
                 devices=0, rb_max=probe.RB_MAX, p_s=2, attach=True,
-                world=dict(kind='menus', share=households.SHARE, battery_share=households.BATTERY_SHARE,
+                world=dict(kind='battery', share=households.SHARE, battery_share=households.BATTERY_SHARE,
                            battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
                            export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],
                            defer=households.DEFER, rebound=households.REBOUND, sizes=households.SIZES,
-                           prices=[node_probe.PS.price_up, node_probe.PS.price_down]),
+                           prices=[node_probe.PS.price_up, node_probe.PS.price_down],
+                           **{"battery_world": households.battery_world()}),
                 order_seconds=ORDER_SECONDS, order_gap=ORDER_GAP,
+                **{},                                                           # FQ (P0, D8): only when on
                 refit=dict(labels=st.labels, first_votes=st.first_votes, first_seconds=st.first_seconds,
                            rounds=st.rounds, until_stable=st.until_stable, select_loop=st.select_loop,
                            loop_prune=st.loop_prune, node_seconds=st.node_seconds, node_swap=st.node_swap,
@@ -586,73 +563,19 @@ def run_switches():
                            prev_margin=st.prev_margin))                     # phase P: the day end's margin (VAL0: 0)
 
 
-def split_rung(f, k, seconds=SECONDS, days=None):
-    """(8 - k) + k: Algorithm 1 on the first 8 - k days, then k probing days (or the first `days` of them: 6 + 1 is
-    k = 2, days = 1, against 7 passive days), each ended by Algorithm 1."""
-    s0 = time.perf_counter()
-    sim = Simulator(f)
-    start = f.hours-24*k
-    data = sim.hours(0, start)
-    undecided = []                              # Algorithm 1's open questions, attached to the next day (ATTACH)
-    tree, model, moves, _ = node_probe2.refit(data, seconds, undecided=undecided)
-    split = dict(start=dict(**outcome(model, tree, f, seconds), moves=moves, undecided=rises(undecided),
-                            end_trace=dict(node_probe2.LAST_REFIT)), days=[],      # phase O: its end steps (log)
-                 switches=run_switches(), hours=f.hours,     # the case's hours (rows before 2026-12-06: not kept)
-                 pf=list(getattr(f, "pf", ())))              # its power factors (main_cases.pf_of; () = 0.95)
-    for d in range(k if days is None else min(days, k)):
-        attached, undecided = [C for C, _ in undecided], []
-        data, tree, day = probing_day(f, sim, data, tree, start+24*d, d+1, seconds, attached, undecided)
-        split["days"].append(day)
-    split["seconds"] = time.perf_counter()-s0
-    return split
+def battery_days(f, days, kind=None):
+    """Refuses more than one probing day of an M case in the "battery" world (kind; None: households.WORLD): its
+    participants (households.Microgrids) start each day from the passive history's charge, so a second day in a row
+    would silently drop the first day's executed charge and its rebound (the review of 4538c48, F1). Multi-day M
+    probing in that world needs its own registration first, then each day's Microgrids state carried into the next
+    day's world (split_rung) and the worlds chained the same way in rebuild_day's callers. Called before any work by
+    split_rung, one, main_cases.full and the diagnostics that rebuild a rung's days."""
+    kind = 'battery' if kind is None else kind
+    if days > 1 and kind == "battery" and getattr(f, "der", "") and not households.flat_only(f):
+        raise NotImplementedError(f"{f.name}: {days} probing days of an M case in the battery world; it runs one day "
+                                  "per passive history (the second day would start from the passive charge)")
 
 
 def rises(undecided):
     """[(line, rise), ...] (node_probe2.refit's `undecided`) as row entries."""
     return [dict(line=[int(i) for i in C], rise=round(float(r), 2)) for C, r in undecided]
-
-
-def day_end(f, data, lead, seconds=SECONDS, undecided=None):
-    """Step 4: with END_CLIMB the leader climbs on all data (`climb`), then Algorithm 1 on all data replaces it only
-    when it scores better by m (node_probe2.refit; `undecided` receives the lines its decided step dropped). Returns
-    (tree, model, moves, kept, the climbed leader or None)."""
-    climbed = None
-    model, load = model_of(data)
-    if not load and any(max(C) >= model.n for C in lead):
-        model, load = model_of(data, load=True)
-    lead = node_probe2.on_leaves(lead, model)
-    climbed = climb(model, lead, seconds, node_probe.participants(f)[0])[0]["T"]
-    lead = climbed
-    tree, model, moves, kept = node_probe2.refit(data, seconds, prev=lead, undecided=undecided)
-    return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
-
-
-def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(), undecided=None, world=None):
-    """Day d of a split: probe_day from `tree` with the questions `attached` (lines, ATTACH) and the participants
-    `world` (None: households.world), then the end of the day's Algorithm 1 (kept only by m), whose undecided lines
-    go into `undecided` (a list; the next day's attached questions) and the row. Returns (data with the day, the
-    day's tree, the day's row)."""
-    CLIMBS.clear()                              # phase S (log only): the day's climbs
-    data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
-    undecided = [] if undecided is None else undecided
-    from topo.method import solvelog
-    solvelog.LOG.clear()                        # phase O (logging only): the day end's solves, apart from the hours'
-    tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
-    targets["climbs"] = dict(n=len(CLIMBS), max_passes=max((p for p, _ in CLIMBS), default=0),
-                             limit_hit=sum(1 for p, mv in CLIMBS if p >= CLIMB and mv), passes=[p for p, _ in CLIMBS])
-    end_trace = dict(node_probe2.LAST_REFIT, solve_log=list(solvelog.LOG))   # the new tree's and the leader's steps
-    orders = [e for e in log if e["order"] is not None]
-    return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
-                            end_trace=end_trace,
-                            undecided=rises(undecided),
-                            cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
-                            settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
-                            hours=len(orders), homes=sum(len(e["order"]) for e in orders),
-                            kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,
-                            kwh_delivered=sum(e.get("delivery", {}).get("kwh_delivered", sum(
-                                abs(a) for a in (e["order"] or {}).values())*BASE_KW) for e in log),
-                            fuse_cut=sum(e.get("fuse_cut", 0.) for e in log),
-                            rivals=[len(e["open"]) for e in log],
-                            hourly=[dict(e, cost=round(e["cost"], 1),     # kW to 1e-6 (to 0.01 until 2026-12-06)
-                                         order={i: round(a*BASE_KW, 6) for i, a in (e["order"] or {}).items()})
-                                    for e in log])

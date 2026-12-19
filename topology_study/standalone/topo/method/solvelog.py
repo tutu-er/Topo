@@ -20,6 +20,7 @@ import gurobipy as gp
 LOG = []
 STAGE = ["other", None]        # (step, pass)
 MAX = 100000                   # entries kept (callers other than main_cases.one, such as probing days, never empty LOG)
+TOPOLOGY = ("first_tree", "generation", "reselect", "swap", "pair_swap", "root_swap")
 
 
 @contextmanager

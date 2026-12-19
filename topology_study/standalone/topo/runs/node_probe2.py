@@ -52,10 +52,9 @@ from topo.method import probe
 from topo.method.identify import identify
 from topo.method.model import Fitter
 from topo.method.sets import canonical, laminar
-from topo.runs.node_ladder import final_tree, question, root_of
 from topo.runs.node_pipeline import SHORT
 from topo.runs.node_roots_e2e import settings
-from topo.runs.node_study import M, grouping_f1, model_of, node_label, node_scan, root_lines, score, truth
+from topo.runs.node_study import M, grouping_f1, model_of, node_label, root_lines, score, truth
 
 ARM = "greedy12"
 CAPS = {ARM: (150., 2000.)}
@@ -217,67 +216,26 @@ def finish(model, tree, seconds=SECONDS, margin=1e-3, gamma=None, root_swap=True
     tree = canonical(tree)
     if not laminar(tree):
         raise ValueError("finish of a crossing tree")
-    if not root_swap:
-        LAST_FINISH.clear()
-        LAST_FINISH.update(skipped=True, changed=False)
-        return polish(model, tree, model.n, margin)
-    flat, L = question(tree)
-    node, _ = root_of(model, flat)
-    scan = node_scan(model, flat, seconds, node=node, flip=False)
-    info = {}
-    swapped = final_tree(model, flat, scan, L is not None, **({} if gamma is None else dict(gamma=gamma)), info=info)
-    keep = score(model, swapped) >= score(model, tree)
-    if keep:
-        swapped = tree
-    LAST_FINISH.clear()                 # phase N (logging only): the root swap's terms for main_cases' rows
-    LAST_FINISH.update(info, taken_out=None if L is None else list(L), status=scan.get("status"),
-                       max_gain=scan.get("max_gain"), kept_old=bool(keep), changed=set(canonical(swapped)) != set(tree))
-    return polish(model, swapped, model.n, margin)
+    LAST_FINISH.clear()
+    LAST_FINISH.update(skipped=True, changed=False)
+    return polish(model, tree, model.n, margin)
 
 
 def end_margin(st):
     """finish()'s polish margin for a NEW tree's end steps: 1e-3, or no move at all when the arm polishes inside
     Algorithm 1's loop instead (phase R, Settings.end_polish False)."""
-    return 1e-3
+    return math.inf
 
 
 def off_root(on):
     """finish()'s keyword for a root swap setting: nothing when on (the call as before phase O), root_swap=False when
     off."""
-    return {} if on else dict(root_swap=False)
+    return dict(root_swap=False)
 
 
 LAST_FINISH = {}     # finish()'s last root swap: the line taken out, the scan's union, its gain and price (H), the
                      # root's children, whether the union was added, whether the old tree was kept (H did not fall),
                      # the node MIQP's status and the most any union could gain (from its bound)
-KEEP_MARGIN = 0.       # with KEEP_BETTER: the new tree must beat the day's starting tree by this much (m: a change made
-                       # only on decided evidence; seed-81 iteration 4: the reruns added undecided unions of 3-5 laterals
-                       # inside a cabinet, 23 of 74 meters then on a wrong path)
-PREV_POLISH = 1e-3     # the end of a probing day polishes its leader with moves gaining more than this. main_cases sets m
-                       # for the certificate-driven day (2026-12-01): a probing day changes its tree only on decided
-                       # evidence; seed 81, A2s2_0, 7 + 1: a move of home 47 for 0.07 across the inner cabinet took the
-                       # right paths from 68 to 20, the only move below m at the end of 16 logged days
-                       # (diagnostics/end_rule_check.py: keeping the start tree unless beaten by m would also undo
-                       # M1_1's 15 -> 52 at a margin of 1.79, so that rule was not taken)
-
-
-def decided(model, tree, margin=M):
-    """The decided tree (2026-11-30, night): drop, one at a time, the line whose removal raises H least while that rise
-    is below `margin`, so a line is reported only when its existence is decided at m, as the certificate decides. The
-    search compares thousands of candidate lines, so some false ones pay the line's price by chance (seed 81, M2s_0: a
-    52-meter line above the outer cabinet paid 0.64 above it even on the true tree). Offline on the 8 + 0 trees of seeds
-    81-83 (diagnostics/prune_margin_check.py): 13 lines dropped, 12 false; right paths 92.4 -> 99.4% (A), 91.8 ->
-    99.6% (M). Returns (tree, [(line, rise), ...] in the order dropped)."""
-    tree, dropped = canonical(tree), []
-    while tree:
-        h = score(model, tree)
-        rise = {C: score(model, canonical(D for D in tree if D != C))-h for C in tree}
-        C = min(rise, key=rise.get)
-        if rise[C] >= margin:
-            break
-        tree = canonical(D for D in tree if D != C)
-        dropped.append((C, rise[C]))
-    return tree, dropped
 
 
 def on_leaves(tree, model):
@@ -319,47 +277,21 @@ def refit(data, seconds=SECONDS, prev=None, undecided=None, search=None):
     lst = lambda T: [list(map(int, C)) for C in canonical(T)]
     LAST_REFIT.clear()
     new = LAST_REFIT.setdefault("new", dict(before=lst(tuple(g) for g in start)))
-    if ST.loop_polish:                          # phase R (logging only): the passes of the search with the polish in it
-        from topo.method.identify import pass_log
-        new.update(stop=out.get("stop"), passes=[dict(added=len((x.get("price") or {}).get("added", [])),
-                                                      swaps=len((x.get("swap") or {}).get("swaps", [])),
-                                                      polish=x.get("polish"), polish_gain=x.get("polish_gain"),
-                                                      log=pass_log(x))          # W0-W2 (logging only)
-                                                 for x in out.get("rounds", []) if "trees" in x])
+    from topo.method.identify import pass_log
+    new.update(stop=out.get("stop"), passes=[dict(added=len((x.get("price") or {}).get("added", [])),
+                                                  swaps=len((x.get("swap") or {}).get("swaps", [])),
+                                                  polish=x.get("polish"), polish_gain=x.get("polish_gain"),
+                                                  log=pass_log(x))          # W0-W2 (logging only)
+                                             for x in out.get("rounds", []) if "trees" in x])
     with solvelog.stage("root_swap"):
         tree, moves = finish(model, [tuple(g) for g in start], ST.node_seconds, end_margin(ST), gamma=ST.root_gamma,
                              **off_root(ST.root_swap))
     new.update(root_swap=dict(LAST_FINISH), polish=len(moves), after_finish=lst(tree))
-    if ST.end_prune:
-        from topo.runs.main_cases import prune
-        tree, cut = prune(model, tree, gamma=ST.prune_gamma)     # XSF (2026-12-11): the arm's price in prune and
-        new.update(pruned=lst(cut), after_prune=lst(tree))
-    tree, dropped = decided(model, tree) if True and ST.decided_step else (tree, [])       # its decided step
+    tree, dropped = (tree, [])                                                             # its decided step
     if not laminar(tree):                       # Algorithm 1's MIQP forbids crossing lines, and every later step keeps
         raise ValueError("refit made a crossing tree")      # a tree laminar: this would be a bug
     new.update(final=lst(tree), H=round(float(score(model, tree)), 3), seconds_search=round(search[1], 1),
                seconds_end=round(time.perf_counter()-t_end, 1))
-    if prev is not None and laminar(prev):
-        t1 = time.perf_counter()
-        old0 = on_leaves(prev, model)
-        pv = LAST_REFIT.setdefault("prev", dict(before=lst(old0)))
-        with solvelog.stage("prev_root_swap"):
-            old, old_moves = finish(model, old0, ST.node_seconds, PREV_POLISH, gamma=ST.root_gamma,
-                                    **off_root(ST.prev_root_swap))
-        pv.update(root_swap=dict(LAST_FINISH), polish=len(old_moves), after_finish=lst(old))
-        if ST.prev_prune:
-            from topo.runs.main_cases import prune
-            old, cut = prune(model, old, gamma=ST.prune_gamma)
-            pv.update(pruned=lst(cut), after_prune=lst(old))
-        old, old_dropped = decided(model, old) if True and ST.decided_step else (old, [])
-        margin = KEEP_MARGIN if ST.prev_margin else 0.      # phase P: VAL0 weighs the two at margin 0
-        keep = score(model, old) <= score(model, tree)+margin
-        pv.update(final=lst(old), H=round(float(score(model, old)), 3), kept=bool(keep), margin=margin,
-                  seconds=round(time.perf_counter()-t1, 1))
-        if keep:
-            if undecided is not None:
-                undecided.extend(old_dropped)
-            return old, model, old_moves, True
     if undecided is not None:
         undecided.extend(dropped)
     return tree, model, moves, False

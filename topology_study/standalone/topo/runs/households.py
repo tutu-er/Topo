@@ -13,9 +13,20 @@ Two worlds share one interface (`world`), used by probe_cert.probe_day:
               actual quarter-hour load: a deferrable load defers at most its share of the load that is there, nothing
               exceeds the main fuse, only authorised batteries export; the states carry the delivered energy into
               the later hours. Pay as delivered; the day budgets with the committed cost.
-  Rooms       the M set (microgrid PCCs): each microgrid's battery power as its room at flat prices, as before; the
-              contracted import (the fuse) holds per quarter-hour at delivery (cap_import; F1's replay,
-              diagnostics/battery_replay.py, runs the batteries' charge and enforces it itself).
+  Rooms       the M set (microgrid PCCs) of the "menus" world (2026-12-06 to 2026-12-18): each microgrid's battery
+              power as its room at flat prices, every hour whatever its charge; the contracted import (the fuse) holds
+              per quarter-hour at delivery (cap_import; F1's replay, diagnostics/battery_replay.py, runs the
+              batteries' charge and enforces it itself). Rows of that world rebuild with it.
+  Microgrids  the M set of the "battery" world (D20, the user's correction of 2026-12-18, EXPERIMENTS.md "The
+              corrected M-set world"): F1's state-of-charge world (arm "soc", PHASE_F_MODEL.md), live. Each
+              microgrid's battery runs mg_net's self-consumption controller quarter-hour by quarter-hour (`Batteries`),
+              its charge carried from the passive history (which must equal mg_net's to 1e-12: F1's check V1, asserted
+              every day); every hour it offers, each way, the largest change it can hold in all four quarter-hours
+              under its own forecast from its exact charge, at most its battery power, at the flat prices (the order
+              code cuts the ranges into its four sizes, probe.feasible_blocks); an order is executed on top of the
+              counterfactual dispatch within the battery's power, its charge and the contracted import (F1's
+              correction 1), and the charge it leaves drives the controller in later hours (the rebound the meters
+              see). Pay as delivered at the flat prices.
 Batteries run at unity power factor (as main_cases.Case.mg_net runs the M set's), a deferrable load and its rebound
 at the device's own factor, 0.95 (assumed: the middle of the homes' 0.90-0.99, which vary by the hour with the rest
 of the home's load, main_cases.Case.tan): `order_tan` gives one factor per meter, for the prediction
@@ -31,6 +42,8 @@ offers_at(h), the same from the current state without keeping it (the day's evid
 the order's Q per P (a number or one per meter); committed(u, offers), the accepted offers' CNY; deliver(h, u) -> (P
 change, Q change, log): the changes
 for Simulator.hours (pu, per meter or quarter-hours x meters; None: none) and the hour's delivery log ({} if none).
+A world whose room changes by the hour (Microgrids) also has hour_ranges(): (up, down) in pu of the hour menu(h) was
+last called for, which the order code takes in place of rating() (probe_cert.probe_day); the questions keep rating().
 """
 from __future__ import annotations
 
@@ -104,19 +117,6 @@ def flat_only(f):
     return not hasattr(f, "label")
 
 
-def rating(f):
-    """(up, down) pu: each meter's largest possible offer (node_probe.participants)."""
-    if flat_only(f):
-        return flat_rating(f)
-    if getattr(f, "der", ""):
-        return mg_rating(f)
-    if getattr(f, "single_flex_kw", 0.):
-        raise NotImplementedError("single_flex_kw is a first-freeze sensitivity: run it with WORLD = 'flat'")
-    kind, _ = draw(f)
-    up = np.where(kind == BATTERY, BAT_KW, np.where(kind == LOAD, LOAD_KW, 0.))/BASE_KW
-    return up, up.copy()
-
-
 def order_tan(f):
     """The order's Q per P: one number (every meter alike) or one per meter (FLEX_MODEL.md section 5)."""
     if flat_only(f):
@@ -127,12 +127,15 @@ def order_tan(f):
 
 
 def world(f, sim, first_hour, kind=None):
-    """The participants of the probing day that starts at `first_hour` (its state at the day's start); kind: "flat"
-    or "menus" (None: WORLD)."""
-    if ('menus' if kind is None else kind) == "flat" or flat_only(f):
+    """The participants of the probing day that starts at `first_hour` (its state at the day's start); kind: "flat",
+    "menus" or "battery" (None: WORLD). The A set's homes are the same in "menus" and "battery"; the M set's
+    microgrids are Rooms in "menus", Microgrids in "battery"."""
+    kind = 'battery' if kind is None else kind
+    assert kind in ("flat", "menus", "battery"), f"unknown world {kind!r}"
+    if kind == "flat" or flat_only(f):
         return Flat(f)
     if getattr(f, "der", ""):
-        return Rooms(f, sim, first_hour)
+        return Microgrids(f, sim, first_hour) if kind == "battery" else Rooms(f, sim, first_hour)
     return Households(f, sim, first_hour)
 
 
@@ -209,6 +212,268 @@ class Rooms(Flat):
         acc = np.asarray(u, float)*BASE_KW
         e_del = DT*np.clip(np.sign(acc)[None, :]*d, 0., None).sum(axis=0)
         return float((np.where(acc > 0, up, down)*np.minimum(e_del, np.abs(acc))).sum())
+
+
+HOLD_TOL = 1e-7     # kW: a change is held when it is delivered within this in every quarter-hour (F1's TOL)
+BISECT = 40         # bisection steps of an hour's range (F1's): to 2^-40 of the battery's power
+LIMIT_TOL = 1e-9    # kW and kWh: the tolerance of the limit-violation counters (Microgrids.deliver)
+BATTERY_VERSION = 1     # Microgrids' revision, recorded in every row of the "battery" world (battery_world)
+
+
+def battery_world():
+    """The "battery" world's own settings, recorded with its kind in every rung (probe_cert.run_switches; the review
+    of 4538c48, F8), so a later revision of Microgrids can be told apart in the rows."""
+    return dict(version=BATTERY_VERSION, hold_tol=HOLD_TOL, bisect=BISECT, limit_tol=LIMIT_TOL,
+                forecast="the same quarter-hour's mean over every earlier day of the net power before the battery",
+                start="the passive history's charge (one probing day per passive history)")
+
+
+class Batteries:
+    """An M case's batteries as main_cases.Case.mg_net runs them (kW, quarter-hours x meters), one step at a time.
+    F1's `Batteries` (experiments/node_miqp/diagnostics/battery_replay.py, PHASE_F_MODEL.md section 2, 2026-12-05),
+    ported with its arithmetic unchanged, so the passive series is mg_net's to the bit (F1's check V1); order_step
+    also reports the parts the live world logs (`parts`). Ideal batteries (no conversion losses, as mg_net)."""
+
+    def __init__(self, f, extra_hours=24):
+        from topo.runs import main_cases as mc
+        d = mc.DERS[f.der]
+        is_mg, kwp, orient, bat, kwh, tou = f.mg()
+        p = f.demand(extra_hours)[0]*BASE_KW
+        self.no_surplus = is_mg & (np.random.default_rng([SEED, 19, f.key]).random(f.n) < d.get("no_surplus", 0.))
+        rng = np.random.default_rng([SEED, 18, f.key])
+        T = len(p)
+        day0 = int(rng.integers(mc.PV_DAYS[0], mc.PV_DAYS[1]-mc.DATA_HOURS//24))
+        sun = np.repeat(mc.pv_profiles()[orient][:, 24*day0:24*day0+T//4].T, 4, axis=0)
+        self.pre = p-sun*kwp[None, :]*np.clip(1+.05*rng.normal(size=p.shape), 0., None)    # net power before battery
+        self.is_mg, self.bat, self.kwh, self.tou, self.imp = is_mg, bat, kwh, tou, d.get("import_kw")
+        self.T = T
+
+    def control(self, t, soc, pre=None):
+        """The controller's dispatch in quarter-hour t from charge `soc` (kWh), as mg_net computes it (in its order of
+        operations, so the passive series is mg_net's to the bit): (net power before the battery, battery kW, +
+        charging). `pre`: a forecast in place of the actual net power before the battery."""
+        net = self.pre[t] if pre is None else pre
+        h = (t//4) % 24+.5-.5
+        bat, kwh = self.bat, self.kwh
+        want = np.where(net < 0, np.minimum(-net, bat), -np.minimum(np.clip(net, 0., None), bat))
+        sched = np.where(2 <= h < 6, bat/2, np.where(18 <= h < 22, -np.minimum(np.clip(net, 0., None), bat), 0.))
+        b = np.where(self.tou, sched, want)
+        b = np.clip(b, -soc/.25, (kwh-soc)/.25)
+        if self.imp is not None:
+            b = np.minimum(b, np.maximum(self.imp-net, 0.))
+        return net, b
+
+    def apply(self, net, soc, b):
+        """(PCC net power, the charge after) for battery power b."""
+        out = net+b
+        if self.no_surplus.any():
+            out = np.where(self.no_surplus, np.maximum(out, 0.), out)
+        return out, soc+.25*b
+
+    def step(self, t, soc, pre=None):
+        """Quarter-hour t with no order: (net power, the charge after)."""
+        net, b = self.control(t, soc, pre)
+        return self.apply(net, soc, b)
+
+    def order_step(self, t, sa, sb, delta, pre=None, parts=None):
+        """Quarter-hour t of an hour, two tracks (PHASE_F_MODEL.md, section 3, item 4): the counterfactual from charge
+        sb (the controller's dispatch b0), and the executed from charge sa: the user holds its counterfactual dispatch
+        and adds the order, b = b0 + delta (kW, + more consumption), limited to the battery's power and to the energy
+        left from sa; then the import limit on the actual net power (F1's correction 1, the user, 2026-12-05): the
+        order never makes the PCC import above the limit, or more above it than the counterfactual already is,
+        net + b <= max(limit, net + b0). The battery's power and energy come first: where they cannot meet the import
+        limit (a down order earlier in the hour emptied it) the import goes over (counted by Microgrids.deliver).
+        Returns (executed net, sa after, counterfactual net, sb after); `parts` (a dict) receives the executed battery
+        power b, the counterfactual b0 and the kW the import limit cut from the executed track (`cut`, >= 0). delta 0
+        with sa = sb gives the counterfactual to the bit (b0 already meets every bound)."""
+        net, b0 = self.control(t, sb, pre)
+        nb, sb = self.apply(net, sb, b0)
+        lo = np.maximum(-self.bat, -sa/.25)
+        b = np.clip(b0+delta, lo, np.minimum(self.bat, (self.kwh-sa)/.25))
+        held = b
+        if self.imp is not None:
+            b = np.maximum(np.minimum(b, np.maximum(self.imp-net, b0)), lo)
+        na, sa = self.apply(net, sa, b)
+        if parts is not None:
+            parts.update(b=b, b0=b0, cut=held-b)
+        return na, sa, nb, sb
+
+    def run(self, t0, t1, soc):
+        """Quarter-hours t0..t1-1 with no order: (net power, charge at the start of each quarter-hour, final charge)."""
+        nets, socs = [], []
+        for t in range(t0, t1):
+            socs.append(soc)
+            net, soc = self.step(t, soc)
+            nets.append(net)
+        return np.array(nets).reshape(-1, len(soc)), np.array(socs).reshape(-1, len(soc)), soc
+
+
+class Microgrids(Rooms):
+    """The M set in the "battery" world (D20, 2026-12-18; F1's arm "soc", PHASE_F_MODEL.md sections 2-6, live): each
+    microgrid's battery carries its charge through the probing day, so what it offers and delivers depends on the
+    charge the passive days and the day's earlier orders left.
+      state     the charge at the day's first quarter-hour is the passive history's (the controller from half full at
+                the data's start); the passive net power must equal the simulator's (mg_net's) to 1e-12, asserted;
+      offers    each hour (`menu`), per microgrid and direction, the largest change it can hold in all four
+                quarter-hours under its own forecast of its net power before the battery (the same quarter-hour's mean
+                over the earlier days: no future information) from its exact charge, at most its battery power
+                (`ranges`, by bisection, as F1); homes without a battery offer nothing. menu returns None (the
+                room-based order: probe.feasible_blocks cuts each range into its four sizes at the flat prices), and
+                hour_ranges() gives the ranges to the order code; rating() stays each battery's power (the questions);
+      delivery  per quarter-hour, with the actual net power (`deliver`), the counterfactual track (the controller from
+                the hour's starting charge, no order) and the executed track (Batteries.order_step); delivered =
+                executed minus counterfactual net power; the charge after the hour is the executed track's, so the
+                controller's rebound shows at the meters in later hours, also at meters with no order and in hours
+                with none; P only (unity power factor);
+      money     committed: the flat cost of the accepted order (Rooms.committed); settled: pay as delivered at the flat
+                prices (Rooms.settle: the delivered energy in the accepted direction, at most the accepted);
+      limits    each quarter-hour's battery power within [-P, P] and charge within [0, E] are asserted and counted
+                (V3); the import above max(the contracted import, the counterfactual) is counted only (it can follow
+                when the battery's own limits bind), for DER kinds with a contracted import (DERS' import_kw).
+    Hours run in order from the day's first (menu(h), then deliver(h, u), h = 0, 1, ...).
+    One probing day per passive history: the day starts from the passive history's charge, so a second probing day
+    in a row would drop the first day's executed charge and its rebound. probe_cert.battery_days refuses it (the
+    review of 4538c48, F1); multi-day M probing needs its own registration and the worlds chained across days.
+    A day without an order (NOORD) is the passive simulator's day: dp is exactly 0 every hour, so its data equal the
+    passive hours simulated hour by hour bit for bit (as every probing day is simulated); against one batch simulation
+    of the same hours (the 6 + 0 case's sixth day) they differ by the power flow alone (physics.power_flow stops when
+    the largest voltage step over its rows falls below 1e-11; measured up to 2e-12 pu in the PCC's P on the seed-81
+    cases, in every world: the review's F3, test_battery_world.test_v2)."""
+
+    def __init__(self, f, sim, first_hour):
+        super().__init__(f, sim, first_hour)
+        self.B = Batteries(f)
+        nets, _, self.soc = self.B.run(0, 4*first_hour, self.B.kwh/2)
+        diff = float(np.abs(nets/BASE_KW-sim.p[:4*first_hour]).max(initial=0.))
+        assert diff <= 1e-12, f"{f.name}: the passive trajectory differs from mg_net by {diff} pu (F1's check V1)"
+        self.room_kw = self.room*BASE_KW                # each battery's power (kW): the largest range (F1's room)
+        self.hour = 0                                   # the day's next hour to deliver
+        self.last = None                                # (hour, up kW, down kW) of the last menu
+        self.trace = None                               # the last hour's quarter-hour arrays (tests and audits)
+
+    # -------------------------------------------------------------- offers
+    def forecast(self, t):
+        """The user's own forecast of quarter-hour t's net power before the battery: that quarter-hour's mean over
+        every earlier day in the data."""
+        assert t >= 96, "a forecast needs an earlier day"
+        return self.B.pre[[t-96*d for d in range(1, t//96+1)]].mean(axis=0)
+
+    def holds(self, t0, fc, delta):
+        """Per meter: whether the change `delta` (kW) is delivered in all four quarter-hours from t0 from the current
+        charge under the forecast `fc` (no limit binds on the executed track against the counterfactual)."""
+        sa, sb, ok = self.soc.copy(), self.soc.copy(), np.ones(len(delta), bool)
+        for k in range(4):
+            na, sa, nb, sb = self.B.order_step(t0+k, sa, sb, delta, pre=fc[k])
+            ok &= np.abs(na-nb-delta) <= HOLD_TOL
+        return ok
+
+    def ranges(self, h):
+        """(up, down) in kW at hour h of the day: per meter the largest change it can hold over the hour from its
+        current charge under its forecast, at most its battery power (0 without a battery)."""
+        t0 = 4*(self.first+h)
+        fc = [self.forecast(t0+k) for k in range(4)]
+        out = []
+        for sign in (1., -1.):
+            full = self.holds(t0, fc, sign*self.room_kw)
+            lo, hi = np.zeros_like(self.room_kw), self.room_kw.copy()
+            todo = ~full & (self.room_kw > 0)
+            for _ in range(BISECT):
+                mid = (lo+hi)/2
+                ok = self.holds(t0, fc, sign*np.where(todo, mid, 0.))
+                lo, hi = np.where(todo & ok, mid, lo), np.where(todo & ~ok, mid, hi)
+            out.append(np.where(full, self.room_kw, lo))
+        return out
+
+    def menu(self, h):
+        """Computes and keeps hour h's ranges (hour_ranges); None: the room-based order at the flat prices."""
+        assert h == self.hour, f"menu for hour {h} while the charge is at hour {self.hour}"
+        up, down = self.ranges(h)
+        self.last = (h, up, down)
+        return None
+
+    def hour_ranges(self):
+        """(up, down) in pu: the current hour's ranges (menu(h) of the hour not yet delivered)."""
+        assert self.last is not None and self.last[0] == self.hour, "hour_ranges before the hour's menu"
+        return self.last[1]/BASE_KW, self.last[2]/BASE_KW
+
+    # -------------------------------------------------------------- the hour
+    def deliver(self, h, u):
+        """Hour h quarter by quarter on the actual net power: (P change against the passive simulator, pu, 4 x n; Q
+        change, zeros; the hour's log). u: the accepted order (pu per meter) or None (no order: the controller alone,
+        from the charge earlier orders left)."""
+        assert h == self.hour, f"hour {h} delivered while the charge is at hour {self.hour}"
+        if self.last is None or self.last[0] != h:
+            self.menu(h)                                # the hour's offers, for the log
+        _, up, down = self.last
+        u = np.zeros(self.f.n) if u is None else np.asarray(u, float)
+        acc = u*BASE_KW                                 # accepted, kW (+: more consumption)
+        t0 = 4*(self.first+h)
+        rows = slice(t0, t0+4)
+        soc0 = self.soc.copy()
+        sa, sb, pa, nbs, bs, socs, cut = soc0.copy(), soc0.copy(), [], [], [], [], 0.
+        for k in range(4):
+            parts = {}
+            na, sa, nb, sb = self.B.order_step(t0+k, sa, sb, acc, parts=parts)
+            pa.append(na)
+            nbs.append(nb)
+            bs.append(parts["b"])
+            socs.append(sa)
+            cut += DT*float(parts["cut"].sum())
+        self.soc, self.hour = sa, h+1
+        pa, nbs, bs, socs = np.array(pa), np.array(nbs), np.array(bs), np.array(socs)
+        self.trace = dict(hour=h, soc0=soc0, executed=pa, counterfactual=nbs, battery=bs, soc=socs)
+        deliv = pa-nbs                                  # delivered: executed minus counterfactual net power (kW)
+        dp = pa/BASE_KW-self.sim.p[rows]                # what the meters see against the passive simulator
+        bad = [int((np.abs(bs) > self.B.bat+LIMIT_TOL).sum()),                       # battery power outside [-P, P]
+               int(((socs < -LIMIT_TOL) | (socs > self.B.kwh+LIMIT_TOL)).sum()),     # charge outside [0, E]
+               0 if self.B.imp is None else                                          # import over max(I, the
+               int((pa > np.maximum(self.B.imp, nbs)+LIMIT_TOL).sum())]              # counterfactual): kinds with I
+        assert bad[0] == 0 and bad[1] == 0, f"{self.f.name} hour {h}: a battery outside its limits {bad} (V3)"
+        mg = np.flatnonzero(self.B.is_mg)
+        sign = np.sign(acc)
+        e_acc = np.abs(acc)*1.                          # kWh over the hour
+        e_del = DT*np.clip(sign*deliv, 0., None).sum(axis=0)                 # in the accepted direction
+        e_rev = DT*np.clip(-sign*deliv, 0., None).sum(axis=0)*(sign != 0)    # in the opposite direction
+        ordered = np.flatnonzero(acc)
+        off = DT*np.abs(dp).sum(axis=0)*BASE_KW         # kWh the meters differ from the passive world (the rebound)
+        log = dict(
+            soc={int(i): round(float(soc0[i]), 3) for i in mg},
+            offered_up={int(i): round(float(up[i]), 3) for i in mg},
+            offered_down={int(i): round(float(down[i]), 3) for i in mg},
+            accepted={int(i): float(acc[i]) for i in ordered},       # kW unrounded: rebuild_day replays them exactly
+            delivered={int(i): [round(float(x), 4) for x in deliv[:, i]] for i in ordered},
+            kwh_accepted=round(float(e_acc.sum()), 4), kwh_delivered=round(float(np.minimum(e_del, e_acc).sum()), 4),
+            kwh_short=round(float(np.clip(e_acc-e_del, 0., None).sum()), 4),
+            kwh_over=round(float(np.clip(e_del-e_acc, 0., None).sum()), 4), kwh_reverse=round(float(e_rev.sum()), 4),
+            committed=round(flat_cost(u), 3), settled=round(self.settle(u, deliv), 3),
+            fuse_cut=round(cut, 4), kwh_off_passive=[round(float(off[acc != 0].sum()), 4),
+                                                     round(float(off[acc == 0].sum()), 4)],
+            import_limit=self.import_check(pa, rows, acc), violations=bad)
+        return dp, np.zeros_like(dp), log
+
+    def import_check(self, p_exec, rows, acc):
+        """F1's import-limit report (correction 1, the user, 2026-12-05): PCC import above the limit (the
+        microgrids' contracted import, the houses' main fuse), meter by meter and quarter by quarter of the hour,
+        against the no-probing world (the simulator's passive series):
+          pre       [meter-quarters, kWh above the limit] where the no-probing world is already above it;
+          caused    [at meters ordered this hour, at other meters (the state earlier orders left), kWh above the
+                    limit, largest kW above] where the no-probing world is within the limit and the metered power is
+                    not;
+          worsened  [meter-quarters, kWh added, largest kW added] where both are above and the metered power is
+                    higher;
+          peak      [largest no-probing import, largest metered import] (kW, any meter): the headroom."""
+        lim = self.limit[None, :]
+        pas = self.sim.p[rows]*BASE_KW
+        op, oe = pas > lim+1e-9, p_exec > lim+1e-9
+        ordered = np.broadcast_to((acc != 0)[None, :], op.shape)
+        caused, worse = oe & ~op, oe & op & (p_exec > pas+1e-9)
+        kwh = lambda m, a, b: round(float(DT*np.where(m, a-b, 0.).sum()), 4)
+        top = lambda m, a, b: round(float(np.where(m, a-b, 0.).max(initial=0.)), 3)
+        return dict(pre=[int(op.sum()), kwh(op, pas, lim)],
+                    caused=[int((caused & ordered).sum()), int((caused & ~ordered).sum()), kwh(caused, p_exec, lim),
+                            top(caused, p_exec, lim)],
+                    worsened=[int(worse.sum()), kwh(worse, p_exec, pas), top(worse, p_exec, pas)],
+                    peak=[round(float(pas.max()), 3), round(float(p_exec.max()), 3)])
 
 
 class Households:

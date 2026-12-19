@@ -141,10 +141,14 @@ def tree_family(edges, n, threshold):
     return canonical(family)
 
 
-def rnj(shared, depth):
+def rnj(shared, depth, tol=0.):
     """Recursive neighbour joining: join the pair with the longest shared path, the new node's shared path to the
-    others being the median over its members."""
+    others being the median over its members. tol (D21's RNJ-t, P0 2026-12-18; 0 = the builder as registered, the
+    same code path): a fraction of the median depth, threshold = tol x max(median depth, 1e-12); joining stops when
+    the longest shared path is at or below it, and a third node joins the pair when its shared path to them is within
+    it of the pair's (as rnj_wzzt_dr/readable/sources.rnj; 0 tests both against 0, as before)."""
     n = len(depth)
+    thr = tol*max(float(np.median(depth)), 1e-12) if tol else 0.
     depths = dict(enumerate(map(float, depth)))
     key = lambda a, b: (min(a, b), max(a, b))
     values = {key(i, j): float(shared[i, j]) for i, j in combinations(range(n), 2)}
@@ -152,12 +156,12 @@ def rnj(shared, depth):
     active, edges, hidden = list(range(n)), [], -2
     while len(active) > 1:
         a, b = max(combinations(active, 2), key=lambda pair: (get(*pair), tuple(-v for v in sorted(pair))))
-        if get(a, b) <= 0.:
+        if get(a, b) <= thr:
             edges += [(-1, node, depths[node]) for node in active]
             active = []
             break
         top = get(a, b)
-        group = [a, b]+[x for x in active if x not in (a, b) and top-min(get(a, x), get(b, x)) <= 0.]
+        group = [a, b]+[x for x in active if x not in (a, b) and top-min(get(a, x), get(b, x)) <= thr]
         depths[hidden] = top
         edges += [(hidden, x, max(0., depths[x]-top)) for x in group]
         rest = [x for x in active if x not in group]
@@ -195,14 +199,20 @@ def nj(shared, depth):
     return tree_family(edges, n, 1e-10)
 
 
-def rg(shared, depth):
+def rg(shared, depth, tol=0.):
     """Recursive grouping (Choi, Tan, Anandkumar and Willsky, JMLR 2011) on the path metric with the PCC (-1) observed.
     With Phi_abk = d_ak - d_bk over the other active nodes k: b is the parent of leaf a when Phi_abk = d_ab for every k;
     a and b are siblings when Phi_abk is the same for every k (to eps). Related nodes form families; a family gets its
     observed parent when one passes the parent test against all members, else a new hidden parent. When no pair is
-    related, the most sibling-like pair is grouped."""
+    related, the most sibling-like pair is grouped. tol (D21's RG-t, P0 2026-12-18; 0 = the builder as registered, the
+    same code path): threshold = tol x max(median depth, 1e-12), eps = max(threshold, 1e-9 x max(median depth,
+    1e-12)), and an edge into a hidden node no longer than max(1e-10, threshold) is contracted, as
+    rnj_wzzt_dr/readable/sources.rg (the registered predecessor's tolerance)."""
     n = len(depth)
     eps = 1e-9*max(float(np.median(depth)), 1e-12)
+    thr = tol*max(float(np.median(depth)), 1e-12) if tol else 0.
+    if tol:
+        eps = max(thr, eps)
     dist = {}
 
     def setd(a, b, v):
@@ -277,7 +287,7 @@ def rg(shared, depth):
         active = new_active
     if len(active) == 2:
         edges.append((active[0], active[1], max(0., d(*active))))
-    return tree_family(edges, n, 1e-10)
+    return tree_family(edges, n, max(1e-10, thr) if tol else 1e-10)
 
 
 # ------------------------------------------------------------------ the clusterings
