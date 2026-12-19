@@ -6006,6 +6006,33 @@ M1_0 s85 45 -> 46, M2p_1 s82 57 -> 72, s83 52 -> 59, s84 47 -> 59), worse on 3 (
 1917 / 1895 of 3312, cabinet lines 76 / 75 of 120, false lines 62 / 70. Solver: topology solves stopped 126 of 4299
 in 42 cases (WG) vs 26 of 4160 in 11 cases (PROP; 8 of them in M2p_1 s83, gap up to 473 H). Wall 49.9 -> 73.8 job-h
 (x 1.48). These are P1.2R's starts (already in use there). Readout runs_mirror/WGT_full/WGT_full_s8186.md.
+*OF, code and correction (2026-12-19 14:37 UTC).* Branch exp/prop_offers_20261219 (from 71769df): C1 44688c6 (+
+030956d) the cleanup, C2 2751916 (+ 852bcb5) the M menus, C3 5eb05f2 (+ ef077a9, cc032bd) the standalone; 690 tests
+passed, none skipped; C1 decision-neutral against 71769df (weights bit-identical on 300 inputs, orders, a full smoke
+day); A1_0 s81 5 + 1 first 3 hours identical at C1 + C2 (293 offers, 3 orders, 102.65 CNY); the standalone's check
+8 (new): the study's and the standalone's first 3 hours identical on A1_0 and M2p_1 s81 (menus, kept offers,
+orders, committed and settled CNY, delivered kWh, kappa_R, p_R, w_R; solves at fixed work limits). M2p_1 s81 hour
+120: 307 own offers, all kept by the operator; before OF 368 blocks, 61 of them under 0.01 kW (empty or tiny ranges),
+the others the same sizes and prices; resizing shows only in hours where the band, the transformer or the budget
+binds. Correction of the design note above: with Z_DAY = 0 the margin is the target, so the passive rate decides
+nothing (kappa_R acts only through `shrink`, the order's view of each rival's separation); it is an unused
+passive-rate calculation of finding 2 and is removed in C1b (passive_rate, SAMPLE_HOURS, margin, Z_DAY, the KAPPA
+switch's unused "leader" rule), decision-neutral, the hourly log's "passive" (this hour's passive evidence) kept.
+BATTERY_VERSION 2: the preflight accepts v1 rows for starts and A days (A menus byte-identical) and refuses v1 on M
+probing days.
+
+*OF paired seed-81 check (recorded 2026-12-19 14:38 UTC, before any row; at OF's final head after C1b, against the
+same code without OF, a6f837c = 71769df in the probing day; leaked cap in both, the cap correction measured apart).*
+Starts: PROP's 96 starts (seed 81). (1) PROP 5 + 1 + DUAL on the 8 M cases (M2p, M2s, M0, M1, draws 0, 1) at OF and
+at a6f837c side by side (the replica gives the noise floor; P1.2R's own seed-81 rows a second pre-OF run). (2) PROP
+5 + 1 on 4 A cases (A2p_0, A2p_1, A1_0, N0_0) at both, day only: expected identical. (3) RAND-H rep 1, RAND-F rep 1
+and EXC on M2p_1 and M1_0 at both, plan = the same version's PROP day, day only. (4) Check 8 extended to the full 24
+hours (work limits, deterministic) on A1_0 and M2p_1. Read: on every day of OF, each order is one of its
+participant's own offers (never resized), within the hour's and the day's budget, the power cap and HOMES; delivered
+kWh and settled CNY as the world's rules give (M: flat prices on delivered energy; A: pay as delivered); on the
+a6f837c days, how many ordered M blocks were resized; then MAST first, cabinet lines, false lines, committed and
+settled CNY, delivered kWh, the solver check, case by case against the replica; for the baselines their spend
+against the plan (D6's r_S). Estimate about 60 job-h. No freeze, no rerun beyond these.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
