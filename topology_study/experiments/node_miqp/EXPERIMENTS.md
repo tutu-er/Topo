@@ -5955,6 +5955,34 @@ starts when its starts land (part file checked by preflight rows --expect 32); a
 line by line against the merged 96 starts. Readouts (wgt_readout tables, MAST first): PROP start -> DUAL end, NOORD
 start -> end, NOORD vs PROP ends, OPT vs PROP ends on M. Estimate ~355-385 job-h, 13-18 h at 28 slots. The P0S-2 gate
 as P1 closed's (D6 acknowledged), allowing exactly a6f837c's files over 9bdb0ab. Nothing adopted or frozen.
+*Offer formation and cleanup (OF), recorded 2026-12-19 11:48 UTC before any row; the user's five findings of
+2026-12-19 (unify A and M offer formation; clean up obsolete terms and log p_R as HG-W's; keep kappa_R with a clearer
+meaning; research code first, then the standalone; regression tests and paired seed-81 checks before any rerun; kept
+apart from the M-set aggregate-cap correction, branch exp/prop_standalone_audit_20261219, so each effect is measured
+alone; core PROP unchanged; no freeze, no large rerun, no confirmation).* Found in the code (a1672e9): the A set
+(households.Households) forms its own discrete menu (four sizes a direction from its state and own forecast, priced
+as FLEX_MODEL.md), and the operator (probe_order_exact.menu) drops an offer outside the voltage band, the transformer
+limit or the budget without resizing it. The M set (households.Microgrids, the battery world) returns no menu: its
+holdable ranges go to probe.feasible_blocks, which clips each range to the voltage band, the budget and the
+transformer and then cuts the clipped range into four sizes, so network limits and the budget resize M offers. Every
+probing order (PROP's order_miqp, RAND-H and RAND-F's fill_order, EXC's exc_order, phase Q's random_order) reads the
+same probe_order_exact.menu. Design: (1) Microgrids forms its own menu each hour, as Households: per direction k/4 of
+its largest holdable change (k = 1..4, the same ranges from its exact charge and own forecast, at most its battery
+power), each at the flat prices (the M set's pricing unchanged), sizes below households.MIN_KW not made; the operator
+then filters as for A (band, transformer, budget; dropped, never resized); delivery, the controller, the charge and
+pay-as-delivered settlement unchanged; the legacy "menus" (Rooms) and "flat" worlds unchanged for replays of their
+rows. (2) Cleanup of the probing day where a term no longer decides anything under HG-W (HALF_GAP): pi_R, phi_R, the
+order rate and day estimate behind phi_R, the passive-settle forms, the non-HG-W weight branches and their
+switches, the first freeze's temporary devices; the passive rate stays (it sets each question's needed evidence
+delta_R through kappa_R and the margin). The hourly log's p_R becomes HG-W's, p_R = 1/(1 + exp(g_R / 2)), with w_R
+= 2 p_R. (3) kappa_R kept with its update rule; described as the realised effectiveness of the predicted probing
+evidence (model approximation, parameter refitting, forecasting and physical delivery errors together). (4) Research
+code first (branch exp/prop_offers_20261219 from 71769df, without the cap correction), cleanup and offers as two
+separate commits, then the standalone regenerated and its documents synchronised. (5) Expected: x + 0 rows and every
+A-set day unchanged in decisions (the cleanup is log-only; the A path is unchanged); M-set probing days change
+(PROP and every probing baseline). Checked before any rerun: regression tests, paired seed-81 days against the same
+code without the change (P1.2R's seed-81 rows, a6f837c, same starts), the standalone's equivalence on an A and an M
+day.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
