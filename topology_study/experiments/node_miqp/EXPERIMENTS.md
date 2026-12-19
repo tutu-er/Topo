@@ -5867,6 +5867,19 @@ the 96-case rerun and P1.2 from WGT starts are the user's call after the readout
 on N0_0_n55_s81 gave WG's tree (MAST 55/55), its one stopped node MIQP (gap 0.93 H at 240 s) proved in 137 s. Estimate
 13-44 job-h, 1.2-5 h wall at 29 slots. Not covered: the EDP wrapper (edp_wg.py hard-codes WG) and the passive runner's
 WG label.
+*WGT is the base method (2026-12-19 ~05:05 UTC; the user, asked whether OPT should also get the longer limits so WG vs
+OPT stays a fair comparison: "No, just WGT, the basic method is set to be WGT, we will design ablation for it; Maybe we
+need a more clear name").* So OPT keeps its 240 s rows (no OPT run with the longer limits); WG vs OPT is history, and
+the comparisons of record are WGT's ablations, to be designed. A clearer name than "WGT" is open (proposed to the user:
+PROP or NMS; the code label WGT stays in the rows, with the name mapped in the notes). Pilot at that time (23 of 25
+tree-runs, readout run on the server from the partial rows): every tree identical to WG's (8 + 0 4/4, 6 + 0 10/10,
+5 + 0 9/9; MAST 98.0%, 98.6%, 95.3% both); topology solves stopped WG -> WGT: 4 -> 1, 10 -> 0, 11 -> 0 (the one left:
+M2p_1 8 + 0, a size-25 generation node MIQP, 3600 s, gap 11.70 H, was 158.61 H at 240 s); formerly stopped solves
+proved in 165-3419 s; job-h WG -> WGT 1.38 -> 2.14, 3.70 -> 3.98, 4.93 -> 6.49; DUAL on the 4 P0S-1 days: the same 4
+trees, its one stopped node MIQP proved. WGT on all 96 at x + 0: script `WGT/phaseWGT96.sh` (the 96 starts at 5 + 0
+first, for P1.2; then 8 + 0, 6 + 0; WG's commands with --arms WGT; readout against WG's stored rows). It covers the
+5 + 0 cases WG lost to OPT (A2p_1 s83, M2p_1 s83, gaps 128-1017 H at 240 s). Estimate 112-308 job-h (about 210),
+wall 4-15 h at 34 slots.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
