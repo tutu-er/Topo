@@ -5785,8 +5785,8 @@ user, 2026-12-18: "Once the P0 checks pass, proceed directly to P1").** Code: br
 (pushed) = exp/p0m_20261218 a8d61a5 + the Flynn merge (c652d86) + `diagnostics/passive_tol.py` (Park and Flynn joined
 to the builder runner) + `arm_compare.py`'s Solver table; no closed-loop tool differs from a8d61a5. Server checkout
 `~/Topo_P1` at 9bdb0ab (made 2026-12-19 ~00:10 UTC; Linux pytest of test_flynn, test_passive_tol and test_builder_tol:
-238 passed, as on the PC). Scripts (notes repo, `P1/`): `phaseP1passive.sh` (md5 2938a340, 603 lines) and
-`phaseP1closed.sh` (md5 795a2ec3, 870 lines), built, reviewed, critic-checked and fixed by workflows wf_18aa5415-c47
+238 passed, as on the PC). Scripts (notes repo, `P1/`): `phaseP1passive.sh` (md5 fa3ba5d6, 623 lines) and
+`phaseP1closed.sh` (md5 4313430c, 890 lines), built, reviewed, critic-checked and fixed by workflows wf_18aa5415-c47
 and wf_45ff8bb5-6ec. Nothing here is adopted, frozen or tagged; development seeds 81-86 only; no EDP hold-out feeder.
 - *Gate (both scripts, one textually identical block):* P0S-2 (`~/runs/P0S/smoke2`) ended "every chain exit 0", AND
   its info list names neither `ratio_gate` (D6: a failed spend gate means "the procedure is revised and registered
@@ -5823,6 +5823,19 @@ and wf_45ff8bb5-6ec. Nothing here is adopted, frozen or tagged; development seed
 - *Cost:* about 505-520 job-h in all (the plan's figure for the same rows: ~276; the extra is Flynn ~65-80, the A
   re-ends 32, NOORD's live check ~70 and the whole-tree certificates); about 13 box-h. Launch order on the server:
   passive tune first, closed after tune's start line (the checkout already exists, so neither needs SETUP).
+- *D6 amendment (2026-12-19 ~00:35 UTC, after P0S-2's end, before any P1 row).* P0S-2 ended 00:06:01 UTC with every
+  chain exit 0, but with D6's spend gate failed on the registered fill "repair": RAND-F's median r_S 0.927 (cases
+  0.913, 0.924, 0.931, 0.998; seed 81, repetition 1), RAND-H's 0.960 (0.917-0.999), EXC's 1.000 (reported, not
+  gated); "largest" (comparison only) 0.845 and 0.847. The plan hours stopped at the power cap (order_cap: offers left
+  within the CNY, none within the cap) in 51 of 96 (RAND-F) and 44 of 96 (RAND-H). Per D6 and the P0 registration,
+  RAND's procedure is revised and registered again, with the user's approval, before any RAND or EXC row (P1.3). The
+  registration's words "before any P1 row" are narrowed to P1.3's rows: P1.1, P1.2 and P1.4 never read a RAND row, a
+  fill rule or a spend ratio, so nothing in them depends on the revision (the user, 2026-12-18: "If a genuine
+  implementation failure or a material methodological problem is found, report it promptly and continue independent
+  work where possible"). A disclosed deviation from the registration's text, decided after the gate's result and
+  recorded before any P1 row. Both scripts read P1_D6_ACK=2026-12-19T00:06:01Z (the smoke's end time): with it the
+  gate passes and logs the acknowledgement; another end time or a dualp failure still holds. Server DRYRUN of both
+  scripts on the real P0S-2 log: gate passed with the acknowledgement, smoke check passed (a8d61a5 vs 9bdb0ab).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

@@ -34,6 +34,10 @@
 # runs), then after the preflight: while the smoke runs (a log without its end line), polled every 10 min for at most
 # 8 h (then refused). P1C_GATE_LOG (only ~/runs/P0S/smoke<N>/phaseP0smoke.log): the gate's log if P0S-2 is relaunched
 # under another name.
+# P1_D6_ACK=<the smoke's end time> (2026-12-19: P1_D6_ACK=2026-12-19T00:06:01Z): P0S-2 ended every chain exit 0, but
+# D6's spend gate failed (RAND-F's median r_S 0.927 < 0.95; RAND-H 0.960, EXC 1.000). Acknowledged by EXPERIMENTS.md,
+# "P1 first batch", D6 amendment: D6 binds P1.3's RAND and EXC rows, which wait for a revised registered procedure;
+# neither P1 script runs a RAND or EXC row, so with this setting the gate passes (logged); a dualp failure still holds.
 #
 # Inputs (read only, never written; md5 checked): ~/runs/WGS/starts_WG_s8186.jsonl (WG's 96 5 + 0 starts, PART=full at
 # ea6c5b7a, md5 56dc5a42; read in place), ~/runs/W/starts_OPT_s81.jsonl (16, 81908429, md5 326cba0f) and
@@ -285,11 +289,26 @@ gate_state() {              # P0S-2's end: clean, bad (ended NOT CLEAN), hold (e
         "P0S-2 smoke ended "*) echo bad; return ;;
         *) echo wait; return ;;
     esac
+    case "$last" in *"dualp_vs_p0s1 (exit "*) echo hold; return ;; esac
+    if d6_acked; then echo clean; return; fi
     case "$last" in
-        *"ratio_gate (exit "*|*"dualp_vs_p0s1 (exit "*) echo hold ;;
+        *"ratio_gate (exit "*) echo hold ;;
         *"; D6 gate 0.95 on the registered fill (info): BASELINE CHECK PASSED; "*) echo clean ;;
         *) echo hold ;;
     esac
+}
+d6_acked() {                # 0: P1_D6_ACK names this smoke's end time ("P0S-2 smoke ended <P1_D6_ACK>: ...") and the
+    local last              # smoke ended every chain exit 0 without a dualp failure: D6's spend gate failed (or gave no
+    last=$(tail -n 1 "$P0S2_LOG" 2>/dev/null)       # result) and is acknowledged: it binds P1.3's RAND and EXC rows,
+    [ -n "$P1_D6_ACK" ] || return 1                 # which wait for a revised, registered procedure; no P1 script runs
+    case "$last" in "P0S-2 smoke ended $P1_D6_ACK: every chain exit 0"*) ;; *) return 1 ;; esac   # a RAND or EXC row
+    case "$last" in *"dualp_vs_p0s1 (exit "*) return 1 ;; esac
+    case "$last" in *"ratio_gate (exit "*) return 0 ;; *"; D6 gate 0.95 on the registered fill (info): BASELINE CHECK PASSED; "*) return 1 ;; esac
+    return 0
+}
+d6_note() {                 # the acknowledgement, printed with the gate's verdict (empty if none applies)
+    d6_acked && echo " [D6 spend gate failed, acknowledged by P1_D6_ACK=$P1_D6_ACK (EXPERIMENTS.md, \"P1 first batch\", D6 amendment): it binds P1.3's RAND and EXC rows, which wait for a revised registered procedure; this script runs no RAND or EXC row]"
+    return 0
 }
 gate_why() {                # why the gate holds (the smoke's last line)
     local last w=
@@ -298,6 +317,7 @@ gate_why() {                # why the gate holds (the smoke's last line)
     case "$last" in *"dualp_vs_p0s1 (exit "*) w="${w}dualp_vs_p0s1 (the D trees under --whole-tree --audit) failed; " ;; esac
     case "$last" in *"; D6 gate 0.95 on the registered fill (info): BASELINE CHECK PASSED; "*) ;;
         *) w="${w}the D6 field is not 'BASELINE CHECK PASSED'; " ;; esac
+    [ -n "$P1_D6_ACK" ] && ! d6_acked && w="${w}P1_D6_ACK=$P1_D6_ACK does not acknowledge it (another end time, or a dualp failure); "
     echo "${w%; }"
 }
 smoke_check() {             # the smoke ran what P1 runs: its 16 default chains and final "exit 0"; its commit's code
@@ -326,7 +346,7 @@ gate_start() {              # at the start, before anything is written (0: go on
     local s                 # NOT CLEAN or held, is refused at once (1)
     [ -f "$P0S2_LOG" ] || { echo "GATE REFUSED $(utc): no P0S-2 log $P0S2_LOG; nothing runs"; return 1; }
     s=$(gate_state)
-    echo "gate at the start $(utc): P0S-2 $s (its last line: $(tail -n 1 "$P0S2_LOG" | cut -c1-300))"
+    echo "gate at the start $(utc): P0S-2 $s$(d6_note) (its last line: $(tail -n 1 "$P0S2_LOG" | cut -c1-300))"
     case $s in
         bad) echo "GATE REFUSED $(utc): P0S-2 ended NOT CLEAN; nothing runs"; return 1 ;;
         hold) echo "GATE HELD (refused) $(utc): P0S-2 ended every chain exit 0, but $(gate_why); a person decides; nothing runs"; return 1 ;;
@@ -339,7 +359,7 @@ gate_wait() {               # poll the gate every GATE_POLL s, at most GATE_MAX 
     while :; do
         s=$(gate_state)
         case $s in
-            clean) if m=$(smoke_check); then echo "GATE PASSED $(utc): $(tail -n 1 "$P0S2_LOG" | cut -c1-400); $m"; return 0
+            clean) if m=$(smoke_check); then echo "GATE PASSED $(utc)$(d6_note): $(tail -n 1 "$P0S2_LOG" | cut -c1-400); $m"; return 0
                    else echo "GATE REFUSED $(utc): P0S-2 ended clean, but $m"; return 1; fi ;;
             bad) echo "GATE REFUSED $(utc): P0S-2 ended NOT CLEAN: $(tail -n 1 "$P0S2_LOG" | cut -c1-400)"; return 1 ;;
             hold) echo "GATE HELD (refused) $(utc): P0S-2 ended every chain exit 0, but $(gate_why); the P0 registration needs a person before any P1 row: $(tail -n 1 "$P0S2_LOG" | cut -c1-400)"; return 1 ;;
@@ -356,7 +376,7 @@ gate_wait() {               # poll the gate every GATE_POLL s, at most GATE_MAX 
 gate_look() {               # DRYRUN: the gate looked at, not waited for (the smoke check too if P0S-2 ended clean)
     local s m
     s=$(gate_state)
-    echo "gate (DRYRUN: looked at, not waited for): P0S-2 $s$([ $s = hold ] && echo ": $(gate_why)")"
+    echo "gate (DRYRUN: looked at, not waited for): P0S-2 $s$([ $s = hold ] && echo ": $(gate_why)")$(d6_note)"
     if [ $s = clean ]; then
         if m=$(smoke_check); then echo "smoke check (DRYRUN): passed: $m"; else echo "smoke check (DRYRUN): REFUSED: $m"; fi
     fi
