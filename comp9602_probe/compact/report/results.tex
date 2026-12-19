@@ -45,9 +45,19 @@ Unequal $(32,8)$ &9.733&5.597&5.355&4.853&67\\
 \subsection{Which probe directions matter?}
 Table~\ref{tab:cost} reoptimizes each menu. Solo requires diagonal $X$. Pairs allows up to two active meters per trial with arbitrary signs and amplitudes. Its cone is the sum of embedded $2\times2$ positive semidefinite blocks~\cite{width}, each factorizable into such trials. Augmented adds three directions per group, proportional to $1$, $1/\sqrt{\kappa_i}$ or $1/\kappa_i$ within it and zero outside. Full is unrestricted.
 
-For ten homes, the physical Gram matrix $UU^\T=I_4/6$ gives $v=(9,17,17)/4$ at unit spend. A closest shared difference is $(-3,17,1)/17$. The parent offsets part of the lost child response. Full saves 3.42\% over optimal Solo and ties Pairs numerically. The computed $X$ is diagonally dominant. A trial spending $|X_{ij}|$ at both ends with matching relative sign realizes that entry. Solo covers the remaining diagonal. At 32 meters and seven lines, Full saves 51.64\% over Pairs and 35.66\% over the augmented menu. These comparisons change the available actions. Even with unlimited participation, a trial using a single sign can produce only entrywise nonnegative Gram contributions. Adding $X_{ij}\ge0$ to~\eqref{eq:block} gives a relaxation of that restriction. For any entrywise nonnegative symmetric $W$, replacing $H$ by $H+W$ in the denominator of~\eqref{eq:bounds} still gives a lower bound since $\ip W X\ge0$. The resulting bound 1.9300407 exceeds the unrestricted cost 1.6523221. Mixed signs therefore save at least 14.38\% against every same-sign sequence.
+For ten homes $UU^\T=I_4/6$ gives $v=(9,17,17)/4$ at unit spend. In a closest shared difference $(-3,17,1)/17$ the parent partly offsets the lost child. Full saves 3.42\% over Solo and ties Pairs numerically. The computed $X$ is diagonally dominant. Each off-diagonal $X_{ij}$ can be realized by spending $|X_{ij}|$ at each end with the appropriate relative sign. Solo trials cover the remaining diagonal.
 
-At 31 lines the saving over Pairs falls to 0.009\%. Coherent changes amplify flow on large groups but can obscure their internal contrasts. The depth test fixes prices and noise while changing both target count and group size.
+With seven lines, Full saves 51.64\% over Pairs and 35.66\% over Augmented. With 31 lines the first saving falls to 0.009\%. Coherent probes amplify flow on large groups but can hide internal contrasts. Depth changes both group size and target count. These savings measure the value of extra probe directions.
+
+Even with unrestricted participation, same-sign trials require $X_{ij}\ge0$. For symmetric entrywise nonnegative $W$, using $H+W$ in~\eqref{eq:bounds} still gives a lower bound since $\ip W X\ge0$. The dual of~\eqref{eq:block} with $X_{ij}\ge0$ supplies a $W$ giving 1.9300407. Thus mixed signs save at least 14.38\% against any same-sign plan.
+
+\lead{Can spending shares be chosen first?}
+Let $P(X)$ keep only the diagonal. At unit spend, $X$ and $P(X)$ implement the same shares in Full and Solo. If the mode is revealed later, two copies of~\eqref{eq:block} minimize the worst cost ratio
+\[
+ \min_{X\succeq0,\,\tr X=1}
+ \max\left\{\frac{R(X)}{R^\star},\ \frac{R(P(X))}{R^\star_{\rm solo}}\right\}.
+\]
+Here each denominator is the optimum with advance notice. Adding the two tests in~\eqref{eq:bounds} gives the lower bound $(a_f/R^\star+a_s/R^\star_{\rm solo})/\lam(H_f+P(H_s))$ for Full and Solo witnesses. Rational checks put the excess at 0.0067--0.0068\% for ten homes and 9.4143--9.4145\% for seven lines. In the latter, our Solo plan spends nearly all its budget on meters 1, 9, 17 and 25. Full spends 23.36\% there.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{probes}
@@ -56,13 +66,13 @@ At 31 lines the saving over Pairs falls to 0.009\%. Coherent changes amplify flo
 \end{figure*}
 
 \lead{Resistance ranges}
-With normalized witness weights above $10^{-6}$, the ten-home bounds~\eqref{eq:width} round up to $(.136,.032,.032)$. Reducing both child widths to .05 preserves the cost to six decimals. Reducing only the parent width to .05 lowers it to 4.04058. I solved these interval cases separately and checked all 28 tree pairs. A precise upstream resistance limits the parent's ability to mimic a child. For seven lines all thresholds are at most .221. Restricting every positive gain to $[1,1.221]$ still leaves the seven-line plan within $8.6\cdot10^{-8}$ of optimality in relative cost.
+Retaining normalized weights above $10^{-6}$ gives rounded-up thresholds~\eqref{eq:width} of $(.136,.032,.032)$ for ten homes. Checking all 28 tree pairs, reducing both child widths to .05 preserves cost to six decimals. Reducing just the parent width to .05 lowers cost to 4.04058 by limiting its ability to mimic a child. For seven lines every threshold is at most .221. Even on $[1,1.221]$ the plan is within $8.6\cdot10^{-8}$ of optimality in relative cost.
 
 \lead{From a matrix to a short experiment}
-For seven lines I kept the five eigenvalues above $10^{-6}$ and zeroed priced rows with norm below $10^{-5}$. In Fig.~\ref{fig:signals}(a) trial 1 contrasts the last two quarters. Six meters remain observers. I normalized the exported decimals by actual cost, removed zero private columns and tested $rF-e_je_j^\T\succeq0$ with $r=1.652322245$. The lower bound from~\eqref{eq:bounds} is $1.652321966$. Rational checks in physical coordinates avoid price square roots and certify relative loss below $1.7\cdot10^{-7}$. Truncation alone offers no guarantee.
+For seven lines I kept five eigenvalues above $10^{-6}$ and zeroed priced rows of norm below $10^{-5}$. Six meters only observe. The first trial contrasts the last two quarters in Fig.~\ref{fig:signals}(a). After normalizing by cost and removing zero private columns, I verified $1.652322245 F\succeq e_je_j^\T$ on the exported decimals. With lower bound 1.652321966, rational arithmetic in physical coordinates certifies relative loss below $1.7\cdot10^{-7}$.
 
 \subsection{What is resistance protection worth?}
-Keep all probe directions available. If every present line has gain one, define $N_0(X)$ as the effort to separate trees under that assumption. At unit spend, $1/N_0$ is the minimum squared distance for nonzero ternary shared differences, with private gains still refitted. There are $(3^7-1)/2=1{,}093$ sign classes. To upper-bound nominal separation, maximize $t$ with $\tr X=1$, $X\succeq0$, $F\succeq EGE^\T$ and $G_{jj}\ge t$ for a symmetric $m\times m$ matrix $G$. This tests only single toggles after minimizing over private differences. I evaluated the resulting plan on every class. The relaxed bound and feasible value enclose $N_0^\star$ in $[1.58145282,1.58145288]$.
+Keep all directions available. If all present gains equal one, the nominal cost $N_0(X)$ is the reciprocal of the minimum squared distance over nonzero ternary shared differences after private refits. At unit spend, maximize $t$ with $X\succeq0$, $F\succeq EGE^\T$ and $G_{jj}\ge t$ for symmetric $G\in\R^{m\times m}$. Testing only single toggles upper-bounds nominal separation. Checking the plan on all $(3^7-1)/2=1{,}093$ sign classes brackets $N_0^\star$ in $[1.58145282,1.58145288]$.
 
 \begin{table}[t]
 \caption{Same probe set, different objectives ($k=32$, $m=7$)}
@@ -79,25 +89,25 @@ Robust solution &1.64173&1.65232\\
 \end{tabular}
 \end{table}
 
-Robust design saves 15.38\% against the particular nominal solution returned. To avoid relying on its selection, I minimize $R$ over \emph{all} plans with $N_0\le1.001 N_0^\star$ (Table~\ref{tab:matched}).
+Robust design saves 15.38\% over this nominal plan. To avoid dependence on one solution, I minimize $R$ over \emph{all} plans with $N_0\le1.001N_0^\star$ (Table~\ref{tab:matched}).
 
 \lead{A simultaneous bound}
-For any lift $V=[I_m\ \Delta^\T]^\T$, $\Delta\in\R^{k\times m}$, nonnegative $b_i$ and $Q\in\R^{m\times m}$ set $a=\sum_j Q_{jj}^2$, $s=\sum_i b_i$. Every column of $V$ is a nominal toggle, so its quadratic form is at least $1/N_0$. Column $j$ of $VQ$ has quadratic form at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing at unit trace gives
+For any lift $V=[I_m\ \Delta^\T]^\T$, $\Delta\in\R^{k\times m}$, nonnegative $b_i$ and $Q\in\R^{m\times m}$ set $a=\sum_j Q_{jj}^2$, $s=\sum_i b_i$. Each column of $V$ toggles one line and has quadratic form at least $1/N_0$. Column $j$ of $VQ$ has quadratic form at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing at unit trace gives
 \begin{equation}\label{eq:near}
  \frac{a}{R}+\frac{s}{N_0}\le
  \lam\!\left(\calF^*(V(\diag(b)+QQ^\T)V^\T)\right)=:\rho .
 \end{equation}
-Consequently $R\ge a/(\rho-s/(1.001\overline N_0))$ for a feasible nominal upper bound $\overline N_0$ and positive denominator. To find witnesses, maximize $t_r$ with $G\succeq t_r e_je_j^\T$ in $m$ dimensions at a fixed nominal floor and use the dual. A rational check gives $R\ge1.75222688$ and a feasible mixture gives $R\le1.75224351$ at the constrained optimum. The saving is 5.70\%, against just 0.31\% for ten homes. Robust design pays 3.81\% more under fixed gains. With 1\%, 2\% or 3\% slack the saving falls to 2.27\%, 1.24\% or 0.42\%.
+Consequently $R\ge a/(\rho-s/(1.001\overline N_0))$ for a feasible nominal upper bound $\overline N_0$ and positive denominator. Use dual witnesses from maximizing $t_r$ with $G\succeq t_r e_je_j^\T$ in $m$ dimensions at a fixed nominal floor. Rational checks of witnesses and a feasible mixture give $1.75222688\le \min R\le1.75224351$ under the cap. The saving is 5.70\%, against just 0.31\% for ten homes. Robust design pays 3.81\% more under fixed gains. With 1\%, 2\% or 3\% slack the saving falls to 2.27\%, 1.24\% or 0.42\%.
 
 \lead{Mean accuracy}
-Replacing the mean criterion by the maximum in Fig.~\ref{fig:signals}(b) lowers the worst variance from 2.290 to 1.652 but raises the mean from 1.086 to 1.528. Lines 2 and 4--7 tie to six decimals. Since $\lambda_j=\mu/(1-v_j)$, slack lines lose weight as $\mu$ decreases. The last two quarters carry about 80\% of the final bound weight.
+Minimizing worst variance in Fig.~\ref{fig:signals}(b) lowers it from 2.290 to 1.652 but raises the mean from 1.086 to 1.528. Lines 2 and 4--7 tie to six decimals.
 
 \lead{Nonlinear check}
-I tested the robust and nominal probes on the ten-home AC feeder at noon~\cite{topo}. Both used four pairs of opposite inputs at equal effort and their own linear readouts. For each $h\in\{0,1,4\}^3$, 2,000 paired runs shared meter noise (1,800 readings per polarity, 0.05\% relative standard deviation). Thresholding recovered all three bits in 52,802 robust and 52,785 nominal runs out of 54,000 each. Only the robust plan succeeded in 123 runs, and only the nominal plan in 106.
+On the ten-home AC feeder at noon~\cite{topo}, robust and nominal plans used four opposite-input pairs at equal cost with their own readouts. Each $h\in\{0,1,4\}^3$ had 2,000 paired runs (1,800 readings per polarity, 0.05\% relative standard deviation). All bits were correct in 52,802 robust and 52,785 nominal runs out of 54,000 each. Only the robust plan succeeded in 123 runs and only the nominal plan in 106.
 
 \newpage
 \section{Conclusion}
-The interval condition reduces the closest pair search to one contraction at a time. The SDP then separates the value of coordination from protection against resistance refits. Large groups favored signed probes, while optimal pairs nearly sufficed at the finest resolution. The AC replay showed little change in average accuracy. The guarantee concerns worst-case separation under a linear response. Device limits or a trial cap can obstruct recovery.
+The interval condition reduces the closest pair search to one contraction at a time. The SDP separates the value of coordination from protection against resistance refits. For seven lines, fixing shares early cost at least 9.41\% in one mode. Large groups favored signed probes, while optimal pairs nearly sufficed at the finest resolution. The AC replay showed little change in average accuracy. The guarantee concerns worst-case separation under a linear response. Device limits or a trial cap can obstruct recovery.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations, programming, verification, writing and typesetting.

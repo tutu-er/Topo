@@ -3,10 +3,10 @@
 The [current COMP9602 project](compact/README.md) designs signed inputs before the status and resistance of multiple feeder lines are known. A contraction argument reduces the closest pair of candidate trees to one information inequality per line. A dual witness certifies which narrower resistance ranges preserve the design.
 
 * [English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [sources and course map](compact/READING.md)
-* [Standalone code](compact/nested/README.md), [NumPy solver](compact/nested/design.py), [plotting](compact/nested/figures.py) and [direct measurements](compact/nested/readout.py)
-* [Nine inputs](compact/nested/results/summary.csv), [matched nominal comparison](compact/nested/results/nominal.csv), [rational checks](compact/nested/results/certified.csv) and [nonlinear replay](compact/nested/results/replay.csv)
+* [Standalone code](compact/nested/README.md), [ten-home SDP](compact/nested/example.py), [NumPy solver](compact/nested/design.py), [plotting](compact/nested/figures.py) and [direct measurements](compact/nested/readout.py)
+* [Nine inputs](compact/nested/results/summary.csv), [common allocation](compact/nested/results/shares.csv), [matched nominal comparison](compact/nested/results/nominal.csv), [rational checks](compact/nested/results/certified.csv) and [nonlinear replay](compact/nested/results/replay.csv)
 
-Run `python compact/nested/design.py` for the quick example. In the seven-line, 32-meter case, expanding from optimal pairs to arbitrary signed trials saves 51.64% in quadratic effort. Keeping the same actions and comparing against the best protected plan within 0.1% of nominal optimality gives a 5.70% saving. The earlier [single-line, unknown-noise project](https://github.com/tutu-er/Topo/tree/3df5df4c/comp9602_probe/compact) remains available at its own revision.
+Run `python compact/nested/design.py` for the quick example. With seven lines on 32 inside meters, committing to one budget split before learning whether coordinated trials are permitted costs at least 9.41% extra in one mode. The cost of that commitment is only 0.0067% for ten homes. Keeping the same actions and comparing against the best protected plan within 0.1% of nominal optimality gives a 5.70% saving. The earlier [single-line, unknown-noise project](https://github.com/tutu-er/Topo/tree/3df5df4c/comp9602_probe/compact) remains available at its own revision.
 
 <details>
 <summary>Earlier decision-risk formulation with history fits and AC replay</summary>
