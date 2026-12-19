@@ -169,3 +169,25 @@ def test_the_dual_limits_flag(monkeypatch, tmp_path):
     lf.main(base)
     lf.main(base+["--dual-limits", "WGT"])
     assert calls == [(("D",), "WG", True, True, None), (("D",), "WG", True, True, "WGT")]
+
+
+# ------------------------------------------------------------------ the pilot's readout (wgt_readout.py)
+def test_readout_matches_each_stopped_solve_to_its_place():
+    ro = load("wgt_readout")
+    node = lambda step, size, status, seconds, gap=0., pass_=0: dict(step=step, kind="node", size=size, status=status,
+                                                                    seconds=seconds, gap=gap, **{"pass": pass_})
+    tree = dict(step="first_tree", kind="tree", size=40, status=2, seconds=3., gap=0., **{"pass": None})
+    cert = dict(step="certificate", kind="node", size=5, status=9, seconds=60., gap=2., **{"pass": None})
+    local = dict(step="first_tree", kind="local", size=3, status=9, seconds=2., **{"pass": None})
+    old = [tree, local, node("generation", 12, 2, 5.), node("generation", 14, 9, 240., 38.5), cert,
+           node("swap", 12, 9, 240., 1.5, 1)]
+    new = [tree, local, node("generation", 12, 2, 5.), node("generation", 14, 2, 900.), cert,
+           node("generation", 9, 2, 1., 0., 1), node("swap", 12, 9, 3600., .4, 1)]
+    assert ro.topo(old) == [tree, old[2], old[3], old[5]]                  # local searches and certificates out
+    assert ro.topo({"first": [tree], "N:every": [old[3]], "certificate": [cert]}) == [tree, old[3]]   # DUAL's groups
+    s = ro.stopped(ro.topo(old))
+    assert (s["n"], s["solves"], s["max_gap"], s["by_step"]) == (2, 4, 38.5, {"generation": 1, "swap": 1})
+    got = ro.matched(ro.topo(old), ro.topo(new))
+    assert [(x["step"], x["new_status"], x["new_seconds"], x["same_path"]) for x in got] == \
+        [("generation", 2, 900., True), ("swap", 9, 3600., False)]          # the swap: a new solve came before it
+    assert ro.matched(ro.topo(old), ro.topo(new[:3]))[0]["new_status"] is None    # no solve in its place
