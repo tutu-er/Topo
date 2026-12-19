@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
 
+from evidence import generate, records
 from examples import D_STAR, bounds, capped, compare, frontier, price_curve
 from robust import design
 
@@ -372,7 +373,179 @@ def geometry():
     save(fig, "geometry")
 
 
+def patterns_plot():
+    """Same prices and cap mean, different spreads. Both use the same B and C."""
+    data = records("patterns")
+    x, y, flat = [
+        np.array([float(r[key]) for r in data]) for key in ("price", "gain", "uniform_gain")
+    ]
+    star = np.argmax(y)
+    fig, ax = plt.subplots(figsize=(3.47, 1.97))
+    fig.subplots_adjust(left=0.152, right=0.962, bottom=0.235, top=0.95)
+    axes_style(ax)
+    ax.axvline(x[star], lw=0.85, ls=(0, (3, 2)), color=GRAY)
+    ax.plot(x, flat, color=RED, ls=(0, (4, 2)), lw=1.45)
+    ax.plot(x, y, color=BLUE, lw=1.9)
+    ax.plot(x[star], y[star], "o", color=BLUE, mec="white", ms=5.3, zorder=3)
+    ax.text(2.16, 14.5, "Equal caps of 5", color=RED, fontsize=8.3, ha="center")
+    ax.annotate(
+        "4.0433%",
+        (x[star], y[star]),
+        (1.93, 7.3),
+        ha="left",
+        color=BLUE,
+        fontsize=8.4,
+        arrowprops=dict(arrowstyle="-", color=BLUE, lw=0.65),
+    )
+    ax.text(2.47, 2.15, "Caps 1, 1, 9, 9", color=BLUE, ha="center", fontsize=8.3)
+    ax.set(
+        xlim=(0.98, 3.02),
+        ylim=(-0.6, 18.3),
+        xticks=[1, x[star], 2, 2.5, 3],
+        xticklabels=["1", r"$r_c$", "2", "2.5", "3"],
+        yticks=[0, 4, 8, 12, 16],
+        xlabel="Price ratio $r$",
+        ylabel="Saving over better rule (%)",
+    )
+    save(fig, "patterns")
+
+
+def study():
+    data = records("many")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.02, 2.22))
+    fig.subplots_adjust(left=0.069, right=0.977, top=0.839, bottom=0.212, wspace=0.305)
+    axes_style(left)
+    axes_style(right)
+    left.set_title("(a) Gain over the best simple rule", pad=5)
+    left.axhline(5, color=GRAY, ls=(0, (3, 3)), lw=0.8)
+    for family, label, color, style in [
+        ("list", "List", BLUE, (0, (2, 1.5))),
+        ("aligned", "Proportional", TEAL, (0, (5, 1.5))),
+        ("shuffled", "Shuffled", RED, "-"),
+    ]:
+        values = sorted(float(row["saved_menu"]) for row in data if row["family"] == family)
+        left.plot(
+            np.arange(1, len(values) + 1), values, ls=style, color=color, lw=1.5, label=label
+        )
+    left.legend(
+        loc="upper left", handlelength=2.1, handletextpad=0.5, labelspacing=0.23, fontsize=8.3
+    )
+    left.set(
+        xlim=(0, 81),
+        ylim=(-0.32, 10.25),
+        xlabel="Rank within each group of 80",
+        ylabel="Variance reduction (%)",
+        xticks=[1, 20, 40, 60, 80],
+        yticks=[0, 2.5, 5, 7.5, 10],
+    )
+    left.yaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("{x:g}"))
+    right.set_title("(b) Cone solver iterations", pad=5)
+    sizes = sorted(set(int(r["k"]) for r in data))
+    for j, k in enumerate(sizes):
+        rows = [r for r in data if int(r["k"]) == k]
+        values = [int(r["iterations"]) for r in rows]
+        fallback = sum(r["sdp_status"] != "unused" for r in rows)
+        a, lo, mid, hi, b = np.percentile(values, [0, 25, 50, 75, 100])
+        right.plot([j, j], [a, b], color=BLUE, lw=1)
+        right.hlines([a, b], j - 0.06, j + 0.06, color=BLUE, lw=1)
+        right.vlines(j, lo, hi, color=BLUE, lw=7)
+        right.plot(j, mid, "o", ms=4, mec=BLUE, mew=0.85, mfc="white", zorder=4)
+        right.text(j, 8.55, f"{fallback}/60", color=RED, ha="center", fontsize=8.1)
+    right.axhline(9.8, color=RULE, lw=0.65)
+    right.text(
+        0.03,
+        0.94,
+        "SDP calls per 60",
+        transform=right.transAxes,
+        color=RED,
+        va="top",
+        fontsize=8.2,
+    )
+    right.set(
+        ylim=(7.75, 22.2),
+        xlim=(-0.46, len(sizes) - 0.54),
+        xticks=range(len(sizes)),
+        xticklabels=sizes,
+        yticks=[11, 13, 15, 17, 19, 21],
+        xlabel="Inside meters $k$",
+        ylabel="Iterations",
+    )
+    save(fig, "study")
+
+
+def exposure():
+    data = records("exposure")
+    fig, (left, right) = plt.subplots(1, 2, figsize=(7.02, 2.28))
+    fig.subplots_adjust(left=0.075, right=0.975, top=0.833, bottom=0.215, wspace=0.32)
+    axes_style(left)
+    axes_style(right)
+    rows = [r for r in data if r["method"] == "joint"]
+    ids = np.arange(1, len(rows) + 1)
+    charge = np.array([float(r["charge"]) for r in rows])
+    power = np.array([float(r["power"]) for r in rows])
+    left.bar(ids, 100 * charge, color=BLUE, width=0.72, label="Cost share")
+    left.bar(ids, -100 * power / power.sum(), color=TEAL, width=0.72, label="Weight power")
+    left.axhline(0, color=INK, lw=0.8)
+    left.set(
+        xlabel="Meter, ordered by increasing price",
+        xticks=[1, 8, 16, 24, 32],
+        xlim=(0.2, 32.8),
+        ylabel="Share (%)",
+    )
+    left.yaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda v, _: f"{abs(v):g}"))
+    left.set_title("(a) Who acts and who reads?", pad=5)
+    left.text(
+        0.97,
+        0.94,
+        "Probe cost",
+        color=BLUE,
+        ha="right",
+        va="top",
+        transform=left.transAxes,
+        fontsize=8.5,
+    )
+    left.text(
+        0.69,
+        0.04,
+        "Squared weight",
+        color=TEAL,
+        ha="center",
+        va="bottom",
+        transform=left.transAxes,
+        fontsize=8.4,
+    )
+    right.axvspan(0.5, 8.5, color="#eef2f8")
+    for key, label, col, ls in [
+        ("mean", "Mean", RED, (0, (2, 1.2))),
+        ("prefix", "One trial", BLUE, (0, (4, 2))),
+        ("joint", "Joint", TEAL, "-"),
+    ]:
+        y = sorted([1000 * float(r["exposure"]) for r in data if r["method"] == key], reverse=True)
+        right.step(ids, y, where="mid", color=col, ls=ls, lw=1.45, label=label)
+    right.text(4.5, 0.47, "Top 8", ha="center", color=GRAY, fontsize=8.4)
+    right.set_title("(b) Which shocks set the risk?", pad=5)
+    right.set(
+        xlim=(0.5, 32.6),
+        ylim=(-0.16, 5.57),
+        xticks=[1, 8, 16, 24, 32],
+        yticks=range(6),
+        xlabel="Rank within each design",
+        ylabel=r"Extra variance ($\times 10^{-3}$)",
+    )
+    right.legend(
+        loc="upper right", fontsize=8.3, handlelength=2.1, handletextpad=0.55, labelspacing=0.25
+    )
+    save(fig, "exposure")
+
+
 if __name__ == "__main__":
+    data_dir = OUT.parent / "results"
+    if not (data_dir / "many.csv").exists():
+        from many import trials, write
+
+        write(data_dir / "many.csv", list(trials()))
+    if not all((data_dir / f"{name}.csv").exists() for name in ("exposure", "patterns")):
+        generate()
     with mpl.rc_context(STYLE):
         feeders()
         geometry()
@@ -380,4 +553,7 @@ if __name__ == "__main__":
         frontier_plot()
         limits()
         convergence()
-    print("Six figures written as PDF, editable SVG and 600 dpi PNG.")
+        patterns_plot()
+        study()
+        exposure()
+    print("Nine figures written as PDF, editable SVG and 600 dpi PNG.")

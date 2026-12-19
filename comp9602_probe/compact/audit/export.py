@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from checks import one_trial
+from evidence import generate, records, small_checks
 from examples import bounds, capped, case, compare, frontier, price_curve
 from robust import design
 
@@ -62,7 +63,12 @@ def ceiling():
         opt = design(v, price, mode="known").lower
         single = min((1 + 1 / j) / (k - j) for j in range(1, k))
         yield dict(
-            case="unit", k=k, n=1, single=single, unlimited=opt, saving_pct=100 * (1 - opt / single)
+            case="unit",
+            k=k,
+            n=1,
+            single=single,
+            unlimited=opt,
+            saving_pct=100 * (1 - opt / single),
         )
     for label, v, price, n in [
         ("five_two_clean", [1, 1, 9, 9, 9], [1] * 5, 1),
@@ -123,6 +129,35 @@ def main():
     )
     write("iterations", (r for ratio in (3.0, 4.0, 6.0) for r in bounds(ratio)))
     write("frontier", (r for k in (2, 4) for r in frontier(k)))
+    generate()
+    rc, peak, third = small_checks()
+
+    def macro(name, value, digits=2):
+        macros.append(f"\\newcommand{{\\{name}}}{{{value:.{digits}f}}}")
+
+    macro("CrossPrice", rc, 6)
+    macro("PairLimit", 100 * peak, 6)
+    macro("ThirdLimit", 100 * third, 6)
+    study = records("many")
+    assert len(study) == 240
+    for family, code in (("list", "List"), ("aligned", "Aligned"), ("shuffled", "Shuffled")):
+        data = [r for r in study if r["family"] == family]
+        assert len(data) == 80
+        for key, prefix in (
+            ("saved_pair", "Pair"),
+            ("saved_menu", "Menu"),
+            ("paid_min", "PaidLo"),
+            ("paid_max", "PaidHi"),
+            ("protected_min", "PriceLo"),
+            ("protected_max", "PriceHi"),
+        ):
+            macro(prefix + code, np.median([float(r[key]) for r in data]))
+        for eps, word in [(0.01, "One"), (0.05, "Five")]:
+            macro(
+                word + code,
+                sum(1 - float(r["cone_lower"]) / float(r["menu"]) <= eps for r in data),
+                0,
+            )
     (OUT / "values.tex").write_text("\n".join(macros) + "\n", encoding="ascii", newline="\n")
 
 
