@@ -16,8 +16,9 @@ settings (before a step): the environment, the arm registry and the switches.
     VAL0; WGT (2026-12-19: WG with 3600 s per node MIQP and for the first tree's MIQP alone; PROP) and PROP's ablations
     W0T, W0NT, WGBT (W0, W0N, WGB with WGT's two limits); each arm named exists;
   - the probing day's module defaults are the method (START_CLIMB and SWITCH_CLIMB True: the days turn them off by
-    switches; m = 4.6 in every role; STAKES, HALF_GAP, ATTACH, END_CLIMB, STEADY, PHI, KAPPA_HALF, NEW_LINES; WEIGHTS
-    "accuracy", PI "decided"; no devices, Z_DAY 0, no random baseline, FREEZE_QUESTIONS off);
+    switches; m = 4.6 in every role; STAKES, ATTACH, END_CLIMB, STEADY, NEW_LINES; HG-W's weights w_R = 2 p_R, the
+    first freeze's weight switches and the devices gone (OF, 2026-12-19); Z_DAY 0, no random baseline,
+    FREEZE_QUESTIONS off);
   - --step day: the overrides are exactly D3 (START_CLIMB=0,SWITCH_CLIMB=0) and the kind's own (fq: FREEZE_QUESTIONS=1,
     uw: STAKES=0); no other step takes overrides;
   - the world after main_cases.probe_settings at the kind's budget: kind "battery" (D20) with battery_world version 1,
@@ -290,12 +291,14 @@ def check_day_defaults(P=None):
         ("START_CLIMB and SWITCH_CLIMB are True (the days turn both off by switches)",
          lambda: P.START_CLIMB is True and P.SWITCH_CLIMB is True),
         ("m = 4.6 in every role (SWITCH_MARGIN, LEAD_MARGIN, M)", lambda: P.SWITCH_MARGIN == P.LEAD_MARGIN == P.M == 4.6),
-        ("STAKES, HALF_GAP, ATTACH, END_CLIMB on", lambda: all(x is True for x in (P.STAKES, P.HALF_GAP, P.ATTACH,
-                                                                                    P.END_CLIMB))),
-        ("STEADY, PHI, KAPPA_HALF, NEW_LINES on; WEIGHTS 'accuracy', PI 'decided'",
-         lambda: all(x is True for x in (P.STEADY, P.PHI, P.KAPPA_HALF, P.NEW_LINES)) and P.WEIGHTS == "accuracy"
-         and P.PI == "decided"),
-        ("no temporary devices and Z_DAY 0", lambda: P.DEVICES == 0 and P.Z_DAY == 0),
+        ("STAKES, ATTACH, END_CLIMB, STEADY, NEW_LINES on",
+         lambda: all(x is True for x in (P.STAKES, P.ATTACH, P.END_CLIMB, P.STEADY, P.NEW_LINES))),
+        ("HG-W weights: w_R = 2 p_R = 2 / (1 + e^(g_R / 2)) (g_R = 2: 2 / (1 + e))",
+         lambda: abs(P.question_weights({"T": 0., "R": 2.}, "T", {"R": 1.})["R"]-2./(1.+math.e)) < 1e-15),
+        ("the first freeze's weight switches and the devices are gone (OF, 2026-12-19)",
+         lambda: not any(hasattr(P, x) for x in ("HALF_GAP", "WEIGHTS", "PI", "PHI", "KAPPA_HALF", "DEVICES",
+                                                 "A_R", "ROOT", "PASSIVE_HOURS"))),
+        ("Z_DAY 0", lambda: P.Z_DAY == 0),
         ("no random baseline (RANDOM None)", lambda: P.RANDOM is None),
         ("FREEZE_QUESTIONS off", lambda: getattr(P, "FREEZE_QUESTIONS", False) is False),
     )

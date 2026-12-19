@@ -8,6 +8,8 @@ hours of the next day each solver gets the same hour:
   short6   the earlier rule: exact enumeration over the 6 customers with the best single offer (a lower bound)
 Rows: J (CNY), the bound, rounds, seconds, offers. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/order_oa_bench.py > experiments/node_miqp/diagnostics/order_oa_bench_s81.jsonl
+Runs at commit 71769df or earlier: it reads the devices switch and probe_cert.place_devices, removed from the probing
+day at OF (2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 import json

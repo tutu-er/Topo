@@ -33,6 +33,8 @@ Run from topology_study (PYTHONPATH set):
     python -B experiments/node_miqp/diagnostics/near_threshold.py run OUT WORKERS [FEEDER,...|all] [--hours H]
     python -B experiments/node_miqp/diagnostics/near_threshold.py summary OUT [OUT ...]
 FEEDER: substrings of the case names (e.g. _s81 for seed 81); --hours: stop after H hours (smoke tests).
+Runs at commit 71769df or earlier: it reads probe_cert.odds, probing_settles, A_R and the hourly "terms", removed from
+the probing day at OF (2026-12-19).
 """
 import os
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):

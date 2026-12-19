@@ -25,6 +25,8 @@ Prints one line per rule (ok / FAIL with the first cases); exit code 1 on any fa
 the hour's power cap is made from the case's days (probe_cert.order_cap: A from the x passive days, M from the mean
 demand over the x + 1 days), so a 5 + 1 row checked at 8 days meets a different cap (2026-12-05: 9 false "power cap"
 failures on E4's 5 + 1 rows before this flag).
+Runs at commit 71769df or earlier: it reads the hourly "terms" and the first freeze's weight switches, removed from
+the probing day at OF (2026-12-19).
 """
 import json
 import sys

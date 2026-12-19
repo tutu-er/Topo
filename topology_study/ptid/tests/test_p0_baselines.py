@@ -529,6 +529,14 @@ def run(module, f, sim, tree, world=None):
     return data, json.dumps(log, default=_plain, sort_keys=True), json.dumps(targets, default=_plain, sort_keys=True)
 
 
+def record(out):
+    """A run's log and targets without what OF (2026-12-19) changed in the record only: the hourly "terms" (REF's,
+    the first freeze's p_R, pi_R, delta_R, phi_R) and "p_R" (HG-W's, since), and the targets' "devices" and
+    "estimate" (REF's, empty with DEVICES 0)."""
+    log = [{k: v for k, v in e.items() if k not in ("terms", "p_R")} for e in json.loads(out[1])]
+    return log, {k: v for k, v in json.loads(out[2]).items() if k not in ("devices", "estimate")}
+
+
 def reference_module():
     """probe_cert as of REF (the branch's base), loaded from git under its own name; skipped without git (failed under
     PTID_P0_STRICT=1)."""
@@ -558,7 +566,7 @@ def test_switches_off_is_the_day_before_p0(day, monkeypatch, random, layout, dra
         monkeypatch.setattr(m, "RANDOM", None if random is None else dict(plan={h: 400. for h in range(0, 24, 2)},
                                                                           rep=1))
     a, b = run(P, f, sim, tree), run(ref, f, sim, tree)
-    assert a[1] == b[1] and a[2] == b[2]
+    assert record(a) == record(b)
     assert all(np.array_equal(a[0][k], b[0][k]) for k in b[0])
     assert ('"random"' in a[1]) == (random is not None) and '"baseline"' not in a[1]
 
@@ -794,7 +802,7 @@ def test_switches_off_with_a_rebuild_is_the_day_before_p0(day, monkeypatch):
         out.append((run(m, f, sim, start), calls))
     (a, ca), (b, cb) = out
     assert len(ca) == 2 and ca == cb and '"asked": true' in a[1]
-    assert a[1] == b[1] and a[2] == b[2] and all(np.array_equal(a[0][k], b[0][k]) for k in b[0])
+    assert record(a) == record(b) and all(np.array_equal(a[0][k], b[0][k]) for k in b[0])
 
 
 @pytest.mark.parametrize("freeze", (False, True))
@@ -838,7 +846,7 @@ def test_fq_changes_nothing_without_a_rebuild(day, monkeypatch):
 
 def test_uw_day_changes_only_the_weights(day, monkeypatch):
     """STAKES = 0 (UW): the order receives no weights (every rival 1 in eq. 15) and the hourly entries lose "weight" and
-    "terms"; with an order rule that reads no weight, nothing else in the day differs."""
+    "p_R" ("terms" until OF); with an order rule that reads no weight, nothing else in the day differs."""
     f, sim, tree = day("M2p", 1)
     same_questions(monkeypatch, P)
     monkeypatch.setattr(P, "order", meter_order(None))
@@ -846,9 +854,9 @@ def test_uw_day_changes_only_the_weights(day, monkeypatch):
     monkeypatch.setattr(P, "STAKES", False)
     b = run(P, f, sim, tree)
     la, lb = json.loads(a[1]), json.loads(b[1])
-    assert all("weight" in e and e["solver"]["weight"] == ["R"] for e in la)
-    assert all("weight" not in e and "terms" not in e and e["solver"]["weight"] is None for e in lb)
-    strip = lambda e: {k: v for k, v in e.items() if k not in ("weight", "terms", "solver")}
+    assert all("weight" in e and "p_R" in e and e["solver"]["weight"] == ["R"] for e in la)
+    assert all("weight" not in e and "p_R" not in e and e["solver"]["weight"] is None for e in lb)
+    strip = lambda e: {k: v for k, v in e.items() if k not in ("weight", "p_R", "solver")}
     assert [strip(e) for e in la] == [strip(e) for e in lb] and a[2] == b[2]
     assert all(np.array_equal(a[0][k], b[0][k]) for k in a[0])
 

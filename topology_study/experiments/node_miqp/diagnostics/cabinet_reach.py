@@ -13,6 +13,8 @@ the question alone is placed; times the hour's kappa_R). Lines found whose T doe
 leader is not T, are counted apart. A line with no blocking question fails on certify's other tests, or on a
 rival the day never asked (unasked_rivals.py). Run (Topo310, PYTHONPATH topology_study):
     python -B diagnostics/cabinet_reach.py phaseB/e4_x5_s81.jsonl:6 [ROWS:DAYS ...]
+Runs at commit 71769df or earlier: it reads the hourly "terms" (p_R, pi_R, delta_R, phi_R) and "order_rate", removed
+from the probing day at OF (2026-12-19).
 """
 import json
 import statistics

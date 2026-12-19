@@ -9,12 +9,11 @@ M2p_1 s81 (F1's first case, meter 50) among them:
      and the import within max(limit, counterfactual);
   V4 a meter without a battery offers and delivers nothing;
   V5 the offers use no future information;
-  V6 the random and NOORD days go through the same world (probe_cert.probe_day), and both order_rate calls take the
-     hour's ranges;
+  V6 the random and NOORD days go through the same world (probe_cert.probe_day);
   V7 probe_cert.rebuild_day rebuilds a logged day of the new kind as it ran, and the old kinds as before.
 The review of 4538c48 (2026-12-18) added: one probing day per passive history (F1: probe_cert.battery_days), the import
-counter only for DER kinds with a contracted import (F4), the battery limits asserted (F5), order_rate's ranges (F6),
-the replays' world change (F7), the world's own settings in the rows (F8) and the probe settings reset after the day's
+counter only for DER kinds with a contracted import (F4), the battery limits asserted (F5), order_rate's ranges (F6;
+order_rate removed at OF, 2026-12-19, with its test), the replays' world change (F7), the world's own settings in the rows (F8) and the probe settings reset after the day's
 tests (F9)."""
 import copy
 import importlib.util
@@ -43,10 +42,6 @@ def case(layout, draw):
     """(case, its simulator): the seed-81 development case at 5 + 1 (the simulator is stateless: shared)."""
     f = replace(mc.make_main(layout, 81, draw, "dev"), hours=START+24)
     return f, Simulator(f)
-
-
-class Stop(Exception):
-    """Ends a probing day early once a test has what it checks."""
 
 
 def world(layout="M2p", draw=1):
@@ -348,31 +343,6 @@ def test_v6_random_and_noord_days_go_through_the_world(day_setup, monkeypatch):
     for h in range(24):
         passive = join(passive, sim.hours(START+h, 1))
     assert most(data, passive) == 0. and most(data, sim.hours(0, START+24)) <= BATCH_TOL
-
-
-@pytest.mark.parametrize("branch", ("phi", "aim_log"))
-def test_v6_order_rate_takes_the_hours_ranges(day_setup, monkeypatch, branch):
-    """Both order_rate calls of probe_day receive the hour's ranges (off in WG, HALF_GAP on): with HALF_GAP off (the
-    accuracy weights' phi_R) and with PHI off (AIM_LOG's phi_off, after the order); the day stops at the first call."""
-    f, sim, tree = day_setup
-    w = hh.world(f, sim, START)
-    got = []
-
-    def order_rate(model, trees, lead, k, delta, data, first_hour, up, down, *rest):
-        got.append((up, down, w.hour_ranges(), rest[-1] is w))
-        raise Stop
-
-    monkeypatch.setattr(P, "order_rate", order_rate)
-    if branch == "phi":
-        monkeypatch.setattr(P, "HALF_GAP", False)
-    else:
-        monkeypatch.setattr(P, "PHI", False)
-        monkeypatch.setattr(P, "order", lambda *a, **k: (None, dict(rule="test")))
-    assert P.STAKES and P.WEIGHTS == "accuracy" and P.PI == "decided" and P.AIM_LOG
-    with pytest.raises(Stop):
-        P.probe_day(f, sim, sim.hours(0, START), tree, START, world=w)
-    (up, down, (h_up, h_down), same), = got
-    assert same and np.array_equal(up, h_up) and np.array_equal(down, h_down)
 
 
 # ------------------------------------------------------------------ the review of 4538c48

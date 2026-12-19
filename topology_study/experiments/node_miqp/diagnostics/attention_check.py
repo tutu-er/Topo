@@ -33,6 +33,8 @@ read beside it (E4b's one-part-off arms, or the PHI / KAPPA_HALF tests), each po
    question gets answered drop out, so both ratios read low there: compare files, not the ratio with 1. Brier score of
    pi_R (the chance of being decided at the end with no more orders) in the last build's hours under the end leader,
    against the end gaps.
+Runs at commit 71769df or earlier: it reads the hourly "terms" (p_R, pi_R, delta_R, phi_R) and "order_rate", removed
+from the probing day at OF (2026-12-19).
 """
 from collections import Counter, defaultdict
 import json

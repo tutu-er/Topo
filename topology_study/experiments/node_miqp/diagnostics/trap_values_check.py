@@ -8,6 +8,8 @@ wrongly considered sub-line of the root line, more likely than the right case?")
      started from the rival, scored the same way. A single step can look unlikely while the tree it leads to is not.
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/trap_values_check.py
+Runs at commit 71769df or earlier: it reads probe_cert.moved and CABINET_SCALE, removed from the probing day at OF
+(2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace

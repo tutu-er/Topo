@@ -38,6 +38,8 @@ ARM: fixed or soc. Rows: experiments/node_miqp/phaseB/e4_x5_s<seed>.jsonl (the 5
 `proposed` is 6 + 0, Algorithm 1 on the same 6 days), or --rows F[,F] (any command: e.g. the new 5 + 1 days of
 phase G). Replay rows: experiments/node_miqp/phaseF/f1_<arm>.jsonl. Each day is replayed on the case its row ran on
 (row_case: the rung's hours and power factors, main_cases.pf_of; rows before 2026-12-06: 6 days, every load at 0.95).
+Its replay (install, the day) runs at commit 71769df or earlier: it wraps probe_cert.order_rate, removed at OF
+(2026-12-19); Batteries and StateSimulator, the tests' reference for the live world, import at any commit.
 """
 import os
 for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -333,7 +335,8 @@ class StateSimulator(Simulator):
             committed=round(float((price*e_acc).sum()), 3), settled=round(float(paid.sum()), 3), **out))
 
 
-ORIGINAL = P.order, P.order_rate          # the tag's functions (a worker may run several days: never wrap a wrapper)
+ORIGINAL = P.order, getattr(P, "order_rate", None)    # the tag's functions (a worker may run several days: never
+                                                      # wrap a wrapper); order_rate is gone since OF
 
 
 def install(sim):

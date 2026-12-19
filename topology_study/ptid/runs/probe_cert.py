@@ -34,39 +34,35 @@ One probing day from T, on all data so far:
      hourly leader, which plans the orders and is the day's result, changes only to a tree better than it by
      LEAD_MARGIN = m (the user, 2026-12-04; until then the best-scored tree every hour), so it is the working tree.
      With no question the day is passive.
-  2. Devices (a labelled sensitivity, off by default; the user, 2026-11-30): a temporary plug-in device at the meter
-     of an open one-meter question that the participants cannot answer within the day with 95% confidence (a day's
-     evidence E is about N(E, 2E): needed E - 1.64 sqrt(2 E) >= delta; E from day_estimate, the participants' best
-     orders for that question alone at SAMPLE_HOURS), at most DEVICES a day, the most open first.
-     It adds up to DEVICE_UP_KW (a heater or a charger on a household socket, held for hours) and can lower the
-     meter's draw by at most DEVICE_DOWN_KW (a plug-in inverter's limit; more would need an installed grid-tie
-     inverter).
+  2. (Temporary plug-in devices, a first-freeze sensitivity off by default, were removed at the offer formation and
+     cleanup, OF, 2026-12-19; probe_cert at 71769df or earlier has them.)
   3. Every hour (closed loop on all data so far):
      a. refit T and every rival (bounded least squares, sigma^2 re-estimated); the leader changes only to a tree that
-        scores better than it by LEAD_MARGIN (a new leader: step 1 from it); the open questions are the rivals not answered against it (step 0, with E times
-        kappa_R of step b), with shortfalls delta_R = margin_R - gap_R;
-     b. calibration (2026-11-30, the user: "reflect the model error each time"): under one leader, each open
-        question's gap change in an hour, r_h, against that hour's eq. 13 prediction e_h (the order placed, or none).
-        When the model holds r_h ~ N(e_h, 2 e_h) if the leader is right, N(-e_h, 2 e_h) if the rival is. kappa_R
-        (`kappa_of`, KAPPA = "usefulness"): the posterior mean of the share of the predicted evidence that arrives,
-        either way, with the prior N(1, 1), within [KAPPA_MIN, 1]; the order and the stop rule then use kappa_R e_R
-        (`shrink`). Which way the evidence goes is followed by p_R and pi_R through the gap, not by kappa. A new
+        scores better than it by LEAD_MARGIN (a new leader: step 1 from it); the open questions are the rivals not
+        answered against it (step 0), with shortfalls delta_R = margin_R - gap_R (margin_R is the target, m or
+        PLACE_MARGIN, since Z_DAY = 0);
+     b. calibration (2026-11-30, the user: "reflect the model error each time"): kappa_R, the realised effectiveness
+        of the predicted probing evidence. Under one leader, each open question's gap change in an hour, r_h, is set
+        against that hour's eq. 13 prediction e_h (the order placed, or none); when the model holds r_h ~ N(e_h,
+        2 e_h) if the leader is right, N(-e_h, 2 e_h) if the rival is. kappa_R (`kappa_of`, KAPPA = "usefulness") is
+        the posterior mean of the share of the predicted evidence that arrives, either way, with the prior N(1, 1),
+        within [KAPPA_MIN, 1], the rival's chance when the sums start taken as 1/2. What it absorbs is everything
+        between the prediction and the meters: the linear model's approximation, the hourly refit of the parameters,
+        the forecast of the hour's flows and what the participants physically deliver. The order then counts
+        kappa_R e_R (`shrink`). Which way the evidence goes is followed by p_R through the gap, not by kappa. A new
         leader starts the sums again;
-     c. order (eq. 15): the offers (each meter: 1/4 ... 4/4 of its room, up or down, at most one) maximising
+     c. order (eq. 15): the participants' offers (households.world, probe_order_exact.menu; at most one a
+        participant) maximising
         J = psi sum_R w_R [kappa(delta_R, q_R(u)) - kappa(delta_R, q_R(0))] - cost(u), kappa(delta, q) = E min(delta,
         Z), Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13; q_R times
-        kappa_R of step b), w_R = 2 / (1 + e^(gap_R / 2)) (HG-W, the half-gap weights, HALF_GAP: the default since
-        the second freeze, 2026-12-06; `question_weights`, recomputed every hour); with HALF_GAP off, the first
-        freeze's w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R:
-        p_R = 1/(1 + e^gap_R) the chance the leader is wrong on R, pi_R the chance R is decided for the leader (gap
-        at least its target, m or PLACE_MARGIN) at the end of the day with no more orders, phi_R the same chance if the best order for R alone is
-        placed every hour left (PHI; `order_rate`), both with kappa_R; within the
-        CNY budget, the homes limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the
-        consumption before PV and batteries in the DER cases), the transformer and every tree's voltage band
-        (`order`): the certified per-rival MIQP, until 1% of its bound or 20 s, started from the exact optimum over
-        the 6 customers whose best single offer is worth most. With no positive J, no order. Orders draw Q at the
-        loads' power factor. The last hour's fit z under the leader is logged (`hour_fit`), not acted on. (order_oa
-        implements the exact mixed-integer convex reformulation of
+        kappa_R of step b), w_R = 2 p_R with p_R = 1 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, the leader's chance of
+        being wrong on R with half the gap (HG-W, the half-gap weights, the rule since the second freeze, 2026-12-06,
+        and the only one since OF; `question_weights`, recomputed every hour); within the CNY budget, the homes
+        limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the consumption before PV
+        and batteries in the DER cases), the transformer and every tree's voltage band (`order`): the
+        certified per-rival MIQP, until 1% of its bound or 20 s, started from the exact optimum over the 6 customers
+        whose best single offer is worth most. With no positive J, no order. The last hour's fit z under the leader
+        is logged (`hour_fit`), not acted on. (order_oa implements the exact mixed-integer convex reformulation of
         experiments/probe_order/probe_convex_reformulation.md; on seed-81 hours its bound stayed 30x / 50% above the
         best order after 120 s, so it is kept for tests and benchmarks: diagnostics/order_oa_bench.py.)
   4. End of the day: the leader climbs on all data as in step 1 (`climb`, END_CLIMB); Algorithm 1 on all data
@@ -98,32 +94,19 @@ from ptid.runs.probe_order_exact import kappa_slope, order_miqp, shortlist_exact
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
                        # seed-81 iteration 2:
                        # orders of 40-200% made the linear model misfit)
-DEVICES = 0            # temporary devices per probing day (main_cases' switch `devices`: 2, a sensitivity)
-DEVICE_UP_KW = 2.3     # added load: a 10 A continuous draw at 230 V, what plug-in chargers use on a 16 A socket all day
-DEVICE_DOWN_KW = .8    # lowered draw: a plug-in inverter's export limit (0.6-0.8 kW in European rules)
-DEVICE_CNY = 500.      # a device for one day: equipment and a crew visit
-SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose orders estimate a day's evidence (day_estimate)
+SAMPLE_HOURS = (3, 9, 13, 19, 21)   # hours whose forecasts give a question's passive rate (passive_rate)
 Z_DAY = 0.             # dropped (the user, 2026-12-04, D3: "just drop Z and keep kappa_R"): a question is answered
                        # when its gap is at least m now, and the questions are the rivals within m. Until 2026-12-04
                        # 1.64: the gap had to stay at least m to the day's end with 95% confidence if the rest of the
-                       # day were passive (`margin`), and a device's day had to reach the shortfall so (A1_1: expected
-                       # 1.4 against 0.37 without a device, realised 0.21). 0.9% / 0.1% of the orders' value rested on
-                       # it (diagnostics/false_leader_check.md section 9)
+                       # day were passive (`margin`; with Z_DAY = 0 the margin is the target whatever the passive
+                       # rate). 0.9% / 0.1% of the orders' value rested on it (diagnostics/false_leader_check.md
+                       # section 9)
 PLACE_MARGIN = node_probe2.PLACE_MARGIN   # the unmetered load's place is answered at m + ln 50 (`target`)
 ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
 KAPPA = "usefulness"   # feedback (step 3b, `kappa_of`): how much of the predicted evidence arrives, either way
                        # ("usefulness", 2026-12-03), or toward the leader only ("leader", until 2026-12-03)
-KAPPA_HALF = True      # feedback (step 3b), the default since 2026-12-04 (the user: "set 7 + 1, PHI on + KAPPA_HALF as
-                       # default", after stage 0): kappa_of's p0, the rival's chance when a question's sums start, taken
-                       # as 1/2 instead of p_R then. With p_R small, a gap moving the rival's way as predicted was read
-                       # half as "the leader is right and the orders failed", so kappa fell just before the leader
-                       # changed (gap 2 -> 0 at 0.4 an hour: 0.73; with 1/2: 0.92). Cost: a useless question's kappa
-                       # falls a little slower (noisy day: 0.60 -> 0.63). Stage 0 (seed 81, 7 + 1, arm D inside, with
-                       # PHI; M2p_0 abandoned): M 100% MAST accuracy against 99.8% with p0 = p_R, Brier of pi_R 0.112
-                       # against 0.184, 8.1 against 7.6 decided questions per 100 CNY; A the same trees, but 14% of the
-                       # questions decided against 26% and 2 answered that end below m against 0. False: p0 = p_R
 KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
@@ -149,76 +132,24 @@ LEAD_MARGIN = M        # the hourly leader, which plans the orders and from whic
                        # With STEADY the leader is then always the working tree T, and a question that scores better
                        # than T by less than m stays open (its shortfall above m). 0: the best-scored tree every hour
                        # (until 2026-12-04; LEAD_MARGIN=0 in day_replay)
-STAKES = True          # eq. 15 weighs each open question by its stakes, the share of meters whose path differs between
-                       # the leader and the rival (`stakes`), so the day's value is the expected number of meters put on
-                       # the right path: V n_R / n per question. Seed 81 (diagnostics/attention_check.py): added laterals
-                       # were 81-95% of the open questions and 61-92% of eq. 15's weight, cabinet questions 1-17%. On by
-                       # default since 2026-12-02: tested with and without (the user, 2026-12-01), it was never worse on
-                       # a case (A seed 82, M seeds 82-83; REVIEW_2026-12-02.md). Off: STAKES=0 in day_replay.
-WEIGHTS = "accuracy"   # the open questions' weights in eq. 15 (the user, 2026-12-03: "a s_R oriented to accuracy, not
-                       # information; emphasise root lines; change the intention even if the orders stay the same"):
-                       # "accuracy" (`question_weights`): the importance V_R = s_R (1 - pi_R) of a question, with
-                       # s_R = a_R 2 p_R the meters it would correct (a_R: A_R, 1 since 2026-12-03; `moved`, a meter of cabinet scale counting
-                       # ROOT) times twice the chance the leader is wrong on it (p_R = 1/(1 + e^(H_R - H_lead))) and
-                       # pi_R the chance that passive data settle it anyway (PI; with PHI, phi_R - pi_R the chance that
-                       # probing settles it when passive data would not), per unit of the evidence it still
-                       # needs to reach the identification bound (m / delta_R): a settled question is worth m V_R / n
-                       # whatever its delta_R. "context" (`context_weights`, under test): the same with the exact count
-                       # of misplaced meters, no ROOT, and each question's value times the chance that the lines above
-                       # its edit are right. "stakes" (until 2026-12-03): the share of
-                       # meters whose set of lines differs (`stakes`), which counts every member of a line a one-meter
-                       # move touches. The weights rank questions; one order still informs all of them, so the
-                       # orders can stay the same (weight_precheck.py).
-ROOT = 2.              # accuracy weights: a moved meter whose cabinet-scale path changes counts this much, any other 1
-A_R = "one"            # accuracy weights' a_R, the meters a question would correct: "one" (every question counts 1:
-                       # w_R = 2 p_R (1 - pi_R) / n * m / delta_R, all four terms recomputed every hour of the day; the
-                       # user's choice, 2026-12-03: "dynamically refresh p_R (1 - pi_R) / n * m / delta_R at every step
-                       # of probing"), "mast" (`corrected`, exact: the root-preserving MAST distance between leader and
-                       # rival, times ROOT when they differ in a line of cabinet scale) or "overlap" (`moved`, until
-                       # 2026-12-03: each changed line paired with the line it overlaps most)
-PI = "decided"         # pi_R in the accuracy weights (`settled_by_end`). "decided" (2026-12-03, the user: "the feedback
-                       # can be conducted by pi: if probing is useful the probability increases till a satisfying
-                       # result, then lay emphasis on other questions; if harmful it decreases till the leader changes
-                       # or the question drops from the pool"): the chance that R is decided for the leader (its gap at
-                       # least m) at the end of the probing day with no more orders, P(g_R + N(E, 2E) >= m), E the
-                       # passive evidence of the hours left (kappa_R x rate_R x hours). It follows the gap every hour:
-                       # orders that work raise it and the weight 1 - pi_R moves to other questions; orders that go the
-                       # rival's way lower it. "week" (until 2026-12-03): P(N(E, 2E) >= delta_R) with E over
-                       # PASSIVE_HOURS; on a real 9th day it was the worse forecast (passive_rate_check.py: Brier 0.058
-                       # against 0.043 for "decided")
-PHI = True             # phi_R in the accuracy weights (2026-12-03, the user: a useless question should not get a large w
-                       # and take attention; "add phi_R to the weight"): w_R = 2 p_R (phi_R - pi_R) / n * m / delta_R.
-                       # phi_R: the chance that R is decided for the leader (gap at least m) at the end of the probing day
-                       # if the best order for R alone is placed every hour left (`settled_by_end` with kappa_R times
-                       # R's order rate, `order_rate`); pi_R the same chance with no orders. While the gap is below m
-                       # the events nest, so phi_R - pi_R is the chance that probing decides R when passive data would
-                       # not; the weight takes max(0, phi_R - pi_R), 0 where phi_R < pi_R. That happens (checked
-                       # 2026-12-04, procedure_check.py, 31 seed-81 days: 308 question-hours, weight 0 either way) when
-                       # the gap is m or more, since more evidence then also spreads the end gap (N(E, 2E)), and rarely
-                       # below m (4 question-hours), as the order rate is found when R first opens under the leader
-                       # and the passive rate when the leader starts, each on the data of its hour. Orders that work raise
-                       # the gap, pi_R -> 1 and the weight goes to other questions; orders that go the rival's way lower
-                       # pi_R and raise it until the leader changes; orders whose evidence does not arrive lower kappa_R,
-                       # phi_R falls to pi_R and the weight to 0. The order rate is what orders could do for R (not what
-                       # the day's orders did, which would starve a question the orders have not chosen yet). With
-                       # PHI = 0, phi_R = 1: the weight until 2026-12-03, 2 p_R (1 - pi_R) / n * m / delta_R. Only with
-                       # PI = "decided" (the same event)
-HALF_GAP = True        # HG-W, the half-gap weights (the second freeze, 2026-12-06; the user: "fix the g/2 + A2-W as the
-                       # main probing way, give it a new name"): every open question weighs w_R = 2 / (1 + e^(g_R / 2)),
-                       # g_R = H_R - H_lead, recomputed every hour, and nothing else (no a_R, phi_R - pi_R, 1/n or
-                       # m / delta_R: A2-W's equal weights times twice the leader's odds with half the gap). The half
-                       # gap is p_R calibrated against the truth (diagnostics/p_r_calibration.py, phase B's 96 days on
-                       # 48 feeders: the chance R is closer to the truth falls as 1/(1 + e^(0.07 + 0.54 g)), the
-                       # slope's 95% interval 0.40-0.74), where 1/(1 + e^g) made questions near m nearly weightless (the
-                       # user: "1/(1+exp{g_R}) is too huge for questions nearly dropped"). A rival scored above the
-                       # leader (g_R < 0; the leader changes only by m) takes the same formula (the user: "just use g/2
-                       # for all"). Seed 81, E4's 16 cases at 7 + 1, replayed from the same starts
-                       # (e4b_parts_phalf.jsonl): every meter kept on all 16, no false line at the end, 11 of 20
-                       # questions certified as with A2-W, 15% less spend. With HALF_GAP the order rates (phi_R) are
-                       # not found, since no weight reads them. Off: the first freeze's eq. 15 weights (WEIGHTS, A_R,
-                       # PI, PHI below and above)
-PASSIVE_HOURS = 168    # PI = "week": the passive hours of pi_R (a week)
-CABINET_SCALE = 10     # a line of this many meters or more is of cabinet scale
+STAKES = True          # eq. 15 weighs each open question by its HG-W weight (`question_weights`); off (STAKES=0 in
+                       # day_replay, P0's UW ablation): every open question weighs 1. The name is the switch's since
+                       # 2026-12-02, when the weight was a question's stakes (the share of meters whose path differs);
+                       # its weights since are HG-W's (the second freeze, 2026-12-06). HG-W, the half-gap weights
+                       # (the user: "fix the g/2 + A2-W as the main probing way, give it a new name"): every open
+                       # question weighs w_R = 2 p_R, p_R = 1 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, recomputed every
+                       # hour, and nothing else. The half gap is p_R calibrated against the truth
+                       # (diagnostics/p_r_calibration.py, phase B's 96 days on 48 feeders: the chance R is closer to
+                       # the truth falls as 1/(1 + e^(0.07 + 0.54 g)), the slope's 95% interval 0.40-0.74), where
+                       # 1/(1 + e^g) made questions near m nearly weightless (the user: "1/(1+exp{g_R}) is too huge for
+                       # questions nearly dropped"). A rival scored above the leader (g_R < 0; the leader changes only
+                       # by m) takes the same formula (the user: "just use g/2 for all"). Seed 81, E4's 16 cases at
+                       # 7 + 1, replayed from the same starts (e4b_parts_phalf.jsonl): every meter kept on all 16, no
+                       # false line at the end, 11 of 20 questions certified as with A2-W, 15% less spend. The first
+                       # freeze's weights (a_R 2 p_R (phi_R - pi_R) / n * m / delta_R, with the passive and order
+                       # rates' pi_R and phi_R) and the earlier "stakes" and "context" weights, with their switches
+                       # (WEIGHTS, A_R, ROOT, PI, PHI, HALF_GAP, PASSIVE_HOURS), were removed at OF (2026-12-19): no
+                       # run since the second freeze read them. probe_cert at 71769df or earlier has them
 END_CLIMB = True       # the end of the day climbs from the leader on all data (`climb`, as step 1 does) before Algorithm
                        # 1's rerun is weighed against it. Seed 81, M2p_1, 7 + 1, combined day: the orders refuted the
                        # leader (70 of 74 right, a 4-home lateral missing) by 62 against the truth, but no question held
@@ -433,23 +364,6 @@ def order_cap(data, f=None):
     return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
 
 
-def place_devices(gaps, meters, room, short):
-    """The meters of the open one-meter questions that the participants cannot answer within the day (short: those
-    questions), smallest gap first, that cannot take DEVICE_UP_KW already, at most DEVICES of them.
-    gaps: {question: gap}; meters: {question: meter}; room: up headroom per meter (pu)."""
-    out = []
-    for k in sorted(meters, key=lambda k: gaps[k]):
-        i = meters[k]
-        if k in short and room[i] < DEVICE_UP_KW/BASE_KW and i not in out:
-            out.append(i)
-    return out[:DEVICES]
-
-
-def day_enough(E, delta):
-    """A day with expected evidence E (about N(E, 2E)) reaches the shortfall delta with 95% confidence."""
-    return E-Z_DAY*math.sqrt(2*max(E, 0.)) >= delta
-
-
 def target(k):
     """The gap at which question k is decided: m, and PLACE_MARGIN (m + ln 50) for the unmetered load's place ("load to
     ...", `load_places`), as Algorithm 1 decides the place (node_probe2.load_place; the user, 2026-12-04)."""
@@ -465,7 +379,8 @@ def margin(rate, hours_left, aim=M):
 
 def passive_rate(model, trees, lead, keys, data, first_hour):
     """{question: the passive evidence expected per hour against it, e_R(0) = q_R(0) / 2, the mean over
-    SAMPLE_HOURS}."""
+    SAMPLE_HOURS}: what `margin` reads (times kappa_R in the hours), with Z_DAY = 0 to no effect (the margin is the
+    target)."""
     rate = dict.fromkeys(keys, 0.)
     for h in SAMPLE_HOURS:                              # no order: the order's Q per P plays no part
         fc = probe.forecast(data, *leaf_flows(data, model), first_hour+h)
@@ -476,192 +391,24 @@ def passive_rate(model, trees, lead, keys, data, first_hour):
     return rate
 
 
-def day_estimate(model, trees, lead, k, gap, data, first_hour, up, down, cap, budget, world=None):
-    """Expected evidence of one day against question k from the participants alone: at each of SAMPLE_HOURS the
-    shortlist's best order for k alone (eq. 15 with k's evidence counted up to m - `gap`, at its price), its expected
-    evidence e_k = q_k / 2 (eq. 13, the passive part included); their mean times 24. world: the participants
-    (households.world; their offers at each sample hour from the current state, and their Q per P; None: the
-    room-based offers at the loads' power factor)."""
-    total = 0.
-    for h in SAMPLE_HOURS:
-        fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h),
-                  tan=ORDER_TAN if world is None else world.tan)
-        pred = {x: probe.prediction(model, trees[x], fc) for x in (lead, k)}
-        case = SimpleNamespace(model=model, lead=pred[lead], rivals={k: pred[k]}, forecast=fc, up=up, down=down,
-                               max_total=cap, now={k: dict(high=gap, kind="inside")}, margin=M,
-                               offers=None if world is None else world.offers_at(h))
-        _, u, _ = shortlist_exact(case, budget)
-        d, G, W = probe.separation(pred[lead], pred[k], model.sigma2)
-        total += float((d+G@u)@W@(d+G@u))/2
-    return 24*total/len(SAMPLE_HOURS)
-
-
-def order_rate(model, trees, lead, k, delta, data, first_hour, up, down, cap, budget, world=None):
-    """R's order rate (PHI): the evidence per hour against question k when every hour's order is the best for k
-    alone (`day_estimate` / 24: the shortlist's exact optimum at SAMPLE_HOURS, k's evidence counted up to its
-    shortfall `delta`, within the hour's CNY budget and power cap). The passive part is included, so it is at least
-    the passive rate at the same hours (no order is always allowed)."""
-    return day_estimate(model, trees, lead, k, M-delta, data, first_hour, up, down, cap, budget, world)/24
-
-
 # ------------------------------------------------------------------ the hour's order
 def evidence(seps, u):
     """{question: e_R(u)}: the expected evidence of one hour against each rival, q_R(u) / 2 (eq. 13)."""
     return {k: float((d+G@u)@W@(d+G@u))/2 for k, (d, G, W) in seps.items()}
 
 
-def stakes(a, b, n):
-    """Meters whose path to the transformer (the set of lines holding them) differs between trees a and b."""
-    a, b = canonical(a), canonical(b)
-    path = lambda T, i: frozenset(tuple(j for j in C if j < n) for C in T if i in C)   # the meters' cables only: the
-    # unmetered load's place (leaf n) moves no meter's path, so a place question has no stakes
-    return sum(path(a, i) != path(b, i) for i in range(n))
+def p_wrong(H, lead, delta):
+    """{open question: p_R}, HG-W's chance that the leader is wrong on R at this hour: p_R = 1 / (1 + e^(g_R / 2)),
+    g_R = H_R - H_lead from the scores on all data so far (the half gap: STAKES' comment). Logged every hour next to
+    the weights ("p_R")."""
+    return {k: 1./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}
 
 
-def moved(a, b, n, root=1., scale=None):
-    """The meters whose assignment differs between trees a and b, each counted once: every line in one tree only is
-    paired with the line of the other tree it overlaps most, and the pair counts the meters in one but not the other
-    (a meter moved across a line: 1; a child flipped: its meters); a line without a partner counts all its meters
-    (a line added or removed). A meter of a pair or line of `scale` meters or more counts `root`, any other 1."""
-    scale = CABINET_SCALE if scale is None else scale
-    size = lambda C: len([i for i in C if i < n])
-    A = [set(i for i in C if i < n) for C in set(canonical(a))-set(canonical(b))]
-    B = [set(i for i in C if i < n) for C in set(canonical(b))-set(canonical(a))]
-    worth = {}
-    for L in A:
-        K = max(B, key=lambda X: len(L & X), default=None)
-        if K is not None and L & K:
-            B.remove(K)
-            for i in L ^ K:
-                worth[i] = max(worth.get(i, 1.), root if max(len(L), len(K)) >= scale else 1.)
-        else:
-            for i in L:
-                worth[i] = max(worth.get(i, 1.), root if len(L) >= scale else 1.)
-    for K in B:
-        for i in K:
-            worth[i] = max(worth.get(i, 1.), root if len(K) >= scale else 1.)
-    return sum(worth.values())
-
-
-def corrected(a, b, n, root=1., scale=None):
-    """a_R, exact: the meters the rival b would correct in the leader a, the root-preserving MAST distance (ptid.method.
-    mast: the fewest meters whose deletion makes the two trees agree; a meter moved: 1; a line of k meters added or
-    removed: k - 1), times `root` when the lines in which they differ include one of `scale` meters or more."""
-    from ptid.method import mast
-    scale = CABINET_SCALE if scale is None else scale
-    a, b = canonical(a), canonical(b)
-    big = any(len([i for i in C if i < n]) >= scale for C in set(a) ^ set(b))
-    return mast.agreement(a, b, n)[0]*(root if big else 1.)
-
-
-def line_suspicion(trees, lead, H):
-    """{line L of the leader: P_L}, the chance that L is wrong: 1 - prod (1 - p_R) over the rivals R that do not hold L
-    (a meter moved across L, a child flipped, L removed or replaced), p_R = 1/(1 + e^(H_R - H_lead)), the edits taken
-    as independent (two can be wrong at once, as meters 12 and 28 on M2p_0 s83)."""
-    p = {k: 1./(1.+math.exp(min(50., H[k]-H[lead]))) for k in trees if k != lead}
-    held = {k: set(canonical(trees[k])) for k in p}
-    return {L: 1.-math.prod(1.-p[k] for k in p if L not in held[k]) for L in canonical(trees[lead])}
-
-
-def context_of(lead, rival):
-    """The lines of the leader above the rival's edit: held by both trees and strictly containing every line in which
-    they differ. A question about a line at the transformer has none."""
-    a, b = set(canonical(lead)), set(canonical(rival))
-    diff = a ^ b
-    return [L for L in a & b if all(set(C) < set(L) for C in diff)]
-
-
-def passive_settles(rate, need):
-    """pi_R: the chance that PASSIVE_HOURS of passive data settle a question that needs `need` more evidence, its
-    evidence about N(E, 2E) with E = rate x PASSIVE_HOURS (Lemma 4)."""
-    E = max(rate, 0.)*PASSIVE_HOURS
-    return 0. if E <= 0 else .5*(1+math.erf((E-need)/math.sqrt(4*E)))
-
-
-def settled_by_end(gap, rate, hours, aim=M):
-    """pi_R with PI = "decided": the chance that the gap, now `gap`, is at least `aim` (m; `target`'s for the load's
-    place) at the end of the probing day when the `hours` left are passive, P(gap + N(E, 2E) >= aim) with E = rate x
-    hours (Lemma 4). With no passive evidence the gap stays: 1 if it is already there, else 0."""
-    E = max(rate, 0.)*hours
-    if E <= 0:
-        return float(gap >= aim)
-    return .5*(1+math.erf((gap+E-aim)/math.sqrt(4*E)))
-
-
-def odds(H, lead, delta, rate=None, hours=24):
-    """{open question: (p_R, pi_R)} at this hour: p_R = 1/(1 + e^(H_R - H_lead)) the chance the leader is wrong on R
-    (from the scores on all data so far); pi_R (PI) from `rate`, R's passive evidence per hour as the day's kappa_R
-    corrects it, and the `hours` left of the probing day: "decided" `settled_by_end`, "week" `passive_settles` (0
-    without a rate)."""
-    out = {}
-    for k, d in delta.items():
-        g = H[k]-H[lead]
-        if rate is None or k not in rate:
-            pi = 0.
-        elif PI == "week":
-            pi = passive_settles(rate[k], d)
-        else:
-            pi = settled_by_end(g, rate[k], hours, target(k))
-        out[k] = 1./(1.+math.exp(min(50., g))), pi
-    return out
-
-
-def probing_settles(H, lead, delta, reach=None, hours=24):
-    """{open question: phi_R} (PHI): the chance that R is decided for the leader at the end of the probing day when
-    the best order for R alone is placed every hour left, `settled_by_end` with `reach`, R's order rate as kappa_R
-    corrects it. 1 without a reach (PHI off, or PI = "week", whose pi_R is another event)."""
-    if reach is None or not PHI or PI != "decided":
-        return dict.fromkeys(delta, 1.)
-    return {k: settled_by_end(H[k]-H[lead], reach[k], hours, target(k)) if k in reach else 1. for k in delta}
-
-
-def question_weights(trees, lead, H, delta, n, rate=None, hours=24, reach=None):
-    """Eq. 15's weight of each open question (WEIGHTS), recomputed every hour of the day (probe_day). "accuracy":
-    w_R = (V_R / n) (m / delta_R), the importance V_R = s_R (phi_R - pi_R) with s_R = a_R 2 p_R: a_R the meters R
-    would correct (A_R: 1, `corrected` or `moved`, ROOT for cabinet scale), p_R and pi_R as `odds`, phi_R as
-    `probing_settles` (1 with PHI off: V_R = s_R (1 - pi_R)), delta_R the evidence R still needs to reach the
-    identification bound. With kappa counting evidence up to delta_R, a settled question is worth m V_R / n whatever
-    its delta_R. "stakes": the share of meters whose set of lines differs (`stakes`).
-    With HALF_GAP ("accuracy" only; HG-W, the default since the second freeze, 2026-12-06): w_R = 2 / (1 + e^(g_R / 2)),
-    g_R = H_R - H_lead, and nothing else."""
-    if WEIGHTS == "stakes":
-        return {k: stakes(trees[lead], trees[k], n)/n for k in delta}
-    if WEIGHTS == "context":
-        return context_weights(trees, lead, H, delta, n, rate)
-    if HALF_GAP:                                        # HG-W: twice the leader's odds with half the gap
-        out = {k: 2./(1.+math.exp(min(50., (H[k]-H[lead])/2))) for k in delta}
-    else:
-        phi = probing_settles(H, lead, delta, reach, hours)
-        out = {}
-        for k, (p, pi) in odds(H, lead, delta, rate, hours).items():
-            a_r = 1. if A_R == "one" else (corrected if A_R == "mast" else moved)(trees[lead], trees[k], n, ROOT)
-            out[k] = a_r*2*p*max(0., phi[k]-pi)/n*M/max(delta[k], .1)
-    return out
-
-
-def context_weights(trees, lead, H, delta, n, rate=None):
-    """WEIGHTS = "context" (2026-12-03, the user: "design s_R properly, emphasise the changes at root lines, but do not
-    set aims directly"): the expected accuracy an open question buys per unit of evidence, with no preference set by
-    hand (no ROOT, no cabinet scale):
-        w_R = (V_R / n) (m / delta_R),  V_R = ell_R 2 p_R (1 - pi_R) sigma_R,
-    ell_R the meters misplaced if R is right and the leader is reported (the root-preserving MAST distance,
-    ptid.method.mast), 2 p_R the chance the leader is wrong on R (1 at a tie), pi_R the chance a week of passive data
-    settles R anyway, delta_R the evidence R still needs to reach the identification bound, and
-        sigma_R = prod over the lines L above R's edit (`context_of`) of (1 - P_L)   (`line_suspicion`),
-    the chance that the question survives: while a line above it is wrong the question is posed on a wrong context,
-    and once that line is corrected the day asks again from the new leader, so evidence aimed at it is mostly lost.
-    A question at the transformer has no line above it (sigma = 1); the questions under a suspect line wait for it,
-    and regain their full value once its rivals are answered: the tree is washed from the top, line by line. With no
-    suspect line every sigma is 1 and the rule is the plain accuracy weight with the exact count."""
-    from ptid.method import mast
-    suspect = line_suspicion(trees, lead, H)
-    out = {}
-    for k, d in delta.items():
-        p = 1./(1.+math.exp(min(50., H[k]-H[lead])))
-        pi = passive_settles(rate[k], d) if rate is not None and k in rate else 0.
-        sigma = math.prod(1.-suspect[L] for L in context_of(trees[lead], trees[k]))
-        out[k] = mast.agreement(trees[lead], trees[k], n)[0]*2*p*(1-pi)*sigma/n*M/max(d, .1)
-    return out
+def question_weights(H, lead, delta):
+    """Eq. 15's weight of each open question (HG-W, the half-gap weights; the only rule since OF), recomputed every
+    hour of the day (probe_day): w_R = 2 p_R (`p_wrong`), and nothing else (no a_R, phi_R - pi_R, 1/n or m / delta_R).
+    At a tie 1; a rival scored above the leader (g_R < 0) weighs more than 1."""
+    return {k: 2.*p for k, p in p_wrong(H, lead, delta).items()}
 
 
 def order(model, pred, lead, delta, fc, up, down, cap, budget, weight=None, offers=None):
@@ -1055,14 +802,19 @@ def cost_of(u):
 
 # ------------------------------------------------------------------ one day, one ladder
 def kappa_of(realised, predicted, p0=0.):
-    """kappa_R (step 3b): the share of eq. 13's predicted evidence that an open question has realised, from the sums
-    of its hourly gap changes r_h (S) and predictions e_h (E) under the current leader, taken within [KAPPA_MIN, 1]
-    (never above the model's own prediction).
+    """kappa_R (step 3b), the realised effectiveness of the predicted probing evidence: the share of eq. 13's predicted
+    evidence that an open question has realised, from the sums of its hourly gap changes r_h (S) and predictions e_h
+    (E) under the current leader, taken within [KAPPA_MIN, 1] (never above the model's own prediction). It absorbs
+    whatever stands between the prediction and the meters: the linear model's approximation, the hourly refit of the
+    parameters, the forecast of the hour's flows and the participants' physical delivery.
     KAPPA = "usefulness" (2026-12-03, the user: "if probing is harmful the probability decreases till the leader
     changes; only if probing is useless may it be helped by kappa"): kappa measures how much evidence arrives, not
     which way. If the leader is right, r_h ~ N(kappa e_h, 2 e_h); if the rival is, r_h ~ N(-kappa e_h, 2 e_h), p0 the
-    chance of that when the sums started (p_R then; 1/2 with KAPPA_HALF). Evidence that goes the rival's way is evidence: p_R and pi_R
-    follow it through the gap, and kappa stays high. Only gaps that move less than predicted, either way, lower kappa.
+    chance of that when the sums started (the day passes 1/2: the default since 2026-12-04, KAPPA_HALF until OF; with
+    p0 = p_R a gap moving the rival's way as predicted was read half as failed orders, so kappa fell just before the
+    leader changed: gap 2 -> 0 at 0.4 an hour gave 0.73, with 1/2 0.92). Evidence that goes the rival's way is
+    evidence: p_R follows it through the gap, and kappa stays high. Only gaps that move less than predicted, either
+    way, lower kappa.
     The posterior of kappa >= 0 with the prior N(1, 1) is proportional to
         exp(-(kappa - 1)^2 / 2 - kappa^2 E / 4) [(1 - p0) e^(kappa S / 2) + p0 e^(-kappa S / 2)];
     its mean (on a grid over [0, 2], where the prior is symmetric, so no data gives 1).
@@ -1184,9 +936,9 @@ def truth_direction(f, trees):
 def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), world=None):
     """One probing day from `tree` on `data`, with the questions `attached` to it (lines: ATTACH, `ask`). world: the
     participants (households.world: what they offer each hour and deliver; FLEX_MODEL.md, 2026-12-06; None: the
-    case's own). A world with hour_ranges (the "battery" world's M set, D20, 2026-12-18) gives the orders (`order`,
-    `order_rate`, the random baseline) each hour's ranges in place of rating(), which the questions keep (each meter's
-    largest possible offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
+    case's own). A world with hour_ranges (the "battery" world's M set, D20, 2026-12-18) gives the orders (`order`, the
+    baselines) each hour's ranges in place of rating(), which the questions keep (each meter's largest possible
+    offer). Returns (data with the day, the hourly log, the day's targets, the leader's tree at the
     end of the day). RANDOM (None in the method): the baselines' orders in place of eq. 15's (phase Q's random order;
     P0's RAND-H, RAND-F and EXC with their targets and carry, logged per hour in "baseline" and for the day in
     targets["baseline"]); FREEZE_QUESTIONS (False in the method): FQ, no rebuild of the questions. With the unmetered
@@ -1204,28 +956,13 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     up, down = world.rating()
     attached = [tuple(int(i) for i in L) for L in attached]
     fates = []                                          # each attached line's fate at the day's start (log)
-    trees, meters, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
-                              climb_it=START_CLIMB)
+    trees, _, rate = ask(model, tree, data, first_hour, 24, seconds, up=up, attached=attached, status=fates,
+                         climb_it=START_CLIMB)
     if AIM_LOG:                                         # log only (the hour of each build)
         toward = truth_direction(f, trees)
-    H = {k: score(model, T) for k, T in trees.items()}
-    rates, orates = {"T": rate}, {}     # {leader: {question: passive rate}}, {leader: {question: order rate}} (PHI)
+    rates = {"T": rate}                                 # {leader: {question: passive rate}}
     cap = order_cap(data, f)
     cap_hour, cap_day = node_probe2.CAPS[node_probe2.ARM]      # CNY (main_cases' --budget)
-    devices, estimate = [], {}
-    if DEVICES:                                         # temporary devices (a labelled sensitivity, off by default)
-        gaps = {k: H[k]-H["T"] for k in meters}
-        for k in meters:
-            if M-gaps[k] > 0 and up[meters[k]] < DEVICE_UP_KW/BASE_KW:
-                estimate[k] = day_estimate(model, trees, "T", k, gaps[k], data, first_hour, up, down, cap, cap_hour,
-                                           world)
-        short = {k for k, e in estimate.items() if not day_enough(e, M-gaps[k])}
-        devices = place_devices(gaps, meters, up, short)
-        if devices and (world.offers_at(0) is not None or isinstance(world, households.Rooms)):
-            raise NotImplementedError("temporary devices are a first-freeze sensitivity: run them with menus off")
-        if devices:
-            up, down = up.copy(), down.copy()
-            up[devices], down[devices] = DEVICE_UP_KW/BASE_KW, DEVICE_DOWN_KW/BASE_KW
     lead, log, spent, led, asks = "T", [], 0., [], 0
     if RANDOM is not None:                              # P0's baselines (off in the proposed day): CNY carried to the
         carry = 0.                                      # next plan hour
@@ -1245,14 +982,14 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             if AIM_LOG:                                 # (log only)
                 toward = truth_direction(f, trees)
             H = {k: score(model, T) for k, T in trees.items()}                          # from stay rivals; the
-            lead, rates, orates, acc, asks = "T", {"T": rate}, {}, {}, asks+1           # evidence sums restart. The
+            lead, rates, acc, asks = "T", {"T": rate}, {}, asks+1                       # evidence sums restart. The
             # rates come from the day's SAMPLE_HOURS (until 2026-12-03 a rebuild at hour h sampled the clock hours h + 3,
             # h + 9, ... while a new leader without one sampled 3, 9, ...)
         elif lead != prev:                              # a new leader within the same questions: the sums restart
             acc = {}
         else:                                           # last hour's realised gap change against its prediction
-            for k, (g, e) in last.items():
-                a = acc.setdefault(k, [0., 0., .5 if KAPPA_HALF else 1./(1.+math.exp(min(50., g)))])
+            for k, (g, e) in last.items():              # (the rival's chance when the sums start: 1/2, kappa_of)
+                a = acc.setdefault(k, [0., 0., .5])
                 a[0], a[1] = a[0]+H[k]-H[lead]-g, a[1]+e
         last = {}
         if lead not in rates:
@@ -1311,34 +1048,14 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
             fc = dict(probe.forecast(data, *leaf_flows(data, model), first_hour+h), tan=world.tan)
             pred = {k: probe.prediction(model, trees[k], fc) for k in [lead, *delta]}
             felt = {lead: pred[lead], **{k: shrink(pred[lead], pred[k], kappa[k]) for k in delta}}
-            felt_rate = {k: kappa[k]*rates[lead][k] for k in delta}
-            if STAKES and PHI and WEIGHTS == "accuracy" and PI == "decided" and not HALF_GAP:   # HG-W reads no phi_R
-                have = orates.setdefault(lead, {})
-                for k in delta:                         # R's order rate, once per leader and question set
-                    if k not in have:
-                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, hup, hdown, cap,
-                                             cap_hour, world)
-                reach = {k: kappa[k]*have[k] for k in delta}
-                entry["order_rate"] = {k: round(have[k], 3) for k in delta}
-            else:
-                reach = None
-            weight = question_weights(trees, lead, H, delta, model.n, felt_rate, 24-h, reach) if STAKES else None
+            weight = question_weights(H, lead, delta) if STAKES else None     # HG-W (STAKES=0, UW: every rival 1)
             u, info = order(model, felt, lead, delta, fc, hup, hdown, cap, budget, weight, offers)
-            if weight:                                  # this hour's terms: w_R and (p_R, pi_R, delta_R, phi_R)
+            if weight:                                  # this hour's w_R and p_R (HG-W's: w_R = 2 p_R)
+                p = p_wrong(H, lead, delta)
+                assert all(weight[k] == 2*p[k] for k in weight), "w_R is not 2 p_R"
                 entry["weight"] = {k: round(w, 4) for k, w in weight.items()}
-                phi = probing_settles(H, lead, delta, reach, 24-h)
-                entry["terms"] = {k: [round(p, 3), round(pi, 3), round(delta[k], 2), round(phi[k], 3)]
-                                  for k, (p, pi) in odds(H, lead, delta, felt_rate, 24-h).items()}
-            if AIM_LOG and not PHI and STAKES and WEIGHTS == "accuracy" and PI == "decided":    # log only (E4b's
-                have = orates.setdefault(lead, {})      # A2-PHI arm): phi_R as PHI would weigh it, so the share on
-                for k in delta:                         # useless questions (phi_R - pi_R < 0.1) is readable with PHI
-                    if k not in have:                   # off; the day's weights stay phi_R = 1
-                        have[k] = order_rate(model, trees, lead, k, delta[k], data, first_hour, hup, hdown, cap,
-                                             cap_hour, world)
-                entry["order_rate"] = {k: round(have[k], 3) for k in delta}
-                entry["phi_off"] = {k: round(settled_by_end(H[k]-H[lead], kappa[k]*have[k], 24-h, target(k)), 3)
-                                    for k in delta}
-            seps = {k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
+                entry["p_R"] = {k: round(x, 4) for k, x in p.items()}
+            seps ={k: probe.separation(pred[lead], pred[k], model.sigma2) for k in delta}     # eq. 13 as it is
             e = evidence(seps, np.zeros(model.n) if u is None else u)
             last = {k: (H[k]-H[lead], e[k]) for k in delta}
             entry.update(solver={k: round(v, 3) if isinstance(v, float) else v for k, v in info.items()},
@@ -1365,9 +1082,8 @@ def probe_day(f, sim, data, tree, first_hour, seconds=SECONDS, attached=(), worl
     H = {k: score(model, T) for k, T in trees.items()}
     top = min(H, key=H.get)
     lead = top if H[top] < H[lead]-LEAD_MARGIN else lead                # the day's leader changes by LEAD_MARGIN too
-    targets = dict(questions=questions0, lines=lines0, devices=[int(i) for i in devices],
-                   attached=[list(L) for L in attached] if ATTACH else [], attached_status=fates,
-                   estimate={k: round(e, 2) for k, e in estimate.items()}, asks=asks, led=len(led),
+    targets = dict(questions=questions0, lines=lines0,
+                   attached=[list(L) for L in attached] if ATTACH else [], attached_status=fates, asks=asks, led=len(led),
                    lead=lead, lead_tree=[list(C) for C in trees[lead]],
                    end={k: round(H[k]-H[lead], 2) for k in H if k != lead and H[k]-H[lead] < 2*M})
     if RANDOM is not None and RANDOM.get("rule") is not None:      # P0's baselines: the day's plan and what was left
@@ -1436,12 +1152,13 @@ def passive_rung(f, seconds=SECONDS):
 def run_switches():
     """What this worker runs, recorded in every rung: the day's switches and Algorithm 1's settings inside probing.
     Until 2026-12-02 the rows did not record them, and main_cases' probing ran arm D and no stakes whatever the run
-    meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3)."""
+    meant. `code`: the commit and whether the checkout differs from it (since 2026-12-04, F3). Since OF (2026-12-19)
+    `weights` is the record "HG-W" (the one rule; rows before it hold half_gap True with weights "accuracy", and the
+    removed switches a_r, root, pi, kappa_half, phi, passive_hours and devices)."""
     from ptid.runs.node_study import code_version
     st = node_probe2.ST
-    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, end_climb=END_CLIMB, stakes=STAKES, weights=WEIGHTS, a_r=A_R, root=ROOT,
-                pi=PI, kappa=KAPPA, kappa_half=KAPPA_HALF, phi=PHI, half_gap=HALF_GAP, passive_hours=PASSIVE_HOURS,
-                devices=DEVICES, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
+    return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, end_climb=END_CLIMB,
+                stakes=STAKES, weights="HG-W", kappa=KAPPA, rb_max=probe.RB_MAX, p_s=model_module.P_S, attach=ATTACH,
                 world=dict(kind=households.WORLD, share=households.SHARE, battery_share=households.BATTERY_SHARE,
                            battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
                            export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],
@@ -1533,7 +1250,7 @@ def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(
     return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
                             end_trace=end_trace,
                             undecided=rises(undecided),
-                            cost=sum(e["cost"] for e in log)+DEVICE_CNY*len(targets["devices"]),
+                            cost=sum(e["cost"] for e in log),
                             settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),
                             kwh=sum(abs(a) for e in orders for a in e["order"].values())*BASE_KW,

@@ -12,6 +12,8 @@ of the rough topology and the rules of generating questions"), on the trap test'
      order (probe_cert.order): accuracy today (overlap, ROOT 2), exact count with no ROOT, no a_R (A_R = "one"), stakes.
 Run from topology_study:
     python -B experiments/node_miqp/diagnostics/question_census.py
+Runs at commit 71769df or earlier: it reads probe_cert.moved, WEIGHTS, A_R, ROOT and the first freeze's
+question_weights, removed from the probing day at OF (2026-12-19).
 """
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor

@@ -81,13 +81,13 @@ def predictions(case):
 
 
 def weight(case, k):
-    """Question k's weight in the objective (probe_cert.STAKES: the share of meters whose path it decides; 1 without)."""
+    """Question k's weight in the objective (probe_cert.question_weights, HG-W's w_R = 2 p_R with STAKES; 1 without)."""
     return getattr(case, "weight", {}).get(k, 1.)
 
 
 def margin_of(case):
     """The closure margin m that the case's states count against (state "high" = m - delta, so delta = m - high):
-    case.margin, which probe_cert.order and probe_cert.day_estimate set from probe_cert.M when they are called; M
+    case.margin, which probe_cert.order sets from probe_cert.M when it is called; M
     (node_study's 4.6) without it. Until the P0 review (2026-12-17) every path here used M, so an arm that changed
     probe_cert.M alone (phase R's C arms) was solved with delta + 4.6 - m instead of delta."""
     return getattr(case, "margin", M)

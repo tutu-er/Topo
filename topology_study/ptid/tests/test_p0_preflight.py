@@ -443,11 +443,18 @@ def test_registry_and_defaults_of_this_checkout():
     assert pf.check_registry(["WG", "WGB", "W0", "W0N", "SB", "VAL0"]) == []
     assert pf.check_registry(["WGX"]) == ["unknown arm 'WGX'"]
     assert pf.check_day_defaults() == []
+    from ptid.runs import probe_cert
     P = SimpleNamespace(START_CLIMB=False, SWITCH_CLIMB=True, SWITCH_MARGIN=4.6, LEAD_MARGIN=4.6, M=4.6, STAKES=True,
-                        HALF_GAP=True, ATTACH=True, END_CLIMB=True, STEADY=True, PHI=True, KAPPA_HALF=True,
-                        NEW_LINES=True, WEIGHTS="accuracy", PI="decided", DEVICES=0, Z_DAY=0., RANDOM=None)
-    assert [m for m in pf.check_day_defaults(P) if "START_CLIMB" in m]
-    P.START_CLIMB, P.FREEZE_QUESTIONS = True, True
+                        ATTACH=True, END_CLIMB=True, STEADY=True, NEW_LINES=True, Z_DAY=0., RANDOM=None,
+                        question_weights=probe_cert.question_weights)
+    assert [m for m in pf.check_day_defaults(P) if "START_CLIMB" in m] == pf.check_day_defaults(P)
+    P.START_CLIMB = True
+    assert pf.check_day_defaults(P) == []
+    stale = SimpleNamespace(**vars(P), HALF_GAP=True)                   # a checkout before OF (2026-12-19)
+    assert [m for m in pf.check_day_defaults(stale) if "are gone" in m] == pf.check_day_defaults(stale) != []
+    first = SimpleNamespace(**dict(vars(P), question_weights=lambda H, lead, delta: dict.fromkeys(delta, 1.)))
+    assert [m for m in pf.check_day_defaults(first) if "HG-W" in m] == pf.check_day_defaults(first) != []
+    P.FREEZE_QUESTIONS = True
     assert [m for m in pf.check_day_defaults(P) if "FREEZE_QUESTIONS" in m]
     P.FREEZE_QUESTIONS, P.RANDOM = False, {}
     assert [m for m in pf.check_day_defaults(P) if "RANDOM" in m]

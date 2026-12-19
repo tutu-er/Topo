@@ -2,6 +2,8 @@
 of its own q, bend-aware) on the hours of order_oa_bench.py, warm-started from the 6-customer shortlist's order, for
 the bound the DC outer approximation could not close. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/order_miqp_bench.py > experiments/node_miqp/diagnostics/order_miqp_bench_s81.jsonl
+Runs at commit 71769df or earlier: it reads the devices switch and probe_cert.place_devices, removed from the probing
+day at OF (2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 import json

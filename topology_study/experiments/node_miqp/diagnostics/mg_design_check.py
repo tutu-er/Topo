@@ -5,6 +5,8 @@ below m): the day's expected evidence from the microgrids' orders (probe_cert.da
 Arguments: layouts, seeds, workers, DERS variants, passive days (8, or 7 where the 7 + 1 rung starts).
 Also the feeder's net power and voltage range. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/mg_design_check.py M1,M2s,M2p 81 3 mg,mg_tou 7 > ...
+Runs at commit 71769df or earlier: it reads probe_cert.day_estimate and day_enough, removed from the probing day at OF
+(2026-12-19).
 """
 from concurrent.futures import ProcessPoolExecutor
 import dataclasses

@@ -1,5 +1,6 @@
 """Checks of the hourly order bounds (no solver): kappa's bends and the piecewise-linear upper bound."""
 import numpy as np
+import pytest
 
 from ptid.method import probe
 from ptid.runs.probe_order_exact import kappa_bends, kappa_upper
@@ -51,11 +52,12 @@ def test_probe_refit_settings():
     assert node_probe2.ST.node_warm and node_probe2.ST.node_seconds == 60
     assert node_probe2.DEVICES == mc.DEVICES
     from ptid.runs import probe_cert
-    assert node_probe2.KEEP_MARGIN == node_probe2.M and probe_cert.DEVICES == 0     # the certificate-driven day
-    mc.probe_settings((12, 2000, 30000, 20000), ("devices",))
-    assert probe_cert.DEVICES == 2 and node_probe2.DEVICES == mc.DEVICES             # the device sensitivity
-    mc.probe_settings((12, 2000, 30000, 20000), ("no_devices",))
-    assert probe_cert.DEVICES == 0
+    assert node_probe2.KEEP_MARGIN == node_probe2.M and not hasattr(probe_cert, "DEVICES")     # the certificate-driven
+    for gone in ("devices", "stakes_weights", "context_weights"):                   # day's removed switches (OF)
+        with pytest.raises(ValueError, match="removed at OF"):
+            mc.probe_settings((12, 2000, 30000, 20000), (gone,))
+    mc.probe_settings((12, 2000, 30000, 20000), ("no_devices",))                     # the default, still accepted
+    assert node_probe2.DEVICES == mc.DEVICES
     mc.probe_settings((12, 2000, 30000, 20000), ("v1", "devices", "keep_margin", "pf_orders", "backoff", "moves_first"))
     assert node_probe2.DEVICES == 2 and node_probe2.KEEP_MARGIN == node_probe2.M and node_probe2.BACKOFF
     assert node_probe2.MOVES_FIRST
@@ -108,23 +110,11 @@ def test_one_records_hours(monkeypatch):
     assert day["hourly"][1]["order"] == {3: round(.01*P2.BASE_KW, 2)} and day["hourly"][1]["expect"] == {"move 3": .4}
 
 
-def test_cert_lines_and_devices():
-    """probe_cert: cabinet lines hold two or more lines; devices go to the meters of the open one-meter questions the
-    participants cannot answer within the day, that cannot take DEVICE_UP_KW, smallest gap first, at most DEVICES."""
+def test_cert_lines():
+    """probe_cert: cabinet lines hold two or more lines (the day's temporary devices were removed at OF, 2026-12-19)."""
     from ptid.runs import probe_cert as P
     tree = [(1, 2), (3, 4), (1, 2, 3, 4, 5), (6, 7), (6, 7, 8), (1, 2, 3, 4, 5, 6, 7, 8)]
     assert P.cabinet_lines(tree) == [(1, 2, 3, 4, 5), (1, 2, 3, 4, 5, 6, 7, 8)]
-    room = np.zeros(8)
-    room[4] = P.DEVICE_UP_KW/P.BASE_KW
-    gaps, meters = {"a": 1., "b": .5, "c": 3., "d": .2, "e": .1}, {"a": 4, "b": 2, "c": 7, "d": 2, "e": 5}
-    old, P.DEVICES = P.DEVICES, 2
-    assert P.place_devices(gaps, meters, room, {"a", "b", "c", "d"}) == [2, 7]      # e is answerable without one
-    assert P.place_devices(gaps, meters, room, {"c"}) == [7]
-    old_z, P.Z_DAY = P.Z_DAY, 1.64                  # the rule as it was until 2026-12-04 (Z_DAY dropped since)
-    assert not P.day_enough(1.4, .37) and P.day_enough(11., 3.) and not P.day_enough(10., 3.)  # E - 1.64 sqrt(2E)
-    P.Z_DAY = 0.
-    assert P.day_enough(1.4, 1.4) and not P.day_enough(1.4, 1.41)                  # Z_DAY = 0: E itself
-    P.DEVICES, P.Z_DAY = old, old_z
 
 
 def test_cert_margin():
@@ -136,7 +126,6 @@ def test_cert_margin():
     assert P.Z_DAY == 0. and all(P.margin(r, h) == P.M for r in (0., .05, 1.) for h in (0, 12, 24))
     assert P.target("load to L3") == P.PLACE_MARGIN and abs(P.PLACE_MARGIN-(P.M+np.log(50))) < 1e-12
     assert P.target("L3 meter 4") == P.M and P.margin(.05, 20, P.target("load to root")) == P.PLACE_MARGIN
-    assert P.settled_by_end(P.PLACE_MARGIN-.1, 0., 24, P.PLACE_MARGIN) == 0. and P.settled_by_end(P.M, 0., 24) == 1.
     old_z, P.Z_DAY = P.Z_DAY, 1.64
     assert P.margin(.05, 0) == P.M and P.margin(0., 24) == P.M
     E = .05*20
@@ -145,9 +134,6 @@ def test_cert_margin():
     assert all(P.M <= P.margin(r, h) <= top+1e-12 for r in np.linspace(0, 1, 41) for h in range(25))
     assert abs(P.margin(P.Z_DAY**2/2/24, 24)-top) < 1e-12                           # the largest, at E = 1.64^2 / 2
     assert P.margin(.5, 24) == P.M                                                  # the passive day alone answers it
-    # the gap passes the margin before it is answered: day_enough's rule for the passive hours left
-    g = P.margin(.05, 20)
-    assert P.day_enough(E, P.M-(g+1e-9)) and not P.day_enough(E, P.M-(g-1e-3))
     P.Z_DAY = old_z
 
 
@@ -326,13 +312,11 @@ def test_polish_margin(monkeypatch):
 
 
 
-def test_stakes_weights():
-    """STAKES: a question's weight is the share of meters whose path it decides; a weight of 0 removes it from eq. 15
-    (no order for it), and weights of 1 leave the order as it was."""
+def test_weights_in_eq15():
+    """STAKES (HG-W's weights): a weight of 0 removes a question from eq. 15 (no order for it), and weights of 1 leave
+    the order as it was."""
     from types import SimpleNamespace
     from ptid.runs import probe_cert as P, probe_order_exact as X
-    assert P.stakes([(0, 1), (0, 1, 2, 3)], [(0, 1, 2, 3)], 6) == 2          # the lateral (0, 1): its two meters
-    assert P.stakes([(0, 1), (0, 1, 2, 3)], [(0, 1), (0, 1, 2)], 6) == 4     # meter 3 out of the cabinet: all 4
     c = oa_case(0)
     case = SimpleNamespace(model=c.model, lead=c.lead, rivals=c.pred, forecast=c.fc, up=c.up, down=c.down,
                            max_total=c.cap, now={k: dict(high=P.M-d, kind="inside") for k, d in c.delta.items()})
@@ -404,28 +388,3 @@ def test_closure_margin_reaches_every_order_path(monkeypatch):
             old = SimpleNamespace(**{k: v for k, v in vars(case).items() if k != "margin"})    # before the fix
             stale += m != node_study.M and abs(X.exact(old, 150.)[0]-J) > 1e-6*max(1., abs(J))
     assert stale > 0                                    # the old path differs: the check can see the fault
-
-
-def test_order_rate_counts_against_the_day_margin(monkeypatch):
-    """probe_cert.order_rate (PHI's day estimate) passes its margin to the shortlist too: the solver's delta is the
-    question's shortfall at any probe_cert.M."""
-    from ptid.runs import main_cases as mc, probe_cert as P, probe_order_exact as X
-    mc.probe_settings((12, 2000, 30000, 20000))
-    c = oa_case(1)
-    seen = []
-
-    def spy(case, budget, K=6):
-        seen.append({k: X.margin_of(case)-s["high"] for k, s in case.now.items()})
-        return X.shortlist_exact(case, budget, K)
-    monkeypatch.setattr(P, "shortlist_exact", spy)
-    monkeypatch.setattr(P, "leaf_flows", lambda data, model: ())
-    monkeypatch.setattr(P.probe, "forecast", lambda *a: dict(c.fc))
-    monkeypatch.setattr(P.probe, "prediction", lambda model, tree, fc: tree)
-    trees = {"T": c.lead, **c.pred}
-    rates = []
-    for m in (4.6, 2.302585, 6.907755):
-        monkeypatch.setattr(P, "M", m)
-        seen.clear()
-        rates.append(P.order_rate(c.model, trees, "T", "R0", 1.25, None, 0, c.up, c.down, c.cap, 150.))
-        assert seen and all(abs(s["R0"]-1.25) < 1e-12 for s in seen), (m, seen)
-    assert max(rates)-min(rates) <= 1e-9*max(1., max(rates))

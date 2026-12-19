@@ -1768,9 +1768,10 @@ def probe_settings(budget, switches=(), arm="D"):
     """Set node_probe2's switches in this worker: the budget (homes per order, CNY per hour, CNY per day, CNY per
     resolved question), the order rule and cap, pruning and keep-better, and Algorithm 1's settings: arm `arm` with
     PROBE_LIMITS (until 2026-12-02 always arm D, also in runs of another arm).
-    switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first); for the
-    certificate-driven day, devices (the plug-in device sensitivity; off by default). The certificate-driven day keeps the day's leader unless Algorithm 1's rerun
-    beats it by m (node_probe2.refit with KEEP_MARGIN = m). The participants' world (ptid.runs.households; labelled
+    switches: v1 (the earlier day) and its candidates (devices, keep_margin, pf_orders, backoff, moves_first). The
+    certificate-driven day's devices, stakes_weights and context_weights switches were removed at OF (2026-12-19; a
+    replay of such a row runs at 71769df or earlier) and are refused. The certificate-driven day keeps the day's leader
+    unless Algorithm 1's rerun beats it by m (node_probe2.refit with KEEP_MARGIN = m). The participants' world (ptid.runs.households; labelled
     sensitivities of the plan after the six findings, 2026-12-06): flat_world (the first freeze's offers and power
     factor: E4b's control), share20 / share60 (20% or 60% of the homes take part, not 40%), price05 / price2 (every
     offer's price, the M set's flat prices too, times 0.5 or 2: E14). The world is "battery" (D20, 2026-12-18: the M
@@ -1799,10 +1800,11 @@ def probe_settings(budget, switches=(), arm="D"):
     if not v1:
         node_probe2.KEEP_MARGIN = node_probe2.M
         node_probe2.PREV_POLISH = node_probe2.M         # the day's end moves a meter only on decided evidence
-    probe_cert.WEIGHTS = ("stakes" if "stakes_weights" in switches else "context" if "context_weights" in switches
-                          else "accuracy")                                  # the questions' weights in eq. 15
-    probe_cert.DEVICES = 2 if "devices" in switches and not v1 else 0      # a labelled sensitivity (no_devices: the
-    for s in switches if v1 else ():                                        # default, kept for rows of 2026-11-30)
+    gone = [s for s in ("stakes_weights", "context_weights", *(() if v1 else ("devices",))) if s in switches]
+    if gone:                                            # the day's weights are HG-W's (probe_cert.question_weights)
+        raise ValueError(f"probe switches {gone} were removed at OF (2026-12-19): replay such rows at 71769df or "
+                         "earlier")                     # (no_devices, the default, stays accepted: rows of 2026-11-30)
+    for s in switches if v1 else ():
         if s != "v1":
             setattr(node_probe2, *{"devices": ("DEVICES", 2), "keep_margin": ("KEEP_MARGIN", node_probe2.M),
                                    "pf_orders": ("ORDER_TAN", TAN_PF), "backoff": ("BACKOFF", True),
@@ -1947,10 +1949,9 @@ def main():
     p.add_argument("--probe-out", default=str(PROBE_OUT))
     p.add_argument("--splits", type=lambda s: tuple(int(x) for x in s.split(",")), default=(1, 2, 3))
     p.add_argument("--probe-switches", type=lambda s: tuple(x for x in s.split(",") if x), default=(),
-                   help="probing (full): devices (sensitivity) for the certificate-driven day; stakes_weights for the "
-                        "questions' weights of until 2026-12-03 (default: accuracy weights); context_weights for the "
-                        "accuracy weights with the exact count and the context survival (under test); v1 for the earlier day, with "
-                        "its candidates devices, keep_margin, pf_orders, backoff, moves_first")
+                   help="probing (full): the world and price switches (probe_settings); v1 for the earlier day, with "
+                        "its candidates devices, keep_margin, pf_orders, backoff, moves_first (the certificate-driven "
+                        "day's devices, stakes_weights and context_weights were removed at OF, 2026-12-19)")
     p.add_argument("--days", type=int, default=0, help="run, full (E6, the trap test): days of data per evaluation (0: the case's 8)")
     p.add_argument("--v-noise", type=float, default=0.,
                    help="run, E6: relative noise of a voltage reading (0: the case's 5e-4)")
