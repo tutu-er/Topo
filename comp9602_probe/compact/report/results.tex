@@ -72,9 +72,10 @@ Use the worst total cap divided by $k$ for $\mu$ in B
 and C. The menu adds all single-trial reader prefixes
 ordered by $\bar q_i/\kappa_i$ (ascending).
 Use equal weights for lists. For fixed readers in~\eqref{eq:budget},
-minimize $\sum 1/q_i$ on them over the adverse budget.
-The multiplier rule clips a multiple of $\sqrt{\Delta_i}$ to each interval. Weights proportional to $1/q_i$ give a saddle
-point by first-order optimality.
+the worst mixture minimizes $\sum 1/q_i$ over those rows.
+Clip a common multiple of $\sqrt{\Delta_i}$ to the intervals
+to use the available budget. Weights proportional to
+$1/q_i$ give a saddle point by first-order optimality.
 The menu adds a mean design and tests row lengths
 $f_i=1$. For identified meters I also try $b_i^{-1}$,
 $b_i^{-1/2}$, $\bar q_i^{-1}$, $\bar q_i^{-1/2}$,
@@ -106,8 +107,10 @@ Shuffled &\PairShuffled&\MenuShuffled&\PaidLoShuffled--\PaidHiShuffled&\FiveShuf
 Savings use the named baseline's worst variance as
 denominator. Table~\ref{tab:study} brackets the median
 of $100(A/A_\star-1)$ for the returned plans using
-\eqref{eq:cs} and a feasible mean design (rounded endpoints). The last column counts
-menu plans with $1-L/S_R\le0.05$ using just the cone.
+\eqref{eq:cs} and a feasible mean design (rounded endpoints). The mean bound is attained
+directly in 99 cases. Even the widest mean interval is
+under $0.866\%$ of its lower endpoint.
+The last column counts menu plans with $1-L/S_R\le0.05$ using just the cone.
 Joint design saved over $5\%$ on the other 17.
 With shuffled increments and 128 meters the median saving
 over the menu was $2.24\%$ for one reference and $4.37\%$
@@ -120,18 +123,21 @@ precision. Worst variance falls from $0.048675$ to
 $0.046062$ ($5.37\%$) while the mean rises from
 $0.039601$ to $0.040517$.
 
-\lead{Would two trials suffice?}
+\lead{Two-trial recovery}
 I assigned signs to transverse lengths in descending
 order, opposing the running sum, then recomputed inputs
 using the new sum of readouts in~\eqref{eq:input}.
 Across the 240 cases, $1-L/V_2<0.189\%$. All 17 gains
-above $5\%$ survived this reduction to two trials.
+above $5\%$ survived. For the 32-meter example,
+two trials still saved $5.36\%$ over the best single-trial
+reader prefix.
 
 \lead{Checks}
-The cone solver took 11--21 iterations (Fig.~\ref{fig:study}). Ten cases needed the SDP.
-All relative gaps were below $6.1\cdot10^{-9}$.
-In 38 checks against~\eqref{eq:sdp}, absolute differences
-were below $5.58\cdot10^{-8}$.
+The cone solver took 11--21 iterations (Fig.~\ref{fig:study}).
+Ten cases needed the SDP (15--23 iterations). Final
+relative gaps were below $6.1\cdot10^{-9}$. In 38 separate
+checks with SCS on~\eqref{eq:sdp}, absolute variance
+differences were below $5.58\cdot10^{-8}$.
 
 \section{Conclusion}
 Even at 128 meters, a menu was within $1\%$ on every
