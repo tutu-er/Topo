@@ -5941,6 +5941,20 @@ to WG's on all 48; PROP - node price in the Re-selection (W0T) 96.3 / 97.8 / 97.
 36 / 0 / 12. Solver: PROP 2 of 1447 topology node MIQPs stopped (gaps 18 and 29 H), WG 12 of 1459. Reading so far:
 the wide node MIQP (with the end steps) carries the cabinet lines and most of the accuracy; the Re-selection adds
 much; the node price adds a little with two losses on M2p at 6 + 0. Readouts in runs_mirror/E2P_partial (PC).
+*P1.2R design (recorded 2026-12-19 11:31 UTC, before any row; the rerun of the stopped P1 closed-loop batch from
+PROP's starts, the user: "Yes, stop it" to "Stop the P1 closed-loop part now and rerun it from WGT starts?").* Script
+P1/phaseP1R.sh (66a7e3d, md5 07a88f12), code a6f837c (exp/wgt_20261219: the P1 tools of 9bdb0ab + WGT +
+--dual-limits; no code change). Runs on the 96 development cases (81-86, L8, 2 draws): (1) PROP's 5 + 1 proposed day
+from PROP's 5 + 0 starts (~/runs/WGT/full), the day as P1 closed ran WG's (corrected battery world on M, D3, P2, eta
+from the passive hours, hourly loop WG at 240 s); the A halves rerun, not reused (D20's reuse was for WG's days);
+(2) the DUAL day end on all 96: leader_fixed --dual --arms D --loop-arm WG --dual-limits WGT --certs --whole-tree
+--audit; (3) NOORD 5 + 1 (cap_day 0) on copies of PROP's starts, its DUAL also with --dual-limits WGT, with the live
+no-order checks; (4) OPT's 48 M days exactly as P1 closed (OPT's starts, loop W2, its own DUAL; disclosed: no
+--dual-limits). Not here: P1.4 EDP (edp_wg.py hard-codes WG: a follow-up), RAND/EXC, seeds above 92. Each seed group
+starts when its starts land (part file checked by preflight rows --expect 32); at the end every group copy is checked
+line by line against the merged 96 starts. Readouts (wgt_readout tables, MAST first): PROP start -> DUAL end, NOORD
+start -> end, NOORD vs PROP ends, OPT vs PROP ends on M. Estimate ~355-385 job-h, 13-18 h at 28 slots. The P0S-2 gate
+as P1 closed's (D6 acknowledged), allowing exactly a6f837c's files over 9bdb0ab. Nothing adopted or frozen.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
