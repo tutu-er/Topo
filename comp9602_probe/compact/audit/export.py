@@ -47,6 +47,7 @@ def case(k, tau, traces):
                 )
             )
     fixed, meter, pair = (row[r] for r in RULES)
+    columns = weights(sd, x).sum(axis=0)
     U, W, value = early(sd)
     # With a single trial, each lateral either listens or moves. Choose
     # the most precise d listeners, then share the energy across k-d inputs.
@@ -61,6 +62,7 @@ def case(k, tau, traces):
         separate=energy(sd, 1 / k),
         same_split=energy(sd, row["x_fixed"]),
         half=energy(sd, 0.5),
+        early_rescaled=pair / (k * (columns @ columns)),
         best_single=float(min(single)),
         single_readers=int(d[np.argmin(single)]),
         early=16 * value,
@@ -82,6 +84,7 @@ def case(k, tau, traces):
     assert np.isclose(energy(sd, x), pair, rtol=1e-12, atol=1e-13)
     assert pair <= min(row["same_split"], row["separate"], meter, fixed) + 1e-11
     assert row["early"] <= min(row["best_single"], pair) + 1e-11
+    assert row["early"] <= row["early_rescaled"] + 1e-11
     assert row["clean"] <= row["early"] + 1e-11
     for key in row:
         if key.endswith("_pct") and abs(row[key]) < 1e-12:
@@ -171,6 +174,7 @@ def latex(cases):
             ("save_separate_pct", "Orth", 2),
             ("save_retune_pct", "Tune", 6),
             ("early", "Early", 6),
+            ("early_rescaled", "Rescaled", 6),
             ("best_single", "Single", 6),
             ("clean", "Clean", 6),
             ("half", "Half", 6),

@@ -1,0 +1,136 @@
+
+\section{Algorithm With Early Labels}
+\subsection{Bounding every possible experiment}
+An early design can be permuted with the labels, so solve
+one assignment and omit $v$ subscripts. Assume $k\ge3$,
+with $m$ precise meters of cap 1 and $k-m$ of cap
+$\tau^2>1$. Let $w_i,u_i\in\R^T$ denote the rows of
+$W,U$ as vectors and set $s=\sum_i w_i$. Since
+$s^\T\sum_i u_i=1$, we have $s\ne0$. Put $e=s/\norm s_2$.
+
+Project $e$ onto the line spanned by each $w_i$, calling
+the projection $p_i$ (zero for $w_i=0$). Let
+$c_i=\norm{p_i}_2^2=e^\T p_i$ and $d=\sum_i c_i$.
+Each $c_i$ lies in $[0,1]$. A large $d$ allows precise
+averaging, but leaves less room for excitation. Indeed,
+$w_i^\T u_i=0$ and Cauchy--Schwarz give
+\begin{align}
+ 1&=\norm s_2^2\Big(\sum_i(e-p_i)^\T u_i\Big)^2
+       \le\norm s_2^2(k-d), \label{eq:excite}\\
+ \norm s_2^2&=\Big(\sum_i p_i^\T w_i\Big)^2
+       \le\Big(\sum_i c_i/v_i\Big)\sum_i v_i\norm{w_i}_2^2 .
+       \label{eq:listen}
+\end{align}
+For given $d$, assigning the $c_i$ to the most precise
+meters first gives the upper bound
+\[
+ \sum_i c_i/v_i\le D(d)=\min(d,m)+(d-m)_+/\tau^2 ,
+\]
+where $(z)_+=\max(z,0)$. The variance equals
+$\sum_i v_i\norm{w_i}_2^2+\norm s_2^2/n$. Hence its reciprocal
+is at most
+\begin{equation}
+ I(d)=\frac{(k-d)D(d)}{1+D(d)/n},\qquad 0\le d\le k .
+ \label{eq:info}
+\end{equation}
+The two factors quantify excitation and measurement precision.
+This bound holds for any number of trials.
+
+\subsection{Maximizing a concave function}
+On each linear piece with $D'=a>0$,
+\[
+ I'=\frac{a(k-d)-D-D^2/n}{(1+D/n)^2}.
+\]
+Differentiating gives $I''=-2a/(1+D/n)^2
+-2(k-d)a^2/[n(1+D/n)^3]<0$. At $m$ the slope
+drops. This is a strictly concave maximization.
+Let $b(t)=t/(1+\sqrt{1+t/n})$, the positive root of
+$2b+b^2/n=t$. The stationary points on the two pieces
+satisfy $d=b(k)$ and $D=b(m+(k-m)/\tau^2)$, respectively.
+Clipping them at the join gives the unique maximum at
+\begin{equation}
+ d_\star=\min\{m,b(k)\}+
+ \tau^2\big[b(m+(k-m)/\tau^2)-m\big]_+ .\label{eq:mass}
+\end{equation}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{projection.pdf}
+\caption{Ten homes with early labels. (a) Each blue vector is perpendicular to the remaining red segment.
+The two vertical components cancel. (b) Both noisy locations C and E supply strong inputs.
+(c) Only A and B contribute readings. Values in (b) and (c) use unit total energy.}
+\label{fig:projection}
+\end{figure*}
+
+\subsection{Attaining the bound in at most two trials}
+Set $e=(1,0)^\T$. Allocate projection totals
+$\min(d_\star,m)$ and $(d_\star-m)_+$ to the precise and
+noisy groups, respectively. For each group with total $z$,
+construct rows with $\sum p_i=ze$ and
+$\norm{p_i}_2^2=e^\T p_i$. If $z$ is integral, take $z$
+copies of $e$ and zeros elsewhere. Otherwise use
+$j=\max(0,\lfloor z\rfloor-1)$ copies of $e$ and the pair
+\begin{equation}
+ p_\pm=(r,\ \pm\sqrt{r(1-r)})^\T,\qquad
+ r=(z-j)/2 .\label{eq:pair}
+\end{equation}
+Fill unused rows with zeros. A fractional precise total is
+$b(k)\ge1$ since $k\ge3$. If the noisy total is positive then
+$m<b(k)<k/2$, leaving at least two noisy rows.
+
+Take $\tilde u_i=e-p_i$ and $\tilde w_i=p_i/v_i$.
+The row pairs are perpendicular, their respective sums are
+$(k-d_\star)e$ and $D(d_\star)e$, and
+$\norm{\widetilde U}_\F^2=k-d_\star$. Thus
+\begin{equation}
+ U=\frac{\widetilde U}{\sqrt{k-d_\star}},\qquad
+ W=\frac{\widetilde W}{D(d_\star)\sqrt{k-d_\star}}
+ \label{eq:recover}
+\end{equation}
+gives unit energy, unit gain and equality in both bounds.
+Consequently $V_{\rm early}=1/I(d_\star)$.
+This direct construction takes $O(k)$ work and storage.
+One trial forces each $c_i$ to be zero or one. The best
+single trial therefore maximizes $I$ over integer $d$.
+A second trial is necessary precisely for nonintegral
+$d_\star$.
+
+\subsection{How many precise meters suffice?}
+Even with arbitrary worse caps, $\sum_i c_i/v_i\le d$.
+Substituting $d$ for $D$ in~\eqref{eq:info} gives the all-precise variance floor
+$V_{\rm clean}=1/b(k)^2$. Strict concavity requires $d=b(k)$
+to reach it. Equality in $\sum_i c_i/v_i\le d$ requires
+all positive $c_i$ to come from precise meters, so $m\ge b(k)$.
+Conversely the construction then uses only those meters.
+Thus for any $v_i\ge1$, $m=\#\{i:v_i=1\}$ and $k\ge3$,
+\begin{equation}
+ \boxed{V_{\rm early}=V_{\rm clean}
+ \quad\Longleftrightarrow\quad k\le 2m+m^2/n.}
+ \label{eq:threshold}
+\end{equation}
+The count applies to the inside group. The $n$ outside
+reference readings are still used.
+
+\subsection{Two laterals and more general precision profiles}
+With one precise meter and $k=2$, $b(2)<1$. One row
+cannot realize a fractional projection total on its own.
+An alternative exact convex formulation covers all $k,v$.
+Factor $L^\T L=C$. Then
+\begin{equation}
+ \sqrt{V_{\rm early}}=\min_{Z\ {\rm satisfying}\ \eqref{eq:unbiased}}
+                  \norm{LZ}_* ,\label{eq:nuclear}
+\end{equation}
+where the nuclear norm sums singular values. Indeed
+$\norm{LZ}_*\le\norm{LW}_\F\norm U_\F$ by duality with
+the spectral norm. For $LZ=H\Sigma K^\T$, splitting
+$\sqrt{\Sigma}$ between $LW$ and $U$ and rescaling to unit
+energy attains equality.
+
+For $k=2$, write $Z_{12}=z$, $Z_{21}=1-z$ and
+$A=C_{11}\le B'=C_{22}$, $c=\sqrt{\det C}$.
+The squared norm is $Az^2+B'(1-z)^2+2c|z(1-z)|$
+by the sum of squared singular values and their product.
+Outside $[0,1]$ the cost exceeds the better endpoint.
+Inside, the minimum occurs at
+$z=\min\{1,(B'-c)/(A+B'-2c)\}$. This solves the
+exception in constant time.

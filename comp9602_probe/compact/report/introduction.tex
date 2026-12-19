@@ -1,75 +1,83 @@
+
 \begin{abstract}
-A voltage response at one home can reveal whether its
-feeder shares a line with another home. Which readings are
-reliable may become clear only after the experiment. I choose
-the probes in advance and then fit a linear unbiased estimate
-of the line strength to the reported precision bounds. The
-objective is minimum worst-case variance at fixed energy.
-An exact semidefinite formulation reduces to two norms
-and a scalar update. In six- and ten-home tests the update
-reaches a relative gap of $10^{-12}$ in \UpdatesSix{} and
-\UpdatesTen{} steps. When half the active meters have
-three times the noise standard deviation bound, the adaptive
-design saves \SaveSix\% and \SaveTen\% in energy over an
-optimized fixed rule. One weight per meter captures all of
-this gain at six homes. At ten homes, pair weights save
-\ExtraTen\% relative to optimized meter weights.
+A load change at one home can reveal a line shared with
+another. A noisy meter can still sit at an excellent location
+for that change. How much energy could an operator save
+by learning meter precision before probing, instead of only
+when combining readings? I minimize the worst variance of
+a linear unbiased estimate over all assignments of noise
+limits. An exact semidefinite program separates the decisions
+made before and after disclosure. With early information and
+two precision levels, a scalar concave maximization constructs
+an optimum in at most two trials. I derive the minimum number
+of precise meters needed to match an entirely precise group.
+In six- and ten-home examples, early disclosure saves
+\TimingSix\% and \TimingTen\% over the optimal late design.
+With the same early information, allowing a second trial
+saves only \SecondSix\% and \SecondTen\% over the best single
+trial. Late designs reach a relative variance gap of
+$10^{-12}$ in four and three scalar updates.
 \end{abstract}
 
 \section{Introduction}
-Raise demand at home 1 in Fig.~\ref{fig:feeders}(a).
-Home 3 sees the voltage drop along the disputed line $h$.
-Home 5 sees only the upstream change. Their difference
-therefore measures $h$ without knowing the resistance
-of the service to home 1. Reversing the roles of 1 and 3
-gives a second measurement. If one turns out to be noisy,
-we can rely more on the other.
+Increase demand at home 1 in Fig.~\ref{fig:feeders}(a).
+If A and B share the highlighted line, the voltage drop at
+home 3 changes even when its own demand stays fixed.
+Home 5 provides a reference outside the group. Subtracting
+its reading removes the upstream change. Reversing 1 and 3
+gives a second estimate of the shared line's gain.
+
+Suppose one of the two inside meters has a high noise
+limit. Learning its identity after the trials lets us
+downweight its readings. Learning it before the trials
+lets us do something else entirely. We can put the load
+change at the noisy meter and read the precise one.
+At ten homes, could two precise meters do as well as four?
+To answer this question I optimize both the inputs and the
+estimator under three information constraints. I separate the
+value of observing a label from the gain of a better design
+using the same labels.
 
 \begin{figure}[!b]
 \centering
 \includegraphics[width=\columnwidth]{feeders.pdf}
-\caption{The two candidates differ by contraction of the highlighted
-line. Each letter marks a lateral serving two homes. The reference
-lies outside the group that may share the line.}
+\caption{The candidate feeders differ by contraction of line $h$.
+Each lateral serves two homes. Blue circles mark available inputs
+and meters. The reference is outside the disputed group.}
 \label{fig:feeders}
 \end{figure}
 
-At ten homes, each meter can listen to three probes.
-Should it weight them equally? All four meters subtract
-one reference. I show how the resulting dependence
-changes the answer, and measure the separate gains from
-redesigning the probes and reweighting the responses.
-
 \section{Related Work}
-\lead{Probing and discrimination}
-Cavraro and Kekatos~\cite{cavraro} give a sufficient condition
-for noiseless grid recovery using all leaf nodes and full
-voltage observations. Bhela et al.~\cite{bhela} screen
-injections for feasibility and select diverse states to
-infer loads. Their screening addresses device constraints.
-Here the target is a single shared line and the resource is
-squared input amplitude.
+\lead{Grid experiments}
+Cavraro and Kekatos~\cite{cavraro} give sufficient conditions
+for noiseless topology recovery with all leaves probed and
+voltages observed throughout the grid. Bhela et al.~\cite{bhela}
+screen injections for feasibility and select diverse states
+for load inference. I focus on one disputed line with
+limited observations and a quadratic input budget. This
+simplification permits a sharp lower bound but leaves out
+individual operating limits.
 
-Harman and M\"uller~\cite{harman} let both competing
-models adjust their parameters in a separation criterion.
-Skanda and Lebiedz~\cite{skanda} add adverse parameters
-iteratively for nonlinear dynamics. Their local subproblems
-handle richer dynamics but complicate global verification.
-Cheong and Manchester~\cite{cheong} relax input design
-to a semidefinite program (SDP) and use randomized
-recovery. Allowing several trials here permits exact recovery
-of a probe matrix.
+\lead{Robust discrimination}
+Harman and M\"uller~\cite{harman} allow both mean models to
+adjust their parameters when measuring separation.
+Skanda and Lebiedz~\cite{skanda} add adverse parameter
+scenarios for nonlinear experiments, with a stationarity
+analysis. Here private gains can be eliminated by exact
+orthogonality. Cheong and Manchester~\cite{cheong} use
+randomization to recover inputs from a semidefinite
+relaxation. Freedom to choose several trials gives exact
+recovery in the present model.
 
-\lead{Estimating one quantity}
-The $c$-optimal design problem minimizes the variance
-of one linear functional of the parameters.
-Sagnol~\cite{sagnol} gives a second-order cone
-form for a finite menu of multiresponse experiments.
-White et al.~\cite{white} optimize sensor placement using
-an average over failure scenarios. Lanckriet et al.~\cite{mpm}
-optimize a classification boundary under moment constraints
-for given observations. I keep the meters fixed
-and protect against every assignment of a precision profile.
-The question is which response weights can wait for the
-labels. The feeder structure yields two experimental modes
-and an explicit formula for each weight.
+\lead{Precision and information}
+The $c$-optimal design criterion targets the variance of
+one linear functional. Sagnol~\cite{sagnol} obtains a
+second-order cone program for a finite menu of multiresponse
+experiments. White et al.~\cite{white} place sensors to
+protect against failures. Here the sensors remain in place
+and any real load sequence is allowed. Following the
+distinction between fixed and adjustable variables in robust
+optimization~\cite{adjustable}, I vary which decisions may
+depend on precision. The question specific to this feeder
+is when the less precise meters can be ignored while their
+loads still contribute to an optimal experiment.

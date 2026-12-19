@@ -65,15 +65,24 @@ def check(profile, n=1):
             assert_allclose(noise, hi, rtol=2e-12)
             if rule == "pair":
                 assert_allclose(raw_variance(U, sd, n), hi, rtol=2e-12)
+                # Knowing the labels early permits row scaling before the trials.
+                c = Z.sum(axis=0)
+                gain = np.sqrt(k) * np.linalg.norm(c)
+                A = U * (k * c[:, None] / gain)
+                new_Z = W @ A.T / gain
+                assert_allclose(np.sum(A**2), 1, atol=1e-14)
+                assert_allclose(np.diag(new_Z), 0, atol=1e-14)
+                assert_allclose(new_Z.sum(), 1, atol=1e-14)
+                if min(sd) < max(sd):
+                    assert gain > 1
+                if len(set(profile)) <= 2:
+                    assert check_early(sd, n) <= hi / gain**2 + 1e-11
             for h in (0, 1, 3.5):
                 Y = np.tile(np.arange(k, dtype=float), (k + n, 1))
                 Y[:k] += (h + np.diag(np.arange(1, k + 1))) @ probes(k, x, 7)
                 assert_allclose(estimate(Y, x, Z, energy=7), h, atol=2e-14)
 
     fixed, meter, pair = values
-    if len(set(profile)) <= 2:
-        for sd in set(permutations(profile)):
-            assert check_early(sd, n) <= pair + 1e-11
     assert_allclose(fixed, exact, rtol=1e-12)
     if min(profile) == max(profile):
         assert_allclose(values, fixed, rtol=1e-12)

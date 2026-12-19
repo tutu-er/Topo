@@ -1,133 +1,86 @@
-\section{Robust Experiment Design}
-\subsection{Readings and uncertainty}
-Let $k\ge2$ laterals lie inside the disputed group and let
-$n\ge1$ outside meters provide a reference. The operator
-chooses the real demand changes $U\in\R^{k\times T}$ before
-any readings arrive. Column $t$ is one trial. Any finite
-$T$ is allowed and the energy is $B=\norm U_\F^2$.
-There is no setup cost per trial.
 
-Subtract the mean of the $n$ reference readings from each
-inside reading in the same trial. This removes an arbitrary
-upstream shift. With $J=\one\one^\T$ and $\one\in\R^k$
-the all-ones vector, the resulting changes in squared voltage
-drop satisfy
+\section{Model and Exact Convex Formulation}
+\subsection{Readings and uncertainty}
+Let $k\ge2$ inside laterals branch at one junction.
+There are $n\ge1$ outside reference meters. Each column
+of $U\in\R^{k\times T}$ is a trial of real demand changes.
+Any finite $T$ is allowed, with cost $B=\norm U_\F^2$
+and no charge per trial. Subtract the same reference mean
+from each inside reading in a trial to remove an arbitrary
+upstream shift. With $J=\one\one^\T$ the all-ones matrix,
+the resulting changes in squared voltage drop satisfy
 \begin{equation}
  Y=(hJ+\diag\xi)U+N. \label{eq:model}
 \end{equation}
-The disputed line carries the sum of the demand changes
-and affects every inside meter. Its normalized gain is $h=0$
-if absent and $1\le h\le4$ if present. Each private gain
-$\xi_i\in\R$ is unknown and constant through the trials.
-This diagonal structure requires the inside laterals to
-branch at the same junction.
+The line carries the sum of the changes. Its normalized
+gain is $h=0$ if absent and $1\le h\le4$ if present.
+Each unknown private gain $\xi_i$ is constant across trials.
+The common junction makes these private effects diagonal.
 
-Let $v_i>0$ bound the noise variance at inside meter $i$
-in units of the reference variance $\sigma^2$. The operator knows the list of caps but learns the
-assignment only after probing. For each permutation $v$,
-allow all centered noise laws satisfying
+A label gives the variance cap $v_i>0$ at meter $i$ in units
+of one reference variance $\sigma^2$. Its assignment $v$ is
+a permutation of a known list, fixed across trials. For each
+assignment allow any centered noise with
 \begin{equation}
  \operatorname{Cov}(\operatorname{vec}N)
  \preceq \sigma^2(I_T\otimes C_v),\qquad
  C_v=\diag v+J/n . \label{eq:cov}
 \end{equation}
-Here $\operatorname{vec}$ stacks columns. The term $J/n$
-comes from subtracting the same reference average in
-every row. For example, independent raw errors at their
-caps attain equality. The matrix inequality controls all
-linear combinations and is stronger than marginal bounds.
+The vector stacks columns. This joint cap controls all linear
+combinations. Independent raw errors at the caps attain it
+because subtracting the same reference average contributes
+$J/n$. Marginal variance bounds alone would be insufficient.
 
-\subsection{What can change after probing?}
-Consider $\hat h=\ip{W_v}{Y}$, where the inner product
-sums entrywise products. Write $Z_v=W_vU^\T$.
-Substitution in~\eqref{eq:model} shows that unbiasedness
-for every $h,\xi$ is equivalent to
+\subsection{Three information constraints}
+Write $\hat h=\ip{W_v}Y$ for the sum of elementwise products
+and $Z_v=W_v U_v^\T$. Expanding~\eqref{eq:model}, unbiasedness
+for every $h,\xi$ holds exactly when
 \begin{equation}
- \diag Z_v=0,\qquad \ip{J}{Z_v}=1. \label{eq:unbiased}
+ \diag Z_v=0,\qquad \ip J{Z_v}=1. \label{eq:unbiased}
 \end{equation}
-The first condition cancels every private gain. The second
-gives unit response to the shared line. For invertible $U$,
-$\hat h=\ip{Z_v}{YU^{-1}}$. Entry $(i,j)$ weights the
-response at meter $i$ to input $j$. Diagonal responses are
-confounded by $\xi_i$.
+Each readout row must be perpendicular to its own probe
+row to cancel the corresponding private gain. The second
+constraint gives unit sensitivity to the shared line.
+For unit energy and reference variance the problem is
+\begin{equation}
+\begin{aligned}
+ V_\star=\min_{T,\{U_v,W_v\}}\ &\max_v\ \tr(C_v W_vW_v^\T)\\
+ \text{s.t.}\quad &\norm{U_v}_\F^2=1,\quad
+ Z_v=W_vU_v^\T,\quad\eqref{eq:unbiased}\quad\forall v ,
+\end{aligned}\label{eq:primal}
+\end{equation}
+with the following restrictions on the decision variables.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Labels & Before the trials & After the trials\\
+\midrule
+None & Choose one $U,W$ & Apply $W$\\
+Late & Choose one $U$ & Choose $W_v$\\
+Early & Choose $U_v,W_v$ & Apply $W_v$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Weights may use labels, never the realized noise. The trace
+is the attainable worst variance in~\eqref{eq:cov}. Nested
+decision sets give $V_{\rm early}\le V_{\rm late}\le V_{\rm none}$.
+Rescaling probes by $\sqrt B$ and weights by its reciprocal
+gives worst variance $\sigma^2V_\star/B$.
 
-I compare three rules. \emph{Fixed} chooses one $W$ before
-the labels. \emph{By meter} can adapt, with each off-diagonal
-entry in row $i$ of $Z_v$ equal to $r_i/(k-1)$.
-\emph{By pair} allows all entries satisfying~\eqref{eq:unbiased}.
-All allow signed coefficients. For each rule the unit-energy,
-unit-noise problem is
+\subsection{An exact semidefinite program}
+Replace the bilinear product by a block Gram matrix.
+Minimize $t$ subject to~\eqref{eq:unbiased} and, for every $v$,
 \begin{equation}
- \begin{aligned}
- V_\star=\min_{T,U,\{W_v\}}\ &\max_v\ \tr(C_vW_vW_v^\T)\\
- \text{s.t.}\quad &\norm U_\F^2=1,\quad Z_v=W_vU^\T,\\
- &\text{\eqref{eq:unbiased} and the chosen rule for every }v .
- \end{aligned}\label{eq:primal}
+ \begin{bmatrix}X_v&Z_v^\T\\Z_v&R_v\end{bmatrix}\succeq0,\quad
+ \tr X_v=1,\quad\tr(C_vR_v)\le t .\label{eq:sdp}
 \end{equation}
-Each trace is the attainable worst variance under~\eqref{eq:cov}.
-Multiplying $U$ by $\sqrt B$ and dividing $W_v$ by
-$\sqrt B$ gives worst variance $\sigma^2V_\star/B$.
-
-\subsection{An exact convex formulation}
-The product in~\eqref{eq:primal} is bilinear. Set
-$X=UU^\T$ and introduce symmetric matrices $R_v$.
-Minimize $t$ subject to~\eqref{eq:unbiased}, the rule on
-$Z_v$, $\tr X=1$, and for every $v$,
-\begin{equation}
- \begin{bmatrix} X & Z_v^\T\\ Z_v & R_v \end{bmatrix}
- \succeq0,\qquad \tr(C_vR_v)\le t .
- \label{eq:sdp}
-\end{equation}
-The fixed rule shares both $Z$ and $R$ across all $v$.
-This is an SDP with affine constraints~\cite{course}.
-
-Any experiment gives a feasible block Gram matrix
-with $R_v=W_vW_v^\T$. Conversely, block positivity gives
-$Z_v=Z_vX^\dagger X$ and $R_v\succeq Z_vX^\dagger Z_v^\T$,
-where $\dagger$ denotes the pseudoinverse. Thus one
-$U=X^{1/2}$ works for every label with
-$W_v=Z_vU^\dagger$. Its cost is no larger. This recovery
-uses $k$ trials. A cap below $k$ would require a separate
-rank argument.
-
-\subsection{Two modes suffice}
-Relabeling the inside meters and inputs together preserves
-all constraints and the objective. Averaging over these
-permutations~\cite{sym} gives an optimal $X$ with constant
-diagonal and constant off-diagonal. With $Q=J/k$ and
-$P=I-Q$ the projectors onto the mean and contrasts,
-\begin{equation}
- X=xQ+\frac{1-x}{k-1}P,\quad
- U=\sqrt{x}\,Q+\sqrt{\frac{1-x}{k-1}}P .
- \label{eq:probe}
-\end{equation}
-The energy share $x$ goes to simultaneous equal changes.
-At $x=0$, $Z_v\one=0$ would lose the signal. At $x=1$
-every row of $Z_v$ would be constant and hence zero by
-its diagonal. Therefore $0<x<1$.
-
-For the adaptive rules it suffices to solve for one ordering
-and permute the answer when the labels arrive. For the
-fixed rule, averaging also forces $Z=(J-I)/[k(k-1)]$.
-Drop the index $v$ and define
-\begin{equation}
- p=\norm{C^{1/2}ZQ}_\F,\qquad
- q=\sqrt{k-1}\norm{C^{1/2}ZP}_\F. \label{eq:pq}
-\end{equation}
-These measure how much noise each mode passes into the
-estimate. Inverting $X$ on its two eigenspaces gives
-\begin{equation}
- F(x,Z)=\tr(CZX^{-1}Z^\T)=\frac{p^2}{x}+\frac{q^2}{1-x}.
- \label{eq:perspective}
-\end{equation}
-Each term is convex in $(x,Z)$ by the quadratic-over-linear
-rule. For fixed $Z$, Cauchy--Schwarz gives
-$F\ge(p+q)^2$, with equality at $x=p/(p+q)$. Over the
-affine set $\mathcal Z$ of weights for the chosen rule,
-\begin{equation}
- \boxed{\sqrt{V_\star}=\min_{Z\in\mathcal Z}\ \big[p(Z)+q(Z)\big].}
- \label{eq:soc}
-\end{equation}
-Bounding each norm by a scalar gives a second-order
-cone program (SOCP). Its two modes arise from the
-permutation symmetry of the uncertainty set.
+Share $X_v$ across assignments for late labels and all three
+blocks for no labels. These are affine constraints on a
+semidefinite program (SDP)~\cite{course}. Any experiment
+gives $X_v=U_vU_v^\T$ and $R_v=W_vW_v^\T$.
+Conversely, block positivity implies $Z_v=Z_v X_v^\dagger X_v$
+and $R_v\succeq Z_v X_v^\dagger Z_v^\T$, with $\dagger$
+denoting the pseudoinverse. Taking $U_v=X_v^{1/2}$ and
+$W_v=Z_v U_v^\dagger$ obeys the information constraints
+and cannot increase the cost. This recovery uses $k$ trials.
+A smaller trial limit would require a separate rank argument.

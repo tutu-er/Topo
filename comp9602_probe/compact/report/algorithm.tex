@@ -1,152 +1,109 @@
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.96\textwidth]{weights.pdf}
-\caption{Weights on cross-responses for ten homes. A and B have standard deviation cap 1,
-C and E have cap 3. Each matrix sums to 100\% before rounding.
-A slash marks an excluded self-response. In row A the pair rule favors input B over C and E.}
-\label{fig:weights}
-\end{figure*}
 
-\section{Algorithm}
-\subsection{An explicit fit for a given share}
-At a given $x$, $F$ is a strictly convex quadratic in $Z$.
-Write $r=Z\one$, $w_i=1/v_i$ and let
-$\rho=(kx-1)/(k-1)$ be the normalized inner product of
-two different rows of $U$. Then $kX=(1-\rho)I+\rho J$.
-The following formulas suffice for $x\ge1/2$, which the
-iteration below preserves.
-
-\lead{By meter}
-Putting $Z_{ij}=r_i/(k-1)$ for $j\ne i$ in~\eqref{eq:pq}
-gives
-\begin{align}
- p^2&=\frac{1/n+\sum_i v_i r_i^2}{k}, \nonumber\\
- q_{\rm m}^2&=\frac{\sum_i v_i r_i^2}{k}
-       +\frac{\norm{r-\one/k}_2^2}{n(k-1)} . \label{eq:row}
-\end{align}
-The first identity holds for any $Z$. Substituting both
-in~\eqref{eq:perspective} and using $\sum_i r_i=1$ leaves
-a diagonal quadratic with minimizer
+\section{Algorithm With Late or No Labels}
+\subsection{Two orthogonal modes}
+Unlike the early design, the probe must now be identical
+for every assignment. Simultaneously permuting inputs and
+meters preserves the SDP. Averaging the permuted feasible
+solutions~\cite{sym} gives an optimum with a common diagonal
+and a common off-diagonal in $X$. Let $Q=J/k$ and $P=I-Q$.
+Then for some $0<x<1$,
 \begin{equation}
- r_i\ \propto\ \left(v_i+\frac{kx}{n(k-1)}\right)^{-1}.
- \label{eq:meter}
+ X=xQ+\frac{1-x}{k-1}P,\qquad U=X^{1/2}.
+ \label{eq:share}
 \end{equation}
-The common reference shrinks the differences between
-the usual inverse-variance weights.
+Each lateral gets energy $1/k$. Only the share $x$ in the
+common direction varies. At $x=0$ the sum of inputs is
+zero. At $x=1$ the private gains confound the shared response.
+Late readouts for any one ordering give all others by
+permutation. With no labels averaging also fixes
+$Z=(J-I)/[k(k-1)]$.
 
-\lead{By pair}
-Put $s=n+\sum_i w_i$. Set $G_{ii}=0$. For $i\ne j$ let
+For this square $U$, the estimate is $\ip Z{YU^{-1}}$.
+Thus $Z_{ij}$ weights the response at meter $i$ to input
+$j$. Put $p=\norm{C^{1/2}ZQ}_\F$ and
+$q=\sqrt{k-1}\norm{C^{1/2}ZP}_\F$. Inverting
+$X$ on its two eigenspaces gives
 \begin{equation}
- u_i=\frac{w_i}{s-(1-\rho)w_i},\qquad
- G_{ij}=w_i(1-\rho u_i+u_j).
- \label{eq:pair}
+ F(x,Z)=\tr(CZX^{-1}Z^\T)
+       =\frac{p^2}{x}+\frac{q^2}{1-x}\ge(p+q)^2.\label{eq:two}
 \end{equation}
-Normalize $Z=G/\ip{J}{G}$. For optimality, off-diagonal
-derivatives of $F$ must agree since the entries sum to one.
-Let $d_i=1+(1-\rho)u_i$ and $a=\sum_i w_i(1-\rho u_i)$.
-As $w_i d_i=su_i$, column $j$ of $G$ sums to $a-nu_j$.
-It follows that
-\begin{align*}
- CG&=(1+a/n)J-\rho u\one^\T-\diag d,\\
- CGX^{-1}&=\frac{1/(1-\rho)+a/n}{x}\,J
-                  -\frac{k}{1-\rho}\diag d .
-\end{align*}
-Thus the gradient $2CZX^{-1}$ has the required property.
-This proves the formula without solving a linear system.
-
-Why does the precision of the sender's meter matter?
-With meter weights, column $j$ sums to $(1-r_j)/(k-1)$.
-A precise meter gets a large $r_j$ but cannot listen to
-itself. Its own column gets less weight. The reference cost
-$\norm{X^{-1/2}Z^\T\one}_2^2/n$ penalizes uneven column
-sums, so $u_j$ boosts that column's other listeners.
-
-\lead{Why the iterates stay in range}
-At $x\ge1/2$ we have $\rho\ge0$ and $1-\rho u_i>0$.
-All three fits have positive row sums totaling one.
-Replacing a pair fit by the meter rule with the same row
-sums preserves $p$. Optimality gives $q^2\le q_{\rm m}^2$.
-Since $\norm{r-\one/k}_2^2<1-1/k$,
-\eqref{eq:row} implies $q<p$ for every fit. The update
-$x^+=p/(p+q)$ therefore stays above $1/2$.
-
-\subsection{When do pair weights help?}
-For equal caps all three rules coincide by symmetry.
-For unequal caps, \eqref{eq:meter} gives unequal row sums,
-so the fixed rule is strictly worse. With $k=2$, each row
-has just one usable entry. With $k\ge3$, two unequal
-$u_j$ occur together in at least one row of~\eqref{eq:pair}.
-Strict convexity makes this fit strictly better than any
-row-constant fit. These comparisons apply at the optimal
-shares by convergence below. As reference variance
-$1/n$ tends to zero, $u_j$ vanishes and the meter and pair
-rules coincide in the limit. Fig.~\ref{fig:weights} shows
-the three sets of weights.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.96\textwidth]{profile.pdf}
-\caption{Energy for standard error at most $1/4$. Only probe correlation varies along each curve.
-The weights are refitted at every point. Dots mark the optimized designs.
-At six homes the meter and pair curves coincide. At $\rho=0$ each trial probes one lateral.}
-\label{fig:profile}
-\end{figure*}
-
-\subsection{A stopping test from reference noise}
-Let $\phi(x)=\min_Z F(x,Z)$. At its unique weight fit,
-set $H=F(x,Z)$. Differentiating at the fit gives
+The two terms are jointly convex quadratic perspectives.
+The gap equals $[p(1-x)-qx]^2/[x(1-x)]$, so the minimizing
+share is $p/(p+q)$. Eliminating $x$ gives
 \begin{equation}
- g=\phi'(x)=\left(\frac q{1-x}\right)^2-\left(\frac px\right)^2 .
- \label{eq:slope}
+ \sqrt{V_{\rm late}}=\min_{Z\ {\rm satisfying}\ \eqref{eq:unbiased}}
+          \big[p(Z)+q(Z)\big].
 \end{equation}
-The derivative through $Z$ vanishes along the affine
-constraints. The reference term $1/(knx)$ in~\eqref{eq:perspective}
-is independent of $Z$. Removing
-it leaves a jointly convex function, so partial minimization
-leaves $\phi(x)-1/(knx)$ convex. Thus $\phi$ is strongly
-convex with modulus $m=2/(kn)$. Minimizing its quadratic
-lower support $H+g(y-x)+m(y-x)^2/2$ over real $y$ yields
+Each norm epigraph is a second-order cone.
+With no labels the optimal share is
+$x_0=\sqrt{\bar v+k/n}/(\sqrt{\bar v+k/n}+\sqrt{\bar v})$
+for mean cap $\bar v$.
+
+\subsection{An explicit update and a stopping certificate}
+For fixed $x$, the late fit is generalized least squares at the
+covariance cap. To compute it directly put
+$\rho=(kx-1)/(k-1)$, $a_i=1/v_i$, $S=n+\sum_i a_i$.
+Use $Z=G/\ip JG$ with $G_{ii}=0$ and, for $i\ne j$,
 \begin{equation}
- D=\tfrac{kn}{4}g^2,\quad
- L=\max\{1/(kn),H-D\}\le V_\star\le H .
- \label{eq:bound}
+ f_i=\frac{a_i}{S-(1-\rho)a_i},\qquad
+ G_{ij}=a_i(1-\rho f_i+f_j).
+ \label{eq:fit}
 \end{equation}
+To derive this, equal off-diagonal derivatives of the
+strictly convex quadratic require
+$CZX^{-1}=\lambda J-k\diag \ell$.
+Right multiplication by $X$ gives column sums
+$\sum_i Z_{ij}=n(\lambda x-\ell_j)$ on the diagonal and
+$Z_{ij}=a_i(\ell_j-\rho \ell_i)$ elsewhere. Summing yields
+$[S-(1-\rho)a_j]\ell_j=n\lambda x+\rho\sum_i a_i \ell_i$.
+Its right side is constant, so $\ell_j$ is proportional to
+$1+(1-\rho)f_j$. Normalization gives~\eqref{eq:fit}.
 
-\begin{table}[!t]
-\centering
-\caption{Scalar iteration for one precision profile}
-\label{tab:algo}
-\begin{tabular}{@{}rl@{}}
-\toprule
-1 & Set $x=1/2$. Use any ordering of the caps.\\
-2 & Fit $Z$ by the chosen rule. Compute $p,q$ in~\eqref{eq:pq}.\\
-3 & Evaluate $H,g,D,L$ by~\eqref{eq:perspective}, \eqref{eq:slope} and~\eqref{eq:bound}.\\
-4 & If $D\le\varepsilon L$, return $x$ and $[L,H]$.\\
-5 & Otherwise set $x\gets p/(p+q)$ and repeat from 2.\\
-\bottomrule
-\end{tabular}
-\end{table}
+Start at $x=1/2$. Fit $Z$, compute $p,q$ and
+$H=F(x,Z)$. For $\phi(x)=\min_Z F(x,Z)$, differentiating
+at the unique fit gives $g=\phi'(x)=(q/(1-x))^2-(p/x)^2$.
+The fit's derivative drops out by stationarity.
+The reference contribution to $p^2$ is the constant $1/(kn)$.
+Removing $1/(knx)$ leaves a jointly convex objective, so
+$\phi$ has curvature at least $2/(kn)$. Minimizing its
+quadratic lower support gives
+\begin{equation}
+ L_0=\max\{1/(kn),H-kng^2/4\}\le V_{\rm late}\le H .
+ \label{eq:stop}
+\end{equation}
+Stop when $kng^2/4\le\epsilon L_0$. Otherwise set
+$x\gets p/(p+q)$ and repeat. For $x\ge1/2$ the fit is positive
+off the diagonal. Keeping its row sums $r=Z\one$ and
+averaging each row off the diagonal preserves $p$ and can
+only increase $q$. For that average, $q^2-p^2$ is
+$(\norm{r-\one/k}_2^2/(k-1)-1/k)/n<0$, so the next share
+exceeds $1/2$.
 
-\lead{Convergence}
-For the iteration in Table~\ref{tab:algo}, put $a_1=p/x$
-and $a_2=q/(1-x)$. Refitting $Z$ at $x^+$ gives
-\begin{align*}
- \phi(x)-\phi(x^+)&\ge H-(p+q)^2\\
-   &=x(1-x)(a_1-a_2)^2
-    =\frac{x(1-x)}{(a_1+a_2)^2}g^2 .
-\end{align*}
-The initial sublevel set stays away from both endpoints.
-Indeed $p^2\ge1/(kn)$ and $q^2\ge\min_i v_i/k^2$.
-For the latter, each zero-diagonal row with sum $r_i$
-has squared norm at least $r_i^2/(k-1)$. Subtracting its
-mean removes $r_i^2/k$, and $\sum_i r_i^2\ge1/k$.
-Thus the coefficient of $g^2$ is bounded below by some
-$c>0$. Since $g^2\ge2m(H-V_\star)$, the objective gap
-contracts geometrically. The iterates approach the unique
-optimal share and $D$ tends to zero. Each step uses
-$O(k^2)$ work and storage by row and column sums.
-The number of steps is $O(\log(1/\varepsilon))$ for a
-fixed profile, since the fits are smooth near the optimum.
+Refitting after the update lowers the objective by at least
+$x(1-x)g^2/(p/x+q/(1-x))^2$ by~\eqref{eq:two}.
+Since $p^2\ge1/(kn)$ and $q^2\ge\min_i v_i/k^2$ by rowwise
+Cauchy--Schwarz and the zero diagonal, the initial sublevel
+set stays away from both endpoints. Thus the coefficient of
+$g^2$ is bounded below by a positive constant.
+Equation~\eqref{eq:stop} implies geometric decay of the gap.
+Row and column sums give $O(k^2)$ work and space per step.
 
-Use~\eqref{eq:probe} for the trials. Once the labels arrive,
-compute $Z$ in the actual meter order.
+\subsection{Strict value of precision information}
+For unequal caps both information inequalities are strict.
+Indeed, column $j$ of $G$ sums to
+$\sum_i a_i(1-\rho f_i)-nf_j$. The $f_j$ increase strictly
+with $a_j$, so the optimal late column sums $c=Z^\T\one$
+are unequal, even at $x_0$. Strict convexity in $Z$ then
+gives $V_{\rm late}<V_{\rm none}$.
+
+Now start at the late optimum. If the assignment is known
+early, multiply probe row $j$ by $kc_j/g_0$, where
+$g_0=\sqrt{k}\norm c_2$. Every row had energy $1/k$, so
+total energy remains one. Private gains still cancel and the
+shared gain becomes $k\sum_jc_j^2/g_0=g_0$. Dividing $W$ by
+$g_0$ restores unbiasedness. Since $\sum_jc_j=1$, this proves
+\begin{equation}
+ V_{\rm early}\le V_{\rm late}/(k\norm c_2^2)<V_{\rm late}.
+ \label{eq:scale}
+\end{equation}
+Rescaling certifies a strict gain even before full redesign.
