@@ -22,7 +22,7 @@ def diff(a, b):
 def test_vlp_is_val0_with_the_polish_in_the_loop():
     assert diff(ARMS["VAL0"], ARMS["VLP"]) == {"loop_polish", "end_polish"}
     assert ARMS["VLP"].loop_polish is True and ARMS["VLP"].end_polish is False
-    assert all(st.loop_polish is False and st.end_polish is True for name, st in ARMS.items() if name not in ("VLP", "VLPE", "W0", "W1", "W2", "WG", "WS", "WGB", "W0N"))   # VLPE: the P2 study's D at x + 0; W0-W2, WG, WS: its node-price arms; WGB, W0N: E2's ablations of WG and W0 (P0)
+    assert all(st.loop_polish is False and st.end_polish is True for name, st in ARMS.items() if name not in ("VLP", "VLPE", "W0", "W1", "W2", "WG", "WS", "WGB", "W0N", "WGT"))   # VLPE: the P2 study's D at x + 0; W0-W2, WG, WS: its node-price arms; WGB, W0N: E2's ablations of WG and W0 (P0); WGT: WG with longer limits
     assert Settings().loop_polish is False and Settings().end_polish is True
     assert "end_polish" in END_ONLY and "loop_polish" not in END_ONLY      # the loop changes the search
 

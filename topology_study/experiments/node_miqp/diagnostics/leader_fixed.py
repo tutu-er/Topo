@@ -33,7 +33,7 @@ from the rebuilt rivals (`check_at`; check (d) fails when the own check switched
 Read only. Run from topology_study:
     python -B experiments/node_miqp/diagnostics/leader_fixed.py OUT.json ROWS [ROWS ...] [--certs] [--workers W]
         [--rows-out DIR --tag TAG] [--r4 [--arms B,B3,R4A,R4B,R4C,R4W]] [--only FEEDER,...]
-        [--dual [--arms D] [--loop-arm WG] [--certs [--whole-tree]] [--audit]]
+        [--dual [--arms D] [--loop-arm WG] [--certs [--whole-tree]] [--audit] [--dual-limits WGT]]
 leader_report.py reads OUT.json (the rules); phase R's report reads the --r4 records.
 P0 (2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D2 and D4), with --dual, both off by
 default: --whole-tree reuses the x5 day's logged certificates only for an arm whose whole tree (the unmetered-load leaf
@@ -804,7 +804,7 @@ def audit_terms(model, runs, trees, why, N0, L0):
                 entering=entering, dual_not_N=dual_not_N, rejected=rejected, priced=priced)
 
 
-def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, audit=False):
+def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, audit=False, dual_limits=None):
     """The 2 x 2 on one fixed day (the row's observations and orders): T_N^0 and T_L^0 on all data, each through the
     loop with conditional and with every-pass re-selection; the arms' trees, their accuracy, certificates (full check),
     single-line deletions left, seconds and solver status; check (a): the logged T_N's H on this model as logged.
@@ -819,7 +819,11 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
     certificate changes). audit (logging only: no tree, choice or certificate changes): this job's
     solves (rec["solve_log"]: every MIQP with its step, status and gap in H, by step: the first tree, each loop, the
     certificates), the node MIQPs proved and stopped with the stopped gaps in H (rec["node_h"]), and audit_terms
-    (rec["audit"]). rec["p0"] records both switches when either is on."""
+    (rec["audit"]). rec["p0"] records both switches when either is on.
+    dual_limits (WGT, 2026-12-19; the user: "Just use WG, but give solver more time"), off by default (the record as
+    before): main_cases' arm of that name gives the searches (the first tree and every loop) its node_seconds and
+    first_seconds, and nothing else; D's loop gets the same two for loop_same_as_D, so that it still compares the
+    rules; rec["dual_limits"] records the arm and both limits. The certificates keep their own limit."""
     from contextlib import nullcontext
     from dataclasses import asdict, replace
     from day_replay import settings_of
@@ -841,6 +845,12 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
         base = mc.arm_settings(mc.limits("mid"))[loop_arm]
         assert base.reselect_every and base.loop_polish and not base.end_polish, loop_arm
         st = {False: replace(base, reselect_every=False), True: base}
+    lim = None
+    if dual_limits:                                     # WGT: the searches' two solver limits from that arm, all else as is
+        la = mc.arm_settings(mc.limits("mid"))[dual_limits]
+        lim = dict(node_seconds=la.node_seconds, first_seconds=la.first_seconds)
+        st = {e: replace(s, **lim) for e, s in st.items()}
+        d_loop = replace(d_loop, **lim)
     d = S["days"][0]
     tg, pv, nw = d["targets"], d["end_trace"]["prev"], d["end_trace"]["new"]
     f = case(row["feeder"], S["hours"]//24, mc.pf_of(S))
@@ -938,6 +948,8 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
             logs["certificate"] = solvelog.LOG[i0:]
     if whole_tree or audit:                             # P0: the switches this record ran with
         rec["p0"] = dict(whole_tree=bool(whole_tree), audit=bool(audit))
+    if lim:                                             # WGT: the searches' limits (only when given)
+        rec["dual_limits"] = dict(arm=dual_limits, **lim)
     if audit:                                           # P0 (logging only)
         rec["solve_log"] = logs
         rec["node_h"] = {k: node_h(v) for k, v in logs.items()}
@@ -967,8 +979,15 @@ def main(argv):
                          "tree's full false-certificate check made here")
     ap.add_argument("--audit", action="store_true",
                     help="P0 (logging only), with --dual: the solves with their gaps in H and WG's price terms")
+    ap.add_argument("--dual-limits", default=None,
+                    help="WGT (2026-12-19), with --dual: the searches take this main_cases arm's node_seconds and "
+                         "first_seconds (WGT: 3600 s each), nothing else; default: the loop's own")
     a = ap.parse_args(argv)
     assert a.dual or not (a.whole_tree or a.audit), "--whole-tree and --audit are --dual's"
+    assert a.dual or not a.dual_limits, "--dual-limits is --dual's"
+    if a.dual_limits:                                   # an unknown arm fails here, before any work
+        from ptid.runs import main_cases as mc
+        assert a.dual_limits in mc.arm_settings(mc.limits("mid")), f"--dual-limits: unknown arm {a.dual_limits!r}"
     assert a.certs or not a.whole_tree, "--whole-tree needs --certs (it decides which certificates DUAL reports)"
     a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
@@ -982,7 +1001,8 @@ def main(argv):
     out = {}
     with ProcessPoolExecutor(a.workers) as pool:
         futs = [pool.submit(job_dual, r, a.certs, arms if a.arms_given else DUAL_ARMS, a.loop_arm, a.whole_tree,
-                            a.audit) if a.dual else pool.submit(job_r4, r, a.certs, arms) if a.r4 else
+                            a.audit, dual_limits=a.dual_limits) if a.dual else
+                pool.submit(job_r4, r, a.certs, arms) if a.r4 else
                 pool.submit(job, r, a.certs) for r in rows]
         for fut in as_completed(futs):
             rec = fut.result()

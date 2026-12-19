@@ -13,7 +13,7 @@ settings (before a step): the environment, the arm registry and the switches.
     (EDP_HOLDOUT), after the EDP wrapper's runtime registration when the checkout has it (install_edp: edp_wg.py);
   - the arms as registered: WG (select_price "gen", W2's price in the Re-selection, no end step), WS, W0-W2, E2's WGB
     (WG without the wide-node MIQP and end_steps, certified as WG) and W0N (W0 without the Re-selection), the day arm
-    VAL0; each arm named exists;
+    VAL0; WGT (2026-12-19: WG with 3600 s per node MIQP and for the first tree's MIQP alone); each arm named exists;
   - the probing day's module defaults are the method (START_CLIMB and SWITCH_CLIMB True: the days turn them off by
     switches; m = 4.6 in every role; STAKES, HALF_GAP, ATTACH, END_CLIMB, STEADY, PHI, KAPPA_HALF, NEW_LINES; WEIGHTS
     "accuracy", PI "decided"; no devices, Z_DAY 0, no random baseline, FREEZE_QUESTIONS off);
@@ -54,7 +54,8 @@ rows (after a step): ROWS (--step x0: main_cases run rows; start: day_replay sta
     select_price "gen"; --allow-val0-loop: VAL0's loop, leader_fixed without --loop-arm, for ends made before P0),
     made with --whole-tree and --audit (decision 9: every arm's certificate source, an arm's own certificates where it
     did not reuse the day's, the full false-certificate check of a reused tree (D4), and the logging;
-    --allow-meter-reuse for ends made before P0), check (a) passed.
+    --allow-meter-reuse for ends made before P0), check (a) passed; with --dual-limits ARM (WGT) the records hold
+    that arm's search limits (leader_fixed --dual-limits), without it none.
 noise (D7: name the cases whose noise estimate is undefined at short data): model.saturated_sigma2 divides by
   (T - k)(n - g) - rank, rank <= min((T - k)(n - g), n (n + 1)) (k = 1 time direction, 3 with the load's profiles; g = 1
   when gamma = 1), so with full-rank columns it is undefined (dof 0) when n (n + 1) >= (T - k)(n - g). Per case name
@@ -68,7 +69,7 @@ Run from topology_study (PYTHONPATH=.):
     python -B experiments/node_miqp/diagnostics/preflight.py rows ROWS [ROWS ...] --step x0|start|day --passive-days X
         --expect N [--kind KIND [--fill repair|largest]] [--arms ... (x0: required)] [--start-arm WG] [--day-arm VAL0]
         [--end END.json
-        [--loop-arm WG | --allow-val0-loop] [--allow-meter-reuse]] [--commit C] [--only NAME,...]
+        [--loop-arm WG | --allow-val0-loop] [--allow-meter-reuse] [--dual-limits WGT]] [--commit C] [--only NAME,...]
     python -B experiments/node_miqp/diagnostics/preflight.py noise --hours 72 (--names N,... | --rows ROWS) [--build]
 Read only: it writes nothing (settings mode sets this process's probing switches to check them)."""
 import argparse
@@ -240,8 +241,11 @@ def check_registry(arms=()):
          lambda: (a["WG"].select_price, a["WS"].select_price) == ("gen", "start")),
         ("WG and WS are W2 with select_price alone",
          lambda: replace(a["WG"], select_price="") == a["W2"] and replace(a["WS"], select_price="") == a["W2"]),
-        ("no arm but WG, WS and WGB prices the Re-selection",
-         lambda: all(s.select_price == "" for k, s in a.items() if k not in ("WG", "WS", "WGB"))),
+        ("no arm but WG, WS, WGB and WGT prices the Re-selection",
+         lambda: all(s.select_price == "" for k, s in a.items() if k not in ("WG", "WS", "WGB", "WGT"))),
+        ("WGT is WG with 3600 s per node MIQP and for the first tree's MIQP alone (the user, 2026-12-19)",
+         lambda: replace(a["WGT"], node_seconds=a["WG"].node_seconds, first_seconds=a["WG"].first_seconds) == a["WG"]
+         and (a["WGT"].node_seconds, a["WGT"].first_seconds) == (3600., 3600.)),
         ("select_price changes the search (not identify.END_ONLY)", lambda: "select_price" not in identify.END_ONLY),
         ("W0, W2, WG, WS: K 9, the Re-selection every pass, the polish in the loop and none after it",
          lambda: all(a[k].K == 9 and a[k].reselect_every and a[k].loop_polish and not a[k].end_polish
@@ -254,8 +258,8 @@ def check_registry(arms=()):
          and not a["WGB"].wide_node_miqp and not a["WGB"].end_steps),
         ("W0N is W0 without the Re-selection (E2, decision 3)",
          lambda: replace(a["W0N"], select=True) == a["W0"] and not a["W0N"].select),
-        ("the certificate: WG, WGB, W0, W0N certified, SB not (main_cases.certified_arm)",
-         lambda: all(mc.certified_arm(k, a[k]) for k in ("WG", "WGB", "W0", "W0N"))
+        ("the certificate: WG, WGB, WGT, W0, W0N certified, SB not (main_cases.certified_arm)",
+         lambda: all(mc.certified_arm(k, a[k]) for k in ("WG", "WGB", "WGT", "W0", "W0N"))
          and not mc.certified_arm("SB", a["SB"])),
         ("the day arm VAL0: no root swap or prune for either tree, the day end's margin 0",
          lambda: not any((a[DAY_ARM].root_swap, a[DAY_ARM].end_prune, a[DAY_ARM].prev_root_swap,
@@ -732,18 +736,23 @@ def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=N
     return out
 
 
-def check_end(end, rows, loop_arm="WG", whole_tree=True):
+def check_end(end, rows, loop_arm="WG", whole_tree=True, dual_limits=None):
     """DUAL's records (leader_fixed --dual) for the day rows: eta held (D10), the loop (loop_arm, WG by default: the
     record's loop_arm and its registered rule: node_gamma, node_price_from, K, select_price; None: VAL0's loop, the
     record of leader_fixed without --loop-arm, only for ends made before P0), the certificate reuse (decision 9: every
     arm's source; an arm that did not reuse the day's certificates has its own; a reused tree has its full
-    false-certificate check, D4) and check (a)."""
+    false-certificate check, D4) and check (a). dual_limits (WGT, 2026-12-19): the searches' limits the records must
+    hold (leader_fixed --dual-limits: that arm's node_seconds and first_seconds); None: records without them."""
     from ptid.runs import main_cases as mc
     a = mc.arm_settings(mc.limits("mid"))
     rule = {k: dict(node_gamma=s.node_gamma, node_price_from=s.node_price_from, K=s.K, select_price=s.select_price)
             for k, s in a.items()}
     want = loop_arm or DAY_ARM                  # leader_fixed's loop without --loop-arm: VAL0's (VLP's) rule
     out = [] if want in rule else [f"unknown loop arm {loop_arm!r}"]
+    if dual_limits and dual_limits not in a:
+        out.append(f"unknown --dual-limits arm {dual_limits!r}")
+    want_lim = dict(arm=dual_limits, node_seconds=a[dual_limits].node_seconds,
+                    first_seconds=a[dual_limits].first_seconds) if dual_limits in a else None
     for r in rows:
         name = name_of(r)
         rec = end.get(name)
@@ -766,6 +775,9 @@ def check_end(end, rows, loop_arm="WG", whole_tree=True):
                    (rec.get("loop_rule") or {}).get(k) for k in rule[want]}
             if got != rule[want]:
                 out.append(f"{name}: DUAL's loop rule {got} is not {want}'s {rule[want]}")
+        if (dual_limits is None or want_lim is not None) and rec.get("dual_limits") != want_lim:
+            out.append(f"{name}: DUAL's search limits {rec.get('dual_limits')} (leader_fixed --dual-limits), not "
+                       f"{want_lim or 'none: the loop arm limits (no --dual-limits)'}")
         if whole_tree:
             src = rec.get("cert_source") or {}
             if not (rec.get("p0") or {}).get("audit") or not {"solve_log", "node_h", "audit"} <= set(rec):
@@ -821,16 +833,20 @@ def rows_mode(a):
             out.append("--end reads the probing days' rows (--step day)")
         else:
             end = {k: v for k, v in json.load(open(a.end, encoding="utf-8")).items() if only(k)}   # (--only: its cases)
-            out += check_end(end, rows, None if a.allow_val0_loop else a.loop_arm, not a.allow_meter_reuse)
+            out += check_end(end, rows, None if a.allow_val0_loop else a.loop_arm, not a.allow_meter_reuse,
+                             a.dual_limits)
     elif a.allow_val0_loop:
         out.append("--allow-val0-loop reads a DUAL end (--end)")
+    if a.dual_limits and not a.end:
+        out.append("--dual-limits reads a DUAL end (--end)")
     worlds = f" worlds={world_counts(rows)}" if a.step in ("start", "day") else ""
     return out, (f"rows {' '.join(p.replace(chr(92), '/').rsplit('/', 1)[-1] for p in a.rows)} step={a.step} "
                  f"passive_days={a.passive_days} n={len(rows)} kind={a.kind}{worlds}"
                  + (f" fill={a.fill}{'' if a.fill == FILL else ' (the labelled spend comparison)'}"
                     if a.kind in ("rand-h", "rand-f") else "")
                  + (f" end={a.end.replace(chr(92), '/').rsplit('/', 1)[-1]} loop="
-                    f"{'VAL0' if a.allow_val0_loop else a.loop_arm}" if a.end else ""))
+                    f"{'VAL0' if a.allow_val0_loop else a.loop_arm}" if a.end else "")
+                 + (f" dual_limits={a.dual_limits}" if a.dual_limits else ""))
 
 
 # ------------------------------------------------------------------ noise (D7)
@@ -920,6 +936,9 @@ def main(argv=None):
                    help="an end made before P0 with VAL0's loop (leader_fixed without --loop-arm); overrides --loop-arm")
     r.add_argument("--allow-meter-reuse", action="store_true",
                    help="an end made before P0 (no --whole-tree or --audit: older rows)")
+    r.add_argument("--dual-limits", default=None,
+                   help="WGT (2026-12-19): the end's searches ran with this arm's node and first-tree limits "
+                        "(leader_fixed --dual-limits); default: none recorded")
     r.add_argument("--only", default="", help="the cases to read (comma-separated substrings of the names; smoke tests)")
     n = sub.add_parser("noise")
     n.add_argument("--hours", type=int, required=True)

@@ -1078,6 +1078,10 @@ def arm_settings(st):
     # W2's price (gamma 0.5 at every node of 3 or more children) charged in the Re-selection on the lines it newly
     # selects, line generation by W0's rule; the width at generation (WG) or in the pass-start tree (WS)
     arms["WG"] = replace(arms["W2"], select_price="gen")
+    # WGT (2026-12-19, the user: "Just use WG, but give solver more time"): WG with 3600 s per node MIQP and for the
+    # first tree's MIQP (XC's node limit); Gurobi stops when it proves, so the limit binds only on hard solves. For the
+    # x + 0 searches and the day-end DUAL (leader_fixed --dual-limits WGT); the hourly probing loop keeps WG's limits
+    arms["WGT"] = replace(arms["WG"], node_seconds=3600., first_seconds=3600.)
     arms["WS"] = replace(arms["W2"], select_price="start")
     # E2 (P0, 2026-12-18; EXPERIMENTS.md, "Decisions on the consolidated plan and phase P0", D5 and the orchestrator's
     # decision 3): one component off from WG or W0, every dependent end step as theirs. WGB: WG with no node MIQP at

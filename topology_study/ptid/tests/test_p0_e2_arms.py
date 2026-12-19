@@ -15,6 +15,7 @@ from ptid.runs import main_cases as mc, node_probe2, node_study
 
 ARMS = mc.arm_settings(mc.limits("mid"))
 NEW = ("WGB", "W0N")
+LATER = ("WGT",)            # arms registered after E2 (WGT, 2026-12-19: WG with longer limits; test_wgt.py)
 # c37c1b0: sha256 of json.dumps({arm: asdict(settings)}, sort_keys=True) over every arm, per limits; the arms the gate
 # certified (main_cases.one's `name.startswith("D") or (revised and st.wide_node_miqp)`)
 DIGEST = {"short": "80fd5e84d2a57ebda39ba032564fb8696c265561fea30aa0dc67c5b7bbc91e8a",
@@ -45,7 +46,7 @@ def test_wgb_and_w0n_change_only_their_own_components():
 def test_every_earlier_arm_is_unchanged():
     for lim, want in DIGEST.items():
         a = mc.arm_settings(mc.limits(lim))
-        blob = json.dumps({k: asdict(v) for k, v in sorted(a.items()) if k not in NEW}, sort_keys=True)
+        blob = json.dumps({k: asdict(v) for k, v in sorted(a.items()) if k not in NEW+LATER}, sort_keys=True)
         assert hashlib.sha256(blob.encode()).hexdigest() == want, lim
         assert set(NEW) <= set(a)
 
@@ -59,7 +60,7 @@ def test_the_certificate_gate_is_unchanged_for_every_earlier_arm_and_certifies_w
     assert mc.certified_arm("WGB", ARMS["WGB"]) and not old("WGB", ARMS["WGB"])
     assert mc.certified_arm("W0N", ARMS["W0N"]) and mc.certified_arm("WG", ARMS["WG"])
     assert not mc.certified_arm("SB", ARMS["SB"])
-    cert = sorted(k for k, st in ARMS.items() if k not in NEW and mc.certified_arm(k, st))
+    cert = sorted(k for k, st in ARMS.items() if k not in NEW+LATER and mc.certified_arm(k, st))
     assert hashlib.sha256(json.dumps(cert).encode()).hexdigest() == CERTIFIED
     # the gate reads the settings, not the name: a copy of WGB under another name (a repeated control, D23) is
     # certified as WGB; the same settings without the priced Re-selection (and without the wide-node MIQP) are not
