@@ -1,83 +1,78 @@
-
 \section{Model and Exact Convex Formulation}
-\subsection{Local response and timing}
-Consider $k\ge2$ metered laterals at one junction.
-Each column of $U\in\R^{k\times T}$ specifies signed
-demand changes. Subtract the average of $n\ge1$
-outside readings from each inside reading. Normalized
-changes in squared voltage drop satisfy
+\subsection{One disputed line}
+Consider $k\ge2$ metered laterals at one junction. Columns
+of $U\in\R^{k\times T}$ specify signed demand changes
+from a common operating point. Subtract the average of
+$n\ge1$ outside readings to remove the upstream drop.
+Normalized changes in squared voltage drop satisfy
 \begin{equation}
  Y=(hJ+\diag\xi)U+N,\qquad J=\one\one^\T. \label{eq:model}
 \end{equation}
-The disputed line carries the sum of all changes. Its
-gain $h$ is zero if absent and lies in $[1,4]$ if present.
-Private gains $\xi_i$ are arbitrary constants across trials.
-Let $u_i,w_i\in\R^T$ denote rows of $U$ and readout
-weights $W$. The unit budget is $\sum_i\kappa_i\norm{u_i}^2=1$
-with known prices $\kappa_i>0$. Any finite $T$ is allowed
-without per-trial cost.
+The red line carries the sum of the changes. Its gain $h$
+is zero if absent and lies in $[1,4]$ if present. Private
+gains $\xi_i$ are arbitrary constants over trials. Denote
+rows of $U$ and the readout matrix $W$ by $u_i,w_i\in\R^T$.
+The estimate $\hat h=\ip WY$ is unbiased for every $h,\xi$
+if and only if
+\begin{equation}
+ w_i^\T u_i=0,\qquad s^\T\sum_i u_i=1,\quad s=\sum_i w_i .
+ \label{eq:gain}
+\end{equation}
+These are the coefficients of $\xi_i$ and $h$ in $\E\hat h$.
+Prices $\kappa_i>0$ are known. I impose
+$\sum_i\kappa_i\norm{u_i}^2=1$ and initially allow any
+finite $T$. With one trial, $w_i u_i=0$ prohibits dual use.
 
-For a variance assignment $q$ fixed across trials, let the
-centered noise satisfy
+\subsection{Worst and average variance}
+Choose $U,W$ before the variances $q$ are known. The
+same $q$ applies across trials. Centered noise satisfies
 \begin{equation}
  \operatorname{Cov}(\operatorname{vec}N)\preceq
- I_T\otimes C_q,\quad C_q=\diag q+gJ,\quad g=1/n .
+ I_T\otimes C_q,\qquad C_q=\diag q+gJ,\quad g=1/n .
  \label{eq:cov}
 \end{equation}
-Independent raw errors at their caps, with unit reference
-variances, attain this bound. Subtracting the same reference
-average produces $gJ$. Marginal caps alone would not imply
-\eqref{eq:cov}.
-
-\subsection{Two kinds of uncertainty}
-Both $U$ and $W$ must be fixed before observing $q$.
-In the \emph{list} model, $\mathcal Q$ comprises all
-permutations of known positive caps $v$. In the
-\emph{meter-specific} model, known base variances $b_i>0$
-can increase by $\Delta_i>0$ at up to $\Gamma$ meters,
+Independent raw errors at their caps with unit reference
+variances attain equality. The common average gives $gJ$.
+Marginal caps alone do not imply~\eqref{eq:cov}.
+Given $b_i,\Delta_i>0$ and integer $1\le\Gamma<k$, set
 \begin{equation}
- q_i=b_i+\Delta_i\theta_i,\qquad
- 0\le\theta_i\le1,\quad \sum_i\theta_i\le\Gamma.
+ \mathcal Q\colon\ q_i=b_i+\Delta_i\theta_i,\quad 0\le\theta_i\le1,\quad
+ \sum_i\theta_i\le\Gamma.
  \label{eq:budget}
 \end{equation}
-For integer $1\le\Gamma<k$, a worst vertex selects the largest
-$\Gamma$ contributions. A list with $\Gamma$ nines and
-the rest ones has the same worst objective as $b_i=1$,
-$\Delta_i=8$ in~\eqref{eq:budget}.
-
-For $\hat h=\ip W Y$, set $Z=WU^\T$, $G=WW^\T$.
-Unbiasedness for all $h,\xi$ requires and suffices that
+Write $t=\norm s^2$ and $z_i=\norm{w_i}^2$. I solve
 \begin{equation}
- \diag Z=0,\qquad \ip JZ=1. \label{eq:unbiased}
+ \min_{T,U,W}\ R,\quad
+ R=gt+\max_{q\in\mathcal Q} q^\T z.
+ \label{eq:risk}
 \end{equation}
-Indeed, $\E\hat h=h\ip JZ+\sum_i\xi_i Z_{ii}$. In one
-trial a row cannot both read and move since
-$Z_{ii}=0$. Multiple trials allow both roles because each
-readout row need only be orthogonal to its own input.
-Write $V_q=\tr(C_qG)$ for the exact
-worst variance under~\eqref{eq:cov}. Let $R=\max_{q\in\mathcal Q}V_q$,
-and $A=V_{\bar q}$ for the uniform mean over permutations
-or over subsets of size $\Gamma$. Thus $\bar q_i=\mu=\sum v_i/k$
-or $\bar q_i=b_i+\Gamma\Delta_i/k$. This mean is a benchmark.
-Write $R_\star,A_\star$ for the respective minima.
+The maximum adds to $b^\T z$ the sum of the $\Gamma$
+largest exposures $\Delta_i z_i$. This sum equals
+$\min_{\lambda\ge0}\{\Gamma\lambda+\sum_i(\Delta_i z_i-\lambda)_+\}$.
+A cutoff between ranks $\Gamma$ and $\Gamma+1$
+attains equality.
 
-\subsection{From trials to inner products}
-With $K=\diag\kappa$, the minimax problem becomes the
-semidefinite program (SDP)~\cite{course}
+Uniform subsets of size $\Gamma$ give mean variance
+$A=gt+\bar q^\T z$ at $\bar q=b+\Gamma\Delta/k$.
+Let $R_\star,A_\star$ denote the minima and $R_j^\star$
+the minimum risk with at most $j$ trials. Inverse scaling
+of $U,W$ gives risk $R/B$ at effort $B$. At threshold
+$1/2$, errors require $|\hat h-h|\ge1/2$, so their
+probability is at most $\min(1,4R/B)$.
+
+\subsection{Exact lifting}
+Let $X=UU^\T,\ Z=WU^\T,\ G=WW^\T$. Minimize
+\eqref{eq:risk} with $t=\ip JG,\ z=\diag G$ subject to
 \begin{equation}
-\begin{aligned}
- \min_{X,Z,G,\tau}\quad&\tau\\
- \text{s.t.}\quad&
- \begin{bmatrix}X&Z^\T\\ Z&G\end{bmatrix}\succeq0,\quad
- \tr(KX)=1,\quad\eqref{eq:unbiased},\\
- &\tr(C_qG)\le\tau\qquad(q\in\mathcal Q).
-\end{aligned}\label{eq:sdp}
+ \begin{bmatrix}X&Z^\T\\Z&G\end{bmatrix}\succeq0,\;
+ \kappa^\T\diag X=1,\; \diag Z=0,\;\ip JZ=1.
+ \label{eq:gram}
 \end{equation}
-Taking $X=UU^\T$ gives one direction. Conversely,
-split the rows of any Gram factor into $U,W$. Its column
-count is allowed, and all assignments share this factor.
-For a list, exchanging two labels pairs the largest caps
-with the largest diagonal entries of $G$. Equal prices then
-allow averaging simultaneously permuted Gram matrices
-of a mean optimum~\cite{sym}. Constant diagonal entries
-give $A_\star=R_\star$. Unequal prices break this symmetry.
+This semidefinite program (SDP)~\cite{course} is exact.
+Split any Gram factor into $U,W$ by rows. Its column
+count is allowed, and all scenarios share that factor.
+A fixed trial limit would impose a rank constraint.
+With identical prices, bases and increments, averaging
+permuted Gram matrices of a mean optimum~\cite{sym}
+makes $z$ constant. Then $R_\star=A_\star$. Individual
+prices and noise limits break this symmetry.

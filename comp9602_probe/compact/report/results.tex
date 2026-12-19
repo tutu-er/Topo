@@ -1,150 +1,185 @@
-
 \section{Evaluation}
-\subsection{Two small feeder tests}
-The Topo simulations~\cite{topo} use $k=2,4$, $n=1$.
-I assume half the caps are 1 and half 9, in unknown
-order. Scaling $U,W$ inversely gives risk $R/B_{\rm cost}$
-at budget $B_{\rm cost}$, so variance savings also measure
-budget savings at fixed precision.
-
-\lead{Six homes}
-At prices $(2,1)$, moving B and reading A gives
-$A_\star=6$, $R=10$. The cone solution ($7.19751$)
-fails~\eqref{eq:polygon}. The SDP gives $R_\star\simeq\RiskBaseSix$.
-Mean variance rises by \PremiumBaseSix\%. Singleton
-groups fall outside~\eqref{eq:price}.
+\subsection{From six homes to 32 meters}
+The layouts in Fig.~\ref{fig:feeders} come from Topo
+simulations~\cite{topo}. The prices and variances are
+synthetic. Use $n=1$, $b_i=1$, $\Delta_i=8$, $\Gamma=k/2$.
+With six homes, $k=2$, $\kappa=(2,1)$, the cone value
+$7.19751$ is unattainable. Greedy signs give $8.54395$
+and the SDP gives $7.94405$. Two unequal transverse
+lengths cannot close.
 
 \lead{Ten homes}
-For prices $(2,2,1,1)$ moving C and E equally and reading
-A and B minimizes the mean. Then $A=1.75$ and $R=2.75$.
-Equation~\eqref{eq:mix} gives $q^\circ=(2,2,1,1)10/3$.
-Opposite transverse signs in each pair give $R_\star=\RiskBaseTen$.
-The saving is \SaveBaseTen\% over the mean design but
-only $0.820\%$ over Rule C. At $r=1.1$ the mean design
-already concentrates on the costly pair. Savings are
-\SaveSmallTen\% over it and \ExtraSmallTen\% over B.
+For $(2,2,1,1)$ on A, B, C, E, the optimal single
+trial reads A and B and probes C and E. Then $A=1.75$,
+$R=2.75$. At a common tie, $q_i=\rho\kappa_i$,
+$\sum q_i=20$, so $\rho=10/3$. Equations
+\eqref{eq:bisect}--\eqref{eq:moments} give
+$c=(.84090,.84090,.21022,.21022)$.
+Transverse lengths $.10996$ and $.24499$ each occur
+twice. Opposite signs within each pair attain
+$R=A=\RiskBaseTen$. Protection saves $\SaveBaseTen\%$
+in worst variance at a mean penalty of $\PremiumBaseTen\%$.
 
-\lead{Partial protection}
-For $r=2$, $q^\circ=\tfrac7{12}\bar q+\tfrac5{12}(9,9,1,1)$,
-so $7A+5R\ge12R_\star$. Equality holds with mirror
-projections $(c_i,\pm\sqrt{c_i(1-c_i)})$ in~\eqref{eq:cs}
-for $c_A=c_B=c$, $c_C=c_E=(u_\star-c)/2$,
-$2u_\star/3\le c\le1$. The costly pair has the largest
-powers. At $c\simeq0.946142$ one gets $A=2$
-and $R=(12R_\star-14)/5=\CappedRisk$.
-
-\lead{The third trial}
-Raise only C's price to 2. The mixture $(2,2,2,1)20/7$
-is relatively interior. All rows must have equal length,
-else shifting mass to a longer row contradicts optimality.
-Equality in~\eqref{eq:cs} fixes the unit transverse lengths
-$b,b,b,b'$ with $b\simeq0.63012$ and $b'\simeq0.92155$.
-As $b<b'<3b$, no signed sum vanishes, but a quadrilateral
-closes. Three trials are necessary and $R_\star=(4+\sqrt{30})^2/35$.
-Yet $(.7,.7,-.5,-.9)$ with positive cosines in~\eqref{eq:pattern}
-gives two-trial risk $V_2\simeq2.584648$. The best two
-have risk at most $V_2$, so a third saves at most $1-R_\star/V_2
-\simeq\ThirdLimit\%$. Replacing the last two entries by
-$(-.48,-.92)$ tightens this to below $0.627\%$.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.96\textwidth]{exposure.pdf}
-\caption{Shuffled increments, $k=32$, $n=8$, first seed. Left, cost shares
-above zero and squared readout weights as shares of their sum below zero.
-Right, the largest eight values of $\Delta_i z_i$ determine the adverse
-increment. Ranks differ across designs.}
-\label{fig:exposure}
-\end{figure*}
-
-\subsection{Beyond repeated prices and caps}
-I cross $k\in\{16,32,64,128\}$ with $n\in\{1,k/4\}$
-and ten seeds (96020--96029). Prices are geometrically spaced from 1
-to 9. Vectors $b$ and $b'$ independently permute this grid.
-The list contains $b+b'/2$ in unknown order. Two other
-families use~\eqref{eq:budget} with $\Gamma=k/4$ and
-$\Delta=2b$ (proportional) or $2b'$ (shuffled).
-Overall mean caps match. Each comparison holds
-information and budget fixed within a case.
-
-\lead{Benchmarks}
-Use the worst total cap divided by $k$ for $\mu$ in B
-and C. The menu adds all single-trial reader prefixes
-ordered by $\bar q_i/\kappa_i$ (ascending).
-Use equal weights for lists. For fixed readers in~\eqref{eq:budget},
-the worst mixture minimizes $\sum 1/q_i$ over those rows.
-Clip a common multiple of $\sqrt{\Delta_i}$ to the intervals
-to use the available budget. Weights proportional to
-$1/q_i$ give a saddle point by first-order optimality.
-The menu adds a mean design and tests row lengths
-$f_i=1$. For identified meters I also try $b_i^{-1}$,
-$b_i^{-1/2}$, $\bar q_i^{-1}$, $\bar q_i^{-1/2}$,
-$(b_i+\Delta_i)^{-1}$ and $\Delta_i^{-1/2}$. The last
-equalizes shock contributions.
-For fixed $\sum p_i a_i^2$, maximizing $F=\sum f_i a_i$
-gives $a_i=\min(1,t_0 f_i\kappa_i)$ by the multiplier rule.
-With $M=\max_q\sum q_i f_i^2$, differentiating
-$(g+M/F^2)/H$ gives $H=t_0F(1+gF^2/M)$. The left side decreases and the right increases.
-I bisect 55 times and keep only closed plans.
-Testing all prefixes takes $O(k^2)$ work per step.
+\lead{Thirty-two meters}
+I use geometrically spaced prices from 1 to 9. Independent
+permutations $b,b'$ of these prices determine base
+variances and increments $\Delta=2b'$. For $n=\Gamma=8$
+and seed 96020, Fig.~\ref{fig:roles} shows $\rho=1.62799$,
+$\sigma=2.12293$. Eleven meters only probe, twelve only
+read and nine do both. All nine mixed rows and eleven
+pure readers have $0<\theta_i<1$. The twenty exposures
+equal $0.00192160$. Meter 32 reads but has $\theta_{32}=0$
+and exposure $0.00088251$. Eight shocks therefore add
+$0.0153728$ to the base risk.
 
 \begin{table}[!t]
 \centering
-\caption{Median savings and penalties in mean variance (\%)}
-\label{tab:study}
-\begin{tabular}{@{}lrrrr@{}}
+\caption{Same 32 meters, information and unit effort}
+\label{tab:roles}
+\begin{tabular}{@{}lrrr@{}}
 \toprule
-Family & vs.\ pair & vs.\ menu & Mean penalty & Within 5\%\\
+Design & Readers & Mean $A$ & Worst $R$\\
 \midrule
-List &\PairList&\MenuList&\PaidLoList--\PaidHiList&\FiveList/80\\
-Proportional &\PairAligned&\MenuAligned&\PaidLoAligned--\PaidHiAligned&\FiveAligned/80\\
-Shuffled &\PairShuffled&\MenuShuffled&\PaidLoShuffled--\PaidHiShuffled&\FiveShuffled/80\\
+Fixed half & 16 & .040118 & .049863\\
+Best prefix & 17 & .039601 & .048675\\
+Best single trial & 19 & .041224 & .048328\\
+Two, greedy signs & 21 & .040520 & .046065\\
+Joint optimum & 21 & .040517 & .046062\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\lead{Results}
-Savings use the named baseline's worst variance as
-denominator. Table~\ref{tab:study} brackets the median
-of $100(A/A_\star-1)$ for the returned plans using
-\eqref{eq:cs} and a feasible mean design (rounded endpoints). The mean bound is attained
-directly in 99 cases. Even the widest mean interval is
-under $0.866\%$ of its lower endpoint.
-The last column counts menu plans with $1-L/S_R\le0.05$ using just the cone.
-Joint design saved over $5\%$ on the other 17.
-With shuffled increments and 128 meters the median saving
-over the menu was $2.24\%$ for one reference and $4.37\%$
-for 32. More references reduce $g$.
+\lead{Is the third trial necessary?}
+Equality in~\eqref{eq:line} fixes $D=D_0$, the pure
+roles and the relation~\eqref{eq:moments}. The same
+adverse mixture must maximize the risk of any optimum.
+Its fractional rows must tie. A pure reader fixes their
+common exposure and hence all nine mixed $c_i$.
+The lengths close in a plane. Fixing one sign, rational
+interval bounds exclude zero for all $2^8$ signed sums,
+the smallest magnitude exceeding $0.0001137$. Thus
+three trials are necessary for exact optimality. Yet
+one of those sign choices gives $V_2=0.046061615$.
+By~\eqref{eq:loss}, even the best third trial saves
+less than $0.000005\%$ over that plan.
 
-Figure~\ref{fig:exposure} shows why the weights matter.
-The best prefix reads 17 meters. Joint design reads 21,
-equalizing 20 of their shock contributions to numerical
-precision. Worst variance falls from $0.048675$ to
-$0.046062$ ($5.37\%$) while the mean rises from
-$0.039601$ to $0.040517$.
+\lead{What accounts for the improvement?}
+Order rows by $\bar q_i/\kappa_i$ ascending. The fixed
+rule reads the first half with weights $1/\sqrt{\Delta_i}$.
+The prefix benchmark optimizes both the prefix size
+and weights via~\eqref{eq:one}. The best unrestricted
+single trial adds meters 17 and 18 to the winning
+prefix. I verified this optimum by rational interval
+arithmetic. On 400 equal intervals in $\sqrt y\in[0,2]$
+I used affine upper bounds on $f_i$ and sorted the
+endpoint scores $\rho f_i-p_i$. The tail uses $v=0$.
+With $\rho=1.527285$ for at most 18 readers and
+$1.368077$ for 19 or more,~\eqref{eq:lower} bounds
+every competing subset's risk below by $0.0483397$.
+Savings in
+Table~\ref{tab:roles} fall from $7.62\%$ to $5.37\%$ to
+$4.69\%$ as the benchmark improves. The joint plan also
+lowers mean variance by $1.71\%$ relative to the best
+robust single trial. Compared to the mean optimum
+($A_\star=0.037421$, $R=0.058123$), it pays $8.28\%$
+more in mean variance to cut worst variance by
+$20.75\%$. These comparisons isolate the value of
+extra trials and the cost of protection, respectively.
 
-\lead{Two-trial recovery}
-I assigned signs to transverse lengths in descending
-order, opposing the running sum, then recomputed inputs
-using the new sum of readouts in~\eqref{eq:input}.
-Across the 240 cases, $1-L/V_2<0.189\%$. All 17 gains
-above $5\%$ survived. For the 32-meter example,
-two trials still saved $5.36\%$ over the best single-trial
-reader prefix.
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=.96\textwidth]{performance.pdf}
+\caption{Left, largest relative upper--lower gap on the cone at each step
+among 40 cases per size. Right, cases where the numerical bounds
+select two trials, for fees from $0.2\%$.
+Markers give counts at $2\%$.}
+\label{fig:cost}
+\end{figure*}
 
-\lead{Checks}
-The cone solver took 11--21 iterations (Fig.~\ref{fig:study}).
-Ten cases needed the SDP (15--23 iterations). Final
-relative gaps were below $6.1\cdot10^{-9}$. In 38 separate
-checks with SCS on~\eqref{eq:sdp}, absolute variance
-differences were below $5.58\cdot10^{-8}$.
+\subsection{Heterogeneous tests}
+Cross $k\in\{16,32,64,128\}$ with $n\in\{1,k/4\}$ and
+seeds 96020--96029. Keep $\Gamma=k/4$ and the same
+grid construction. Compare proportional increments
+$\Delta=2b$ with shuffled increments $\Delta=2b'$.
+Each family has 80 cases. No design observes the shocks.
+
+\begin{table}[!t]
+\centering
+\caption{Median savings by comparator and mean penalty (\%)}
+\label{tab:study}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Increments & Fixed half & Prefix & Best single & Mean penalty\\
+\midrule
+Proportional &\RuleHalfAligned&\RulePrefixAligned&\RuleSingleAligned&\MeanFromAligned--\MeanToAligned\\
+Shuffled &\RuleHalfShuffled&\RulePrefixShuffled&\RuleSingleShuffled&\MeanFromShuffled--\MeanToShuffled\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Savings are $100(1-R_\star/R_{\rm base})$. For the
+three baselines in Table~\ref{tab:study}, 103, 18 and 6
+cases respectively exceed $5\%$. Unrestricted
+single trials beat prefixes in 113 cases. The final column gives
+rounded bounds on median $100(A/A_\star-1)$ from feasible
+mean plans and~\eqref{eq:lower} with $q=\bar q$.
+A larger menu included prefixes, mean designs and
+optimized directions at prescribed row norms.
+Prefixes won 154 times. This menu already optimizes
+weights and roles, making it a poor proxy for a fixed rule.
+
+Pooling both families, the median gain over one trial
+rose from $1.67\%$ with one reference to $2.62\%$ with
+$k/4$ references. Reducing common noise makes individual
+weights matter more. Five of the six gains above $5\%$
+used $k/4$ references.
+
+\subsection{Computation and trial fees}
+Each price step takes $O(k\log k)$ work and $O(k)$
+storage. Halving a log interval of width $w$ to tolerance
+$\varepsilon$ takes $\lceil\log_2(w/\varepsilon)\rceil$ steps.
+I ran 48 steps, retained the largest valid lower bound
+\eqref{eq:lower} and evaluated~\eqref{eq:moments} under
+the largest $\Gamma$ exposures. Relative cone gaps
+first fell below $10^{-8}$ in 19--28 steps
+(Fig.~\ref{fig:cost}). In 152 cases the polygon closed.
+For the other eight I used Clarabel to solve the SDP
+dual. For $K=\diag\kappa$ and $M_y=J-\diag y$,
+\[
+ 1=\ip{M_y}Z\le\sqrt R\,\norm{C_q^{-1/2}M_y K^{-1/2}}_2 .
+\]
+This follows from matrix Cauchy--Schwarz and unit
+effort. Recomputing the spectral norm at a feasible $q$
+gives a lower bound on risk. Relative gaps were below $6.1\cdot10^{-9}$.
+The single-trial search visited 7--157 nodes and reached
+gaps below $7.82\cdot10^{-9}$. Independent direct SDP
+checks on 27 budgeted examples differed in absolute
+risk by less than $5.59\cdot10^{-8}$.
+
+\lead{Pricing time}
+Without any SDP, the greedy construction left less than
+$0.189\%$ to save in all 160 tests. To target variance $v$,
+charge a fee $f$ per trial in addition to effort. The
+total is $R_j^\star/v+jf$. Normalize $r=fv/R_1^\star$.
+Given $L_1\le R_1^\star\le U_1$, one trial is optimal if
+$r\ge1-L/U_1$. Two are optimal if
+\[
+ (V_2-L)/L_1\le r\le1-V_2/L_1 .
+\]
+The left inequality beats all plans using at least three
+trials and the right beats one. These tests can leave
+a gap. They classified all cases at $1,2,5\%$, selecting
+two in 145, 87 and 6 cases, respectively. At $2\%$,
+two trials paid in $\FeeTwoAligned$ proportional and
+$\FeeTwoShuffled$ shuffled cases. Fees scale with the
+single-trial effort of each case.
 
 \section{Conclusion}
-Even at 128 meters, a menu was within $1\%$ on every
-list test. Under shuffled shocks, the median gain fell
-from $\PairShuffled\%$ to $\MenuShuffled\%$ with a stronger benchmark.
-The cone bound tests how much redesign is worth.
-Nested branches or per-trial fees require a new analysis.
+Two trials let a meter probe and read. Their value
+depends on reference noise and on how well a single
+trial is designed. The projection uses signed linear
+responses at one junction. Nested branches or individual
+device limits require a different recovery argument.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations,

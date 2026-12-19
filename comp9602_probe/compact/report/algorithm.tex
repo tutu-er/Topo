@@ -1,161 +1,139 @@
-
-\section{When Do Simple Rules Suffice?}
-\subsection{Two readout patterns for a list}
-For $k=2m$, $m\ge2$, set the first $m$ prices to $r\ge1$
-and the rest to one. Use equal-length readout rows with
-unit directions $\omega_i$ of cosines $a_i=e^\T\omega_i$
-and cancel transverse parts within each group by a regular
-polygon (opposite signs for a pair). With
-$F=\sum a_i$ and $H=P-\sum p_i a_i^2$, choose
+\section{What Does an Extra Trial Buy?}
+\subsection{Exact recovery in at most three trials}
+Each row needs longitudinal component $x_i/\sqrt t$ and
+transverse length
 \begin{equation}
- w_i=\frac{\omega_i}{F\sqrt H},\;
- u_i=\frac{p_i(e-a_i\omega_i)}{\sqrt H},\;
- R=\frac{g+k\mu/F^2}{H}.
- \label{eq:pattern}
+ l_i=\frac{\sqrt{t c_i(1-c_i)}}{Dq_i},\qquad
+ 2\max_i l_i\le\sum_i l_i .
+ \label{eq:polygon}
 \end{equation}
-Here $A=R$. Write $\chi=gk/\mu$ and $\beta=\sqrt2-1$.
+The inequality is necessary and sufficient for closure.
+For lengths of total $S$ and maximum $m$, attainable
+planar resultant lengths fill $[(2m-S)_+,S]$. Inductively,
+appending length $l$ to a resultant of length $v$ gives
+$[|v-l|,v+l]$. Backtracking through these intervals
+constructs a polygon in linear time. Then the recovered
+$W$ and~\eqref{eq:input} attain $L$ in at most three trials.
+If signs alone close the lengths, two suffice.
 
-\lead{Rule B}
-Use $a_i^2=1/(1+\sqrt{1+\chi})$ on every row.
-This minimizes~\eqref{eq:pattern} with a common cosine.
-\lead{Rule C}
-Use $a_i=1$ on the expensive half and $\beta$ on the
-cheap half. Only the latter moves. Denote the two risks
-in units of $\mu/k^2$ by
+Failure of one cone optimum to close leaves exactness
+open. I then solve~\eqref{eq:gram}. Any Gram factor already
+closes with transverse lengths $\sqrt{z_i-x_i^2/t}$.
+Rebuilding these in a plane preserves all projections
+$c_i$ in~\eqref{eq:input}. Thus three trials always suffice.
+
+\subsection{Two trials without a closure test}
+Instead, sign the lengths in decreasing order against
+their running sum. Even if~\eqref{eq:polygon} fails, the
+residual $\delta=\sum_i\epsilon_i l_i$ satisfies
+$|\delta|\le\max_i l_i$. Use rows $(x_i/\sqrt t,\epsilon_i l_i)$.
+Their sum is now $s'=(\sqrt t,\delta)$.
+Recompute the inputs by~\eqref{eq:input} using this
+new direction. Denote the resulting risk by $V_2$.
+
+\lead{Loss identity}
+Write $P_0=\sum_{c_i=0}p_i$. The squared normalization
+factor is $G'=\sum_i p_i\norm{\operatorname{proj}_{w_i^\perp}s'}^2$.
+It is positive since there is a zero row or at least two
+nonparallel rows. Expanding gives
+\[
+ G'=1+(P_0+P-H-2\rho D)\delta^2 .
+\]
+In fact only mixed rows contribute to the cross term.
+There $p_i=\rho/q_i$, so
+$\sum_i p_i\epsilon_i\sqrt{c_i(1-c_i)}=\rho D\delta/\sqrt t$.
+The unscaled risk is $L+g\delta^2$ since each row norm
+is unchanged. Dividing by $G'$ and using~\eqref{eq:bisect}
+gives
 \begin{equation}
- B(r)=\frac{2rB_0}{1+r},\;\; B_0=(1+\sqrt{1+\chi})^2,\;\;
- C=\frac{2(\chi+2)}{1-\beta^2}.
- \label{eq:policies}
+ 1-\frac L{V_2}=
+ \frac{(H-P_0+\rho D-p^\T c)\delta^2}{1+g\rho D^2\delta^2}.
+ \label{eq:loss}
 \end{equation}
-Take the smaller risk $S=(\mu/k^2)\min\{B(r),C\}$.
 
-\begin{figure}[!t]
-\centering
-\includegraphics[width=\columnwidth]{patterns.pdf}
-\caption{Ten homes. The shaded band covers all lists of mean 5.
-A smaller spread can make the equal-length rules more costly.}
-\label{fig:patterns}
-\end{figure}
-
-\subsection{The price of protection}
-For any positive list and the two equal groups above,
+\lead{A size guarantee}
+Since $\rho D\le H$ and
+$\sqrt{c_i(1-c_i)}\le1/2$, for $q_-=\min b_i$,
+$q_+=\max(b_i+\Delta_i)$,
 \begin{equation}
- 1\le\frac{A(W_R)}{A_\star}\le\frac{R_\star}{A_\star}
- \le\frac{1+\sqrt2}{2},
- \label{eq:price}
+ 0\le 1-\frac{R_\star}{R_2^\star}
+ \le 1-\frac L{V_2}\le 2H\max_i l_i^2
+ \le\frac{1}{2D^2q_-^2}.
+ \label{eq:rate}
 \end{equation}
-where $W_R$ is minimax. To see this, another use of
-Cauchy--Schwarz gives $t\le(\sum c_i/q_i)\sum q_i z_i$
-by writing $\sqrt t=\sum\pi_i^\T w_i$. Thus
-\begin{equation}
- V_q\ge\frac{g+1/\sum_i(c_i/q_i)}{P-\sum_i p_i c_i},
- \qquad w_i\propto\pi_i/q_i\ \text{at equality}.
- \label{eq:cs}
-\end{equation}
-For the mean, set $q_i=\mu$. At fixed $\sum c_i=u$ fill
-costly rows first to maximize the denominator. For $u\ge m$
-the bound $(g+\mu/u)/(2m-u)$ is increasing. Hence a
-mean optimum uses $c_i=c$ on costly rows and zero
-elsewhere. Equal projections close within the costly group,
-so~\eqref{eq:cs} is tight. The denominator is then $H\ge m$.
-
-Protect this plan with cosines $\sqrt c,\beta\sqrt c$ in the
-two groups. Since $(1+\beta)^2=2$, the numerator in
-\eqref{eq:pattern} remains $g+\mu/(mc)$. The denominator
-drops by $m\beta^2 c\le\beta^2H$. This proves~\eqref{eq:price}
-and explains the choice of $\beta$.
+Here $D(2+gD)=M/\rho\ge k/q_+$, so
+$D\ge (k/q_+)/(1+\sqrt{1+k/(nq_+)})$.
+With $q_-$ bounded away from zero and $q_+$ bounded
+above, the gap is $O(1/k)$ for any $n\ge1$ and
+$O(1/k^2)$ if $n$ grows proportionally to $k$. Prices
+need no uniform bounds. At small $k$ the last bound
+can exceed one. I use the computed $1-L/V_2$ instead.
 
 \begin{figure*}[!t]
 \centering
-\includegraphics[width=.96\textwidth]{study.pdf}
-\caption{All 240 inputs. Left, cases ranked separately within each family.
-Right, the SOCP median (white), quartiles (bar) and range (line).
-Red counts show additional SDP solves.}
-\label{fig:study}
+\includegraphics[width=.96\textwidth]{roles.pdf}
+\caption{Shuffled increments, 32 meters and eight references, seed 96020.
+Left, each vertical segment joins $b_i/\kappa_i$ to $q_i/\kappa_i$.
+Only points on the dashed line can take both roles. Right, exposures
+ranked separately. The adversary collects the largest eight in each design.}
+\label{fig:roles}
 \end{figure*}
 
-\subsection{Where is redesign most valuable?}
-\lead{Location}
-Suppose $B$ meets $C$ at $r_c=C/(2B_0-C)>1$.
-For any list, $1-R_\star/S$ peaks at $r_c$.
-Indeed, fix readout rows before rescaling. Sum $1-c_i$ on
-costly and cheap rows, obtaining $H_1,H_0$.
-Swapping halves preserves noise, so take $H_1\le H_0$.
-With $H=H_1/r+H_0$, risk relative to B is proportional to
-$(1+r)/(H_1+rH_0)$, nonincreasing in $r$. Minimizing
-preserves this order. Past $r_c$, $S$ stays constant
-while $R_\star$ cannot decrease.
-
-\lead{Height}
-Put $\rho=k\mu/\sum\kappa_i$. If $q^\circ=\rho\kappa$
-is a mixture of permutations,~\eqref{eq:cs} gives
+\subsection{A fair single-trial comparison}
+Let $S$ be a nonempty proper set of readers. All
+others probe. Applying~\eqref{eq:line} with binary $c_i$
+gives the attainable value
 \begin{equation}
- R_\star\ge\min_{0<u<P}\frac{g+\rho/u}{P-u}
- =\frac{\rho}{u_\star^2},\;
- u_\star=\frac{P}{1+\sqrt{1+gP/\rho}} .
- \label{eq:mix}
+ R_1(S)=\frac{g+1/D_S}{\sum_{i\notin S}p_i},\qquad
+ D_S=\min_{q\in\mathcal Q}\sum_{i\in S}1/q_i .
+ \label{eq:one}
 \end{equation}
-Here $u=\sum p_i c_i$. The unique minimizer follows
-by differentiation. Set $a_i=\kappa_i\sqrt{u_\star/\sum\kappa_j}$.
-If $\max a_i\le1$ and transverse lengths close, these
-cosines attain the bound. For sharpness in~\eqref{eq:price},
-take $m=2$, $g=1$, $r=1+\sqrt2$, $v=(1,1,4r-1,4r-1)$.
-Then $c=1$, the mixture is feasible and~\eqref{eq:mix}
-gives precisely Rule C. Every inequality binds.
+On $S$ clip $\sigma\sqrt{\Delta_i}$ to each interval and
+use weights proportional to $1/q_i$. First-order optimality
+implies $\sum_{i\in S}(\tilde q_i-q_i)/q_i^2\le0$ for any
+feasible $\tilde q$, proving that $q$ is adverse.
 
-Now set $\chi=0.8$ and $r=r_c\simeq\CrossPrice$.
-Write $\mu_H$ for the upper-half mean of $v$. At
-$\mu_H\ge\rho r$, mix the uniform mean with a random
-ordering of the top half on costly rows and the rest on
-cheap rows to realize $q^\circ$. With $\zeta=4r/(1+r)^2$,
-$\max a_i^2=r/(1+\sqrt{1+\chi/\zeta})<1$, giving
-\begin{equation}
- 1-\frac{R_\star}{S}
- =1-\left(\frac{\sqrt\zeta+\sqrt{\zeta+\chi}}{1+\sqrt{1+\chi}}\right)^2
- \simeq\PairLimit\%.
- \label{eq:near}
-\end{equation}
-These rows remain feasible for any list of that mean.
-For $\mu_H<\rho r$, multiply costly rows by $1+\epsilon$,
-then rescale. The independent noise term has right log
-derivative $\mu_H/\mu-2r/(1+r)<0$ at zero, so redesign
-saves strictly more.
-Conversely $R_\star\ge A_\star$. At $r_c>1+\chi/2$,
-minimizing~\eqref{eq:cs} at the mean gives $c=1$, hence
-$A_\star/S=1-\beta^2$. Equal caps attain the maximum
-peak $\beta^2\simeq17.16\%$ (Fig.~\ref{fig:patterns}).
-
-\subsection{What survives with arbitrary prices and caps?}
-\lead{Repeated prices}
-If each price occurs at least twice in a list problem,
-average the unsorted cone variables within each price
-class. Convexity preserves optimality. Equal transverse
-lengths close within each class, so~\eqref{eq:socp} is exact.
-
-\lead{Arbitrary prices}
-For $k\ge4$, let the $h=\lceil k/2\rceil$ most expensive
-rows in C only read. Then $S/R_\star\le1+\sqrt2$
-for \emph{any} list and prices.
-To see this, put $u=\sum c_i$ for a minimax solution.
-If $u\le h$, compare B with~\eqref{eq:cs} at the mean.
+To compare with \emph{all} subsets, dualize the budget.
+Strict feasibility gives
 \[
- \frac{S}{R_\star}\le
- \frac{(1+\sqrt{1+\chi})^2}{\chi+k/h}
- \le\frac{4h}{k}\le2.4.
+ \begin{aligned}
+ D_S&=\max_{y\ge0}\Big\{\sum_{i\in S} f_i(y)-\Gamma y\Big\},\\
+ f_i(y)&=\min_{0\le v\le1}\left\{\frac1{b_i+\Delta_i v}+yv\right\}.
+ \end{aligned}
 \]
-If $u>h$, $H$ cannot exceed the sum $P_L$ of reciprocal
-prices in the cheap group. Rule C has $F\ge k/\sqrt2$ and
-$H=(1-\beta^2)P_L$. Compared to $(g+\mu/k)/P_L$ this
-costs at most $2/(1-\beta^2)=1+\sqrt2$.
-For sharpness let even $k$ grow, with one unit price,
-other prices $k^3$, $g=1$ and every cap $k^2$.
-Moving only the cheap row and reading the rest yields
-$1+k^2/(k-1)$. Dividing the smaller rule risk by this
-value tends to $1+\sqrt2$.
+For $y\ge\max_i\Delta_i/b_i^2$ each minimizer is zero.
+Partition the remaining range. On each interval fix a
+feasible $v$ per row to bound
+$f_i$ above by an affine function. For each $S$ its
+maximum sum minus $\Gamma y$ occurs at an endpoint.
+At each endpoint allow fractional membership. Sorting
+by increasing $p_i$ per unit of bounded precision gives
+the best fractional allocation at each probe capacity,
+with at most one split row. Apply~\eqref{eq:lower} to the
+supporting line of this frontier for a lower bound. Branch
+on the interval or split row and test actual subsets to
+obtain upper bounds. This potentially exponential search
+is solely for the benchmark.
 
-\lead{A failure with identified meters}
-In~\eqref{eq:budget}, let one worst cap be 2 and all
-other base variances at least $M$, with fixed prices. Every equal-length plan has $z_i\ge1/(Pk^2)$
-by~\eqref{eq:input}, hence $R\ge(k-1)M/(Pk^2)$.
-Reading only the first meter costs $(g+2)/(P-p_1)$
-in variance. Thus the ratio is unbounded.
+\subsection{A second trial can retain its value}
+For fixed $n$, reading the $m$ costliest rows
+equally leaves at least $(1-m/k)P$ probe capacity. Since
+$R_\star\ge g/P$, the saving over the best single trial
+is at most $m/k+nq_+/m$, vanishing for $m\sim\sqrt k$
+and bounded $q_+$.
+
+Now take $4\mid k$, $n=\Gamma=k/4$, $\kappa_i=b_i=1$,
+$\Delta_i=4$. Symmetry gives $q_i=2$ in~\eqref{eq:line}.
+Identical $c_i=1/(1+\sqrt3)$ with opposite signs in pairs
+give $k^2R_2^\star=k^2R_\star=8+4\sqrt3$. In one trial,
+with $x=|S|/k\le1/4$, $k^2R_1(S)=(4+5/x)/(1-x)>20$.
+For $x\ge1/4$,
+\[
+ k^2R_1(S)-20=\frac{(2x-1)^2(5x+1)}{x^2(1-x)} .
+\]
+Thus the saving is $(3-\sqrt3)/5\simeq25.36\%$ for every
+multiple of four.
+Allowing each $\kappa_i,b_i,\Delta_i/4$ to vary independently
+in $[1,1.05]$ can only increase the single-trial optimum.
+Rescaling the paired design costs at most a factor $1.05$
+each in effort and variance, leaving at least $17.70\%$.

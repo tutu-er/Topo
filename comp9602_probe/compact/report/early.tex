@@ -1,121 +1,109 @@
-
-\section{Algorithm and Optimality Certificate}
-\subsection{A projection eliminates the inputs}
-Let $p_i=1/\kappa_i$, $P=\sum p_i$, $s=\sum w_i$,
-$t=\norm s^2>0$, $e=s/\sqrt t$. Project $e$ onto the
-span of $w_i$, calling the result $\pi_i$ (zero for a zero
-row). Put $c_i=\norm{\pi_i}^2$ and $H=P-\sum p_i c_i$.
-Since $w_i^\T u_i=0$, weighted Cauchy--Schwarz gives
+\section{Solving the Relaxation by Two Thresholds}
+\subsection{Eliminate the probes}
+Let $p_i=1/\kappa_i$, $P=\sum p_i$ and $e=s/\sqrt t$.
+Project $e$ onto the span of $w_i$, obtaining $\pi_i$
+(zero for a zero row). Put $c_i=\norm{\pi_i}^2$ and
+$H=\sum_i p_i(1-c_i)$. Orthogonality and weighted
+Cauchy--Schwarz give
 \begin{equation}
  1=t\Big(\sum_i(e-\pi_i)^\T u_i\Big)^2\le tH.
  \label{eq:input}
 \end{equation}
-For any readout directions with $H>0$, set
-$u_i=p_i(e-\pi_i)/\sqrt H$ and rescale all readouts together
-until $t=1/H$. Thus equality is always best.
+For fixed readout directions with $H>0$, take
+$u_i=p_i(e-\pi_i)/\sqrt H$ and scale $W$ to $t=1/H$.
+Each row retains $1-c_i$ of its probe capacity.
 
-\subsection{One small cone per meter}
-Write $x_i=s^\T w_i$, $z_i=\norm{w_i}^2$ and
-$d_i=tc_i$, so $x_i^2=z_i d_i$. Dropping the requirement
-that transverse components close gives the following
-second-order cone program (SOCP).
+Define $x_i=s^\T w_i$ and $d_i=tc_i$. Every experiment
+has $x_i^2=d_i z_i$. Relax this equality and retain only
+the longitudinal sum. We get the second-order cone
+program (SOCP)
 \begin{equation}
 \begin{aligned}
- \min_{t,x,z,d}\quad& gt+\max_{q\in\mathcal Q}q^\T z\\
- \text{s.t.}\quad&
- Pt-p^\T d\ge1,\qquad\sum_i x_i\ge t,\\
+ \min_{t,d,x,z}\ &gt+\max_{q\in\mathcal Q}q^\T z\\
+ \text{s.t.}\ &Pt-p^\T d\ge1,\quad\sum_i x_i=t,\\
  &0\le d_i\le t,\quad z_i\ge0,\quad x_i^2\le d_i z_i .
 \end{aligned}\label{eq:socp}
 \end{equation}
-Each physical plan gives a feasible point. For a list, sort
-prices and caps separately in descending order. We may
-impose $z_1\ge\cdots\ge z_k$ and use $v^\T z$ in place
-of the maximum. Indeed, sorting $d$ in descending order
-minimizes $p^\T d$, and pairing it with sorted $z$ maximizes
-$\sum\sqrt{z_i d_i}$. Thus the gain remains attainable.
-This ordering applies to the relaxation only.
+The last constraint is $\norm{(2x_i,d_i-z_i)}\le d_i+z_i$.
+The $O(k)$ constraints omit transverse closure.
 
-For~\eqref{eq:budget}, the maximum equals
+\subsection{A price for readout precision}
+In~\eqref{eq:socp} set $c_i=d_i/t$. Fix any $q\in\mathcal Q$.
+Its effective precision is $D=\sum_i c_i/q_i$.
+Since $t=\sum_i x_i\le\sqrt{tD\,q^\T z}$,
 \begin{equation}
- b^\T z+\min_{\ell\ge0}
- \left\{\Gamma\ell+\sum_i(\Delta_i z_i-\ell)_+\right\}.
- \label{eq:top}
+ R\ge\frac{g+1/D}{H},\qquad
+ H+\rho D\le M=\sum_i\max\{p_i,\rho/q_i\}
+ \label{eq:line}
 \end{equation}
-A cutoff between the $\Gamma$th and next largest
-contributions attains the sum of the largest $\Gamma$.
-Both models have $O(k)$ variables and constraints after
-sorting. I solve~\eqref{eq:socp} with Clarabel.
-
-\subsection{Recovering trials}
-At optimality $\sum x_i=t$. Any slack would allow
-$x\gets\alpha x,\ z\gets\alpha^2z$ for some $\alpha<1$,
-strictly decreasing the objective.
-The readout rows have longitudinal components $x_i/\sqrt t$
-and transverse lengths
+for every $\rho>0$. The second bound maximizes
+$p_i(1-c_i)+\rho c_i/q_i$ over each $c_i\in[0,1]$.
+Thus $\rho$ prices precision in probe capacity.
+Minimizing $(g+1/D)/(M-\rho D)$ on $0<D<M/\rho$
+gives a unique minimum
 \begin{equation}
- l_i=\sqrt{z_i-x_i^2/t},\qquad 2\max_i l_i\le\sum_i l_i .
- \label{eq:polygon}
+ D_0=\frac{M/\rho}{1+\sqrt{1+gM/\rho}},\qquad
+ L=\frac{1}{\rho D_0^2} .
+ \label{eq:lower}
 \end{equation}
-The inequality is exactly the condition for transverse
-vectors to sum to zero. For lengths of total $S$ and
-maximum $M$, attainable planar resultant lengths fill
-$[(2M-S)_+,S]$. This follows by induction since adding a
-length $l$ to a resultant $r$ gives $[|r-l|,r+l]$.
-Backtracking through prefix intervals constructs the
-polygon in $O(k)$ operations.
+Indeed, the derivative changes sign at
+$M=\rho D_0(2+gD_0)$. This lower bound is valid even
+if no trial realizes the relaxed solution.
 
-If the polygon closes, the recovered rows have
-$tc_i=x_i^2/z_i\le d_i$, with $0/0=0$. Equation~\eqref{eq:input}
-therefore gives a feasible design no worse than the lower
-bound, proving exactness. A signed balance needs only
-one transverse axis. In general a plane plus $e$ suffices.
-This argument applied to the rows of any optimal Gram
-factor proves that \emph{three trials always suffice},
-including when~\eqref{eq:socp} fails to close.
-
-\subsection{Checking the gap}
-For any admissible mixture $q$ and $\eta\ge0$, set
+\subsection{How the adversary assigns its budget}
+Smaller $M$ strengthens $L$. At fixed $\rho=a^2$ minimize
+$M$ over~\eqref{eq:budget}, writing $F(a)$ for its minimum.
+Increasing $q_i$ helps only up to $\rho\kappa_i$.
+Before this point the derivative with respect to
+$\theta_i$ is $-\rho\Delta_i/q_i^2$. Matching marginal
+gains with the budget multiplier $\rho/\sigma^2$ gives
 \begin{equation}
- D=\sum_i\max(p_i,\eta^2/q_i),\;
- L=\left(\frac{\eta+\sqrt{\eta^2+gD}}{D}\right)^2.
- \label{eq:bound}
+ q_i=\left[\min\{\rho\kappa_i,\sigma\sqrt{\Delta_i}\}
+                \right]_{b_i}^{b_i+\Delta_i}.
+ \label{eq:clip}
 \end{equation}
-Completing the square gives
-$q_i z_i\ge 2\eta\sqrt L\,x_i-L\eta^2d_i/q_i$.
-Use $g+2\eta\sqrt L=LD$ and $t\ge d_i$ to obtain
-$gt+q^\T z\ge L\sum_i p_i(t-d_i)\ge L$.
-For sorted lists any positive $q$ with prefix sums bounded
-by those of $v$ works by summation by parts.
+Brackets denote clipping. Increase $\sigma$ until the
+budget binds or all useful increases are exhausted.
+Sorting the at most $2k$ breakpoints of the piecewise
+linear budget gives $\sigma$ by one sweep.
 
-In unscaled units take $\eta=\nu/(2\sqrt{\lambda})$
-from the gain and budget multipliers $\nu,\lambda$.
-The multipliers of the cutoff inequalities in~\eqref{eq:top}
-give $\theta$, clipped to the box and scaled down if over
-budget. For a list, the ordering multipliers $\alpha_i$
-give $q_i=v_i+\alpha_{i-1}-\alpha_i$ with zero end
-multipliers. I enforce positivity and the prefix inequalities
-before recomputing~\eqref{eq:bound}.
+Choose $c_i=1$ if $q_i/\kappa_i<\rho$ and $0$ if
+$q_i/\kappa_i>\rho$. At equality both roles are possible.
+For an interior $\theta_i$ at a tie take
+$c_i=q_i^2/(\sigma^2\Delta_i)$. This gives a supporting
+slope $-\rho c_i\Delta_i/q_i^2$ in $\theta_i$. At the
+lower and upper endpoints the magnitude must be at
+most and at least the budget multiplier, respectively.
+At a tie take $0$ at the lower endpoint and
+$\min(1,q_i^2/(\sigma^2\Delta_i))$ at the upper one.
 
-I test recovered rows and two one-trial reader sets
-($x_i>0$ or $x_i>\sqrt t\,l_i$, discarding empty or full sets).
-If the best risk $U_R$ gives $U_R/L-1>10^{-6}$, I
-solve the SDP via its dual.
-For $M=J-\diag y$ and a mixture $q$, unbiasedness gives
-\[
- 1=\ip MZ\le\sqrt{V_q}\,
- \norm{C_q^{-1/2}M K^{-1/2}}_2.
-\]
-Minimize the squared spectral norm over $q,y$.
-For a bound $l$ on this square the Schur
-complement requires a positive semidefinite block with
-diagonal blocks $lC_q,K$ and cross block $M$. Use
-$lq\in l\operatorname{conv}\mathcal Q$ as the variable.
-This is the Lagrange dual of maximizing
-$2\ip JZ-\tr(KX)$ with the same Gram constraint,
-$\diag Z=0$ and $R\le1$. Scaling $U$ shows that this
-maximum is $1/R_\star$. A small positive multiple of the
-identity is strictly feasible, so strong duality applies.
+\subsection{One monotone search}
+The maximum of a constant and $a^2/q_i$ is jointly
+convex. Partial minimization preserves convexity, and
+the supporting slopes above give $2r=2aD\in\partial F(a)$,
+since their inner product with a feasible change in
+$\theta$ is nonnegative. To attain~\eqref{eq:lower} solve
+\begin{equation}
+ 2ar+gr^2-F(a)=\rho D(1+gD)-H=0 .
+ \label{eq:bisect}
+\end{equation}
+The left side is nondecreasing. For $a_2>a_1$,
+$r_2\ge r_1$ and $F(a_2)-F(a_1)\le2r_2(a_2-a_1)$.
+Bisect $\log\rho$ between $\log(\min_i b_i p_i/2)$
+and $\log(2\max_i(b_i+\Delta_i)p_i)$, raising the lower
+end for a negative sign. At a jump, interpolate the two
+limiting role vectors to reach $D_0$. Both support the
+same clipped $q$ at the crossing, so their mixture also
+satisfies the multiplier conditions.
 
-I check the gap again with this spectral bound.
-For a rule of risk $S_R$, at most $1-L/S_R$ remains
-to save, even if the cone solution fails to close.
+At the root take $t=1/H$, $d_i=tc_i$ and
+\begin{equation}
+ x_i=\frac{tc_i}{Dq_i},\qquad z_i=\frac{tc_i}{D^2 q_i^2}.
+ \label{eq:moments}
+\end{equation}
+Both bounds in~\eqref{eq:line} bind. Moreover
+$\Delta_i z_i$ equals $t/(D^2\sigma^2)$ whenever
+$0<\theta_i<1$, and lies on the correct side of this cutoff
+otherwise. Thus $q$ maximizes $q^\T z$ for these rows.
+This proves optimality for the cone. A fractional $\theta$
+certifies a tie among worst subsets.

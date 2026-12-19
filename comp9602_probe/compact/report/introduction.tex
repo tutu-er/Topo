@@ -1,35 +1,35 @@
-
 \begin{abstract}
-Is it worth redesigning a feeder experiment when meter
-precision is uncertain? I jointly choose load changes and
-linear readout weights to estimate one shared line gain.
-A semidefinite program gives the exact optimum. A smaller
-second-order cone program gives a lower bound and often
-recovers an optimal experiment in at most three trials.
-In a ten-home example, the better of two fixed patterns
-leaves at most $4.044\%$ of worst variance to save.
-For equal-sized price groups, savings peak where the
-patterns tie, if they cross. Cap dispersion sets the height.
-Individual limits can make both patterns arbitrarily poor.
-Across three synthetic families of 16 to 128 meters,
-median protection costs ranged from 7 to 10\% in mean
-variance. In 223 of 240 cases at most 5\% remained
-to save over a broader menu. All 17 larger gains
-occurred with meter-specific uncertainty.
+A single feeder experiment forces each household to
+choose between changing its load and measuring a shared
+voltage drop. In two trials a household can do both.
+I minimize worst-case estimation variance under a budget
+on the number of noisy meters. A scalar search solves a
+second-order cone relaxation. Two thresholds assign roles
+and explain why meters with different precisions can
+contribute equally to risk. Greedy signs turn the bound into
+two feasible trials even when the relaxation is inexact.
+For uniformly bounded positive variances, the remaining
+fractional saving is $O(1/k)$ in the number of meters,
+with arbitrary positive prices. In one family a second trial
+still saves $25.36\%$ at every scale. Across 160 heterogeneous
+tests, savings above $5\%$ occurred in 103 cases against
+a fixed rule and just six against the best single trial.
 \end{abstract}
 
 \section{Introduction}
-In Fig.~\ref{fig:feeders}, changing demand at home 3
-and reading home 1 reveals a possible shared voltage drop.
-Subtracting home 5's reading removes the upstream shift.
-A cheap change at 3 loses its appeal if meter 1 is noisy. Reading several meters spreads the risk,
-but changing demand at the other homes may cost more.
+In Fig.~\ref{fig:feeders}, change demand at home 3 and
+read the voltage drop at home 1 relative to home 5. If the
+red edge exists, the change reaches both inside branches.
+A reading at home 3 also includes its own unknown line
+drop. Can we recover that reading without having to learn
+the private line gain?
 
-Protection can raise mean variance. A new design can lower
-worst variance, but how much would a simple rule leave
-to save? I bound both quantities and examine when the
-allocation of roles across meters matters more than an
-additional trial.
+Two trials allow the input and readout at each meter
+to be orthogonal. This cancels the private drop and lets
+a cheap actuator serve as a precise sensor. The benefit
+depends on what one could already achieve by selecting
+better readers in a single trial. I derive bounds for both
+designs and use them to price an additional trial.
 
 \begin{figure}[!b]
 \centering
@@ -46,27 +46,26 @@ Cavraro and Kekatos~\cite{cavraro} give sufficient
 conditions for noiseless topology recovery with leaf inputs
 and full observation. Bhela et al.~\cite{bhela} screen
 feasible injections and select diverse states for load
-inference. I isolate one disputed edge under partial
-observation. A single junction permits exact cancellation
-of private line effects but excludes nested disputed branches.
+inference. I study one disputed edge at a junction with
+partial observation and a continuous effort budget.
 
 \lead{Discrimination and estimation}
-Harman and M\"uller~\cite{harman} vary parameters in
-both mean models to measure separation. Skanda and
-Lebiedz~\cite{skanda} refine adverse scenarios in nonlinear
-experiments with a stationarity analysis. Here the adversary
-acts on covariance, and sorting gives its exact response.
-Cheong and Manchester~\cite{cheong} randomize inputs after
-semidefinite relaxation. A free trial count allows deterministic
-recovery here. Sagnol~\cite{sagnol} gives a conic formulation
-for $c$-optimal design on a finite menu. My inputs and
-readout weights vary continuously.
+Harman and M\"uller~\cite{harman} vary parameters in both
+mean models to measure separation. Skanda and
+Lebiedz~\cite{skanda} refine adverse scenarios for nonlinear
+experiments. Here the nuisance parameters cancel and
+the adversary acts on covariance. Cheong and
+Manchester~\cite{cheong} randomize inputs after a
+semidefinite relaxation. Sagnol~\cite{sagnol} gives conic
+formulations for $c$-optimal design on a finite menu.
+Here both inputs and readout weights vary continuously,
+and recovery is deterministic.
 
 \lead{Uncertainty}
-White et al.~\cite{white} optimize sensor placement under
-failures. Here all meters remain available. Both decisions
-precede the unknown assignment~\cite{adjustable}.
-I use the uncertainty budget of Bertsimas and Sim~\cite{budget}
-to limit simultaneous increases in variance. The design
-question is how this budget and the physics of a shared line
-affect the performance of simple experiments.
+White et al.~\cite{white} consider sensor failure.
+All meters here remain available. Both decisions precede
+any information on actual precision~\cite{adjustable}.
+I adapt the uncertainty budget of Bertsimas and
+Sim~\cite{budget} to individual variance increases. The
+question is how the resulting worst case allocates the
+two roles and determines the required trial count.
