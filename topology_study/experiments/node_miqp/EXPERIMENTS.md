@@ -6084,6 +6084,13 @@ case by case MAST first, cabinet lines, false lines, committed and settled CNY, 
 check. Material (then OF and CAP apart): any of_check violation; a MAST change of 1 point pooled or a cabinet line
 found or lost on a case whose node MIQPs all proved in both; settled CNY or delivered kWh pooled changed by 10% or
 more. About 25 job-h.
+*E2P PARTIAL 3 (2026-12-19 17:53 UTC; 6 + 0 now on seeds 81-84, 64 cases; cmp_d6b.md md5 ea6c6a38, runs_mirror/
+E2P_partial2).* MAST at 6 + 0: PROP 98.1%, W0T 97.0%, W0NT 91.6%, WGBT 56.7% (0 of 80 cabinet lines), WG 97.7%;
+cabinet lines PROP 62, W0T 64, W0NT 63 of 80. PROP vs W0T 7/7/50 (all proved: 7/6/44): PROP's 7 wins +6 to +13
+meters (+59), all on M0, N0 and A1_0 s82; W0T's 7 wins +1 to +3 (+14), all on M1, M2p and M2s, two of them a cabinet
+line (M1_1 s81, M2s_0 s84). So at 6 + 0 the node price helps where there is no cabinet (M0, N0) and costs a little,
+twice a cabinet line, on cabinet layouts. PROP vs W0NT 28/7/29; vs WGBT 50/0/14. Solver: stopped node MIQPs PROP 9 of
+2433 (gaps up to 99 H), W0T 8, W0NT 7, WG 51.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
