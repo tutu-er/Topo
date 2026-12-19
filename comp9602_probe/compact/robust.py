@@ -208,6 +208,11 @@ def design(sd, price=None, n=1, mode="robust"):
     else:
         _, plan = sorted_bound(v, kappa, g)
     if plan is None:
+        if robust and len(v) >= 8:
+            # A sorted cone needs only O(k) constraints for a many-level list.
+            from allocation import Experiment, optimize
+
+            return optimize(Experiment(kappa, v, int(n)))[0]
         from conic import recover  # optional dependency, general instances only
 
         plan = recover(v, kappa, g, robust)
