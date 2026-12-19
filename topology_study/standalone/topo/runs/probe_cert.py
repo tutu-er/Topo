@@ -91,6 +91,9 @@ from topo.runs.node_probe2 import hour_fit, meter_moves
 from topo.runs.node_study import BASE_KW, M, join, model_of, node_label, score, union_search
 from topo.runs.probe_order_exact import order_miqp, shortlist_exact
 
+CAP_VERSION = 2        # order_cap's revision, recorded in every rung (run_switches "cap"): 1 (until 2026-12-19) the M
+                       # set's cap from the demand over the case's hours, a probing day's own realised demand included;
+                       # 2 (CAP, the 2026-12-19 audit) from the passive days' demand only (the hours of the day's data)
 AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
                        # seed-81 iteration 2:
                        # orders of 40-200% made the linear model misfit)
@@ -256,9 +259,12 @@ def order_cap(data, f=None):
     meters of each meter's mean metered power, the mean load as before (the A cases' caps are unchanged). Microgrids
     (2026-11-30, night): their consumption before PV and battery (main_cases.Case.demand over the case's hours), as a
     DR programme sizes its calls; their PCC exchange let PV and batteries cancel or hide it (M had twice A's flexible
-    power, 130-211 kW, but a smaller cap, 5-11 kW against 8.5-13.6), so an M case now gets its A twin's cap."""
-    if f is not None and getattr(f, "der", ""):
-        return AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())
+    power, 130-211 kW, but a smaller cap, 5-11 kW against 8.5-13.6), so an M case now gets its A twin's cap. Over the
+    hours of `data` only (CAP_VERSION 2, the 2026-12-19 audit): until then the M demand ran over the case's hours
+    (f.hours), so at x + 1 the probing day's own realised demand entered its cap (rows without run_switches "cap")."""
+    if f is not None and getattr(f, "der", ""):         # over the hours of `data` only (2026-12-19 audit: it was f.hours,
+        H = len(data["P"])                              # the probing day's own realised demand included at x + 1)
+        return AGG_SHARE*float(f.demand(0)[0][:4*H].sum(axis=1).mean())
     return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
 
 
@@ -547,6 +553,7 @@ def run_switches():
     return dict(code=code_version(), steady=True, lead_margin=LEAD_MARGIN, new_lines=True, end_climb=True, stakes=True, weights='accuracy', a_r='one', root=ROOT,
                 pi='decided', kappa='usefulness', kappa_half=True, phi=True, half_gap=True, passive_hours=PASSIVE_HOURS,
                 devices=0, rb_max=probe.RB_MAX, p_s=2, attach=True,
+                cap=dict(version=CAP_VERSION, share=AGG_SHARE),
                 world=dict(kind='battery', share=households.SHARE, battery_share=households.BATTERY_SHARE,
                            battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
                            export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],

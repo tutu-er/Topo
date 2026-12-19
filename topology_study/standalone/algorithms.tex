@@ -91,8 +91,8 @@
 \caption{One probing day (PROP)}\label{alg:probe}
 \begin{algorithmic}[1]
 \Require readings $D$ so far; $T_0$ from Algorithm~\ref{alg:identify} on $D$; the participants' offers; the caps
-  (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand); $\psi=V/m$ with
-  $V=20000$ CNY
+  (12 customers, 2000 CNY per hour, 30000 CNY per day, 25\% of the customers' mean demand over the passive days);
+  $\psi=V/m$ with $V=20000$ CNY
 \Ensure the day's tree
 \State $(T,\mathcal Q)\gets\textsc{Ask}(T_0, D, 24, \emptyset)$;\ \ $\ell\gets T$;\ \ $\mathcal L\gets\emptyset$
 \For{$h=0,\dots,23$}

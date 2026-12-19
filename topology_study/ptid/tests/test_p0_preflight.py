@@ -41,6 +41,11 @@ def refit(arm):
     return pf.refit_of(arm)
 
 
+def cap(version=pf.CAP_VERSION):
+    """run_switches' power cap record (probe_cert.CAP_VERSION; rows before CAP have none and ran 1)."""
+    return {"version": version, "share": .25}
+
+
 WG_PASS = dict(log=dict(priced=dict(rule="gen"), reselect=2))       # a pass of WG's search (identify.pass_log)
 
 
@@ -56,7 +61,7 @@ def day_row(name=A, X=5, kind="proposed"):
     r = start_row(name, X)
     r.update(refit_arm="VAL0", start_arm="WG")
     S = r["splits"]["1"]
-    S["switches"] = dict(code=CODE, world=world(), refit=refit("VAL0"))
+    S["switches"] = dict(code=CODE, world=world(), cap=cap(), refit=refit("VAL0"))
     S["penalty"] = dict(kind="p2", eta_hours=24*X, eta=.25)
     S["overrides"] = dict(START_CLIMB=0., SWITCH_CLIMB=0., added=[])
     m = name.split("_")[3].startswith("M")
@@ -176,6 +181,30 @@ def test_the_world_kind_of_each_row():
     # EDP feeder cases: the own-load layouts and FIEEE have Households, the M twins (F...M) Microgrids
     assert pf.is_m("main_edp_feeder_F34_0_n78_s81") is False and pf.is_m("main_edp_feeder_FIEEE_0_n55_s81") is False
     assert pf.is_m("main_edp_feeder_F397M_0_n68_s81") is True and pf.is_m("other_s81") is None
+
+
+def test_the_cap_version_of_each_row():
+    """CAP (2026-12-19): an M probing day that may order needs the power cap from the passive days (version 2); the
+    reused passive starts, A days (their cap is the passive data's in both versions) and NOORD days (cap_day 0: the cap
+    decides nothing) may be of version 1 (no record)."""
+    old = lambda r: edit(r, S1+("switches",), {k: v for k, v in r["splits"]["1"]["switches"].items() if k != "cap"})
+    assert pf.check_rows([day_row(M)], "day", 5, start_arm="WG") == []
+    out = pf.check_rows([old(day_row(M))], "day", 5, start_arm="WG")
+    assert out and all("power cap version 1, not 2 (an M probing day, CAP)" in m for m in out)
+    assert any("power cap version 3" in m for m in pf.check_rows([edit(day_row(M), S1+("switches", "cap"), cap(3))],
+                                                                  "day", 5, start_arm="WG"))
+    assert pf.check_rows([old(day_row(A))], "day", 5, start_arm="WG") == []
+    for name in (A, M):
+        assert pf.check_rows([old(start_row(name))], "start", 5, start_arm="WG") == [], name
+    no = old(day_row(M))
+    d = no["splits"]["1"]["days"][0]
+    for e in d["hourly"]:
+        e.update(order=None, cost=0.)
+    d.update(cost=0., settled=0.)
+    no["budget"]["cap_day"] = 0.
+    assert pf.check_rows([no], "day", 5, kind="noord", start_arm="WG") == []
+    assert pf.cap_counts([day_row(M), old(day_row(A)), old(start_row(M))]) == "v1:2,v2:1"
+    assert pf.cap_version({}) == 1 and pf.cap_version({"cap": cap()}) == pf.CAP_VERSION == 2
 
 
 def test_seeds_holdout_and_counts_are_refused():
@@ -559,11 +588,12 @@ def test_rand_fill_on_the_command_line(tmp_path, capsys):
     write("largest")
     assert pf.main(base+["--kind", "rand-h"]) == 1 and "give --fill largest" in capsys.readouterr().out
     assert pf.main(base+["--kind", "rand-h", "--fill", "largest"]) == 0
-    assert "kind=rand-h worlds=battery:1 fill=largest (the labelled spend comparison)" in capsys.readouterr().out
+    assert "kind=rand-h worlds=battery:1 caps=v2:1 fill=largest (the labelled spend comparison)" in \
+        capsys.readouterr().out
     write("repair", "rand-f")
     assert pf.main(base+["--kind", "rand-f"]) == 0
     out = capsys.readouterr().out
-    assert "kind=rand-f worlds=battery:1 fill=repair" in out and "labelled" not in out
+    assert "kind=rand-f worlds=battery:1 caps=v2:1 fill=repair" in out and "labelled" not in out
     assert pf.main(base+["--kind", "rand-f", "--fill", "largest"]) == 1 and "not 'largest'" in capsys.readouterr().out
     write(None, "proposed")
     assert pf.main(base) == 0 and "fill=" not in capsys.readouterr().out

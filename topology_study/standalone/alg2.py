@@ -57,7 +57,8 @@ DUAL_TIE = 1e-9                        # T_L replaces T_N only when its H is low
 def configure(budget=BUDGET):
     """Alg. 2, inputs, as the study's main_cases.probe_settings sets them for PROP's day (check_equivalence.py, check
     4, compares): the homes per order, the CNY caps, psi, and Algorithm 1's settings for the start (node_probe2.ST,
-    read by refit). The order's power cap is probe_cert.AGG_SHARE (25% of the customers' mean demand)."""
+    read by refit). The order's power cap is probe_cert.AGG_SHARE (25% of the customers' mean demand over the passive
+    days only, probe_cert.CAP_VERSION 2; run_switches records it)."""
     from topo.method import probe
     from topo.runs import node_probe, node_probe2, probe_cert, probe_order_exact
     homes, hour, day, value = budget

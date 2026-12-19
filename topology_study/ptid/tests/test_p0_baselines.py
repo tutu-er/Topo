@@ -549,10 +549,13 @@ def reference_module():
 def test_switches_off_is_the_day_before_p0(day, monkeypatch, random, layout, draw):
     """With RANDOM None (the proposed order) and with phase Q's random order, FREEZE_QUESTIONS off: today's probing day
     is REF's bit for bit (data, hourly log, targets) on M2p_1 s81 (Microgrids) and on A1_0 s81 (Households: the A set,
-    the merge critic's gap) in the corrected world, the order stubbed alike."""
+    the merge critic's gap) in the corrected world, the order stubbed alike. REF gets today's power cap (CAP,
+    2026-12-19, probe_cert.CAP_VERSION 2: the M cap from the passive days only; the A cap is REF's), which phase Q's
+    random order reads."""
     ref = reference_module()
     f, sim, tree = day(layout, draw)
     same_questions(monkeypatch, P, ref)
+    monkeypatch.setattr(ref, "order_cap", P.order_cap)
     for m in (P, ref):
         monkeypatch.setattr(m, "order", meter_order(None))
         monkeypatch.setattr(m, "RANDOM", None if random is None else dict(plan={h: 400. for h in range(0, 24, 2)},
