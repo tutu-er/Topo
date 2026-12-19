@@ -3,8 +3,8 @@
 \usepackage[top=25mm,bottom=23mm,left=23mm,right=23mm,headheight=25pt,headsep=13pt]{geometry}
 \usepackage{amsmath,amssymb,booktabs,graphicx,fancyhdr,xcolor}
 \usepackage[unicode,hidelinks]{hyperref}
-\hypersetup{pdftitle={共用线路辨识中第二轮试验的价值},pdfauthor={COMP9602 课程研读资料}}
-\graphicspath{{../figures/}}
+\hypersetup{pdftitle={嵌套共用线路辨识的鲁棒探测设计},pdfauthor={COMP9602 课程研读资料}}
+\graphicspath{{../nested/figures/}}
 \definecolor{ink}{HTML}{19283A}
 \definecolor{blue}{HTML}{204F92}
 \definecolor{sea}{HTML}{04675F}
@@ -12,8 +12,8 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small\color{ink}\sffamily COMP9602\quad 凸优化与实验设计}
-\fancyhead[R]{\small\color{sea}共用线路辨识中第二轮试验的价值}
-\fancyfoot[L]{\footnotesize\color{ink}从六户到 128 块表\quad\textbar\quad 模型、推导与复现}
+\fancyhead[R]{\small\color{sea}嵌套共用线路辨识的鲁棒探测设计}
+\fancyfoot[L]{\footnotesize\color{ink}从六户到 32 块组内表\quad\textbar\quad 模型、推导与复现}
 \fancyfoot[R]{\small\color{ink}\thepage}
 \renewcommand{\headrule}{\hbox to\headwidth{\color{linegray}\leaders\hrule height .45pt\hfill}}
 \renewcommand{\footrulewidth}{0pt}
@@ -39,24 +39,21 @@
 \newcommand{\R}{\mathbb R}
 \newcommand{\E}{\mathbb E}
 \newcommand{\diag}{\operatorname{diag}}
-\newcommand{\clip}{\operatorname{clip}}
-\newcommand{\Vs}{V_{\rm opt}}
-\newcommand{\Rstar}{R_\star}
-\newcommand{\Astar}{A_\star}
+\newcommand{\calF}{\mathcal F}
+\newcommand{\lam}{\lambda_{\max}}
+\newcommand{\vect}{\operatorname{vec}}
+\newcommand{\supp}{\operatorname{supp}}
 \newcommand{\rowtable}[1]{\cen{\renewcommand{\arraystretch}{1.16}#1}}
-\input{../results/values}
 \begin{document}
 \input{question}
-\input{large}
+\input{derivation}
 \input{thresholds}
 \input{cases}
-\input{rounds}
-\input{comparisons}
-\input{reproduce}
-\clearpage
-\fancyhead[R]{\small\color{sea}补充推导\quad 已知精度与匿名清单}
 \input{early}
-\input{derivation}
-\input{interpretation}
+\input{rounds}
+\input{large}
+\input{comparisons}
 \input{policies}
+\input{interpretation}
+\input{reproduce}
 \end{document}

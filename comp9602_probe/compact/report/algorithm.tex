@@ -1,5 +1,5 @@
 \section{Algorithm and Optimality Bounds}
-The algorithm solves for all target columns of $F^{-1}$ together. I replace each matrix inequality by the scalar slack $1-v_j$ in the strict interior. For $\mu>0$ the barrier~\cite{course,boyd} is
+Use the scalar slacks $1-v_j$ in the strict interior. For $\mu>0$ the barrier~\cite{course,boyd} is
 \begin{equation}\label{eq:barrier}
  f_\mu(X)=\tr X-\mu\log\det X-\mu\sum_{j=1}^m\log(1-v_j).
 \end{equation}
@@ -16,12 +16,21 @@ For \emph{any} columns $z_j$ and nonnegative $\lambda_j$ with $H\ne0$, every fea
  a:=\sum_j\lambda_j(e_j^\T z_j)^2
  \le\ip{H}{X'}\le\lam(H)\tr X' ,
 \]
-where $\ip{H}{X'}=\tr(HX')$. The first inequality tests each constraint on one vector. The second bounds the return per unit effort over every probe direction. Meanwhile $(\max_j v_j)X$ is feasible. This brackets the optimum $R^\star$ by
+where $\ip{H}{X'}=\tr(HX')$. The inequalities test one vector per line and use $H\preceq\lam(H)I$. Meanwhile $(\max_j v_j)X$ is feasible. This brackets the optimum $R^\star$ by
 \begin{equation}\label{eq:bounds}
  L=\frac{a}{\lam(H)}\le R^\star\le
  U_b=\tr(X)\max_j v_j(X).
 \end{equation}
-Keep the greatest lower and least upper bound and the associated plan. This test needs no estimate of distance to the barrier center.
+Keep the greatest lower and least upper bound and the associated plan. The same bound also tests resistance assumptions.
+
+\lead{A test for narrower intervals}
+Write $z_{ij}$ for component $i$ of $z_j$. Omit terms with zero weight or $z_{jj}=0$. If line $i$ has range $[1,1+w_i]$ when present, the lower bound remains valid whenever
+\begin{equation}\label{eq:width}
+ w_i\ge\tau_i:=\max_{j\ne i}|z_{ij}/z_{jj}|,\qquad i\le m ,
+\end{equation}
+with empty maximum zero. Indeed $z_j/z_{jj}$ is then an actual difference with only line $j$ toggled. The wide-range plan stays feasible.
+
+There exists a tight certificate with every $\tau_i<1$. By strict feasibility, the SDP dual attains the optimum. Its multipliers $Y_j\succeq0$ maximize $\sum_j e_j^\T Y_j e_j$ subject to $\calF^*(\sum_jY_j)\preceq I$. Each positive term is preserved by replacing $Y_j$ with $Y_j e_j e_j^\T Y_j/(e_j^\T Y_j e_j)\preceq Y_j$ by Cauchy--Schwarz. Dropping zero terms gives a tight rank-one certificate in~\eqref{eq:bounds}. At optimality, complementary slackness gives $Fd=e_j$ for $d=z_j/z_{jj}$, so $d_i^2\le d^\T Fd=1$. If $|d_i|=1$ for $i\ne j$, equality in the $i$th constraint would also give $Fd=d_i e_i$, a contradiction.
 
 \subsection{Newton step and stopping rule}
 Differentiating the inverse gives $\nabla f_\mu=I-\mu X^{-1}-H$. For a symmetric direction $P$ and $J=\calF(P)$ the second derivative is

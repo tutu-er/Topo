@@ -1,22 +1,22 @@
 \section{Model}
 \subsection{From shared paths to a response matrix}
-Use $k$ inside meters, one per controlled lateral. For candidate line $j$ let $S_j\subseteq\{1,\ldots,k\}$ list the downstream meters. Each set has at least two members. The $m$ sets are distinct and any two are disjoint or one contains the other. This fixed hierarchy permits every subset of contractions, so the unknown tree is determined by the support of $h$ in
+Use $k$ inside meters, one per controlled lateral. For candidate line $j$ let $S_j\subseteq\{1,\ldots,k\}$ list the downstream meters. Each set has at least two members. The $m$ distinct sets are pairwise nested or disjoint. This fixed hierarchy permits every subset of contractions, so the unknown tree is determined by the support of $h$ in
 \begin{equation}\label{eq:gains}
  h_j\in\{0\}\cup[1,1+w],\qquad \xi_i\ge0,\qquad
  \theta=(h^\T,\xi^\T)^\T .
 \end{equation}
-The private gain $\xi_i$ collects all line segments affecting only meter $i$. It has no upper bound. A present shared line has resistance at least one in the chosen units. The examples take $w=3$.
+The private gain $\xi_i$ collects all line segments affecting only meter $i$. It has no upper bound. The main examples use $w=3$.
 
-Trial $t$ changes active demand by $u_t\in\R^k$, with either sign. Subtract the average response of $n$ outside meters from each squared-voltage drop. They share the incoming path but lie outside every $S_j$. In the lossless linear approximation with fixed reactive demand, the common incoming drop cancels. Line $j$ carries the sum $\one_{S_j}^\T u_t$ and contributes its drop to just the meters in $S_j$. With $p=m+k$, define
+Trial $t$ changes active demand by $u_t\in\R^k$, with either sign. Subtract the average response of $n$ outside meters from each squared-voltage drop. They share the incoming path but lie outside every $S_j$. The incoming drop cancels in a lossless linear approximation at fixed reactive demand. Line $j$ carries the sum $\one_{S_j}^\T u_t$ and contributes its drop to just the meters in $S_j$. With $p=m+k$, define
 \begin{align}
  A&=[\,\one_{S_1}\ \cdots\ \one_{S_m}\ I_k\,]\in\R^{k\times p},\nonumber\\
  \mathcal L(\theta)&=A\diag(\theta)A^\T,\qquad Y=\mathcal L(\theta)U+N .
  \label{eq:response}
 \end{align}
-Here $U=[u_1\ \cdots\ u_T]$ and $Y,N\in\R^{k\times T}$ are the input, observation and error matrices. Gains remain fixed over all $T$ trials. One input unit is 3 kW. With a 200 kVA base, impedance base $0.8\,\Omega$ and resistance unit $4\,\mathrm{m}\Omega$~\cite{topo}, the corresponding squared-voltage unit is $(3/200)(2\cdot0.004/0.8)=1.5\cdot10^{-4}$ per unit.
+Here $U=[u_1\ \cdots\ u_T]$ and $Y,N\in\R^{k\times T}$ are the input, observation and error matrices. Gains remain fixed over all $T$ trials. For a 3 kW step, 200 kVA base, $0.8\,\Omega$ base impedance and $4\,\mathrm{m}\Omega$ resistance unit~\cite{topo}, the squared-voltage unit is $(3/200)(2\cdot0.004/0.8)=1.5\cdot10^{-4}$ per unit.
 
 \subsection{Cost and uncertainty}
-Fix a positive definite noise shape $C$. The examples use $C=\diag(q)+\one\one^\T/n$ for inside noise variances $q_i$ and independent unit-variance references. The second term is common to all differences. The design guarantee uses the deterministic bound $\norm{C^{-1/2}N}_{\F}<1/2$ over the entire record. No distribution is needed.
+Fix a positive definite noise shape $C$. The examples use $C=\diag(q)+\one\one^\T/n$ for inside noise variances $q_i$ and independent unit-variance references. Reference subtraction creates the common term. Assume $\norm{C^{-1/2}N}_{\F}<1/2$ over the entire record. No distribution is needed.
 
 Let $K=\diag(\kappa)$ with positive effort prices. Choose the whole sequence before observing $Y$. With $d=\theta-\theta'$, write $\mathcal D$ for all differences allowed by~\eqref{eq:gains} with $\supp(h)\ne\supp(h')$. Two explanations can fit different private paths. The problem is
 \begin{equation}\label{eq:original}
@@ -25,4 +25,4 @@ Let $K=\diag(\kappa)$ with positive effort prices. Choose the whole sequence bef
  \text{s.t.}\quad &\norm{C^{-1/2}\mathcal L(d)U}_{\F}^{2}\ge1,\quad d\in\mathcal D .
 \end{aligned}
 \end{equation}
-Unit distance keeps the open error balls disjoint. At any smaller distance their midpoint is ambiguous. Requiring distance $\delta>0$ scales the optimum by $\delta^2$. I allow any finite number of trials with no fixed fee or individual amplitude limits. This makes quadratic effort the common resource. Every nontrivial constraint in~\eqref{eq:original} excludes a neighborhood of zero, so optimizing the entries of $U$ directly is nonconvex.
+Unit distance keeps the open error balls disjoint. At any smaller distance their midpoint is ambiguous. Requiring distance $\delta>0$ scales the optimum by $\delta^2$. I allow any finite number of trials with no fixed fee or individual amplitude limits. Every nontrivial constraint in~\eqref{eq:original} excludes a neighborhood of zero, so optimizing the entries of $U$ directly is nonconvex.

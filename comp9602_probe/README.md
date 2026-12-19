@@ -1,12 +1,12 @@
-# When is a second probe worth the cost?
+# Minimum-cost probing for nested shared lines
 
-The [COMP9602 report and standalone scripts](compact/README.md) jointly design continuous input changes and linear readouts for a disputed shared feeder line. Both decisions precede the unknown meter variances. Two thresholds solve a second-order cone relaxation. Signing the recovered lengths gives a feasible two-trial plan, including when that relaxation cannot close.
+The [current COMP9602 project](compact/README.md) designs signed inputs before the status and resistance of multiple feeder lines are known. A contraction argument reduces the closest pair of candidate trees to one information inequality per line. A dual witness certifies which narrower resistance ranges preserve the design.
 
-* [Ten-home and 32-meter examples](compact/roles.py), [best single-trial comparison](compact/single.py) and [plotting code](compact/figures.py)
-* [Five-page English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [full-text evidence and lecture pages](compact/READING.md)
-* [Matched comparisons](compact/results/comparison.csv), [direct two-trial bounds](compact/results/rates.csv), [32-meter matrices](compact/results/roles32.csv) and [rational check](compact/audit/certificate.py)
+* [English report](compact/report/main.tex), [中文推导](compact/notes/main.tex) and [sources and course map](compact/READING.md)
+* [Standalone code](compact/nested/README.md), [NumPy solver](compact/nested/design.py), [plotting](compact/nested/figures.py) and [direct measurements](compact/nested/readout.py)
+* [Nine inputs](compact/nested/results/summary.csv), [matched nominal comparison](compact/nested/results/nominal.csv), [rational checks](compact/nested/results/certified.csv) and [nonlinear replay](compact/nested/results/replay.csv)
 
-Run `python compact/roles.py` and `python compact/figures.py` from this directory. In the 32-meter example, joint design saves 4.69% in worst variance against the best single trial. Across the 160 meter-specific tests the median savings are 1.69% for proportional and 2.41% for shuffled increments. These calculations use synthetic variances and prices on a linear model at one junction.
+Run `python compact/nested/design.py` for the quick example. In the seven-line, 32-meter case, expanding from optimal pairs to arbitrary signed trials saves 51.64% in quadratic effort. Keeping the same actions and comparing against the best protected plan within 0.1% of nominal optimality gives a 5.70% saving. The earlier [single-line, unknown-noise project](https://github.com/tutu-er/Topo/tree/3df5df4c/comp9602_probe/compact) remains available at its own revision.
 
 <details>
 <summary>Earlier decision-risk formulation with history fits and AC replay</summary>

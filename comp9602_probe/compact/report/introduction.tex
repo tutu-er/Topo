@@ -1,9 +1,9 @@
 \begin{abstract}
-A voltage change on two branches can come from a shared line or from a longer common path upstream. How much probing effort is needed to distinguish these explanations when both can refit their resistances? Each of $m$ candidate lines can be present or contracted. When the width of the positive gain interval is at least its lower endpoint, the closest pair among $2^m$ trees can differ by just one contraction. This yields an exact semidefinite program with $m$ information constraints and a linear decoder. A Newton barrier method reaches a relative bound gap of $10^{-7}$ in 52--71 steps on nine inputs. With 32 interior meters and seven candidate lines, coordinated probes save 51.64\% against optimal two-meter experiments. With the same coordination rights, the saving over the best protected design within 0.1\% of nominal optimality is 5.70\%. The first saving nearly disappears when all 31 internal lines are uncertain.
+Shared lines on the same feeder path can mimic one another when their resistances are uncertain. I minimize the effort of separating all $2^m$ ways of contracting $m$ candidate lines. If the width of the positive resistance interval is at least its lower endpoint, a closest pair differs by just one contraction. This gives an exact semidefinite program with $m$ information constraints. Its dual certifies when narrower intervals preserve optimality. A Newton barrier method reaches a relative gap of $10^{-7}$ in 52--71 steps on nine cases. With 32 inside meters and seven candidate lines, coordinated probes save 51.64\% against optimal two-meter experiments. With equal coordination rights, the saving over the best protected design within 0.1\% of nominal optimality is 5.70\%. The first saving nearly vanishes with 31 lines.
 \end{abstract}
 
 \section{Introduction}
-In Fig.~\ref{fig:feeder}(b), a perturbation at A may affect B through two shared lines. Measuring that effect precisely still leaves a question. How much comes from $h_2$, the line serving only A and B? Changing $h_1$ also changes the response at C and E. A useful experiment must expose this difference even when the exclusive part of every path is unknown.
+In Fig.~\ref{fig:feeder}(b), a perturbation at A may affect B through two shared lines. Measuring that effect precisely still leaves a question. How much comes from $h_2$, the line serving only A and B? Changing $h_1$ also changes the response at C and E. The experiment must expose this difference despite unknown private paths.
 
 \begin{figure}[!b]
 \centering
@@ -12,7 +12,7 @@ In Fig.~\ref{fig:feeder}(b), a perturbation at A may affect B through two shared
 \label{fig:feeder}
 \end{figure}
 
-The design sets both the effort at each control and which changes occur together. Increasing demand in one group while decreasing it on another can cancel the upstream effect, but repeating only that contrast can hide the upstream line. The optimization must protect all lines with one sequence. I derive a finite description of the worst refit, give independently checkable bounds on the cost, and separate the benefit of coordination from the benefit of planning for resistance uncertainty.
+Opposite changes in two groups can cancel the upstream response and reveal a child line. Repeating only that contrast hides the parent. A single sequence must protect both. I optimize the amounts and directions of these changes, derive bounds on the cost and separate the value of coordination from the value of planning for resistance uncertainty.
 
 \section{Related Work}
 \lead{Power network experiments}

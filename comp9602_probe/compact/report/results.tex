@@ -18,7 +18,7 @@ With $E=[e_1\ \cdots\ e_m]$, I also solved the block SDP
  \text{s.t.}\quad \tr X=1,\quad
  \begin{bmatrix}\calF(X)&E\\E^\T&S\end{bmatrix}\succeq0 .
 \end{equation}
-The Schur complement gives $S\succeq E^\T F^{-1}E$ for nonsingular $F$. Taking equality gives the same objective as~\eqref{eq:R}. Across nine cases the feasible costs from the NumPy algorithm and CVXPY/Clarabel differed by less than $10^{-7}$ in relative terms. The barrier took 52--71 Newton steps (Fig.~\ref{fig:gap}). Clarabel needed 10--18 iterations of a different system. For ten homes and the seven-line case I also enumerated all 28 and 8,128 pairs, respectively, projected out the private responses and solved the original box least-squares problems. At both the nominal and robust designs the smallest squared distances agreed with direct calculation to within $10^{-13}$.
+For $F\succ0$, the Schur complement yields $S\succeq E^\T F^{-1}E$, recovering~\eqref{eq:R}. Across nine cases the feasible costs from the NumPy algorithm and CVXPY/Clarabel differed by less than $10^{-7}$ in relative terms. The barrier took 52--71 Newton steps (Fig.~\ref{fig:gap}). Clarabel needed 10--18 iterations of a different system. For ten homes and the seven-line case I also enumerated all 28 and 8,128 pairs, respectively, projected out the private responses and solved the original box least-squares problems. At both the nominal and robust designs the smallest squared distances agreed with direct calculation to within $10^{-13}$.
 
 \begin{table}[t]
 \caption{Effort for unit separation under resistance refits}
@@ -43,11 +43,11 @@ Unequal $(32,8)$ &9.733&5.597&5.355&4.853&67\\
 \end{table}
 
 \subsection{Which probe directions matter?}
-Every design in Table~\ref{tab:cost} optimizes the same worst-case criterion. Solo requires diagonal $X$. Pairs permits at most two nonzero inputs per trial, with arbitrary magnitudes and signs. Its exact cone is the sum of positive semidefinite $2\times2$ blocks embedded on all pairs~\cite{width}, since each block factors into allowed probes. The augmented menu adds three directions per group with physical inputs proportional to $1$, $1/\sqrt{\kappa_i}$ or $1/\kappa_i$ on that group. All mixture weights are reoptimized. Full permits arbitrary signed directions.
+Table~\ref{tab:cost} reoptimizes each menu. Solo requires diagonal $X$. Pairs allows up to two active meters per trial with arbitrary signs and amplitudes. Its cone is the sum of embedded $2\times2$ positive semidefinite blocks~\cite{width}, each factorizable into such trials. Augmented adds three directions per group, proportional to $1$, $1/\sqrt{\kappa_i}$ or $1/\kappa_i$ within it and zero outside. Full is unrestricted.
 
-For ten homes, the physical Gram matrix $UU^\T=I_4/6$ gives $v=(9,17,17)/4$ at unit spend. A closest shared difference is $(-3,17,1)/17$. The parent offsets part of the lost child response. Full saves 3.42\% over optimal Solo and ties Pairs numerically. Its computed full matrix is diagonally dominant. Each off-diagonal entry $c$ can be realized by a two-meter trial spending $|c|$ at each end with relative sign $\op{sign}(c)$. The remaining diagonal is nonnegative. At 32 meters and seven lines, Full saves 51.64\% over Pairs and 35.66\% over the augmented menu. These comparisons change the available actions. Even with unlimited participation, a trial using a single sign can produce only entrywise nonnegative Gram contributions. Adding $X_{ij}\ge0$ to~\eqref{eq:block} gives a relaxation of that restriction. For any entrywise nonnegative symmetric $W$, replacing $H$ by $H+W$ in the denominator of~\eqref{eq:bounds} still gives a lower bound since $\ip W X\ge0$. The resulting bound 1.9300407 exceeds the unrestricted cost 1.6523221. Mixed signs therefore save at least 14.38\% against every same-sign sequence.
+For ten homes, the physical Gram matrix $UU^\T=I_4/6$ gives $v=(9,17,17)/4$ at unit spend. A closest shared difference is $(-3,17,1)/17$. The parent offsets part of the lost child response. Full saves 3.42\% over optimal Solo and ties Pairs numerically. The computed $X$ is diagonally dominant. A trial spending $|X_{ij}|$ at both ends with matching relative sign realizes that entry. Solo covers the remaining diagonal. At 32 meters and seven lines, Full saves 51.64\% over Pairs and 35.66\% over the augmented menu. These comparisons change the available actions. Even with unlimited participation, a trial using a single sign can produce only entrywise nonnegative Gram contributions. Adding $X_{ij}\ge0$ to~\eqref{eq:block} gives a relaxation of that restriction. For any entrywise nonnegative symmetric $W$, replacing $H$ by $H+W$ in the denominator of~\eqref{eq:bounds} still gives a lower bound since $\ip W X\ge0$. The resulting bound 1.9300407 exceeds the unrestricted cost 1.6523221. Mixed signs therefore save at least 14.38\% against every same-sign sequence.
 
-At the deepest level, the saving over Pairs falls to 0.009\%. A trial moving a large group coherently changes its shared flow strongly. It may reveal little about a two-meter split within the group. As the smallest candidate shrinks from eight meters to two, local contrasts become important. The depth comparison holds prices and noise fixed but changes both group sizes and the number of targets.
+At 31 lines the saving over Pairs falls to 0.009\%. Coherent changes amplify flow on large groups but can obscure their internal contrasts. The depth test fixes prices and noise while changing both target count and group size.
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{probes}
@@ -55,14 +55,17 @@ At the deepest level, the saving over Pairs falls to 0.009\%. A trial moving a l
 \label{fig:signals}
 \end{figure*}
 
+\lead{Resistance ranges}
+With normalized witness weights above $10^{-6}$, the ten-home bounds~\eqref{eq:width} round up to $(.136,.032,.032)$. Reducing both child widths to .05 preserves the cost to six decimals. Reducing only the parent width to .05 lowers it to 4.04058. I solved these interval cases separately and checked all 28 tree pairs. A precise upstream resistance limits the parent's ability to mimic a child. For seven lines all thresholds are at most .221. Restricting every positive gain to $[1,1.221]$ still leaves the seven-line plan within $8.6\cdot10^{-8}$ of optimality in relative cost.
+
 \lead{From a matrix to a short experiment}
-The seven-line solution has five eigenvalues above $10^{-6}$. I retained these modes, zeroed priced rows with norm below $10^{-5}$ and rechecked the result. The first trial in Fig.~\ref{fig:signals}(a) mostly contrasts the last two quarters. Six meters remain observers throughout. For the exported decimal inputs, normalize by actual effort, discard only exactly zero private columns, and test $r F-e_je_j^\T\succeq0$ with $r=1.652322245$. Applying~\eqref{eq:bounds} to stored witnesses gives the lower bound $1.652321966$. The tests use rational arithmetic in physical coordinates to avoid price square roots. They certify a relative loss below $1.7\cdot10^{-7}$ for this five-trial plan. The spectral cutoff itself carries no such guarantee.
+For seven lines I kept the five eigenvalues above $10^{-6}$ and zeroed priced rows with norm below $10^{-5}$. In Fig.~\ref{fig:signals}(a) trial 1 contrasts the last two quarters. Six meters remain observers. I normalized the exported decimals by actual cost, removed zero private columns and tested $rF-e_je_j^\T\succeq0$ with $r=1.652322245$. The lower bound from~\eqref{eq:bounds} is $1.652321966$. Rational checks in physical coordinates avoid price square roots and certify relative loss below $1.7\cdot10^{-7}$. Truncation alone offers no guarantee.
 
 \subsection{What is resistance protection worth?}
 Keep all probe directions available. If every present line has gain one, define $N_0(X)$ as the effort to separate trees under that assumption. At unit spend, $1/N_0$ is the minimum squared distance for nonzero ternary shared differences, with private gains still refitted. There are $(3^7-1)/2=1{,}093$ sign classes. To upper-bound nominal separation, maximize $t$ with $\tr X=1$, $X\succeq0$, $F\succeq EGE^\T$ and $G_{jj}\ge t$ for a symmetric $m\times m$ matrix $G$. This tests only single toggles after minimizing over private differences. I evaluated the resulting plan on every class. The relaxed bound and feasible value enclose $N_0^\star$ in $[1.58145282,1.58145288]$.
 
 \begin{table}[t]
-\caption{Same directions, different objectives ($k=32$, $m=7$)}
+\caption{Same probe set, different objectives ($k=32$, $m=7$)}
 \label{tab:matched}
 \centering
 \begin{tabular}{@{}lrr@{}}
@@ -76,21 +79,25 @@ Robust solution &1.64173&1.65232\\
 \end{tabular}
 \end{table}
 
-Relative to the selected nominal plan in Table~\ref{tab:matched}, optimizing for refits saves 15.38\%. This figure depends on which nominal plan is returned. I therefore let the comparator minimize $R$ over \emph{all} plans satisfying $N_0\le1.001 N_0^\star$. This favors the comparator even if the nominal optimum is nonunique.
+Robust design saves 15.38\% against the particular nominal solution returned. To avoid relying on its selection, I minimize $R$ over \emph{all} plans with $N_0\le1.001 N_0^\star$ (Table~\ref{tab:matched}).
 
 \lead{A simultaneous bound}
-For any lift $V=[I_m\ \Delta^\T]^\T$, $\Delta\in\R^{k\times m}$, nonnegative $b_i$ and $Q\in\R^{m\times m}$ set $a=\sum_j Q_{jj}^2$, $s=\sum_i b_i$. Every column of $V$ is a nominal toggle, so its quadratic form is at least $1/N_0$. Column $j$ of $VQ$ has quadratic form at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing and applying the spectral bound to any unit-trace plan gives
+For any lift $V=[I_m\ \Delta^\T]^\T$, $\Delta\in\R^{k\times m}$, nonnegative $b_i$ and $Q\in\R^{m\times m}$ set $a=\sum_j Q_{jj}^2$, $s=\sum_i b_i$. Every column of $V$ is a nominal toggle, so its quadratic form is at least $1/N_0$. Column $j$ of $VQ$ has quadratic form at least $Q_{jj}^2/R$ by~\eqref{eq:lemma}. Summing at unit trace gives
 \begin{equation}\label{eq:near}
  \frac{a}{R}+\frac{s}{N_0}\le
  \lam\!\left(\calF^*(V(\diag(b)+QQ^\T)V^\T)\right)=:\rho .
 \end{equation}
-Consequently $R\ge a/(\rho-s/(1.001\overline N_0))$ for a feasible nominal upper bound $\overline N_0$ and positive denominator. The dual of the single-toggle relaxation with the extra constraints $G\succeq t_r e_j e_j^\T$ in $m$ dimensions supplies candidate witnesses when maximizing robust separation $t_r$ at a nominal floor. A rational check gives $R\ge1.75222688$ and a feasible mixture gives $R\le1.75224351$ at the constrained optimum. The saving is 5.70\%, against just 0.31\% for ten homes. The robust plan pays 3.81\% more under fixed gains. Varying the slack to 1\%, 2\% and 3\% reduces the seven-line saving to 2.27\%, 1.24\% and 0.42\%, respectively.
+Consequently $R\ge a/(\rho-s/(1.001\overline N_0))$ for a feasible nominal upper bound $\overline N_0$ and positive denominator. To find witnesses, maximize $t_r$ with $G\succeq t_r e_je_j^\T$ in $m$ dimensions at a fixed nominal floor and use the dual. A rational check gives $R\ge1.75222688$ and a feasible mixture gives $R\le1.75224351$ at the constrained optimum. The saving is 5.70\%, against just 0.31\% for ten homes. Robust design pays 3.81\% more under fixed gains. With 1\%, 2\% or 3\% slack the saving falls to 2.27\%, 1.24\% or 0.42\%.
 
 \lead{Mean accuracy}
-Minimizing the average $v_j$ instead of their maximum gives the red curve in Fig.~\ref{fig:signals}(b). Robust design reduces the worst value from 2.290 to 1.652 but raises the mean from 1.086 to 1.528. At the robust solution, lines 2 and 4--7 reach the same maximum to six decimals. The reason can be seen from $\lambda_j=\mu/(1-v_j)$ at the scaled barrier centers. A line with slack bounded away from zero loses its weight as $\mu$ decreases. Lines retaining positive weight approach the cap. The last two quarters together carry about 80\% of the normalized weight in the final bound. Lines 1 and 3 already meet the target with room to spare.
+Replacing the mean criterion by the maximum in Fig.~\ref{fig:signals}(b) lowers the worst variance from 2.290 to 1.652 but raises the mean from 1.086 to 1.528. Lines 2 and 4--7 tie to six decimals. Since $\lambda_j=\mu/(1-v_j)$, slack lines lose weight as $\mu$ decreases. The last two quarters carry about 80\% of the final bound weight.
 
+\lead{Nonlinear check}
+I tested the robust and nominal probes on the ten-home AC feeder at noon~\cite{topo}. Both used four pairs of opposite inputs at equal effort and their own linear readouts. For each $h\in\{0,1,4\}^3$, 2,000 paired runs shared meter noise (1,800 readings per polarity, 0.05\% relative standard deviation). Thresholding recovered all three bits in 52,802 robust and 52,785 nominal runs out of 54,000 each. Only the robust plan succeeded in 123 runs, and only the nominal plan in 106.
+
+\newpage
 \section{Conclusion}
-A single ambiguous line suffices to witness the closest two contractions, even though other gains can adjust. This converts a multi-tree discrimination problem into an SDP with a checkable effort bound. Coordinated signs help most in the examples with large shared groups. Protection against refitting has a smaller and separately measurable value. The model assumes a known hierarchy and a linear response. Crossing candidate groups, hard device limits and a fixed trial count require further analysis.
+The interval condition reduces the closest pair search to one contraction at a time. The SDP then separates the value of coordination from protection against resistance refits. Large groups favored signed probes, while optimal pairs nearly sufficed at the finest resolution. The AC replay showed little change in average accuracy. The guarantee concerns worst-case separation under a linear response. Device limits or a trial cap can obstruct recovery.
 
 \smallskip
 \noindent\emph{Assistance.} OpenAI Codex assisted with derivations, programming, verification, writing and typesetting.
