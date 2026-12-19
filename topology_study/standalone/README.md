@@ -180,10 +180,14 @@ last line counts passed, skipped and failed checks, and the exit code is 2.
 `run_all.py` reuses a row only when it was made by the same commit (a clean checkout) at the same point, and tables
 only the cases asked for, with the counts asked for, reused, run and failed.
 
-Last run: 2026-12-19, one worker on a 16 GB PC. `check_equivalence.py`: 7 of 7. `run_case.py` against the study's
-stored PROP (WGT) rows of seed 81: A1_0 at 8 + 0 and at 6 + 0, N0_0 at 6 + 0 and A1_0's 5 + 0 start each gave the
-stored tree (the same H and MAST accuracy, 98.1%, 98.1%, 100% and 98.1%) and the same certificates, every topology
-MIQP proved, in 331, 799, 578 and 439 s (the study's server: 311, 748, 640 and 558 s).
+Last run: 2026-12-19 after OF (offer formation and cleanup), on the study's server, one process at a time.
+`check_equivalence.py` at ef077a9: 8 of 8; check 8's first 3 hours were the study's exactly on A1_0 (293 offers in
+the homes' menus, all kept by the operator, 3 orders at 25 meters, 102.6 CNY committed, 98.0 settled, 25.49 kWh
+delivered) and M2p_1 (915 offers in the microgrids' menus, all kept, 3 orders at 9 meters, 104.0 CNY committed, 101.6
+settled, 37.88 kWh delivered). `run_case.py` at 5eb05f2 against the study's stored PROP (WGT) rows of seed 81: A1_0 at
+8 + 0 and N0_0 at 6 + 0 gave the stored tree (MAST accuracy 98.1% and 100%) and the same certificates (A1_0's cabinet
+line: the same node and one-meter gaps, 6.3529), every topology MIQP proved, in 293 and 524 s (the stored rows: 311
+and 640 s). Before OF (71769df, a 16 GB PC) A1_0 at 6 + 0 and A1_0's 5 + 0 start also gave their stored trees.
 
 ## Defaults that may change
 
