@@ -40,6 +40,7 @@ python nominal.py
 python readout.py
 python enumerate_pairs.py
 python certify.py
+python intervals.py
 python replay.py
 python figures.py
 ```
@@ -65,3 +66,9 @@ All rows in `results` use one-based line and meter numbers. `summary.csv` report
 For each column, apply both polarities with a common unit budget for the average of the two costs. This doubles the cost of a whole physical run relative to a single polarity for every method. Six homes have two columns, including an idle column for the single-input plan. Ten homes have four. Each signed observation is half the difference of voltage squares, with the reference subtracted. For each polarity average 1,800 squared readings under fixed fractional meter bias and independent relative Gaussian errors of standard deviation 0.0005. The exact normal and chi-square decomposition avoids materializing individual readings. The seed sequence is [20261219, k]. Methods share random draws within each setting, and every method uses its own minimum-norm readout and the same 0.5 threshold. Declare success only if every bit matches. There is no abstention option.
 
 `results/replay.csv` gives 2,000 repetitions per gain vector, the largest noiseless gain error, the smallest signed threshold margin with fixed meter bias, minimum and maximum AC voltages, and peak apparent input power. `only_robust` and `only_other` count paired disagreements in correctness. The optional `audit_topo.py` is a repository utility. It checks the saved operating points against the locked simulator and the archived single-line responses and compares all 114 settings against a separate radial sweep. It uses the original Topo vendor snapshot and `quality/ac_inputs.json`, so the standalone reproduction omits it. No loads, branch impedances or replay outputs enter `solve`.
+
+## Optional interval check
+
+The main code assumes [1, 4] and needs no enumeration. The lower bound in `certify.py` survives whenever every retained direction, divided by its target component, can be realized by one toggle. Discarding normalized weights below 1e-6, recomputing the bound and rounding the required widths up by 0.001 increments gives `widths` and `narrow_rel_hi` in `certified.csv`. They apply to the normalized, rationally rechecked full plans. Smaller widths call for another check.
+
+`intervals.py` handles any vector of nonnegative widths in the present ranges [1, 1 + width]. With r widths below one, at most m - r + (3^r - 1)/2 boxes suffice. If no narrow line toggles, keep its bounded difference and use one test per wide line. If a narrow line toggles, orient the first such change positively and enumerate only the narrow sign choices. Each wide difference then fills an interval. For each convex box the SDP chooses a linear separating vector. At a closest difference d, the vector Fd/(d'Fd) gives the converse by first-order optimality. The number of boxes can be large when many widths are small. The program re-evaluates each of the six ten-home plans on all 28 original pairs and projects dual suggestions into the test boxes before computing a lower bound. The results are in `results/intervals.csv`.

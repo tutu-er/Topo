@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 from cases import benchmark
+from design import lower_bound
 
 OUT = Path(__file__).parent / "results"
 D = 10**9
@@ -69,6 +70,21 @@ class Audit:
         posdef(G)
         require(self.price @ G.diagonal() == 1, "cost")
         return self.M * (self.A.T @ G @ self.A)
+
+    def widths(self, name, full):
+        """A narrow box still contains every retained one-toggle witness."""
+        raw = np.array(full["weights"])
+        raw[raw < 1e-6] = 0
+        Z = rat(full["Z"])
+        columns = np.flatnonzero(raw > 0)
+        widths = []
+        for i in range(self.m):
+            radius = max((abs(Z[i, j] / Z[j, j]) for j in columns if i != j), default=Q(0))
+            widths.append(Q(ceil(1000 * radius), 1000))
+        require(max(widths) < 1, "width test inconclusive")
+        suggestion = lower_bound(benchmark(name), Z.astype(float), raw)
+        lower = self.restricted_lower(dict(full, weights=raw, lower=suggestion), "full")
+        return " ".join(f"{float(t):.3f}" for t in widths), lower
 
     def verify_short(self, name, Rhi):
         # Read the exported decimals themselves, including the exact zero rows.
@@ -160,6 +176,9 @@ def certify(name, designs, controls):
     }
     Nlo, Nhi, Rlo, Rhi = check.separation(check.info(designs["full"]["X"]))
     result.update(full_hi=Rhi, Nrob_lo=Nlo, Nrob_hi=Nhi)
+    widths, narrow = check.widths(name, designs["full"])
+    result.update(narrow_lo=narrow, narrow_rel_hi=up(Rhi / narrow - 1))
+    require(Rhi / narrow - 1 < Q(2, 10**7), "narrow gap")
     short_hi = up(Rhi * (1 + Q(1, 10**7)))
     rounds, active = check.verify_short(name, short_hi)
     result.update(short_hi=short_hi, short_rel_hi=up(short_hi / result["full_lo"] - 1))
@@ -190,6 +209,7 @@ def certify(name, designs, controls):
     )
     return dict(
         case=name,
+        widths=widths,
         rounds=rounds,
         active=active,
         codes=len(check.codes),
