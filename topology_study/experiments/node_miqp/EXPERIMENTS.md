@@ -6091,6 +6091,13 @@ meters (+59), all on M0, N0 and A1_0 s82; W0T's 7 wins +1 to +3 (+14), all on M1
 line (M1_1 s81, M2s_0 s84). So at 6 + 0 the node price helps where there is no cabinet (M0, N0) and costs a little,
 twice a cabinet line, on cabinet layouts. PROP vs W0NT 28/7/29; vs WGBT 50/0/14. Solver: stopped node MIQPs PROP 9 of
 2433 (gaps up to 99 H), W0T 8, W0NT 7, WG 51.
+*E2P 8 + 0 COMPLETE (96 cases, seeds 81-86; merged d8_E2P_s8186.jsonl 96 rows md5 3bd92a65, preflight passed;
+readout 2026-12-19 19:23 UTC, cmp_d8f.md md5 ed6fe2c0, runs_mirror/E2P_partial2).* MAST: PROP 99.1% (A 99.5%, M
+98.6%), W0T 96.9%, W0NT 90.5%, WGBT 58.0%, WG 99.0%. Cabinet lines of 120: PROP 109, W0T 107, W0NT 106, WG 107, WGBT
+0. Paired, PROP vs: W0T 10/5/81 (p 0.15; all proved 8/4/79); W0NT 47/3/46 (p 2e-11); WGBT 72/0/24 (p 2e-22); WG
+1/0/95. Node price at 8 + 0: PROP's 10 wins +7 to +27 meters (+139), on every layout family; W0T's 5 wins +1 or +2
+(+8), on A1, M2p and M2s; in M2p_1 s85 PROP keeps both cabinet lines that W0T loses (W0T one meter more). Solver:
+stopped node MIQPs PROP 2 of 2713 (gap 32 H), W0T 4, W0NT 3, WG 21, WGBT 0 of 11.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
