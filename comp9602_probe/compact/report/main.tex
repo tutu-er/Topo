@@ -5,9 +5,9 @@
 \usepackage{amsmath,amssymb,graphicx,booktabs,cite,microtype}
 \usepackage[hidelinks]{hyperref}
 \IfFileExists{author.tex}{\input{author}}{\newcommand{\studentname}{Individual Project}}
-\hypersetup{pdftitle={When Is a Second Probe Worth the Cost? Robust Design for Shared-Line Identification},
+\hypersetup{pdftitle={Robust Probe Design for Identifying Nested Shared Lines in Distribution Feeders},
  pdfauthor={\studentname},pdfsubject={COMP9602 Optimization, The University of Hong Kong}}
-\graphicspath{{../figures/}}
+\graphicspath{{../nested/figures/}}
 \newcommand{\one}{\mathbf 1}
 \newcommand{\T}{\mathsf T}
 \newcommand{\R}{\mathbb R}
@@ -19,10 +19,14 @@
 \newcommand{\F}{\mathrm F}
 \newcommand{\Var}{\operatorname{Var}}
 \newcommand{\lead}[1]{\emph{#1.}\enspace}
-\hyphenation{min-i-mum max-i-mum topo-logy prob-ing}
-\input{../results/values}
+\hyphenation{min-i-mum max-i-mum to-pol-o-gy prob-ing}
+\newcommand{\calF}{\mathcal F}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\op}{\operatorname}
+\newcommand{\lam}{\lambda_{\max}}
+\newcommand{\vect}{\operatorname{vec}}
 \begin{document}
-\title{When Is a Second Probe Worth the Cost?\\Robust Design for Shared-Line Identification}
+\title{Robust Probe Design for Identifying Nested\\Shared Lines in Distribution Feeders}
 \author{\IEEEauthorblockN{\studentname}\IEEEauthorblockA{COMP9602 Optimization, The University of Hong Kong}}
 \maketitle
 \input{introduction}

@@ -1,143 +1,49 @@
-\section{What Does an Extra Trial Buy?}
-\subsection{Exact recovery in at most three trials}
-Each row needs longitudinal component $x_i/\sqrt t$ and
-transverse length
-\begin{equation}
- l_i=\frac{\sqrt{t c_i(1-c_i)}}{Dq_i},\qquad
- 2\max_i l_i\le\sum_i l_i .
- \label{eq:polygon}
+\section{Algorithm and Optimality Bounds}
+The algorithm solves for all target columns of $F^{-1}$ together. I replace each matrix inequality by the scalar slack $1-v_j$ in the strict interior. For $\mu>0$ the barrier~\cite{course,boyd} is
+\begin{equation}\label{eq:barrier}
+ f_\mu(X)=\tr X-\mu\log\det X-\mu\sum_{j=1}^m\log(1-v_j).
 \end{equation}
-The inequality characterizes closure. Planar resultants
-fill $[(2\max l_i-\sum l_i)_+,\sum l_i]$ by induction,
-since adding length $l$ to resultant $v$ gives $[|v-l|,v+l]$.
-Backtracking takes linear time. A closed polygon attains
-$L$ via~\eqref{eq:input}. Signed closure needs only two
-trials. Any Gram factor of~\eqref{eq:gram} already closes
-with lengths $\sqrt{z_i-x_i^2/t}$. Rebuilding these in a
-plane preserves $c_i$ and risk, so three trials suffice.
-
-\lead{When a cone optimum fails to close}
-Normalize $y=x/t$, $v=z/t$. Eliminating $d,t$ gives
-\[
- \frac{g+\max_{q\in\mathcal Q}q^\T v}
-      {P-\sum_i p_i y_i^2/v_i},\qquad 0/0=0.
-\]
-This ratio is quasiconvex by a convex numerator and a
-positive concave denominator. Join the normalized SDP
-optimum to that cone optimum. By continuity of
-$\sqrt{v_i-y_i^2}$, the segment meets polygon equality.
-There two trials, with the longest edge opposing all
-others, attain the SDP optimum. If the cone bound is strictly lower,
-every SDP optimum must already lie on that boundary.
-
-\subsection{Two trials without a closure test}
-Sign the lengths in decreasing order against
-their running sum. Even if~\eqref{eq:polygon} fails, the
-residual $\delta=\sum_i\epsilon_i l_i$ satisfies
-$|\delta|\le\max_i l_i$. Use rows $(x_i/\sqrt t,\epsilon_i l_i)$.
-Their sum is now $s'=(\sqrt t,\delta)$.
-Recompute the inputs by~\eqref{eq:input} using this
-new direction. Denote the resulting risk by $V_2$.
-
-\lead{Loss identity}
-Write $P_0=\sum_{c_i=0}p_i$. The squared normalization
-factor is $G'=\sum_i p_i\norm{\operatorname{proj}_{w_i^\perp}s'}^2$.
-It is positive since there is a zero row or at least two
-nonparallel rows. Expanding gives
-\[
- G'=1+(P_0+P-H-2\rho D)\delta^2 .
-\]
-Only mixed rows contribute to the cross term. There
-$p_i=\rho/q_i$, so
-$\sum_i p_i\epsilon_i\sqrt{c_i(1-c_i)}=\rho D\delta/\sqrt t$.
-The unscaled risk is $L+g\delta^2$ since each row norm
-is unchanged. Dividing by $G'$ and using~\eqref{eq:bisect}
-gives
+Set $z_j=F^{-1}e_j$, $\lambda_j=\mu/(1-v_j)$ and define
 \begin{equation}
- 1-\frac L{V_2}=
- \frac{(H-P_0+\rho D-p^\T c)\delta^2}{1+g\rho D^2\delta^2}.
- \label{eq:loss}
+ H=\calF^*\Big(\sum_j\lambda_j z_jz_j^\T\Big),\qquad
+ \calF^*(G)=B(M\circ G)B^\T .
+ \label{eq:H}
 \end{equation}
 
-\lead{A size guarantee}
-Since $\rho D\le H$ and
-$\sqrt{c_i(1-c_i)}\le1/2$, for $q_-=\min b_i$,
-$q_+=\max(b_i+\Delta_i)$,
-\begin{equation}
- 0\le 1-\frac{R_\star}{R_2^\star}
- \le 1-\frac L{V_2}\le 2H\max_i l_i^2
- \le\frac{1}{2D^2q_-^2}.
- \label{eq:rate}
-\end{equation}
-Here $D(2+gD)=M/\rho\ge k/q_+$, so
-$D\ge (k/q_+)/(1+\sqrt{1+k/(nq_+)})$.
-With $q_-$ bounded away from zero and $q_+$ bounded
-above, the gap is $O(1/k)$ for any $n\ge1$ and
-$O(1/k^2)$ if $n$ grows proportionally to $k$. Prices
-need no uniform bounds. At small $k$ the last bound
-can exceed one. I use the computed $1-L/V_2$ instead.
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=.96\textwidth]{roles.pdf}
-\caption{Shuffled increments, 32 meters and eight references, seed 96020.
-Left, each vertical segment joins $b_i/\kappa_i$ to $q_i/\kappa_i$.
-Only points on the dashed line can take both roles. Right, exposures
-ranked separately. The adversary collects the largest eight in each design.}
-\label{fig:roles}
-\end{figure*}
-
-\subsection{A fair single-trial comparison}
-Let $S$ be a nonempty proper set of readers. All
-others probe. Applying~\eqref{eq:line} with binary $c_i$
-gives the attainable value
-\begin{equation}
- R_1(S)=\frac{g+1/D_S}{\sum_{i\notin S}p_i},\qquad
- D_S=\min_{q\in\mathcal Q}\sum_{i\in S}1/q_i .
- \label{eq:one}
-\end{equation}
-On $S$ clip $\sigma\sqrt{\Delta_i}$ to each interval and
-use weights proportional to $1/q_i$. First-order optimality
-implies $\sum_{i\in S}(\tilde q_i-q_i)/q_i^2\le0$ for any
-feasible $\tilde q$, proving that $q$ is adverse.
-
-To compare with \emph{all} subsets, dualize the budget.
-Strict feasibility gives
+\subsection{A bound at every iterate}
+For \emph{any} columns $z_j$ and nonnegative $\lambda_j$ with $H\ne0$, every feasible $X'$ in~\eqref{eq:sdp} satisfies
 \[
- \begin{aligned}
- D_S&=\max_{y\ge0}\Big\{\sum_{i\in S} f_i(y)-\Gamma y\Big\},\\
- f_i(y)&=\min_{0\le v\le1}\left\{\frac1{b_i+\Delta_i v}+yv\right\}.
- \end{aligned}
+ a:=\sum_j\lambda_j(e_j^\T z_j)^2
+ \le\ip{H}{X'}\le\lam(H)\tr X' ,
 \]
-Beyond $\max_i\Delta_i/b_i^2$ use $v=0$. On each
-remaining interval, fixing $v$ per row gives affine
-majorants $\bar f_i$. For each $S$ the resulting upper
-bound peaks at an endpoint. There, allowing fractional
-membership and sorting by $p_i/\bar f_i$ maximizes
-precision at each probe capacity with at most one split
-row. Apply~\eqref{eq:lower} to its supporting line. Branch
-on the interval or split row and test actual subsets for
-upper bounds. This benchmark can take exponential time.
+where $\ip{H}{X'}=\tr(HX')$. The first inequality tests each constraint on one vector. The second bounds the return per unit effort over every probe direction. Meanwhile $(\max_j v_j)X$ is feasible. This brackets the optimum $R^\star$ by
+\begin{equation}\label{eq:bounds}
+ L=\frac{a}{\lam(H)}\le R^\star\le
+ U_b=\tr(X)\max_j v_j(X).
+\end{equation}
+Keep the greatest lower and least upper bound and the associated plan. This test needs no estimate of distance to the barrier center.
 
-\subsection{A second trial can retain its value}
-For fixed $n$, reading the $m$ costliest rows
-equally leaves at least $(1-m/k)P$ probe capacity. Since
-$R_\star\ge g/P$, the saving over the best single trial
-is at most $m/k+nq_+/m$, vanishing for $m\sim\sqrt k$
-and bounded $q_+$.
+\subsection{Newton step and stopping rule}
+Differentiating the inverse gives $\nabla f_\mu=I-\mu X^{-1}-H$. For a symmetric direction $P$ and $J=\calF(P)$ the second derivative is
+\begin{align}
+ f_\mu''[P,P]={}&\mu\tr(X^{-1}P X^{-1}P)\nonumber\\
+ &+\sum_j\left(2\lambda_j z_j^\T J F^{-1}Jz_j+
+ \frac{\lambda_j^2}{\mu}(z_j^\T Jz_j)^2\right).
+ \label{eq:hess}
+\end{align}
+The first term is positive for $P\ne0$ and the others are nonnegative.
 
-Now take $4\mid k$, $n=\Gamma=k/4$, $\kappa_i=b_i=1$,
-$\Delta_i=4$. Symmetry gives $q_i=2$ in~\eqref{eq:line}.
-Identical $c_i=1/(1+\sqrt3)$ with opposite signs in pairs
-give $k^2R_2^\star=k^2R_\star=8+4\sqrt3$. In one trial,
-with $x=|S|/k\le1/4$, $k^2R_1(S)=(4+5/x)/(1-x)>20$.
-For $x\ge1/4$,
+\begin{enumerate}
+\item Start with $\mu=\max_j v_j(I)$, $X=2\mu I$, so all $v_j\le1/2$. Update~\eqref{eq:bounds} at every pass. Return the best scaled plan if the running ratio $U_b/L-1\le10^{-7}$.
+\item If $\norm{\nabla f_\mu}_{\F}\le\min\{0.2,\mu(k+m)/\tr X\}$, divide $\mu$ by five and repeat.
+\item Otherwise solve the Newton system in a Frobenius-orthonormal basis of symmetric matrices using~\eqref{eq:hess}. Starting at one, halve the step until $X\succ0$, all slacks are positive and the Armijo test with coefficient $0.01$ holds. Update $X$ and repeat.
+\end{enumerate}
+
+\lead{Why the gap closes}
+Let $\epsilon=\norm{\nabla f_\mu}_{\F}$. At a parameter reduction, $\lam(H)\le1+\epsilon$. Taking the inner product of the gradient with $X$ and using $\lambda_j v_j^2=\lambda_j v_j-\mu v_j$ gives
 \[
- k^2R_1(S)-20=\frac{(2x-1)^2(5x+1)}{x^2(1-x)} .
+ a\ge (1-\epsilon)\tr X-\mu\big(k+\textstyle\sum_j v_j\big).
 \]
-Thus the saving is $(3-\sqrt3)/5\simeq25.36\%$ for every
-multiple of four.
-Allowing each $\kappa_i,b_i,\Delta_i/4$ to vary independently
-in $[1,1.05]$ can only increase the single-trial optimum.
-Rescaling the paired design costs at most a factor $1.05$
-each in effort and variance, leaving at least $17.70\%$.
+Thus $U_b-L\le2\epsilon\tr X+\mu(k+m)\le3\mu(k+m)$. At fixed $\mu$, sublevel sets are compact inside the domain. The linear cost dominates logarithmic growth, and the barrier diverges at the boundary. On these sets curvature is bounded above and away from zero. Backtracking therefore gives sufficient decrease until the gradient test holds~\cite{boyd}. Geometric reduction of $\mu$ reaches any positive relative tolerance in exact arithmetic since $R^\star>0$.
+
+There are $k(k+1)/2$ variables and $m\le k-1$. Forming and solving the dense system costs $O(k^6)$ operations and $O(k^4)$ storage per Newton step. The code reports an unresolved gap if 160 steps are insufficient. Dense storage limits network size.

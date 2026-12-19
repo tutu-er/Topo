@@ -1,109 +1,44 @@
-\section{Solving the Relaxation by Two Thresholds}
-\subsection{Eliminate the probes}
-Let $p_i=1/\kappa_i$, $P=\sum p_i$ and $e=s/\sqrt t$.
-Project $e$ onto the span of $w_i$, obtaining $\pi_i$
-(zero for a zero row). Put $c_i=\norm{\pi_i}^2$ and
-$H=\sum_i p_i(1-c_i)$. Orthogonality and weighted
-Cauchy--Schwarz give
-\begin{equation}
- 1=t\Big(\sum_i(e-\pi_i)^\T u_i\Big)^2\le tH.
- \label{eq:input}
-\end{equation}
-For fixed readout directions with $H>0$, take
-$u_i=p_i(e-\pi_i)/\sqrt H$ and scale $W$ to $t=1/H$.
-Each row retains $1-c_i$ of its probe capacity.
+\subsection{An exact convex formulation}
+Introduce the priced Gram matrix and the linear map
+\begin{align}
+ X&=K^{1/2}UU^\T K^{1/2},\qquad B=K^{-1/2}A,\nonumber\\
+ M&=A^\T C^{-1}A,\qquad
+ \calF(X)=M\circ(B^\T X B)=F . \label{eq:F}
+\end{align}
+The symbol $\circ$ denotes entrywise multiplication. If $a_i$ is column $i$ of $A$, define the response column
+$D_i=\vect(C^{-1/2}a_i a_i^\T U)$ and stack them in $D$. Their inner products factor into a spatial product $M_{ij}$ and a temporal product $a_i^\T UU^\T a_j$. Thus $D^\T D=F$, and squared distance equals $d^\T Fd$. The diagonal of $X$ records individual spending. Its off-diagonal entries describe coordination. Every $X\succeq0$ factors as $PP^\T$. Taking $U=K^{-1/2}P$ realizes it in at most $k$ trials at cost $\tr X$. A trial cap below $k$ adds a rank constraint. Some input design relaxations use randomized recovery~\cite{cheong}.
 
-Define $x_i=s^\T w_i$ and $d_i=tc_i$. Every experiment
-has $x_i^2=d_i z_i$. Relax this equality and retain only
-the longitudinal sum. We get the second-order cone
-program (SOCP)
-\begin{equation}
-\begin{aligned}
- \min_{t,d,x,z}\ &gt+\max_{q\in\mathcal Q}q^\T z\\
- \text{s.t.}\ &Pt-p^\T d\ge1,\quad\sum_i x_i=t,\\
- &0\le d_i\le t,\quad z_i\ge0,\quad x_i^2\le d_i z_i .
-\end{aligned}\label{eq:socp}
+\lead{Closest pair lemma}
+For $w\ge1$ the worst squared distance is
+\begin{equation}\label{eq:lemma}
+ \gamma(X)=\min_{d\in\mathcal D}d^\T Fd
+    =\min_{j\le m}\ \min_{\substack{d\in\R^p\\d_j=1}}d^\T Fd .
 \end{equation}
-The last constraint is $\norm{(2x_i,d_i-z_i)}\le d_i+z_i$.
-The $O(k)$ constraints omit transverse closure.
+Indeed every pair differing in support has $|d_j|\ge1$ for some $j$. Dividing by that coordinate can only decrease the quadratic form, proving that the right side is a lower bound.
 
-\subsection{A price for readout precision}
-In~\eqref{eq:socp} set $c_i=d_i/t$. Fix any $q\in\mathcal Q$.
-Its effective precision is $D=\sum_i c_i/q_i$.
-Since $t=\sum_i x_i\le\sqrt{tD\,q^\T z}$,
-\begin{equation}
- R\ge\frac{g+1/D}{H},\qquad
- H+\rho D\le M=\sum_i\max\{p_i,\rho/q_i\}
- \label{eq:line}
-\end{equation}
-for every $\rho>0$. The second bound maximizes
-$p_i(1-c_i)+\rho c_i/q_i$ over each $c_i\in[0,1]$.
-Thus $\rho$ prices precision in probe capacity.
-Minimizing $(g+1/D)/(M-\rho D)$ on $0<D<M/\rho$
-gives a unique minimum
-\begin{equation}
- D_0=\frac{M/\rho}{1+\sqrt{1+gM/\rho}},\qquad
- L=\frac{1}{\rho D_0^2} .
- \label{eq:lower}
-\end{equation}
-Indeed, the derivative changes sign at
-$M=\rho D_0(2+gD_0)$. This lower bound is valid even
-if no trial realizes the relaxed solution.
+Conversely take any vector on the right. Pick $\ell$ maximizing $|d_i|$ over $i\le m$ and put $r=d/d_\ell$. Then $r_\ell=1$, every other shared coordinate lies in $[-1,1]$, and $r^\T Fr\le d^\T Fd$. Set $(h_\ell,h'_\ell)=(1,0)$. For all other shared lines choose
+\[
+ (h_i,h'_i)=(1+\max(r_i,0),\,1+\max(-r_i,0)).
+\]
+Both gains are present and admissible. Positive and negative parts also realize every private difference. This constructs a pair differing by one contraction and proves equality. The maximizing coordinate can change in the proof. The claim concerns the global minimum over all lines.
 
-\subsection{How the adversary assigns its budget}
-Smaller $M$ strengthens $L$. At fixed $\rho=a^2$ minimize
-$M$ over~\eqref{eq:budget}, writing $F(a)$ for its minimum.
-Increasing $q_i$ helps only up to $\rho\kappa_i$.
-Before this point the derivative with respect to
-$\theta_i$ is $-\rho\Delta_i/q_i^2$. Matching marginal
-gains with the budget multiplier $\rho/\sigma^2$ gives
-\begin{equation}
- q_i=\left[\min\{\rho\kappa_i,\sigma\sqrt{\Delta_i}\}
-                \right]_{b_i}^{b_i+\Delta_i}.
- \label{eq:clip}
-\end{equation}
-Brackets denote clipping. Increase $\sigma$ until the
-budget binds or all useful increases are exhausted.
-Sorting the at most $2k$ breakpoints of the piecewise
-linear budget gives $\sigma$ by one sweep.
+\lead{A limit of the lemma}
+Take $C=I$, $U=I_3$, a parent on all three meters and a child on the first two. Private refits cancel the diagonal, leaving $2(x+y)^2+4x^2$ for parent and child differences $x,y$. With $w=0$ the actual binary minimum is 2. The right side of~\eqref{eq:lemma} is $4/3$ at $(-1/3,1)$. In fact $w=1$ is sharp as a uniform threshold. With $r\ge2$ meters in the smaller group and one more meter in the parent, the expression is $r(r-1)(x+y)^2+2rx^2$. The unrestricted minimum requires $|y|=1$, $x=-(r-1)y/(r+1)$. For any $w<1$, take $r$ so large that $w<|x|<1$. Such a difference is impossible between two admissible parent gains.
 
-Choose $c_i=1$ if $q_i/\kappa_i<\rho$ and $0$ if
-$q_i/\kappa_i>\rho$. At equality both roles are possible.
-For an interior $\theta_i$ at a tie take
-$c_i=q_i^2/(\sigma^2\Delta_i)$. This gives a supporting
-slope $-\rho c_i\Delta_i/q_i^2$ in $\theta_i$. At the
-lower and upper endpoints the magnitude must be at
-most and at least the budget multiplier, respectively.
-At a tie take $0$ at the lower endpoint and
-$\min(1,q_i^2/(\sigma^2\Delta_i))$ at the upper one.
-
-\subsection{One monotone search}
-The maximum of a constant and $a^2/q_i$ is jointly
-convex. Partial minimization preserves convexity, and
-the supporting slopes above give $2r=2aD\in\partial F(a)$,
-since their inner product with a feasible change in
-$\theta$ is nonnegative. To attain~\eqref{eq:lower} solve
-\begin{equation}
- 2ar+gr^2-F(a)=\rho D(1+gD)-H=0 .
- \label{eq:bisect}
+\lead{Semidefinite program (SDP)}
+By homogeneity, the test on $d_j=1$ is $d^\T Fd\ge d_j^2$ for all $d$ (the zero coordinate follows from $F\succeq0$). For unit vectors $e_j\in\R^p$ the exact design is
+\begin{equation}\label{eq:sdp}
+ \boxed{\;\min_{X\succeq0}\ \tr X\quad
+     \text{s.t.}\quad \calF(X)\succeq e_je_j^\T,\quad 1\le j\le m.\;}
 \end{equation}
-The left side is nondecreasing. For $a_2>a_1$,
-$r_2\ge r_1$ and $F(a_2)-F(a_1)\le2r_2(a_2-a_1)$.
-Bisect $\log\rho$ between $\log(\min_i b_i p_i/2)$
-and $\log(2\max_i(b_i+\Delta_i)p_i)$, raising the lower
-end for a negative sign. At a jump, interpolate the two
-limiting role vectors to reach $D_0$. Both support the
-same clipped $q$ at the crossing, so their mixture also
-satisfies the multiplier conditions.
+Each inequality is affine in a symmetric matrix. If line $j$ has its own interval $[l_j,u_j]$ with $u_j\ge2l_j>0$, apply the proof to differences divided by $l_j$. The matrix lower bound becomes $e_je_j^\T/l_j^2$ in that constraint. The hierarchy ensures feasibility. The matrices $a_i a_i^\T$ are independent. For each shared group, choose meters from two different children, counting uncovered meters as singleton children. Their off-diagonal entry isolates that group after subtracting ancestors in descending order of size. The remaining diagonal isolates the private gains. Consequently $\calF(X)\succ0$ for $X\succ0$, and a large multiple of $I$ is strictly feasible. Bounded trace gives compact sublevel sets and attainment.
 
-At the root take $t=1/H$, $d_i=tc_i$ and
-\begin{equation}
- x_i=\frac{tc_i}{Dq_i},\qquad z_i=\frac{tc_i}{D^2 q_i^2}.
- \label{eq:moments}
+\subsection{Reading the tree from the same experiment}
+For $F\succ0$ define $v_j(X)=e_j^\T F^{-1}e_j$. Minimizing on $d_j=1$ gives $d=F^{-1}e_j/v_j$ and value $1/v_j$. Thus~\eqref{eq:sdp} requires $v_j\le1$. For singular $F$, use $F^\dagger$ when $e_j$ is in its range and $v_j=\infty$ otherwise. At unit spend, define
+\begin{equation}\label{eq:R}
+ R(X)=1/\gamma(X)=\max_{j\le m}v_j(X).
 \end{equation}
-Both bounds in~\eqref{eq:line} bind. Moreover
-$\Delta_i z_i$ equals $t/(D^2\sigma^2)$ whenever
-$0<\theta_i<1$, and lies on the correct side of this cutoff
-otherwise. Thus $q$ maximizes $q^\T z$ for these rows.
-This proves optimality for the cone. A fractional $\theta$
-certifies a tie among worst subsets.
+This is the effort needed after scaling that plan to unit separation.
+
+For a feasible plan let $w_j=DF^\dagger e_j$. Then $D^\T w_j=e_j$ and $\norm{w_j}^2=v_j\le1$. Hence
+$\hat h_j=w_j^\T\vect(C^{-1/2}Y)$ has error strictly below $1/2$ by Cauchy--Schwarz. Thresholding every estimate at $1/2$ recovers the support without a tree search. If whitened errors have identity covariance and zero mean, $v_j$ also equals the minimum variance of an unbiased linear readout, since $w_j$ is the minimum-norm solution.

@@ -1,71 +1,22 @@
 \begin{abstract}
-Unknown private line gains force a choice in a single
-unbiased test. A household can change demand or measure
-a shared voltage drop. In two trials it can do both.
-I minimize worst-case estimation variance under a budget
-on the number of noisy meters. A scalar search solves a
-second-order cone relaxation. Two thresholds assign roles
-and explain why meters with different precisions can
-contribute equally to risk. Greedy signs turn the bound into
-two feasible trials even when the relaxation is inexact.
-For variances bounded above and away from zero, the
-remaining fractional saving is $O(1/k)$ in the number
-of meters, with arbitrary positive prices. In one family a second trial
-still saves $25.36\%$ at every scale. Across 160 heterogeneous
-tests, savings above $5\%$ occurred in 103 cases against
-a fixed rule and just six against the best single trial.
+A voltage change on two branches can come from a shared line or from a longer common path upstream. How much probing effort is needed to distinguish these explanations when both can refit their resistances? Each of $m$ candidate lines can be present or contracted. When the width of the positive gain interval is at least its lower endpoint, the closest pair among $2^m$ trees can differ by just one contraction. This yields an exact semidefinite program with $m$ information constraints and a linear decoder. A Newton barrier method reaches a relative bound gap of $10^{-7}$ in 52--71 steps on nine inputs. With 32 interior meters and seven candidate lines, coordinated probes save 51.64\% against optimal two-meter experiments. With the same coordination rights, the saving over the best protected design within 0.1\% of nominal optimality is 5.70\%. The first saving nearly disappears when all 31 internal lines are uncertain.
 \end{abstract}
 
 \section{Introduction}
-In Fig.~\ref{fig:feeders}, change demand at home 3 and
-read the voltage drop at home 1 relative to home 5. If the
-red edge exists, the change reaches both inside branches.
-A reading at home 3 also includes its own unknown line
-drop. Can we recover that reading without having to learn
-the private line gain?
-
-Two trials allow the input and readout at each meter
-to be orthogonal. This cancels the private drop and lets
-a cheap actuator serve as a precise sensor. The benefit
-depends on what one could already achieve by selecting
-better readers in a single trial. I derive bounds for both
-designs and use them to price an additional trial.
+In Fig.~\ref{fig:feeder}(b), a perturbation at A may affect B through two shared lines. Measuring that effect precisely still leaves a question. How much comes from $h_2$, the line serving only A and B? Changing $h_1$ also changes the response at C and E. A useful experiment must expose this difference even when the exclusive part of every path is unknown.
 
 \begin{figure}[!b]
 \centering
-\includegraphics[width=\columnwidth]{feeders.pdf}
-\caption{Contracting the red edge gives the alternative tree.
-Each lateral serves two homes. Blue nodes permit probing
-and measurement. Green marks an outside reference.}
-\label{fig:feeders}
+\includegraphics[width=.98\columnwidth]{feeder}
+\caption{Each letter represents a two-home lateral. A circle is a metered control and a square is an outside reference. Contracting a dashed segment merges its endpoints and preserves service downstream.}
+\label{fig:feeder}
 \end{figure}
 
+The design sets both the effort at each control and which changes occur together. Increasing demand in one group while decreasing it on another can cancel the upstream effect, but repeating only that contrast can hide the upstream line. The optimization must protect all lines with one sequence. I derive a finite description of the worst refit, give independently checkable bounds on the cost, and separate the benefit of coordination from the benefit of planning for resistance uncertainty.
+
 \section{Related Work}
-\lead{Grid experiments}
-Cavraro and Kekatos~\cite{cavraro} give sufficient
-conditions for noiseless topology recovery with leaf inputs
-and full observation. Bhela et al.~\cite{bhela} screen
-feasible injections and select diverse states for load
-inference. I study one disputed edge at a junction with
-partial observation and a continuous effort budget.
+\lead{Power network experiments}
+Cavraro and Kekatos~\cite{cavraro} give a sufficient topology recovery test with full observation and independent leaf excitations. It establishes identifiability but leaves the effort needed at a given noise level open. Bhela \emph{et al.}~\cite{bhela} screen injections for feasibility and separate candidate load states. Du \emph{et al.}~\cite{du} optimize a covariance trace for admittance estimation on a known network. A trace rewards accuracy on average. One poorly estimated split can still prevent identification of the whole tree.
 
-\lead{Discrimination and estimation}
-Harman and M\"uller~\cite{harman} vary parameters in both
-mean models to measure separation. Skanda and
-Lebiedz~\cite{skanda} refine adverse scenarios for nonlinear
-experiments. Here the nuisance parameters cancel and
-the adversary acts on covariance. Cheong and
-Manchester~\cite{cheong} randomize inputs after a
-semidefinite relaxation. Sagnol~\cite{sagnol} gives conic
-formulations for $c$-optimal design on a finite menu.
-Here both inputs and readout weights vary continuously,
-and recovery is deterministic.
-
-\lead{Uncertainty}
-White et al.~\cite{white} consider sensor failure.
-All meters here remain available. Both decisions precede
-any information on actual precision~\cite{adjustable}.
-I adapt the uncertainty budget of Bertsimas and
-Sim~\cite{budget} to individual variance increases. The
-question is how the resulting worst case allocates the
-two roles and determines the required trial count.
+\lead{Model discrimination}
+Harman and M\"uller~\cite{harman} allow both models to adjust their parameters. Skanda and Lebiedz~\cite{skanda} alternate design and adverse-parameter searches for nonlinear systems. This flexibility requires repeated inner solves. For a linear rival, Dette and Titoff~\cite{dette} relate $T$-optimal discrimination to estimation of an added coefficient. Sagnol~\cite{sagnol} derives conic designs for finite menus of vector observations. Here the membership of every shared line can change on either side and the probes can point in any direction. The step requiring proof is when a simultaneous estimation criterion captures \emph{every} admissible pair of trees. Once it does, matrix experiment design~\cite{boyd} supplies the convex framework.

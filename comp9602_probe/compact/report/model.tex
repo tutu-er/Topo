@@ -1,78 +1,28 @@
-\section{Model and Exact Convex Formulation}
-\subsection{One disputed line}
-Consider $k\ge2$ metered laterals at one junction. Columns
-of $U\in\R^{k\times T}$ specify signed demand changes
-from a common operating point. Subtract the average of
-$n\ge1$ outside readings to remove the upstream drop.
-Normalized changes in squared voltage drop satisfy
-\begin{equation}
- Y=(hJ+\diag\xi)U+N,\qquad J=\one\one^\T. \label{eq:model}
+\section{Model}
+\subsection{From shared paths to a response matrix}
+Use $k$ inside meters, one per controlled lateral. For candidate line $j$ let $S_j\subseteq\{1,\ldots,k\}$ list the downstream meters. Each set has at least two members. The $m$ sets are distinct and any two are disjoint or one contains the other. This fixed hierarchy permits every subset of contractions, so the unknown tree is determined by the support of $h$ in
+\begin{equation}\label{eq:gains}
+ h_j\in\{0\}\cup[1,1+w],\qquad \xi_i\ge0,\qquad
+ \theta=(h^\T,\xi^\T)^\T .
 \end{equation}
-The red line carries the sum of the changes. Its gain $h$
-is zero if absent and lies in $[1,4]$ if present. Private
-gains $\xi_i$ are arbitrary constants over trials. Denote
-rows of $U$ and the readout matrix $W$ by $u_i,w_i\in\R^T$.
-The estimate $\hat h=\ip WY$ is unbiased for every $h,\xi$
-if and only if
-\begin{equation}
- w_i^\T u_i=0,\qquad s^\T\sum_i u_i=1,\quad s=\sum_i w_i .
- \label{eq:gain}
-\end{equation}
-These are the coefficients of $\xi_i$ and $h$ in $\E\hat h$.
-Prices $\kappa_i>0$ are known. I impose
-$\sum_i\kappa_i\norm{u_i}^2=1$ and initially allow any
-finite $T$. With one trial, $w_i u_i=0$ prohibits dual use.
+The private gain $\xi_i$ collects all line segments affecting only meter $i$. It has no upper bound. A present shared line has resistance at least one in the chosen units. The examples take $w=3$.
 
-\subsection{Worst and average variance}
-Choose $U,W$ before the variances $q$ are known. The
-same $q$ applies across trials. Centered noise satisfies
-\begin{equation}
- \operatorname{Cov}(\operatorname{vec}N)\preceq
- I_T\otimes C_q,\qquad C_q=\diag q+gJ,\quad g=1/n .
- \label{eq:cov}
-\end{equation}
-Independent raw errors at their caps with unit reference
-variances attain equality. The common average gives $gJ$.
-Marginal caps alone do not imply~\eqref{eq:cov}.
-Given $b_i,\Delta_i>0$ and integer $1\le\Gamma<k$, set
-\begin{equation}
- \mathcal Q\colon\ q_i=b_i+\Delta_i\theta_i,\quad 0\le\theta_i\le1,\quad
- \sum_i\theta_i\le\Gamma.
- \label{eq:budget}
-\end{equation}
-Write $t=\norm s^2$ and $z_i=\norm{w_i}^2$. I solve
-\begin{equation}
- \min_{T,U,W}\ R,\quad
- R=gt+\max_{q\in\mathcal Q} q^\T z.
- \label{eq:risk}
-\end{equation}
-The maximum adds to $b^\T z$ the sum of the $\Gamma$
-largest exposures $\Delta_i z_i$. This sum equals
-$\min_{\lambda\ge0}\{\Gamma\lambda+\sum_i(\Delta_i z_i-\lambda)_+\}$.
-A cutoff between ranks $\Gamma$ and $\Gamma+1$
-attains equality.
+Trial $t$ changes active demand by $u_t\in\R^k$, with either sign. Subtract the average response of $n$ outside meters from each squared-voltage drop. They share the incoming path but lie outside every $S_j$. In the lossless linear approximation with fixed reactive demand, the common incoming drop cancels. Line $j$ carries the sum $\one_{S_j}^\T u_t$ and contributes its drop to just the meters in $S_j$. With $p=m+k$, define
+\begin{align}
+ A&=[\,\one_{S_1}\ \cdots\ \one_{S_m}\ I_k\,]\in\R^{k\times p},\nonumber\\
+ \mathcal L(\theta)&=A\diag(\theta)A^\T,\qquad Y=\mathcal L(\theta)U+N .
+ \label{eq:response}
+\end{align}
+Here $U=[u_1\ \cdots\ u_T]$ and $Y,N\in\R^{k\times T}$ are the input, observation and error matrices. Gains remain fixed over all $T$ trials. One input unit is 3 kW. With a 200 kVA base, impedance base $0.8\,\Omega$ and resistance unit $4\,\mathrm{m}\Omega$~\cite{topo}, the corresponding squared-voltage unit is $(3/200)(2\cdot0.004/0.8)=1.5\cdot10^{-4}$ per unit.
 
-Uniform subsets of size $\Gamma$ give mean variance
-$A=gt+\bar q^\T z$ at $\bar q=b+\Gamma\Delta/k$.
-Let $R_\star,A_\star$ denote the minima and $R_j^\star$
-the minimum risk with at most $j$ trials. Inverse scaling
-of $U,W$ gives risk $R/B$ at effort $B$. At threshold
-$1/2$, errors require $|\hat h-h|\ge1/2$, so their
-probability is at most $\min(1,4R/B)$.
+\subsection{Cost and uncertainty}
+Fix a positive definite noise shape $C$. The examples use $C=\diag(q)+\one\one^\T/n$ for inside noise variances $q_i$ and independent unit-variance references. The second term is common to all differences. The design guarantee uses the deterministic bound $\norm{C^{-1/2}N}_{\F}<1/2$ over the entire record. No distribution is needed.
 
-\subsection{Exact lifting}
-Let $X=UU^\T,\ Z=WU^\T,\ G=WW^\T$. Minimize
-\eqref{eq:risk} with $t=\ip JG,\ z=\diag G$ subject to
-\begin{equation}
- \begin{bmatrix}X&Z^\T\\Z&G\end{bmatrix}\succeq0,\;
- \kappa^\T\diag X=1,\; \diag Z=0,\;\ip JZ=1.
- \label{eq:gram}
+Let $K=\diag(\kappa)$ with positive effort prices. Choose the whole sequence before observing $Y$. With $d=\theta-\theta'$, write $\mathcal D$ for all differences allowed by~\eqref{eq:gains} with $\supp(h)\ne\supp(h')$. Two explanations can fit different private paths. The problem is
+\begin{equation}\label{eq:original}
+\begin{aligned}
+ \min_{T,U}\quad &\norm{K^{1/2}U}_{\F}^{2}\\
+ \text{s.t.}\quad &\norm{C^{-1/2}\mathcal L(d)U}_{\F}^{2}\ge1,\quad d\in\mathcal D .
+\end{aligned}
 \end{equation}
-This semidefinite program (SDP)~\cite{course} is exact.
-Split any Gram factor into $U,W$ by rows. Its column
-count is allowed, and all scenarios share that factor.
-A fixed trial limit would impose a rank constraint.
-With identical prices, bases and increments, averaging
-permuted Gram matrices of a mean optimum~\cite{sym}
-makes $z$ constant. Then $R_\star=A_\star$. Individual
-prices and noise limits break this symmetry.
+Unit distance keeps the open error balls disjoint. At any smaller distance their midpoint is ambiguous. Requiring distance $\delta>0$ scales the optimum by $\delta^2$. I allow any finite number of trials with no fixed fee or individual amplitude limits. This makes quadratic effort the common resource. Every nontrivial constraint in~\eqref{eq:original} excludes a neighborhood of zero, so optimizing the entries of $U$ directly is nonconvex.
