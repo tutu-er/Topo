@@ -52,10 +52,11 @@ def as_before(log, targets):
 
 def test_ref_is_the_method_of_the_second_freeze():
     """REF's defaults are the ones the cleanup folds: HG-W on (HALF_GAP with the accuracy weights), p0 = 1/2, no
-    devices, Z_DAY 0, so its other weight rules, order rates and devices never ran in PROP's day."""
+    devices, Z_DAY 0, so its other weight rules, order rates and devices never ran in PROP's day; with PHI on, AIM_LOG's
+    log-only phi_off branch (which found order rates) never ran either (AIM_LOG is on in the study: a log only)."""
     ref = reference_module()
     assert ref.HALF_GAP is True and ref.WEIGHTS == "accuracy" and ref.KAPPA_HALF is True and ref.DEVICES == 0
-    assert ref.STAKES is True and ref.Z_DAY == 0. and ref.PHI is True and not ref.AIM_LOG
+    assert ref.STAKES is True and ref.Z_DAY == 0. and ref.PHI is True and ref.PI == "decided"
 
 
 def test_weights_and_order_as_before():
