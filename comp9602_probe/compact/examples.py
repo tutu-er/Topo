@@ -19,7 +19,9 @@ def compare(k, ratio=2.0, tau=3.0):
     mean = design(sd, price, mode="mean")
     robust = design(sd, price)
     # Reuse the unit-price readout directions, optimally adjusting every input.
-    W = design(sd).W
+    # At equal prices the balanced mean optimum is also minimax, including
+    # at zero spread where other, asymmetric readouts can tie.
+    W = design(sd, mode="mean").W
     reuse = _finish(W, price, "reuse", 0.0)
     avg_m, avg_r = (risk(plan.W, sd, mode="mean") for plan in (mean, robust))
     max_m, max_r, max_u = (risk(plan.W, sd) for plan in (mean, robust, reuse))

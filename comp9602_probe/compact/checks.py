@@ -24,7 +24,8 @@ def one_trial(sd, price, n=1, known=False):
 def check(plan, sd, price, n, mode, tol=3e-10):
     U, W, method, lower = plan
     k, T = U.shape
-    assert W.shape == (k, T) and T <= (3 if mode == "robust" else 2)
+    # For a mean tie with odd k the balanced minimizer can need a third trial.
+    assert W.shape == (k, T) and T <= (2 if mode == "known" else 3)
     assert_allclose((U**2).sum(axis=1) @ price, 1, atol=1e-11, rtol=0)
     assert_allclose(np.diag(W @ U.T), 0, atol=1e-11)
     assert_allclose((W @ U.T).sum(), 1, atol=1e-11, rtol=0)
@@ -75,6 +76,10 @@ def main():
     odd = design([1, 1, 3, 3], [2, 2, 2, 1])
     assert odd.U.shape[1] == 3
     check(odd, [1, 1, 3, 3], [2, 2, 2, 1], 1, "robust")
+    tie = design([1, 2, 3], mode="mean")
+    check(tie, [1, 2, 3], [1, 1, 1], 1, "mean")
+    assert_allclose(risk(tie.W, [1, 2, 3]), tie.lower, rtol=1e-12)
+    assert_allclose(design(np.full(3, np.sqrt(14 / 3)), mode="known").lower, tie.lower)
     sd, price = case(4)
     q = capped()
     assert_allclose(risk(q.W, sd, mode="mean"), 2, atol=1e-12)

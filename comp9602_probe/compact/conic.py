@@ -20,7 +20,12 @@ def _mixture(raw, v):
 
 def solve(v, kappa, g, robust, tol=1e-9):
     """Spectral dual SDP for known caps or an arbitrary permuted list."""
-    import cvxpy as cp
+    try:
+        import cvxpy as cp
+    except ModuleNotFoundError as exc:
+        raise ModuleNotFoundError(
+            "This input needs the general SDP. Install cvxpy and clarabel."
+        ) from exc
 
     k = len(v)
     level = cp.Variable(nonneg=True)
