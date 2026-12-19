@@ -15,7 +15,7 @@ from ptid.runs import main_cases as mc, node_probe2, node_study
 
 ARMS = mc.arm_settings(mc.limits("mid"))
 NEW = ("WGB", "W0N")
-LATER = ("WGT",)            # arms registered after E2 (WGT, 2026-12-19: WG with longer limits; test_wgt.py)
+LATER = ("WGT", "W0T", "W0NT", "WGBT")   # arms registered after E2 (2026-12-19: WGT = WG with longer limits; W0T, W0NT, WGBT: PROP's ablations; test_wgt.py)
 # c37c1b0: sha256 of json.dumps({arm: asdict(settings)}, sort_keys=True) over every arm, per limits; the arms the gate
 # certified (main_cases.one's `name.startswith("D") or (revised and st.wide_node_miqp)`)
 DIGEST = {"short": "80fd5e84d2a57ebda39ba032564fb8696c265561fea30aa0dc67c5b7bbc91e8a",
@@ -55,9 +55,10 @@ def test_the_certificate_gate_is_unchanged_for_every_earlier_arm_and_certifies_w
     old = lambda name, st: name.startswith("D") or (st.select_loop and st.wide_node_miqp)
     for lim in DIGEST:
         for name, st in mc.arm_settings(mc.limits(lim)).items():
-            if name != "WGB":
+            if name not in ("WGB", "WGBT"):         # WGBT: WGB with PROP's limits (2026-12-19), certified as WGB
                 assert mc.certified_arm(name, st) == old(name, st), (lim, name)
     assert mc.certified_arm("WGB", ARMS["WGB"]) and not old("WGB", ARMS["WGB"])
+    assert mc.certified_arm("WGBT", ARMS["WGBT"]) and not old("WGBT", ARMS["WGBT"])
     assert mc.certified_arm("W0N", ARMS["W0N"]) and mc.certified_arm("WG", ARMS["WG"])
     assert not mc.certified_arm("SB", ARMS["SB"])
     cert = sorted(k for k, st in ARMS.items() if k not in NEW+LATER and mc.certified_arm(k, st))

@@ -59,7 +59,7 @@ def test_vas_ablation_turns_off_one_part_each():
 def test_xd_and_older_arms_unchanged():
     assert diff(ARMS["X240"], ARMS["XD"]) == {"decided_step"}
     for name, st in ARMS.items():
-        if not name.startswith("V") and name not in ("W0", "W1", "W2", "WG", "WS", "WGB", "W0N", "WGT"):     # W0-W2 (2026-12-17), WG, WS, WGB, W0N (P0), WGT: forms of VLPE
+        if not name.startswith("V") and name not in ("W0", "W1", "W2", "WG", "WS", "WGB", "W0N", "WGT", "W0T", "W0NT", "WGBT"):     # W0-W2 (2026-12-17), WG, WS, WGB, W0N (P0), WGT, W0T, W0NT, WGBT: forms of VLPE
             assert all(getattr(st, x) is True for x in END_ONLY), name
     assert all(getattr(Settings(), x) is True for x in END_ONLY)
 
@@ -83,7 +83,7 @@ def test_val0_is_val_with_margin_zero_at_the_day_end():
     assert diff(ARMS["VAL"], ARMS["VAL0"]) == {"prev_margin"} and ARMS["VAL0"].prev_margin is False
     assert diff(ARMS["VAS"], ARMS["VAL0"]) == {"prev_root_swap", "prev_margin"}
     assert diff(ARMS["XD"], ARMS["VAL0"]) == {"root_swap", "end_prune", "prev_root_swap", "prev_prune", "prev_margin"}
-    assert all(st.prev_margin is True for name, st in ARMS.items() if name not in ("VAL0", "VLP", "VLPE", "W0", "W1", "W2", "WG", "WS", "WGB", "W0N", "WGT")) and \
+    assert all(st.prev_margin is True for name, st in ARMS.items() if name not in ("VAL0", "VLP", "VLPE", "W0", "W1", "W2", "WG", "WS", "WGB", "W0N", "WGT", "W0T", "W0NT", "WGBT")) and \
         Settings().prev_margin                  # VLP: phase R's variant of VAL0
 
 

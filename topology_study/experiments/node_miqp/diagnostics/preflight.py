@@ -13,7 +13,8 @@ settings (before a step): the environment, the arm registry and the switches.
     (EDP_HOLDOUT), after the EDP wrapper's runtime registration when the checkout has it (install_edp: edp_wg.py);
   - the arms as registered: WG (select_price "gen", W2's price in the Re-selection, no end step), WS, W0-W2, E2's WGB
     (WG without the wide-node MIQP and end_steps, certified as WG) and W0N (W0 without the Re-selection), the day arm
-    VAL0; WGT (2026-12-19: WG with 3600 s per node MIQP and for the first tree's MIQP alone); each arm named exists;
+    VAL0; WGT (2026-12-19: WG with 3600 s per node MIQP and for the first tree's MIQP alone; PROP) and PROP's ablations
+    W0T, W0NT, WGBT (W0, W0N, WGB with WGT's two limits); each arm named exists;
   - the probing day's module defaults are the method (START_CLIMB and SWITCH_CLIMB True: the days turn them off by
     switches; m = 4.6 in every role; STAKES, HALF_GAP, ATTACH, END_CLIMB, STEADY, PHI, KAPPA_HALF, NEW_LINES; WEIGHTS
     "accuracy", PI "decided"; no devices, Z_DAY 0, no random baseline, FREEZE_QUESTIONS off);
@@ -241,8 +242,13 @@ def check_registry(arms=()):
          lambda: (a["WG"].select_price, a["WS"].select_price) == ("gen", "start")),
         ("WG and WS are W2 with select_price alone",
          lambda: replace(a["WG"], select_price="") == a["W2"] and replace(a["WS"], select_price="") == a["W2"]),
-        ("no arm but WG, WS, WGB and WGT prices the Re-selection",
-         lambda: all(s.select_price == "" for k, s in a.items() if k not in ("WG", "WS", "WGB", "WGT"))),
+        ("no arm but WG, WS, WGB, WGT and WGBT prices the Re-selection",
+         lambda: all(s.select_price == "" for k, s in a.items() if k not in ("WG", "WS", "WGB", "WGT", "WGBT"))),
+        ("PROP's ablations W0T, W0NT, WGBT are W0, W0N, WGB with WGT's two limits alone (2026-12-19)",
+         lambda: all(replace(a[k+"T"], node_seconds=a[k].node_seconds, first_seconds=a[k].first_seconds) == a[k]
+                     and (a[k+"T"].node_seconds, a[k+"T"].first_seconds) == (a["WGT"].node_seconds,
+                                                                             a["WGT"].first_seconds)
+                     for k in ("W0", "W0N", "WGB"))),
         ("WGT is WG with 3600 s per node MIQP and for the first tree's MIQP alone (the user, 2026-12-19)",
          lambda: replace(a["WGT"], node_seconds=a["WG"].node_seconds, first_seconds=a["WG"].first_seconds) == a["WG"]
          and (a["WGT"].node_seconds, a["WGT"].first_seconds) == (3600., 3600.)),
@@ -258,8 +264,8 @@ def check_registry(arms=()):
          and not a["WGB"].wide_node_miqp and not a["WGB"].end_steps),
         ("W0N is W0 without the Re-selection (E2, decision 3)",
          lambda: replace(a["W0N"], select=True) == a["W0"] and not a["W0N"].select),
-        ("the certificate: WG, WGB, WGT, W0, W0N certified, SB not (main_cases.certified_arm)",
-         lambda: all(mc.certified_arm(k, a[k]) for k in ("WG", "WGB", "WGT", "W0", "W0N"))
+        ("the certificate: WG, WGB, WGT, W0, W0N, W0T, W0NT, WGBT certified, SB not (main_cases.certified_arm)",
+         lambda: all(mc.certified_arm(k, a[k]) for k in ("WG", "WGB", "WGT", "W0", "W0N", "W0T", "W0NT", "WGBT"))
          and not mc.certified_arm("SB", a["SB"])),
         ("the day arm VAL0: no root swap or prune for either tree, the day end's margin 0",
          lambda: not any((a[DAY_ARM].root_swap, a[DAY_ARM].end_prune, a[DAY_ARM].prev_root_swap,

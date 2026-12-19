@@ -41,6 +41,19 @@ def test_wgt_is_wg_with_the_two_limits_alone():
     assert not set(LIMITS) & set(identify.END_ONLY)        # the limits are part of the search: never WG's shared search
 
 
+
+def test_prop_ablations_are_e2_removals_with_prop_limits():
+    """PROP = WGT (the user's name, 2026-12-19). Its ablations W0T, W0NT, WGBT are E2's W0, W0N, WGB with WGT's two
+    limits: each differs from its E2 arm in the limits alone, and from PROP in E2's removal alone."""
+    for lim in ("short", "mid", "full"):
+        a = mc.arm_settings(mc.limits(lim))
+        for k in ("W0", "W0N", "WGB"):
+            assert diff(a[k], a[k+"T"]) == set(LIMITS), (lim, k)
+            assert (a[k+"T"].node_seconds, a[k+"T"].first_seconds) == (3600., 3600.), (lim, k)
+            assert diff(a["WGT"], a[k+"T"]) == diff(a["WG"], a[k]), (lim, k)     # E2's removal, nothing else
+            assert mc.certified_arm(k+"T", a[k+"T"]) and k+"T" not in mc.BASELINES
+    assert pf.check_registry(["WGT", "W0T", "W0NT", "WGBT"]) == []
+
 def test_preflight_knows_wgt_as_a_start_and_x0_arm():
     assert pf.check_registry(["WG", "WGT"]) == []
     wg, wgt = pf.refit_of("WG"), pf.refit_of("WGT")

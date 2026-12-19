@@ -1092,6 +1092,12 @@ def arm_settings(st):
     # Settings.select, the only reader)
     arms["WGB"] = replace(arms["WG"], wide_node_miqp=False, end_steps=False)
     arms["W0N"] = replace(arms["W0"], select=False)
+    # PROP's ablations (2026-12-19; PROP = WGT, the user's name for the method; the user: "We should do ablation as fast
+    # as possible, to check the method"): E2's removals with PROP's limits (3600 s per node MIQP and for the first
+    # tree's MIQP), so each differs from PROP in its component alone. W0T: no node price (W0); W0NT: no node price and
+    # no Re-selection (W0N); WGBT: no node MIQP at nodes of more than K children, end_steps as WGB's (WGB)
+    for k in ("W0", "W0N", "WGB"):
+        arms[k+"T"] = replace(arms[k], node_seconds=arms["WGT"].node_seconds, first_seconds=arms["WGT"].first_seconds)
     return arms
 
 
