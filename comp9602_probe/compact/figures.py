@@ -718,7 +718,7 @@ def role_plot():
 def performance():
     """Show every bisection iteration and the effect of charging for each trial."""
     trace = records("thresholds")
-    data = records("comparison")
+    data = records("rates")
     fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.02, 2.34))
     fig.subplots_adjust(left=0.088, right=0.982, top=0.872, bottom=0.215, wspace=0.33)
     for a in (ax, bx):
@@ -791,6 +791,46 @@ def performance():
     save(fig, "performance")
 
 
+def scaling():
+    """A family with an exact second-trial gain and bounds from feasible greedy designs."""
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(7.02, 2.42))
+    fig.subplots_adjust(left=0.075, right=0.977, top=0.862, bottom=0.209, wspace=0.34)
+    for a in (ax, bx):
+        axes_style(a)
+        a.set_xscale("log", base=2)
+        a.set_xlabel("Inside meters")
+    ax.set_title("(a) From one trial to two", pad=5)
+    ax.set(ylabel="Exact saving (%)", ylim=(-0.4, 29.5), xlim=(3.5, 4700))
+    ax.set_xticks([4, 16, 64, 256, 1024, 4096], ["4", "16", "64", "256", "1024", "4096"])
+    sizes = 2 ** np.arange(2, 13)
+    values = []
+    for k in sizes:
+        j = np.arange(1, k)
+        best_one = min((1 + (j + 4 * np.minimum(j, k // 4)) / j**2) / (k - j))
+        best_two = ((np.sqrt(2) + np.sqrt(2 + k)) / k) ** 2
+        values.append(100 * (1 - best_two / best_one))
+    ax.plot(sizes, values, color=BLUE, marker="o", ms=3.7, lw=1.24, label="One reference")
+    gain = 20 * (3 - np.sqrt(3))
+    ax.axhline(gain, color=TEAL, lw=1.24, ls=(0, (4, 1.6)))
+    ax.text(280, 26.45, r"$n=k/4$   25.36%", color=TEAL, fontsize=8.4, ha="center")
+    ax.text(55, 14.8, r"$n=1$", color=BLUE, fontsize=8.8, ha="right")
+    bx.set_title("(b) Room to improve on two trials", pad=5)
+    bx.set(yscale="log", ylabel="Largest upper bound (%)", ylim=(1e-3, 24), xlim=(14, 146))
+    sizes = [16, 32, 64, 128]
+    bx.set_xticks(sizes, [str(x) for x in sizes])
+    bx.set_yticks([0.001, 0.01, 0.1, 1, 10], ["0.001", "0.01", "0.1", "1", "10"])
+    bx.yaxis.set_minor_locator(mpl.ticker.NullLocator())
+    data = records("rates")
+    for key, label, color, marker, style in [
+        ("longest_bound", "Longest edge", GRAY, "s", (0, (3, 1.6))),
+        ("greedy_gap", "Greedy signs", TEAL, "o", "-"),
+    ]:
+        bound = [max(float(r[key]) for r in data if int(r["k"]) == k) for k in sizes]
+        bx.plot(sizes, bound, marker=marker, ls=style, lw=1.32, ms=4, color=color, label=label)
+    bx.legend(loc="lower left", fontsize=8.5, labelspacing=0.26, handletextpad=0.38)
+    save(fig, "scaling")
+
+
 def baselines():
     """How much does a stronger one-trial comparator change the result?"""
     data = records("comparison")
@@ -845,6 +885,10 @@ if __name__ == "__main__":
         from comparison import run
 
         run()
+    if not (data_dir / "rates.csv").exists():
+        from audit.rates import main
+
+        main()
     with mpl.rc_context(STYLE):
         feeders()
         geometry()
@@ -859,4 +903,5 @@ if __name__ == "__main__":
         role_plot()
         performance()
         baselines()
-    print("Thirteen figures written as PDF, editable SVG and 600 dpi PNG.")
+        scaling()
+    print("Fourteen figures written as PDF, editable SVG and 600 dpi PNG.")

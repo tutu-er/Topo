@@ -103,6 +103,27 @@ def thresholds(case, steps=48):
     )
 
 
+def direct_two(case, info=None):
+    """Greedy two-trial construction, even when the transverse polygon is open.
+
+    No SDP, sign enumeration or physical optimum needed. The measured loss
+    bound uses feasible W and a dual lower bound, including at finite precision.
+    The analytic rate uses the exact cone optimum, as checked in audit/rates.
+    """
+    if info is None:
+        info = thresholds(case)
+    c, q = info["c"], info["q"]
+    y = np.sqrt(c * (1 - c)) / q
+    residual = 0.0
+    for i in np.argsort(-y, kind="stable"):
+        if residual > 0:
+            y[i] *= -1
+        residual += y[i]
+    W = np.column_stack((c / q, y))
+    plan = _finish(W, case.price, "two from cone", info["cone_lower"])
+    return plan, residual / (info["D"] * np.sqrt(info["H"]))
+
+
 def design(case, *, target=1e-7):
     """Return a physical Plan, the role thresholds and a checked relative gap."""
     info = thresholds(case)
