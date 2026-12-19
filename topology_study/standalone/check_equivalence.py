@@ -492,13 +492,15 @@ def check_closed_loop():
         if not orders:
             raise AssertionError(f"{layout}_{draw}: no order in the first {AM_HOURS} hours (nothing compared)")
         d = mine["delivery"]
-        out.append(f"{layout}_{draw} s{AM_SEED}: the same {AM_HOURS} hours ({sum(len(m) for m in mine['menus'])} "
-                   f"menus' offers, {sum(sum(len(g)-1 for g in k.values()) for k in mine['kept'])} kept by the "
-                   f"operator, {len(orders)} orders at {sum(map(len, orders))} meters, "
+        offered = sum(len(o) for m in mine["menus"] for o in m.values())
+        kept = sum(len(g)-1 for k in mine["kept"] for g in k.values())     # at the order hours' budgets
+        out.append(f"{layout}_{draw} s{AM_SEED}: the same {AM_HOURS} hours ({offered} offers in the participants' "
+                   f"menus at {sum(map(len, mine['menus']))} participant-hours, {kept} kept by the operator in the "
+                   f"order hours, {len(orders)} orders at {sum(map(len, orders))} meters, "
                    f"{sum(mine['committed']):.1f} CNY committed, "
                    f"{sum(x.get('settled', 0.) for x in d):.1f} settled, "
                    f"{sum(x.get('kwh_delivered', 0.) for x in d):.2f} kWh delivered, {len(mine['kappa'])} kappa_R, "
-                   f"{sum(map(len, mine['p_R']))} p_R and w_R; the same data)")
+                   f"{sum(map(len, mine['w_R']))} w_R with their p_R; the same data)")
     return "; ".join(out)
 
 
