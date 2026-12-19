@@ -5886,6 +5886,24 @@ paper?" with PROP or NMS: "PROP (proposed)").* PROP = the code arm WGT (main_cas
 hourly probing loop with WG's limits). Result files keep the label WGT (d8_WGT_*, d6_WGT_*, starts_WGT_*), so nothing is
 rerun for the name. In the notes, tables and paper: PROP for the method, PROP − <component> for its ablations (to be
 designed with the user); WG, W2 (OPT), WS and earlier arms are history.
+*E2P: PROP's ablations (recorded 2026-12-19 05:25 UTC, before any row; the user: "We should do ablation as fast as
+possible, to check the method").* E2's design (PAPER_PLAN_2026-12-18 E2: one batch, the nested chain and the wide-node
+row) with PROP's limits in every arm, so each arm differs from PROP in its component alone. Arms, in one main_cases row
+per case, run one after another in the same worker: PROP (code WGT); PROP - node price (W0T = W0 with WGT's limits);
+PROP - node price - Re-selection (W0NT = W0N with them; the Re-selection is the only deletion step); PROP - wide-node
+MIQP (WGBT = WGB with them: no node MIQP at nodes of more than K = 9 children, end steps as WGB). Code
+exp/prop_abl_20261219 a1672e9 (pushed; test_wgt: each ablation = its E2 arm with WGT's two limits, and = PROP less
+E2's removal). Cases: the 96 dev cases (seeds 81-86) at 8 + 0 (main) and 6 + 0, seed 81 first, then 82-86; WG's
+commands with --arms WGT,W0T,W0NT,WGBT. Script `E2P/phaseE2P.sh`; run dir ~/runs/E2P/run; checkout ~/Topo_E2P.
+PROP - longer limits = WG's stored 96-case rows (another batch: labelled so). Not in this batch: SB-P2 (labelled
+confounded; the P1 passive rows), the first tree and the local refinement (re-analysis of PROP's pass logs).
+Readout per point and per arm against PROP, case by case: MAST first (better / worse / net meters, paired sign test),
+then right paths, behind cabinets, cabinet lines found, false lines, split by cabinet cases and no-cabinet cases (N0,
+M0); the solver check (topology solves proved / stopped, gaps in H vs m). Reading (the plan's framing): a component is
+supported at a point when its removal makes MAST worse on more cases than better; when its removal loses cabinet lines
+but also false lines it is reported as a trade-off (discovery vs suppression), not as necessary; no effect is reported
+as no effect. Seed 81's readout is read as soon as both its steps end (a first look; the verdict uses all 96).
+Estimate 280-360 job-h, 8-11 h wall at 36 slots on a free box. Nothing is adopted or frozen from it.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
