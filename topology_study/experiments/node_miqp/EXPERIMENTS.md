@@ -5852,6 +5852,21 @@ The P1 closed-loop batch (~/runs/P1/closed, launched 00:41 UTC) is STOPPED (requ
 half of which on seed 81 had a stopped solve. Its rows are a record only, never read as P1 results. P1.2, N4 and N7 run
 again from WGT starts after the pilot. The passive tune (~/runs/P1/passive/tune) keeps running; its N19 WG rows are of
 WG at 240 s and will be redone with WGT.
+*WGT seed-81 pilot (recorded before any WGT row).* Code exp/wgt_20261219 a6f837c (pushed): arms["WGT"] =
+replace(WG, node_seconds=3600, first_seconds=3600); `leader_fixed.py --dual-limits WGT` (only with --dual; sets just
+those two limits for the DUAL's first tree and loops; recorded as dual_limits; default record unchanged, tested bit
+for bit); preflight knows WGT; `diagnostics/wgt_readout.py`. Script `WGT/pilotWGT.sh` (md5 d32c4361). Cases, seed 81:
+8 + 0 on A2p_1, M2p_1 (stopped under WG) and A1_0, M1_0 (controls, not stopped); 6 + 0 on the 9 stopped (N0_0, M1_0,
+M2s_0, M2s_1, A2p_1, M0_1, M2p_0, M2p_1, M0_0) and A1_0, A2s2_0; the 5 + 0 starts (eta 120) on the 8 stopped (A2p_1,
+A2p_0, M2p_0, M2p_1, M2s_1, M2s_0, M0_0, M1_0) and A1_0, N0_0; the DUAL with --dual-limits WGT on the 4 P0S-1 days.
+Readout per case against WG's stored rows, MAST first (right paths, behind cabinets, cabinet lines, false lines), tree
+identical or not, topology solves stopped before and after (count, largest gap in H), each formerly stopped solve's
+time to prove, wall time. It answers: do the longer limits prove WG's stopped solves, do the trees change, at what
+cost, and do the unstopped controls reproduce (WG's rows ran at ea6c5b7, WGT at a6f837c). Nothing is adopted from it:
+the 96-case rerun and P1.2 from WGT starts are the user's call after the readout. PC check before the pilot: WGT 6 + 0
+on N0_0_n55_s81 gave WG's tree (MAST 55/55), its one stopped node MIQP (gap 0.93 H at 240 s) proved in 137 s. Estimate
+13-44 job-h, 1.2-5 h wall at 29 slots. Not covered: the EDP wrapper (edp_wg.py hard-codes WG) and the passive runner's
+WG label.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
