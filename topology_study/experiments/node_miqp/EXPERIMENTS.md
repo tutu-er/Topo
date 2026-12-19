@@ -5997,6 +5997,15 @@ failed (counted as nothing found). Cabinet lines found: WG 49 / 44 / 36 of 60, e
 N19 (8 + 0, 48 A cases): WG 99.3%, SB-P2 40.2%, RNJ-t 44.1%, RG-t 26.3% (tolerances not tuned on these layouts). The
 WG rows are WG's (240 s); PROP's own 8 + 0 / 6 + 0 rows come from E2P. Tables P1A_table_*.md, N19_table_P1A.md
 (runs_mirror/P1_apply).
+*PROP's 96 starts (WGT full, 5 + 0, ended 2026-12-19 14:09 UTC; every lane exit 0; the final merge's known refusal
+only, the merged starts preflighted: "PREFLIGHT PASSED ... n=96 kind=proposed worlds=battery:96"; copied to the PC,
+md5 checked; starts_WGT_s8186.jsonl md5 2a711655).* Against WG's stored 5 + 0 rows, case by case: MAST WG 5682/5976
+(95.1%), PROP 5717/5976 (95.7%), net +35 meters; trees identical on 88 of 96; PROP better on 5 (A2p_1 s83 56 -> 64,
+M1_0 s85 45 -> 46, M2p_1 s82 57 -> 72, s83 52 -> 59, s84 47 -> 59), worse on 3 (M2p_0 s86 67 -> 66, M2p_1 s81 69 ->
+68, s85 70 -> 64); all 8 differing cases had stopped node MIQPs under WG; right paths 4452 / 4416, behind cabinets
+1917 / 1895 of 3312, cabinet lines 76 / 75 of 120, false lines 62 / 70. Solver: topology solves stopped 126 of 4299
+in 42 cases (WG) vs 26 of 4160 in 11 cases (PROP; 8 of them in M2p_1 s83, gap up to 473 H). Wall 49.9 -> 73.8 job-h
+(x 1.48). These are P1.2R's starts (already in use there). Readout runs_mirror/WGT_full/WGT_full_s8186.md.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
