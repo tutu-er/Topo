@@ -6215,11 +6215,91 @@ on 4. Pooled A + M (A = P1.2R's rows): start 95.7%, NOORD 97.9%, PROP 99.5% (cab
 certificates: none in the rows; the full check finds only the known A2p_0 s85 (P1.2R). Solver: PROP's DUAL 2018 node
 MIQPs proved, 0 stopped (A: 1960 / 0); OPT 11 stopped (max 108.86 H); NOORD 11 (max 90.17 H, v1 as used). Against the
 v1 rows (historical): PROP v2 = v1 on 47 cases, better on 1 (M1_0 s85, 50 -> 52 of 52), worse on 0; OPT v2 98.8% ->
-99.4% (better 1, worse 2, both on stopped solves). Spend, PROP M: settled 25543.7 -> 25943.2 CNY (+1.6%), delivered
+99.4% (better 1, worse 2; CORRECTED 2026-12-20: not all on stopped solves, see below). Spend, PROP M: settled 25543.7 -> 25943.2 CNY (+1.6%), delivered
 11022 -> 11170 kWh (+1.3%), orders 4119 -> 3683. D6 spend gate again at v2 (the P0S-2 cases, seed 81, rep 1, plan =
 PROP's day; reported, not gated): RAND-F median r_S 0.955 (v1 0.927; 0.935-1.000), RAND-H 0.959 (v1 0.960;
 0.897-1.000), EXC 0.999; both RAND medians now >= 0.95, but 2 of 4 days below 0.95 for each, and the power cap still
 stops RAND in 54 (RAND-F) and 47 (RAND-H) of 96 plan hours. The RAND revision before P1.3 is the user's decision.
+*P1.2M supplement (2026-12-20, the user's item 6; P1/READ_P1M_supp.md).* Solver-controlled PROP vs NOORD (5 + 1, DUAL
+end), MAST first. A + M: all 96 cases PROP 99.5% vs NOORD 97.9% (better 34, worse 4, sign test p 6e-07); both days'
+DUAL topology solves all proved (88 cases) 99.5% vs 98.5% (27 / 4, p 3.4e-05); and the start's too (83) 99.5% vs
+98.6% (23 / 4, p 0.0003). M: 41 cases proved on both, 99.6% vs 97.7% (22 / 2, p 3.6e-05), cabinet lines 41 vs 35 of
+46. A: 99.4% vs 99.2% (5 / 2, p 0.45), the same on the proved subsets: on A the probing day's gain over NOORD is small
+and not significant. The 8 cases left out are NOORD's stopped solves (7 M2p/M2s, A2p_1 s84; PROP stopped none); PROP
+is worse than NOORD on 4 cases, all with every solve proved (M2p_0 s86, M1_1 s81, A2p_0 s86, A2s2_1 s84; 1 meter
+each). By layout (PROP MAST; NOORD; start): M2p 99.2 (94.3; 91.0), M2s 99.8 (97.5; 95.1), M0 100.0 (98.9; 97.1), M1
+99.5 (96.5; 92.5), A2p 98.9 (98.6; 94.4), A2s2 99.9 (100.0; 99.4), N0 100.0 (100.0; 99.5), A1 99.0 (98.1; 97.6); the
+M gain is largest on M2p (cabinet lines 18 vs 12 of 24) and M1. CORRECTION: OPT v2 against v1 changed on 3 M cases,
+not all on stopped solves: M2p_1 s84 better (51 -> 73; stopped solves 7 -> 1), M2p_1 s86 worse (74 -> 73; 1 stopped
+at v2), M0_0 s83 worse (55 -> 53, every solve proved on both sides: a change from the corrected resource model's
+orders, not the solver). The earlier "all rest on stopped solves" (and "both" above) was wrong.
+
+*Decision on RAND before P1.3 (2026-12-20, the user): "Proceed with planning P1.3 using the existing registered RAND
+fill (`repair`) unchanged. Both RAND variants now meet the original median spend-matching criterion. Record this
+decision and the previous gate failure before launching."* Recorded before any P1.3 row. Gate history (D6: median
+settled-spend ratio r_S of the registered fill at least 0.95 on the seed-81 smoke, RAND-H and RAND-F each):
+(1) P0S-2, 2026-12-19 00:06 UTC, v1 resource model (battery 1, the leaked cap), WG's days as plans, M2p_1, M2p_0,
+M2s_0, A2p_0 s81, rep 1: RAND-F 0.927 (0.913, 0.924, 0.931, 0.998) FAILED; RAND-H 0.960; EXC 1.000; plan hours at the
+power cap 51 / 44 of 96; the D6 amendment narrowed "before any P1 row" to P1.3 and required a revision or the user's
+decision. (2) P1.2M M4, 2026-12-20, v2 (battery 2, cap 2), PROP's days as plans, the same four cases, rep 1: RAND-F
+0.955 (0.935, 0.937, 0.972, 1.000), RAND-H 0.959 (0.897, 0.924, 0.994, 1.000), EXC 0.999; both medians at least 0.95,
+so the registered criterion is met; 2 of 4 days below 0.95 for each RAND rule; the power cap still stops RAND in 54
+(RAND-F) and 47 (RAND-H) of 96 plan hours. No revision: fill "repair" as registered; from P1.3 on the ratios are
+reported as measured, with their full distribution and the sensitivity below.
+
+*P1.3 PLAN (2026-12-20, for the user's review; nothing runs before the user's go): targeting and economics, PROP
+against RAND-H, RAND-F and EXC at matched settled spend.* The user's points 1-7 of 2026-12-20, made concrete.
+- Arms (point 1, as registered 2026-12-18, D6/D22): RAND-H x 5 (reps 1-5), RAND-F x 2 (1-2), EXC x 1, fill "repair",
+  EXC 1 W, the registered streams; seed 81 first (stage 1, 16 cases), then all 96 development cases (stage 2, seeds
+  82-86, 80 cases): 768 baseline days, each with its DUAL end. The 15 v2 days already made (rep 1 of each rule on
+  M2p_1, M1_0 s81 in OFC; on M2p_0, M2s_0, A2p_0 s81 in P1.2M M4; code 90e65e0 / fbe496d, which differ only in
+  preflight.py) are P1.3's rows (same starts, plans and code behaviour), listed by md5; P1.3 adds their DUAL ends.
+- Fairness (point 2). The comparator is PROP's 5 + 1 day of the same case: M = P1.2M's v2 rows, A = P1.2R's rows
+  (valid under battery 2, cap 2). Every baseline day: the same start row (PROP's starts_WGT_s8186.jsonl, md5
+  2a711655; the day log names it), the corrected resource model (battery 2, cap 2: M days' rows preflight
+  versions=b2/c2), the same settings as PROP's day (P2, PTID_ETA_HOURS=120, D3, --arm VAL0, the hourly loop's 240 s
+  solves), the same budget (12, 2000, 30000, 20000), power cap, transformer, band margin and 12-participant limit,
+  and the same DUAL day end (leader_fixed --dual --arms D --loop-arm WG --dual-limits WGT --certs --whole-tree --audit;
+  rows --end --dual-limits WGT). Changes from the 2026-12-18 text, none methodological: PROP replaces WG (its starts,
+  days as plans, DUAL limits); the world is battery 2 (participants form their own menus, MIN_KW 0.01 kW for every
+  policy, the operator filters and never resizes) and cap 2 (the cap from the passive days only).
+- Validation gates. G0 (before stage 1, must): the pinned code (fbe496d unless the script needs a readout-only
+  change, named before launch), strict pytest, preflight settings for every kind, inputs and the 15 reused days by
+  md5, SCHEDTEST on the server. G2 (before stage 1, must): exogenous data and reading noise matched. By code: the
+  case's loads, PV and PCC voltage come from streams keyed by the case and day (main_cases), and the meters' gain and
+  reading errors from one stream per case (physics.Meters, SeedSequence [20261125, 14, key]) drawn in a fixed call
+  sequence, so they match if every policy reads the same arrays in the same order. Test: on seed-81 days (PROP and a
+  rep-1 RAND-H, RAND-F and EXC day of 2 cases, one A, one M), the exogenous series and the realised reading errors
+  (measured against true, less the fixed gains) are equal hour by hour and meter by meter. Any difference stops P1.3
+  and goes to the user. G1 (after stage 1, must): every chain exit 0; rows preflight on every day; baseline_ratio's
+  checks (each day's plan equals PROP's day, no order outside the plan hours or above the target, one row per case,
+  rule and rep, every rep present: "BASELINE CHECK PASSED"); of_check on every day; DUAL ends checked (--dual-limits
+  WGT); per hour the power cap and budget equal PROP's day; the solver check. Then the stage-1 readout goes to the
+  user; stage 2 starts on the user's word.
+- Spend (point 3), per rule, A, M and A + M: r_S = settled(baseline day) / settled(PROP's day) per case and rep, its
+  distribution (median, quartiles, min, share below 0.95), the per-case mean over reps, the aggregate ratio (sum of
+  settled over the cases / PROP's sum), r_C (committed), delivered kWh and its ratio to PROP's, participants ordered
+  (homes, and per order hour), procurement (order) hours, plan hours by stop reason (target, cap, homes, band,
+  transformer, no offer), unspent CNY, up / down counts. Sensitivity: every accuracy comparison again on the cases
+  whose per-case mean r_S is at least 0.95 (per rule; the number of cases kept stated), beside the full sample.
+- Accuracy (point 4), MAST first, then right path, behind cabinets, cabinet lines found (of the truth's), extra (false)
+  lines, certificates (certified, found; wrong: rows and the full check), solver status (DUAL topology node MIQPs
+  proved and stopped, gaps in H against m = 4.6, differences resting on a stopped solve, and every paired comparison
+  again on the cases where both days' DUAL solves all proved). A, M and A + M. Repetitions are averaged within each
+  case before any paired comparison (per-case mean MAST over RAND-H's 5 and RAND-F's 2 reps). Paired: PROP against
+  each rule, per case: better / worse / tie, the exact two-sided sign test, the mean difference in meters kept.
+- Interpretation (point 5): the main tests of topology-targeted procurement are PROP vs RAND-H (the same hours and
+  hourly amounts, random participants and directions) and PROP vs EXC (the same hours and amounts, the most power).
+  PROP orders in 95.1% of all hours (2192 of 2304: A 1123, M 1069 of 1152), so RAND-F's random timing moves little;
+  its timing effect is read with caution.
+- Budget (from P1.2R / P1.2M timings: a 5 + 1 day plus DUAL plus wrong is about 1.6 job-h on an M case, 1.2 on A1,
+  A2p, A2s2, 0.7 on N0; baseline days ran at or below PROP's day time): about 1.3 job-h per baseline day. Stage 1:
+  128 days (113 new + 15 DUAL-only), about 155-170 job-h, 3.5-4.5 h wall at 56 slots. Stage 2: 640 days, about
+  830-870 job-h, 16-18 h wall at 56 slots. Total about 1000 job-h (the registration's estimate was about 920).
+  Plus the readout and checks, under 5 job-h; the code work (script, readout, the G2 test) on the PC.
+- Not here (point 7): the psi sensitivity, the transfer experiments (P1.5) and the EDP evaluation (P1.4) stay in the
+  next plan; no further methodological change; no freeze, no independent confirmation; seeds 93-94 untouched; the
+  EDP hold-out feeders never accessed.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
