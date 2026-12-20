@@ -6144,6 +6144,18 @@ Script OF/phaseOFC.sh (7042411, md5 c3709f3d) at the combined head 90e65e0 in ~/
 restarted at 05:33 UTC (54.164.114.150). Before any row: of_check on the original seed-81 M days passed (8 days, 770
 orders, all own-range blocks, none resized; 2 order hours at the power cap, both on M2s_1). Estimate about 14 job-h
 (12-20), below the plan's 25.
+*OFC RESULT 2026-12-20 (ended clean 08:32 UTC; readout OF/READ_OFC.md, copied, md5 123/123 OK).* Every chain exit 0;
+of_check PASSED on the original 8 days, the final 8 PROP days and the 6 baseline days. MAST first: pooled 497/498
+(99.8%) original and final, the same 8 trees (whole and on the meters), cabinet lines 9 / 9 of 10, false lines 1 / 1
+(M1_1, both). Settled 4844.8 -> 4797.0 CNY (-1.0%; per case -8.6% on M0_1 to +8.2% on M2p_0), delivered 2038.5 ->
+2003.4 kWh (-1.7%; M2s_1 -9.8%), orders 770 -> 684 in 192 -> 188 order hours; the original's 770 blocks were all its
+own range, none resized; order hours at the power cap 2 -> 2 (M2s_1 2 -> 0; M2p_0, M2s_0 0 -> 1). Solver: DUAL's node
+MIQPs 359 / 405 proved, 0 stopped on both sides; nothing rests on a stopped solve. Certificates (from the ends): M2p_0's 2
+cabinet lines certified at final (0 of 2 found certified at original), elsewhere the same; 0 wrong on both sides.
+Baselines (plan = the final PROP day): r_S 0.975-1.000, all feasible; day F1 on M2p_1 PROP 0.964, EXC 0.964, RAND-F
+0.945; on M1_0 PROP 1.000, all three 0.914. The four material criteria: none met -> MATERIAL: no. By the plan, the
+separate OF and CAP effects are not needed. Remaining by INVENTORY P4-OF: rerun the M probing rows with orders at
+battery 2 / cap 2 (PROP, OPT, baselines) and the NOORD reuse ruling, after the user's review.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
