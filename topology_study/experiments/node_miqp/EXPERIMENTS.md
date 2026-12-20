@@ -6300,6 +6300,30 @@ against RAND-H, RAND-F and EXC at matched settled spend.* The user's points 1-7 
 - Not here (point 7): the psi sensitivity, the transfer experiments (P1.5) and the EDP evaluation (P1.4) stay in the
   next plan; no further methodological change; no freeze, no independent confirmation; seeds 93-94 untouched; the
   EDP hold-out feeders never accessed.
+*P1.3 APPROVED 2026-12-20 for stage 1 only (the user: "I approve the P1.3 experimental plan. Proceed with implementation
+and run Stage 1 (seed 81) first" ... "Do not start Stage 2 without my review. No freeze or independent confirmation.
+Keep seeds 93-94 untouched."). The user's clarifications, recorded before any P1.3 row:
+- G2, made precise: verify the noise mechanism actually used (node_study.Meters: fixed gains from physics.Meters,
+  seeded by [SEED, seed, blocks, per]; the relative errors of hour h from their own stream [SEED, 4, seed, n, h]), and
+  compare across policies the underlying random draws, the fixed meter gains, the relative measurement errors, the
+  exogenous loads, PV and PCC voltage, and the initial device states. Absolute measurement errors may differ (probing
+  moves the true operating point); for zero or near-zero measurements the draws are compared directly. A genuine
+  mismatch stops P1.3 and goes to the user. (Noted from the code: the hour stream's key has the seed and n but not the
+  layout or draw, so cases of one seed with the same n share their hourly draws, e.g. A2p and M2p (n74); see the
+  dependence point below.)
+- Fairness: the registered RAND "repair" unchanged; identical initial conditions, resource models, physical
+  constraints and DUAL settings; state of charge, available offers and operating states then evolve with each
+  policy's own orders (not held equal).
+- Economics: the matched spending target (the plan) kept apart from the actual settled expenditure; the full r_S
+  distribution, the aggregate ratios, delivered energy, and the r_S >= 0.95 sensitivity.
+- Statistics: repetitions averaged within each case before paired comparisons; effect sizes (paired MAST difference
+  in meters and points, with a confidence interval), repetition variability (per case, across reps), layout-level
+  results, solver-controlled comparisons; the dependence between paired A and M cases accounted for (the A and M
+  cases built on the same feeder and draws counted as one cluster: cluster-level sign test and cluster bootstrap for
+  A + M).
+- Interpretation: PROP vs RAND-H and vs EXC first; RAND-F secondary (PROP buys in 95.1% of hours).
+- Scope: G0, G2, then the 128 seed-81 baseline days (the 15 existing v2 days reused after verification, with their
+  DUAL ends), G1 and the full stage-1 report; stage 2 only after the user's review.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
