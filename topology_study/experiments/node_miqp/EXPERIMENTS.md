@@ -6156,6 +6156,41 @@ Baselines (plan = the final PROP day): r_S 0.975-1.000, all feasible; day F1 on 
 0.945; on M1_0 PROP 1.000, all three 0.914. The four material criteria: none met -> MATERIAL: no. By the plan, the
 separate OF and CAP effects are not needed. Remaining by INVENTORY P4-OF: rerun the M probing rows with orders at
 battery 2 / cap 2 (PROP, OPT, baselines) and the NOORD reuse ruling, after the user's review.
+*P1.2M, the M-set probing rows at the corrected resource model: PLANNED 2026-12-20 (the user: "Yes, plan them" to "Plan
+the M probing reruns at the corrected model next?"). Recorded before any row; nothing runs before the user's go.*
+Why: v1 M probing rows (battery 1, cap 1) are historical only (decision 4 of 2026-12-19). OFC found no material
+difference on seed 81, but the tables must rest on rows made by the code they describe. What stays: every x + 0 row
+(PROP's 96 starts, OPT's starts, E2P, P1.1), every A-set probing row (P1.2R's A PROP and NOORD days and ends), and
+OFC's 8 seed-81 M PROP rows (code 90e65e0, the same starts file, md5 2a711655, and the same commands: they are the
+final rows for seed 81, merged in, not rerun).
+Code: the combined head 90e65e0 (exp/prop_ofcap_20261219; battery 2, cap 2), pushed; a new sha only for the NOORD
+exception below (preflight only, with tests), named before launch.
+- M1. PROP 5 + 1 + DUAL on the 40 M cases of seeds 82-86 (M2p, M2s, M0, M1 x draws 0, 1), from PROP's starts, with
+  P1.2R's prop steps exactly (day_replay ... START_CLIMB=0,SWITCH_CLIMB=0 --arm VAL0, PTID_ETA_HOURS=120; DUAL
+  leader_fixed --dual --arms D --loop-arm WG --dual-limits WGT --certs --whole-tree --audit; rows --end; wrong).
+  About 53 job-h (P1.2R's M PROP items: 63 job-h for 48).
+- M2. OPT's 48 M days + DUAL as P1.2R ran them (OPT's own starts, md5 ad589aff concatenated; the day with --arm VAL0;
+  its own loop W2, no --dual-limits), at 90e65e0. Gate first: the cleanup (C1, C1b) must not change OPT: OPT's day in
+  the deterministic mode on A1_0 s81 at a6f837c and 90e65e0 is identical (A rows carry no battery or cap). If it is
+  not, OPT is not run and the difference is reported. About 62 job-h.
+- M3. NOORD's 48 M rows: no orders, so the OF and CAP changes cannot reach them; D1 found them identical on M2p_1 and
+  M1_0 s81 (deterministic, a6f837c vs 90e65e0). The user's choice (decision 4: "verify NOORD equivalence before
+  reusing"):
+  (A, recommended) verify, then reuse: the same deterministic check on the other 6 seed-81 M cases (all 8 layouts and
+  draws, about 2 job-h); if all identical, P1.2R's 48 NOORD M rows and ends are reused, labelled "v1, equivalence
+  verified at v2", accepted by a named preflight exception (the 48 files' md5 and this note); any difference -> (B).
+  (B) rerun NOORD's 48 M days + DUAL at 90e65e0, about 106 job-h (P1.2R's NOORD DUAL is its heaviest step).
+- M4. D6 spend gate again at v2 (the P0S-2 smoke cases, seed 81, repetition 1, fill "repair"): RAND-H, RAND-F and EXC
+  days on M2p_0 and M2s_0 (plan = OFC's final PROP day) and A2p_0 (plan = P1.2R's PROP A day), with OFC's M2p_1
+  days; baseline_ratio.py --gate 0.95. Under v1 the gate failed (RAND-F median r_S 0.927, plan hours stopped at the
+  power cap in 51 of 96); OFC's six baseline days at v2 gave r_S 0.975-1.000. Reported to the user as input to the
+  open RAND revision; it starts no P1.3 row. About 6 job-h.
+Checks: the strict pytest list and the preflights (battery 2, cap 2 on every new M day); of_check on every new PROP,
+OPT and baseline day; the solver check. Readout: P1.2's M table (start / NOORD / PROP / OPT; MAST first, right path,
+behind cabinets, F1, extra lines; certificates second, wrong ones named), the pooled A + M table with P1.2R's A rows,
+spend (committed, settled, delivered), and the new M rows case by case against P1.2R's v1 rows (historical, beside).
+Total: about 125 job-h with (A), about 230 with (B); a few hours wall at 48 slots. Not here: P1.3 (after the RAND
+decision), seeds 93-94, the EDP hold-outs, any freeze, tag or confirmation.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
