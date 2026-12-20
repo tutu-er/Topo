@@ -6197,6 +6197,15 @@ NOORD M files by md5, and its tests). PC DRYRUN passed in both modes (294 / 431 
 stand-in lock (no flock under Git Bash), so it runs on the server before launch. The gate checks M2 (OPT, A1_0) and M3
 (NOORD, 6 cases) are queued on the PC behind the shared lock, not run yet. Estimates at 48 slots: reuse about 100-122
 job-h, 4-5 h wall; rerun about 205-228 job-h, 7-8 h wall.
+P1.2M gate checks RUN ON THE SERVER 2026-12-20 (the user: "Yes, start it" to "Start the server to run the gate checks,
+then P1.2M (NOORD reused if the checks pass)?"; the PC queue never ran, stopped behind the shared lock): deterministic
+(work limit 10, frozen clock), a6f837c vs 90e65e0: OPT's day + DUAL (loop W2) on A1_0 s81 IDENTICAL; NOORD 5 + 1 on
+M2p_0, M2s_0, M2s_1, M0_0, M0_1, M1_1 s81 IDENTICAL (with D1: all 8 seed-81 M cases). Compared: data, lead_end,
+targets, hourly, day, end_trace, dual, penalty and the solve counts by kind; differences only in named log-format
+fields (removed: fit, terms, committed 0, devices, estimate; new: at_limit, p_R, solver kept/offered; settled to 3
+decimals; the switches record). Strict pytest at fbe496d 740 passed; the reuse exception on P1.2R's 12 NOORD M pairs
+24/24 as expected; the readout ran on stand-in rows; SCHEDTEST passed on the server. So NOORD_MODE=reuse and OPT's
+items run. P1.2M LAUNCHED 11:54 UTC (~/runs/P1M, ~/Topo_P1M at fbe496d, 48 slots).
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
