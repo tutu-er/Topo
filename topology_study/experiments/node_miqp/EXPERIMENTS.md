@@ -6139,6 +6139,11 @@ cap): the M set, start 93.8% -> NOORD 96.7% -> PROP 99.5% (29 better, 2 worse; c
 97.9%, PROP 99.5%; stopped topology solves NOORD 12, PROP 0. NOORD M rows: equivalent under OF and CAP (D1); their
 reuse waits on the user's ruling. Wrong certificate: 1 of 60 checks, A2p_0 s85, PROP 5 + 1 (an A row, valid): a
 false 30-meter cabinet line certified at day 1 with gaps 4.93 (node decided; m = 4.6); NOORD and OPT none.
+*OFC (the seed-81 comparison of the resource models) LAUNCHED 2026-12-20 06:12 UTC (the user: "Yes, start it").*
+Script OF/phaseOFC.sh (7042411, md5 c3709f3d) at the combined head 90e65e0 in ~/Topo_OFc, ~/runs/OFC; the box
+restarted at 05:33 UTC (54.164.114.150). Before any row: of_check on the original seed-81 M days passed (8 days, 770
+orders, all own-range blocks, none resized; 2 order hours at the power cap, both on M2s_1). Estimate about 14 job-h
+(12-20), below the plan's 25.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
