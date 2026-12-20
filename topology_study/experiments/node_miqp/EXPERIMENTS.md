@@ -6191,6 +6191,12 @@ behind cabinets, F1, extra lines; certificates second, wrong ones named), the po
 spend (committed, settled, delivered), and the new M rows case by case against P1.2R's v1 rows (historical, beside).
 Total: about 125 job-h with (A), about 230 with (B); a few hours wall at 48 slots. Not here: P1.3 (after the RAND
 decision), seeds 93-94, the EDP hold-outs, any freeze, tag or confirmation.
+P1.2M script P1/phaseP1M.sh (3aa3966, md5 c7b9ec43, 1033 lines, NOORD_MODE=reuse|rerun, no default), pinned at
+fbe496d (exp/p1m_noord_reuse_20261220 = 90e65e0 + preflight rows --v1-noord-reuse, which accepts exactly P1.2R's 24
+NOORD M files by md5, and its tests). PC DRYRUN passed in both modes (294 / 431 steps); SCHEDTEST passed only with a
+stand-in lock (no flock under Git Bash), so it runs on the server before launch. The gate checks M2 (OPT, A1_0) and M3
+(NOORD, 6 cases) are queued on the PC behind the shared lock, not run yet. Estimates at 48 slots: reuse about 100-122
+job-h, 4-5 h wall; rerun about 205-228 job-h, 7-8 h wall.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
