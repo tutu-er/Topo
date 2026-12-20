@@ -6129,6 +6129,16 @@ certificates): A1_0 (2175 offers, 11 orders, 129.7 CNY committed, 121.3 settled,
 and with cap_day 0 no order is placed, so neither offers nor the cap enter the data) but the preflight refuses v1
 NOORD M rows until the user rules on their reuse; every v1 M probing row with orders (PROP, OPT, baselines) is
 historical and is redone at the combined head, first the planned seed-81 comparison.
+*P1.2R ENDED CLEAN (2026-12-20 00:49 UTC; every chain exit 0; starts check: the 3 group copies equal the merged
+96 line for line; rows PROP M 48, A 48, NOORD 96, OPT M 48, every one with its DUAL end; all 982 outputs copied to
+the PC with md5 checked, runs_mirror/P1_closedR; code a6f837c = battery 1, cap 1).* Valid under (battery 2, cap 2):
+the A set (48 cases; N0 in A). A, MAST: PROP's 5 + 0 start 97.6% -> NOORD 5 + 1 with DUAL 99.2% -> PROP 5 + 1 with
+DUAL 99.4%; PROP vs NOORD on A 5 better, 2 worse; cabinet lines 54 vs 52 of 60. Historical only (battery 1, leaked
+cap): the M set, start 93.8% -> NOORD 96.7% -> PROP 99.5% (29 better, 2 worse; cabinet lines 52 vs 40 of 60); OPT
+98.8% vs PROP 99.5% on the 48 M (2 better, 1 worse). Pooled 96 (mixed versions, for the record): start 95.7%, NOORD
+97.9%, PROP 99.5%; stopped topology solves NOORD 12, PROP 0. NOORD M rows: equivalent under OF and CAP (D1); their
+reuse waits on the user's ruling. Wrong certificate: 1 of 60 checks, A2p_0 s85, PROP 5 + 1 (an A row, valid): a
+false 30-meter cabinet line certified at day 1 with gaps 4.93 (node decided; m = 4.6); NOORD and OPT none.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
