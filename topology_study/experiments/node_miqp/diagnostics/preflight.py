@@ -57,7 +57,11 @@ rows (after a step): ROWS (--step x0: main_cases run rows; start: day_replay sta
     made with --whole-tree and --audit (decision 9: every arm's certificate source, an arm's own certificates where it
     did not reuse the day's, the full false-certificate check of a reused tree (D4), and the logging;
     --allow-meter-reuse for ends made before P0), check (a) passed; with --dual-limits ARM (WGT) the records hold
-    that arm's search limits (leader_fixed --dual-limits), without it none.
+    that arm's search limits (leader_fixed --dual-limits), without it none;
+  - --v1-noord-reuse (P1.2M, the one named exception; V1_NOORD_REUSE): P1.2R's NOORD M days and DUAL ends, reused at v2
+    after their equivalence was shown: only the listed files (md5 and name; --kind noord --step day --end), whose M days
+    must be of "battery" version 1 and power cap version 1 exactly, at P1.2R's code a6f837c (--commit, if given, its
+    prefix); every other check stays, and the PASSED line names the exception.
 noise (D7: name the cases whose noise estimate is undefined at short data): model.saturated_sigma2 divides by
   (T - k)(n - g) - rank, rank <= min((T - k)(n - g), n (n + 1)) (k = 1 time direction, 3 with the load's profiles; g = 1
   when gamma = 1), so with full-rank columns it is undefined (dof 0) when n (n + 1) >= (T - k)(n - g). Per case name
@@ -72,9 +76,11 @@ Run from topology_study (PYTHONPATH=.):
         --expect N [--kind KIND [--fill repair|largest]] [--arms ... (x0: required)] [--start-arm WG] [--day-arm VAL0]
         [--end END.json
         [--loop-arm WG | --allow-val0-loop] [--allow-meter-reuse] [--dual-limits WGT]] [--commit C] [--only NAME,...]
+        [--v1-noord-reuse]
     python -B experiments/node_miqp/diagnostics/preflight.py noise --hours 72 (--names N,... | --rows ROWS) [--build]
 Read only: it writes nothing (settings mode sets this process's probing switches to check them)."""
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -105,6 +111,38 @@ CAP_VERSION = 2                                         # CAP (2026-12-19): the 
 #                                                         (battery 2, cap 2); starts and A days may be (1, 1)
 OLD_WORLDS = ("menus",)                                 # D20: the A set's homes and every passive row are the same in
 #                                                         "menus" and "battery"; M probing days need "battery" v2
+V1_NOORD_COMMIT = "a6f837cc0ec5335808efc87e2ed652c96e728444"    # P1.2R's code (phaseP1R.sh), the reused NOORD days'
+V1_NOORD_REUSE = {                                      # P1.2M (EXPERIMENTS.md, "P1.2M", notes a3d4389; 2026-12-20): the
+    # one named exception to the M days' (battery 2, cap 2): P1.2R's NOORD M days and their DUAL ends (battery 1, cap 1,
+    # code a6f837c; ~/runs/P1/closedR, md5_P1R.txt), reused at v2 as "v1, equivalence verified at v2" after NOORD's day
+    # was shown the same at a6f837c and 90e65e0 on the 8 seed-81 M cases (deterministic mode: D1 M2p_1 and M1_0, the
+    # P1.2M gate the other 6). rows --v1-noord-reuse reads only these files (md5 and name) and accepts their M days'
+    # world and cap version 1 and their code a6f837c; every other check stays. md5: name.
+    "cec3c1aae12c136a4b5beb870e9a7f87": "x5_WGTnoord_M2p_s8182.jsonl",
+    "ba60501f2697babf2bcffcddffe11eb8": "x5_WGTnoord_M2p_s8384.jsonl",
+    "5e440c51a28c79cc8bf7aa7a80b7638a": "x5_WGTnoord_M2p_s8586.jsonl",
+    "1bbdcb3d57643abd7192864757fde66a": "x5_WGTnoord_M2s_s8182.jsonl",
+    "71eee54bbe0850ac698062d4d6099ede": "x5_WGTnoord_M2s_s8384.jsonl",
+    "89f16bcca6564196e50a600f95b1509c": "x5_WGTnoord_M2s_s8586.jsonl",
+    "b1490bc226c79c75ba5e3aa577217729": "x5_WGTnoord_M0_s8182.jsonl",
+    "a94f781bfc985df310c04d0a5c8f8673": "x5_WGTnoord_M0_s8384.jsonl",
+    "2a451adf457e0270e2dfdf377f8f865f": "x5_WGTnoord_M0_s8586.jsonl",
+    "a0b32ac5e8fd2d4b2e38cb57fab10816": "x5_WGTnoord_M1_s8182.jsonl",
+    "9082a1642927015bde797cc454aeefe2": "x5_WGTnoord_M1_s8384.jsonl",
+    "f90cff0c5515507bc339864e8b54d776": "x5_WGTnoord_M1_s8586.jsonl",
+    "8a1c6db227c9c63e0af6b5df8413dc31": "end_WGTnoord_M2p_s8182.json",
+    "9ccdafb7d9d2daebfc8022e51d8a283a": "end_WGTnoord_M2p_s8384.json",
+    "f0b51a4e549970f54d0c25d4ced92022": "end_WGTnoord_M2p_s8586.json",
+    "383eec4a1276b6fe4ebea67e2621c4a9": "end_WGTnoord_M2s_s8182.json",
+    "10e75e78bfdc738ba202332c5524f012": "end_WGTnoord_M2s_s8384.json",
+    "0a3588db4c43a813c645c7fab0009e38": "end_WGTnoord_M2s_s8586.json",
+    "8e0d049177d9b86279013cc83c0e16b2": "end_WGTnoord_M0_s8182.json",
+    "f3621e61c9335a94bac6ddd92ef47105": "end_WGTnoord_M0_s8384.json",
+    "d38f1393bc83daec56f4d106d8fe0ab5": "end_WGTnoord_M0_s8586.json",
+    "32bf5d44599db0f48897fffbf8214747": "end_WGTnoord_M1_s8182.json",
+    "0067a908dfadd038d37181757b42eb60": "end_WGTnoord_M1_s8384.json",
+    "ff15b3adbc5a114b864789ad5f6d6fb3": "end_WGTnoord_M1_s8586.json",
+}
 DIAG = os.path.dirname(os.path.abspath(__file__))
 EDP_WRAPPER = "edp_wg"                                  # track C's wrapper (ext_spec 1.5): install() at its import
 #                                                         registers F36, F100, F101 at run time
@@ -644,8 +682,42 @@ def check_cap(sw, m_day):
                                                      "CAP)"]
 
 
-def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None, fill=FILL):
-    """A day_replay row: its start (step start) or its start and probing day (step day)."""
+def check_v1_noord(kind_w, world, sw, kind):
+    """P1.2M's named exception (--v1-noord-reuse): a reused NOORD M day of P1.2R is of the world "battery" version 1
+    and the power cap version 1 exactly (D20's world before OF and CAP); any other kind, world or cap is refused."""
+    v, c = (world.get("battery_world") or {}).get("version"), cap_version(sw)
+    if kind != "noord" or kind_w != WORLD or v not in OLD_VERSIONS or c != 1:
+        return [f"--v1-noord-reuse reads P1.2R's NOORD M days (kind noord, world {WORLD!r} version 1, power cap version "
+                f"1), not kind {kind}, world {kind_w!r} version {v}, power cap version {c}"]
+    return []
+
+
+def check_v1_files(a):
+    """P1.2M's named exception: --v1-noord-reuse reads only the files listed in V1_NOORD_REUSE (md5 and name), NOORD
+    days (--kind noord --step day) with their DUAL end (--end, listed too), at P1.2R's code (--commit, if given, a
+    prefix of V1_NOORD_COMMIT; rows_mode checks the rows' code against V1_NOORD_COMMIT either way)."""
+    out = []
+    if a.kind != "noord" or a.step != "day" or not a.end:
+        out.append("--v1-noord-reuse reads NOORD days with their DUAL end (--kind noord --step day --end END)")
+    if a.commit and not V1_NOORD_COMMIT.startswith(a.commit):
+        out.append(f"--v1-noord-reuse: the reused days are at P1.2R's code {V1_NOORD_COMMIT[:7]}, not --commit {a.commit}")
+    for p in list(a.rows) + ([a.end] if a.end else []):
+        base = p.replace(chr(92), "/").rsplit("/", 1)[-1]
+        try:
+            with open(p, "rb") as fh:
+                md5 = hashlib.md5(fh.read()).hexdigest()
+        except OSError as e:
+            out.append(f"--v1-noord-reuse: {base}: {e}")
+            continue
+        if V1_NOORD_REUSE.get(md5) != base:
+            out.append(f"--v1-noord-reuse: {base} (md5 {md5}) is not one of P1.2R's NOORD M files listed for P1.2M "
+                       f"(V1_NOORD_REUSE)")
+    return out
+
+
+def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM, commit=None, fill=FILL, v1=False):
+    """A day_replay row: its start (step start) or its start and probing day (step day); v1 (--v1-noord-reuse, P1.2M):
+    an M day is one of P1.2R's NOORD days, battery 1 and cap 1 exactly (check_v1_noord)."""
     from ptid.runs import households, main_cases as mc
     name, out = name_of(r), []
     S = (r.get("splits") or {}).get("1")
@@ -660,9 +732,12 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
         out.append(f"{name}: the start's penalty {pen.get('kind')!r} with eta_hours {pen.get('eta_hours')}, not p2 and "
                    f"{24*X}")
     sw = S.get("switches") or {}
-    out += [f"{name}: {m}" for m in check_world_kind(households.kind_of(sw), sw.get("world") or {},
-                                                      step == "day" and is_m(name) is True)]
-    out += [f"{name}: {m}" for m in check_cap(sw, step == "day" and is_m(name) is True)]
+    m_day = step == "day" and is_m(name) is True
+    if v1 and m_day:
+        out += [f"{name}: {m}" for m in check_v1_noord(households.kind_of(sw), sw.get("world") or {}, sw, kind)]
+    else:
+        out += [f"{name}: {m}" for m in check_world_kind(households.kind_of(sw), sw.get("world") or {}, m_day)]
+        out += [f"{name}: {m}" for m in check_cap(sw, m_day)]
     if r.get("switches"):
         out.append(f"{name}: main_cases switches {r.get('switches')} added (the method runs none)")
     out += [f"{name}: {m}" for m in check_budget(r.get("budget") or (), kind)]
@@ -763,7 +838,7 @@ def check_day(name, S, day, kind, fill=FILL):
 
 
 def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=None, day_arm=DAY_ARM, commit=None,
-               fill=FILL):
+               fill=FILL, v1=False):
     names = [name_of(r) for r in rows]
     out = []
     if expect is not None and len(rows) != expect:
@@ -778,7 +853,7 @@ def check_rows(rows, step, X, expect=None, kind="proposed", arms=(), start_arm=N
         if step == "x0":
             out += check_x0_row(r, X, arms, commit)
         elif step in ("start", "day"):
-            out += check_probe_row(r, step, X, kind, start_arm, day_arm, commit, fill)
+            out += check_probe_row(r, step, X, kind, start_arm, day_arm, commit, fill, v1)
         else:
             out.append(f"rows mode reads steps x0, start and day, not {step}")
             break
@@ -889,7 +964,11 @@ def rows_mode(a):
         out.append("x + 0 rows: give --arms (the arms each row must hold)")
     if a.fill != FILL and a.kind not in ("rand-h", "rand-f"):
         out.append(f"--fill {a.fill} reads RAND-H / RAND-F rows (--kind rand-h or rand-f), not kind {a.kind}")
-    out += check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm, a.commit, a.fill)
+    v1 = a.v1_noord_reuse                       # P1.2M's named exception: the listed files only, at P1.2R's code
+    if v1:
+        out += check_v1_files(a)
+    out += check_rows(rows, a.step, a.passive_days, a.expect, a.kind, arms, a.start_arm, a.day_arm,
+                      (a.commit or V1_NOORD_COMMIT) if v1 else a.commit, a.fill, v1)
     if a.end:
         if a.step != "day":
             out.append("--end reads the probing days' rows (--step day)")
@@ -908,7 +987,9 @@ def rows_mode(a):
                     if a.kind in ("rand-h", "rand-f") else "")
                  + (f" end={a.end.replace(chr(92), '/').rsplit('/', 1)[-1]} loop="
                     f"{'VAL0' if a.allow_val0_loop else a.loop_arm}" if a.end else "")
-                 + (f" dual_limits={a.dual_limits}" if a.dual_limits else ""))
+                 + (f" dual_limits={a.dual_limits}" if a.dual_limits else "")
+                 + (f" v1_noord_reuse=P1.2M ({len(a.rows) + bool(a.end)} listed files, code {V1_NOORD_COMMIT[:7]})"
+                    if v1 else ""))
 
 
 # ------------------------------------------------------------------ noise (D7)
@@ -1002,6 +1083,8 @@ def main(argv=None):
                    help="WGT (2026-12-19): the end's searches ran with this arm's node and first-tree limits "
                         "(leader_fixed --dual-limits); default: none recorded")
     r.add_argument("--only", default="", help="the cases to read (comma-separated substrings of the names; smoke tests)")
+    r.add_argument("--v1-noord-reuse", action="store_true",
+                   help="P1.2M: P1.2R's NOORD M days and ends (V1_NOORD_REUSE, by md5), battery 1 and cap 1 at a6f837c")
     n = sub.add_parser("noise")
     n.add_argument("--hours", type=int, required=True)
     n.add_argument("--names", default="")

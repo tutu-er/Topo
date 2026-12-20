@@ -220,6 +220,96 @@ def test_the_cap_version_of_each_row():
     assert pf.cap_version({}) == 1 and pf.cap_version({"cap": cap()}) == pf.CAP_VERSION == 2
 
 
+def v1_noord_row(name=M, version=1, cap_v=1, code=pf.V1_NOORD_COMMIT):
+    """A NOORD day of P1.2R's kind: battery world `version`, power cap `cap_v` (1: no cap record), at `code`."""
+    r = day_row(name)
+    S = r["splits"]["1"]
+    d = S["days"][0]
+    for e in d["hourly"]:
+        e.update(order=None, cost=0.)
+    d.update(cost=0., settled=0.)
+    r["budget"]["cap_day"] = 0.
+    S["switches"]["world"] = world(version)
+    S["switches"]["code"] = dict(commit=code, dirty=False)
+    if cap_v == 1:
+        del S["switches"]["cap"]
+    else:
+        S["switches"]["cap"] = cap(cap_v)
+    return r
+
+
+def noord_end(rows):
+    """DUAL's records for the rows (leader_fixed --dual --loop-arm WG --whole-tree --audit, no --dual-limits)."""
+    return {pf.name_of(r): dict(penalty=dict(kind="p2", eta=.25), loop_arm="WG",
+                                loop_rule=dict(node_gamma=.5, node_price_from=3, K=9, select_price="gen"),
+                                p0=dict(whole_tree=True, audit=True), ok_a=True, err_new=0., why={"D": {}},
+                                cert_source={"D": dict(logged=False, reason="meter groupings differ")},
+                                outcomes={"D": [{}, {}]}, solve_log={}, node_h={}, audit={}) for r in rows}
+
+
+def test_the_v1_noord_reuse_exception(tmp_path, capsys, monkeypatch):
+    """P1.2M (2026-12-20): the one named exception to the M days' (battery 2, cap 2): rows --v1-noord-reuse reads only
+    P1.2R's NOORD M files listed by md5 and name (V1_NOORD_REUSE), and accepts their M days' battery 1 and cap 1 at
+    P1.2R's code a6f837c; any other file, kind, world, cap or code is refused, and without the flag the same rows fail
+    as before."""
+    import json
+    # the registry: P1.2R's 12 NOORD M items (4 layouts x 3 seed groups), each day file and its DUAL end, by md5
+    assert len(pf.V1_NOORD_REUSE) == 24 and all(len(k) == 32 and int(k, 16) >= 0 for k in pf.V1_NOORD_REUSE)
+    assert sorted(pf.V1_NOORD_REUSE.values()) == sorted(f"{p}WGTnoord_{x}_s{g}.{e}" for p, e in (("x5_", "jsonl"),
+                                                                                              ("end_", "json"))
+                                                        for x in ("M2p", "M2s", "M0", "M1")
+                                                        for g in (8182, 8384, 8586))
+    assert pf.V1_NOORD_COMMIT.startswith("a6f837c") and len(pf.V1_NOORD_COMMIT) == 40
+    # check_rows: the exception's day (battery 1, cap 1) passes only under v1; v2 or a mixed one never does under v1
+    v1 = v1_noord_row()
+    assert pf.check_rows([v1], "day", 5, kind="noord", start_arm="WG", commit=pf.V1_NOORD_COMMIT, v1=True) == []
+    out = pf.check_rows([v1], "day", 5, kind="noord", start_arm="WG")
+    assert any("an M probing day, OF" in m for m in out) and any("an M probing day, CAP" in m for m in out)
+    for bad in (v1_noord_row(version=2, cap_v=2), v1_noord_row(version=2), v1_noord_row(cap_v=2),
+                edit(v1, S1+("switches", "world"), {"kind": "menus"})):
+        out = pf.check_rows([bad], "day", 5, kind="noord", start_arm="WG", v1=True)
+        assert out and all("--v1-noord-reuse reads P1.2R's NOORD M days" in m for m in out), out
+    prop = edit(edit(day_row(M), S1+("switches", "world"), world(1)), S1+("switches", "cap"), KeyError)
+    assert any("not kind proposed" in m for m in pf.check_rows([prop], "day", 5, start_arm="WG", v1=True))
+    assert any("not 'a6f837cc" in m or "not a6f837c" in m for m in
+               pf.check_rows([v1_noord_row(code="abc1234def")], "day", 5, kind="noord", start_arm="WG",
+                             commit=pf.V1_NOORD_COMMIT, v1=True))
+    assert any("NOORD day" in m for m in pf.check_rows([edit(v1, S1+("days", 0, "settled"), 1.)], "day", 5,
+                                                         kind="noord", start_arm="WG", v1=True))   # others stay
+    assert pf.check_rows([v1_noord_row(A)], "day", 5, kind="noord", start_arm="WG", v1=True) == []  # A: as ever
+    # the command line: only the listed files (md5 and name), with --kind noord --step day --end
+    rows = [v1_noord_row(M), v1_noord_row(M.replace("M1_0", "M1_1"))]
+    x, e = tmp_path/"x5_WGTnoord_M1_s8182.jsonl", tmp_path/"end_WGTnoord_M1_s8182.json"
+    x.write_text("".join(json.dumps(r)+"\n" for r in rows), encoding="utf-8")
+    e.write_text(json.dumps(noord_end(rows)), encoding="utf-8")
+    base = ["rows", str(x), "--step", "day", "--passive-days", "5", "--expect", "2", "--kind", "noord", "--start-arm",
+            "WG", "--end", str(e), "--loop-arm", "WG"]
+    assert pf.main(base) == 1 and "an M probing day, OF" in capsys.readouterr().out          # strict without it
+    assert pf.main(base+["--v1-noord-reuse"]) == 1
+    assert "is not one of P1.2R's NOORD M files listed for P1.2M" in capsys.readouterr().out   # not listed
+    md5 = lambda p: __import__("hashlib").md5(p.read_bytes()).hexdigest()
+    monkeypatch.setattr(pf, "V1_NOORD_REUSE", {md5(x): x.name, md5(e): e.name})
+    assert pf.main(base+["--v1-noord-reuse"]) == 0
+    out = capsys.readouterr().out
+    assert ("PREFLIGHT PASSED rows x5_WGTnoord_M1_s8182.jsonl step=day passive_days=5 n=2 kind=noord worlds=battery:2 "
+            "versions=b1/c1:2 end=end_WGTnoord_M1_s8182.json loop=WG v1_noord_reuse=P1.2M (2 listed files, code "
+            "a6f837c)") in out
+    assert pf.main(base+["--v1-noord-reuse", "--commit", "a6f837c"]) == 0
+    assert pf.main(base+["--v1-noord-reuse", "--commit", "90e65e0"]) == 1
+    assert "not --commit 90e65e0" in capsys.readouterr().out
+    assert pf.main([b for b in base if b not in ("--end", str(e))]+["--v1-noord-reuse"]) == 1
+    assert "--kind noord --step day --end END" in capsys.readouterr().out
+    assert pf.main([("proposed" if b == "noord" else b) for b in base]+["--v1-noord-reuse"]) == 1
+    capsys.readouterr()
+    renamed = tmp_path/"x5_WGTnoord_M1_s8384.jsonl"                                          # the md5, another name
+    renamed.write_bytes(x.read_bytes())
+    assert pf.main([str(renamed) if b == str(x) else b for b in base]+["--v1-noord-reuse"]) == 1
+    assert "x5_WGTnoord_M1_s8384.jsonl (md5" in capsys.readouterr().out
+    x.write_text("".join(json.dumps(r)+"\n" for r in rows[:1]), encoding="utf-8")         # an edited file
+    assert pf.main([("1" if b == "2" else b) for b in base]+["--v1-noord-reuse"]) == 1
+    assert "is not one of P1.2R's NOORD M files" in capsys.readouterr().out
+
+
 def test_seeds_holdout_and_counts_are_refused():
     assert any("seed 93" in m for m in pf.check_rows([day_row(A.replace("s81", "s93"))], "day", 5, start_arm="WG"))
     assert any("not 3" in m for m in pf.check_rows([day_row(A), day_row(M)], "day", 5, expect=3, start_arm="WG"))
