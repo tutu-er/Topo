@@ -6206,6 +6206,20 @@ fields (removed: fit, terms, committed 0, devices, estimate; new: at_limit, p_R,
 decimals; the switches record). Strict pytest at fbe496d 740 passed; the reuse exception on P1.2R's 12 NOORD M pairs
 24/24 as expected; the readout ran on stand-in rows; SCHEDTEST passed on the server. So NOORD_MODE=reuse and OPT's
 items run. P1.2M LAUNCHED 11:54 UTC (~/runs/P1M, ~/Topo_P1M at fbe496d, 48 slots).
+*P1.2M RESULT 2026-12-20 (ended clean 15:42 UTC; readout P1/READ_P1M.md; copied, md5 415/415 OK).* Every chain exit
+0; rows PROP M 48 (40 new + OFC's 8), OPT M 48, NOORD M 48 (v1 copies, equivalence verified at v2), 9 baseline days;
+of_check PASSED on every new PROP, OPT and baseline day. M table (48 cases), MAST first: start 93.8%, NOORD 96.7%,
+PROP 99.6% (2976/2988; cabinet lines 52 of 60, 28 certified; extra lines 8), OPT 99.4% (2970/2988; 52 of 60, 26
+certified). PROP vs start better on 41, worse on 1; vs NOORD better on 29, worse on 2; OPT vs PROP better on 1, worse
+on 4. Pooled A + M (A = P1.2R's rows): start 95.7%, NOORD 97.9%, PROP 99.5% (cabinet lines 106 of 120). Wrong
+certificates: none in the rows; the full check finds only the known A2p_0 s85 (P1.2R). Solver: PROP's DUAL 2018 node
+MIQPs proved, 0 stopped (A: 1960 / 0); OPT 11 stopped (max 108.86 H); NOORD 11 (max 90.17 H, v1 as used). Against the
+v1 rows (historical): PROP v2 = v1 on 47 cases, better on 1 (M1_0 s85, 50 -> 52 of 52), worse on 0; OPT v2 98.8% ->
+99.4% (better 1, worse 2, both on stopped solves). Spend, PROP M: settled 25543.7 -> 25943.2 CNY (+1.6%), delivered
+11022 -> 11170 kWh (+1.3%), orders 4119 -> 3683. D6 spend gate again at v2 (the P0S-2 cases, seed 81, rep 1, plan =
+PROP's day; reported, not gated): RAND-F median r_S 0.955 (v1 0.927; 0.935-1.000), RAND-H 0.959 (v1 0.960;
+0.897-1.000), EXC 0.999; both RAND medians now >= 0.95, but 2 of 4 days below 0.95 for each, and the power cap still
+stops RAND in 54 (RAND-F) and 47 (RAND-H) of 96 plan hours. The RAND revision before P1.3 is the user's decision.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
