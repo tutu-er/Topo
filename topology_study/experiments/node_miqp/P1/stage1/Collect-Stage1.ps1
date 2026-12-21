@@ -26,13 +26,14 @@ if (Test-Path -LiteralPath (Join-Path $target 'copied.txt')) { throw 'Already co
 Write-TransferRecord 'Watching the seed-81 batch.'
 while ([DateTime]::UtcNow -lt $until) {
     $remote = "cd ~/$Control && if test -s $Name.tar.gz.sha256; then cat $Name.tar.gz.sha256; else echo -n 'completed '; find ~/runs/$Name/jobs -name done.json | wc -l; tail -2 run.log; fi"
-    $status = & ssh.exe @opt $login $remote
+    # Do not allow OpenSSH to wait for console input after the parent terminal exits.
+    $status = & ssh.exe -n -T @opt $login $remote
     $rc = $LASTEXITCODE
     Write-TransferRecord "SSH $rc $($status -join ' ')"
     if ($rc -eq 0 -and ($status -join '') -match '^([0-9a-f]{64})  P13S81(_[0-9]+)?\.tar\.gz$') {
         $hash = $Matches[1]
         $archive = Join-Path $target "$Name.tar.gz"
-        & scp.exe @opt "$($login):$Control/$Name.tar.gz" $archive
+        & scp.exe -B -q @opt "$($login):$Control/$Name.tar.gz" $archive
         if ($LASTEXITCODE -eq 0 -and (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -eq $hash) {
             $list = & tar.exe -tzf $archive
             if ($LASTEXITCODE -or !$list -or ($list | Where-Object { !$_.StartsWith("$Name/") -or $_ -match '(^|/)\.\.(/|$)|[:\\]' })) {
