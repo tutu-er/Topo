@@ -28,3 +28,18 @@ resume with an independently recorded ExpectedSHA256. STAGE2.md covers the
 new 80 cases. REPORT.md pools all 96 development cases. The sampling unit
 for A/M twins includes seed, paired layout and draw. Both reports have
 companion JSON files. All generated data and logs stay off the public branch.
+
+## Local Windows monitor
+
+Run Watch-Stage2.ps1 -SelfTest to check state transitions. In a separate
+PowerShell process run Watch-Stage2.ps1 -Destination <mirror> after the
+collector starts and gates/launch.json has been copied into the mirror.
+It follows collector.log via local file events with a 60-second fallback,
+updates STATUS.md, and records Windows notification attempts in alerts.log.
+Use -NoBalloon for a log-only session. Completion requires the collector's
+verified success marker. A count of 640 alone still means checks are pending.
+
+Optionally supply -InstanceId, -Region and -AwsPath for a read-only EC2
+state check 22 minutes after collection. The monitor never starts or stops
+an instance. It runs without an LLM, needs an awake PC and does not send
+messages to chat. Windows notification settings control banner visibility.
