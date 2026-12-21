@@ -279,7 +279,9 @@ def main():
                       PYTHONPATH=str(TS),PYTHONIOENCODING="utf-8",PTID_PENALTY="p2",PTID_ETA_HOURS="120",
                       PTID_P0_STRICT="1",PYTHONDONTWRITEBYTECODE="1")
     require(sp.check_output(["git","rev-parse","HEAD"],text=True).strip()==PIN, "wrong research code")
-    require(not sp.check_output(["git","status","--porcelain"]), "dirty research code")
+    require(not sp.check_output(["git","status","--porcelain","--untracked-files=no"]), "dirty research code")
+    for name in ("data","outputs"):
+        require((TS.parent/name).resolve()==(HOME/"Topo"/name).resolve(), "unexpected data link: "+name)
     with (RUNS/".p13s81.lock").open("a") as lock:
         fcntl.flock(lock,fcntl.LOCK_EX | fcntl.LOCK_NB)
         if a.mode in ("gates","all"):
