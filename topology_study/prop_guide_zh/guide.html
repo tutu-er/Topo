@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light"><title>PROP · 配网拓扑辨识代码手册</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="brand" viewBox="0 0 36 36"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 8H17V28H29M17 8H29M17 18H29M6 8V28"/><g fill="#122735"><circle cx="6" cy="8" r="3.3"/><circle cx="29" cy="8" r="3.3"/><circle cx="29" cy="18" r="3.3"/><circle cx="29" cy="28" r="3.3"/><circle cx="6" cy="28" r="3.3"/></g><circle cx="17" cy="18" r="3" fill="currentColor"/></g></symbol>
+<symbol id="glass" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 6H21M3 12H21M3 18H21"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="script" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></symbol>
+</defs></svg>
+<a href="#content" id="skip">跳到正文</a>
+<aside id="rail">
+  <a class="brand" href="#home"><svg><use href="#brand"/></svg><span>Topo<span class="mark"> / </span>PROP<small>配网拓扑辨识 · 代码手册</small></span></a>
+  <nav id="nav" aria-label="章节"></nav>
+  <div class="railfoot"><span class="dot"></span> 独立版 &nbsp;·&nbsp; WGT <a href="#audit">fbe496d0</a></div>
+</aside>
+<button id="cover" aria-label="收起目录" hidden></button>
+<div id="paper">
+<header><div class="shell head">
+<button class="icon menuButton" aria-label="打开目录" aria-expanded="false"><svg><use href="#menu"/></svg></button>
+<div class="crumb"><span>standalone</span><i>/</i><strong id="current"></strong></div>
+<button id="find" aria-label="搜索主题、函数或字段"><svg><use href="#glass"/></svg><span>搜索主题、函数或字段</span><kbd>Ctrl K</kbd></button>
+</div></header>
+<main class="shell" id="content" tabindex="-1">
+<noscript>请在启用 JavaScript 的浏览器中打开此本地文件，所有数据已内嵌。</noscript>
+
+<section id="home" data-title="运行总览" data-group="开始阅读">
+  <div class="eyebrow">PROP &nbsp; / &nbsp; STANDALONE</div>
+  <h1>从电表读数到配网拓扑</h1>
+  <p class="intro">沿着一次 <b>5 + 1</b> 运行，看看程序怎样用 5 天的读数建树，在第 6 天主动改变负荷，再用全部观测确定最终分组。</p>
+  <div class="board" id="routeBoard">
+    <div class="between"><h2>主调用链</h2><div class="segments" id="mode" aria-label="选择运行方式"><button data-mode="plain">8 + 0</button><button data-mode="start">5 + 0 起点</button><button data-mode="probe" class="on">5 + 1</button></div></div>
+    <div id="route" class="gridpaper" aria-label="点击不同处理阶段查看数据流"></div>
+    <div id="stepBody" aria-live="polite"></div>
+    <div class="cmd"><span class="prompt">$</span><code id="cmd"></code><button class="copy" data-copy="cmd" aria-label="复制命令"><svg><use href="#copy"/></svg></button></div>
+  </div>
+  <p id="compare" class="fine"></p>
+  <h2>这份代码能完成什么</h2>
+  <div class="finding">
+   <div><span class="flag">主流程完整</span><p>模拟数据、拓扑搜索、主动探测、日终比选和评估已经接通。主算例另需负荷数据、光伏数据和有效的 Gurobi 许可。</p></div>
+   <div><span class="flag warm">输出有省略</span><p>默认 JSON 只保留探测日摘要。追查每小时买了什么、实际交付多少，要在 <code>alg2.ladder</code> 返回后读取 <code>days[0].hourly</code>。</p></div>
+   <div><span class="flag warm">证书有范围</span><p>证书只检验指定局部改动。历史 96 例的完整复核发现 1 条错误柜线通过认证，受限计数却为 0。</p></div>
+  </div>
+  <a class="go" href="#audit">核对版本、测试与已知问题 <svg><use href="#arrow"/></svg></a>
+  <h2>把研究名称对应到代码</h2>
+  <p>研究版把这套方法命名为 <b>PROP</b>，配置名是 <code>WGT</code>。独立版把选定的分支写入 <code>topo/</code>，保留两个算法入口。日内的工作树称为 <code>leader</code>，日末从两个起点再搜索一次，代码称为 <b>DUAL</b>。</p>
+  <p class="refs">[[alg1:38-53|WGT 参数]] [[alg2:195-219|5 + 1 总入口]] [[run_case:46-77|命令分流]]</p>
+</section>
+
+<section id="map" data-title="文件与调用关系">
+  <div class="eyebrow">SOURCE MAP</div><h1>从入口找到实现</h1>
+  <p class="intro">先读三个入口文件。<code>run_case.py</code> 选运行方式，<code>alg1.py</code> 写出辨识步骤，<code>alg2.py</code> 把起点、探测日和日终比选串起来。点击文件名可在本页查看源码，按 Ctrl + K 搜索函数与字段。</p>
+  <div class="board">
+    <div class="between"><h2>调用路径</h2><span class="note">同一配置有两套封装</span></div>
+    <p class="fine">下图按执行顺序分组。探测主线由 [[alg2:195-219|alg2.ladder]] 依次调度中列的 start 与右列的 day。</p>
+    <div class="callmap">
+      <div class="trunk">[[run_case:46-77|run_case.run]]</div>
+      <div class="fork">
+       <div><b>纯被动 x + 0</b>[[run_case:32-43|x0]][[alg1:149-193|alg1.algorithm1]][[alg1:56-91|first_tree]][[alg1:94-130|refine]]<small>输出 alg1</small></div>
+       <div><b>5 + 1 的起点</b>[[alg2:169-192|alg2.start]][[node_probe2:252-284|refit]][[identify:378-403|identify]][[identify:472-519|passes]]<small>输出起始树与 120 行数据</small></div>
+       <div><b>探测日与日终</b>[[alg2:137-166|alg2.day]][[probe_cert:426-486|probe_day]][[alg2:103-134|dual]][[node_probe2:171-191|outcome]]<small>输出当天记录与最终树</small></div>
+      </div>
+    </div>
+    <p class="fine">带 <code>--probe</code> 的默认入口先走左路算对照，再依次走中路和右路。<code>--start</code> 只走中路。两套辨识封装共享建树和搜索组件，日终的两条路径直接调用 <code>alg1.refine</code>。</p>
+  </div>
+  <h2>目录索引 <span class="note">35 个 Python 文件</span></h2>
+  <p>外层脚本负责编排和检查。<code>topo/cases</code> 读数据、算潮流，<code>topo/method</code> 实现树与优化模型，<code>topo/runs</code> 管理仿真、设备、日内状态和评估。</p>
+  <div id="files"></div>
+  <h2>修改方法时从哪里下手</h2>
+  <p>独立版的 <code>topo/</code> 来自研究版 <code>ptid/</code>。生成器改写导入和路径，把 PROP 固定的开关替换为常量，再按可达定义裁剪。仅编辑生成副本，下一次生成会覆盖这些改动。对照算法步骤可读同目录的 <code>CORRESPONDENCE.md</code> 和 <code>FOLDS.md</code>。</p>
+  <p class="refs">[[make_topo:622-666|make_topo.make]] [[correspondence:154-184|行号映射]] [[check_equivalence:633-666|同源检查]]</p>
+</section>
+
+<section id="data" data-title="算例、读数与模型" data-group="数据与算法">
+  <div class="eyebrow">INPUT &nbsp; / &nbsp; MODEL</div><h1>一小时的读数怎样生成</h1>
+  <p class="intro">程序拿到的 <code>Case</code> 包含生成仿真所需的信息。真正交给辨识模型的是六个观测数组。用下面的时间轴观察它们如何增长。</p>
+  <div class="board">
+   <div class="between"><h2>第 6 天的观测窗口</h2><span class="note">M2p_0 · 74 块表 · 维度示意</span></div>
+   <div class="slidehead"><label for="hours">已执行的探测小时</label><output id="hourTxt" for="hours"></output></div>
+   <input type="range" min="0" max="24" id="hours" value="1" step="1">
+   <div class="timegrid" id="timegrid"></div>
+   <div class="between tiny"><span>前 5 天 · 120 小时被动观测</span><span>第 6 天 · 24 小时</span></div>
+   <p id="moment" aria-live="polite"></p>
+   <label class="check"><input type="checkbox" id="hiddenLeaf"> 模拟已触发未计量负荷分支</label>
+   <div class="matrices" id="shape"></div>
+   <p class="fine">色块按小时计数。数值由代码中的维度规则计算，未载入用户负荷样本。</p>
+  </div>
+  <h2>从一条负荷曲线到一行观测</h2>
+  <ol class="steps">
+   <li><h3>构造算例 <code>f: Case</code></h3><p><code>layout</code> 选固定网络，<code>seed</code> 与 <code>draw</code> 指定用户曲线和日期的抽样。<code>kids</code> 描述每个分支的用户数，<code>roots</code> 描述柜线覆盖和父级，<code>profiles</code> 指向负荷池中的行，<code>hours</code> 限定本次时长。A 为家庭，M 使用配对网络，并按每表 0.6 的概率配置光储微网，实际比例随抽样变化。</p>[[cases:22-45]] [[main_cases:145-183]] [[main_cases:209-219]] [[main_cases:506-540]]</li>
+   <li><h3>把负荷展开为 15 分钟序列</h3><p>从 <code>edp_profiles.npz</code> 取以 kW 计的小时曲线，默认放大 3 倍，重复四次，加 4% 随机扰动，按每户 14.5 kW 限幅。主算例的功率因数按表、按小时在 0.90 至 0.99 之间抽取。M 类叠加光伏和储能。仿真内部换算为标幺值（pu），功率基准为 200 kW。<code>Simulator</code> 可预存更长序列，读数由 <code>hours(first, count)</code> 切片。</p>[[edp:20-27]] [[main_cases:70-81]] [[main_cases:225-291]] [[node_study:27-33]]</li>
+   <li><h3>先算潮流，再做小时平均</h3><p>主算例在每个 15 分钟点加入实际执行偏差 <code>dp, dq</code>，通过交流潮流得到表端电压和公共连接点（PCC）的复功率。每四点取均值，再加电表增益和随机误差。最后才对含误差的小时电压平方。</p>[[physics:39-68]] [[node_study:209-228]] [[node_study:181-195]]</li>
+   <li><h3>按行追加六个字段</h3><p><code>Y[t,i] = V0[t]² − V[t,i]²</code> 是第 <code>i</code> 块表相对源端的电压平方降。<code>join</code> 把同名数组沿时间轴拼接。探测日每次追加一行，24 次之后才轮到日终模型。</p>[[node_study:234-235]] [[probe_cert:468-481]]</li>
+  </ol>
+  <h2>六个字段各去了哪里</h2>
+  <div class="table"><table><thead><tr><th>data 中的键</th><th>形状与单位</th><th>消费者</th></tr></thead><tbody>
+  <tr><td>P、Q</td><td>T × n，pu</td><td>表端有功和无功。沿下游求和产生线路潮流，估算功率信息量，生成同小时预测。</td></tr>
+  <tr><td>Y</td><td>T × n，pu²</td><td>要拟合的电压平方降。滤去共同波动和时间偏置后得到 <code>Yt</code>。</td></tr>
+  <tr><td>V0sq</td><td>T，pu²</td><td>源端电压平方。用于推回各表电压、估计噪声和约束预测电压。</td></tr>
+  <tr><td>Ppcc、Qpcc</td><td>T，pu</td><td>公共连接点总功率。用于未计量功率平衡，<code>Ppcc</code> 还用于变压器有功预测。</td></tr>
+  </tbody></table></div>
+  <h2>什么时候多出一片叶子</h2>
+  <p>用公共点有功扣除按电压比修正的各表有功，得到未计量有功估计 <i>uₚ</i>。无功同理。平均残差相对所有电表平均总有功的绝对比值达到 1% 时，把这股潮流作为编号 <code>n</code> 的新叶子，允许负值表示发电。</p>
+  <div class="formula">uₚ(t) = Ppcc(t) − ∑ᵢ P(t,i) · V₀(t) / Vᵢ(t)</div>
+  <p>原始 <code>data</code> 保持 n 列。只有模型内部的功率矩阵 <code>Pt, Qt</code> 多一列，电压观测没有多一块表。日内固定这项判断，DUAL 重新用所有数据判断，再把原工作树映射到相同叶集。</p>
+  <p class="refs">[[model:63-76|平衡与门槛]] [[model:139-160|模型构造]] [[probe_cert:410-427|日内固定]] [[node_probe2:228-231|叶集对齐]]</p>
+  <div class="caution"><b>换用自己的数据时</b>先检查电压单位、净有功均值、有效样本数和噪声方差。分母接近 0、未计量曲线全零或饱和拟合自由度不足都可能使计算失效。当前函数没有完整防护。 [[model:98-127]]</div>
+</section>
+
+<section id="tree" data-title="树与线路的数据结构">
+  <div class="eyebrow">TREE &nbsp; / &nbsp; SUPPORT</div><h1>一条线为什么写成一组表</h1>
+  <p class="intro">从变压器往下看，切断一条线后，失去供电的那组表就标识了这条线。程序用排好序的元组保存这组编号，可以直接比较两条线的上下游关系。</p>
+  <div class="board">
+    <div class="between"><h2>试着加一条线</h2><span class="note">6 表教学示例</span></div>
+    <div id="treeView" class="gridpaper"></div>
+    <div class="choices" id="leaves" aria-label="候选线覆盖的电表"></div>
+    <div class="presets"><button data-set="0,1,2,3">合并两支</button><button data-set="1,2">制造交叉</button><button data-set="4,5">并列新支</button><button data-set="0,1">重复已有线</button></div>
+    <div id="compat" aria-live="polite"></div><code id="treeTuple"></code>
+  </div>
+  <p>例中已有 <code>(0,1)</code> 和 <code>(2,3)</code>。切换电表编号可以检查任意组合。图中电表按子树重新排列，编号固定。绿色粗线为新增支路。出现交叉时保留原树，用橙色标出冲突分组。</p>
+  <h2>四个操作决定树是否合法</h2>
+  <dl class="dict">
+   <dt>canonical</dt><dd>线内编号升序，线之间去重，按长度再按编号排序。固定表示便于比较前后两轮的树，也可作为拟合缓存的键。[[sets:12-14]]</dd>
+   <dt>basis</dt><dd>补回单表支路和全体叶子组成的根。它们参与参数拟合，<code>lines_of</code> 只保留覆盖 2 到叶数减 1 的组，结构惩罚只数这些组。[[sets:17-18]] [[sets:37-42]]</dd>
+   <dt>laminar</dt><dd>任意两个下游集合必须互不相交，或一个包含另一个。若部分重叠，就无法形成一棵径向树。MIQP（混合整数二次规划）用一对互斥开关排除交叉线。[[sets:21-34]] [[miqp:166-178]]</dd>
+   <dt>children</dt><dd>子节点取当前集合内极大的真子集。补回基础集合后，每块表都能向上找到父级。柜线筛选 <code>cabinet_lines</code> 另数包含的其他已选线路，至少两条即可，允许间接包含。[[sets:45-53]] [[probe_cert:129-132]]</dd>
+  </dl>
+  <h2>从集合到拟合矩阵</h2>
+  <p>设补齐后共 K 个集合。<code>Z[k,i]</code> 记录第 k 个集合是否包含叶 i，<code>Pt @ Z.T</code> 就把各表有功按下游汇总。对组内表，线性潮流近似中的电压平方降贡献为 <code>2(rP + xQ)</code>。同一组的表共享这一段压降，因此可以从多时刻的共同变化反推分组。</p>
+  <div class="formula">Z ∈ ℝ<sup>K × leaves</sup> &nbsp; → &nbsp; G ∈ ℝ<sup>2K × 2K</sup> &nbsp; → &nbsp; θ = [r₁ … rₖ, x₁ … xₖ]</div>
+  <p><code>Model.gram</code> 从功率和表端权重构造内积矩阵 G 与向量 b。<code>Fitter</code> 只抽当前树对应的行列，在 0 到 1 pu 内拟合电阻 r 和电抗 x，缓存这棵树的标准化残差与参数。多条串联线若覆盖完全相同的表，这种集合表示只能保留一个分组。</p>
+  <p class="refs">[[model:175-195|Model.gram]] [[model:219-237|有界最小二乘]] [[model:240-267|Fitter 缓存与计分]]</p>
+</section>
+<section id="identify" data-title="算法 1 · 拓扑辨识">
+  <div class="eyebrow">ALGORITHM 01</div><h1>怎样从候选线选出一棵树</h1>
+  <p class="intro">固定一组观测，先给每棵树打分。九种建树方法提供候选，第一次优化决定起点。后面的迭代还能提出池里没有的线。</p>
+  <h2>同一批数据上，H 越小越好</h2>
+  <div class="formula">H(T) = RSS(T) / (2σ²) + β · k(T)<br>β = ½ ln[N · (1 + (N − 1)η)]</div>
+  <p>这里 T 表示树。RSS 是消除时间偏置、对表间共同误差加权后，拟合电压平方降的残差平方和。<code>saturated_sigma2</code> 允许各表对的响应系数自由拟合，用剩余误差与自由度估计 σ²。多加线可能减少残差，每增加一条非基础线又要付 β，所以拟合改善必须足够大。</p>
+  <p><b>N = 小时数 × 表数</b>，<b>η</b> 是去均值后有功、无功的 2 × 2 内积矩阵的较小特征值与较大特征值之比。两种功率越接近共线，独立信息越少。5 + 1 中 η 固定用前 120 小时，N 随观测增长。纯被动对照用自身全部时段计算 η。</p>
+  <div class="asideNote">源码中 <code>crit = 2H/N</code>，<code>alpha = 2β/N</code>。<code>Fitter.rss</code> 已经除过 σ²。读取 <code>first.bound</code> 时按 N/2 换回 H，<code>solver.topology_tree.gaps_h</code> 和 <code>solver.topology_node.gaps_h</code> 已完成换算。重选的界还包含本轮新线费用。</div>
+  <p class="refs">[[model:37-49|η 与 β]] [[model:106-127|σ²]] [[model:253-267|crit]] [[node_study:271-273|H]] [[solvelog:50-61|界的单位]]</p>
+  <h2>第一棵树如何产生</h2>
+  <ol class="steps">
+   <li><h3>九棵树投票</h3><p>RNJ、NJ、RG 利用共享路径信息。<code>volt / volt_m / resid / rrows</code> 分别从电压降、变换后的电压降、星形拟合残差或响应矩阵构造相关距离。UPGMA 和 Ward 对路径距离做聚类。一条线被至少 3 棵树提出才进入初始池。若有未计量负荷，还会把有无该叶子的版本加入池中。</p>[[builders:31-46]] [[alg1:76-91]] [[identify:163-190]]</li>
+   <li><h3>从多个起点做局部搜索</h3><p>从空的非基础线集合以及投票树在池内的投影出发，做增删和替换。保留评分最低的树，继续局部搜索至稳定，给树 MIQP 提供可行初值。空集合仍有基础支路。</p>[[search:49-70]] [[identify:191-213]]</li>
+   <li><h3>在池内联合选择线路和阻抗</h3><p>每条候选线对应一个二元变量。开关关掉时，电阻和电抗都只能为零。交叉线不能同时开。求解返回后再次拟合并检查界，若没找到更好的可行树，就沿用原解。这里的下界只针对当前池及该次目标。</p>[[miqp:160-210]] [[identify:214-235]]</li>
+  </ol>
+  <h2>每一轮怎样改树</h2>
+  <p>记本轮开始的树为 Tₖ。<b>生成</b>只按基础 H 寻找改进，每轮最多连续加入 10 条线。<b>重选</b>则允许旧线退出，对本轮新线加收一次费用。两步分开，使候选先有机会进入组合，再判断组合值不值得保留。</p>
+  <div class="board">
+    <div class="between"><h2>节点有多少种加线方式</h2><span class="note">按生成时的宽度收费</span></div>
+    <div class="slidehead"><label for="width">直接子块数 c</label><output id="cw"></output></div>
+    <input id="width" type="range" min="3" max="18" value="9">
+    <div id="unionChart"></div>
+    <div class="values" id="counts" aria-live="polite"></div>
+    <p class="fine">从所有子集中去掉空集、c 个单块和全集，剩下 2ᶜ − c − 2 种。每条被选中的新线在这轮多付 ½ ln(2ᶜ − c − 2) 个 H 单位。图中纵轴按对数缩放。</p>
+  </div>
+  <dl class="dict">
+   <dt>生成</dt><dd>3 至 9 个子块时逐个枚举。更宽时，用贪心结果作初值，节点 MIQP 用每个子块的开关 z 选择 2 到 c−1 个子块。通过线性约束表达 <code>r zₐ zᵦ</code> 和 <code>x zₐ zᵦ</code>，同时重新拟合旧线。生成所需的改善大于 10⁻⁷ 个 crit 单位。[[search:85-160]] [[search:244-300]]</dd>
+   <dt>重选</dt><dd>每轮都求解 Tₖ 与本轮新增线的并集，包括没有新增的轮次。额外费用按各线生成时的 c 固定。只有加费后的 crit 比起点低超过 10⁻¹² 才接受。费用非负，起点不收费，故通过此判断时基础 H 也下降。[[identify:275-317]] [[search:163-169]]</dd>
+   <dt>换线与移叶</dt><dd>在同一节点替换已有分组，最多扫 3 遍。再尝试逐个移动叶子，每次取改善最大的移动，要求 H 降幅大于 0.001，每轮最多移动叶子总数次。[[identify:343-357]] [[node_probe2:135-145]]</dd>
+   <dt>停止</dt><dd>若一整轮结束后线路集合没变就停止，最多 8 轮。PROP 不再做末尾剪枝或另一次根部替换。新一轮可能错过需要多条线同时变化的改进。[[alg1:94-130]] [[alg1:167-178]]</dd>
+  </dl>
+  <div class="caution"><b>看懂 3600 秒的含义</b>初树 MIQP 和辨识中的单次宽节点 MIQP 各自最多 3600 秒，重选和认证节点通常各 60 秒。它们是分次限制。即使每个子问题都求到了最优，候选池和局部改动仍只覆盖一部分可能的拓扑。[[alg1:44-53]]</div>
+</section>
+
+<section id="probe" data-title="算法 2 · 逐时探测">
+  <div class="eyebrow">ALGORITHM 02</div><h1>下一小时，值得向谁下单</h1>
+  <p class="intro">如果两棵树都能解释历史读数，就尝试让它们对下一小时作出明显不同的预测。程序用已有观测选择订单，在设备执行后读回电表，再更新判断。</p>
+  <div class="board">
+   <div class="between"><h2>一个小时的闭环</h2><span class="note">h = 0 … 23</span></div>
+   <div class="cycle" id="cycle"></div>
+   <div id="cycleBody" aria-live="polite"></div>
+  </div>
+  <h2>哪些竞争树还有必要区分</h2>
+  <p>日初从工作树生成一批竞争树。可以移动一块表、删线、改变一条线覆盖的子块、尝试替代柜线，或把同父节点下有可调用户的 2 至 4 个单表合成新支路。至少 5 个子块的节点还会用节点 MIQP 提议新线。若存在未计量叶，再尝试它的其他挂接位置。</p>
+  <p>新池剔除重复、交叉以及分差已达门槛的树。随后每小时重估池内各树，某个问题可以重新开放。若竞争树胜过工作树超过 4.6，就换树、重建问题池并重置反馈。被初次筛掉的树不会每小时重新生成。</p>
+  <p class="refs">[[probe_cert:135-195|四类改动]] [[probe_cert:208-248|组池]] [[probe_cert:366-393|筛选]] [[probe_cert:426-447|更新]]</p>
+  <div class="board">
+    <div class="between"><h2>试算一对树的判断</h2><span class="note">假设只有一个对手</span></div>
+    <div class="slidehead"><label for="gap">g = H(竞争树) − H(工作树)</label><output id="gTxt"></output></div>
+    <input id="gap" type="range" min="-9" max="9" step=".1" value="1.6">
+    <div class="presets"><button data-gap="-4.7">−4.7</button><button data-gap="-4.6">−4.6</button><button data-gap="0">同分</button><button data-gap="4.6">+4.6</button></div>
+    <label class="check"><input type="checkbox" id="place"> 竞争树改变了未计量负荷位置（load 类问题）</label>
+    <div id="decision" aria-live="polite"></div>
+  </div>
+  <p>仍开放时，剩余差距 <code>δ = 目标 − g</code>，采购权重 <code>w = 2 / (1 + exp(g/2))</code>。普通目标为 4.6，位置目标为 4.6 + ln 50，约 8.512。<code>p_R</code> 是 w 的一半，用作相对权重，不能直接读成整棵树正确的概率。换树条件始终使用严格的 <code>g &lt; −4.6</code>。</p>
+  <p class="refs">[[probe_cert:265-294|目标与权重]] [[node_probe2:111-118|位置门槛]] [[probe_cert:427-451|时序]]</p>
+  <h2>从预测差到订单价值</h2>
+  <p><code>forecast</code> 用历史同一小时的均值预测。P、Q 再减去观测窗口整体均值，<code>V0sq</code> 和 <code>Ppcc</code> 直接取同小时均值，<code>ybar</code> 取全窗口均值。每棵树给出评分用的 <code>s, ds</code> 和电压带用的 <code>y, dy</code>，分别是 n 维向量与 n × n 的响应矩阵。订单响应把每条线的 <code>r + x tan φ</code> 限在 0.1 pu 以内，避免弱辨识参数放大预测，拟合仍允许 r、x 各至 1 pu。</p>
+  <div class="formula">q(u) = (d + Gu)ᵀ W (d + Gu)</div>
+  <p>u 是 n 维订购功率。d 是两树无订单时的预测差，G 是这两棵树对订单的响应差。W 是测量噪声加两棵树平均预测协方差的逆。q 越大，模型预期这组观测越能区分两棵树。这里的 G 是预测响应差，与拟合阶段的内积矩阵分开使用。</p>
+  <p class="refs">[[probe:77-118|预测与分离度]] [[probe_cert:454-470|预测缓存与日志]]</p>
+  <div class="formula">J(u) = ψ ∑ᵣ wᵣ [K(δᵣ, qᵣ(u)) − K(δᵣ, qᵣ(0))] − 费用(u)</div>
+  <p>同一小时即使不下单也会产生证据，所以要扣掉零订单的预期收益。<code>K(δ,q)</code> 是正态随机量 Z（均值 q/2，方差 q）截到上限 δ 后的期望。ψ = 20000 / 4.6 把证据增量换成元。只有重算后的净收益 J 为正且订单非零才下单。</p>
+  <div class="asideNote"><b>两个 kappa 有不同作用。</b> <code>probe.kappa</code> 计算上式的截断期望 K。<code>probe_cert.kappa_of</code> 则用过去的实际分差变化和预测证据更新反馈系数，截到 [0.25, 1]。采购时把两树的预测差乘以系数的平方根，q 就乘以该系数。它不修改电压约束或换树门槛。</div>
+  <p class="refs">[[probe:67-74|截断期望]] [[probe_cert:323-356|反馈]] [[probe_order_exact:129-137|订单重算]]</p>
+  <h2>谁报价、谁筛选、谁执行</h2>
+  <div class="table"><table><thead><tr><th>环节</th><th>A · 家庭</th><th>M · 含微网的网络</th></tr></thead><tbody>
+    <tr><td>资源</td><td>可移负荷和电池，考虑接入容量、能量与回补。</td><td>有电池的用户可报量，荷电量跨小时传递。</td></tr>
+    <tr><td>菜单</td><td>用历史需求、设备状态与预留容量定上下调范围，价格随设备和状态变化。</td><td>预测连续四个 15 分钟点都能维持的最大变化，正负方向各取四档，固定单价。</td></tr>
+    <tr><td>总量上限</td><td>各表历史有功绝对值的平均数求和，再取 25%。</td><td>取历史光储抵消前总需求均值的 25%，需要额外的历史毛需求。</td></tr>
+    <tr><td>实际交付</td><td>按实际负荷裁剪，仿真还计入早先负荷的回补。可移负荷按 0.95 功率因数调整无功，家庭电池无功增量为零。[[households:127-133]]</td><td>从相同初始电量对比执行和当小时不下单两条轨迹。无功增量为零。</td></tr>
+  </tbody></table></div>
+  <p class="refs">[[households:136-146|设备分流]] [[households:561-613|家庭报价]] [[households:374-434|微网报价]] [[probe_cert:251-262|总量上限 v2]]</p>
+  <ol class="steps">
+   <li><h3>过滤报价，保留原尺寸</h3><p>参与者不报低于 0.01 kW 的块。运营方按工作树及当前开放竞争树预测的电压带、变压器正向有功上限和预算筛选，每人增加一个零选项。<code>offered</code> 和 <code>kept</code> 都不计零项。电压带在 [0.96, 1.035] pu 内预留噪声裕量。</p>[[probe_order_exact:32-70]] [[probe:129-146]]</li>
+   <li><h3>先找可用订单，再搜索全部保留菜单</h3><p>按最佳单人报价的毛价值选至多 6 人，枚举这组的订单作初解。全菜单中每人至多一档，合计不超过 12 人，每小时 2000 元、全日 30000 元，同时限制总绝对功率并复核组合后的电压及变压器限制。用切线或分段线性上界近似收益，最多 12 轮。最终与短名单比较，保留收益较高者。</p>[[probe_order_exact:140-162]] [[probe_order_exact:227-323]] [[probe_cert:307-319]]</li>
+   <li><h3>预算扣承诺额，结算看实际交付</h3><p>微网执行量 <code>pa</code> 与同一小时不下单的功率 <code>nbs</code> 之差用于结算。送进仿真的 <code>dp = pa/200 − sim.p[rows]</code> 相对原被动轨迹计算，保留早先订单的影响。即便本小时没有订单，也要执行设备模型并产生新读数。</p>[[households:446-501]] [[households:612-667]] [[probe_cert:471-477]]</li>
+  </ol>
+  <div class="caution"><b>采购结果如何解读</b>约 20 秒和 1% 间隙参数用于全菜单近似模型的求解，预筛、枚举和建模另计。<code>solver.status</code> 来自全菜单，即使最后采用短名单也不改写。预测带限于模型中的树和线性响应，现场双向容量与实际电压还需另验。</div>
+</section>
+
+<section id="results" data-title="日终比选与结果" data-group="核对结果">
+  <div class="eyebrow">DUAL &nbsp; / &nbsp; OUTPUT</div><h1>最后保留哪棵树</h1>
+  <p class="intro">第 24 次读数加入后，先按 4.6 的门槛最后更新一次工作树。接着 DUAL 在同一份 144 小时数据上比较两个起点的搜索结果。</p>
+  <div class="board">
+    <div class="between"><h2>两条路径，一份数据</h2><span class="note">教学分数 · 可调</span></div>
+    <div class="duo"><div id="nPath"><b>N · 从头建树</b><p>全部数据 → first_tree</p><code>N₀ → refine → T_N</code><strong>H_N = 100.0</strong></div>
+    <div id="lPath"><b>L · 保留日内信息</b><p>最后工作树 → on_leaves</p><code>L₀ → refine → T_L</code><strong id="lScore"></strong></div></div>
+    <div class="slidehead"><label for="dual">精修后的分差 H_L − H_N</label><output id="dualTxt"></output></div>
+    <input id="dual" type="range" min="-6" max="6" value="-1.2" step=".1">
+    <div class="presets"><button data-dual="0">两树同分</button><button data-dual="-0.1">L 低 0.1</button><button data-dual="2">N 低 2</button></div>
+    <p id="winner" aria-live="polite"></p>
+  </div>
+  <p>若 <code>shared</code> 为真，两个起点相同，只跑一次精修。<code>identical</code> 表示精修后的两棵树相同，起点仍可能不同。只有 <code>H_L &lt; H_N − 10⁻⁹</code> 才选 L，其余选 N。<code>DUAL</code> 在这里指双起点搜索，与优化问题的对偶界无关。</p>
+  <p class="refs">[[probe_cert:478-486|日内最后一次更新]] [[alg2:103-134|DUAL]] [[alg2:144-166|结果打包]]</p>
+  <h2>跟踪一笔微网订单的单位</h2>
+  <p>下面用一笔教学订单串起报价、执行和结算。假设微网在四个时段都能增加 2 kW 用电，运营方已接受最大一档，单价 1.2 元/kWh。拖动滑块改变最后 15 分钟的实际交付，前三段均按 2 kW 执行。</p>
+  <div class="board">
+    <div class="between"><h2>电表 7 · 增加用电</h2><span class="note">字段换算示例，非实验记录</span></div>
+    <div class="slidehead"><label for="lastKw">最后 15 分钟交付功率</label><output id="kwTxt"></output></div>
+    <input id="lastKw" type="range" min="0" max="2" step=".1" value="1.2">
+    <div id="bill" aria-live="polite"></div>
+    <p class="fine">整点订单的预算在下单时已扣除。实付金额按同向交付电量乘单价，最多支付承诺量。此处仅演示换算，不模拟设备轨迹。</p>
+    [[households:418-434|原始报价]] [[households:471-495|实际交付]] [[households:217-222|结算]] [[alg2:153-166|汇总]]
+  </div>
+  <h2>用字段名追查输出</h2>
+  <div class="board" id="records"><div class="between"><h3>结果对象浏览器</h3><div class="segments" id="storeMode"><button data-store="disk" class="on">默认 JSON</button><button data-store="ram">内存对象</button></div></div>
+    <div id="recordRows"></div>
+    <p class="fine">展开查看实际键名和保存范围。字段说明取自返回语句，未代填实验值。</p>
+  </div>
+  <h3>检查某个小时的报价与交付</h3>
+  <p>在已有 <code>run_case.run</code> 的 <code>rung = alg2.ladder(f, 1)</code> 后设断点。以下表达式直接读当次返回值，可在调试器中逐项查看，不需要再求解一次。</p>
+  <div class="codebox"><button class="copy" data-copy="inspect" aria-label="复制检查代码"><svg><use href="#copy"/></svg></button><pre id="inspect">d = rung["days"][0]
+e = d["hourly"][0]       # 0 指第一个探测小时
+print(e["open"], e.get("weight"), e.get("solver"))
+print(e["order"], e["cost"], e.get("delivery"))
+print(d["cost"], d["settled"], d["hours"])
+print(d["dual"]["path"], d["dual"]["passes"])</pre></div>
+  <p><code>e["order"]</code> 是按电表编号索引的 kW 字典，没有下单时为空。<code>solver</code> 只在走过采购分支时出现，含报价数量和求解摘要。完整报价列表是循环内的 <code>offers</code> 与 <code>groups</code>，要看每档报价需在 <code>order()</code> 内停下。</p>
+  <p>交付字段 <code>delivery.delivered[i]</code> 在 A 类是带符号的小时电量（kWh），在 M 类是四个带符号的 15 分钟功率差（kW）。跨组对照可用 <code>delivery.kwh_delivered</code>。[[households:471-495]] [[households:655-667]]</p>
+  <p class="refs">[[run_case:68-89|保存前的裁剪]] [[probe_cert:448-477|小时日志]] [[alg2:153-166|单位换算]] [[run_case:123-130|终端显示]]</p>
+  <h2>评分高，可能仍有柜线找错</h2>
+  <dl class="dict">
+   <dt>mast</dt><dd>最大一致子树（MAST）保留的电表数除以总表数。允许从两棵树中删去少量同名叶子后比较结构。汇总用总保留数除以总表数。[[mast:68-97]]</dd>
+   <dt>right / behind</dt><dd>整条路径上全部分组正确的表所占比例。<code>behind</code> 只算位于真实柜线后的表。单例没有这类表时返回 <code>None</code>。[[main_cases:543-557]]</dd>
+   <dt>found / extra / f1</dt><dd>命中的真实柜线数、估计中多出的分组数、全部分组的 F1 分数。汇总表对 F1 按算例取均值。[[cases:53-71]] [[cases:85-96]]</dd>
+   <dt>certified_wrong</dt><dd>通过局部证书的错误柜线数。完整核查查看 <code>false_certified</code> 的分组和 <code>accuracy.certified_wrong</code>。探测路径中的 <code>wrong</code> 只查覆盖超过一半电表的错误分组。[[alg2:88-100]] [[node_probe2:171-186]]</dd>
+  </dl>
+  <div class="asideNote"><b>实际例子</b>　研究版的 M2p_0、种子 83，PROP 保留 73 / 74 块表，两条真实柜线却都未完整命中。少数表所属分支的改变可以同时影响多个上游分组。<a class="record" data-note="P1/READ_P1M.md:57-57">查看历史行</a></div>
+</section>
+<section id="audit" data-title="合理性与完整性核查">
+  <div class="eyebrow">EVIDENCE &nbsp; / &nbsp; LIMITS</div><h1>代码核查结论</h1>
+  <p class="intro">PROP 独立版具备完整的模拟研究主流程。它适合追踪辨识和采购决策。要复核每个订单、批量成功率或全局最优性，默认结果文件提供的信息有限。</p>
+  <h2>为什么以这个版本为准</h2>
+  <p><a class="record" data-note="P1/stage1/stage1.py:25-26">P1.3 运行脚本</a>把执行版本固定为 <code>fbe496d0</code>。该提交的 <code>topology_study/standalone</code> 与历史等价检查版本 <code>90e65e09</code> 具有相同的 Git 目录对象 <code>c9adb9f7</code>。笔记分支 <code>aa1f08ff</code> 的同名目录仍是旧版，使用它会读到不同的搜索与日终规则。</p>
+  <div class="board">
+    <div class="between"><h2>验证到哪一层</h2><span class="note">截至 2026 年 12 月 21 日</span></div>
+    <dl class="dict">
+     <dt>本次静态检查</dt><dd>35 个 Python 文件全部通过语法解析。核对本地模块导入目标、实际调用分支、字段和数据维度。未运行优化器、测试套件或新实验。</dd>
+     <dt>研究版测试</dt><dd><code>fbe496d0</code> 的研究版历史记录为 740 项通过，覆盖范围大于独立包。<a class="record" data-note="EXPERIMENTS.md:6206-6207">测试记录</a></dd>
+     <dt>独立版对照</dt><dd><code>90e65e09</code> 默认等价检查 8 / 8 通过，另有第 9 项的两个全天样例。后者从存好的 5 日树出发，冻结时钟、每个限时求解用 10 个工作单位，核对 24 小时、DUAL 和证书。所比字段相同，部分 H 只比较至小数点后三位。<a class="record" data-note="EXPERIMENTS.md:6118-6127">历史核查</a> [[check_equivalence:492-511]] [[check_equivalence:563-593]]</dd>
+    </dl>
+    <div class="table"><table><thead><tr><th>种子 81</th><th>报价数</th><th>下单小时</th><th>承诺 / 实付（元）</th><th>交付（kWh）</th></tr></thead><tbody>
+      <tr><td>A1_0</td><td>2175</td><td>11 / 24</td><td>129.7 / 121.3</td><td>36.44</td></tr>
+      <tr><td>M2p_1</td><td>7344</td><td>24 / 24</td><td>759.6 / 728.7</td><td>292.32</td></tr>
+    </tbody></table></div>
+    <p class="fine">两行均来自上述历史等价核查，用来确认执行路径一致。起始树已给定，这两行不包含从零建树的复测，也不适合估算生产耗时。</p>
+  </div>
+  <h2>主方法的三处依据</h2>
+  <ol class="steps">
+   <li><h3>结构与参数一起拟合</h3><p>交叉线互斥，层级按包含关系恢复。初树求解在已知可行点上继续，重选要求加入额外价格后仍改善。这个接受规则在同一模型上能防止为了多选新线而抬高基础 H。[[miqp:166-197]] [[identify:308-318]]</p></li>
+   <li><h3>订购和观测的先后关系明确</h3><p>第 h 小时用已追加的数据评估和下单，实际执行后才追加第 h 小时读数。v2 的 M 功率上限只取历史毛需求。复用到现场前，要先确认历史毛需求可得，只有净交换功率时不能直接重建该上限。[[probe_cert:251-262]] [[probe_cert:445-477]]</p></li>
+   <li><h3>局部证书使用两道检验</h3><p>先检验删掉这条柜线或在同一父节点换一个子块并集。其他并集用节点求解的有效下界，缺界时保守处理。再检查跨柜线边界移动任意一块表。两项最小分差都至少为 4.6 才通过，未计量叶位置另判。[[node_study:302-342]] [[node_probe2:148-157]]</p></li>
+  </ol>
+  <div class="caution"><b>已发生的误认证</b>　A2p_0、种子 85 的 5 + 1 结果中，一条覆盖 30 块表的错误柜线以约 4.93 的分差通过认证。该网络有 74 块表，30 没超过一半，因此 <code>wrong</code> 漏掉它。局部检验没有覆盖多线联合替换。<a class="record" data-note="EXPERIMENTS.md:6140-6141">错误记录</a> [[node_probe2:175-184]]</div>
+  <h2>研究记录给出的结果</h2>
+  <p>开发种子 81 至 86 的 96 个算例中，研究版 PROP 保留 5947 / 5976 块表，MAST 为 99.5%，整条路径正确率为 92.8%。120 条真实柜线中找到 106 条，其中 56 条通过认证，另外有 1 条错误柜线通过。5 日起点有 26 次拓扑求解停止，最终 DUAL 拓扑求解记录为 0 次停止。<a class="record" data-note="P1/READ_P1M.md:25-36">分母与分组</a></p>
+  <p>相对同样运行到日终但不下单的 <code>NOORD</code>，按 MAST 逐例比较为 34 胜、58 平、4 负。按研究记录，四个退步案例的起点和双方 DUAL 拓扑求解都没有记录停止。只保留这些拓扑求解都有证明的 83 例，仍有 23 胜、4 负。该筛选未核对采购最优性。这个历史对照与 <code>run_case --probe</code> 自动生成的纯被动 6 + 0 采用不同流程。<a class="record" data-note="EXPERIMENTS.md:6223-6230">对照记录</a></p>
+  <h2>复用前优先检查</h2>
+  <div class="issues">
+    <details open><summary>批处理失败可能仍以成功退出</summary><p><code>run_all.job</code> 捕获单例运行异常，写入 <code>error</code> 和 <code>traceback</code>。汇总表只统计复用和成功的行，收尾打印失败数后没有据此设置非零退出码。核验时对齐请求数、入表数和错误行。复用键还缺少数据指纹，换数据应更换输出路径。</p>[[run_all:28-46]] [[run_all:115-151]]</details>
+    <details open><summary>求解汇总的 proved 与 stopped 需要复核</summary><p>汇总把原始状态 2 算作 proved，其他状态均算作 stopped。缺失的 gap 也计入 <code>gap_at_least_m</code>。树求解日志早于数值复核，随后发现界矛盾可能改判 NUMERIC。原始统计可能保留旧状态，此处是代码风险，未证实历史样本触发。<code>day</code> 在 DUAL 前清空日志，日终统计也不包括日内采购。</p>[[alg1:133-146]] [[miqp:198-208]] [[identify:218-235]] [[alg2:144-152]]</details>
+    <details><summary>调用 Python 接口时全局设置会变化</summary><p>外部先调用 <code>configure(custom)</code>，随后 <code>start</code>、<code>day</code> 或 <code>ladder</code> 会用默认参数重设。<code>start</code> 写入全局 <code>ETA_HOURS</code>，<code>ladder</code> 的清理块在起点返回后才生效，直接调用或起点失败时要留意残值。同一进程不宜并发混用不同配置。</p>[[alg2:67-80]] [[alg2:169-192]] [[alg2:203-218]]</details>
+    <details><summary>旧注释和开关可能把读者引向另一条路径</summary><p><code>run_switches</code> 仍记 <code>end_climb=True</code>，日终实际调用 <code>dual</code>。<code>method/probe.py</code> 开头描述旧的下一小时下单逻辑，当前循环在本小时执行。<code>cases.py</code> 简介称每表都是微网，实际按 0.6 概率抽样。判断代码走向时优先查看调用点。</p>[[probe_cert:497-505]] [[alg2:144-151]] [[main_cases:99-104]] [[main_cases:209-219]]</details>
+    <details><summary>数据就绪提示没有核查全部输入</summary><p><code>setup_data</code> 核对 NPZ 和光伏目录是否存在，缺某个方位的 CSV 也可能打印 ready。独立版 <code>edp.py</code> 只有读取函数，制备原始负荷池需研究版 <code>ptid/cases/edp.py</code> 的 <code>build</code> 和原始输入。[[setup_data:21-39]] [[edp:20-27]] [[main_cases:125-139]]</p></details>
+  </div>
+  <p class="fine">网页内置固定版本的 Python 源码。历史记录链接指向 GitHub 上的笔记提交 aa1f08ff，打开外部记录需联网和相应仓库访问权限。</p>
+</section>
+
+<section id="start" data-title="运行与检查入口">
+  <div class="eyebrow">QUICK REFERENCE</div><h1>运行前核对哪些文件</h1>
+  <p class="intro">以下命令从 <code>topology_study/standalone/</code> 执行。这里列出入口和预期产物，网页本身不会启动 Python 或求解器。</p>
+  <h2>环境与输入</h2>
+  <p>项目 README 指定 Python 3.10 或 3.11、NumPy、SciPy、<code>gurobipy==13.0.0</code> 和可用的 Gurobi 许可。主算例需自备以下文件。仿真主流程不依赖研究版模块，生成和等价对照另需研究版代码。</p>
+  <div class="codebox"><pre>standalone/
+└── data/
+    ├── edp_profiles.npz           # p_kw、pool、transformer
+    └── pvgis_oviedo_2019/         # M 类使用
+        ├── east.csv
+        ├── south.csv
+        └── west.csv</pre></div>
+  <p>可用 <code>STANDALONE_DATA</code> 指向已准备的目录，或用下面的安装和数据复制命令。替换示例中的数据目录。<code>setup_data</code> 复制时会要求两组路径都存在，三个光伏文件读取时各需要 8760 行有效小时记录。</p>
+  <div class="codebox"><button class="copy" data-copy="install" aria-label="复制安装命令"><svg><use href="#copy"/></svg></button><pre id="install">python -m pip install -r requirements.txt
+python setup_data.py --from "D:/path/to/prepared-data"</pre></div>
+  <p class="refs">[[setup_data:21-39|复制逻辑]] [[edp:20-27|读取负荷]] [[main_cases:125-139|光伏输入]]</p>
+  <h2>按目的选择命令</h2>
+  <div id="commands"></div>
+  <h2>检查项如何对应</h2>
+  <dl class="dict">
+    <dt>--quick</dt><dd>前 5 项关注折叠后的代码、名称引用、两个算法的配置和导入独立性。缺少 <code>ptid/</code> 会有跳过项。[[check_equivalence:703-753]]</dd>
+    <dt>默认检查</dt><dd>在快速检查之外，再查算法 1 的三个测试网络、合成小网络的一天和两类主算例的前三小时。最后一项从给定真树出发，需主算例数据。[[check_equivalence:756-838]]</dd>
+    <dt>--e2e</dt><dd>另选第 9 项。需研究版 <code>ptid/</code>、<code>experiments/</code>、算例数据和保存的 WGT 起始树文件。按历史记录解释结果时，还要区分工作量限额和实际墙钟限时。[[check_equivalence:563-593]]</dd>
+  </dl>
+  <p class="asideNote"><code>check_equivalence.py</code> 有失败时退出码为 1，只有跳过且未开 <code>--allow-skip</code> 时为 2。<code>run_all.py</code> 的错误处理不同，必须另看失败计数。[[check_equivalence:841-871]]</p>
+</section>
+<footer id="pager"></footer>
+</main></div>
+<dialog id="source" aria-labelledby="filename">
+  <div class="sourceTop"><div><div class="eyebrow">PYTHON &nbsp; / &nbsp; fbe496d0</div><b id="filename"></b></div><button class="icon close" aria-label="关闭源码"><svg><use href="#close"/></svg></button></div>
+  <div class="sourceBar"><select aria-label="跳至定义" id="symbols"></select><span id="lines"></span><button class="plain" id="copyLines">复制选段</button><button id="wrap" class="plain" aria-pressed="false">自动换行</button></div>
+  <div id="snippet" tabindex="0" aria-label="源码正文"></div>
+  <div class="sourceFoot"><a id="remote" target="_blank" rel="noopener noreferrer">在 GitHub 打开 ↗</a><span>按 Esc 返回讲解</span></div>
+</dialog>
+<dialog id="search" aria-label="全文检索">
+  <div class="searchBox"><svg><use href="#glass"/></svg><input type="search" id="query" placeholder="搜索中文主题、文件名、函数或字段" aria-label="关键字" autocomplete="off"><button class="icon close" aria-label="关闭搜索"><svg><use href="#close"/></svg></button></div>
+  <div id="matches"></div>
+</dialog>
+
+<script type="application/json" id="snapshot">/*SNAPSHOT*/</script>
+<script>/*SCRIPT*/</script>
+</body></html>
