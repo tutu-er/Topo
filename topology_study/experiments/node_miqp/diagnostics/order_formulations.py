@@ -625,6 +625,7 @@ def read(quality, sample, out, more=()):
         parts = {"all": S, "stopped": [r for r in S if r["logged_status"] != "optimal"],
                  "proved": [r for r in S if r["logged_status"] == "optimal"],
                  "seed 81": [r for r in S if Q.seed_of(r["feeder"]) == 81],
+                 "seeds 82-86": [r for r in S if Q.seed_of(r["feeder"]) != 81],
                  "drawn": [r for r in S if (r["feeder"], r["hour"]) in drawn]}
         for sd in sorted({r["seed"] for r in rows}-{0}):
             parts[f"drawn, solver seed {sd}"] = [r for r in rows if r["seed"] == sd and Q.set_of(r["feeder"]) == s]
