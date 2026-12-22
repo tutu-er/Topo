@@ -37,13 +37,14 @@ MARKS = (1., 2., 5., 10., 20.)                                    # seconds of t
 BOUND_TOL = (.02, 1e-5)                                           # a bound may lie below the best order by this (CNY, share)
 
 
-def square_run(case, budget, u, groups, seconds, gap=GAP, rounds=ROUNDS, cuts=CUTS, tol=TOL):
+def square_run(case, budget, u, groups, seconds, gap=GAP, rounds=ROUNDS, cuts=CUTS, tol=TOL, hand=False):
     """The square form: each separation q_R = c0 + l'x + sum_j s_j^2, s_j = b_j'(P x), one s_j per eigenvector of the
     quadratic form; the solver branches on the s_j. As `order_quality.second_run`, with three changes that leave the
     problem and its bound as they are: every s_j is divided by the largest value it can take (the solver sees
     q = ... + r_j^2 z_j, z_j = s_j^2, |s_j| <= 1), every voltage row by its largest coefficient (rows that no order
     can break are left out), and a cut is not added again at a q where one lies already (1e-6). The caller reads the solves
-    (`traced`); nothing is returned."""
+    (`traced`); nothing is returned. hand: each round's order starts the next one, as in PROP's `order_miqp`; without it
+    (the registered run) a second round that meets the time limit may end without the order the first one found."""
     import gurobipy as gp
     from ptid.method import probe
     from ptid.method.model import env
@@ -153,6 +154,8 @@ def square_run(case, budget, u, groups, seconds, gap=GAP, rounds=ROUNDS, cuts=CU
             added += 1
         if not added:
             break
+        if hand:
+            x.Start, buy.Start = xs, np.array([float(xs.any())])
 
 
 def load(day):
@@ -215,7 +218,7 @@ def traced(call, N, seed):
     return found, solves, time.perf_counter()-t0
 
 
-def run_one(name, case, budget, groups, offers, J0, u0, seed, seconds=SECONDS, gap=GAP, rounds=ROUNDS):
+def run_one(name, case, budget, groups, offers, J0, u0, seed, seconds=SECONDS, gap=GAP, rounds=ROUNDS, hand=False):
     """One formulation on one problem, read by one rule: the order returned is the last solve's incumbent or the start,
     whichever is worth more by the original objective (PROP's own rule, probe_cert.order), and none if both are worth
     less than nothing; the bound is the least of its solves' bounds, as the solver gives them (never lifted to the order's
@@ -224,7 +227,7 @@ def run_one(name, case, budget, groups, offers, J0, u0, seed, seconds=SECONDS, g
     start = u0 if np.any(u0) else None
     call = ((lambda: poe.order_miqp(case, budget, seconds=seconds, cuts=CUTS, start=start, rounds=rounds, gap=gap,
                                     groups=groups)) if name == "product" else
-            (lambda: square_run(case, budget, start, groups, seconds, gap, rounds)))
+            (lambda: square_run(case, budget, start, groups, seconds, gap, rounds, hand=hand)))
     if not offers:
         return dict(V=0., V_seen=0., U=0., status="empty", rounds=0, wall=0., solver=0., over=0., profile=[0.]*len(MARKS),
                     first=0.), np.zeros(case.model.n)
@@ -263,6 +266,18 @@ def solve(day, name, hour, seed=0, seconds=SECONDS):
         row[f]["order"] = Q.describe(us[f], groups, BASE_KW)
     row["same_order"] = bool(np.array_equal(us["product"], us["square"]))
     return row
+
+
+def handed(day, row):
+    """A row of the registered run with its square form solved again, each round's order handed to the next (section 9 of
+    the plan); the product form's side is kept."""
+    from ptid.runs.node_study import BASE_KW
+    case, budget, groups, offers, J0, u0, t = problem(load(day)[row["hour"]])
+    assert abs(J0-row["J0"]) <= 1e-6*(1.+abs(J0)) and len(offers) == row["offers"]
+    r, u = run_one("square", case, budget, groups, offers, J0, u0, row["seed"], hand=True)
+    r["order"] = Q.describe(u, groups, BASE_KW)
+    return dict(row, square=r, square_registered=row["square"], first_run="square again",
+                same_order=r["order"] == row["product"]["order"] and abs(r["V"]-row["product"]["V"]) <= 1e-6*(1.+r["V"]))
 
 
 # ------------------------------------------------------------------ checks on small and full problems
@@ -474,6 +489,43 @@ def run(days, quality, sample, out, workers, extra=()):
     return not errors
 
 
+def hand_run(days, quality, first, out, workers):
+    """`handed` on every row of the registered run (FIRST/rows.jsonl) into OUT/rows.jsonl: seed 81, its checks, the rest."""
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    best, f = {(r["feeder"], r["hour"]): r for r in Q.rows_of([quality])}, out/"rows.jsonl"
+    key, say = lambda r: (r["feeder"], r["hour"], r["seed"]), lambda *a: print(time.strftime("%H:%M:%S", time.gmtime()), *a, flush=True)
+    rows = {key(r): r for r in Q.rows_of([Path(first)/"rows.jsonl"])}
+    where = {k[0]: next(p for d in days if (p := Path(d)/f"{k[0]}.pkl.gz").exists()) for k in rows}
+    done, errors = {key(r) for r in Q.rows_of([f])} if f.exists() else set(), 0
+    with ProcessPoolExecutor(workers) as pool:
+        for title, jobs in (("seed 81", [k for k in rows if Q.seed_of(k[0]) == 81 and k[2] == 0]),
+                            ("the rest", [k for k in rows if Q.seed_of(k[0]) != 81 or k[2] != 0])):
+            todo = [k for k in jobs if k not in done]
+            random.Random(Q.SEED).shuffle(todo)
+            say(f"{title}: {len(todo)} of {len(jobs)} solves of the square form to do, {workers} workers")
+            fs = {pool.submit(handed, str(where[k[0]]), rows[k]): k for k in todo}
+            for j in as_completed(fs):
+                try:
+                    Q.write(f, j.result())
+                except Exception as x:
+                    errors += 1
+                    say(f"ERROR {fs[j]}: {type(x).__name__}: {x}")
+            new = [r for r in Q.rows_of([f]) if key(r) in set(jobs)]
+            bad, low = checks(new, best), wrong(new, best)
+            lost = sum(r["square"]["V_seen"] > 1.01*r["square"]["V"]+.01 for r in new)
+            for b in bad[:40]:
+                say("CHECK", b)
+            say(f"CHECKS {title}: {len(new)} of {len(jobs)} rows, {errors} errors, {len(bad)} broken; wrong bounds: square "
+                f"{len(low['square'])}; a better order lost on the way: {lost}")
+            if title == "seed 81" and (bad or errors or len(new) < len(jobs)):
+                say("STOP: seed 81's checks did not pass")
+                Q.halt(pool)
+                return False
+    say("ALL DONE" if not errors else f"ENDED WITH {errors} ERRORS: start it again for the missing rows")
+    return not errors
+
+
 # ------------------------------------------------------------------ the readout
 def sign_p(a, b):
     """The exact two-sided sign test of a wins against b."""
@@ -556,13 +608,13 @@ def compared(X, ref, draws=10000):
     return out
 
 
-def read(quality, sample, out):
-    """The registered measures, the checks, and the recheck of the order quality check's bounds, whose rows with the new B
+def read(quality, sample, out, more=()):
+    """more: further rows.jsonl files whose orders and bounds count for the best known values. The registered measures, the checks, and the recheck of the order quality check's bounds, whose rows with the new B
     and U are written to OUT/quality/hours.jsonl (for order_quality.measures)."""
     best = {(r["feeder"], r["hour"]): r for r in Q.rows_of([quality])}
     rows, g = Q.rows_of([Path(out)/"rows.jsonl"]), Path(out)/"recheck.jsonl"
     again = {(r["feeder"], r["hour"]): r for r in Q.rows_of([g])} if g.exists() else {}
-    ref = references(best, rows, again)
+    ref = references(best, rows+Q.rows_of(list(more)), again)
     (Path(out)/"quality").mkdir(exist_ok=True)
     with open(Path(out)/"quality"/"hours.jsonl", "w", encoding="utf-8") as fh:
         fh.writelines(json.dumps(dict(q, B=ref[k][0], U=ref[k][1]))+"\n" for k, q in best.items())
@@ -616,9 +668,14 @@ def main():
         p.add_argument(x)
     p.add_argument("--workers", type=int, required=True)
     p.add_argument("--extra", default="")
+    p = b.add_parser("hand")
+    for x in ("days", "quality", "first", "out"):
+        p.add_argument(x)
+    p.add_argument("--workers", type=int, required=True)
     p = b.add_parser("read")
     for x in ("quality", "sample", "out"):
         p.add_argument(x)
+    p.add_argument("--more", nargs="*", default=[])
     a = a.parse_args()
     if a.what == "check":
         sys.exit(0 if check(a.day, int(a.n), int(a.seed), a.amplify) else 1)
@@ -629,8 +686,10 @@ def main():
     elif a.what == "run":
         extra = [int(s) for s in a.extra.split(",") if s]
         sys.exit(0 if run(a.days.split(","), a.quality, a.sample, a.out, a.workers, extra) else 1)
+    elif a.what == "hand":
+        sys.exit(0 if hand_run(a.days.split(","), a.quality, a.first, a.out, a.workers) else 1)
     else:
-        print(json.dumps(read(a.quality, a.sample, a.out), indent=1))
+        print(json.dumps(read(a.quality, a.sample, a.out, a.more), indent=1))
 
 
 if __name__ == "__main__":

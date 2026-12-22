@@ -153,3 +153,30 @@ rescaled square form, 0 in about 7000 for the product form.
 2. Check 2 allows failures on at most 5 of 2560 new menus (0.2%) per form; both counts are reported.
 3. A solve without any bound counts as a wrong bound: no proof, and the start is the order returned.
 4. No conclusion rests on one square-form bound: see section 7, change 4.
+
+## 9. A fault in the square form's code, and a second run of it (2026-12-22)
+
+Written after seed 81's rows were read and while seeds 82-86 were running, before any of their rows was looked at.
+
+The third start (8b32bdea) passed its preflight (2560 menus of real size: product form 0 failures, square form 3; the
+square form failed on 3 of the 1280 amplified menus) and seed 81's checks (377 rows, no error, no wrong bound).
+
+**The fault.** After each round PROP's `order_miqp` gives the order it found to the next round as its start. The square
+form, taken from the order quality check, does not. When its second round met the time limit it could end with a worse
+order than the first round had found: in 30 of seed 81's 377 problems it returned over 1% less than it had found, 18
+times just the start. Section 2 says that both forms follow the same rules, so this is an error in the comparison and it
+works against the square form. (The order quality check is not affected: there the best order of all rounds counts, and so
+it does for the best known orders here.)
+
+**What is done**
+1. The registered run goes on unchanged to its end. The reading rule is applied to it and reported **as registered**.
+2. Then the square form alone is solved again on all 2259 problems, and the drawn hours with solver seeds 1 and 2, with
+   each round's order handed on (`order_formulations.py hand`, `P1/order_handed.sh`). Nothing else changes. The product
+   form's rows are those of the registered run. Same machine and 60 workers, but the two forms no longer alternate.
+3. The same rule is applied to this **corrected** run. Both results are given wherever one is given. The corrected one is
+   not independent of seed 81: the fault was found there. It is therefore also given for seeds 82-86 alone.
+4. The best known orders and least bounds come from all solves of both runs and are the same for both tables.
+5. The recommendation of section 4 now needs the corrected run's verdict in both sets; if the registered run's differs, the
+   report says so.
+
+Cost: at most 15 job-hours, about 10 minutes of the server.
