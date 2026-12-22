@@ -1,0 +1,22 @@
+# Missing experiments, ranked
+
+What the revised paper still cannot claim, most important first. Nothing here has been started. Job-hours (job-h) are
+computed from PROP's stored times: x + 0 at 5, 6, 8 days 0.77, 0.40, 0.24 h a case; a probing day with its day end about
+1.1 h (M 1.07, A 0.82; RAND up to 1.3). The usual server runs 56 jobs at once, so 56 job-h are about one hour, plus the
+longest single job.
+
+| Rank | Experiment | Closes | Runs | Job-h | Server hours |
+|---|---|---|---|---|---|
+| 1 | **Order MIQP quality.** Re-solve stored hourly order problems with a long limit, offline | 1303 of 2264 order MIQPs stopped at 20 s, median bound gap 27% (A) and 72% (M). We cannot say how close PROP's orders are to optimal | 200 sampled hours x 600 s, then PROP days only if the orders differ | 35 | < 1 |
+| 2 | **Noise, cable and model mismatch with PROP** at 8 + 0, with SB | all robustness results are from earlier arms | noise x2 and x4, cables x0.5 and x2, seeds 81-82 (32 cases, 2 arms) | about 60 | 1 to 2 |
+| 3 | **Real feeders with their own loads (P1.4)**: 8 + 0, 6 + 0, 5 + 0, 5 + 1, NOORD, baselines | four synthetic layouts only; no realistic network | 16 cases | about 60 | 1 to 2 |
+| 4 | **Other layouts with PROP**, at 8 + 0 first, then 5 + 1 | the panel used 240 s limits (arm WG) | 48 cases | 12, then about 90 | 1, then 2 |
+| 5 | **Value of evidence** psi x 1/4 and x 4 on the M set | one operating point of cost against accuracy; 67% of the spend on M days with a leader change comes after the last change | 48 cases x 2 | about 105 | 2 to 3 |
+| 6 | **Votes and swaps ablated**, 8 + 0 and 6 + 0 | both are measured only from pass logs or with earlier arms | 96 cases x 2 arms x 2 points | about 125 | 2 to 3 |
+| 7 | **Transfer (P1.5)**: every passive method on the data each probing rule produced | whether the probing data or the method makes the gain | 96 cases x 4 data sets | about 90 | 2 |
+| 8 | **Unmetered load with PROP** | Appendix B has no result for PROP | 24 cases, three load places, 8 + 0 | about 20 | < 1 |
+| last | **Independent confirmation**, seeds 93-94, after a freeze | every number is development evidence | 32 cases: 5, 6, 8 + 0; NOORD; PROP; eight baseline days | about 400 | 7 to 9 |
+
+Rows 1 to 4 decide what the paper may claim about optimality, robustness and networks, so they come before a freeze.
+Rows 5 to 7 strengthen single paragraphs. Confirmation comes last because any change made after rows 1 to 6 would void it.
+Costs in rows 2, 3 and 7 follow the estimates in `experiments/node_miqp/INVENTORY.md`; row 2 is a reduced form of its P3.

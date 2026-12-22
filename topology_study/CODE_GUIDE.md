@@ -438,7 +438,10 @@ The day row's own tree (from `day_end`, VAL0) stays in `x5_*.jsonl`. Readouts of
 2. **Right path %**: meters whose path of lines from the root is right.
 3. **Behind cabinets %**: the same for meters behind a cabinet line.
 4. **F1** of the meter groupings; **extra (false) lines**; **cabinet lines** found.
-5. Certificates come second: certified cabinet lines and wrong certificates (`wrong_cert_check.py`, DUAL's
+5. Certificates come second. Counting convention: `certified` (rows, DUAL records) counts certified **true** cabinet
+   lines only; `full_wrong` counts certified **false** ones; all certified lines are the sum, and the false-certificate
+   proportion is `full_wrong / (certified + full_wrong)`. Recall (found / true lines) and coverage (certified true /
+   true lines) are separate numbers. Sources: certified cabinet lines and wrong certificates (`wrong_cert_check.py`, DUAL's
    `full_check`).
 6. A solver check goes with every report: node MIQPs proved against stopped, and the stopped gaps in H against m.
 

@@ -1,0 +1,58 @@
+# Outline of `procedure.tex` v22 and inventory of its figures and tables
+
+Development evidence throughout: seeds 81-86, no freeze, no confirmation. Sources and md5s: `PROVENANCE.md`.
+
+## Outline
+
+| Section | Content | Changed from v21 |
+|---|---|---|
+| I Introduction | hidden cabinets, limits of existing methods, gap, four contributions, status of the evidence | new |
+| II Measurement model and topology scoring | measurements; linear model; bounded fit; score and P2 price; what the data can tell apart (Theorem 1) | the unmetered load moved to Appendix B; the lambda = 1.96 prior removed |
+| III Passive identification, Algorithm 1 | candidates and votes; tree MIQP; node MIQP; Re-selection and width price; swaps and polish; termination; when the true tree is kept; local certificate | results moved to V |
+| IV Active probing, Algorithm 2 | questions; predicted separation; feedback; order value; offers and limits; order MIQP; leader; two-start day end; status of the statements | before the experiments, not after; bids of the homes corrected |
+| V Numerical experiments | setting; E1 to E6 | entirely new; the old Section IV (v16-v19 code) removed |
+| VI Conclusions and limitations | | new |
+| Appendix A | proofs | Theorem 1's obsolete second proof removed |
+| Appendix B | unmetered load | from the old Sections II-A and III |
+| Appendix C | builders, baselines, settings | baselines added |
+| Appendix D | sensitivity of the matched-spend result, contrasting day | new |
+
+## Research questions
+
+| | Question | Data | Answer (development) |
+|---|---|---|---|
+| E1 | Does Algorithm 1 find the feeder from passive data? | PROP, SB, nine builders, RNJ and RG tuned, Park, Flynn at 5, 6, 8 days | MAST 95.7 / 98.0 / 99.1%; best baseline 51.9 / 54.1 / 57.0% |
+| E2 | Which steps are needed? | three ablations at 8 and 6 days; pass logs; vote counts | node MIQP and Re-selection; the width price is not shown to matter by the sign test |
+| E3 | What does probing add beyond one more day? | 5 + 0, 6 + 0, NOORD, PROP 5 + 1 | orders +1.59 points; the second start and held price ratio -0.08; mostly microgrids |
+| E4 | Does targeting matter at equal spend? | PROP, RAND-H x 5, EXC, RAND-F x 2 | M +0.82 to +1.06 points; A inconclusive |
+| E5 | What does a day cost, and is it feasible? | delivery and solver logs | about 550 CNY; no limit violated; most order MIQPs not proved |
+| E6 | How far do the results reach? | other layouts with WG; list of what is historical | four fixed layouts; no claim for unseen networks |
+
+## Figures
+
+| Fig. | Purpose | Data | Script | Available |
+|---|---|---|---|---|
+| 1 | the two algorithms | diagram | `make_figures.py workflow` | yes |
+| 2 | a test feeder with its hidden cabinets | cases.json | `feeder` | yes |
+| 3 | generation, Re-selection, swap and polish | illustration | `refinement` | yes (conceptual) |
+| 4 | accuracy against record length | E2P, starts, P1.1 | `passive` | yes |
+| 5 | paired errors 5 + 0, 6 + 0, NOORD, PROP | starts, E2P, P1.2R, P1.2M | `active` | yes |
+| 6 | PROP minus each rule, spend and energy ratios | P1.2M, P1.3 | `matched` | yes |
+| 7 | one probing day, chosen by a stated rule | hourly log | `day` | yes |
+| 8 | delivered energy and accuracy at equal spend | P1.2M, P1.3 | `tradeoff` | yes |
+| 9 (appendix) | the contrasting day | hourly log | `day` | yes |
+| - | a real feeder | needs PROP on the EDP feeders | - | **no**, see `MISSING_EXPERIMENTS.md` |
+
+## Tables
+
+| Table | Data | Available |
+|---|---|---|
+| benchmark; resources and prices | cases.json; the generator at fbe496d | yes |
+| passive comparison | E2P, starts, P1.1 | yes |
+| ablations | E2P | yes |
+| passive against active | starts, E2P, P1.2R, P1.2M | yes |
+| matched spend; sensitivity (appendix) | P1.2M, P1.3 | yes |
+| certificates, coverage, solver, time | all, `passive_full.json` | yes |
+| economics and limits of a day | P1.2M, P1.3 | yes |
+| status of the statements | - | yes |
+| robustness, real feeders | needs PROP runs | **no** |

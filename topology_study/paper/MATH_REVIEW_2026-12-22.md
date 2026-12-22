@@ -207,7 +207,8 @@ The text must not promise more than this:
   moved into or out of L.
 - It says nothing about joint changes of several lines, moves of the load s, or the truth. The existing sentence
   "a tree farther from T is not compared" is right but too weak.
-- **Measured.** EXPERIMENTS.md, "P1.3 RESULT", l. 6363: PROP certified 56 cabinet lines on the 96 development cases
+- **Measured** (corrected 2026-12-22: 57 certified lines, 56 true and 1 false; the first version of this line said "56, one
+  false"). EXPERIMENTS.md, "P1.3 RESULT": PROP certified 57 cabinet lines on the 96 development cases
   (day-end trees after one probing day, DUAL, code fbe496d). One was false: A2p_0 s85, gap 4.93 against m = 4.6.
 - The paper's "Limits" paragraph still quotes X240-era numbers ("1 of 332 … none of the 31"). They are not PROP's.
 
@@ -434,7 +435,7 @@ proof.
   - Algorithm 1: generation without price, Re-selection every pass with w_C, swaps, loop polish, stop. No root swap,
     prune or decided step. 3600 s first MIQP and node MIQPs; 60 s Re-selection.
   - The evidence diagnostic is off in PROP (`evidence = False`). Marked as optional.
-- **Section IV "Limits".** "1 of 332 … none of the 31" (X240-era) → P1.3's 56 and 1.
+- **Section IV "Limits".** "1 of 332 … none of the 31" (X240-era; 331 true + 1 false) → P1.3's 57 certified, 56 true and 1 false.
 - **Algorithm 2 (probing day).** Brought in line with `probe_cert.probe_day` and `leader_fixed.job_dual`.
   - **D3:** the climb is off at the start and after a leader change (START_CLIMB = SWITCH_CLIMB = 0). Questions are
     built from the tree itself.
@@ -465,3 +466,27 @@ The revision is `procedure.tex` v21 (every change marked `% REV:`). After this r
 - the draft compiles without errors, undefined references or overfull boxes (16 pages).
 
 Not changed: the historical evidence of Section IV (v16-v19 runs, kept with its Status note) and Appendix B (builders).
+
+## 16. Second pass for draft v22 (2026-12-22)
+
+The paper was rewritten around PROP. Line numbers in sections 1-15 refer to v20 and v21.
+
+- **Theorem "Residual separation": one wrong assumption removed.** v21 still carried the old second proof beside the
+  new one. It assumed that the unconstrained least-squares estimate of the true tree lies in the bounds. That does not
+  follow from the true impedances lying in the bounds: noise can push the estimate of a small impedance below zero.
+  `paper/scripts/check_theorem.py` shows it on 1,500 random small problems with feasible true coefficients: in 736 of
+  them the estimate leaves the bounds (b_0 > 0). The identity with b_F and b_0 needs no such assumption and holds there
+  to 2e-14. v22 keeps this identity, one proof, and b_0 <= ||P_0 eps||^2 (feasible truth).
+- **Equality conditions stated.** Bound (5): (P_0 - P_C) eps = 0, b_F = 0, and d_F = 0 or xi_F <= 0. Redundant lines
+  (F contains T0): the left bound is attained iff a best bounded fit of T0 is also a best bounded fit of F, the right
+  one iff b_F = 0. If F only removes lines of T0, then P_F = P_C and no noise term is subtracted.
+- **Lemma "Passes".** Unchanged in substance: a complete pass that changes the tree ends with a lower H; inside a pass
+  H need not fall monotonically (generation can lower H and the Re-selection return to the start). The counterexample of
+  a profitable line that stays out is kept as Remark 1.
+- **Lemma "Shape of chi"** has three parts now: old (ii) and (iii) are merged, old (iv) is (iii). Proof made explicit.
+- **Proposition "Structural penalty" dropped.** It justified the older price with lambda = 1.96, which PROP does not use.
+- **Unmetered load** moved to Appendix B, because PROP has no results with such a load.
+- **Certificate** stated as a comparison with listed alternatives at m = 4.6; not a proof of the true topology and not a
+  99% probability. The empirical proportion counts true and false certified lines in the denominator (1/57 for PROP).
+- **Table "Status of the statements"** separates exact results, results exact under the linear model or under fixed
+  Gaussian predictions, sufficient conditions, modelling assumptions, and approximations or calibrated values.

@@ -49,7 +49,8 @@ rest of this file describes earlier versions of the method.
 3. **RESULTS.md**: what the development runs show so far.
 4. **PLAN.md**: next steps and the decisions needed.
 5. **PROPOSALS.md**: rules under test, not adopted (when probing starts, what it targets, stop rules).
-6. [Paper draft v19](paper/procedure.tex) gives the formal claims and algorithms.
+6. [Paper draft v22](paper/procedure.tex) gives the method (PROP), its formal claims and the development results;
+   [paper/PROVENANCE.md](paper/PROVENANCE.md) maps every table and figure to its records.
 7. **CHANGES.md**: what moved here from where, and what changed in the code.
 8. The code: `ptid/`.
 
@@ -58,7 +59,8 @@ rest of this file describes earlier versions of the method.
 ```
 topology_study/
   README.md  METHOD.md  PROTOCOL.md  RESULTS.md  PLAN.md  PROPOSALS.md  CHANGES.md
-  paper/       procedure.tex (current draft), procedure_preview.html (historical snapshot)
+  paper/       procedure.tex (current draft), tables/ and figures/ (written by scripts/), PROVENANCE.md,
+               OUTLINE_AND_INVENTORY.md, MISSING_EXPERIMENTS.md; tables_frozen.tex and procedure_preview.html are historical
   experiments/ run.py, experiment design, final reports, figures and supporting records
   ptid/        the Python package (numpy, scipy, gurobipy only)
     method/    sets, model, builders, miqp, search, labels, anchors, identify (Algorithm 1), probe (Algorithm 2)

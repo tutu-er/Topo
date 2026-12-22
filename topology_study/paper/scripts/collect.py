@@ -1,0 +1,309 @@
+"""Collect every stored tree the paper reports into one file of per-case measures.
+
+Reads the run folders copied from the server (RUNS below) and writes OUT/paper_data.json: one record per (case, point,
+method, repetition) with the accuracy measures, the certificate counts, the solver status and, for probing days, the
+economics; and OUT/provenance.json: the source files with their md5, code commit and resource-model version. Every
+number of the paper's tables and figures is computed from these two files by make_tables.py and make_figures.py.
+
+Accuracy is measured here again from the stored trees with one function for all methods (the MAST of
+ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks made on the way (any failure stops):
+  - the same data: on every case and length, eta, N and the nine builder trees of the ablation rows equal those of the
+    SB rows and of the builder rows; Park's and Flynn's data_md5 equals the builder rows';
+  - the certificate categories, on every day-end tree: a certified line is a true cabinet line (`certified`) or a false
+    one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
+Seeds 81-86 only; any other seed stops the script.
+
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|join RUNS OUT
+"""
+import glob
+import hashlib
+import json
+import os
+import sys
+from collections import Counter, defaultdict
+
+from ptid.method.labels import grouping
+from ptid.method.sets import canonical
+from ptid.runs import main_cases as mc
+
+SEEDS = range(81, 87)
+CASES, SOURCES = {}, {}
+
+
+def case(name):
+    _, _, pool, layout, draw, _, s = name.split("_")
+    if pool != "dev" or int(s[1:]) not in SEEDS:
+        raise SystemExit(f"refused: {name}")
+    if name not in CASES:
+        CASES[name] = mc.make_main(layout, int(s[1:]), int(draw), pool)
+    return CASES[name]
+
+
+def cabinet_lines(T):
+    T = [frozenset(C) for C in T]
+    return {L for L in T if sum(C < L for C in T) >= 2}
+
+
+def measures(name, tree):
+    f = case(name)
+    T = canonical(g for g in (grouping(tuple(C), f.n) for C in tree) if g)
+    roots = [tuple(rl) for rl in f.root_lines()]
+    truth, got = set(canonical(f.truth()[0])), set(T)
+    right, n = mc.right_paths(T, f)
+    rb, nb = mc.right_paths(T, f, sorted({i for rl in roots for i in rl}))
+    cab = cabinet_lines(T)
+    found = sum(r in got for r in roots)
+    false_cab = sum(tuple(sorted(L)) not in truth for L in cab)
+    # every cabinet line of the tree is a found true cabinet line or a false line (exhaustive, exclusive); it need not
+    # hold for an unfinished tree, whose true cabinet line can hold fewer than two lines; asserted for certified trees
+    split = found == sum(frozenset(r) in cab for r in roots) and len(cab) == found+false_cab
+    return dict(n=n, kept=int(n-mc.mast_metrics(T, f)["mast_distance"]), right=int(right), rb=int(rb), nb=int(nb),
+                cab=found, cabs=len(roots), false_cab=false_cab, split=split, false=len(got-truth), missed=len(truth-got),
+                f1=2*len(got & truth)/(len(got)+len(truth)) if got or truth else 1., exact=int(got == truth))
+
+
+def rec(name, point, method, tree, rep=1, **kw):
+    f = case(name)
+    _, _, _, layout, draw, _, s = name.split("_")
+    m = measures(name, tree) if tree is not None else \
+        dict(n=f.n, kept=0, right=0, rb=0, nb=0, cab=0, cabs=len(f.root_lines()), false_cab=0, false=0,
+             missed=len(f.truth()[0]), f1=0., exact=0, failed=1)
+    if tree is None:
+        m["nb"] = len({i for rl in f.root_lines() for i in rl})
+    return dict(case=name, layout=layout, set="M" if layout[0] == "M" else "A", draw=int(draw), seed=int(s[1:]),
+                point=point, method=method, rep=rep, **m, **kw)
+
+
+def rows(path, label, **note):
+    raw = open(path, "rb").read()
+    out = [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
+    source(path, raw, label, len(out), **note)
+    return out
+
+
+def ends(path, label, **note):
+    raw = open(path, "rb").read()
+    out = json.loads(raw)
+    source(path, raw, label, len(out), **note)
+    return out
+
+
+def source(path, raw, label, n, **note):
+    SOURCES[os.path.relpath(path, RUNS).replace("\\", "/")] = dict(md5=hashlib.md5(raw).hexdigest(), records=n,
+                                                                    label=label, **note)
+
+
+def solves(log):
+    """Topology node and tree MIQPs of a solve log: proved, stopped, the largest gap of a stopped one (H units)."""
+    xs = [x for x in log if x["kind"] in ("node", "tree") and x.get("step") != "certificate"]
+    gaps = [x["gap"] for x in xs if x["status"] != 2]
+    return dict(miqps=len(xs), stopped=len(gaps), max_gap=max((g for g in gaps if g is not None), default=0.),
+                unknown_gap=sum(g is None for g in gaps))
+
+
+def passes(name, start, ps):
+    """Per pass: H and the meters kept after the start, the Re-selection, the swaps and the polish; what each did."""
+    out = []
+    for p in ps:
+        g = p["log"]
+        kept = {k: measures(name, T)["kept"] for k, T in g["trees"].items()}
+        lines = {k: len({tuple(sorted(C)) for C in T}) for k, T in g["trees"].items()}
+        out.append(dict(H=g["H"], kept=kept, lines=lines, added=len(p["added"]), swaps=p["swaps"], polish=p["polish"],
+                        times=p.get("times")))
+    return out
+
+
+def dual(e, name, point, method, rep=1, **kw):
+    src = e["cert_source"]["D"]
+    c = dict(e["logged_certs"], **src["full"]) if src["logged"] else e["outcomes"]["D"][1]
+    topo = [x for k, log in e["solve_log"].items() if k != "certificate" for x in log]
+    r = rec(name, point, method, e["trees"]["D"], rep, certified=c["certified"], false_cert=c["full_wrong"],
+            restricted_wrong=c["wrong"], false_cert_lines=c["full"], cert_reused=bool(src["logged"]),
+            solver=solves(topo), dual_seconds=e["seconds"], path=e["why"]["D"]["path"],
+            kept_TN=measures(name, e["trees"]["N:every"])["kept"], kept_TL=measures(name, e["trees"]["L:every"])["kept"],
+            kept_leader=measures(name, e["trees"]["L0"])["kept"], kept_first=measures(name, e["trees"]["N0"])["kept"],
+            beta=e["penalty"]["beta"], **kw)
+    assert r["split"] and r["cab"] == c["found"] and r["false_cab"] == c["false_cabinets"], (name, method, rep)
+    return r
+
+
+def economics(r, cap_kw):
+    """The day's purchases. cap_kw: the case's aggregate power cap (kW), from the plan-following days' logs."""
+    S = r["splits"]["1"]
+    day, = S["days"]
+    H = day["hourly"]
+    orders = [(int(j), u) for h in H for j, u in (h.get("order") or {}).items()]
+    kw = [sum(abs(u) for u in h["order"].values()) for h in H if h.get("order")]
+    D = [h["delivery"] for h in H if h.get("delivery")]
+    sv = [h["solver"] for h in H if h.get("solver")]
+    asked = [h["hour"] for h in H if h["asked"]]            # the hours whose leader is new
+    spent = [h["cost"] or 0. for h in H]
+    return dict(settled=day["settled"], committed=day["cost"], kwh=day["kwh"], kwh_delivered=day["kwh_delivered"],
+                hours=day["hours"], orders=len(orders), users=len({j for j, _ in orders}),
+                up=sum(u > 0 for _, u in orders), down=sum(u < 0 for _, u in orders), cap_kw=cap_kw,
+                at_cap=sum(x >= cap_kw-1e-3 for x in kw), util=[round(x/cap_kw, 4) for x in kw],
+                at_twelve=sum(len(h["order"]) >= 12 for h in H if h.get("order")),
+                short=sum(d.get("kwh_short") or 0 for d in D), over=sum(d.get("kwh_over") or 0 for d in D),
+                accepted=sum(d.get("kwh_accepted") or 0 for d in D),
+                violations=[sum(d["violations"][i] for d in D if d.get("violations")) for i in range(3)],
+                at_limit=dict(sum((Counter(d.get("at_limit") or {}) for d in D), Counter())),
+                stop=dict(Counter(h["baseline"]["stop"] for h in H if "baseline" in h)),
+                exc_status=dict(Counter(s for h in H for s in (h.get("baseline") or {}).get("status", []) or [])),
+                order_status=dict(Counter(s.get("status") for s in sv)),
+                order_gaps=[round((s["bound"]-s["J"])/s["bound"], 4) for s in sv
+                            if s.get("status") == "time limit" and s.get("bound") and s.get("J") is not None],
+                leader_changes=asked, spent_after=sum(spent[asked[-1]:]) if asked else None,
+                open_start=len(H[0]["open"]), open_last=len(H[-1]["open"]), hourly_cost=[round(x, 2) for x in spent], day_seconds=S.get("seconds"))
+
+
+def J(*p):
+    return os.path.join(RUNS, *p)
+
+
+def passive(R, checks):
+    log = {}
+    # ---------------------------------------------------------------- passive: PROP and its ablations (code a1672e9)
+    builders, model = {}, {}
+    for d in (8, 6):
+        for r in rows(J("E2P", f"d{d}_E2P_s8186.jsonl"), f"PROP and ablations {d} + 0", code="a1672e9", version="no orders"):
+            name = r["feeder"]["name"]
+            builders[name, d] = {k: canonical(tuple(C) for C in T) for k, T in r["builder_trees"].items()}
+            model[name, d] = (r["penalty"]["eta"], r["penalty"]["N"])
+            for arm, key in (("WGT", "PROP"), ("W0T", "PROP-price"), ("W0NT", "PROP-price-reselect"),
+                             ("WGBT", "PROP-nodeMIQP")):
+                a = r["arms"][arm]
+                x = rec(name, f"{d}+0", key, a["tree"], certified=sum(a["certified"]), solver=solves(a["solve_log"]),
+                        seconds=a["seconds"], beta=r["penalty"]["beta"], stop=a["stop"], npass=len(a["passes"]),
+                        wide=[[w["children"], w["status"]] for w in a["wide_nodes"]],
+                        first_kept=measures(name, a["passes"][0]["log"]["trees"]["start"])["kept"])
+                if arm == "WGT":
+                    x["passes"] = passes(name, None, a["passes"])
+                    x["node_solves"] = [[s["size"], s["seconds"], s["status"]] for s in a["solve_log"]
+                                        if s["kind"] == "node" and s["step"] == "generation"]
+                R.append(x)
+    for q in ("8182", "8384", "8586"):
+        for r in rows(J("WGT_full", "parts", f"starts_WGT_s{q}.jsonl"), "PROP 5 + 0", code="a6f837c", version="no orders"):
+            s = r["splits"]["1"]["start"]
+            assert s["hours"] == 120
+            R.append(rec(r["feeder"], "5+0", "PROP", s["tree"], certified=sum(s["certified"]), false_cert=0,
+                         solver=solves(s["solve_log"]), seconds=r["splits"]["1"]["seconds"]))
+    # ------------------------------------------------------------------------------------- passive: SB and builders
+    for d in (8, 6, 5):
+        for r in rows(J("P1_apply", "ref", f"d{d}_SBP2_s8186.jsonl"), f"SB {d} + 0", version="no orders"):
+            name, a = r["feeder"]["name"], r["arms"]["SB"]
+            if (name, d) in model:
+                assert model[name, d] == (r["penalty"]["eta"], r["penalty"]["N"]), (name, d)
+                checks["SB rows with PROP's eta and N"] += 1
+            R.append(rec(name, f"{d}+0", "SB", a["tree"], seconds=a["seconds"]))
+        md5 = {}
+        for r in rows(J("P1_apply", f"bt_apply_d{d}.jsonl"), f"tree builders {d} + 0", code=None, version="no orders"):
+            name = r["feeder"]
+            md5[name] = r["data_md5"]
+            if (name, d) in builders:
+                assert {k: canonical(tuple(C) for C in T) for k, T in r["nine"].items()} == builders[name, d], (name, d)
+                checks["builder rows with PROP's nine trees"] += 1
+            nine = {k: rec(name, f"{d}+0", f"builder {k}", T) for k, T in r["nine"].items()}
+            R.extend(nine.values())
+            best = max(nine.values(), key=lambda x: (x["kept"], x["f1"]))
+            R.append(dict(best, method="best builder"))
+            for b, key in (("rnj", "RNJ-t"), ("rg", "RG-t")):
+                T = r["trees"][b][f"{r['tol'][b]:g}"] if isinstance(r["trees"][b], dict) else r["trees"][b]
+                R.append(rec(name, f"{d}+0", key, T, tol=r["tol"][b]))
+        log[f"md5 {d}"] = md5
+    for r in rows(J("P1_apply", "ref", "park_s8486.jsonl"), "Park et al. 84-86", version="no orders"):
+        p, d = r["methods"]["park"], r["days"]
+        assert r["data_md5"] == log[f"md5 {d}"][r["feeder"]]
+        checks["Park rows with the builders' data"] += 1
+        R.append(rec(r["feeder"], f"{d}+0", "Park", p["tree"] if p["status"] == "ok" else None, seconds=p["seconds"]))
+    for path in sorted(glob.glob(J("P1_apply", "fl_apply_*.jsonl"))+glob.glob(J("P1_apply", "fl_insample_*.jsonl"))):
+        for r in rows(path, "Flynn et al., calibrated", version="no orders"):
+            p, d = r["calibrated"]["flynn"], r["days"]
+            assert r["data_md5"] == log[f"md5 {d}"][r["feeder"]]
+            checks["Flynn rows with the builders' data"] += 1
+            R.append(rec(r["feeder"], f"{d}+0", "Flynn", p["tree"] if p["status"] == "ok" else None))
+    # --------------------------------------------------- four other layouts, 8 + 0 (code arm WG: 240 s node MIQPs)
+    for path, arm, key in (("d8_WG_regime_s8186.jsonl", "WG", "WG-240s"), ("d8_SBP2_regime_s8186.jsonl", "SB", "SB")):
+        for r in rows(J("P1_apply", "ref", path), f"other layouts, {key}", version="no orders"):
+            a = r["arms"][arm]
+            R.append(rec(r["feeder"]["name"], "8+0 other", key, a["tree"], seconds=a["seconds"],
+                         certified=sum(a["certified"]) if key != "SB" else 0, solver=solves(a.get("solve_log", []))))
+    for r in rows(J("P1_apply", "bt_apply_regime_d8.jsonl"), "other layouts, builders", version="no orders"):
+        for b, key in (("rnj", "RNJ-t"), ("rg", "RG-t")):
+            T = r["trees"][b][f"{r['tol'][b]:g}"] if isinstance(r["trees"][b], dict) else r["trees"][b]
+            R.append(rec(r["feeder"], "8+0 other", key, T, tol=r["tol"][b]))
+
+
+def probing(R, checks):
+    """One probing day after five passive days (5 + 1), DUAL day ends: NOORD, PROP, RAND-H, RAND-F, EXC."""
+    for name, e in ends(J("P1_closedR", "end_WGTnoord_s8186.json"), "NOORD 5 + 1, DUAL ends", code="a6f837c",
+                        version="no orders (M: battery 1, cap 1; equivalence to 2/2 verified)").items():
+        R.append(dual(e, name, "5+1", "NOORD"))
+    base, prop, cap = 0, {}, {}
+    for part in ("P13S81", "P13S82to86"):
+        e = ends(J("P13", part, "prop_end.json"), "PROP 5 + 1, DUAL ends", code="a6f837c (A) / 90e65e0, fbe496d (M)",
+                 version="M: battery 2, cap 2")
+        for r in rows(J("P13", part, "plan.jsonl"), "PROP 5 + 1, days", version="M: battery 2, cap 2"):
+            prop[r["feeder"]] = (r, e[r["feeder"]])
+        H = hashlib.md5()
+        for path in sorted(glob.glob(J("P13", part, "jobs", "*", "day.jsonl"))):
+            raw = open(path, "rb").read()
+            end = open(os.path.join(os.path.dirname(path), "end.json"), "rb").read()
+            H.update(raw), H.update(end)
+            r, x = json.loads(raw), json.loads(end)
+            S = r["splits"]["1"]
+            c = [h["baseline"]["cap_kw"] for h in S["days"][0]["hourly"] if "baseline" in h]
+            assert max(c)-min(c) < 1e-9 and abs(cap.setdefault(r["feeder"], c[0])-c[0]) < 1e-9, path
+            R.append(dict(dual(x[r["feeder"]], r["feeder"], "5+1", S["baseline"]["rule"], S["baseline"]["rep"]),
+                          **economics(r, cap[r["feeder"]])))
+            base += 1
+        SOURCES[f"P13/{part}/jobs/*/(day.jsonl, end.json)"] = dict(
+            md5=H.hexdigest(), records=sum(1 for _ in glob.glob(J("P13", part, "jobs", "*", "day.jsonl"))),
+            label="RAND-H, RAND-F, EXC 5 + 1, days and DUAL ends (md5 over the sorted files)", code="fbe496d",
+            version="M: battery 2, cap 2")
+    assert len(prop) == 96 and base == 768
+    for name, (r, e) in prop.items():
+        R.append(dict(dual(e, name, "5+1", "PROP"), **economics(r, cap[name])))
+
+
+def main(part, runs, out):
+    """part: passive, probing (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    global RUNS
+    RUNS = runs
+    R, checks = [], Counter()
+    if part != "join":
+        dict(passive=passive, probing=probing)[part](R, checks)
+        with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
+            json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
+        print(part, len(R), dict(checks))
+        return
+    for part in ("passive", "probing"):
+        x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
+        R += x["rows"]
+        SOURCES.update(x["sources"])
+        checks.update(x["checks"])
+    # ------------------------------------------------------------------------------------------------ the full check
+    path = os.path.join(out, "passive_full.json")
+    if os.path.exists(path):
+        full = json.load(open(path))
+        SOURCES["PAPER/passive_full.json"] = dict(md5=hashlib.md5(open(path, "rb").read()).hexdigest(), records=2,
+                                                  label="full false-certificate check, PROP 8 + 0 and 6 + 0",
+                                                  code="fbe496d", version="no orders")
+        for d in (8, 6):
+            q = full[f"d{d}_E2P_s8186.jsonl"]
+            bad = {c["case"]: sum(x["decided"] for x in c["lines"]) for c in q["cases"]}
+            for x in R:
+                if x["method"] == "PROP" and x["point"] == f"{d}+0":
+                    x["false_cert"] = bad.get(x["case"], 0)
+            assert q["trees"] == 96
+    n = Counter((x["point"], x["method"]) for x in R)
+    print(dict(checks))
+    for k in sorted(n):
+        print(k, n[k])
+    with open(os.path.join(out, "paper_data.json"), "w", encoding="utf-8", newline="\n") as g:
+        json.dump(R, g)
+    with open(os.path.join(out, "provenance.json"), "w", encoding="utf-8", newline="\n") as g:
+        json.dump(dict(sources=SOURCES, checks=dict(checks)), g, indent=1)
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:4])

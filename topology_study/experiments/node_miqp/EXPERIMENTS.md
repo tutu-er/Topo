@@ -6360,8 +6360,14 @@ Reports stay off the repo (REPORT.md, STAGE2.md in the run folders). Repetitions
 - Repetitions differ in 36 of 96 cases (RAND-H) and 20 of 96 (RAND-F), mostly M.
 - Solver: PROP and EXC topology node MIQPs all proved (3978, 4577); stopped RAND-H 5 of 22707, RAND-F 1 of 9062, all on
   M2p_1, gaps up to 63.9 H. Without those cases: +0.47, +0.57, +0.42.
-- Certificates (full check): PROP 56, 1 wrong (A2p_0 s85, gap 4.93, known); RAND-H 206 over five repetitions, 1 wrong;
-  EXC 39, 1 wrong; RAND-F 86 over two, 1 wrong.
+- Certificates (full check; CORRECTED 2026-12-22, the user: "the false-certificate proportion is 1/57, rather than 1/56").
+  `certified` counts certified TRUE cabinet lines only (node_probe2.outcome: a true line found in the tree and
+  certified), `full_wrong` the certified FALSE ones, so all certified lines are their sum. False / all certified: PROP
+  1/57 (56 true; the false one A2p_0 s85, gap 4.93, known); RAND-H 1/207 over five repetitions; EXC 1/40; RAND-F 1/87
+  over two; NOORD 0/38. Identification recall and certification coverage are over the 120 true cabinet lines: PROP
+  106/120 found, 56/120 certified. Recounted on every DUAL tree (864 of P1.3, 96 NOORD): the found true and the false
+  cabinet lines are together exactly the tree's cabinet lines (one tree has two false lines for one missed), so the
+  categories are exhaustive and exclusive. The earlier text gave 56, 206, 39 and 86 as if they were all certificates.
 - Reading: RAND-F secondary (PROP buys in 95.1% of hours, so shuffling the hours changes little). Development seeds; not an
   independent confirmation. Seeds 93-94 untouched, no freeze.
 
@@ -6394,6 +6400,26 @@ finding checked again on the code and the stored rows. **No bug that changes a t
   passes; Theorem 1 is an exact identity; the certificate is stated as local (no joint change of lines); the line price
   in the paper is now P2.
 - Code guide: `topology_study/CODE_GUIDE.md`.
+
+**The paper rewritten around PROP: draft v22 (2026-12-22; the user: "I approve rewriting the paper using the latest PROP
+development results, including P1.2M and P1.3").** Development evidence only: no freeze, no confirmation, no new server
+run, no methodology change; seeds 93-94 untouched.
+- *Where.* `paper/procedure.tex` (v22); numbers from `paper/scripts/` (collect, make_tables, make_figures) into
+  `paper/tables/` and `paper/figures/`; `paper/PROVENANCE.md` maps each table and figure to its rows, code and resource
+  versions; `paper/OUTLINE_AND_INVENTORY.md`; `paper/MISSING_EXPERIMENTS.md` (ranked, with costs; none started).
+- *Order.* Model and scoring, Algorithm 1, Algorithm 2, then the experiments by question: E1 passive, E2 ablations,
+  E3 value of probing, E4 targeting at equal spend, E5 cost and feasibility, E6 reach. X240-era and v16-v19 results are
+  not used as evidence for PROP. The other layouts (WG, 240 s limits) are labelled as not PROP.
+- *Passive certificates, full check, new here* (`paper/scripts/passive_full_check.py`; false / all certified): 5 + 0
+  0/19; 6 + 0 0/35; 8 + 0 1/61 (M2p_1 s86, 21 meters, gaps 9.05 and 4.88). Found and certified true cabinet lines of 120:
+  5 + 0 75 and 19; 6 + 0 89 and 35; 8 + 0 109 and 60.
+- *Read again from the rows.* No cabinet line is in the voted pool at 8 or 6 days (0 of 120), 7 and 5 are in some
+  builder's tree: all cabinet lines PROP finds come from its node searches. The width price is not shown to matter by the
+  sign test (10 better, 5 worse at 8 days). The day end without orders changes nothing (NOORD - 6 + 0 -0.08 points);
+  the orders give +1.59 points, almost all of it in set M. Order MIQPs: 1303 of 2264 stopped at 20 s, median bound gap
+  27% (A) and 72% (M).
+- *Mathematics.* See `paper/MATH_REVIEW_2026-12-22.md` section 16: Theorem 1's second proof used a wrong assumption (the
+  unconstrained estimate inside the bounds; false in 736 of 1500 random problems with feasible truth) and is removed.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
