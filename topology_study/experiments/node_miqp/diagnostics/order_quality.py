@@ -151,6 +151,8 @@ def recover(P, model, trees, name, gap, base, seconds):
     if name.startswith("new at "):
         rest, where = tree, name[7:]
         fam = canonical([*basis(model.leaves), *rest])
+        if where != "root" and int(where[1:]) >= len(tree):
+            return None
         node = max(fam, key=len) if where == "root" else tree[int(where[1:])]
         kids, out = list(children(fam, model.leaves)[node]), []
     else:
@@ -184,12 +186,15 @@ def rebuild(row, until):
     log = {e["hour"]: e for e in hourly(row)}
     now, cases, gates, kappas = {}, {}, {}, []
     menu0, deliver0, order0, shrink0, ask0 = world.menu, world.deliver, P.order, P.shrink, P.ask
-    asks = []
+    asks, started = [], []
 
     def ask(model, tree, seconds=P.SECONDS, **kw):
         """The questions, with those that a node MIQP's time limit changed put back as the log has them (`recover`)."""
         trees = ask0(model, tree, seconds, **kw)
         e = log[now.get("hour", -1)+1]                     # built before the hour's menu, on the hour's data
+        if not asks and not started and e["asked"]:        # a rival led at once: hour 0 logs the second build only
+            started.append(1)
+            return trees
         gaps = {**e["open"], **(e.get("closed") or {})}    # every question of the hour
         base = P.score(model, trees[e["lead"]]) if e["lead"] in trees else P.score(model, trees["T"])
         limited = lambda k: k.startswith("new at ") or k.endswith(" other")
@@ -565,7 +570,7 @@ def write(path, row):
         fh.write(json.dumps(row)+"\n")
 
 
-def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 82)):
+def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 82), only=None):
     """Rebuild every stored day, longest first, and solve its hours' order problems as soon as it is there. The days of
     seeds 82-86 are rebuilt beside seed 81's to keep the machine busy, but none of their hours is solved before seed
     81's gate and controls have passed; if they fail, the run ends. A resumed run keeps the finished days and hours."""
@@ -573,7 +578,8 @@ def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 
     (out/"days").mkdir(parents=True, exist_ok=True)
     (out/"nodes").mkdir(exist_ok=True)
     S = json.load(open(sample_file, encoding="utf-8"))
-    want, rows = defaultdict(list), {r["feeder"]: r for r in rows_of(plans)}
+    want, rows = defaultdict(list), {r["feeder"]: r for r in rows_of(plans) if not only or r["feeder"] in only}
+    assert not only or set(only) == set(rows)
     drawn = {(h["feeder"], h["hour"]) for h in S["hours"]}
     for n, r in rows.items():
         for e in hourly(r):
@@ -769,6 +775,7 @@ def main():
     p.add_argument("--workers", type=int, required=True)
     p.add_argument("--long", type=float, default=LONG)
     p.add_argument("--second", type=float, default=SECOND)
+    p.add_argument("--only", help="days of seeds 82-86 to run again after seed 81 has passed (names, with commas)")
     p = b.add_parser("read")
     p.add_argument("sample")
     p.add_argument("out")
@@ -790,7 +797,8 @@ def main():
     elif a.what == "check":
         sys.exit(0 if check(a.day, int(a.n), int(a.seed)) else 1)
     elif a.what == "run":
-        sys.exit(0 if run(a.sample, a.out, a.plans, a.workers, a.long, a.second) else 1)
+        only = a.only and a.only.split(",")
+        sys.exit(0 if run(a.sample, a.out, a.plans, a.workers, a.long, a.second, (82,) if only else (81, 82), only) else 1)
     else:
         print(json.dumps(read(a.sample, a.out, a.plans), indent=1))
 
