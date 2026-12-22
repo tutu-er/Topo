@@ -1,7 +1,10 @@
-# Order quality check: plan for review (2026-12-22)
+# Order quality check: plan (2026-12-22)
+
+**Approved by the user on 2026-12-22 ("Start it").** Section 9 lists what the code fixed or changed before any hour was
+solved.
 
 How far are PROP's hourly orders from the best orders they could have been? The user, 2026-12-22: "Order quality check"
-(first on the ranked list of `paper/MISSING_EXPERIMENTS.md`). **Plan only: no code written, nothing run.** It re-solves
+(first on the ranked list of `paper/MISSING_EXPERIMENTS.md`). It re-solves
 stored order problems. It changes no rule of PROP, makes no new probing day, uses no truth, and leaves seeds 93-94 alone.
 
 ## 1. What we know from the stored rows (PROP's 96 days)
@@ -108,3 +111,37 @@ Then the question is whether better orders give better trees: PROP's days of tha
 at 20 s, because repeated days already differ by solver timing (phase S8: identical on 26 of 52 days). About 140
 job-hours for M or 120 for A, both arms with day ends. A longer limit in PROP itself would be a change of method and is the
 user's decision.
+
+## 9. Fixed before the run
+
+Written on 2026-12-22 after the tests on the PC and before the server run. The tests had solved 16 hours of two seed-81
+days (M1_1 and A1_1); these hours are solved again in the run.
+
+Code: `diagnostics/order_quality.py` (sample, rebuild, solves, run, readout), `P1/order_quality.sh` (server preflight);
+the drawn hours: `P1/order_quality_sample.json`.
+
+**What the tests showed**
+- Rebuild: A1_1 passes in all 24 hours. M1_1 passes in 20 of 24 on the PC. In its first hours some line parameters are not
+  fixed by the data, and the PC's libraries pick another of the equally good fits than the server's did. The gate is
+  therefore judged on the server, with the libraries of the original runs.
+- Both solvers agree with full enumeration on 276 reduced menus, 211 of them with a delta_R below 1/2.
+- The second formulation proves most full hours within seconds, among them hours that PROP's MIQP left at gaps of 50-90%.
+
+**Changes to sections 4, 5 and 7**
+1. **The second formulation goes first**, up to 300 s. PROP's own MIQP runs for 600 s only where that leaves a gap above 1%.
+2. **All 2264 order problems of the 96 days are solved, not only the 248 drawn ones.** With change 1 this costs less than
+   the approved 118 job-hours. The rules of section 6 are applied to the drawn hours, as approved; the same measures on
+   all hours are reported beside them.
+3. **The second formulation branches on the squares themselves.** Section 5 planned chords on fixed intervals. The code
+   gives each square its own variable and lets the solver split its interval where needed: the same chord bound, refined
+   without a fixed grid.
+4. **No nondecreasing envelope for delta_R < 1/2.** It can lie far above the evidence where that dips. The code holds q at
+   its value from both sides and uses PROP's piecewise-linear bound there: tighter and still valid.
+5. **Every order the solvers pass through is scored** with the true objective, so B is the best order seen.
+6. **Controls:** in no hour that PROP proved may the best order exceed the logged bound by more than 0.5%.
+7. **Order of the work.** The days of seeds 82-86 are rebuilt beside seed 81's so that the server is not idle, but none of
+   their order problems is solved before seed 81's gate (at most 10% of its 64 drawn hours fail) and controls pass.
+8. A logged order may pass a limit by the solver's own tolerance (2e-6 pu); it then still counts as within the limits.
+9. An hour that fails the gate is dropped; its stratum's weight is spread over the hours that are left.
+10. **Reported beside the pooled loss: the mean loss with every hour equal.** The pooled loss weighs hours by their value,
+   and 5% of the stopped hours hold 42% (A) and 62% (M) of it.
