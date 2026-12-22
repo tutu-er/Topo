@@ -118,9 +118,61 @@ def excess(case, u, cost, budget):
                      (low-v).max(), (v-high).max(), np.count_nonzero(u)-poe.HOMES))
 
 
+def passed_through(call):
+    """call() with every incumbent of its MIQPs recorded: the sets of binaries at 1, in the order they were found."""
+    import gurobipy as gp
+    seen, plain = [], gp.Model
+
+    class Traced(plain):
+        def optimize(self, callback=None):
+            self.update()
+            z = [v for v in self.getVars() if v.VType == gp.GRB.BINARY]
+
+            def keep(model, where):
+                if where == gp.GRB.Callback.MIPSOL:
+                    s = tuple(k for k, x in enumerate(model.cbGetSolution(z)) if x > .5)
+                    if s not in seen:
+                        seen.append(s)
+            super().optimize(keep)
+    gp.Model = Traced
+    try:
+        call()
+    finally:
+        gp.Model = plain
+    return seen
+
+
+def recover(P, model, trees, name, gap, base, seconds):
+    """The rival `name` ("new at ...", or a line's "other") of the questions `trees` as the stored day had it, where the
+    node MIQP's time limit gave another tree here: among the trees that the same MIQP passes through in twice its time,
+    the only one whose gap to `base` is the logged one (2 decimals). None without exactly one."""
+    from ptid.method.sets import basis, canonical, children
+    tree = canonical(trees["T"])
+    if name.startswith("new at "):
+        rest, where = tree, name[7:]
+        fam = canonical([*basis(model.leaves), *rest])
+        node = max(fam, key=len) if where == "root" else tree[int(where[1:])]
+        kids, out = list(children(fam, model.leaves)[node]), []
+    else:
+        L = tree[int(name.split()[0][1:])]
+        rest = canonical(C for C in tree if C != L)
+        fam = canonical([*basis(model.leaves), *rest])
+        node = min((C for C in fam if set(L) < set(C)), key=len)
+        kids = list(children(fam, model.leaves)[node])
+        out = [frozenset(a for a, kid in enumerate(kids) if set(kid) <= set(L))]
+    from ptid.runs.node_study import union_search
+    start = union_search(model, rest, kids, **({"forbid": out[0]} if out else {}))
+    unions = passed_through(lambda: P.node_miqp(model, rest, kids, 2*seconds, exclude=out, start=start))
+    if start is not None:
+        unions.append(tuple(sorted(start)))
+    fits = {canonical([*rest, tuple(sorted(i for a in s for i in kids[a]))]) for s in unions if 2 <= len(s) < len(kids)}
+    fits = [T for T in fits if abs(P.score(model, T)-base-gap) <= .00501]
+    return fits[0] if len(fits) == 1 else None
+
+
 def rebuild(row, until):
     """The stored day `row` replayed to hour `until` with the logged orders in place of eq. 17's. Returns ({hour: the
-    order problem}, [each hour's gates], why it ended early or None)."""
+    order problem}, [each hour's gates], [each build of the questions], why it ended early or None)."""
     from ptid.runs import households, main_cases as mc, probe_cert as P, probe_order_exact as poe
     from ptid.runs.node_study import BASE_KW, Simulator
     import day_replay as DR
@@ -131,7 +183,28 @@ def rebuild(row, until):
     world = households.world(f, sim, first)
     log = {e["hour"]: e for e in hourly(row)}
     now, cases, gates, kappas = {}, {}, {}, []
-    menu0, deliver0, order0, shrink0 = world.menu, world.deliver, P.order, P.shrink
+    menu0, deliver0, order0, shrink0, ask0 = world.menu, world.deliver, P.order, P.shrink, P.ask
+    asks = []
+
+    def ask(model, tree, seconds=P.SECONDS, **kw):
+        """The questions, with those that a node MIQP's time limit changed put back as the log has them (`recover`)."""
+        trees = ask0(model, tree, seconds, **kw)
+        e = log[now.get("hour", -1)+1]                     # built before the hour's menu, on the hour's data
+        gaps = {**e["open"], **(e.get("closed") or {})}    # every question of the hour
+        base = P.score(model, trees[e["lead"]]) if e["lead"] in trees else P.score(model, trees["T"])
+        limited = lambda k: k.startswith("new at ") or k.endswith(" other")
+        note = dict(hour=e["hour"], questions=len(gaps), recovered=[], lost=[], dropped=[])
+        for k, g in gaps.items():
+            if limited(k) and (k not in trees or abs(P.score(model, trees[k])-base-g) > .00501):
+                T = recover(P, model, trees, k, g, base, seconds)
+                note["lost" if T is None else "recovered"].append(k)
+                if T is not None:
+                    trees[k] = T
+        for k in [k for k in trees if k not in gaps and k != e["lead"] and limited(k)]:
+            note["dropped"].append(k)                      # the stored day's tree of this name was no question
+            del trees[k]
+        asks.append(note)
+        return trees
 
     def menu(h):
         if h > until:
@@ -188,7 +261,7 @@ def rebuild(row, until):
                                        for k in ("kwh_delivered", "settled"))
         return dp, dq, d
 
-    world.menu, world.deliver, P.order, P.shrink = menu, deliver, order, shrink
+    world.menu, world.deliver, P.order, P.shrink, P.ask = menu, deliver, order, shrink, ask
     why = None
     try:
         P.probe_day(f, sim, sim.hours(0, first), start["tree"], first, attached=[x["line"] for x in start["undecided"]],
@@ -196,18 +269,18 @@ def rebuild(row, until):
     except Done as x:
         why = x.args[0]
     finally:
-        P.order, P.shrink = order0, shrink0
-    return cases, [gates[h] for h in sorted(gates)], why
+        P.order, P.shrink, P.ask = order0, shrink0, ask0
+    return cases, [gates[h] for h in sorted(gates)], asks, why
 
 
 def rebuild_job(row, until, out):
     t0 = time.perf_counter()
-    cases, gates, why = rebuild(row, until)
+    cases, gates, asks, why = rebuild(row, until)
     p = Path(out)/f"{row['feeder']}.pkl.gz"
     with gzip.open(str(p)+".part", "wb") as fh:
         pickle.dump(cases, fh)
     os.replace(str(p)+".part", p)
-    return dict(feeder=row["feeder"], until=until, gates=gates, why=why, seconds=round(time.perf_counter()-t0, 1),
+    return dict(feeder=row["feeder"], until=until, gates=gates, asks=asks, why=why, seconds=round(time.perf_counter()-t0, 1),
                 code=row["splits"]["1"]["switches"]["code"]["commit"][:8])
 
 
@@ -480,6 +553,13 @@ def check(day, n, seed):
 
 
 # ------------------------------------------------------------------ the run
+def halt(pool):
+    """End the pool now: its running rebuilds are not needed any more."""
+    for p in list((getattr(pool, "_processes", None) or {}).values()):
+        p.terminate()
+    pool.shutdown(wait=False, cancel_futures=True)
+
+
 def write(path, row):
     with open(path, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(row)+"\n")
@@ -556,7 +636,7 @@ def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 
                 passed = gate() if 81 in blocks else True
                 if not passed:
                     say("STOP: seed 81 did not pass; no further hour is solved")
-                    pool.shutdown(wait=True, cancel_futures=True)
+                    halt(pool)
                     return False
                 for n in done:
                     if want.get(n) and want[n][0]["block"] != 81:
@@ -573,7 +653,7 @@ def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 
                     write(out/"errors.jsonl", dict(what=what, feeder=n, hour=h, error=f"{type(x).__name__}: {x}"[:500]))
                     say(f"ERROR {what} {n} {h}: {type(x).__name__}: {x}")
                     if what == "day":
-                        r = dict(feeder=n, until=None, gates=[], why="error", seconds=None)
+                        r = dict(feeder=n, until=None, gates=[], asks=[], why="error", seconds=None)
                     else:
                         continue
                 if what == "day":
@@ -583,12 +663,14 @@ def run(sample_file, out, plans, workers, long=LONG, second=SECOND, blocks=(81, 
                     good = sum(h["hour"] in ok for h in want[n])
                     say(f"day {n}: order problems that pass {good} of {len(want[n])}, all rebuilt hours "
                         f"{len(ok)} of {len(r['gates'])}, {(r['seconds'] or 0)/60:.1f} min"
+                        + "".join(f", {k} at hour {a['hour']}: {', '.join(a[k])}" for a in r["asks"]
+                                  for k in ("recovered", "lost", "dropped") if a[k])
                         + (f", ended: {r['why']}" if r["why"] else ""))
                     if want[n][0]["block"] == 81 or passed:
                         queue_hours(n)
                     if passed is None and seed_of(n) == 81 and rebuilt_ok()[1] > GATE_SHARE:
                         say("STOP: more than 10% of seed 81's drawn hours failed the rebuild")
-                        pool.shutdown(wait=True, cancel_futures=True)
+                        halt(pool)
                         return False
                 else:
                     solved[n, h] = r

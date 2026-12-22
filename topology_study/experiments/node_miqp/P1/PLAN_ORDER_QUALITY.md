@@ -143,5 +143,11 @@ the drawn hours: `P1/order_quality_sample.json`.
    their order problems is solved before seed 81's gate (at most 10% of its 64 drawn hours fail) and controls pass.
 8. A logged order may pass a limit by the solver's own tolerance (2e-6 pu); it then still counts as within the limits.
 9. An hour that fails the gate is dropped; its stratum's weight is spread over the hours that are left.
-10. **Reported beside the pooled loss: the mean loss with every hour equal.** The pooled loss weighs hours by their value,
+10. **Rivals that a time limit changed.** In 29 of the 96 days a node MIQP that builds a question ("new at ...", or a cabinet
+    line's "other") stopped at its 60 s limit, so a replay can get another rival under the same name (N0_1 of seed 81 did
+    on the PC, and failed the gate). The logs hold every question's gap in every hour. The rival is then put back: among
+    the trees that the same MIQP passes through in twice its time, the only one with exactly the logged gap. All gates of
+    section 3 still apply afterwards, in this and every later hour, and each such case is logged. This corrects the
+    replayed question before the gate; no hour that fails the gate is used.
+11. **Reported beside the pooled loss: the mean loss with every hour equal.** The pooled loss weighs hours by their value,
    and 5% of the stopped hours hold 42% (A) and 62% (M) of it.
