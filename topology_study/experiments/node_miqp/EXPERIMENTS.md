@@ -6325,6 +6325,46 @@ Keep seeds 93-94 untouched."). The user's clarifications, recorded before any P1
 - Scope: G0, G2, then the 128 seed-81 baseline days (the 15 existing v2 days reused after verification, with their
   DUAL ends), G1 and the full stage-1 report; stage 2 only after the user's review.
 
+**P1.3 RESULT, stages 1 and 2 (read 2026-12-22): PROP beats RAND-H, EXC and RAND-F on the M set at matched spend; no
+difference shown on the A set.** Run from the user's other computer (branch codex/p13-stage1-20261221, P1/stage1 and
+P1/stage2; code fbe496d; `~/runs/P13S81` ended 08:18 UTC and `~/runs/P13S82to86` 02:12 UTC, 2026-12-21 and -22, both
+exit 0; the stage-2 README says the user reviewed seed 81 and authorized it on 2026-12-21). 768 baseline days, G0 (740
+strict tests), G2 (draws, gains, relative errors, exogenous series, initial states identical; every new day replayed) and
+G1 (baseline_ratio, of_check, audit) passed. Copied to runs_mirror/P13; archives and 1178 + 5789 files match by SHA256.
+Reports stay off the repo (REPORT.md, STAGE2.md in the run folders). Repetitions averaged per case; 96 dev cases:
+
+| set | method | MAST | right path | behind cabinets | F1 | extra lines | cabinet lines |
+|---|---|---|---|---|---|---|---|
+| M (48) | PROP | 99.60% | 91.57% | 85.21% | 99.18% | 8 | 52/60 |
+| | RAND-H | 98.53% | 85.75% | 75.69% | 98.05% | 16 | 47.0 |
+| | EXC | 98.69% | 86.75% | 77.60% | 97.97% | 15 | 49 |
+| | RAND-F | 98.78% | 88.65% | 80.31% | 98.32% | 13 | 50.0 |
+| A (48) | PROP | 99.43% | 94.08% | 89.49% | 99.31% | 6 | 54/60 |
+| | RAND-H | 99.31% | 92.07% | 85.99% | 98.88% | 9.6 | 52.2 |
+| | EXC | 99.20% | 92.44% | 86.71% | 98.86% | 9 | 53 |
+| | RAND-F | 99.31% | 92.92% | 87.62% | 98.97% | 8.5 | 53.0 |
+| A + M (96) | PROP | 99.51% | 92.82% | 87.35% | 99.24% | 14 | 106/120 |
+| | RAND-H | 98.92% | 88.91% | 80.84% | 98.46% | 25.6 | 99.2 |
+| | EXC | 98.95% | 89.59% | 82.16% | 98.41% | 24 | 102 |
+| | RAND-F | 99.05% | 90.79% | 83.97% | 98.64% | 21.5 | 103.0 |
+
+- Paired MAST, PROP minus rule, better/worse/tied cases. M: RAND-H +1.06 pp [0.66, 1.52], 28/4/16; EXC +0.90 [0.33,
+  1.49], 16/1/31; RAND-F +0.82 [0.44, 1.23], 20/3/25. A: +0.12 [-0.24, 0.48], 6/3/39; +0.23 [-0.03, 0.55], 5/2/41;
+  +0.12 [-0.09, 0.39], 4/2/42. A + M: RAND-H +0.59 [0.28, 0.93]; EXC +0.57 [0.22, 0.93]; RAND-F +0.47 [0.22, 0.74].
+- Dependence: the report's 48 clusters pair A and M twins by draw, but gains and hourly noise are keyed by (seed, n), so
+  both draws share them. Recomputed here with 24 (seed, n) clusters: A + M RAND-H [0.28, 0.92], 18/3/3 (p 0.0015); EXC
+  [0.22, 0.92], 13/1/10 (p 0.0018); M RAND-H 19/2/3 (p 0.0002), EXC 12/1/11 (p 0.003). Unchanged. Leaving out any one
+  seed: A + M +0.50 to +0.73 (RAND-H), +0.46 to +0.70 (EXC). By seed PROP leads in 5 of 6; seed 86 is -1 meter.
+- Spend (settled / PROP's, aggregate): RAND-H 0.986, EXC 0.999, RAND-F 0.982; days below 0.95: 5.4%, 0%, 8.3%.
+  Delivered kWh: 0.917, 1.062, 0.913. Cases with mean r_S >= 0.95 give the same result (A + M +0.62, +0.57, +0.45).
+- Repetitions differ in 36 of 96 cases (RAND-H) and 20 of 96 (RAND-F), mostly M.
+- Solver: PROP and EXC topology node MIQPs all proved (3978, 4577); stopped RAND-H 5 of 22707, RAND-F 1 of 9062, all on
+  M2p_1, gaps up to 63.9 H. Without those cases: +0.47, +0.57, +0.42.
+- Certificates (full check): PROP 56, 1 wrong (A2p_0 s85, gap 4.93, known); RAND-H 206 over five repetitions, 1 wrong;
+  EXC 39, 1 wrong; RAND-F 86 over two, 1 wrong.
+- Reading: RAND-F secondary (PROP buys in 95.1% of hours, so shuffling the hours changes little). Development seeds; not an
+  independent confirmation. Seeds 93-94 untouched, no freeze.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
