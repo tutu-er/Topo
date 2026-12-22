@@ -43,7 +43,7 @@ def key(r):
     differed from it, or without git: such a row is never reused)."""
     code = r.get("code") or {}
     return (r.get("layout"), r.get("seed"), r.get("draw"), r.get("point"), r.get("days"), r.get("passive"),
-            None if code.get("dirty") is not False else code.get("commit"))
+            None if code.get("dirty") is not False else code.get("commit"), (r.get("data") or {}).get("digest"))
 
 
 def solver_cell(sides):
@@ -117,7 +117,13 @@ def main():
     commit = None if code.get("dirty") is not False else code.get("commit")
     if commit is None:
         print("the checkout differs from its commit (or has no git): no row in the file is reused", flush=True)
-    want = {(l, s, d, pt, dy, None if pt == "x0" else ps, commit): (l, s, d, pt, dy, ps)
+    import datafp
+    data = datafp.fingerprint()
+    if data is None:
+        raise SystemExit("data missing: run setup_data.py")
+    if not data["study"]:
+        print("the data are NOT the study's files (data/MANIFEST.json): rows are marked with their fingerprint", flush=True)
+    want = {(l, s, d, pt, dy, None if pt == "x0" else ps, commit, data["digest"]): (l, s, d, pt, dy, ps)
             for l, s, d, pt, dy, ps in asked}
     have = {}
     if out.exists() and commit is not None:
@@ -145,6 +151,9 @@ def main():
     print(table(rows))
     print(f"{len(asked)} cases asked for: {len(rows)} in the table ({len(have)} reused, {len(new)} run now), "
           f"{len(failed)} failed" + "".join(f"\n  FAILED {r['case']}: {r['error']}" for r in failed))
+    if failed or len(rows) < len(asked):         # an incomplete batch is a failure (2026-12-19 audit)
+        print(f"INCOMPLETE: {len(asked)-len(rows)} of {len(asked)} cases have no row", flush=True)
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

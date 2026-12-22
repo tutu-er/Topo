@@ -21,6 +21,7 @@ REPO = HERE.parents[1]
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--from", dest="src", default=None)
+    p.add_argument("--allow-other", action="store_true", help="keep data whose md5 differs from the study's")
     a = p.parse_args()
     data = HERE/"data"
     data.mkdir(exist_ok=True)
@@ -31,12 +32,21 @@ def main():
     if not npz.exists() or not pv.exists():
         raise SystemExit(f"missing {npz} or {pv}: build edp_profiles.npz with topo/cases/edp.py from the EDP dataset, "
                          "or pass --from DIR")
+    import datafp
     shutil.copy2(npz, data/"edp_profiles.npz")
     (data/"pvgis_oviedo_2019").mkdir(exist_ok=True)
     for f in pv.iterdir():
         if f.suffix in (".csv", ".txt"):
             shutil.copy2(f, data/"pvgis_oviedo_2019"/f.name)
-    print("data ready:", sorted(str(x.relative_to(HERE)) for x in data.rglob("*") if x.is_file()))
+    bad = datafp.check(data)            # the copies against the study's files (md5): refuse other data unless asked
+    import json
+    (data/"MANIFEST.json").write_text(json.dumps(dict(files=datafp.files(data), study=not bad), indent=1),
+                                      encoding="utf-8")
+    if bad and not a.allow_other:
+        raise SystemExit("the data differ from the study's (rows from them are not the study's): " + "; ".join(bad) +
+                         "  (--allow-other keeps them; rows then record a different data fingerprint)")
+    print("data ready:", sorted(str(x.relative_to(HERE)) for x in data.rglob("*") if x.is_file()),
+          "(the study's files)" if not bad else "(NOT the study's files: " + "; ".join(bad) + ")")
 
 
 if __name__ == "__main__":

@@ -130,6 +130,9 @@ def refine(model, T, st=None, say=None):
     return T, passes, stop
 
 
+VERIFIED_H = .01      # a status-2 solve is "verified" when its final gap is below this many H (m = 4.6)
+
+
 def solver_check(log):
     """The solver check of one run (topo.method.solvelog's entries): the topology search's MIQPs (the first tree, line
     generation, the Re-selection, the swaps: solvelog.TOPOLOGY) and the certificate's, by kind (tree: the tree MIQP;
@@ -140,7 +143,13 @@ def solver_check(log):
         for kind in ("tree", "node"):
             xs = [x for x in log if x["step"] in steps and x["kind"] == kind]
             stopped = [x for x in xs if x["status"] != 2]
+            done = [x for x in xs if x["status"] == 2]
             out[f"{part}_{kind}"] = dict(n=len(xs), proved=len(xs)-len(stopped), stopped=len(stopped),
+                                         # "proved" is Gurobi's status 2: optimal within its MIPGap, not gap 0;
+                                         # verified: status 2 and a final gap below VERIFIED_H in H (2026-12-19)
+                                         verified=sum(x["gap"] is not None and x["gap"] <= VERIFIED_H for x in done),
+                                         proved_gap_max_h=max((x["gap"] or 0. for x in done), default=None),
+                                         statuses=sorted({int(x["status"]) for x in xs}),
                                          gaps_h=[x["gap"] for x in stopped],
                                          gap_at_least_m=sum(x["gap"] is None or x["gap"] >= M for x in stopped))
     return out
@@ -152,7 +161,7 @@ def algorithm1(data, certificate_seconds=60., log=None):
     without it, the node MIQP's unions may hold it, the polish moves it as it moves a meter, cabinet lines are
     certified on their meters, and the load's place is reported and certified by its own moves (UNMETERED_LOAD.md).
     Returns dict(tree (the meter groupings), lines (over n + 1 leaves with the load; else the tree), certified (cabinet
-    line -> certificate), undecided (always empty: PROP has no decided step; the field is kept for the rows), first
+    line -> certificate), first
     (the first tree and its MIQP), passes, stop, load (None, or the load's share, path, place, place gap, evidence),
     score, solver (solver_check), seconds (all, search, certificate))."""
     say = log or (lambda *_: None)
@@ -185,7 +194,6 @@ def algorithm1(data, certificate_seconds=60., log=None):
     t2 = time.perf_counter()
     return dict(tree=[list(C) for C in meter_lines(T, n)[0]], lines=[list(C) for C in canonical(T)],
                 certified=certified,                  # Alg. 1, line 17: the tree, its certified lines, the load
-                undecided=[],
                 first=dict(tree=[list(C) for C in first["tree"]], status=first["status"], bound=first["bound"],
                            pool=len(pool)),
                 passes=passes, stop=stop, load=place, score=score(model, canonical(T)),

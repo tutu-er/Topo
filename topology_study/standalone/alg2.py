@@ -34,8 +34,8 @@ switch:
                     (households.Microgrids), paid as delivered
     line price      P2: beta = 1/2 ln[N (1 + (N - 1) eta_s)], eta_s from the passive hours only (model.ETA_HOURS =
                     the passive hours for the start, every hour of the day and DUAL)
-    attached        Algorithm 1's undecided lines are questions of the day; PROP has no decided step, so there are
-                    none (the code path stays as the study's)
+    attached        none: PROP has no decided step, so no undecided line becomes a question of the day (start()
+                    refuses a start that leaves any; the study passes its empty list)
 
 Where the study differs from this driver, and why it does not change the day:
   - The study's day (day_replay.py with --arm VAL0) sets node_probe2.ST to VAL0's settings for the hours. No hour reads
@@ -55,6 +55,7 @@ passive days, one probing day):  python run_case.py --layout M2p --probe
 from __future__ import annotations
 
 import time
+from contextlib import contextmanager
 
 import alg1
 from alg1 import settings
@@ -64,13 +65,43 @@ BUDGET = (12, 2000., 30000., 20000.)   # homes per order, CNY per hour, CNY per 
 DUAL_TIE = 1e-9                        # T_L replaces T_N only when its H is lower by more than this (leader_fixed)
 
 
-def configure(budget=BUDGET):
+_CURRENT = [tuple(BUDGET)]             # the budget configure() last applied (configure(None) re-applies it)
+
+
+def check_budget(budget):
+    """The budget as (homes, CNY per hour, CNY per day, CNY per decided question), each finite and >= 0 (0 is a real
+    value: no homes, no spend or psi = 0, never replaced by a default)."""
+    import math
+    b = tuple(budget)
+    if len(b) != 4 or any(not isinstance(x, (int, float)) or isinstance(x, bool) or not math.isfinite(x) or x < 0
+                          for x in b) or int(b[0]) != b[0]:
+        raise ValueError(f"budget {budget!r}: give (homes, CNY/hour, CNY/day, CNY/decided question), finite, >= 0, "
+                         "homes a whole number")
+    return (int(b[0]), float(b[1]), float(b[2]), float(b[3]))
+
+
+@contextmanager
+def eta(hours):
+    """model.ETA_HOURS (the P2 price's eta_s from the first `hours` hours; None: all) inside the block only, the value
+    before it restored afterwards, also on an error (2026-12-19 audit: start() left it set for later runs)."""
+    from topo.method import model as model_module
+    before = model_module.ETA_HOURS
+    model_module.ETA_HOURS = hours
+    try:
+        yield
+    finally:
+        model_module.ETA_HOURS = before
+
+
+def configure(budget=None):
     """Alg. 2, inputs, as the study's main_cases.probe_settings sets them for PROP's day (check_equivalence.py, check
     4, compares): the homes per order, the CNY caps, psi, and Algorithm 1's settings for the start (node_probe2.ST,
     read by refit). The order's power cap is probe_cert.AGG_SHARE (25% of the customers' mean demand over the passive
     days only, probe_cert.CAP_VERSION 2; run_switches records it)."""
     from topo.method import probe
     from topo.runs import node_probe, node_probe2, probe_cert, probe_order_exact
+    budget = _CURRENT[0] if budget is None else check_budget(budget)   # None: the budget applied last (no silent reset)
+    _CURRENT[0] = budget
     homes, hour, day, value = budget
     probe_order_exact.HOMES = int(homes)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
@@ -134,25 +165,26 @@ def dual(data, lead_tree):
                 first=dict(status=one["first"]["status"], pool=len(one["pool"]), seconds=first_s))
 
 
-def day(f, sim, data, tree, first_hour, attached=()):
-    """One probing day from `tree` (Alg. 2, lines 1-18): the hours (probe_cert.probe_day), then DUAL. With the
-    questions `attached` (Algorithm 1's undecided lines: none in PROP). Returns (data with the day, the day's tree, the
-    day's row, as probe_cert.probing_day's with DUAL's tree, outcome and record in place of the study's day end)."""
+def day(f, sim, data, tree, first_hour, budget=None):
+    """One probing day from `tree` (Alg. 2, lines 1-18): the hours (probe_cert.probe_day), then DUAL. Returns (data
+    with the day, the day's tree, the day's row, as probe_cert.probing_day's with DUAL's tree, outcome and record in place of the study's day end)."""
     from topo.method import solvelog
     from topo.runs import probe_cert
     from topo.runs.node_probe2 import outcome
-    configure()
-    data, log, targets, lead = probe_cert.probe_day(f, sim, data, tree, first_hour, probe_cert.SECONDS, attached)
-    solvelog.LOG.clear()                                    # DUAL's solves (the solver check of the day's end)
-    solvelog.STAGE[:] = ["other", None]
-    end = dual(data, targets["lead_tree"])
-    model, tree = end.pop("model"), end["tree"]
-    with solvelog.stage("certificate"):
-        out = dict(outcome(model, tree, f, probe_cert.SECONDS), false_certified=false_certified(f, model, tree))
+    info = configure(budget)                                # budget None: the one applied last, never a reset
+    with eta(first_hour):                                   # the day's models and DUAL's: eta_s of the passive hours
+        data, log, targets, lead = probe_cert.probe_day(f, sim, data, tree, first_hour, probe_cert.SECONDS, ())
+        solvelog.LOG.clear()                                # DUAL's solves (the solver check of the day's end)
+        solvelog.STAGE[:] = ["other", None]
+        end = dual(data, targets["lead_tree"])
+        model, tree = end.pop("model"), end["tree"]
+        with solvelog.stage("certificate"):
+            out = dict(outcome(model, tree, f, probe_cert.SECONDS), false_certified=false_certified(f, model, tree))
     solver = alg1.solver_check(solvelog.LOG)
     orders = [e for e in log if e["order"] is not None]
     kw = probe_cert.BASE_KW
-    return data, tree, dict(day=1, **out, targets=targets, dual=end, solver=solver, undecided=[],   # PROP: no decided step
+    return data, tree, dict(day=1, **out, targets=targets, dual=end, solver=solver, settings=info,
+                            eta_hours=first_hour,   # PROP: no decided step
                             cost=sum(e["cost"] for e in log),
                             settled=sum(e.get("delivery", {}).get("settled", e["cost"]) for e in log),
                             hours=len(orders), homes=sum(len(e["order"]) for e in orders),
@@ -166,54 +198,49 @@ def day(f, sim, data, tree, first_hour, attached=()):
                                     for e in log])
 
 
-def start(f, k=1):
+def start(f, k=1, budget=None):
     """The rung's start (the study's day_replay starts with PROP's settings): Algorithm 1 on the passive hours before
     the k probing days (node_probe2.refit: identify, then the end steps, none in PROP but finish's canonical order),
     with the P2 price's eta_s from those hours. Returns (sim, data, tree, the start's row)."""
-    from topo.method import model as model_module, solvelog
+    from topo.method import solvelog
     from topo.runs import node_probe2, probe_cert
     from topo.runs.node_study import Simulator
-    configure()
+    configure(budget)
     sim = Simulator(f)
     hours = f.hours-24*k
     data = sim.hours(0, hours)
-    model_module.ETA_HOURS = hours                          # PTID_ETA_HOURS = the passive hours (the study's)
     t0 = time.perf_counter()
     solvelog.LOG.clear()
     solvelog.STAGE[:] = ["other", None]
     undecided = []
-    tree, model, moves, _ = node_probe2.refit(data, probe_cert.SECONDS, undecided=undecided)
-    t1 = time.perf_counter()
-    with solvelog.stage("certificate"):
-        S = dict(**node_probe2.outcome(model, tree, f, probe_cert.SECONDS), moves=moves,
-                 undecided=probe_cert.rises(undecided), hours=hours,
-                 false_certified=false_certified(f, model, tree))
+    with eta(hours):                                        # PTID_ETA_HOURS = the passive hours (the study's)
+        tree, model, moves, _ = node_probe2.refit(data, probe_cert.SECONDS, undecided=undecided)
+        t1 = time.perf_counter()
+        if undecided:                                       # PROP has no decided step: refit never leaves any
+            raise AssertionError(f"PROP's start left {len(undecided)} undecided lines (no decided step in PROP)")
+        with solvelog.stage("certificate"):
+            S = dict(**node_probe2.outcome(model, tree, f, probe_cert.SECONDS), moves=moves, hours=hours,
+                     eta_hours=hours, false_certified=false_certified(f, model, tree))
     S.update(solver=alg1.solver_check(solvelog.LOG), seconds=time.perf_counter()-t0, seconds_search=t1-t0)
     return sim, data, tree, S
 
 
-def ladder(f, k=1):
+def ladder(f, k=1, budget=BUDGET):
     """The equal-data rung (D - k) + k on the case's D days (f.hours; cases.case(..., days=D)): Algorithm 1 on the
     first D - k days (start), then the probing day (Algorithm 2) ended by DUAL. PROP's day is registered for one
     probing day (k = 1; the battery world's M cases run one day per passive history, probe_cert.battery_days). The
     default rung is 5 + 1 (D = 6). Returns the rung: start and day, each with its tree and the outcome against the
     truth."""
-    from topo.method import model as model_module
     from topo.runs import probe_cert
     if k != 1:
         raise ValueError("PROP's probing day is one day after the passive history (k = 1)")
     probe_cert.battery_days(f, k)
-    info = configure()
+    info = configure(budget)                                # every rung sets its own budget: runs are independent
     t0 = time.perf_counter()
     sim, data, tree, S = start(f, k)
     passive = f.hours-24*k
-    try:
-        model_module.ETA_HOURS = passive                    # the day's models and DUAL's: eta_s of the passive hours
-        t1 = time.perf_counter()
-        data, tree, d = day(f, sim, data, S["tree"], passive,          # from the start's row, as the study's day
-                            attached=[u["line"] for u in S["undecided"]])
-        d["seconds"] = time.perf_counter()-t1
-    finally:
-        model_module.ETA_HOURS = None
+    t1 = time.perf_counter()
+    data, tree, d = day(f, sim, data, S["tree"], passive)               # from the start's row, as the study's day
+    d["seconds"] = time.perf_counter()-t1
     return dict(start=S, days=[d], switches=probe_cert.run_switches(), hours=f.hours,
                 pf=list(getattr(f, "pf", ())), settings=info, seconds=time.perf_counter()-t0)

@@ -63,6 +63,10 @@ Data in `data/` (not in Git):
   transformer into a development pool and a test pool.
 - `pvgis_oviedo_2019/`: PVGIS hourly PV output for three roof orientations, used by the M cases.
 
+`setup_data.py` checks every copied file's md5 against the study's (`datafp.EXPECTED`) and refuses other data unless
+`--allow-other`; it writes `data/MANIFEST.json`. Every row records the data's fingerprint (`datafp.fingerprint()`:
+a digest and whether the files are the study's), and `run_all.py` reuses a row only when that fingerprint matches.
+
 ## Run
 
 ```
@@ -93,10 +97,16 @@ study's tables:
 - false lines (found lines that are not true lines);
 - F1 of the lines;
 - the solver check: the topology search's MIQPs (the first tree, line generation, the Re-selection, the swaps)
-  proved or stopped at their limit, the stopped ones' gaps in H and how many are at least m;
+  solver-optimal or stopped at their limit, the stopped ones' gaps in H and how many are at least m. "Solver-optimal"
+  is Gurobi's status 2, optimal within its MIPGap, not a proof of gap 0; the rows also count how many of those end
+  with a gap below `alg1.VERIFIED_H` = 0.01 H (`verified`) and the largest such gap (`proved_gap_max_h`);
 - seconds;
-- then the certificates: true cabinet lines certified, and false cabinet lines certified (every false cabinet line of
-  the tree that passes the certificate).
+- then the certificates, one definition for Algorithms 1 and 2 (`run_case.certificates`): the true cabinet lines
+  certified (`certified_true`), and every false cabinet line of the output tree, of any size, that passes the
+  certificate (`false_certified`; the full check). `wrong_big` counts only those over half the meters (the study's
+  `outcome.wrong`);
+- for 5 + 1, the day's money: committed (the accepted offers' prices, what the day budgets against)
+  and settled (paid as delivered), reported separately.
 
 With `--hidden`, the rows report the load's path (right or wrong, decided or open).
 
@@ -193,8 +203,25 @@ tree is the day end's).
 Without the repository's `ptid/` next to this directory, checks 1, 3, 4, 7 and 8 cannot run: they print `[skip]`, the
 last line counts passed, skipped and failed checks, and the exit code is 2.
 
-`run_all.py` reuses a row only when it was made by the same commit (a clean checkout) at the same point, and tables
-only the cases asked for, with the counts asked for, reused, run and failed.
+`run_all.py` reuses a row only when it was made by the same commit (a clean checkout) at the same point from the same
+data, and tables only the cases asked for, with the counts asked for, reused, run and failed. A batch with a failed or
+missing case ends with `INCOMPLETE` and exit code 1.
+
+`check_closed_loop.py` compares PROP's 5 + 1 day on a real case between the study's code and `alg2.py`, hour by hour
+(menus, the order cap and budget, orders, delivery and settlement, battery charge, observations, leaders), then
+DUAL and the full certificates; `--replay` feeds the study's orders to `alg2.py`'s day so that the deterministic part
+must agree exactly and only the solver part may differ (the module docstring has the commands).
+`test_parameters.py` (pytest) covers the budget (no silent reset, zero budgets, a custom psi, bad budgets refused,
+consecutive runs), `model.ETA_HOURS` restored after every run, and the M set's order cap over different observation
+lengths.
+
+Budgets: `alg2.ladder(f, budget=...)` applies its budget for that rung (default `alg2.BUDGET`); `start()` and `day()`
+without a budget keep the one applied last and never reset it. The P2 price's eta_s window is set only inside
+`alg2.eta(hours)` blocks and restored afterwards.
+
+Order cap (fixed 2026-12-19): an hour's orders move at most `probe_cert.AGG_SHARE` (25%) of the customers' mean demand
+over the passive hours. Before the fix the M cases' cap averaged the case's whole span, the probing day's own realised
+demand included (AUDIT_2026-12-19.md).
 
 Last run: 2026-12-19 after OF (offer formation and cleanup), on the study's server, one process at a time.
 `check_equivalence.py` at ef077a9: 8 of 8; check 8's first 3 hours were the study's exactly on A1_0 (293 offers in
