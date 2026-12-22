@@ -1,5 +1,7 @@
 # Order quality check: result (2026-12-22)
 
+**Read the "Subsequent findings" at the end too:** the verdict stands, the shares "proved within 1%" are lower.
+
 How far are PROP's hourly orders from the best orders they could have been? Plan, rules and the changes made before the
 run: `PLAN_ORDER_QUALITY.md`. Run on the server from 06:18 to 08:22 UTC on 2026-12-22, about 91 job-hours of the 118
 approved. Development seeds 81-86 only. No rule of PROP was changed.
@@ -70,3 +72,45 @@ it is; the day was run again after seed 81 had passed, and all its hours match t
 
 Readout: `diagnostics/order_quality.py read`. The rows are local (md5: 2235 hour rows `08df7bef`, the repeated day 24 rows
 `88e3c6b0`).
+
+# Subsequent findings (2026-12-22, after the result above)
+
+Everything above is the result as first reported and is left as it was. This part was added after the formulation
+comparison (`PLAN_FORMULATION_COMPARISON.md`, sections 7 to 9; result: `READ_FORMULATION_COMPARISON.md`).
+
+**1. Gurobi can return a wrong bound for the second formulation.** The formulation is valid, but on small menus with a
+known optimum the solver sometimes discarded the best branch and called a worse order optimal. The bounds of this check
+rest on that formulation in most stopped hours, so all 2259 were computed again: variables rescaled, another solver seed,
+PROP's order as the start, 0.1%, 300 s. The upper bound of an hour is now the least bound of PROP's own formulation, or
+the **larger** of the second formulation's two.
+- One of the 2259 first bounds was wrong: M2s_1 of seed 83, hour 13, "optimal" at 320.9 CNY, while an order worth 325.9
+  exists. One of the 2259 new bounds was wrong as well, in another problem (M2p_0 of seed 86, hour 3: 3843 against 3871).
+  The rule above catches both.
+- In 26 more hours the bound rises by over 1%, because the new solve met its time limit.
+- A better order was found in 51 hours, by more than 1% in one.
+
+**2. Improvement found against the gap that remains.** U is the upper bound, B the best order known, V PROP's order; sums
+over the hours in which PROP's MIQP had stopped, in % of U.
+
+| | hours | found by longer solves, (B - V)/U | still open, (U - B)/U | best order proved within 1% (as first reported) |
+|---|---|---|---|---|
+| sample, A | 94 | 0.94 (0.26 to 2.25) | 0.17 (0.10 to 0.30) | 94.2% (98.9%) |
+| sample, M | 128 | 0.45 (0.19 to 0.85) | 1.68 (0.18 to 3.62) | 93.1% (95.7%) |
+| all, A | 476 | 1.07 (0.63 to 1.66) | 0.25 (0.13 to 0.39) | 95.8% (99.6%) |
+| all, M | 824 | 0.62 (0.34 to 1.02) | 1.32 (0.20 to 2.67) | 93.7% (94.8%) |
+
+The first column is a loss that is certain. The second is not a loss: it is what the bounds cannot rule out. In M it is
+the larger of the two, and five hours hold half of it (94% of it in the sample).
+
+**3. The registered criteria, unchanged, on the new values: still "in between" for both sets.**
+
+| | sample, A | sample, M | all, A | all, M |
+|---|---|---|---|---|
+| pooled found loss | 0.9% (0.3 to 2.3) | 0.5% (0.2 to 0.9) | 1.1% (0.6 to 1.7) | 0.6% (0.4 to 1.0) |
+| hours that lose more than 5% | 11.5% (2.6 to 20.7) | 15.8% (9.6 to 22.3) | 11.5% (5.4 to 17.9) | 14.8% (10.4 to 19.6) |
+| no better order found | 43% | 37% | 42% | 34% |
+
+**4. What changes in the text above.** "The large gaps were loose bounds" holds. "The second formulation proves nearly all
+of these hours within 1%" holds with the lower shares of point 2. "It proved 72% (A) and 56% (M) of the stopped hours
+within 20 s" counted solver statuses of the unscaled form from PROP's logged order; the direct comparison replaces it.
+The rechecked bounds took 28 job-hours.

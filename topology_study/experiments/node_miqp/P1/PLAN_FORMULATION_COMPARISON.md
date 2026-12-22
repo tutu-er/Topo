@@ -1,5 +1,7 @@
 # Two formulations of the hourly order problem under the same 20 s: registration (2026-12-22)
 
+(Done 2026-12-22; result: `READ_FORMULATION_COMPARISON.md`. Sections 1-6 are the registration, sections 7-9 the later changes.)
+
 Requested by the user on 2026-12-22 after the order quality check (`PLAN_ORDER_QUALITY.md`, `READ_ORDER_QUALITY.md`):
 compare PROP's formulation with the one built for that check, on identical problems and settings. **Written before the
 server run.** An offline computing experiment: PROP stays as it is, no probing day is run, nothing is

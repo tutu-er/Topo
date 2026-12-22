@@ -559,7 +559,7 @@ every question. The network must stay safe whichever tree is right.
 Problem (\ref{eq:block}) is a mixed-integer program: one binary per offer, each $\tilde q_R$ quadratic in the binaries, and each $\chi$ approximated
 from above by tangents that are refined at every solution. For $\delta_R\ge\tfrac12$ the tangents are exact in the limit because
 $\chi$ is concave and nondecreasing (Lemma~\ref{lem:kappa}); for smaller $\delta_R$ the convex piece uses chords. The solver starts from the best order over the six most valuable
-customers, found exactly, and stops at a 1\% gap or after 20~s. The better of the two orders is placed.
+customers, found exactly, and stops at a 1\% gap or after 20~s. The better of the two orders is placed. The squares in $\tilde q_R$ are written as products of binaries. Appendix~\ref{app:order} states this formulation and a second one, proves that both give valid upper bounds, and compares them.
 
 \subsection{Hourly leader updates}\label{sec:leader}
 The leader changes only on clear evidence, to a question $R$ with $H(R)<H(\ell)-m$. The questions are then built again
@@ -599,7 +599,7 @@ Section~\ref{sec:cert} are computed for the returned tree.
 \end{algorithm}
 
 \subsection{What is exact and what is approximate}\label{sec:status}
-Table~\ref{tab:status} separates the statements of Sections~\ref{sec:model}--\ref{sec:probe} by what they rest on.
+Table~\ref{tab:status} separates the statements of Sections~\ref{sec:model}--\ref{sec:probe} and Appendix~\ref{app:order} by what they rest on.
 \begin{table}[!t]
 \caption{Status of the statements}\label{tab:status}
 \centering\footnotesize
@@ -608,7 +608,7 @@ Table~\ref{tab:status} separates the statements of Sections~\ref{sec:model}--\re
 Kind & Statements\\
 \midrule
 Exact & Node decomposition (Lemma~\ref{lem:node}); count cut of (\ref{eq:master}); node MIQP $=$ best single line at a node, when solved to
-optimality; passes (Lemma~\ref{lem:stop}), its part (ii) for finished solves; certificate (Proposition~\ref{prop:label}) as a statement about scores\\
+optimality; passes (Lemma~\ref{lem:stop}), its part (ii) for finished solves; certificate (Proposition~\ref{prop:label}) as a statement about scores; upper bound of the order MIQP (Proposition~\ref{prop:orderbound}), up to solver precision\\
 Exact given the linear model & Residual separation (Theorem~\ref{thm:cost})\\
 Exact given fixed Gaussian predictions & Expected log-likelihood ratio (Lemma~\ref{lem:evidence}); reach of an order (Lemma~\ref{lem:reach}); shape of
 $\chi$ (Lemma~\ref{lem:kappa})\\
@@ -832,12 +832,12 @@ and 1 hours, because it records one reason per hour and tests the spending targe
 or charge differed from the participant's forecast. The ordered microgrid batteries were at their power limit in 18\% and at a charge limit in 3.5\% of the quarter-hours with orders from PROP.
 
 \emph{Solver.} Of PROP's 2264 order MIQPs, 961 reached the 1\% gap and 1303 stopped at 20~s, with a median gap between the best order and its
-upper bound of 27\% (A) and 72\% (M) of the bound. To see what these stops cost, we solved the stored problems again with a second exact formulation, which gives every
-squared term of $\tilde q_R$ its own variable and branches on it, for up to 15 minutes each; five problems could not be reproduced exactly and are left out. The large gaps came
-mostly from loose bounds: the best order is now proved within 1\% in 99.6\% (A) and 94.8\% (M) of the stopped hours. In these hours PROP's orders lost 1.1\% of the attainable
-value in set~A (0.6 to 1.7) and 0.6\% in set~M (0.3 to 1.0). The loss is uneven. In the median hour it is 0.1\% and 0.3\%, but 12\% and 15\% of the stopped hours lose more than 5\%. With homes
-these hours all lie on the two larger layouts, and the better orders use 11 customers instead of 7. A random sample of 248 hours, drawn before anything was solved, gives the same picture. The value is
-the method's own objective; whether better orders would give better trees has not been tested. The topology MIQPs behind PROP's day ends (Table~\ref{tab:cert}) were all proved, 4353 of 4353.
+upper bound of 27\% (A) and 72\% (M) of the bound. To see what these stops cost, we solved the stored problems again offline, with longer limits and with a second exact formulation (Appendix~\ref{app:order}).
+Two quantities must be kept apart. Longer solves \emph{found} better orders worth 1.1\% of the upper bound in set~A (0.6 to 1.7) and 0.6\% in set~M (0.3 to 1.0), in total over the stopped hours. Another 0.25\% (A) and 1.3\% (M) is
+\emph{still open}: no better order is known, but the bounds do not exclude one. So the large gaps came mostly from loose bounds. The loss found is uneven. In the median hour it is 0.1\% and 0.3\%, but 12\% and 15\% of the stopped hours lose more than 5\%. With homes
+these hours all lie on the two larger layouts, and the better orders use 11 customers instead of 7. By the criteria registered before the check, this is neither near-optimal nor a material loss, in the registered sample of 248 hours and in all hours alike. The value is
+the method's own objective; whether better orders would give better trees has not been tested. At the same limit of 20~s the second formulation stops less often (30\% against 45\% of the problems in set~A, 41\% against 75\% in set~M) and loses less value in set~M; in set~A the gain in value is not
+significant. PROP keeps its formulation: the registered rule asked for a clear advantage in both sets. The topology MIQPs behind PROP's day ends (Table~\ref{tab:cert}) were all proved, 4353 of 4353.
 
 \emph{When the money is spent.} The leader changed on 38 of the 48 days with microgrids. The last change came at hour 4.5 in the median, and 67\% of the money on these days was committed after it. Later orders can still confirm the leader or prepare the final passes. Whether part of this spending can be saved is an open question.
 
@@ -889,7 +889,7 @@ The limitations are the following.
 \item \emph{Homes.} Neither the orders nor their targeting show a clear benefit on feeders with homes, where recorded data already give 99\%.
 \item \emph{Certificates are local.} They compare a cabinet line with its alternatives at one node and with single-meter moves. They do not cover joint changes and carry no error probability.
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
-\item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. Prices, participation and offers are assumed.
+\item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
 \end{itemize}
 The most useful next steps are to repeat the robustness tests with the present method and to run it on real feeder
 layouts before the method is frozen and confirmed on new seeds.
@@ -1046,6 +1046,67 @@ Day end & Two starts, passes with the limits above\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\section{Solving the Order Problem}\label{app:order}
+\subsection{Two formulations}
+Let $x\in\{0,1\}^N$ select offers, and let $\mathcal X$ hold the limits of Section~\ref{sec:order}, which are linear in $x$ and one more binary (``anything
+bought''). With $u=Px$, each discounted separation is a convex quadratic, $\tilde q_R(x)=c_R+l_R\tp x+x\tp H_Rx$ with
+$H_R=\kappa_RP\tp G_R\tp\Sigma_R^{-1}G_RP\succeq0$. Both formulations solve
+\begin{equation}\label{eq:order-model}
+\max_{x\in\mathcal X,\,q,\,t}\ \psi\sum_Rw_R\big[t_R-\chi(\delta_R,\tilde q_R(0))\big]-c\tp x\quad\text{s.t.}\quad t_R\le\bar\chi_R(q_R),\quad
+\begin{cases}q_R\le\tilde q_R(x),&\delta_R\ge\tfrac12,\\ q_R=\tilde q_R(x),&\delta_R<\tfrac12,\end{cases}
+\end{equation}
+where $\bar\chi_R\ge\chi(\delta_R,\cdot)$ is piecewise linear: tangents where $\chi$ is concave and chords where it is convex. After each solve the
+separations of the order found become new tangent points or breakpoints, and the problem is solved again. The formulations differ in how they write $\tilde q_R$.
+\begin{itemize}
+\item \emph{Product form} (used by PROP): $x\tp H_Rx$ is written in the products $x_ax_b$. For binaries the solver replaces each product by linear
+constraints without error. A question has about 18\,000 (A) or 29\,000 (M) pairs of offers in the median problem, and the relaxation of their products is loose.
+\item \emph{Square form} (used for checking): with $H_R=\sum_jb_{Rj}b_{Rj}\tp$ from an eigendecomposition and $s_{Rj}=b_{Rj}\tp x$,
+$x\tp H_Rx=\sum_jr_{Rj}^2z_{Rj}$ with $z_{Rj}=(s_{Rj}/r_{Rj})^2$, where $r_{Rj}$ is the largest $|s_{Rj}|$ over the relaxed limits. There is at most one square per meter with an
+offer, in the median 18 (A) or 32 (M) per question. The solver bounds each square by its chord and branches on the range of $s_{Rj}$. Squares that together are worth at most
+0.01~CNY per question are fixed at their largest value.
+\end{itemize}
+\begin{proposition}[Valid bounds]\label{prop:orderbound}
+The optimal value of (\ref{eq:order-model}), in either form and also with the small squares fixed, is at least that of (\ref{eq:block}). If
+$\delta_R\ge\delta_*$ for every question, fixing the small squares raises it by at most 0.01~CNY per question.
+\end{proposition}
+\begin{IEEEproof}
+Take any $x\in\mathcal X$, $q_R=\tilde q_R(x)$ and $t_R=\chi(\delta_R,q_R)$. As $t_R\le\bar\chi_R(q_R)$, this point is feasible, and its objective is the true value of the order.
+Fixing small squares changes the constraints on $q_R$ to $q_R\le\tilde q_R(x)+\rho_R$ and, for $\delta_R<\tfrac12$, $q_R\ge\tilde q_R(x)-\rho_R$, with $\rho_R\ge0$ the largest total of the fixed squares.
+The point stays feasible, which proves the first part. For the second, take an optimal point of the problem with fixed squares and set $q_R$ to $\tilde q_R(x)$. For $\delta_R\ge\delta_*$, $\chi$ is nondecreasing, and by the
+derivative in the proof of Lemma~\ref{lem:kappa} its slope is at most $\tfrac12$. Its tangents and, by the mean value theorem, its chords have slopes in $[0,\tfrac12]$. So $\bar\chi_R(q_R)$ falls by at most
+$\rho_R/2$, and lowering $t_R$ by as much gives a feasible point of (\ref{eq:order-model}). The objective falls by at most $\psi w_R\rho_R/2\le0.01$~CNY per question by the choice of the small squares.
+\end{IEEEproof}
+For $\delta_R<\delta_*$ the bound stays valid, but $\chi$ can fall steeply and the figure of 0.01~CNY is not guaranteed.
+
+\subsection{Orders from longer solves}
+Let $V$ be the value of PROP's order, $B$ that of the best order any solve found, and $U$ the least upper bound. The part $(B-V)/U$ is a loss that is certain. The part $(U-B)/U$ is only what the bounds leave open.
+Table~\ref{tab:orderquality} gives both for the hours in which PROP's MIQP had stopped. Each was solved again with the square form (twice, 300~s each) and, where that left a gap, with PROP's own form for up to 10 minutes.
+The criteria were registered before anything was solved: \emph{near-optimal} if the loss found is at most 2\% in total, with an upper confidence limit of at most 5\%, and at most 10\% of the hours lose more than 5\%; \emph{material} if it exceeds 5\% in total or more than 25\% of the hours lose that much.
+Both sets lie in between. In set~M the open part is the larger one, and five hours of two days hold half of it.
+
+\begin{table*}[!t]
+\caption{Orders of PROP whose MIQP stopped at 20~s: loss found by longer solves, $(B-V)/U$, and gap still open, $(U-B)/U$, both summed over the hours. Parentheses: 95\% intervals over the 24 groups of seed and number of days. Development cases}\label{tab:orderquality}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\input{tables/order_quality}
+\end{table*}
+
+\subsection{The two formulations at 20~s}
+We solved all 2259 reproducible order problems with both formulations under the same conditions: the same offers, limits, objective and start, 20~s in total, a 1\% gap, one thread, the same machine, and Gurobi~13.0.0 with default settings.
+Every order was scored with (\ref{eq:block}). The comparison was registered, with seed~81 run first. Seed~81 showed a fault in the code of the square form: it did not start each round from the previous order, as the product form does, and could lose it.
+The registered run was completed unchanged, and the square form was then run again without the fault. Table~\ref{tab:ordersolver} gives both runs; the text below uses the corrected one.
+
+\begin{table*}[!t]
+\caption{Two formulations of the order problem on the same 2259 stored problems. ``Registered'' and ``corrected'' are the two runs of the square form explained in the text. Better or worse: by more than 0.01~CNY and 0.01\% of the value. Development cases}\label{tab:ordersolver}
+\centering\scriptsize\setlength{\tabcolsep}{4pt}
+\input{tables/order_solver}
+\end{table*}
+
+The square form gives far tighter bounds: their sum exceeds that of the best known orders by 3\% (A) and 10\% (M), against 34\% and 183\% for the product form. It stops at the limit less often. It returned an order better by more than 1\% in 109 problems of set~A and a worse one in 53; in set~M the counts are
+197 and 23. In total value it gains 0.13\% in set~M (0.08 to 0.22) and 0.17\% in set~A ($-0.16$ to 0.45). The rule registered for ``better'' asks for a gain in total value, in the number of problems and groups, and in the time limit rate. The square form meets it in set~M; in set~A it misses the first condition only. The registered run gives the same two readings.
+
+\emph{Reliability.} A valid formulation does not guarantee a valid bound from a solver with finite precision. On small problems whose optimum we know by enumeration, the solver sometimes discarded the best branch of the square form and called a worse order optimal. Rescaling its variables made this rare: 3 of 2560 problems of
+realistic size, against none for the product form. Among the 2259 large problems, each solved twice with long limits, one bound of each pass lay below the value of an order found elsewhere, by 1.5\% and 0.7\%. We therefore take the larger of the two square-form bounds in Table~\ref{tab:orderquality}. No wrong bound was seen in the 20~s comparison. The product form has its own weakness: one solve took 81~s, because the solver checked its time limit late.
 
 \section{Additional Evidence}\label{app:extra}
 \begin{table}[!t]

@@ -490,3 +490,13 @@ The paper was rewritten around PROP. Line numbers in sections 1-15 refer to v20 
   99% probability. The empirical proportion counts true and false certified lines in the denominator (1/57 for PROP).
 - **Table "Status of the statements"** separates exact results, results exact under the linear model or under fixed
   Gaussian predictions, sufficient conditions, modelling assumptions, and approximations or calibrated values.
+
+## 17. Added later on 2026-12-22: the bounds of the order MIQP (Appendix D, Proposition 3)
+
+- Both formulations of the order problem give a valid upper bound: q_R = q_R(x) and t_R = chi(delta_R, q_R) is feasible in
+  each, also with the small squares fixed at their largest value.
+- "Fixing the small squares costs at most 0.01 CNY per question" holds for delta_R >= delta_* = 0.384 only. A first draft
+  claimed it for every question. Below delta_* chi decreases on an interval, with slopes down to -0.86 at delta = 0.1 and
+  -12 at 0.01, so a smaller q can raise the bound by more. The bound stays valid; only its tightness is not guaranteed.
+- A valid formulation is no guarantee for the solver: Gurobi returned bounds below the optimum for the square form
+  (`experiments/node_miqp/P1/PLAN_FORMULATION_COMPARISON.md`, sections 7 and 8).

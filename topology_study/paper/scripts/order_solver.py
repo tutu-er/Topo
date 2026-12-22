@@ -109,7 +109,7 @@ def main(quality, sample, plan81, plan8286, comparison, handed, tables):
     n = [C[f"{s} all"]["problems"] for s in "AM"]
     write(tables, "order_solver.tex", "lrrrrrr",
           [f"& \\multicolumn{{3}}{{c}}{{Set A ({n[0]} problems)}} & \\multicolumn{{3}}{{c}}{{Set M ({n[1]} problems)}}\\\\",
-           "At most 20~s, 1\\% gap, one thread & Product & Square, first & Square, final & Product & Square, first & Square, final\\\\"], body)
+           "At most 20~s, 1\\% gap, one thread & Product & Square, registered & Square, corrected & Product & Square, registered & Square, corrected\\\\"], body)
 
 
 if __name__ == "__main__":

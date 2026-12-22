@@ -1,6 +1,6 @@
 # Missing experiments, ranked
 
-What the revised paper still cannot claim, most important first. The first one is done; nothing else has been started. Job-hours (job-h) are
+What the revised paper still cannot claim, most important first. The first two are done; nothing else has been started. Job-hours (job-h) are
 computed from PROP's stored times: x + 0 at 5, 6, 8 days 0.77, 0.40, 0.24 h a case; a probing day with its day end about
 1.1 h (M 1.07, A 0.82; RAND up to 1.3). The usual server runs 56 jobs at once, so 56 job-h are about one hour, plus the
 longest single job.
@@ -8,6 +8,7 @@ longest single job.
 | Rank | Experiment | Closes | Runs | Job-h | Server hours |
 |---|---|---|---|---|---|
 | done | **Order MIQP quality** (2026-12-22) | PROP's orders lose 1.1% (A) and 0.6% (M) of the value of the stopped hours, but 12% and 15% of these hours lose more than 5%; reading "in between". Open: whether better orders give better trees | `experiments/node_miqp/P1/READ_ORDER_QUALITY.md` | 91 used | 2 used |
+| done | **Two order formulations at 20 s** (2026-12-22) | the square form is better in M, "mixed" in A; by the registered rule PROP keeps its form. Wrong solver bounds: rare, square form only on problems of real size | `experiments/node_miqp/P1/READ_FORMULATION_COMPARISON.md` | about 60 used | 1.7 used |
 | 2 | **Noise, cable and model mismatch with PROP** at 8 + 0, with SB | all robustness results are from earlier arms | noise x2 and x4, cables x0.5 and x2, seeds 81-82 (32 cases, 2 arms) | about 60 | 1 to 2 |
 | 3 | **Real feeders with their own loads (P1.4)**: 8 + 0, 6 + 0, 5 + 0, 5 + 1, NOORD, baselines | four synthetic layouts only; no realistic network | 16 cases | about 60 | 1 to 2 |
 | 4 | **Other layouts with PROP**, at 8 + 0 first, then 5 + 1 | the panel used 240 s limits (arm WG) | 48 cases | 12, then about 90 | 1, then 2 |

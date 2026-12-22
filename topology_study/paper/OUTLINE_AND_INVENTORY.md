@@ -25,7 +25,7 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | E2 | Which steps are needed? | three ablations at 8 and 6 days; pass logs; vote counts | node MIQP and Re-selection; the width price is not shown to matter by the sign test |
 | E3 | What does probing add beyond one more day? | 5 + 0, 6 + 0, NOORD, PROP 5 + 1 | orders +1.59 points; the second start and held price ratio -0.08; mostly microgrids |
 | E4 | Does targeting matter at equal spend? | PROP, RAND-H x 5, EXC, RAND-F x 2 | M +0.82 to +1.06 points; A inconclusive |
-| E5 | What does a day cost, and is it feasible? | delivery and solver logs | about 550 CNY; no limit violated; stopped orders lose 1.1% (A) and 0.6% (M) in total, more than 5% in one stopped hour of seven |
+| E5 | What does a day cost, and is it feasible? | delivery and solver logs | about 550 CNY; no limit violated; stopped orders lose 1.1% (A) and 0.6% (M) in total, more than 5% in one stopped hour of seven; another 0.25% (A) and 1.3% (M) is still open; a second formulation is faster at 20 s, PROP keeps its own (Appendix D) |
 | E6 | How far do the results reach? | other layouts with WG; list of what is historical | four fixed layouts; no claim for unseen networks |
 
 ## Figures
@@ -55,4 +55,5 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | certificates, coverage, solver, time | all, `passive_full.json` | yes |
 | economics and limits of a day | P1.2M, P1.3 | yes |
 | status of the statements | - | yes |
+| stopped orders: found loss and open gap; two formulations at 20 s (Appendix D) | order quality check, formulation comparison (offline) | yes |
 | robustness, real feeders | needs PROP runs | **no** |

@@ -6433,6 +6433,24 @@ run, no methodology change; seeds 93-94 untouched.
 - *Seen beside it.* A second formulation (branching on the squares) proves 72% (A) and 56% (M) of these hours within PROP's
   own 20 s, started from PROP's order. Using it in PROP would be a change of method: the user's decision.
 - *Not tested.* Whether better orders give better trees.
+- *Added later the same day (the text above is as first reported).* Gurobi can give a wrong bound for the second
+  formulation, so all 2259 bounds were computed again: one old bound was wrong (M2s_1 seed 83, hour 13), one new one too
+  (M2p_0 seed 86, hour 3). The verdicts stay. Found by longer solves / still open, all stopped hours: A 1.07% / 0.25%, M
+  0.62% / 1.32%. Best order proved within 1%: 95.8% and 93.7% instead of 99.6% and 94.8%.
+
+**Two formulations of the order problem at 20 s: A "mixed", M "square better"; PROP keeps its formulation (2026-12-22;
+the user: "Add a direct comparison of the two mathematical formulations under the same 20-second solve limit ... Keep PROP
+unchanged for now").** PROP's product form against the square form on the same 2259 stored order problems, offline. Plan
+and its changes: `P1/PLAN_FORMULATION_COMPARISON.md`; result: `P1/READ_FORMULATION_COMPARISON.md`; code
+`diagnostics/order_formulations.py`, `P1/order_formulations.sh`, `P1/order_handed.sh`.
+- *Two runs.* Seed 81 showed a fault in the square form's code (a round could lose the order of the round before). The
+  registered run was finished unchanged, then the square form was run again without the fault. Both give the same readings.
+- *Corrected run, product against square.* Total loss A 0.92% / 0.76% (gain 0.17%, -0.16 to 0.45), M 0.53% / 0.40% (gain
+  0.13%, 0.08 to 0.22). Problems losing more than 5%: A 5.5% / 3.4%, M 12.0% / 6.7%. Stopped by the time limit: A 45% /
+  30%, M 75% / 41%. Proved within 1%: A 66% / 73%, M 30% / 69%.
+- *Reliability.* Small problems of real size with known optimum: product form 0 wrong of 2560, square form 3.
+- *Checks.* No error; no wrong bound in the comparison; one registered check failed: a product-form solve took 81 s.
+- *Recommendation.* The registered rule asks for "square better" in both sets, so PROP's formulation stays.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

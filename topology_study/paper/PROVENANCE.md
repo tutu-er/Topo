@@ -80,7 +80,7 @@ rebuilt model's eta, beta and N equal the row's; nothing was searched again).
 | Matched spend; its sensitivity | `tables/matched.tex`, `sensitivity.tex` | `make_tables.py` | PROP, P1.3 |
 | Economics | `tables/economics.tex` | `make_tables.py` | PROP, P1.3 |
 | Certificates and solver | `tables/certificates.tex` | `make_tables.py` | all of the above and `passive_full.json` |
-| Text of E5, "Solver": loss of the stopped orders | text | `diagnostics/order_quality.py read` | `OQ/hours.jsonl` (2235 rows, md5 `08df7bef`), `OQb/hours.jsonl` (24 rows, `88e3c6b0`), the two `plan.jsonl`; `P1/READ_ORDER_QUALITY.md` |
+| Stopped orders (Appendix D, text of E5 "Solver"); two formulations at 20 s | `tables/order_quality.tex`, `order_solver.tex` | `order_solver.py`, with `diagnostics/order_quality.py` and `order_formulations.py` | `OQ/hours.jsonl` (2235 rows, md5 `08df7bef`), `OQb/hours.jsonl` (24 rows, `88e3c6b0`), the two `plan.jsonl`; `OFM/rows.jsonl` (2751 rows, `a61f9fd4`), `OFM/recheck.jsonl` (2259, `31d9f94a`), `OFMh/rows.jsonl` (2751, `4a1270db`); `P1/READ_ORDER_QUALITY.md`, `P1/READ_FORMULATION_COMPARISON.md` |
 
 Rebuild (the records are local, not in the repository):
 
