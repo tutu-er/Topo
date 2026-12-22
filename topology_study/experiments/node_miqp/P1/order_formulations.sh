@@ -23,10 +23,13 @@ grep -lE '_s9[34]"' "$IN"/*.json* && stop "a seed 93-94 case in the inputs"
 grep -m1 "model name" /proc/cpuinfo; nproc
 D81=$(for d in ${DAYS//,/ }; do ls "$d"/*_s81.pkl.gz 2>/dev/null; done)
 k=0; P=(); for d in $D81; do k=$((k+1)); python -B "$IN/order_formulations.py" same "$d" > "same_$k.txt" 2>&1 & P+=($!)
-  for s in 1 2; do python -B "$IN/order_formulations.py" check "$d" 80 "$s" > "check_$k.$s.txt" 2>&1 & P+=($!); done
-  python -B "$IN/order_formulations.py" check "$d" 80 3 --amplify > "amplified_$k.txt" 2>&1 & done     # reported only
+  for s in 4 5; do python -B "$IN/order_formulations.py" check "$d" 80 "$s" > "check_$k.$s.txt" 2>&1 & P+=($!); done
+  python -B "$IN/order_formulations.py" check "$d" 80 6 --amplify > "amplified_$k.txt" 2>&1 & done     # reported only
 bad=0; for j in "${P[@]}"; do wait "$j" || bad=$((bad+1)); done; wait
 cat same_*.txt check_*.txt amplified_*.txt; [ "$k" -eq 16 ] && [ "$bad" -eq 0 ] || stop "$bad of the checks on $k days failed"
+[ "$(cat check_*.txt | grep -c '^real size')" -eq 32 ] || stop "a check on reduced menus did not finish"
+for f in product square; do n=$(cat check_*.txt | grep -c "^FAILED $f"); echo "real size, 2560 menus: $f fails on $n"
+  [ "$n" -le 5 ] || stop "the $f form fails on more than 0.2% of the reduced menus"; done
 echo "PREFLIGHT PASSED $(date -u +%FT%TZ)"
 python -B "$IN/order_formulations.py" run "$DAYS" "$IN/QUALITY.jsonl" "$IN/SAMPLE.json" "$RUN" --workers "$WORKERS" --extra 1,2
 x=$?

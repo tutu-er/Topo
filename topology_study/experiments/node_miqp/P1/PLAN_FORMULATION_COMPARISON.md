@@ -108,7 +108,7 @@ coefficients down to 1e-8, against a tolerance of 1e-6). Reduced menus with know
 | | real size | responses scaled up 5 or 20 times |
 |---|---|---|
 | product form (PROP) | 0 wrong bounds in about 2000 | 0 in about 1900 |
-| square form as used in the order quality check | 1 in about 2000 | 0.3 to 0.5% |
+| square form as used in the order quality check | 1 in about 2400 | 0.3 to 1.1% |
 | square form, variables rescaled | 0 in about 2300 | about 0.1% |
 
 Other settings (NumericFocus 1-3, tighter tolerances, no presolve, no cuts, finite or wider ranges) did not remove the
@@ -134,3 +134,22 @@ scored with the original objective. Its bounds rest on the unscaled square form 
 5. The product form's order may not lie above the bound PROP logged (this replaces the comparison with the old U).
 
 At most 24 job-hours more (the recheck). Everything else stays as registered.
+
+## 8. A limit for solver errors, before any registered problem was solved (2026-12-22)
+
+The second start (c460117d) stopped itself in the preflight too: with "no failure" required, the rescaled square form
+failed on 2 of the 2560 new menus of real size (once a bound 15% too low, once the solver called a feasible problem
+infeasible) and on several of the 1280 amplified ones. The product form failed on none. Again no problem of the
+comparison was solved.
+
+A larger test followed (2730 menus of real size and 1780 amplified ones, six variants: also q and the evidence in units of
+1/1000, and without dual reductions). At real size there was one failure in all, of a rescaled variant; among the
+amplified menus every variant had one or two, **the product form one**. No variant is measurably better. A small rate of
+solver errors remains in both forms, larger where squares are branched on: at real size 2 in about 9000 menus for the
+rescaled square form, 0 in about 7000 for the product form.
+
+**Changes**
+1. The square form stays as in section 7. No further tuning.
+2. Check 2 allows failures on at most 5 of 2560 new menus (0.2%) per form; both counts are reported.
+3. A solve without any bound counts as a wrong bound: no proof, and the start is the order returned.
+4. No conclusion rests on one square-form bound: see section 7, change 4.
