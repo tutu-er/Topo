@@ -1,0 +1,96 @@
+# Two formulations of the hourly order problem under the same 20 s: registration (2026-12-22)
+
+Requested by the user on 2026-12-22 after the order quality check (`PLAN_ORDER_QUALITY.md`, `READ_ORDER_QUALITY.md`):
+compare PROP's formulation with the one built for that check, on identical problems and settings. **Written before the
+server run.** An offline computing experiment: PROP stays as it is, no probing day is run, nothing is
+frozen or confirmed, development seeds 81-86 only (93-94 untouched). Prior knowledge: the order quality check, in which
+the second formulation ran for up to 300 s from PROP's logged order and proved 72% (A) and 56% (M) of the stopped hours
+within 20 s. The tests of the code on the PC solved six of the 2259 hours with both forms (M1_1 of seed 81, hour 3; A1_0
+of seed 81, hours 0-2; A2s2_0 of seed 84, hours 17 and 22); in the first the square form's order was worth 3.5% more,
+the other five are hours that PROP had proved. All six are solved again in the run.
+
+## 1. The problem and the two formulations
+
+One hour's problem (paper, eqs. 13-15): choose at most one offer per customer, x in {0,1}^N, v = P x in kW, to maximise
+psi sum_R w_R [kappa(delta_R, q_R(v)) - kappa(delta_R, q_R(0))] - c'x, with q_R(v) = (d_R + A_R v)' W_R (d_R + A_R v),
+within the budget, the power cap, the transformer, at most 12 customers, and the voltage band of the leader and every
+rival when anything is bought. Both formulations have exactly these limits and this objective, the same bounds on kappa
+(tangents where delta_R >= 1/2, the piecewise-linear bound of `kappa_upper` below 1/2) and the same rounds: solve, add
+the tangent or breakpoint at the order found, solve again. They differ in how q_R is written.
+
+- **Product form (PROP):** q_R = c_R + l_R'x + x'H_R x with H_R = P'A_R'W_R A_R P. The solver relaxes and branches on the
+  products x_a x_b of offers.
+- **Square form:** q_R = c_R + l_R'v + sum_j s_Rj^2 with s_Rj = b_Rj'v, from the eigenvectors of A_R'W_R A_R. The solver
+  relaxes each square by its chord and branches on the range of s_Rj. Squares worth less than 0.01 CNY together per
+  question are replaced by their largest value, so the bound stays valid.
+
+## 2. What is equal
+
+| | both formulations |
+|---|---|
+| problems | the 2259 rebuilt order problems of the order quality check (96 days; 1133 of A, 1126 of M), read from the same files |
+| menu, limits, objective, weights, delta_R | from the same objects; the limits are compared on random orders (section 5) |
+| start | PROP's own: the exact best order over six customers (`shortlist_exact`), computed once per problem; its time is reported apart |
+| time | 20 s in total over all rounds, building the model and the square form's range computations included |
+| settings | gap 1%, one thread, 40 tangents, at most 12 rounds, a cut where the bound is more than 1e-6 above kappa, Gurobi 13.0.0 defaults otherwise, the same solver seed |
+| machine | the same server type as PROP's days, 60 workers; both solves of a problem run one after the other on the same worker, in random order |
+| order returned | PROP's rule: the last incumbent or the start, whichever is worth more by the original objective |
+| score | the original objective and limits (`order_value`), never the solver's own value |
+
+PROP's side is the unmodified production function at fbe496d. The square form is `order_quality.second_run` (gap, rounds
+and cut threshold set to PROP's). Nothing is tuned after seed 81.
+
+**Best known** = the most valuable order of the order quality check and of this comparison. Most best-known orders were
+found by the square form (with up to 300 s), so losses are also given against the smallest valid upper bound, which
+favours neither. Differences between the two do not depend on the reference.
+
+## 3. Measures
+
+A and M apart, over all problems; then the hours PROP's MIQP had stopped and proved, seed 81 alone, and the 248 drawn
+hours. Intervals: bootstrap over the 24 (seed, day count) groups, 10 000 draws.
+
+1. **Solution quality:** pooled, mean and median loss against the best known; share of problems losing more than 1% and
+   5%; share at the best known; pooled loss against the smallest valid bound.
+2. **Which returns the better order:** counts of better, worse and equal (more than 0.01 CNY and 0.01% of the value), and
+   by more than 1% and 5%; groups better against worse, with a sign test.
+3. **Bounds and gaps:** each one's own bound; own gap (U - V)/U: median, 90th percentile, pooled; share proved within 1%.
+4. **Computing:** time limit rate, wall time (mean, quartiles, total), problems solved by only one of the two, and the best
+   value reached after 1, 2, 5, 10 and 20 s.
+5. **Repeat:** the 248 drawn hours with two more solver seeds.
+
+## 4. The reading, fixed now
+
+For each set, over all its problems, **"square better"** if all of these hold, **"product better"** if all hold the other
+way round, **"mixed"** otherwise:
+- pooled value: the interval of the square form's gain excludes 0;
+- no more problems that lose more than 5%;
+- more problems better by 1% than worse by 1%, and more groups better than worse with p < 0.05 (sign test);
+- time limit rate: the interval of the difference excludes 0.
+
+The reading is about solving PROP's objective. It cannot say whether better orders give better trees: that needs new
+probing days, which this experiment does not run.
+
+What I will recommend: "square better" in both sets: ask the user whether to try it inside PROP, first on seed 81.
+"Mixed" or "product better" in either set: keep PROP's formulation. Either way the change is the user's decision.
+
+## 5. Checks before and during the run
+
+(On the PC, before the run: 469 random orders without a disagreement and 50 reduced menus without a failure, on A1_1 and
+M1_1 of seed 81.)
+
+1. **Same limits:** on random orders near the limits, each model with its binaries fixed is feasible exactly where the
+   order keeps the exact limits (every fourth hour of all 16 seed-81 days).
+2. **Same optimum:** on 20 reduced menus per seed-81 day (full enumeration known), both return an order within 1% of the
+   optimum without a start, and no bound lies below the optimum.
+3. **Seed 81 first.** Its 377 problems are solved, then checked: every row present and no error; no bound below the best
+   known order, no order above the smallest bound of the order quality check (0.02 CNY or 1e-5); no last incumbent past a
+   limit by more than the 2e-6 used there; no solve longer than 40 s; and where PROP had proved an hour and its form
+   proves it here too, an order of the logged value within 1%. **Any failure stops the run** and is reported. The
+   comparison's outcome on seed 81 plays no part in going on.
+4. Then seeds 82-86 and the repeats; the same checks on their rows are reported.
+
+## 6. Cost and files
+
+At most 31 job-hours (25 for the comparison, 6 for the repeats), about half an hour of the server. Code:
+`diagnostics/order_formulations.py`, `P1/order_formulations.sh`; rows in `~/runs/OFM` on the server, local copy
+`runs_mirror/OFM` (not public). Result note: `READ_FORMULATION_COMPARISON.md`.

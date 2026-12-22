@@ -336,7 +336,7 @@ def value(case, groups, u, budget):
         return -math.inf
 
 
-def second_run(case, budget, u, groups, seconds, gap=1e-3, rounds=20, cuts=40):
+def second_run(case, budget, u, groups, seconds, gap=1e-3, rounds=20, cuts=40, tol=1e-5):
     """A second formulation of the same order problem, for its bound. In kW at the offered meters, each separation is
     q_R = c0 + l v + sum_j s_j^2 with s_j = b_j v, one s_j per eigenvector of the quadratic form (at most one per meter with
     an offer, most of them small). The solver then branches on these s_j (its bound of a square on an interval is the
@@ -464,7 +464,7 @@ def second_run(case, budget, u, groups, seconds, gap=1e-3, rounds=20, cuts=40):
         kv, added = P@(x.X > .5), 0
         for q, t, delta, c0, lin, B, pwl in terms:
             qs = max(float(c0+lin@kv+((B@kv)**2).sum()), 1e-6)
-            if t.X <= probe.kappa(delta, qs)+1e-5:
+            if t.X <= probe.kappa(delta, qs)+tol:
                 continue
             if pwl is None:
                 m.addConstr(t <= probe.kappa(delta, qs)+poe.kappa_slope(delta, qs)*(q-qs))
