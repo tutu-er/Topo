@@ -4,6 +4,9 @@ One directory with everything needed to review and run the study: the method's c
 development runs and checks, the protocol, the results so far, the plan and the paper draft. It replaces the scattered
 pieces under `rnj_wzzt_dr/` for review; those stay unchanged (CHANGES.md).
 
+**To understand the current code (PROP, commit `fbe496d`), start with [CODE_GUIDE.md](CODE_GUIDE.md)** (2026-12-22). The
+rest of this file describes earlier versions of the method.
+
 ## 实验入口与结果清单
 
 从仓库根目录运行 `python -B topology_study/experiments/run.py --help` 查看实验清单。进入 `topology_study` 后，运行 `python -B experiments/run.py <实验名> --help` 可查看参数。入口调用 `ptid/runs/` 中的同一份实现。相对路径以研究目录为基准。计算使用装有 NumPy、SciPy、gurobipy 并配置了 Gurobi 许可证的 Python 环境。
