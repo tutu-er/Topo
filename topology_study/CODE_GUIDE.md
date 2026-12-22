@@ -77,6 +77,7 @@ for one experiment.
 | Code | `exp/prop_offers_20261219`, `exp/prop_cap_20261219` | OF commits; `e9e5aec` (CAP) | battery world v2 (microgrids' own menus); M power cap from passive days only |
 | Code | `exp/prop_ofcap_20261219` | `90e65e0` | combined head: battery 2 + cap 2 (merge `b6288b8`); 739 strict tests |
 | Code | `exp/p1m_noord_reuse_20261220` (same commit as `exp/p13_20261220`) | **`fbe496d`** | `90e65e0` + `preflight.py rows --v1-noord-reuse`; 740 strict tests. P1.2M and P1.3 ran here |
+| Code | `exp/review_fixes_20261222` | `47288963` | `fbe496d` + three fixes of the 2026-12-22 review (logging and refusals only; same solves, orders and trees): use it for new runs once a registration names it |
 | Notes | `exp/node_miqp_20261128` | `f1f361d0` | registrations, plans, phase scripts, readouts, `EXPERIMENTS.md` |
 | Runners | `origin/codex/p13-stage1-20261221` | `aa1f08f` | P1.3's per-job runners (`P1/stage1`, `P1/stage2`), on top of notes `1433414` |
 | Guide | `origin/codex/prop-standalone-guide-20261221` | `40108fa` | `topology_study/prop_guide_zh/` (Chinese standalone guide), on top of `fbe496d` |
@@ -498,7 +499,8 @@ made), and `splits`. Only split `"1"` is used by PROP:
 
 The day row (`probe_cert.probing_day`) holds the day-end tree and its outcome, plus: `targets` (questions, lines,
 attached, asks, lead, lead_tree, the end gaps, `baseline` for baselines), `moves`, `kept`, `end_trace` (the day
-end's steps and `solve_log`), `undecided`, `cost` (committed CNY), `settled` (CNY paid as delivered, the reported
+end's steps and `solve_log`; from `47288963` also `hourly_solves`, the hours' proved and stopped solves, and
+`certificate_log`, the certificates' solves), `undecided`, `cost` (committed CNY), `settled` (CNY paid as delivered, the reported
 spend), `hours` (hours with an order), `homes`, `kwh`, `kwh_delivered`, `fuse_cut`, `rivals` (open questions per
 hour) and `hourly`.
 

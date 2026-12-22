@@ -6365,6 +6365,36 @@ Reports stay off the repo (REPORT.md, STAGE2.md in the run folders). Repetitions
 - Reading: RAND-F secondary (PROP buys in 95.1% of hours, so shuffling the hours changes little). Development seeds; not an
   independent confirmation. Seeds 93-94 untouched, no freeze.
 
+**Code and theorem review of PROP (2026-12-22; the user: "Please review and revise the code ... generate an
+instruction for understanding the code and its structure. Revise and possible math theorems in the work").** Code
+fbe496d, two independent reads (Algorithm 1, DUAL and certificates; the probing day, the offers and the baselines), each
+finding checked again on the code and the stored rows. **No bug that changes a tree, an order or a P1.3 number.**
+- Counts redone on the 864 DUAL records (PROP and the 768 baseline days): topology node MIQPs 40318 proved, 6 stopped;
+  proved solves carry a gap of up to 0.59 H (Gurobi's relative 1e-4), 90% below 0.24 H, against m = 4.6. DUAL kept T_N
+  in 851 and T_L in 13. Certificates reused from the logged day end in 814 records, fresh in 50.
+- Wrong certificates: the rows' `wrong` looks only at lines holding more than half the meters; the full check
+  (`full_wrong`) is the one to report, as P1.3 RESULT does. The same false 30-of-74-meter line of A2p_0 s85 / M2p_0 s85
+  is certified in 3 records (PROP 4.93; RAND-H4 4.71; RAND-F2 4.77).
+- EXC and the power cap: the stop table names one limit per hour, in the order homes, no offer, target, cap. Counted
+  apart, EXC's orders are at the cap in 582 of 1069 M hours and 336 of 1123 A hours (table: 127 and 1); all its 4350
+  MILPs proved. RAND-H and RAND-F orders are at the cap in 1-2% of hours, but on M more than half their hours stop because
+  no kept offer fits under the cap. Report binding limits, not the stop label.
+- Repaired (branch exp/review_fixes_20261222, 47288963, off fbe496d; logging and refusals only, no solve or rule changed): the probing day logs
+  its certificate solves and the hours' solve counts (DUAL reuses those certificates, whose solves were not logged);
+  day_replay refuses an M plan of another battery or cap version (P1.3's own checks covered this); leader_fixed says when
+  it drops repeated rows. Tests: the strict 740 and test_solve_log, 746 passed, none skipped; the 12-meter check day gives
+  the same orders, trees and outcome as the reference; the standalone copy regenerates unchanged.
+- Left as it is, on purpose: ties in DUAL keep T_N; the first local search stops by the clock (its tree MIQP is then
+  proved); an EXC MILP could pass 20 s after no-good cuts (never happened).
+- Theorems (paper/procedure.tex v21, paper/MATH_REVIEW_2026-12-22.md). **Lemma "Passes" was wrong for PROP**: since WG
+  moved the node price from line generation to the Re-selection, a stable tree can leave out a line that would pay its own
+  price (counterexample in the paper). The corrected lemma bounds every single addition by the first generated line's
+  gain. It did not matter on the development cases: in the last pass of all 288 stored searches (96 starts, 192 day-end
+  runs) no node's best union gained more than its own price. Corollary 1 (end steps) was obsolete and now concerns the
+  passes; Theorem 1 is an exact identity; the certificate is stated as local (no joint change of lines); the line price
+  in the paper is now P2.
+- Code guide: `topology_study/CODE_GUIDE.md`.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
