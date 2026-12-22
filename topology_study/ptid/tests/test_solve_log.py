@@ -106,3 +106,14 @@ def test_only_names():
     assert [f.name for f in mc.only_names(cases, frozenset({"c", "a"}))] == ["a", "c"]
     with pytest.raises(SystemExit):
         mc.only_names(cases, frozenset({"a", "z"}))
+
+
+def test_solve_counts():
+    """probe_cert.solve_counts (the 2026-12-22 review): MIQPs by step and kind; other kinds are left out."""
+    from ptid.runs.probe_cert import solve_counts
+    e = lambda step, kind, status, gap: dict(step=step, kind=kind, status=status, gap=gap)
+    log = [e("other", "node", 2, 0.), e("other", "node", 9, 7.5), e("other", "node", 9, None),
+           e("generation", "tree", 2, 0.), e("other", "local", 9, None), e("other", "bounds", 2, None)]
+    assert solve_counts(log) == {"other/node": dict(proved=1, stopped=2, stopped_gaps_h=[7.5, None]),
+                                 "generation/tree": dict(proved=1, stopped=0, stopped_gaps_h=[])}
+    assert solve_counts([]) == {}

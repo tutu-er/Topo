@@ -187,3 +187,8 @@ def test_smoke_day_as_before():
     rest = lambda d: json.loads(json.dumps({k: v for k, v in d.items() if k not in ("hourly", "targets", "end_trace")},
                                            default=_plain))
     assert rest(a) == rest(b)
+    trace = json.loads(json.dumps(a["end_trace"], default=_plain))      # the 2026-12-22 review: the hours' solves and
+    assert trace["hourly_solves"] and all(set(c) == {"proved", "stopped", "stopped_gaps_h"}     # the certificates' are
+                                          for c in trace["hourly_solves"].values())             # logged with the day
+    assert all(x["step"] == "certificate" for x in trace["certificate_log"])
+    assert not any(x["step"] == "certificate" for x in trace["solve_log"])

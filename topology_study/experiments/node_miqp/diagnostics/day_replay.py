@@ -157,6 +157,13 @@ def plan_row_problem(p, k):
     return None
 
 
+def model_versions(switches):
+    """(the microgrids' version, the power cap's version) a day's switches record; the cap's is 1 when not recorded
+    (rows before 2026-12-19), the microgrids' None."""
+    sw = switches or {}
+    return ((sw.get("world") or {}).get("battery_world") or {}).get("version"), (sw.get("cap") or {}).get("version", 1)
+
+
 def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0]):
     """P0's baselines: ({feeder: dict(rule, rep, basis, fill, plan, proposed)}, {why: [feeders refused]}) for the start
     rows `rows` from the proposed day's rows `plan_rows` (split k): the plan of the same case (plan_of on `basis`;
@@ -164,7 +171,9 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0])
     proposed day (plan_row_problem: NOORD, a baseline's or a random day), when that day started from another tree or
     under another budget than the replayed start, or when it ran in another world than the replay (households.kind_of
     of the plan day's switches against main_cases.world_kind of the replay's; the A set's homes are the same in "menus"
-    and "battery", so an A plan of either serves both)."""
+    and "battery", so an A plan of either serves both), or, on the M set in "battery", under another version of the
+    microgrids or of the power cap than this code's (model_versions; the 2026-12-22 review: only the kind was
+    compared, so a version-1 plan would have been replayed at version 2)."""
     by, refused, out = {}, {}, {}
     for p in plan_rows:
         by.setdefault(p["feeder"], []).append(p)
@@ -183,6 +192,9 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0])
                 why = "the plan's day ran under another budget"
             elif ran != runs and (layout.startswith("M") or not {ran, runs} <= {"menus", "battery"}):
                 why = "the plan's day ran in another world"
+            elif layout.startswith("M") and ran == "battery" and model_versions(Q.get("switches")) != (
+                    households.BATTERY_VERSION, P.CAP_VERSION):
+                why = "the plan's day ran under another resource-model version"
         if why is not None:
             refused.setdefault(why, []).append(name)
             continue

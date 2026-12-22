@@ -1219,22 +1219,41 @@ def day_end(f, data, lead, seconds=SECONDS, undecided=None):
     return tree, model, moves, kept, None if climbed is None else [list(C) for C in climbed]
 
 
+def solve_counts(log):
+    """Logging only: the MIQPs of a solve log by step and kind ("hourly/node"): proved (Gurobi's status 2), stopped,
+    and each stopped one's gap in H (incumbent - bound, the units of m; None without one)."""
+    out = {}
+    for x in log:
+        if x["kind"] in ("node", "tree"):
+            c = out.setdefault(f"{x['step']}/{x['kind']}", dict(proved=0, stopped=0, stopped_gaps_h=[]))
+            c["proved" if x["status"] == 2 else "stopped"] += 1
+            if x["status"] != 2:
+                c["stopped_gaps_h"].append(x["gap"])
+    return out
+
+
 def probing_day(f, sim, data, tree, first_hour, d=1, seconds=SECONDS, attached=(), undecided=None, world=None):
     """Day d of a split: probe_day from `tree` with the questions `attached` (lines, ATTACH) and the participants
     `world` (None: households.world), then the end of the day's Algorithm 1 (kept only by m), whose undecided lines
     go into `undecided` (a list; the next day's attached questions) and the row. Returns (data with the day, the
     day's tree, the day's row)."""
+    from ptid.method import solvelog
     CLIMBS.clear()                              # phase S (log only): the day's climbs
+    before = len(solvelog.LOG)
     data, log, targets, lead = probe_day(f, sim, data, tree, first_hour, seconds, attached, world)
     undecided = [] if undecided is None else undecided
-    from ptid.method import solvelog
+    in_day = solve_counts(solvelog.LOG[before:])        # the 2026-12-22 review (logging only): the hours' solves
     solvelog.LOG.clear()                        # phase O (logging only): the day end's solves, apart from the hours'
     tree, model, moves, kept, targets["climbed"] = day_end(f, data, lead, seconds, undecided)
     targets["climbs"] = dict(n=len(CLIMBS), max_passes=max((p for p, _ in CLIMBS), default=0),
                              limit_hit=sum(1 for p, mv in CLIMBS if p >= CLIMB and mv), passes=[p for p, _ in CLIMBS])
     end_trace = dict(node_probe2.LAST_REFIT, solve_log=list(solvelog.LOG))   # the new tree's and the leader's steps
-    orders = [e for e in log if e["order"] is not None]
-    return data, tree, dict(day=d, **outcome(model, tree, f, seconds), targets=targets, moves=moves, kept=kept,
+    ended = len(solvelog.LOG)
+    with solvelog.stage("certificate"):                 # (labels the solve log only)
+        accuracy = outcome(model, tree, f, seconds)
+    end_trace.update(hourly_solves=in_day, certificate_log=solvelog.LOG[ended:])        # the 2026-12-22 review: DUAL
+    orders = [e for e in log if e["order"] is not None]         # reuses these certificates, whose solves went unlogged
+    return data, tree, dict(day=d, **accuracy, targets=targets, moves=moves, kept=kept,
                             end_trace=end_trace,
                             undecided=rises(undecided),
                             cost=sum(e["cost"] for e in log),

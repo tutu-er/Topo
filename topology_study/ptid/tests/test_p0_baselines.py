@@ -336,7 +336,9 @@ def test_plans_refuse_another_start_or_world():
     tree, other = [[0, 1], [0, 1, 2]], [[0, 1]]
     day = dict(cost=12., settled=10., hours=1, homes=1, kwh=2., kwh_delivered=1.5,
                hourly=[dict(hour=3, order={"1": 2.}, cost=12., delivery=dict(settled=10.))])
-    battery, menus, flat = ({"world": {"kind": k}} for k in ("battery", "menus", "flat"))
+    menus, flat = ({"world": {"kind": k}} for k in ("menus", "flat"))
+    versions = lambda b, c: {"world": {"kind": "battery", "battery_world": {"version": b}}, "cap": {"version": c}}
+    battery = versions(dr.households.BATTERY_VERSION, dr.P.CAP_VERSION)
     start = lambda name, t: dict(feeder=name, splits={"1": dict(start=dict(tree=t), days=[])})
     plan = lambda name, t, w: dict(feeder=name, splits={"1": dict(start=dict(tree=t), days=[day], switches=w)})
     rows = [start("main_edp_dev_A1_0_n52_s81", tree), start("main_edp_dev_M1_0_n44_s81", tree),
@@ -372,6 +374,13 @@ def test_plans_refuse_another_start_or_world():
                      (dict(good, budget=dict(budget, value=5000.)), "the plan's day ran under another budget")):
         assert dr.plans_of(one, [bad], 1, "RAND-H", 1, "settled") == ({}, {why: ["main_edp_dev_M2p_1_n74_s81"]})
     assert sorted(dr.plans_of(one, [good], 1, "RAND-H", 1, "settled")[0]) == ["main_edp_dev_M2p_1_n74_s81"]
+    for old in (versions(1, 1), versions(2, 1), versions(1, 2), {"world": {"kind": "battery"}}):    # M: this code's
+        bad = dict(good, splits={"1": dict(good["splits"]["1"], switches=old)})     # resource model only (2026-12-22)
+        assert dr.plans_of(one, [bad], 1, "RAND-H", 1, "settled") == (
+            {}, {"the plan's day ran under another resource-model version": ["main_edp_dev_M2p_1_n74_s81"]})
+    a_start = start("main_edp_dev_A1_0_n52_s81", tree)              # an A plan of any version serves (its homes and
+    assert dr.plans_of([a_start], [plan("main_edp_dev_A1_0_n52_s81", tree, versions(1, 1))], 1, "EXC", 1,
+                       "settled")[1] == {}                          # their cap did not change)
     noord_start = [dict(one[0], budget=dict(budget, cap_day=0.), noord=True)]
     assert dr.plans_of(noord_start, [good], 1, "RAND-H", 1, "settled")[1] == {
         "the plan's day ran under another budget": ["main_edp_dev_M2p_1_n74_s81"]}
