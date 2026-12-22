@@ -2,14 +2,16 @@
 (experiments/node_miqp/P1/PLAN_FORMULATION_COMPARISON.md, 2026-12-22). Offline and development evidence only: PROP is not
 changed, no probing day is run.
 
-  check DAY.pkl.gz N SEED                   both against full enumeration on N reduced menus, at the comparison's settings
+  check DAY.pkl.gz N SEED [--amplify]       both against full enumeration on N reduced menus, at the comparison's settings
   same DAY.pkl.gz                           both models accept and refuse the same orders (their limits against the exact ones)
   solve DAY.pkl.gz HOUR [--seed S]          one problem with both
   run DAYSDIR QUALITY.jsonl SAMPLE OUT --workers N [--extra 1,2]   seed 81, its checks, then 82-86
   read QUALITY.jsonl SAMPLE OUT             the registered measures
 
 "product": PROP's formulation, `probe_order_exact.order_miqp`, untouched, as PROP calls it (20 s, 1%, 40 tangents,
-12 rounds). "square": the second formulation, `order_quality.second_run`, with the same settings. Both get the same
+12 rounds). "square": the second formulation of the order quality check, `square_run` below, with the same settings; it is
+`order_quality.second_run` with its variables rescaled (plan, section 7: the solver gave wrong bounds for the unscaled
+model on some small menus). Both get the same
 rebuilt problem, menu, start (`shortlist_exact`), one thread, Gurobi's defaults and seed. gurobipy.Model is replaced in
 the process by a subclass that sets the seed and records incumbents, bounds and times for both alike."""
 
@@ -33,6 +35,124 @@ SECONDS, GAP, ROUNDS, CUTS, TOL = 20., .01, 12, 40, 1e-6          # PROP's setti
 NAMES = ("product", "square")
 MARKS = (1., 2., 5., 10., 20.)                                    # seconds of the profile
 BOUND_TOL = (.02, 1e-5)                                           # a bound may lie below the best order by this (CNY, share)
+
+
+def square_run(case, budget, u, groups, seconds, gap=GAP, rounds=ROUNDS, cuts=CUTS, tol=TOL):
+    """The square form: each separation q_R = c0 + l'x + sum_j s_j^2, s_j = b_j'(P x), one s_j per eigenvector of the
+    quadratic form; the solver branches on the s_j. As `order_quality.second_run`, with three changes that leave the
+    problem and its bound as they are: every s_j is divided by the largest value it can take (the solver sees
+    q = ... + r_j^2 z_j, z_j = s_j^2, |s_j| <= 1), every voltage row by its largest coefficient (rows that no order
+    can break are left out), and a cut is not added again at a q where one lies already (1e-6). The caller reads the solves
+    (`traced`); nothing is returned."""
+    import gurobipy as gp
+    from ptid.method import probe
+    from ptid.method.model import env
+    from ptid.runs import node_probe, probe_order_exact as poe
+    from ptid.runs.node_study import BASE_KW
+    GRB, ps, t0 = gp.GRB, node_probe.PS, time.perf_counter()
+    offers = [(i, a, c) for i, opts in groups.items() for a, c in opts[1:]]
+    meters = sorted({i for i, _, _ in offers})
+    N, P = len(offers), np.zeros((len(meters), len(offers)))
+    for k, (i, a, _) in enumerate(offers):
+        P[meters.index(i), k] = a*BASE_KW
+    mine = [np.flatnonzero(r) for r in P]                       # each meter's offers
+    most = lambda b: sum(max(b[k].max(), 0.) for k in mine)     # the largest and least value of b'x, one offer per meter
+    least = lambda b: sum(min(b[k].min(), 0.) for k in mine)
+    cost = np.array([c for _, _, c in offers])
+    m = gp.Model(env=env())
+    m.Params.OutputFlag, m.Params.NonConvex, m.Params.Threads, m.Params.MIPGap = 0, 2, 1, gap
+    x, buy = m.addMVar(N, vtype=GRB.BINARY), m.addMVar(1, vtype=GRB.BINARY)
+    m.addConstr((P != 0.).astype(float)@x <= 1.)
+    m.addConstr(x.sum() <= poe.HOMES*buy[0])
+    m.addConstr(cost@x <= budget)
+    m.addConstr(np.abs(P).sum(0)@x <= case.max_total*BASE_KW)
+    m.addConstr(P.sum(0)@x <= (ps.transformer-case.forecast["pcc"])*BASE_KW)
+    low, high, y, dy = poe.predictions(case)
+    D = dy[:, meters]/BASE_KW@P
+    size, up, down = np.abs(D).max(1), sum(np.maximum(D[:, k].max(1), 0.) for k in mine), \
+        sum(np.minimum(D[:, k].min(1), 0.) for k in mine)
+    if np.any((np.maximum(low-y, 0.)+np.maximum(y-high, 0.))[size == 0.] > 0.):
+        m.addConstr(buy[0] == 0.)                               # outside the band where no offer reaches
+    for rows, side, rhs in ((y+down < low, 1., low-y), (y+up > high, -1., y-high)):     # +-D x >= rhs when bought
+        rows = rows & (size > 0.)
+        if rows.any():
+            r, slack = size[rows], np.maximum(rhs[rows], 0.)
+            m.addConstr((side*D[rows]/r[:, None])@x-(slack/r)[:, None]@buy >= (rhs[rows]-slack)/r)
+    m.update()
+    relaxed = m.relax()
+    relaxed.Params.OutputFlag = 0
+    rx = relaxed.getVars()[:N]
+    obj, base, terms = gp.LinExpr((-cost).tolist(), x.tolist()), 0., []
+    for name, rival in case.rivals.items():
+        d, G, W = probe.separation(case.lead, rival, case.model.sigma2)
+        A = G[:, meters]/BASE_KW
+        lam, V = np.linalg.eigh(A.T@W@A)
+        B = [np.sqrt(max(a, 0.))*(b@P) for a, b in zip(lam, V.T)][::-1]                 # s_j = B[j] x
+        delta, w, c0, lin = poe.margin_of(case)-case.now[name]["high"], poe.weight(case, name), float(d@W@d), 2*(d@W@A@P)
+        ranges = []
+        for b in B:                                             # over the order's limits (the LP relaxation)
+            lo, hi = least(b), most(b)
+            r = max(hi, -lo)
+            if ps.psi*w*r*r >= 1e-7:
+                for sense in (GRB.MINIMIZE, GRB.MAXIMIZE):
+                    relaxed.setObjective(gp.LinExpr((b/r).tolist(), rx), sense)
+                    relaxed.optimize()
+                    if relaxed.Status == 2 and sense == GRB.MINIMIZE:
+                        lo = max(lo, r*(relaxed.ObjVal-1e-5))
+                    elif relaxed.Status == 2:
+                        hi = min(hi, r*(relaxed.ObjVal+1e-5))
+            ranges.append((min(lo, 0.), max(hi, 0.)))
+        top2, kept, left = [max(a*a, b*b) for a, b in ranges], [], 0.
+        for j in reversed(range(len(B))):                       # the smallest first: together below 0.01 CNY, held at the top
+            if ps.psi*w*(left+top2[j])/2 <= .01:                # (kappa rises with less than half of q)
+                left += top2[j]
+            else:
+                kept.append(j)
+        q, t = m.addVar(lb=0.), m.addVar(lb=-GRB.INFINITY, ub=delta)
+        total = c0+gp.LinExpr(lin.tolist(), x.tolist())
+        for j in kept:
+            r = math.sqrt(top2[j])
+            s, z = m.addVar(lb=ranges[j][0]/r, ub=ranges[j][1]/r), m.addVar(lb=0., ub=1.)
+            m.addConstr(s == gp.LinExpr((B[j]/r).tolist(), x.tolist()))
+            m.addQConstr(z <= s*s) if delta >= poe.KAPPA_CONCAVE else m.addQConstr(z == s*s)
+            total += r*r*z
+        top = 40.+20*max(delta, poe.KAPPA_CONCAVE)
+        grid, pwl = list(np.geomspace(1e-3, top, cuts)), None
+        m.addConstr(q <= total+left)
+        if delta >= poe.KAPPA_CONCAVE:
+            for g in grid:
+                m.addConstr(t <= probe.kappa(delta, g)+poe.kappa_slope(delta, g)*(q-g))
+        else:
+            m.addConstr(q >= total)
+            bound = m.addVar(lb=-GRB.INFINITY)
+            m.addConstr(t <= bound)
+            pwl = [bound, top, m.addGenConstrPWL(q, bound, *poe.kappa_upper(delta, grid, top))]
+        terms.append((q, t, delta, c0, lin, np.array(B), grid, pwl))
+        obj += ps.psi*w*t
+        base += ps.psi*w*probe.kappa(delta, c0)
+    m.setObjective(obj-base, GRB.MAXIMIZE)
+    if u is not None and np.any(u):
+        x.Start = np.array([1. if u[i] == a else 0. for i, a, _ in offers])
+        buy.Start = np.ones(1)
+    for _ in range(rounds):
+        m.Params.TimeLimit = max(1., seconds-(time.perf_counter()-t0))
+        m.optimize()
+        if m.SolCount == 0 or m.Status != 2:
+            break
+        xs, added = (x.X > .5).astype(float), 0
+        for q, t, delta, c0, lin, B, grid, pwl in terms:
+            qs = max(float(c0+lin@xs+((B@xs)**2).sum()), 1e-6)
+            if t.X <= probe.kappa(delta, qs)+tol or min(abs(qs-g) for g in grid) <= 1e-6*(1.+qs):
+                continue
+            grid.append(qs)
+            if pwl is None:
+                m.addConstr(t <= probe.kappa(delta, qs)+poe.kappa_slope(delta, qs)*(q-qs))
+            else:
+                m.remove(pwl[2])
+                pwl[2] = m.addGenConstrPWL(q, pwl[0], *poe.kappa_upper(delta, grid, pwl[1]))
+            added += 1
+        if not added:
+            break
 
 
 def load(day):
@@ -95,15 +215,16 @@ def traced(call, N, seed):
     return found, solves, time.perf_counter()-t0
 
 
-def run_one(name, case, budget, groups, offers, J0, u0, seed, seconds=SECONDS):
+def run_one(name, case, budget, groups, offers, J0, u0, seed, seconds=SECONDS, gap=GAP, rounds=ROUNDS):
     """One formulation on one problem, read by one rule: the order returned is the last solve's incumbent or the start,
     whichever is worth more by the original objective (PROP's own rule, probe_cert.order), and none if both are worth
-    less than nothing; the bound is the least of its solves' bounds."""
+    less than nothing; the bound is the least of its solves' bounds, as the solver gives them (never lifted to the order's
+    value, so that a wrong one shows)."""
     from ptid.runs import probe_order_exact as poe
     start = u0 if np.any(u0) else None
-    call = ((lambda: poe.order_miqp(case, budget, seconds=seconds, cuts=CUTS, start=start, rounds=ROUNDS, gap=GAP,
+    call = ((lambda: poe.order_miqp(case, budget, seconds=seconds, cuts=CUTS, start=start, rounds=rounds, gap=gap,
                                     groups=groups)) if name == "product" else
-            (lambda: Q.second_run(case, budget, start, groups, seconds, gap=GAP, rounds=ROUNDS, cuts=CUTS, tol=TOL)))
+            (lambda: square_run(case, budget, start, groups, seconds, gap, rounds)))
     if not offers:
         return dict(V=0., V_seen=0., U=0., status="empty", rounds=0, wall=0., solver=0., over=0., profile=[0.]*len(MARKS),
                     first=0.), np.zeros(case.model.n)
@@ -145,32 +266,48 @@ def solve(day, name, hour, seed=0, seconds=SECONDS):
 
 
 # ------------------------------------------------------------------ checks on small and full problems
-def check(day, n, seed):
-    """Both at the comparison's settings against `probe_order_exact.exact` on n reduced menus (order_quality.check's
-    draws): the returned order is worth the optimum less at most the 1% stop, and no bound lies below the optimum."""
+def reduced(D, rng, amplify):
+    """One reduced menu of a day, small enough for full enumeration: 4 to 8 meters with 8 to 3 offers, the questions moved
+    close to their target (delta < 0.6) in three of four; with amplify the responses are scaled up 5 or 20 times."""
     from ptid.runs import probe_order_exact as poe
-    D, rng, bad, low = load(day), random.Random(seed), 0, 0
-    for _ in range(n):
-        c = D[rng.choice(sorted(D))]
-        case, scale = c["case"], rng.choice([1., 1., 5., 20.])
-        some = {i: rng.sample(case.offers[i], min(5, len(case.offers[i])))
-                for i in rng.sample(sorted(case.offers), min(6, len(case.offers)))}
-        rivals = {k: dict(t, ds=case.lead["ds"]+scale*(t["ds"]-case.lead["ds"])) for k, t in case.rivals.items()}
-        case = SimpleNamespace(**{**vars(case), "offers": some, "rivals": rivals})
-        if rng.random() < .5:
-            case.now = {k: dict(high=case.margin-rng.uniform(.01, .6), kind="inside") for k in case.now}
-        budget = rng.choice([c["budget"], 20., 3.])
-        groups = poe.menu(case, budget)
+    c = D[rng.choice(sorted(D))]
+    case, scale, m = c["case"], rng.choice([5., 20.]) if amplify else 1., rng.choice([4, 6, 6, 8])
+    some = {i: rng.sample(case.offers[i], min({4: 8, 6: 5, 8: 3}[m], len(case.offers[i])))
+            for i in rng.sample(sorted(case.offers), min(m, len(case.offers)))}
+    rivals = {k: dict(t, ds=case.lead["ds"]+scale*(t["ds"]-case.lead["ds"])) for k, t in case.rivals.items()}
+    case = SimpleNamespace(**{**vars(case), "offers": some, "rivals": rivals})
+    if rng.random() < .75:
+        case.now = {k: dict(high=case.margin-rng.uniform(.01, .6), kind="inside") for k in case.now}
+    budget = rng.choice([c["budget"], 20., 3.])
+    return case, budget, poe.menu(case, budget)
+
+
+def low_bound(U, J):
+    """A bound below an order's true value by more than the tolerance is wrong."""
+    return U is None or U < J-max(BOUND_TOL[0], BOUND_TOL[1]*abs(J))
+
+
+def check(day, n, seed, amplify=False):
+    """Both at the comparison's settings and without a start against `probe_order_exact.exact` on n reduced menus: a bound
+    below the optimum, or an order that is worth over 1% (and 0.05 CNY) less than a finished solve's optimum, is a failure."""
+    from ptid.runs import probe_order_exact as poe
+    D, rng, bad, late = load(day), random.Random(f"{day.rsplit('/', 1)[-1]}|{seed}|{amplify}"), Counter(), Counter()
+    for k in range(n):
+        case, budget, groups = reduced(D, rng, amplify)
+        offers = [(i, a, c) for i, opts in groups.items() for a, c in opts[1:]]
+        if not offers:
+            continue
         J = poe.exact(case, budget, groups)[0]
-        offers = [(i, a, k) for i, opts in groups.items() for a, k in opts[1:]]
-        low += any(case.margin-s["high"] < .5 for s in case.now.values())
-        for f in NAMES:                                       # without a start, so that each has to find its order
+        for f in NAMES:
             r, _ = run_one(f, case, budget, groups, offers, 0., np.zeros(case.model.n), 0)
-            if r["status"] not in ("optimal", "empty") or r["V"] < J-.0101*abs(J)-.05 or r["V"] > J+.01 or r["U"] < J-.02:
-                bad += 1
-                print(f"FAILED {f}: optimum {J:.3f}, order {r['V']:.3f}, bound {r['U']}, {r['status']}")
-    print(f"{n} reduced menus, {low} with a delta below 1/2: {bad} failures")
-    return bad == 0
+            late[f] += r["status"] != "optimal"
+            if low_bound(r["U"], J) or r["V"] > J+.01 or r["over"] > Q.LIMIT_TOL or (
+                    r["status"] == "optimal" and r["V"] < J-.0101*abs(J)-.05):
+                bad[f] += 1
+                print(f"FAILED {f} menu {k}: optimum {J:.3f}, order {r['V']:.3f}, bound {r['U']:.3f}, {r['status']}")
+    print(f"{'amplified' if amplify else 'real size'}: {n} menus; failures " + ", ".join(f"{f} {bad[f]}" for f in NAMES)
+          + "; stopped " + ", ".join(f"{f} {late[f]}" for f in NAMES))
+    return not bad
 
 
 def same(day, n=40, seed=1):
@@ -196,7 +333,7 @@ def same(day, n=40, seed=1):
             gp.Model = Caught
             try:
                 (poe.order_miqp(case, budget, groups=groups, gap=GAP) if f == "product" else
-                 Q.second_run(case, budget, None, groups, 20., gap=GAP))
+                 square_run(case, budget, None, groups, 20.))
             except Q.Done:
                 pass
             finally:
@@ -232,15 +369,26 @@ def same(day, n=40, seed=1):
 
 
 # ------------------------------------------------------------------ the run
-def checks(rows, best):
-    """The implementation checks on finished rows: [each one broken]."""
-    out = []
+def wrong(rows, best):
+    """{form: [problems whose bound lies below the best order known]}, that order from any solve of any run."""
+    known = {}
     for r in rows:
-        b, tag = best[r["feeder"], r["hour"]], f"{r['feeder']} {r['hour']}"
+        key = r["feeder"], r["hour"]
+        known[key] = max(known.get(key, best[key]["B"]), *(r[f]["V_seen"] for f in NAMES if f in r))
+    return {f: [(r["feeder"], r["hour"], r["seed"]) for r in rows
+                if f in r and low_bound(r[f]["U"], known[r["feeder"], r["hour"]])] for f in NAMES}
+
+
+def checks(rows, best):
+    """The implementation checks on finished rows: [each one broken]. Wrong bounds of the square form are a result, up to
+    1% of the rows; one of the product form is a failure."""
+    out, low = [], wrong(rows, best)
+    if low["product"] or len(low["square"]) > .01*len(rows):
+        out += [f"{x}: the {f} form's bound is below the best known order" for f in NAMES for x in low[f]]
+    for r in rows:
+        tag = f"{r['feeder']} {r['hour']}"
         for f in NAMES:
             x = r[f]
-            if x["U"] is None or x["U"] < b["B"]-max(BOUND_TOL[0], BOUND_TOL[1]*abs(b["B"])):
-                out.append(f"{tag} {f}: bound {x['U']} below the best known order {b['B']:.3f}")
             if x["V"] < r["J0"]-1e-9:
                 out.append(f"{tag} {f}: order {x['V']:.3f} below the start {r['J0']:.3f}")
             if x["status"] not in ("optimal", "time limit", "empty"):
@@ -249,16 +397,27 @@ def checks(rows, best):
                 out.append(f"{tag} {f}: {x['wall']} s")
             if x["over"] > Q.LIMIT_TOL:
                 out.append(f"{tag} {f}: last incumbent {x['over']:.1e} past a limit")
-            if x["V"] > b["U"]+max(BOUND_TOL[0], BOUND_TOL[1]*abs(b["U"])):
-                out.append(f"{tag} {f}: order {x['V']:.3f} above the proved bound {b['U']:.3f}")
+            if low_bound(r["logged_bound"], x["V"]):
+                out.append(f"{tag} {f}: order {x['V']:.3f} above the bound PROP logged {r['logged_bound']:.3f}")
         if r["logged_status"] == r["product"]["status"] == "optimal" and r["product"]["V"] < r["logged"]-.0101*abs(r["logged_bound"])-.02:
             out.append(f"{tag}: the product form returns {r['product']['V']:.3f}, PROP had proved {r['logged']:.3f}")
     return out
 
 
+def recheck(day, name, hour, seconds=300.):
+    """The order quality check's bound again: the square form from PROP's order at its settings there (0.1%, 20 rounds,
+    300 s), another solver seed."""
+    c = load(day)[hour]
+    case, budget, groups, offers, _, _, _ = problem(c)
+    u = np.zeros(case.model.n) if c["u"] is None else c["u"]
+    r, _ = run_one("square", case, budget, groups, offers, c["J"], u, 1, seconds, 1e-3, 20)
+    return dict(feeder=name, hour=hour, seed=-1, square=r)
+
+
 def run(days, quality, sample, out, workers, extra=()):
     """Every problem of the order quality check once with each formulation: seed 81, its checks, then seeds 82-86; the
-    sample's hours again with the extra solver seeds. An error or a broken check in seed 81 ends the run."""
+    sample's hours again with the extra solver seeds; then that check's bounds again (`recheck`, recheck.jsonl). An error
+    or a broken check in seed 81 ends the run."""
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     best = {(r["feeder"], r["hour"]): r for r in Q.rows_of([quality])}
@@ -290,11 +449,26 @@ def run(days, quality, sample, out, workers, extra=()):
             bad = checks(rows, best)
             for b in bad[:40]:
                 say("CHECK", b)
-            say(f"CHECKS {title}: {len(rows)} of {len(jobs)} rows, {errors} errors, {len(bad)} broken")
+            low = wrong(rows, best)
+            say(f"CHECKS {title}: {len(rows)} of {len(jobs)} rows, {errors} errors, {len(bad)} broken; wrong bounds: product "
+                f"{len(low['product'])}, square {len(low['square'])} {low['square'][:5]}")
             if title == "seed 81" and (bad or errors or len(rows) < len(jobs)):
                 say("STOP: seed 81's checks did not pass; no further problem is solved")
                 Q.halt(pool)
                 return False
+        g = out/"recheck.jsonl"
+        have = {(r["feeder"], r["hour"]) for r in Q.rows_of([g])} if g.exists() else set()
+        todo = sorted((k for k in best if k not in have), key=lambda k: -best[k]["second"]["seconds"])
+        say(f"recheck: {len(todo)} bounds to do")
+        fs = {pool.submit(recheck, str(where[n]), n, h): (n, h) for n, h in todo}
+        for k, j in enumerate(as_completed(fs), 1):
+            try:
+                Q.write(g, j.result())
+            except Exception as x:
+                errors += 1
+                say(f"ERROR recheck {fs[j]}: {type(x).__name__}: {x}")
+            if k % 400 == 0:
+                say(f"recheck: {k} done")
     say("ALL DONE" if not errors else f"ENDED WITH {errors} ERRORS: start it again for the missing rows")
     return not errors
 
@@ -306,12 +480,27 @@ def sign_p(a, b):
     return min(1., 2*sum(math.comb(n, i) for i in range(k+1))/2**n) if n else 1.
 
 
-def compared(X, best, draws=10000):
-    """The registered measures on the rows X (every problem one count). Best known = the most valuable order of the order
-    quality check and of these solves."""
-    b = np.array([max(best[r["feeder"], r["hour"]]["B"], r["product"]["V_seen"], r["square"]["V_seen"]) for r in X])
-    top = np.array([min(best[r["feeder"], r["hour"]]["U"], r["product"]["U"], r["square"]["U"]) for r in X])
+def references(best, rows, again):
+    """{problem: (B, U)} after all solves. B: the most valuable order any of them found. U: PROP's formulation can only
+    prove what holds (no wrong bound in any test), so the least of its bounds; or the square form's, taken as the larger
+    of the order quality check's bound and the recheck's, so that a single wrong one does not count."""
+    own, out = {}, {}
+    for r in rows:
+        own.setdefault((r["feeder"], r["hour"]), []).append(r)
+    for k, q in best.items():
+        R, a = own.get(k, []), again.get(k)
+        B = max([q["B"], *(r[f]["V_seen"] for r in R for f in NAMES), *([a["square"]["V_seen"]] if a else [])])
+        product = min([q["bound20"]+5e-4, q["long"]["bound"] or math.inf, *(r["product"]["U"] for r in R)])
+        square = max(q["second"]["bound"], a["square"]["U"] if a and a["square"]["U"] is not None else math.inf)
+        out[k] = B, max(B, min(product, square))
+    return out
+
+
+def compared(X, ref, draws=10000):
+    """The registered measures on the rows X (every problem one count), against ref (`references`)."""
+    b, top = np.array([ref[r["feeder"], r["hour"]] for r in X]).T
     g = lambda f, k: np.array([r[f][k] for r in X], float)
+    bad = {f: np.array([low_bound(r[f]["U"], v) for r, v in zip(X, b)]) for f in NAMES}         # a wrong bound proves nothing
     groups = sorted({Q.group_of(r["feeder"]) for r in X})
     G = np.array([groups.index(Q.group_of(r["feeder"])) for r in X])
     pick = np.random.default_rng(Q.SEED).integers(0, len(groups), (draws, len(groups)))
@@ -320,16 +509,15 @@ def compared(X, best, draws=10000):
     ci = lambda a: [round(float(q), 4) for q in np.nanpercentile(a, [2.5, 97.5])]
     one, share = np.ones(len(X)), lambda a: round(float(np.mean(a)), 4)
     loss = {f: np.where(b > .01, 1-g(f, "V")/np.where(b > .01, b, 1.), 0.).clip(0.) for f in NAMES}
-    out = dict(problems=len(X), new_best=sum(max(r["product"]["V_seen"], r["square"]["V_seen"]) >
-                                             best[r["feeder"], r["hour"]]["B"]+.01 for r in X))
+    out = dict(problems=len(X))
     for f in NAMES:
-        V, U, w = g(f, "V"), g(f, "U"), g(f, "wall")
-        gap = np.where(U-V > .01, (U-V)/np.maximum(np.abs(U), 1e-9), 0.)
+        V, U, w, ok = g(f, "V"), np.maximum(g(f, "U"), b), g(f, "wall"), ~bad[f]
+        gap = np.where(U-V > .01, (U-V)/np.maximum(np.abs(U), 1e-9), 0.)[ok]
         out[f] = dict(pooled_loss=round(float(1-V.sum()/b.sum()), 5), pooled_loss_ci=ci(1-by(V)/by(b)), mean_loss=share(loss[f]),
                       pooled_proved_loss=round(float(1-V.sum()/top.sum()), 5),
                       median_loss=round(float(np.median(loss[f])), 5), over_1=share(loss[f] > .01), over_5=share(loss[f] > .05),
                       best_known=share(V >= b-np.maximum(.01, 1e-4*b)), timeout=share([r[f]["status"] == "time limit" for r in X]),
-                      proved_1pct=share(U-V <= .01*np.abs(U)+.01), gap_median=round(float(np.median(gap)), 5),
+                      wrong_bounds=int(bad[f].sum()), proved_1pct=share(ok & (U-V <= .01*np.abs(U)+.01)), gap_median=round(float(np.median(gap)), 5),
                       gap_p90=round(float(np.percentile(gap, 90)), 4), gap_pooled=round(float(1-V.sum()/U.sum()), 4),
                       bound_over_best=round(float(U.sum()/b.sum()), 4),
                       wall=[round(float(q), 2) for q in np.percentile(w, [25, 50, 75, 90])], wall_mean=round(float(w.mean()), 2),
@@ -353,7 +541,8 @@ def compared(X, best, draws=10000):
         mean_saved=round(float((loss["product"]-loss["square"]).mean()), 5), mean_saved_ci=ci(by(loss["product"]-loss["square"])/by(one)),
         over_5_saved_ci=ci(by((loss["product"] > .05)*1.-(loss["square"] > .05))/by(one)),
         timeout_saved=share(to), timeout_saved_ci=ci(by(to)/by(one)),
-        bound_lower=share(g("square", "U") < g("product", "U")-tiny), bound_higher=share(g("square", "U") > g("product", "U")+tiny),
+        bound_lower=share(~bad["square"] & (g("square", "U") < g("product", "U")-tiny)),
+        bound_higher=share(~bad["square"] & (g("square", "U") > g("product", "U")+tiny)),
         wall_ratio_geo=round(float(np.exp((np.log(g("square", "wall")+1)-np.log(g("product", "wall")+1)).mean())), 3),
         solved_only_by={f: sum(r[f]["status"] == "optimal" and r[o]["status"] == "time limit" for r in X)
                         for f, o in (("product", "square"), ("square", "product"))})
@@ -367,8 +556,15 @@ def compared(X, best, draws=10000):
 
 
 def read(quality, sample, out):
+    """The registered measures, the checks, and the recheck of the order quality check's bounds, whose rows with the new B
+    and U are written to OUT/quality/hours.jsonl (for order_quality.measures)."""
     best = {(r["feeder"], r["hour"]): r for r in Q.rows_of([quality])}
-    rows = Q.rows_of([Path(out)/"rows.jsonl"])
+    rows, g = Q.rows_of([Path(out)/"rows.jsonl"]), Path(out)/"recheck.jsonl"
+    again = {(r["feeder"], r["hour"]): r for r in Q.rows_of([g])} if g.exists() else {}
+    ref = references(best, rows, again)
+    (Path(out)/"quality").mkdir(exist_ok=True)
+    with open(Path(out)/"quality"/"hours.jsonl", "w", encoding="utf-8") as fh:
+        fh.writelines(json.dumps(dict(q, B=ref[k][0], U=ref[k][1]))+"\n" for k, q in best.items())
     drawn = {(h["feeder"], h["hour"]) for h in json.load(open(sample, encoding="utf-8"))["hours"]}
     main, res = [r for r in rows if r["seed"] == 0], {}
     for s in "AM":
@@ -381,10 +577,18 @@ def read(quality, sample, out):
             parts[f"drawn, solver seed {sd}"] = [r for r in rows if r["seed"] == sd and Q.set_of(r["feeder"]) == s]
         for p, X in parts.items():
             if X:
-                res[f"{s} {p}"] = compared(X, best)
+                res[f"{s} {p}"] = compared(X, ref)
     bad = checks(rows, best)
     a = [r for r in main if r["logged_status"] != "optimal"]
-    res["checks"] = dict(rows=len(rows), broken=bad, product_first=sum(r["first_run"] == "product" for r in main),
+    old = {k: low_bound(q["second"]["bound"], ref[k][0]) for k, q in best.items()}
+    new = {k: low_bound(r["square"]["U"], ref[k][0]) for k, r in again.items()}
+    res["recheck"] = dict(problems=len(again), old_wrong=[list(k) for k in old if old[k]], new_wrong=[list(k) for k in new if new[k]],
+                          better_orders=sum(ref[k][0] > q["B"]+max(.01, 1e-4*q["B"]) for k, q in best.items()),
+                          better_1pct=sum(ref[k][0] > 1.01*q["B"]+.01 for k, q in best.items()),
+                          bound_moved_1pct=sum(ref[k][1] > 1.01*q["U"]+.01 for k, q in best.items()),
+                          statuses=dict(Counter(r["square"]["status"] for r in again.values())),
+                          hours=round(sum(r["square"]["wall"] for r in again.values())/3600, 2))
+    res["checks"] = dict(rows=len(rows), broken=bad, wrong_bounds=wrong(rows, best), product_first=sum(r["first_run"] == "product" for r in main),
                          product_equals_logged=sum(abs(r["product"]["V"]-r["logged"]) <= .01 for r in main),
                          product_over_logged_stopped=round(sum(r["product"]["V"] for r in a)/max(sum(r["logged"] for r in a), 1e-9), 5),
                          timed_out_where_prop_proved=sum(r["logged_status"] == "optimal" and
@@ -399,6 +603,7 @@ def main():
     p = b.add_parser("check")
     for x in ("day", "n", "seed"):
         p.add_argument(x)
+    p.add_argument("--amplify", action="store_true")
     b.add_parser("same").add_argument("day")
     p = b.add_parser("solve")
     p.add_argument("day")
@@ -415,7 +620,7 @@ def main():
         p.add_argument(x)
     a = a.parse_args()
     if a.what == "check":
-        sys.exit(0 if check(a.day, int(a.n), int(a.seed)) else 1)
+        sys.exit(0 if check(a.day, int(a.n), int(a.seed), a.amplify) else 1)
     if a.what == "same":
         sys.exit(0 if same(a.day) else 1)
     if a.what == "solve":

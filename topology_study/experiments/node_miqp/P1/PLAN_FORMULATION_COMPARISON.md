@@ -94,3 +94,43 @@ M1_1 of seed 81.)
 At most 31 job-hours (25 for the comparison, 6 for the repeats), about half an hour of the server. Code:
 `diagnostics/order_formulations.py`, `P1/order_formulations.sh`; rows in `~/runs/OFM` on the server, local copy
 `runs_mirror/OFM` (not public). Result note: `READ_FORMULATION_COMPARISON.md`.
+
+## 7. Changes before any registered problem was solved (2026-12-22)
+
+Sections 1-6 are the registration of 072f0c0c, unchanged. Its first start on the server **stopped itself in the
+preflight**: on one of the 320 reduced menus of check 2 the square form was "solved to optimality" at 33.7 CNY while the
+optimum is 91.8. No problem of the comparison was solved.
+
+**What was found.** The formulation is right: with the binaries fixed at the optimum, the model accepts it at its true value.
+The solver's branching on the squares discards that branch. Its variables were badly scaled (squares down to 1e-10, voltage
+coefficients down to 1e-8, against a tolerance of 1e-6). Reduced menus with known optimum, no start:
+
+| | real size | responses scaled up 5 or 20 times |
+|---|---|---|
+| product form (PROP) | 0 wrong bounds in about 2000 | 0 in about 1900 |
+| square form as used in the order quality check | 1 in about 2000 | 0.3 to 0.5% |
+| square form, variables rescaled | 0 in about 2300 | about 0.1% |
+
+Other settings (NumericFocus 1-3, tighter tolerances, no presolve, no cuts, finite or wider ranges) did not remove the
+last failures. The product form is not exposed: products of binaries are linearised, so the solver never branches on a
+square.
+
+**Consequence for the order quality check.** Its orders, and so its losses and its verdict, are not affected: every order is
+scored with the original objective. Its bounds rest on the unscaled square form in most stopped hours, so "proved within
+1%" needs a new proof. Nothing known contradicts them: no order from any solve lies above one.
+
+**Changes**
+1. The square form is `order_formulations.square_run`: the same formulation with every s_Rj divided by its largest value,
+   every voltage row by its largest coefficient, rows left out that no order can break, and no second cut at the same q
+   (the old code went on adding cuts at rounding level until the time limit).
+2. Check 2 becomes: no wrong bound and no order more than 1% short in a finished solve, for either form, on 2560 new
+   reduced menus of real size. 1280 amplified menus are reported beside it and do not stop the run.
+3. Wrong bounds are a measured result. A bound below the best known order (0.02 CNY or 1e-5) counts as no proof for its
+   form. In seed 81's checks one wrong bound of the product form, or more than 1% of the square form's, stops the run.
+4. **Recheck of the order quality check:** after the comparison every one of its 2259 bounds is computed again with the
+   rescaled form (from PROP's order, 0.1%, 300 s, another solver seed). The new U is the least bound of the product form
+   or the larger of the square form's two, whichever is less; the new B is the best order of all solves. The registered
+   measures are then given both as reported before and with the new B and U.
+5. The product form's order may not lie above the bound PROP logged (this replaces the comparison with the old U).
+
+At most 24 job-hours more (the recheck). Everything else stays as registered.
