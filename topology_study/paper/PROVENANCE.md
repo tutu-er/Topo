@@ -22,7 +22,7 @@ independent confirmation, seeds 93-94 untouched.
 | **Reusable, equivalence documented** | PROP's A days (P1.2R); NOORD, A and M (P1.2R); SB, the nine builders, RNJ and RG with tuned tolerances, Park et al., Flynn et al. (P1.1) | see section 3 |
 | **Documented difference** | The panel of other layouts (48 cases at 8 + 0) | arm WG: the same algorithm with 240 s limits instead of 3600 s; reported as WG, never as PROP |
 | **Historical only** | Noise, cable, short-record and unmetered-load studies (E5, E6, E10), the real-feeder case (E15), phases N to S, all X240 tables and the whole of the former Section IV | earlier arms (X240 to VAL0); several rows before the resource and offer corrections; not quoted as evidence for PROP |
-| **Needs a new run** | Noise, cable, unmetered load and model mismatch with PROP; EDP feeders with their own loads (P1.4); transfer matrix (P1.5); value-of-evidence sensitivity; ablations of voting and swaps; an exact-order or longer-time order MIQP | see `MISSING_EXPERIMENTS.md` |
+| **Needs a new run** | Noise, cable, unmetered load and model mismatch with PROP; EDP feeders with their own loads (P1.4); transfer matrix (P1.5); value-of-evidence sensitivity; ablations of voting and swaps; probing days with better orders | see `MISSING_EXPERIMENTS.md` |
 | **Pending** | Independent confirmation on seeds 93-94 | not authorised |
 
 ## 3. Equivalence checks behind the reused rows
@@ -80,6 +80,7 @@ rebuilt model's eta, beta and N equal the row's; nothing was searched again).
 | Matched spend; its sensitivity | `tables/matched.tex`, `sensitivity.tex` | `make_tables.py` | PROP, P1.3 |
 | Economics | `tables/economics.tex` | `make_tables.py` | PROP, P1.3 |
 | Certificates and solver | `tables/certificates.tex` | `make_tables.py` | all of the above and `passive_full.json` |
+| Text of E5, "Solver": loss of the stopped orders | text | `diagnostics/order_quality.py read` | `OQ/hours.jsonl` (2235 rows, md5 `08df7bef`), `OQb/hours.jsonl` (24 rows, `88e3c6b0`), the two `plan.jsonl`; `P1/READ_ORDER_QUALITY.md` |
 
 Rebuild (the records are local, not in the repository):
 

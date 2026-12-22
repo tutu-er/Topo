@@ -1,13 +1,13 @@
 # Missing experiments, ranked
 
-What the revised paper still cannot claim, most important first. Nothing here has been started. Job-hours (job-h) are
+What the revised paper still cannot claim, most important first. The first one is done; nothing else has been started. Job-hours (job-h) are
 computed from PROP's stored times: x + 0 at 5, 6, 8 days 0.77, 0.40, 0.24 h a case; a probing day with its day end about
 1.1 h (M 1.07, A 0.82; RAND up to 1.3). The usual server runs 56 jobs at once, so 56 job-h are about one hour, plus the
 longest single job.
 
 | Rank | Experiment | Closes | Runs | Job-h | Server hours |
 |---|---|---|---|---|---|
-| 1 | **Order MIQP quality.** Re-solve stored hourly order problems with a long limit, offline | 1303 of 2264 order MIQPs stopped at 20 s, median bound gap 27% (A) and 72% (M). We cannot say how close PROP's orders are to optimal | 248 sampled hours, re-solved for up to 15 min each on rebuilt problems; plan in `experiments/node_miqp/P1/PLAN_ORDER_QUALITY.md` | up to 118 (the first estimate, 35, left out the rebuild) | 2 to 3 |
+| done | **Order MIQP quality** (2026-12-22) | PROP's orders lose 1.1% (A) and 0.6% (M) of the value of the stopped hours, but 12% and 15% of these hours lose more than 5%; reading "in between". Open: whether better orders give better trees | `experiments/node_miqp/P1/READ_ORDER_QUALITY.md` | 91 used | 2 used |
 | 2 | **Noise, cable and model mismatch with PROP** at 8 + 0, with SB | all robustness results are from earlier arms | noise x2 and x4, cables x0.5 and x2, seeds 81-82 (32 cases, 2 arms) | about 60 | 1 to 2 |
 | 3 | **Real feeders with their own loads (P1.4)**: 8 + 0, 6 + 0, 5 + 0, 5 + 1, NOORD, baselines | four synthetic layouts only; no realistic network | 16 cases | about 60 | 1 to 2 |
 | 4 | **Other layouts with PROP**, at 8 + 0 first, then 5 + 1 | the panel used 240 s limits (arm WG) | 48 cases | 12, then about 90 | 1, then 2 |
@@ -17,6 +17,6 @@ longest single job.
 | 8 | **Unmetered load with PROP** | Appendix B has no result for PROP | 24 cases, three load places, 8 + 0 | about 20 | < 1 |
 | last | **Independent confirmation**, seeds 93-94, after a freeze | every number is development evidence | 32 cases: 5, 6, 8 + 0; NOORD; PROP; eight baseline days | about 400 | 7 to 9 |
 
-Rows 1 to 4 decide what the paper may claim about optimality, robustness and networks, so they come before a freeze.
+Rows 2 to 4 decide what the paper may claim about robustness and networks, so they come before a freeze.
 Rows 5 to 7 strengthen single paragraphs. Confirmation comes last because any change made after rows 1 to 6 would void it.
 Costs in rows 2, 3 and 7 follow the estimates in `experiments/node_miqp/INVENTORY.md`; row 2 is a reduced form of its P3.

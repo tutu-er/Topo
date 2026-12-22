@@ -6421,6 +6421,19 @@ run, no methodology change; seeds 93-94 untouched.
 - *Mathematics.* See `paper/MATH_REVIEW_2026-12-22.md` section 16: Theorem 1's second proof used a wrong assumption (the
   unconstrained estimate inside the bounds; false in 736 of 1500 random problems with feasible truth) and is removed.
 
+**Order quality check: "in between" for A and M (2026-12-22; the user: "Order quality check", then "Start it").** PROP's
+2264 stored order problems solved again offline; no change of PROP, no new probing day. Plan and rules:
+`P1/PLAN_ORDER_QUALITY.md`; result: `P1/READ_ORDER_QUALITY.md`; code `diagnostics/order_quality.py`, `P1/order_quality.sh`.
+- *Registered reading, drawn hours stopped at 20 s* (A 94, M 128): pooled found loss 0.9% (0.3 to 2.2) and 0.5% (0.2 to
+  0.9); hours losing more than 5%: 11.5% and 15.8%, above the 10% that "near-best" allows. Neither set is "material", so
+  the closed-loop test of the plan's section 8 is not triggered.
+- *All stopped hours* (476 and 824): 1.1% and 0.6%; 11.5% and 14.8% lose more than 5%. The gaps of 27% and 72% were
+  mostly loose bounds: the best order is now proved within 1% in 99.6% and 94.8% of them.
+- *Checks.* 2259 of 2264 problems rebuilt exactly; no control broken; seed 81's gate passed (2 of 64 failed).
+- *Seen beside it.* A second formulation (branching on the squares) proves 72% (A) and 56% (M) of these hours within PROP's
+  own 20 s, started from PROP's order. Using it in PROP would be a change of method: the user's decision.
+- *Not tested.* Whether better orders give better trees.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and

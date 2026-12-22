@@ -1,5 +1,7 @@
 # Order quality check: plan (2026-12-22)
 
+**Done on 2026-12-22: the result is in `READ_ORDER_QUALITY.md` ("in between" for A and M).**
+
 **Approved by the user on 2026-12-22 ("Start it").** Section 9 lists what the code fixed or changed before any hour was
 solved.
 

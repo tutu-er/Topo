@@ -831,9 +831,13 @@ and 1 hours, because it records one reason per hour and tests the spending targe
 \emph{Delivery.} No order violated the power cap, the voltage band or the transformer rating, for any rule. Between 1.4\% and 5.4\% of the accepted energy was not delivered, because the actual load
 or charge differed from the participant's forecast. The ordered microgrid batteries were at their power limit in 18\% and at a charge limit in 3.5\% of the quarter-hours with orders from PROP.
 
-\emph{Solver.} The orders are not proved optimal. Of PROP's 2264 order MIQPs, 961 reached the 1\% gap and 1303 stopped at 20~s, with a median gap between the best order and its
-upper bound of 27\% (A) and 72\% (M) of the bound. The upper bound of the tangent model is loose, so the true loss may be much smaller, but we have not measured it. The topology MIQPs
-are in better shape (Table~\ref{tab:cert}): all 4353 behind PROP's day ends were proved.
+\emph{Solver.} Of PROP's 2264 order MIQPs, 961 reached the 1\% gap and 1303 stopped at 20~s, with a median gap between the best order and its
+upper bound of 27\% (A) and 72\% (M) of the bound. To see what these stops cost, we solved the stored problems again with a second exact formulation, which gives every
+squared term of $\tilde q_R$ its own variable and branches on it, for up to 15 minutes each; five problems could not be reproduced exactly and are left out. The large gaps came
+mostly from loose bounds: the best order is now proved within 1\% in 99.6\% (A) and 94.8\% (M) of the stopped hours. In these hours PROP's orders lost 1.1\% of the attainable
+value in set~A (0.6 to 1.7) and 0.6\% in set~M (0.3 to 1.0). The loss is uneven. In the median hour it is 0.1\% and 0.3\%, but 12\% and 15\% of the stopped hours lose more than 5\%. With homes
+these hours all lie on the two larger layouts, and the better orders use 11 customers instead of 7. A random sample of 248 hours, drawn before anything was solved, gives the same picture. The value is
+the method's own objective; whether better orders would give better trees has not been tested. The topology MIQPs behind PROP's day ends (Table~\ref{tab:cert}) were all proved, 4353 of 4353.
 
 \emph{When the money is spent.} The leader changed on 38 of the 48 days with microgrids. The last change came at hour 4.5 in the median, and 67\% of the money on these days was committed after it. Later orders can still confirm the leader or prepare the final passes. Whether part of this spending can be saved is an open question.
 
@@ -885,9 +889,9 @@ The limitations are the following.
 \item \emph{Homes.} Neither the orders nor their targeting show a clear benefit on feeders with homes, where recorded data already give 99\%.
 \item \emph{Certificates are local.} They compare a cabinet line with its alternatives at one node and with single-meter moves. They do not cover joint changes and carry no error probability.
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
-\item \emph{Orders.} More than half of the order MIQPs stopped at their time limit with large gaps, and prices, participation and offers are assumed.
+\item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. Prices, participation and offers are assumed.
 \end{itemize}
-The most useful next steps are to measure how far the orders are from optimal, to repeat the robustness tests with the present method, and to run it on real feeder
+The most useful next steps are to repeat the robustness tests with the present method and to run it on real feeder
 layouts before the method is frozen and confirmed on new seeds.
 
 % =====================================================================
