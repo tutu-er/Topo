@@ -8,7 +8,7 @@ import sys
 
 import numpy as np
 
-from lib import SETS, load, pair, pick, total
+from lib import interval, SETS, load, pair, pick, total
 
 NAMES = {"PROP": "PROP", "SB": "SB (local search, no node MIQP)", "RNJ-t": "RNJ, tuned", "RG-t": "RG, tuned",
          "best builder": "Best of nine builders$^{a}$", "Flynn": "Flynn et al.~\\cite{flynn}", "Park": "Park et al.~\\cite{park}$^{b}$",
@@ -226,6 +226,26 @@ def main(data, out):
           ["& & \\multicolumn{4}{c}{PROP, MAST accuracy (\\%)} & \\multicolumn{2}{c}{SB} & \\multicolumn{4}{c}{PROP, lines}\\\\",
            "\\cmidrule(lr){3-6}\\cmidrule(lr){7-8}\\cmidrule(l){9-12}",
            "Condition & Cases & A & M & All & Against normal & All & PROP $-$ SB & Cabinet & False & Certified & Wrong\\\\"], body)
+
+    # Table: real feeders (the seven together; the IEEE feeder apart, two draws of one network, so without intervals)
+    body = []
+    for part, title in (("R", "Seven real feeders, two draws each (14 cases)"), ("I", "IEEE European LV Test Feeder, two draws")):
+        body.append(f"\\multicolumn{{12}}{{@{{}}l}}{{\\emph{{{title}}}}}\\\\")
+        for d in (8, 12, 16):
+            X = {m: P(f"{d}+0 real", m, part) for m in ("PROP", "SB", "RG-t", "RNJ-t", "best builder")}
+            t = {m: total(Y) for m, Y in X.items()}
+            q, x, (_, lo, hi) = pair(X["PROP"], X["SB"]), t["PROP"], interval(X["PROP"])
+            own = f" [{lo:.1f}, {hi:.1f}]" if part == "R" else ""
+            gain = f"${q['diff']:+.1f}$"+(f" [{q['lo']:.1f}, {q['hi']:.1f}], {q['gbetter']}/{q['gworse']}" if part == "R" else "")
+            body.append(f"{d} days & {f1(x['mast'])}{own} & {f1(t['SB']['mast'])} & {f1(t['RG-t']['mast'])} & {f1(t['RNJ-t']['mast'])} & "
+                        f"{f1(t['best builder']['mast'])} & {gain} & {f1(x['path'])} & {cnt(x['cab'])}/{cnt(x['cabs'])} & {cnt(x['false'])} & "
+                        f"{cnt(x['certified'])} & {cnt(x['false_cert'])}\\\\")
+        if part == "R":
+            body.append("\\midrule")
+    write(out, "feeders.tex", "lrrrrrrrrrrr",
+          ["& \\multicolumn{6}{c}{MAST accuracy (\\%)} & \\multicolumn{5}{c}{PROP}\\\\", "\\cmidrule(lr){2-7}\\cmidrule(l){8-12}",
+           "Record & PROP [95\\% CI] & SB & RG & RNJ & Best builder & PROP $-$ SB, feeders b/w & Path (\\%) & Junction & False & Certified & Wrong\\\\"], body)
+
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])

@@ -20,6 +20,7 @@ until 3 h, then 60 s; every row counts the solves it shortened); SB; and, in the
 8-day tolerances (tuned on seeds 81-83 of the main cases, never on these feeders)."""
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -291,22 +292,21 @@ def _why(x):
     if not same_data(fingerprint(data), want):
         raise SystemExit(f"{k}: the data differ from the run's")
     run, load = model_of(data)
+    assert not load, "the unmetered load is modelled"
     truth, found = canonical(f.truth()[0]), canonical(tuple(C) for C in found)
     others = {a: canonical(tuple(C) for C in T) for a, T in others.items()}
     all_lines = {*truth, *found, *(C for T in others.values() for C in T)}
 
     def H(d, trees):
-        m = run
-        if d is not data:
-            m = model_of(d, load=load)[0]
-            m.gamma, m.sigma2, m.beta, m.alpha = run.gamma, run.sigma2, run.beta, run.alpha
-            Y = d["Y"]-m.gamma*d["Y"].mean(1, keepdims=True)
-            m.Yt = Y-Y.mean(0)
-            m.yy = float(np.sum(m.Yt**2))/m.sigma2
+        m = copy.copy(run)                           # Model.__init__'s data on the run's gamma, sigma2 and line price
+        m.Pt, m.Qt = d["P"]-d["P"].mean(0), d["Q"]-d["Q"].mean(0)
+        Y = d["Y"]-m.gamma*d["Y"].mean(1, keepdims=True)
+        m.Yt = Y-Y.mean(0)
+        m.yy = float(np.sum(m.Yt**2))/m.sigma2
         fit = Fitter(m, all_lines)
         return [fit.crit(T)*m.N/2 for T in trees]
     lead = lambda d: (lambda a, b: b-a)(*H(d, (truth, found)))
-    out = dict(key=k, n=f.n, price=run.beta*(len(found)-len(truth)), seen=lead(data), load=load,
+    out = dict(key=k, n=f.n, price=run.beta*(len(found)-len(truth)), seen=lead(data),
                others={a: H(data, (T,))[0]-H(data, (found,))[0] for a, T in others.items()})
     fresh = []
     for i in range(FRESH):

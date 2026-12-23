@@ -121,6 +121,9 @@ python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_fi
 | `P13/P13S82to86/plan.jsonl` | PROP 5 + 1, days | 80 | `652ad3f6` | see the days | M: battery 2, cap 2 |
 | `P13/P13S82to86/jobs/*/(day.jsonl, end.json)` | RAND-H, RAND-F, EXC 5 + 1, days and DUAL ends (md5 over the sorted files) | 640 | `fc7faedf` | fbe496d | M: battery 2, cap 2 |
 | `ROB/rows.jsonl` | robustness 8 + 0, PROP and SB | 724 | `7b68bc50` | fbe496d | no orders |
+| `RF/rows.jsonl` | real feeders, PROP and SB with the builders | 98 | `767444ba` | fbe496d | no orders |
+| `RF/tuned.jsonl` | real feeders, RNJ and RG with the paper's tolerances | 48 | `17b806a5` | fbe496d | no orders |
+| `RF/why.jsonl` | real feeders, what makes PROP's wrong trees fit | 37 | `5bb13cf9` | fbe496d | no orders |
 | `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |
 <!-- /sources -->

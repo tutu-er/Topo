@@ -68,7 +68,8 @@ We report development results on 96 simulated cases with four feeder layouts of 
 loads. After eight passive days the first algorithm places 99.1\% of the meters correctly (maximum agreement subtree)
 and finds 109 of 120 cabinet lines; without the node MIQP it finds none. After five days, one probing day at about
 550~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
-The first algorithm depends on precise voltage readings: with 1.5 and 2 times the voltage noise its accuracy after eight days falls to 91.7\% and 76.4\%.
+On seven real feeders with their own customers and balanced loads it keeps 69\% of the meters after eight days and 82\% after 16.
+It depends on precise voltage readings: with 1.5 and 2 times the voltage noise its accuracy after eight days falls to 91.7\% and 76.4\%.
 At equal spending the targeted orders beat random and largest-energy orders by 0.8 to 1.1 percentage points on feeders
 with microgrids; on feeders with ordinary homes we find no clear difference. The method is not frozen and the results are not
 independently confirmed.
@@ -867,9 +868,38 @@ the hourly cap. (c) Settled spending.}
 \end{figure}
 
 \subsection{E6: how far the results reach}\label{sec:e6}
-The 96 cases vary loads, noise, power factors and participants, but only over four layouts. They do not show how the method performs on unseen networks.
+The 96 cases vary loads, noise, power factors and participants, but only over four synthetic layouts. We therefore test PROP on real feeders and under other conditions.
 
-Table~\ref{tab:robust} therefore repeats the eight-day test under other conditions. The levels, the measures and the rules for reading them were fixed before the runs.
+\emph{Real feeders.} We took seven feeders of the non-synthetic European LV test system~\cite{koirala}, with 49 to 78 customers and at least one cabinet line. The layout, the cables and the hourly
+profiles are the real ones. We assumed three times the recorded load, capped at the fuse, service cables of 15 to 25~m$\Omega$, power factors of 0.90 to 0.99, our meter errors and loads balanced over the three
+phases. Each feeder has two draws and records of 8, 12 and 16 days; the IEEE European LV Test Feeder is shown apart. The seven are selected, not a random sample, and an earlier version of the method had been studied
+on them. The reading rules were fixed before the runs.
+
+\begin{table*}[!t]
+\caption{E6, real feeders with their own customers, passive days only. Intervals (95\%) over the seven feeders; b/w counts the feeders where PROP is better or worse than SB. Best builder: the best of nine for each case,
+chosen with the truth. All PROP results are with a run budget (Table~\ref{tab:robust}, note $a$), which shortened solver limits in 35 of the 42 runs on the seven feeders}\label{tab:feeders}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/feeders}
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig9_feeders}
+\caption{Real feeders. (a) Accuracy by record length; the dashed line is the 80\% of the reading rule. (b) PROP by feeder. (c) Meters that PROP loses, by the cause of the wrong tree: error-free readings favour the
+true tree by less than $m$ (too little information), or by more than $m$ while the noise of this record favours PROP's tree (random noise).}
+\label{fig:feeders}
+\end{figure*}
+
+After 8, 12 and 16 days PROP keeps 69.3\%, 77.8\% and 82.5\% of the meters (Table~\ref{tab:feeders}, Fig.~\ref{fig:feeders}). By our rule it works on these feeders from 16 days. It is 25 to 34 points above SB on average, and
+the intervals lie above zero, but it is better on six feeders and worse on one, which is not significant over seven feeders ($p=0.12$). Two feeders are recovered exactly from 12 days; two others stay below 60\% at every
+length. All 30 certified junction lines are true.
+
+The search is not the cause of the losses. In all 31 wrong trees on the seven feeders the true tree has a higher $H$ than PROP's. We then scored both trees on the same readings without meter errors, a check added after the results
+were known. In 15 of the 31 cases even error-free readings favour the true tree by less than $m$; ten of them are on the two feeders that have lines near 1~m$\Omega$. In the other 16 the noise of the record makes a close variant fit
+better. The fixed gain errors change the difference by less than one unit. After 16 days 14 of the 17 false lines differ from a missing true line by at most five meters, which is why the MAST accuracy stays high when only 54\% of
+the paths are exact. On the IEEE feeder, with 50 nested lines, PROP adds almost no false line but leaves out those that the data do not show, and a builder that joins everything keeps more meters.
+
+\emph{Other conditions.} Table~\ref{tab:robust} repeats the eight-day test under other conditions. The levels, the measures and the rules for reading them were fixed before the runs.
 
 \begin{table}[!t]
 \caption{E6, eight passive days under other conditions, with 95\% intervals of the paired differences (points). Certified, wrong: certified cabinet lines that are true and false.
@@ -894,8 +924,8 @@ them where accuracy was lost. The certificate becomes rare rather than wrong.
 
 \emph{Other layouts.} On 48 cases with homes on four other layouts PROP reaches 99.4\% and finds 80 of 84 cabinet lines, one false line being certified. SB reaches 40.2\%, RNJ 44.1\% and RG 26.3\%.
 
-\emph{What is not covered.} We changed one condition at a time and only after eight passive days; probing days and longer records under noise were not run. Larger gain errors, missing readings, unmetered loads and realistic feeders
-have not been tested with PROP. The same holds for unbalanced phases, meshed operation and topology changes during the record, which the model excludes.
+\emph{What is not covered.} We changed one condition at a time and only after eight passive days; probing days and longer records under noise were not run. Larger gain errors, missing readings and unmetered loads
+have not been tested with PROP. The same holds for unbalanced phases, meshed operation and topology changes during the record, which the model excludes; the real feeders too were simulated with balanced loads.
 
 % =====================================================================
 \section{Conclusions and Limitations}\label{sec:concl}
@@ -907,7 +937,8 @@ the same day without orders. At equal spending, targeted orders were better than
 The limitations are the following.
 \begin{itemize}
 \item \emph{Development evidence.} The method was designed on the cases reported. An independent confirmation is still to be done.
-\item \emph{Four layouts.} We make no claim about unseen or real networks. The simulation shares the radial, balanced structure of the model.
+\item \emph{Networks.} On seven selected real feeders PROP needs 16 days to keep 82\% of the meters, and two of them stay below 60\%. The simulation shares the radial, balanced structure of the model, so we make no
+claim about unbalanced feeders or about real feeders in general.
 \item \emph{Meter precision.} The results need voltage readings with an hourly noise near 0.05\%. At 0.075\% and 0.1\% the accuracy after eight days falls to 91.7\% and 76.4\%, and a cabinet cable of
 half the impedance has a similar effect (80.4\%).
 \item \emph{Homes.} Neither the orders nor their targeting show a clear benefit on feeders with homes, where recorded data already give 99\%.
@@ -915,7 +946,7 @@ half the impedance has a similar effect (80.4\%).
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
 \item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
 \end{itemize}
-The most useful next steps are to run the method on real feeder layouts and to find how many more days a noisier meter needs, before the
+The most useful next steps are to test whether a probing day finds the lines that passive data miss on real feeders and how many more days a noisier meter needs, before the
 method is frozen and confirmed on new seeds.
 
 % =====================================================================

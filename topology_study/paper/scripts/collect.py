@@ -295,18 +295,40 @@ def robust(R, checks):
             R.append(rec(name, point, "best builder", list(r["builder_trees"].values())[k.index(max(k))]))
 
 
+def feeders(R, checks):
+    """Real feeders at 8, 12 and 16 passive days (P3/PLAN_REAL_FEEDERS.md), read by real_feeders.records (the notes' diagnostics
+    on PYTHONPATH); point "<days>+0 real", set "R" (the seven feeders) or "I" (the IEEE feeder, shown apart)."""
+    import real_feeders as RF
+    note = dict(code="fbe496d", version="no orders")
+    X = rows(J("RF", "rows.jsonl"), "real feeders, PROP and SB with the builders", **note)
+    assert len({r["key"] for r in X}) == len(X) == 98 and not any(r.get("failed") for r in X)
+    rows(J("RF", "tuned.jsonl"), "real feeders, RNJ and RG with the paper's tolerances", **note)
+    why = {w["key"]: w for w in rows(J("RF", "why.jsonl"), "real feeders, what makes PROP's wrong trees fit", **note)}
+    for (d, method), Y in RF.records(J("RF", "base.jsonl"), J("RF"), 4).items():
+        if method in ("X240", "visible lines"):
+            continue
+        for r in Y.values():
+            q = dict(r, point=f"{d}+0 real", set="I" if r["layout"] == "FIEEE" else "R", method=dict(RG="RG-t", RNJ="RNJ-t").get(method, method),
+                     solver={k: r.pop(k) for k in ("miqps", "stopped", "max_gap")}, false_cert=r.get("false_certified"))
+            if method == "PROP" and not r["exact"]:
+                q["why"] = why[f"{r['layout']}|{r['draw']}|{d}|PROP"]
+                checks["wrong trees with a cause"] += 1
+            R.append({k: v for k, v in q.items() if k not in ("miqps", "stopped", "max_gap", "lines")})
+    checks["real-feeder records"] = sum(r["point"].endswith("real") for r in R)
+
+
 def main(part, runs, out):
-    """part: passive, probing, robust (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust"):
+    for part in ("passive", "probing", "robust", "feeders"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])

@@ -6486,6 +6486,11 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
   at most 3e-5 (rms, between meters) against a meter noise of 5e-4.
 - *What the data show at 8 days* (true lines with positive evidence, no search): such a tree keeps 682 of 844 meters (80.8%); F95 (24
   of 74) and F36 (30 of 52) are the hard ones: their five lines without evidence are the five of 1.04 to 1.13 milliohm.
+- *Result (2026-12-23, 98 of 98 runs, 121 job-h; `P3/READ_REAL_FEEDERS.md`).* PROP keeps 69.3 / 77.8 / 82.5% of the meters at 8 / 12 / 16 days (SB
+  44.5 / 46.1 / 48.8%, X240 67.3 / 76.9 / 81.9%): by the rule it "works from 16 days". "Better than SB" is not shown by the rule (six feeders
+  better, F36 worse, p = 0.12), though the intervals lie above 0. No false certificate. In none of the 31 wrong trees does the truth score better, so the search is
+  not the cause; 15 have too little information, 16 fit this record's noise better (a check added after the results). FIEEE: 46.4 / 50.9 / 57.3%.
+- *The probing part (P1.1)* passed its cost check (240 job-h, limit 250) and joined the queue at 17:35 UTC on 2026-12-23.
 
 **The remaining development experiments, one queue: registered 2026-12-23 before any run (the user, 2026-12-23: "Proceed with the
 remaining development experiments for the paper ... You may proceed with the development experiments listed above without requesting

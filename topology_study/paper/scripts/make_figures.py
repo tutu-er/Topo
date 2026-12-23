@@ -416,6 +416,58 @@ def day_figure(name, out):
     save(fig, out)
 
 
+CAUSES = (("information", "too little information", "#1f5fa8"), ("fixed meter errors", "fixed meter errors", "#eda100"), ("noise", "random noise", "#8a8a86"),
+          ("search", "better tree missed by the search", "#b3261e"))
+
+
+def feeders():
+    """Real feeders: accuracy by record length, by feeder, and the meters lost by the cause of the wrong tree."""
+    fig, axs = plt.subplots(1, 3, figsize=(7.1, 2.65), gridspec_kw=dict(width_ratios=(1.35, 1.05, 1), wspace=.42))
+    days = (8, 12, 16)
+    ax = axs[0]
+    lab = {"PROP": ("PROP", 0, "o"), "SB": ("SB", 0, "s"), "RNJ-t": ("RNJ, tuned", 0, "^"), "RG-t": ("RG, tuned", 0, "v"), "best builder": ("best of nine", 0, "P")}
+    end = {m: interval(P("16+0 real", m, "R"))[0] for m in lab}
+    y0 = dict(end)
+    for a, b in zip(sorted(end, key=end.get)[:-1], sorted(end, key=end.get)[1:]):      # labels at least 5 points apart
+        y0[b] = max(y0[b], y0[a]+5.5)
+    for m, (name, _, mark) in lab.items():
+        v = np.array([interval(P(f"{d}+0 real", m, "R")) for d in days])
+        big = m == "PROP"
+        ax.errorbar(np.array(days)+(.25 if m == "SB" else 0), v[:, 0], yerr=[v[:, 0]-v[:, 1], v[:, 2]-v[:, 0]] if m in ("PROP", "SB") else None, color=BLUE if big else GRAY, lw=2 if big else 1.1,
+                    marker=mark, ms=5.5 if big else 4.5, mec="white", mew=.7, elinewidth=.8, capsize=1.5, zorder=4 if big else 3)
+        ax.text(16.5, y0[m], name, va="center", fontsize=7, fontweight="bold" if big else None)
+    ax.axhline(80, color=LIGHT, lw=.8, ls=(0, (4, 3)), zorder=1)
+    ax.set(xlim=(7.3, 21.5), ylim=(0, 104), xticks=days, xlabel="Passive days", ylabel="MAST accuracy (%)", title="(a) Seven real feeders")
+    ax.spines["bottom"].set_bounds(7.3, 16.5)
+    grid(ax)
+    ax = axs[1]
+    by = lambda d: {x: total({c: r for c, r in P(f"{d}+0 real", "PROP", "R").items() if r["layout"] == x})["mast"] for x in ("F83", "F101", "F100", "F397", "F34", "F95", "F36")}
+    V = {d: by(d) for d in days}
+    order = sorted(V[16], key=lambda x: (V[16][x], V[8][x]))
+    for i, x in enumerate(order):
+        ax.plot([V[d][x] for d in days], [i]*3, color=LIGHT, lw=1.2, zorder=2)
+        for d, col, size in zip(days, ("#a9cdf5", "#5fa0ea", "#1f5fa8"), (7.5, 5.8, 4.2)):
+            ax.plot(V[d][x], i, "o", color=col, ms=size, mec="white", mew=.7, zorder=3+d/100, label=f"{d} days" if not i else None)
+    ax.set(yticks=range(len(order)), yticklabels=order, xlim=(25, 104), ylim=(-.6, 7.9), xlabel="MAST accuracy of PROP (%)", title="(b) By feeder")
+    ax.legend(loc="upper left", ncols=3, handletextpad=0., columnspacing=.7, borderaxespad=0., fontsize=6.8)
+    grid(ax, "x")
+    ax = axs[2]
+    low = np.zeros(3)
+    for key, name, col in CAUSES:
+        v = np.array([100*sum(r["n"]-r["kept"] for r in P(f"{d}+0 real", "PROP", "R").values() if not r["exact"] and r["all"][0]["why"]["cause"] == key)
+                      / total(P(f"{d}+0 real", "PROP", "R"))["n"] for d in days])
+        if v.any():
+            ax.bar(range(3), v, bottom=low, width=.58, color=col, ec="white", lw=1.2, label=name, zorder=3)
+            for i, q in enumerate(v):
+                if q >= 2.5:
+                    ax.text(i, low[i]+q/2, f"{q:.0f}", ha="center", va="center", fontsize=7, color="white" if col != "#eda100" else INK, zorder=4)
+        low += v
+    ax.set(xticks=range(3), xticklabels=days, xlabel="Passive days", ylabel="Meters lost (% of all)", ylim=(0, 46), title="(c) Why meters are lost")
+    ax.legend(loc="upper right", fontsize=6.8, handlelength=1., handletextpad=.5, borderaxespad=0.)
+    grid(ax)
+    save(fig, "fig9_feeders")
+
+
 def day():
     a, b = chosen_days()
     day_figure(a, "fig7_day")
@@ -428,6 +480,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()
