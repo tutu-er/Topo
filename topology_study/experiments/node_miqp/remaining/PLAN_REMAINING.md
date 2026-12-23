@@ -144,9 +144,16 @@ The job runner was tested on the server beside the real-feeder test, on cases of
 | PROP with an unmetered load of 5% at a cabinet, 8 + 0 (A1) | 9 min; load modelled, at the true place |
 | PROP's 5 + 0 start on another layout (A1b) | 9 min; 52 of 52 meters |
 | World check on stored days (A1 without orders, M1 with PROP's and the excitation rule's orders) | 455-456 fields; the two M1 days equal |
-| PROP at 6 + 0; without the vote pool; a day without orders; a day at a quarter of the value of evidence | running at the launch: their groups join the queue only after they pass |
+| PROP at 6 + 0 (A1) | 14 min; tree, swaps, builders and eta equal to the stored row (773 s against 779 s) |
+| PROP without the vote pool, 8 + 0 (A1) | 46 min against 5.6; the same tree; first problem of 195 lines, solved in 2232 s (with swaps off, pool on: 46 lines, 2 s) |
+| A day without orders on another layout (A1b) | 26 min; every check passed, 52 of 52 meters |
+| A day at a quarter of the value of evidence (M1) | 42 min; every check passed; 52 of 52 meters, 538 CNY (reference 559) |
 
 ## 5. Where the estimates come from
+**Correction, 2026-12-23 15:25 UTC (before any ablation run of the queue):** the run without the vote pool took eight times PROP's time in the small test,
+not twice. Its first problem alone may take up to the hour's limit, so the 192 runs without the pool may need 210 to 260 job-hours
+instead of 121: 90 to 140 more, 5 to 9 USD. The 32 runs of seed 81 measure it before seeds 82-86 start.
+
 Mean hours of a run on the server: PROP at 8 + 0 0.24, at 6 + 0 0.39 (up to 3.0), at noise x 1.5 0.81 (up to 3.6); other layouts 0.29;
 SB 0.10-0.16; a 5 + 0 start 0.77; a probing day with day end and checks 0.4-2.4 by layout (P1.3's 640 jobs). Assumed: 12 and 18 days at
 noise x 1.5 take 1.3 and 1.6 times 8 days; the ablation without votes twice PROP; four times the value of evidence 1.2 times
