@@ -6487,6 +6487,20 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
 - *What the data show at 8 days* (true lines with positive evidence, no search): such a tree keeps 682 of 844 meters (80.8%); F95 (24
   of 74) and F36 (30 of 52) are the hard ones: their five lines without evidence are the five of 1.04 to 1.13 milliohm.
 
+**The remaining development experiments, one queue: registered 2026-12-23 before any run (the user, 2026-12-23: "Proceed with the
+remaining development experiments for the paper ... You may proceed with the development experiments listed above without requesting
+separate approval for every batch, within the existing authorised server configuration and budget").** Registration with cases, readings,
+predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`, `remaining/jobs.py`; queue: `remaining/jobqueue.py`.
+- *What.* P1.1 one probing day on the seven real feeders (after the passive part); P1.2 one probing day on the four other layouts (48
+  cases); P2.1 every method on every probing rule's data (96 cases, ten data sets); P2.2 the value of evidence x 1/4 and x 4 (48 M
+  cases, closed loop); P3.1 noise x 1.5 with 8, 12, 18 days (32 cases); P4.1 PROP without the vote pool and without swaps (96 cases,
+  8 + 0 and 6 + 0); P4.2 one unmetered load (24 cases). About 850 job-h, 15 to 18 server hours, 52 to 62 USD; the real feeders' part
+  (100 to 250 job-h) is open until the passive part's times are known.
+- *Fixed.* PROP at fbe496d unchanged; battery version 2, cap version 2; seeds 81-86; seed 81 of each experiment first, then 82-86 after its
+  checks; no freeze, no tag, no 93-94, no reserved feeder; criteria not changed after results are seen.
+- *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own
+  start. The other 22 of the 32 noise cases therefore begin on the data's second day, and their 8-day runs are new.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and

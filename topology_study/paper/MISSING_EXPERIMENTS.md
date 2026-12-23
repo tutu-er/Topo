@@ -20,6 +20,9 @@ longest single job.
 | 8 | **Unmetered load with PROP** | Appendix B has no result for PROP | 24 cases, three load places, 8 + 0 | about 20 | < 1 |
 | last | **Independent confirmation**, seeds 93-94, after a freeze | every number is development evidence | 32 cases: 5, 6, 8 + 0; NOORD; PROP; eight baseline days | about 400 | 7 to 9 |
 
+Rows 3b to 8 are registered since 2026-12-23 and run in one queue, with updated costs (about 850 job-h together):
+`experiments/node_miqp/remaining/PLAN_REMAINING.md`.
+
 Rows 3 and 4 decide what the paper may claim about networks and meter precision, so they come before a freeze.
 Rows 5 to 7 strengthen single paragraphs. Confirmation comes last because any change made after rows 1 to 6 would void it.
 Costs in rows 3 and 7 follow the estimates in `experiments/node_miqp/INVENTORY.md`. The robustness runs were first

@@ -1,0 +1,216 @@
+"""The jobs of the remaining development experiments (PLAN_REMAINING.md) as plan files for jobqueue.py.
+
+  python plan.py OUTDIR [GROUP ...]        writes OUTDIR/<group>.json (all groups without names)
+  python plan.py --table [GROUP ...]       jobs and estimated hours by group
+
+Every group is one experiment on seed 81 (the small test) or on seeds 82-86, which wait for the seed-81 group's check.
+The hours are means of measured runs of the same kind (sources in PLAN_REMAINING.md); they order the jobs, no more."""
+
+import json
+import os
+import sys
+from pathlib import Path
+
+HOME = os.environ.get("PIPE_HOME", "/home/ubuntu")
+PY, Q, CODE = f"{HOME}/miniconda3/envs/Topo311/bin/python", f"{HOME}/PIPEin", f"{HOME}/Topo_P1M/topology_study"
+IN, RUNS = f"{HOME}/P1Min", f"{HOME}/runs"
+ENV = {"PYTHONPATH": f"{CODE}:{CODE}/experiments/node_miqp/diagnostics:{Q}", "PTID_PENALTY": "p2", "PYTHONDONTWRITEBYTECODE": "1"}
+METERS = dict(M2p=74, A2p=74, M2s=68, A2s2=68, M1=52, A1=52, M0=55, N0=55)
+MAIN = tuple(METERS)
+OTHER = ("A2s", "A1b", "A2s3", "A2p2")
+REST = (82, 83, 84, 85, 86)
+# hours by layout: PROP at 6 and 8 days, SB at 6 to 8 days, one probing day with its day end and checks
+X8 = dict(A1=.11, A2s2=.29, A2p=.42, N0=.12, M1=.13, M2s=.32, M2p=.47, M0=.15, A1b=.13, A2s=.30, A2s3=.28, A2p2=.48)
+X6 = dict(A1=.12, A2s2=.33, A2p=.70, N0=.20, M1=.20, M2s=.45, M2p=1.0, M0=.25, A1b=.13, A2s=.35, A2s3=.33, A2p2=.80)
+SB = dict(A1=.05, A2s2=.15, A2p=.25, N0=.06, M1=.05, M2s=.17, M2p=.30, M0=.07, A1b=.05, A2s=.15, A2s3=.15, A2p2=.25)
+N15 = dict(A1=.21, A2s2=.35, A2p=1.2, N0=.40, M1=.62, M2s=.68, M2p=2.2, M0=.80)     # PROP at noise x1.5, 8 days
+S5 = dict(A1b=.20, A2s=.35, A2s3=.35, A2p2=1.0)                                      # the 5 + 0 start
+DAY = dict(A1=.42, A2s2=1.03, A2p=1.7, N0=.64, M1=.59, M2s=1.2, M2p=2.3, M0=.92, A1b=.45, A2s=1.05, A2s3=1.05, A2p2=1.8)
+# more days under more noise: four cases a layout, first those whose own start leaves 18 days, then in seed order
+OWN18 = dict(A1=[(86, 1)], A2s2=[(81, 1), (84, 0), (85, 0)], A2p=[(83, 0)], N0=[], M1=[(86, 1)], M2s=[(81, 1), (84, 0), (85, 0)],
+             M2p=[(83, 0)], M0=[])
+
+
+def noise_cases():
+    """[(layout, seed, draw, moved)]: 32 cases; moved: the window begins at the data's first or second day instead."""
+    out = []
+    for x in MAIN:
+        own = OWN18[x]
+        more = [(s, k) for s in range(81, 87) for k in (0, 1) if (s, k) not in own][:4-len(own)]
+        out += [(x, s, k, False) for s, k in own]+[(x, s, k, True) for s, k in more]
+    return out
+
+
+def name(x, s, k):
+    if x in METERS:
+        return f"main_edp_dev_{x}_{k}_n{METERS[x]}_s{s}"
+    return f"main_edp_dev_{x}_{k}_n{OTHER_METERS[x]}_s{s}"
+
+
+OTHER_METERS = json.loads((Path(__file__).resolve().parent/"other_meters.json").read_text())
+
+
+def gb(n, days):
+    """Memory of a run: the quadratic model's data (6 T n^2 (n + 1) / 2 numbers of 8 bytes) and a margin for the solver."""
+    return round(.5+1.1*6*24*days*n*n*(n+1)/2*8/1e9, 2)
+
+
+def meters(c):
+    return int(c.split("_n")[1].split("_")[0])
+
+
+def job(i, what, c, hours, days, *args, needs=()):
+    return dict(id=i, cmd=[PY, "-B", f"{Q}/jobs.py", what, "@DIR", c, *map(str, args)], needs=list(needs), hours=round(hours, 3),
+                gb=gb(meters(c), days))
+
+
+def x0(tag, c, hours, days, arm, *more):
+    return job(f"{tag}_{short(c)}", "x0", c, hours, days, "--days", days, "--arm", arm, *more)
+
+
+def short(c):
+    _, _, _, x, k, _, s = c.split("_")
+    return f"{x}_{k}_{s}"
+
+
+def group(g, priority, jobs, after=(), env=None):
+    return dict(group=g, priority=priority, after=list(after), env={**ENV, **(env or {})}, jobs=jobs,
+                final=[PY, "-B", f"{Q}/jobs.py", "final", "@GROUP", f"{RUNS}/PIPE/plan/{g}.json"])
+
+
+# ------------------------------------------------------------------ the experiments
+def layouts(seeds):
+    """P1.2: the four other layouts: 6 + 0 (PROP, SB), SB at 8 + 0, 5 + 0 starts, NOORD and PROP at 5 + 1."""
+    J = []
+    for s in seeds:
+        for x in OTHER:
+            for k in (0, 1):
+                c = name(x, s, k)
+                J += [x0("PROP6", c, X6[x], 6, "PROP"), x0("SB6", c, SB[x], 6, "SB"), x0("SB8", c, SB[x], 8, "SB")]
+                J.append(job(f"start_{short(c)}", "start", c, S5[x], 5))
+                src = f"@GROUP/jobs/start_{short(c)}/start.jsonl"
+                for kind, h in (("noord", .85), ("proposed", 1.)):
+                    J.append(job(f"{kind}_{short(c)}", "day", c, h*DAY[x], 6, "--kind", kind, "--start", src,
+                                 needs=[f"start_{short(c)}"]))
+    return J
+
+
+def psi(seeds):
+    """P2.2: PROP's probing day on the M cases at a quarter and four times the reference value of evidence."""
+    return [job(f"{kind}_{short(name(x, s, k))}", "day", name(x, s, k), h*DAY[x], 6, "--kind", kind, "--start",
+                f"{IN}/starts_WGT_s8186.jsonl")
+            for s in seeds for x in ("M2p", "M2s", "M1", "M0") for k in (0, 1) for kind, h in (("psi5000", .9), ("psi80000", 1.2))]
+
+
+def transfer(seeds):
+    """P2.1: every builder on each probing rule's data, all repetitions; SB on the first repetition of each rule."""
+    J = []
+    for s in seeds:
+        for x in MAIN:
+            for k in (0, 1):
+                c = name(x, s, k)
+                own = f"{IN}/x5_WGT_A_s8186.jsonl" if x[0] != "M" else f"{RUNS}/P1M/x5_WGT_M_s8186.jsonl"
+                data = [("PROP", own, True), ("NOORD", f"{IN}/x5_WGTnoord_s8186.jsonl", True)]
+                for rule, n in (("RAND-H", 5), ("RAND-F", 2), ("EXC", 1)):
+                    run = "P13S81" if s == 81 else "P13S82to86"
+                    data += [(f"{rule}{i}", f"{RUNS}/{run}/jobs/{rule}{i}_{short(c)}/day.jsonl", i == 1) for i in range(1, n+1)]
+                for tag, path, sb in data:
+                    J.append(job(f"{tag}_{short(c)}", "transfer", c, .01+sb*SB[x], 6, "--rows", path, *(["--sb"] if sb else [])))
+    return J
+
+
+def noise(first):
+    """P3.1: noise x1.5 with 8, 12 and 18 days, and the normal noise with 8 days, on windows that hold 18 days."""
+    J = []
+    for x, s, k, moved in noise_cases():
+        if (s == 81) != first:
+            continue
+        c = name(x, s, k)
+        at = ["--start-hour", START18[c]] if moved else []
+        for arm, H in (("PROP", None), ("SB", SB)):
+            for days, f in ((12, 1.3), (18, 1.6)):
+                J.append(x0(f"{arm}{days}n15", c, (H or N15)[x]*f*(1.4 if H else 1.), days, arm, "--noise", 1.5, "--budget", *at))
+            if moved:                              # the 8 days of an unmoved window are stored rows
+                J.append(x0(f"{arm}8n15", c, (H or N15)[x], 8, arm, "--noise", 1.5, "--budget", *at))
+                J.append(x0(f"{arm}8n10", c, (H or X8)[x], 8, arm, "--budget", *at))
+    return J
+
+
+START18 = json.loads((Path(__file__).resolve().parent/"start18.json").read_text())
+
+
+def ablation(seeds):
+    """P4.1: PROP without the vote pool, and PROP without the pass of swaps, at 8 + 0 and 6 + 0."""
+    return [x0(f"{arm}{d}", name(x, s, k), h*H[x], d, arm, "--budget") for s in seeds for x in MAIN for k in (0, 1)
+            for arm, h in (("PROP-votes", 2.), ("PROP-swaps", .9)) for d, H in ((8, X8), (6, X6))]
+
+
+def unmetered(seeds):
+    """P4.2: one unmetered load of 5% or 10% at three places, PROP and SB, 8 + 0."""
+    KINDS, J = ("homes", "lights", "charger"), []
+    for s in seeds:
+        for li, x in enumerate(("A1", "A2p")):
+            for k in (0, 1):
+                for place in ("cabinet", "end", "board"):
+                    for share in (.05, .10):
+                        h = f"{place}:{share}:{KINDS[(2*li+k) % 3]}"      # as main_cases.hidden_instances
+                        for arm, H in (("PROP", X8), ("SB", SB)):
+                            J.append(x0(f"{arm}_{place}{round(100*share)}", name(x, s, k), 1.5*H[x], 8, arm, "--budget", "--hidden", h))
+    return J
+
+
+EDP = dict(F397=68, F34=78, F95=74, F83=51, F36=52, F100=49, F101=50)
+EDP6 = dict(F397=2.5, F34=3.5, F95=3., F83=1.5, F36=1.5, F100=.8, F101=.8)      # to be replaced by the 8-day test's times
+
+
+def feeders(layouts):
+    """P1.1: the seven real feeders (two draws, seed 81): 6 + 0 (PROP, SB), 5 + 0 starts, NOORD and PROP at 5 + 1."""
+    J = []
+    for x in layouts:
+        for k in (0, 1):
+            c, h = f"main_edp_feeder_{x}_{k}_n{EDP[x]}_s81", EDP6[x]
+            J += [x0("PROP6", c, h, 6, "PROP", "--budget", "--span16"), x0("SB6", c, .3, 6, "SB", "--budget", "--span16")]
+            J.append(job(f"start_{short(c)}", "start", c, h, 5, "--span16"))
+            for kind in ("noord", "proposed"):
+                J.append(job(f"{kind}_{short(c)}", "day", c, 1.6*h+1., 6, "--kind", kind, "--start",
+                             f"@GROUP/jobs/start_{short(c)}/start.jsonl", "--span16", needs=[f"start_{short(c)}"]))
+    return J
+
+
+GROUPS = {
+    "EDP1": lambda: group("EDP1", 10, feeders(("F83",))),
+    "EDP2": lambda: group("EDP2", 11, feeders(("F34", "F95", "F397", "F36", "F100", "F101")), ["EDP1"]),
+    "LAY81": lambda: group("LAY81", 20, layouts((81,))),
+    "LAY8286": lambda: group("LAY8286", 21, layouts(REST), ["LAY81"]),
+    "TRA81": lambda: group("TRA81", 30, transfer((81,)), env={"PTID_ETA_HOURS": "120"}),
+    "TRA8286": lambda: group("TRA8286", 31, transfer(REST), ["TRA81"], {"PTID_ETA_HOURS": "120"}),
+    "PSI81": lambda: group("PSI81", 32, psi((81,))),
+    "PSI8286": lambda: group("PSI8286", 33, psi(REST), ["PSI81"]),
+    "NOI81": lambda: group("NOI81", 40, noise(True)),
+    "NOI8286": lambda: group("NOI8286", 41, noise(False), ["NOI81"]),
+    "ABL81": lambda: group("ABL81", 50, ablation((81,))),
+    "ABL8286": lambda: group("ABL8286", 51, ablation(REST), ["ABL81"]),
+    "UNM81": lambda: group("UNM81", 55, unmetered((81,))),
+}
+
+
+def main(argv):
+    table = argv[:1] == ["--table"]
+    names = argv[1:] or list(GROUPS)
+    total = [0, 0.]
+    for g in names:
+        x = GROUPS[g]()
+        h = sum(j["hours"] for j in x["jobs"])
+        assert len({j["id"] for j in x["jobs"]}) == len(x["jobs"]), g
+        assert not any(c.endswith(("_s93", "_s94")) for j in x["jobs"] for c in j["cmd"]), "a reserved seed"
+        total = [total[0]+len(x["jobs"]), total[1]+h]
+        if not table:
+            Path(argv[0]).mkdir(parents=True, exist_ok=True)
+            (Path(argv[0])/f"{g}.json").write_text(json.dumps(x, indent=1), encoding="utf-8")
+        print(f"{g:9s} {len(x['jobs']):4d} jobs {h:6.1f} job-h, longest {max(j['hours'] for j in x['jobs']):.1f} h, "
+              f"memory at most {max(j['gb'] for j in x['jobs']):.1f} GB a job")
+    print(f"{'all':9s} {total[0]:4d} jobs {total[1]:6.1f} job-h")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

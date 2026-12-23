@@ -1,0 +1,137 @@
+# Plan: the remaining development experiments and the job queue
+
+Written 2026-12-23 (UTC), before any of these runs. **Status: authorised by the user on 2026-12-23** ("You may proceed with the
+development experiments listed above without requesting separate approval for every batch, within the existing authorised
+server configuration and budget"). Development evidence only: seeds 81-86 and the seven real feeders already in use. PROP, its
+formulation, parameters and code (fbe496d) stay as they are. No freeze, no tag, no seeds 93-94, no reserved feeder.
+
+## 1. Schedule
+
+Job-hours come from measured runs of the same kind (section 5). One server hour is about 3.44 USD.
+
+| Order | Experiment | Groups | Runs | Job-h | Waits for | On the server |
+|---|---|---|---|---|---|---|
+| P0 | Real feeders, passive days (running) | `~/runs/RF` | 98 | 100-150 | - | since 13:37 UTC |
+| P1.1 | Real feeders, one probing day | EDP1, EDP2 | 70 | **about 170 (100-250), open** | P0's results and a budget check | 10-15 h |
+| P1.2 | Four other layouts, one probing day | LAY81, LAY8286 | 288 | 153 | - | 6 h |
+| P2.1 | Every method on every rule's data | TRA81, TRA8286 | 960 | 76 | - | 6 h |
+| P2.2 | Value of evidence x 1/4 and x 4 | PSI81, PSI8286 | 96 | 126 | - | 9 h |
+| P3.1 | More days under more noise | NOI81, NOI8286 | 216 | 122 | - | 14 h |
+| P4.1 | Vote pool and swaps removed | ABL81, ABL8286 | 384 | 183 | - | 15 h |
+| P4.2 | One unmetered load | UNM81 | 48 | 15 | - | 15 h |
+| | **Sum of the new runs** | | 2062 | **about 850** | | **15 to 18 h, 52 to 62 USD** |
+
+The last column is the time after the start at which the experiment is complete, with 52-56 jobs at once (`jobqueue.py --simulate`).
+The two longest chains are the real feeders (start, day, day end: up to 10 h) and noise with 18 days (3.5 h a run).
+
+**Against the earlier list** (`paper/MISSING_EXPERIMENTS.md`, rows 4b to 8: 430 job-h, with rows 3b and 4 not estimated): the
+other layouts rise from 90 to 153, because SB is run beside PROP and 6 + 0 and the day without orders are included; the
+ablations rise from 125 to 183 (more lines in the pool make a harder first problem). New are the noise runs (122) and the
+real feeders' probing day (100-250). Only the last can still move the total much, so it gets its own check in section 3.
+
+**Rules of the queue** (`jobqueue.py`). One job is one case in one process. Seed 81 runs first and is the small test: seeds
+82-86 of an experiment start only when its seed-81 group has passed its checks. A lower experiment fills the cores a higher
+one cannot use. At most 58 of 64 cores are busy, and at least 12 GB of memory stay free. A killed or out-of-memory job is
+repeated up to twice and continues after its last finished step. A job with wrong data or settings stops its experiment, never
+the others. Below 5 GB of free memory the newest job of the queue (never another program's) is stopped and queued again.
+When nothing is left the queue ends, and the server's own watcher stops the instance.
+
+## 2. Common to all
+
+- **Code**: the clean checkout at fbe496d, Gurobi 13.0.0, one thread a job. Tools beside it: this folder, by md5.
+- **World**: battery version 2 and power cap version 2 on every probing day; D3 day settings; day end with both starts.
+- **First measure**: MAST accuracy (meters placed right). Then right paths, meters behind cabinet lines, F1, cabinet lines found,
+  false lines, exact trees; certificates (right and wrong, every false cabinet line checked); CNY and kWh; solver status.
+- **Pairs**: better, worse and equal cases, and the mean difference with a 95% bootstrap interval over cases (over feeders for
+  the real feeders). "Above 0" means the whole interval is above 0. All p-values are descriptive: these are development cases.
+- **Solver**: every table counts proved and stopped MIQPs and the stopped ones whose gap exceeds m = 4.6. A difference that rests on
+  stopped solves is named. Where PROP's normal limits could run for days (noise, ablations, unmetered loads, real feeders) the
+  registered run budget of the robustness test applies: 3600 s for a node MIQP until a run is 2 h old, 240 s until 3 h, then 60 s.
+- **Checks of every job**: commit, penalty, eta, hours, world and cap versions, participants, start tree and budget (P1.3's checks);
+  of every group: digests of all outputs. A failed check stops the experiment.
+
+## 3. The experiments
+
+### P1.1 Real feeders, one probing day (EDP1: F83; EDP2: the other six)
+- **Question**: does one day with orders tell more than one more passive day on real feeders?
+- **Runs**: 14 cases (seven feeders, two draws, seed 81), the first 6 days of the passive test's data. PROP and SB at 6 + 0; PROP's
+  start at 5 + 0; from it a day without orders (NOORD) and a day with PROP's orders. FIEEE is left out.
+- **Reading**: probing helps if PROP at 5 + 1 beats NOORD with the interval over the seven feeders above 0, and more feeders are
+  better than worse. For every true line missing at 5 + 0: was it in the question set, did it get an order, did its evidence turn
+  positive, is it in the final tree?
+- **Prediction**: a gain where a missing line has more than about 2 milliohm; little on F95 and F36, whose missing lines have
+  about 1.1 milliohm and no evidence even after 8 passive days.
+- **Before it starts**: P0's measured times at 8 days give the real cost. Above 250 job-h it is reported first. If PROP is below
+  80% at 16 days on most feeders, or the 5 + 0 starts carry too few lines to ask about, that is reported as a problem of
+  applicability before the design changes.
+
+### P1.2 Four other layouts, one probing day
+- **Question**: does the whole framework, passive identification and probing, hold on layouts it was not developed on?
+- **Runs**: A2s, A1b, A2s3, A2p2, seeds 81-86, two draws (48 cases): PROP and SB at 6 + 0, SB at 8 + 0 (PROP is stored), PROP's 5 + 0
+  start, then NOORD and PROP at 5 + 1.
+- **Reading**: it generalises if PROP at 5 + 1 beats NOORD with the interval above 0 and no layout is worse on average. If NOORD is
+  already above 99%, the panel cannot show a gain, and the reading is "no loss" if PROP is not lower by more than 0.5 points.
+- **Prediction**: PROP at 5 + 1 at least 99%, but a gain over NOORD below 0.5 points that may not be shown: these layouts have
+  plain homes, and on the main layouts with plain homes NOORD already reached 99.2% and PROP 99.4%.
+
+### P2.1 Transfer: every method on every rule's data
+- **Question**: how much of the gain comes from better data, and how much from PROP's identification?
+- **Data**: 96 cases at 5 + 1, as logged: no orders, RAND-H (5 repetitions), RAND-F (2), EXC, PROP. The same start, exogenous data and
+  noise (P1.3's gates).
+- **Methods**: the nine builders and RNJ and RG with the paper's 6-day tolerances on all data; SB on the first repetition of each
+  rule; Algorithm 1 from one start and the day end with both starts from the stored day ends of all repetitions. None sees the true
+  topology; "best of nine" is shown and labelled as chosen with it. The tolerances were tuned on seeds 81-83, so 84-86 are also
+  shown apart.
+- **Reading**: the data effect of a method = its accuracy on PROP's data less that on the day without orders. The method effect =
+  PROP's identification less SB on the same data. Each is present if its interval is above 0.
+- **Prediction**: both present; the builders gain little from any data.
+
+### P2.2 Value of evidence x 1/4 and x 4
+- **Question**: how do accuracy and cost move with the one economic parameter?
+- **Runs**: the 48 M cases, full closed loop, at a quarter and four times the reference; the reference is stored (P1.2M).
+- **Reading**: accuracy counts as insensitive if both means are within 0.5 points of the reference. Meters gained over NOORD per 1000 CNY
+  give the marginal value. Also order hours, participants, use of the caps.
+- **Prediction**: spending rises with the value; accuracy at x 4 within 0.3 points of the reference; a visible loss at x 1/4.
+
+### P3.1 More days under more noise
+- **Question**: does a longer record repair what noisier voltage meters cost?
+- **Rule of thumb under test**: the evidence for a line grows as T / sigma^2, so noise x 1.5 needs 8 x 2.25 = 18 days. It assumes that
+  voltage noise is independent between readings and dominates the residual, that every day has the same load variation, and
+  that fixed meter errors and model error play no part. The last two do not hold exactly here.
+- **Cases**: 32, four of each layout. **The customers' data are only 20 days long, so just 10 of the 96 cases can be observed for
+  18 days from their own start.** Rule, fixed before any run: a layout's cases with 18 days from their own start come first, then its
+  cases in seed order until there are four; a case without 18 days begins on the data's second day. The 10 keep their stored
+  8-day results. The other 22 need new 8-day runs, at normal noise and at x 1.5.
+- **Runs**: PROP and SB at noise x 1.5 with 8, 12 and 18 days, and at normal noise with 8 days. The lengths are nested.
+- **Reading**: the record repairs the loss if 18 days at x 1.5 are not below 8 days at normal noise by more than 1 point and the interval
+  holds 0. The scaling is supported if, in addition, the median ratio of the true lines' evidence between the two is between 0.8 and 1.25.
+- **Prediction**: repaired; the ratio a little below 1.
+
+### P4.1 Vote pool and swaps removed
+- **Question**: what do these two parts do for PROP? They were measured before only with older versions.
+- **Runs**: 96 cases at 8 + 0 and 6 + 0. *Votes*: the first tree chooses among every line any builder proposes (normally at least three
+  votes). *Swaps*: no pass of swaps. Nothing else changes; PROP is stored.
+- **Reading, by purpose**: the pool is there to keep the first problem small: its size, time and solver status, and that no accuracy is
+  lost. The swaps are there to repair the tree: accuracy and cabinet lines. A part is needed if removing it loses accuracy with the interval
+  below 0 at either length; it is there for speed if only the time or the stopped solves get worse.
+- **Prediction**: votes: speed only; swaps: a small loss at 6 + 0. No other part is ablated.
+
+### P4.2 One unmetered load
+- **Question**: does PROP still work when part of the load has no meter? (Appendix; secondary.)
+- **Runs**: layouts A1 and A2p, seed 81, two draws, a load of 5% or 10% at a cabinet, a line end or the board (24 cases), 8 + 0, PROP and
+  SB. The cases without the load are stored.
+- **Reading**: accuracy of the metered homes against the same case without the load; how often the load is detected and placed right;
+  wrong certificates.
+- **Prediction**: detected in all 24; at most 2 points lost.
+
+### P3.2 Three-phase imbalance and other model mismatch
+A proposal only, written while the queue runs. No new physical model without the user's review.
+
+## 4. Small tests before the launch
+See section 6 of this file, filled in before the queue starts.
+
+## 5. Where the estimates come from
+Mean hours of a run on the server: PROP at 8 + 0 0.24, at 6 + 0 0.39 (up to 3.0), at noise x 1.5 0.81 (up to 3.6); other layouts 0.29;
+SB 0.10-0.16; a 5 + 0 start 0.77; a probing day with day end and checks 0.4-2.4 by layout (P1.3's 640 jobs). Assumed: 12 and 18 days at
+noise x 1.5 take 1.3 and 1.6 times 8 days; the ablation without votes twice PROP; four times the value of evidence 1.2 times
+the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
