@@ -164,7 +164,7 @@ EDP = dict(F397=68, F34=78, F95=74, F83=51, F36=52, F100=49, F101=50)
 # and E15's hours of a whole probing day (start, day, day end) with 240 s limits (e15_np_x5_81.jsonl), an upper guide for the day itself
 EDP8 = dict(F397=3.1, F34=3.4, F95=3.6, F83=2.7, F36=2.8, F100=1.5, F101=2.5)
 E15DAY = dict(F397=3.1, F34=4.3, F95=4.7, F83=2.1, F36=2.3, F100=1.3, F101=2.0)
-FIRST = tuple(f"EDP1/{kind}_F100_0_81" for kind in ("noord", "proposed"))       # the small test of a day on a real feeder
+FIRST = tuple(f"EDP1/{kind}_F100_0_s81" for kind in ("noord", "proposed"))       # the small test of a day on a real feeder
 
 
 def feeders(layouts, draws=(0, 1), first=()):
