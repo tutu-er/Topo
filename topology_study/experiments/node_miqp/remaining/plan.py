@@ -160,26 +160,31 @@ def unmetered(seeds):
 
 
 EDP = dict(F397=68, F34=78, F95=74, F83=51, F36=52, F100=49, F101=50)
-EDP6 = dict(F397=2.5, F34=3.5, F95=3., F83=1.5, F36=1.5, F100=.8, F101=.8)      # to be replaced by the 8-day test's times
+# PROP's hours at 8 days in ~/runs/RF (2026-12-23, mean of two draws; the run budget sets them, so 5 and 6 days take about as long),
+# and E15's hours of a whole probing day (start, day, day end) with 240 s limits (e15_np_x5_81.jsonl), an upper guide for the day itself
+EDP8 = dict(F397=3.1, F34=3.4, F95=3.6, F83=2.7, F36=2.8, F100=1.5, F101=2.5)
+E15DAY = dict(F397=3.1, F34=4.3, F95=4.7, F83=2.1, F36=2.3, F100=1.3, F101=2.0)
+FIRST = tuple(f"EDP1/{kind}_F100_0_81" for kind in ("noord", "proposed"))       # the small test of a day on a real feeder
 
 
-def feeders(layouts):
-    """P1.1: the seven real feeders (two draws, seed 81): 6 + 0 (PROP, SB), 5 + 0 starts, NOORD and PROP at 5 + 1."""
+def feeders(layouts, draws=(0, 1), first=()):
+    """P1.1: the seven real feeders (two draws, seed 81): 6 + 0 (PROP, SB), 5 + 0 starts, NOORD and PROP at 5 + 1. The days
+    of every case but the first wait for the first case's two days (`first`)."""
     J = []
     for x in layouts:
-        for k in (0, 1):
-            c, h = f"main_edp_feeder_{x}_{k}_n{EDP[x]}_s81", EDP6[x]
+        for k in draws:
+            c, h = f"main_edp_feeder_{x}_{k}_n{EDP[x]}_s81", EDP8[x]
             J += [x0("PROP6", c, h, 6, "PROP", "--budget", "--span16"), x0("SB6", c, .3, 6, "SB", "--budget", "--span16")]
             J.append(job(f"start_{short(c)}", "start", c, h, 5, "--span16"))
             for kind in ("noord", "proposed"):
-                J.append(job(f"{kind}_{short(c)}", "day", c, 1.6*h+1., 6, "--kind", kind, "--start",
-                             f"@GROUP/jobs/start_{short(c)}/start.jsonl", "--span16", needs=[f"start_{short(c)}"]))
+                J.append(job(f"{kind}_{short(c)}", "day", c, h+E15DAY[x], 6, "--kind", kind, "--start",
+                             f"@GROUP/jobs/start_{short(c)}/start.jsonl", "--span16", needs=[f"start_{short(c)}", *first]))
     return J
 
 
 GROUPS = {
-    "EDP1": lambda: group("EDP1", 10, feeders(("F83",))),
-    "EDP2": lambda: group("EDP2", 11, feeders(("F34", "F95", "F397", "F36", "F100", "F101")), ["EDP1"]),
+    "EDP1": lambda: group("EDP1", 10, feeders(("F100",), (0,))),
+    "EDP2": lambda: group("EDP2", 11, feeders(("F34", "F95", "F397", "F36", "F83", "F101"), first=FIRST)+feeders(("F100",), (1,), FIRST)),
     "LAY81": lambda: group("LAY81", 20, layouts((81,))),
     "LAY8286": lambda: group("LAY8286", 21, layouts(REST), ["LAY81"]),
     "TRA81": lambda: group("TRA81", 30, transfer((81,)), env={"PTID_ETA_HOURS": "120"}),

@@ -1,10 +1,10 @@
 """The registered readings of the remaining experiments (PLAN_REMAINING.md), from the groups copied from the server.
 
-    PTID_PENALTY=p2 PYTHONPATH=<fbe496d>:<its diagnostics>:paper/scripts:remaining python -B readout.py LAY|TRA|PSI|NOI|ABL|UNM RUNS PAPER [--seeds 81]
+    PTID_PENALTY=p2 PYTHONPATH=<fbe496d>:<its diagnostics>:paper/scripts:remaining python -B readout.py LAY|TRA|PSI|NOI|ABL|UNM|EDP RUNS PAPER [--seeds 81]
 
 RUNS: the folder of copied runs (RUNS/PIPE/<group>/jobs/<job>); PAPER: the paper's data (paper_data.json, written by
 collect.py) with PROP's stored results. Written before any of the results. Accuracy is measured from the trees with the
-paper's functions (collect.measures); pairs and intervals are the paper's (lib.pair: bootstrap over the groups of cases
+paper's functions (collect.measures); EDP needs PTID_ETA_HOURS=120 (it scores the true lines on the 5 + 1 data); pairs and intervals are the paper's (lib.pair: bootstrap over the groups of cases
 that share a seed and a size). Writes RUNS/PIPE/read_<name>.json (records and readings) and prints the tables."""
 import argparse
 import json
@@ -117,9 +117,58 @@ def end_records(x):
     return [C.rec(name, f"5+1 {rule}", m, trees[k], rep) for m, k in (("Algorithm 1", "N:every"), ("both starts", "D"))]
 
 
+# ------------------------------------------------------------------ the real feeders (P1.1)
+def feeders():
+    """The real feeders with real_feeders.py's start days, in this process."""
+    import edp_span16
+    from ptid.runs import main_cases as mc
+    if C.case.__name__ != "real_case":
+        edp_span16.install()
+
+        def real_case(name, seen={}):
+            _, _, pool, layout, draw, _, s = name.split("_")
+            if pool != "feeder" or s != "s81":
+                raise SystemExit(f"refused: {name}")
+            return seen.setdefault(name, seen.get(name) or mc.make_main(layout, 81, int(draw), pool))
+        C.case = real_case
+
+
+def feeder_day(j, D):
+    """A probing day on a real feeder, with each true line's evidence (H without the line less H of the truth) before
+    the day (120 hours) and after it (144). collect.dual's split of the cabinet lines does not hold here: a true
+    junction line can hold fewer than two lines."""
+    import probed_baselines as PB
+    from ptid.method.sets import canonical
+    from ptid.runs import main_cases as mc
+    from ptid.runs.node_study import model_of, score
+    r, = rows(D/"day.jsonl")
+    name, S = r["feeder"], r["splits"]["1"]
+    e, kind = load(D/"end.json")[name], opt(j, "--kind")
+    src = e["cert_source"]["D"]
+    c = dict(e["logged_certs"], **src["full"]) if src["logged"] else e["outcomes"]["D"][1]
+    log = [x for k, v in e["solve_log"].items() if k != "certificate" for x in v]
+    x = C.rec(name, "5+1", dict(noord="NOORD", proposed="PROP")[kind], e["trees"]["D"], certified=c["certified"], false_cert=c["full_wrong"],
+              solver=C.solves(log), seconds=e["seconds"], kept_TN=C.measures(name, e["trees"]["N:every"])["kept"])
+    x["missing_at_start"] = missing_lines(name, S, e["trees"]["D"])
+    if kind != "noord":
+        x.update(C.economics(r, cap_kw(name)))
+    data, truth = PB.probed_data(PB.case(name, 6, mc.pf_of(S)), S), canonical(C.case(name).truth()[0])
+    x["evidence"] = {}
+    for h in (120, 144):
+        m, _ = model_of({k: v[:h] for k, v in data.items()}, load=False)
+        base = score(m, truth)
+        x["evidence"][h] = [[list(T), float(score(m, [B for B in truth if B != T])-base)] for T in truth]
+        x[f"lead{h}"] = float(score(m, canonical(tuple(T) for T in (S["start"]["tree"] if h == 120 else e["trees"]["D"])))-base)
+    return [x]
+
+
 def job_records(x):
     j, D = x
     what = j["cmd"][3]
+    if "--span16" in j["cmd"]:
+        feeders()
+        if what == "day":
+            return feeder_day(j, Path(D))
     return dict(x0=x0_records, day=day_records, start=start_records, transfer=transfer_records)[what](j, Path(D))
 
 
@@ -322,6 +371,37 @@ def ABL(R, S, seeds):
     return dict(pairs=out, reading=word)
 
 
+def EDP(R, S, seeds):
+    at = lambda q, m: L.pick(R, q, m, seeds=seeds)
+    X = {"PROP 5+0": at("5+0", "PROP"), "PROP 6+0": at("6+0", "PROP"), "NOORD 5+1": at("5+1", "NOORD"), "PROP 5+1": at("5+1", "PROP"),
+         "SB 6+0": at("6+0", "SB"), "RNJ-t 6+0": at("6+0", "RNJ-t"), "RG-t 6+0": at("6+0", "RG-t"), "best builder 6+0": at("6+0", "best builder")}
+    table("Real feeders, one probing day (14 cases of seven feeders)", list(X.items()))
+    P, N, V = X["PROP 5+1"], X["NOORD 5+1"], X["PROP 6+0"]
+    p = pairs("MAST, pairs (groups are the feeders)", [("PROP 5+1 less NOORD 5+1", P, N), ("PROP 5+1 less PROP 6+0", P, V),
+                                                       ("NOORD 5+1 less PROP 6+0", N, V), ("PROP 6+0 less SB 6+0", V, X["SB 6+0"])])
+    print("\nMeters kept: PROP 5+0 / 6+0 / NOORD / PROP 5+1")
+    for c in sorted(P):
+        print(f"- {P[c]['layout']}, draw {P[c]['draw']} ({P[c]['n']}): "+" / ".join(f"{Y[c]['kept']:.0f}" for Y in (X["PROP 5+0"], V, N, P)))
+    d, M = p["PROP 5+1 less NOORD 5+1"], []
+    print("\nTrue lines missing at 5 + 0, on PROP's day (evidence in H units: before the day, after the day without orders, after PROP's day)")
+    for c in sorted(P):
+        a, b = P[c]["all"][0], N[c]["all"][0]
+        E = [{tuple(T): v for T, v in e} for e in (a["evidence"][120], b["evidence"][144], a["evidence"][144])]
+        got = {tuple(m["line"]) for m in b["missing_at_start"] if m["found"]}
+        for m in a["missing_at_start"]:
+            T = tuple(m["line"])
+            M.append(dict(m, case=c, before=E[0][T], passive=E[1][T], after=E[2][T], noord=T in got))
+            print(f"- {a['layout']} {a['draw']}, {len(T)} meters: {E[0][T]:.1f}, {E[1][T]:.1f}, {E[2][T]:.1f}; asked {'yes' if m['asked'] else 'no'}, "
+                  f"hours with an order {m['order_hours']}; found: NOORD {'yes' if T in got else 'no'}, PROP {'yes' if m['found'] else 'no'}")
+    n = lambda f: sum(map(bool, map(f, M)))
+    print(f"In all {len(M)}: asked about {n(lambda m: m['asked'])}, with an order {n(lambda m: m['order_hours'])}, evidence turned positive on PROP's day "
+          f"{n(lambda m: m['before'] <= 0 < m['after'])} (without orders {n(lambda m: m['before'] <= 0 < m['passive'])}), found by PROP {n(lambda m: m['found'])}, by "
+          f"NOORD {n(lambda m: m['noord'])}")
+    money(P)
+    return dict(pairs=p, missing=M, reading="probing helps on the real feeders" if above(d) and d["gbetter"] > d["gworse"] else
+                "a gain from the orders is not shown on the real feeders")
+
+
 def UNM(R, S, seeds):
     out = {}
     for m in ("PROP", "SB"):
@@ -347,7 +427,7 @@ def UNM(R, S, seeds):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("LAY", "TRA", "PSI", "NOI", "ABL", "UNM"))
+    p.add_argument("what", choices=("LAY", "TRA", "PSI", "NOI", "ABL", "UNM", "EDP"))
     p.add_argument("runs")
     p.add_argument("paper")
     p.add_argument("--seeds", type=int, nargs="*", default=list(range(81, 87)))
@@ -356,6 +436,8 @@ def main():
     C.RUNS = a.runs
     if os.environ.get("PTID_PENALTY") != "p2":
         raise SystemExit("PTID_PENALTY must be p2")
+    if (os.environ.get("PTID_ETA_HOURS") == "120") != (a.what == "EDP"):
+        raise SystemExit("PTID_ETA_HOURS must be 120 for EDP and unset for the others")
     extra = []
     if a.what == "TRA":
         for n, e in load(f"{a.runs}/P1_closedR/end_WGTnoord_s8186.json").items():

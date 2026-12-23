@@ -6,7 +6,9 @@ Offline and development evidence only: no probing day, no change to PROP. The re
   check BASE.jsonl [--workers N]          rebuild every case and compare its data with the fingerprint (no solver)
   list                                    the runs
   run BASE.jsonl OUT --workers N          two stored PROP trees again (the gate) and all runs, PROP first; restartable
+  tuned OUT                               RNJ's and RG's trees again with TOL (see there), before `read`
   read BASE.jsonl OUT                     the registered measures (needs paper/scripts on PYTHONPATH)
+  why OUT                                 not registered: why the data prefer PROP's wrong trees (no solver; OUT/why.jsonl)
 
 Cases. Seven feeders of the Non-Synthetic European LV Test System (E15's: F397, F34, F95, F83, F36, F100, F101; 49-78
 customers with their own hourly profiles) and, apart, the IEEE European LV Test Feeder (FIEEE; loads drawn from the pool).
@@ -270,6 +272,83 @@ def run(basefile, out, workers, stub=None, poll=60., hours=12.):
     return 0 if gate and not bad and not missing else 1
 
 
+# ------------------------------------------------------------------ why the data prefer a wrong tree (not registered)
+FRESH = 10                                           # noise draws other than the run's
+
+
+def _why(x):
+    """How far the truth beats PROP's tree, H(PROP's) - H(truth), on four versions of the run's readings: without any meter error;
+    with the meters' fixed gain errors only; as the run had them; and (mean and wins) with FRESH other noise draws. The loads, the
+    network and the model's noise scale (sigma2, gamma) and line price are the run's own in all four."""
+    import numpy as np
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    from ptid.runs.node_study import Simulator, model_of
+    k, layout, draw, days, want, found, others = x
+    f = make(layout, draw, days)
+    S = Simulator(f)
+    data, noisy = S.history(), dict(vars(S.meters.base))
+    if not same_data(fingerprint(data), want):
+        raise SystemExit(f"{k}: the data differ from the run's")
+    run, load = model_of(data)
+    truth, found = canonical(f.truth()[0]), canonical(tuple(C) for C in found)
+    others = {a: canonical(tuple(C) for C in T) for a, T in others.items()}
+    all_lines = {*truth, *found, *(C for T in others.values() for C in T)}
+
+    def H(d, trees):
+        m = run
+        if d is not data:
+            m = model_of(d, load=load)[0]
+            m.gamma, m.sigma2, m.beta, m.alpha = run.gamma, run.sigma2, run.beta, run.alpha
+            Y = d["Y"]-m.gamma*d["Y"].mean(1, keepdims=True)
+            m.Yt = Y-Y.mean(0)
+            m.yy = float(np.sum(m.Yt**2))/m.sigma2
+        fit = Fitter(m, all_lines)
+        return [fit.crit(T)*m.N/2 for T in trees]
+    lead = lambda d: (lambda a, b: b-a)(*H(d, (truth, found)))
+    out = dict(key=k, n=f.n, price=run.beta*(len(found)-len(truth)), seen=lead(data), load=load,
+               others={a: H(data, (T,))[0]-H(data, (found,))[0] for a, T in others.items()})
+    fresh = []
+    for i in range(FRESH):
+        S.meters.f = replace(f, seed=9000+i)         # Meters.read takes only the noise stream and n from its case
+        fresh.append(lead(S.history()))
+    S.meters.f = f
+    S.meters.base.v_noise = S.meters.base.pq_noise = 0.
+    out["fixed"] = lead(S.history())
+    for a in ("v_gain", "v0_gain", "p_gain", "q_gain", "pcc_gain"):
+        setattr(S.meters.base, a, 0.*np.asarray(noisy[a]))
+    out["clean"] = lead(S.history())
+    return dict(out, fresh=float(np.mean(fresh)), fresh_wins=sum(v > 0 for v in fresh))
+
+
+def cause(w, m=4.6):
+    """One word for a wrong tree. m = ln 100, the margin PROP asks for before it certifies a line."""
+    if w["seen"] > 1e-6:
+        return "search"                              # the truth scores better and was not found
+    if w["clean"] < m:
+        return "information"                         # even error-free readings favour the truth by less than m
+    return "fixed meter errors" if w["fixed"] < m else "noise"
+
+
+def why(out, workers):
+    R_ = {r["key"]: r for r in R.rows(Path(out)/"rows.jsonl") if not r["key"].startswith("same|") and not r.get("failed")}
+    J = []
+    for k, r in R_.items():
+        if r["arm"] == "PROP" and abs(r["H"]["found"]-r["H"]["true"]) > 1e-6:
+            see = [C for C, e in r["evidence"] if e > 0]
+            J.append((k, r["layout"], r["draw"], r["days"], r["fingerprint"], r["arms"]["WGT"]["tree"],
+                      {"SB": R_[k[:-4]+"SB"]["arms"]["SB"]["tree"], "visible lines": see}))
+    J.sort(key=lambda x: -SIZE.get(x[1], 50)*x[3])
+    with ProcessPoolExecutor(workers) as pool:
+        got = list(pool.map(_why, J))
+    with open(Path(out)/"why.jsonl", "w", encoding="utf-8") as o:
+        o.writelines(json.dumps(dict(g, cause=cause(g)))+"\n" for g in got)
+    for g in sorted(got, key=lambda g: g["key"]):
+        print(f"{g['key']:18s} lead of the truth: clean {g['clean']:7.1f}  fixed errors {g['fixed']:7.1f}  as run {g['seen']:7.1f}  fresh noise "
+              f"{g['fresh']:7.1f} ({g['fresh_wins']}/{FRESH})  price {g['price']:6.1f}  {cause(g)}; H above PROP's: "
+              + ", ".join(f"{a} {v:.1f}" for a, v in g["others"].items()))
+
+
 # ------------------------------------------------------------------ the reading
 CASE = {}
 
@@ -436,7 +515,7 @@ def read(basefile, out, workers=4):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("base", "check", "list", "run", "tuned", "read"))
+    p.add_argument("command", choices=("base", "check", "list", "run", "tuned", "read", "why"))
     p.add_argument("paths", nargs="*")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--hours", type=float, default=12.)
@@ -455,6 +534,8 @@ def main():
         sys.exit(run(a.paths[0], a.paths[1], a.workers, hours=a.hours))
     elif a.command == "tuned":
         sys.exit(retune(a.paths[0], a.workers))
+    elif a.command == "why":
+        why(a.paths[0], a.workers)
     else:
         read(*a.paths, min(a.workers, 8))
 

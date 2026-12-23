@@ -12,7 +12,7 @@ Job-hours come from measured runs of the same kind (section 5). One server hour 
 | Order | Experiment | Groups | Runs | Job-h | Waits for | On the server |
 |---|---|---|---|---|---|---|
 | P0 | Real feeders, passive days (running) | `~/runs/RF` | 98 | 100-150 | - | since 13:37 UTC |
-| P1.1 | Real feeders, one probing day | EDP1, EDP2 | 70 | **about 170 (100-250), open** | P0's results and a budget check | 10-15 h |
+| P1.1 | Real feeders, one probing day | EDP1, EDP2 | 70 | **240** (first estimate 170; see section 3) | P0's results and a budget check | 12-15 h after its start |
 | P1.2 | Four other layouts, one probing day | LAY81, LAY8286 | 288 | 153 | - | 6 h |
 | P2.1 | Every method on every rule's data | TRA81, TRA8286 | 960 | 76 | - | 6 h |
 | P2.2 | Value of evidence x 1/4 and x 4 | PSI81, PSI8286 | 96 | 126 | - | 9 h |
@@ -54,7 +54,7 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
 
 ## 3. The experiments
 
-### P1.1 Real feeders, one probing day (EDP1: F83; EDP2: the other six)
+### P1.1 Real feeders, one probing day (EDP1: F100, draw 0; EDP2: the other 13 cases)
 - **Question**: does one day with orders tell more than one more passive day on real feeders?
 - **Runs**: 14 cases (seven feeders, two draws, seed 81), the first 6 days of the passive test's data. PROP and SB at 6 + 0; PROP's
   start at 5 + 0; from it a day without orders (NOORD) and a day with PROP's orders. FIEEE is left out.
@@ -66,6 +66,13 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
 - **Before it starts**: P0's measured times at 8 days give the real cost. Above 250 job-h it is reported first. If PROP is below
   80% at 16 days on most feeders, or the 5 + 0 starts carry too few lines to ask about, that is reported as a problem of
   applicability before the design changes.
+- **The check, 2026-12-23 17:35 UTC, before any run of this experiment.** The passive test has ended (98 of 98 runs). PROP keeps 69 / 78 / 82%
+  of the meters at 8 / 12 / 16 days, and at 16 days five of the seven feeders are above 80% (F36 and F95 are at 57-58%): the condition is met.
+  Its times give **240 job-h** (70 jobs, about 14 USD), below 250, so it goes ahead; the first estimate was 170. The design is unchanged.
+  Only the order changes: the small test is F100, draw 0 (group EDP1, the shortest chain, about 4 h) and not F83. The passive runs and starts of
+  the other cases (EDP2) begin at once; their days wait until both days of the small test have passed every check.
+- **Reader**: `readout.py EDP`, written before any of these results. Beside the registered reading it prints, for every true line missing at 5 + 0,
+  its evidence before the day, after the day without orders and after PROP's day.
 
 ### P1.2 Four other layouts, one probing day
 - **Question**: does the whole framework, passive identification and probing, hold on layouts it was not developed on?
