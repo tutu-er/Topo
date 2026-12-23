@@ -42,7 +42,10 @@ so the evidence is seven feeders, not fourteen cases.
   until 3 h, then 60 s. Nothing else changes. Each row counts the solves it shortened. On these feeders many runs will reach 2 h, so
   the result will very probably carry the label "PROP with a run budget" (section 7).
 - **SB**, the strongest baseline.
-- **RG and RNJ** with the paper's 8-day tolerances (0.32 and 0.24, tuned on seeds 81-83 of the main cases), also at 12 and 16 days.
+- **RG and RNJ** with the paper's 8-day tolerances (0.32 and 0.40, tuned on seeds 81-83 of the main cases), also at 12 and 16 days.
+  *Corrected 2026-12-23 14:36 UTC, before any RNJ result of this test was read:* the runs were launched with 0.24 for RNJ, the choice of the
+  first tolerance grid; the paper and the registered file (`P1tune/builder_tol_P1.json`) have 0.40, from the extended grid. Only RNJ's
+  trees use this value. They are computed again on the same data (`real_feeders.py tuned`, seconds a case); RG must come out as stored.
 - **Best of nine builders**, chosen for each case with the truth.
 
 X240's stored trees are printed beside them as history. They used another penalty and other limits and are not in the comparison.

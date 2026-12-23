@@ -120,7 +120,7 @@ def digest(*arrays):
 
 
 def tolerances(days):
-    t = json.loads((HERE/"bt_tol_P1.json").read_text())
+    t = json.loads((HERE/"builder_tol_P1.json").read_text())
     need(t["kind"] == "builder_tol" and not t["partial"], "not the registered tolerances")
     return {b: float(t["chosen"][b][str(days)]) for b in ("rnj", "rg")}
 

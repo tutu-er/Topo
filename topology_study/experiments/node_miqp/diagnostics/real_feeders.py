@@ -34,7 +34,8 @@ import robustness as R
 FEEDERS, APART = ("F397", "F34", "F95", "F83", "F36", "F100", "F101"), ("FIEEE",)
 DAYS, SPAN, SEED81, DRAWS = (8, 12, 16), 16, 81, (0, 1)
 ARMS = R.ARMS
-TOL = dict(rnj=.24, rg=.32)                          # bt_tol_P1.json, chosen at 8 days on seeds 81-83
+TOL = dict(rnj=.40, rg=.32)                          # P1tune/builder_tol_P1.json (903f182), chosen at 8 days on seeds 81-83
+# the runs of 2026-12-23 were launched with rnj=.24 (the first grid's choice): `tuned` computes these trees again, the reader uses them
 GATE = tuple(("same", x, 81, 0, "PROP") for x in ("A1", "M1"))
 SIZE = dict(F34=78, F95=74, F397=68, FIEEE=10)       # for the order of the runs only (others 50; FIEEE is quick)
 KEYS = ("P", "Q", "Y", "V0sq", "Ppcc", "Qpcc")
@@ -273,6 +274,32 @@ def run(basefile, out, workers, stub=None, poll=60., hours=12.):
 CASE = {}
 
 
+def _tuned(x):
+    """RG's and RNJ's trees of one case with TOL, on the run's own data (its fingerprint is checked)."""
+    import builder_tol as BT
+    from ptid.runs.node_study import Simulator
+    k, layout, draw, days, want = x
+    data = Simulator(make(layout, draw, days)).history()
+    if not same_data(fingerprint(data), want):
+        raise SystemExit(f"{k}: the data differ from the run's")
+    g = BT.geometry(data["P"], data["Q"], data["Y"], data["V0sq"])
+    return dict(key=k, tol=TOL, tuned_builders={b: [list(C) for C in BT.tuned(g, b, t)] for b, t in TOL.items()})
+
+
+def retune(out, workers):
+    """OUT/tuned.jsonl: _tuned for every SB run of OUT/rows.jsonl; RG (whose tolerance did not change) must come out as stored."""
+    J = [r for r in {r["key"]: r for r in R.rows(Path(out)/"rows.jsonl")}.values()
+         if r["key"].endswith("|SB") and not r["key"].startswith("same|") and not r.get("failed")]
+    L = lambda T: sorted(tuple(sorted(C)) for C in T)
+    with ProcessPoolExecutor(workers) as pool:
+        got = list(pool.map(_tuned, [(r["key"], r["layout"], r["draw"], r["days"], r["fingerprint"]) for r in J]))
+    bad = [r["key"] for r, t in zip(J, got) if L(r["tuned_builders"]["rg"]) != L(t["tuned_builders"]["rg"])]
+    with open(Path(out)/"tuned.jsonl", "w", encoding="utf-8") as o:
+        o.writelines(json.dumps(t)+"\n" for t in got)
+    print(f"{len(got)} cases, RG differs from the stored tree in {len(bad)} {bad}")
+    return 1 if bad else 0
+
+
 def _measure(x):
     import collect as C
     (layout, draw, days), tree = x
@@ -288,6 +315,9 @@ def records(basefile, out, workers):
     import collect as C
     B, _ = load_base(basefile)
     todo, runs = [], {}
+    tuned = {t["key"]: t for t in R.rows(Path(out)/"tuned.jsonl")}
+    if any(t["tol"] != TOL for t in tuned.values()):
+        raise SystemExit("tuned.jsonl holds other tolerances: run `tuned` again")
     for r in {r["key"]: r for r in R.rows(Path(out)/"rows.jsonl")}.values():
         if r["key"].startswith("same|"):
             continue
@@ -301,7 +331,7 @@ def records(basefile, out, workers):
             todo.append(((x, k, d), "visible lines", [C_ for C_, e in r["evidence"] if e > 0]))
         if arm == "SB":
             todo += [((x, k, d), "builder "+b, T) for b, T in r["builder_trees"].items()]
-            todo += [((x, k, d), b.upper(), T) for b, T in r["tuned_builders"].items()]
+            todo += [((x, k, d), b.upper(), T) for b, T in tuned[r["key"]]["tuned_builders"].items()]
             old = B[case_id(x, k, d)]["X240"]
             todo += [((x, k, d), "X240", old)] if old else []
     with ProcessPoolExecutor(workers) as pool:
@@ -406,7 +436,7 @@ def read(basefile, out, workers=4):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("base", "check", "list", "run", "read"))
+    p.add_argument("command", choices=("base", "check", "list", "run", "tuned", "read"))
     p.add_argument("paths", nargs="*")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--hours", type=float, default=12.)
@@ -423,6 +453,8 @@ def main():
         print(len(jobs()), "runs and", len(GATE), "gate runs")
     elif a.command == "run":
         sys.exit(run(a.paths[0], a.paths[1], a.workers, hours=a.hours))
+    elif a.command == "tuned":
+        sys.exit(retune(a.paths[0], a.workers))
     else:
         read(*a.paths, min(a.workers, 8))
 
