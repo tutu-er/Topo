@@ -20,7 +20,7 @@ independent confirmation, seeds 93-94 untouched.
 |---|---|---|
 | **Directly applicable** | PROP at 8 + 0 and 6 + 0 and its three ablations (E2P); PROP at 5 + 0 (the starts of the probing days); PROP's M days (P1.2M); RAND-H, RAND-F, EXC (P1.3) | arm WGT, or a baseline on PROP's own start trees and plans, current resource model |
 | **Reusable, equivalence documented** | PROP's A days (P1.2R); NOORD, A and M (P1.2R); SB, the nine builders, RNJ and RG with tuned tolerances, Park et al., Flynn et al. (P1.1) | see section 3 |
-| **Documented difference** | The panel of other layouts (48 cases at 8 + 0) | arm WG: the same algorithm with 240 s limits instead of 3600 s; reported as WG, never as PROP |
+| **Documented difference** | The panel of other layouts (48 cases at 8 + 0) | PROP itself since 2026-12-23 (`ROB/rows.jsonl`); the earlier rows of arm WG (240 s limits instead of 3600 s) are still collected but no longer reported |
 | **Historical only** | Noise, cable, short-record and unmetered-load studies (E5, E6, E10), the real-feeder case (E15), phases N to S, all X240 tables and the whole of the former Section IV | earlier arms (X240 to VAL0); several rows before the resource and offer corrections; not quoted as evidence for PROP |
 | **Needs a new run** | Noise, cable, unmetered load and model mismatch with PROP; EDP feeders with their own loads (P1.4); transfer matrix (P1.5); value-of-evidence sensitivity; ablations of voting and swaps; probing days with better orders | see `MISSING_EXPERIMENTS.md` |
 | **Pending** | Independent confirmation on seeds 93-94 | not authorised |
@@ -120,6 +120,7 @@ python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_fi
 | `P13/P13S82to86/prop_end.json` | PROP 5 + 1, DUAL ends | 80 | `6ad2013a` | a6f837c (A) / 90e65e0, fbe496d (M) | M: battery 2, cap 2 |
 | `P13/P13S82to86/plan.jsonl` | PROP 5 + 1, days | 80 | `652ad3f6` | see the days | M: battery 2, cap 2 |
 | `P13/P13S82to86/jobs/*/(day.jsonl, end.json)` | RAND-H, RAND-F, EXC 5 + 1, days and DUAL ends (md5 over the sorted files) | 640 | `fc7faedf` | fbe496d | M: battery 2, cap 2 |
+| `ROB/rows.jsonl` | robustness 8 + 0, PROP and SB | 724 | `7b68bc50` | fbe496d | no orders |
 | `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |
 <!-- /sources -->

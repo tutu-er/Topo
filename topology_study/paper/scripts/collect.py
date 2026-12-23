@@ -13,7 +13,7 @@ ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks 
     one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
-    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|join RUNS OUT
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|join RUNS OUT
 """
 import glob
 import hashlib
@@ -21,6 +21,7 @@ import json
 import os
 import sys
 from collections import Counter, defaultdict
+from multiprocessing import Pool
 
 from ptid.method.labels import grouping
 from ptid.method.sets import canonical
@@ -265,18 +266,47 @@ def probing(R, checks):
         R.append(dict(dual(e, name, "5+1", "PROP"), **economics(r, cap[name])))
 
 
+CONDITIONS = {"noise15": "8+0 noise x1.5", "noise20": "8+0 noise x2", "cable05": "8+0 cables x0.5", "cable20": "8+0 cables x2",
+              "other": "8+0 other"}                                      # diagnostics/robustness.py's names
+
+
+def _kept(x):
+    return measures(*x)["kept"]
+
+
+def robust(R, checks):
+    """More voltage noise, other cabinet cables, other layouts, 8 + 0 (P3/PLAN_ROBUSTNESS.md): PROP, SB, the best builder."""
+    X = [r for r in rows(J("ROB", "rows.jsonl"), "robustness 8 + 0, PROP and SB", code="fbe496d", version="no orders")]
+    assert len({r["key"] for r in X}) == len(X) == 724 and not any(r.get("failed") for r in X)
+    todo = [(r["feeder"]["name"], T) for r in X if r["condition"] in CONDITIONS for T in r["builder_trees"].values()]
+    with Pool(6) as pool:                                      # the MAST of a poor tree takes a second or more
+        kept = iter(pool.map(_kept, todo, chunksize=8))
+    for r in X:
+        if r["condition"] not in CONDITIONS:                   # the repeats at the normal condition: a check of the code
+            checks["repeats at the normal condition"] += 1
+            continue
+        name, a, point = r["feeder"]["name"], r["arms"]["SB" if r["arm"] == "SB" else "WGT"], CONDITIONS[r["condition"]]
+        k = [next(kept) for _ in r["builder_trees"]]
+        if r["condition"] != "other" or r["arm"] == "PROP":
+            R.append(rec(name, point, r["arm"], a["tree"], seconds=a["seconds"], solver=solves(a["solve_log"]),
+                         certified=sum(a.get("certified", [])), false_cert=sum(x["decided"] for x in r["false_cabinets"]),
+                         H_found=r["H"]["found"], H_true=r["H"]["true"], cut=sum(r["budget"]["shortened"].values())))
+        if r["arm"] == "PROP":
+            R.append(rec(name, point, "best builder", list(r["builder_trees"].values())[k.index(max(k))]))
+
+
 def main(part, runs, out):
-    """part: passive, probing (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing"):
+    for part in ("passive", "probing", "robust"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])

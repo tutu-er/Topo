@@ -6452,8 +6452,8 @@ and its changes: `P1/PLAN_FORMULATION_COMPARISON.md`; result: `P1/READ_FORMULATI
 - *Checks.* No error; no wrong bound in the comparison; one registered check failed: a product-form solve took 81 s.
 - *Recommendation.* The registered rule asks for "square better" in both sets, so PROP's formulation stays.
 
-**Robustness of PROP, and the other layouts: planned 2026-12-23 (the user: "Yes, prepare it"),
-launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBUSTNESS.md`; code: `diagnostics/robustness.py`, `P3/robustness.sh`.
+**Robustness of PROP, and the other layouts: holds with cables x2 and on other layouts, not under more noise. Planned 2026-12-23 (the user: "Yes, prepare it"),
+launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBUSTNESS.md`; result: `P3/READ_ROBUSTNESS.md`; code: `diagnostics/robustness.py`, `P3/robustness.sh`.
 - *What.* PROP and SB at 8 + 0 with the voltage noise times 1.5 and 2, and with the cabinet cables' impedance times 0.5 and 2,
   on the 96 development cases; PROP itself (3600 s) on the four other layouts (48 cases). 724 runs, 409-539 job-h,
   7-10 server hours.
@@ -6467,6 +6467,14 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
   limit); SB and PROP on A1_0 seed 84 return their stored trees through the runner. A first test of
   the run budget tested nothing (the test's limits never reached the runner; the registered limits did); repaired, it cuts real
   node MIQPs at the limit it sets.
+- *Result* (ended 10:57 UTC, 724 of 724 runs, 0 failed, 432 job-h; runs_mirror/ROB). MAST of PROP / SB, eight days: normal 99.1 /
+  57.0%, noise x1.5 91.7 / 50.9 ("degrades"), noise x2 76.4 / 45.2 ("fails"; 54 of 96 runs with shortened limits); on the 72 cases with
+  cabinets: normal 98.9 / 45.0, cables x0.5 80.4 / 39.2 ("degrades"; M alone 74.4, "fails"), cables x2 99.1 / 60.2 ("holds"); other
+  layouts 99.4 / 40.2 ("holds"). PROP is better than SB everywhere by the registered rule.
+- *Why.* In most wrong trees the data prefer the wrong tree (63 of 82, 80 of 95, 40 of 63); in the rest the search missed a better one.
+- *Certificates.* No false one under the four changed conditions, but only 11 true ones where accuracy was lost; other layouts 60 true,
+  1 false.
+- *Paper.* Section E6, Table X, abstract and limitations now carry this. Open: whether more days repair the loss under noise.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

@@ -68,6 +68,7 @@ We report development results on 96 simulated cases with four feeder layouts of 
 loads. After eight passive days the first algorithm places 99.1\% of the meters correctly (maximum agreement subtree)
 and finds 109 of 120 cabinet lines; without the node MIQP it finds none. After five days, one probing day at about
 550~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
+The first algorithm depends on precise voltage readings: with 1.5 and 2 times the voltage noise its accuracy after eight days falls to 91.7\% and 76.4\%.
 At equal spending the targeted orders beat random and largest-energy orders by 0.8 to 1.1 percentage points on feeders
 with microgrids; on feeders with ordinary homes we find no clear difference. The method is not frozen and the results are not
 independently confirmed.
@@ -868,12 +869,33 @@ the hourly cap. (c) Settled spending.}
 \subsection{E6: how far the results reach}\label{sec:e6}
 The 96 cases vary loads, noise, power factors and participants, but only over four layouts. They do not show how the method performs on unseen networks.
 
-\emph{Other layouts.} We have one additional panel: 48 cases with homes on other layouts at eight days. It was run with an earlier setting of Algorithm~\ref{alg:identify} that limits the first-tree and node MIQPs
-to 240~s instead of 3600~s, so it is not a result of PROP. This version reached 99.3\% and found 78 of 84 cabinet lines; SB reached 40.2\%, RNJ 44.1\% and RG 26.3\%.
+Table~\ref{tab:robust} therefore repeats the eight-day test under other conditions. The levels, the measures and the rules for reading them were fixed before the runs.
 
-\emph{What is not covered.} Earlier versions of the method were tested with more meter noise, other cable impedances, shorter records, an unmetered load and one real feeder. The method and the simulated participants have
-changed since, so we do not use those results here. Noise, model error, unmetered loads and realistic feeders have to be tested again with PROP. The same holds for unbalanced phases, meshed operation and topology changes
-during the record, which the model excludes.
+\begin{table}[!t]
+\caption{E6, eight passive days under other conditions, with 95\% intervals of the paired differences (points). Certified, wrong: certified cabinet lines that are true and false.
+$^{a}$~With a run budget: the node MIQPs' limit falls from 3600~s to 240~s when a run is two hours old and to 60~s after three hours. This changed 54 of the 96 runs, 10 at
+$\times1.5$, 6 at cables $\times0.5$ and none elsewhere}\label{tab:robust}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/robustness}
+\end{table}
+
+\emph{Voltage noise.} The hourly noise of every voltage reading is multiplied by 1.5 and 2; loads and noise draws stay the same. PROP is not told the noise level. Its accuracy falls from 99.1\%
+to 91.7\% and 76.4\%, and at twice the noise only 17 of 120 cabinet lines remain. PROP is therefore not robust to more voltage noise at this record length.
+
+\emph{Cabinet cables.} The true impedance of the cabinet cables is halved or doubled. PROP is given no impedances, so this changes the strength of the signal, not the quality of the input.
+With doubled impedance the accuracy is 99.1\%, against 98.9\% on the same 72 cases at the normal condition. With halved impedance it is 80.4\%, and 31 of 120 cabinet lines are found.
+
+\emph{Why accuracy is lost.} In 63 of the 82 wrong trees at 1.5 times the noise, in 80 of 95 at twice the noise and in 40 of 63 with halved cables, the wrong tree has a lower $H$ than the
+true one. There the data prefer a wrong tree, and a longer search could not return the true one. In the other wrong trees the search missed a better tree. At twice the noise 798 of 6084 MIQPs were stopped,
+and a run took 126 minutes on average instead of 14.
+
+\emph{What stays.} PROP is 31 to 41 points better than SB under more noise and with halved cables. Under the four changed conditions it certified 126 true cabinet lines and no false one, but only 11 of
+them where accuracy was lost. The certificate becomes rare rather than wrong.
+
+\emph{Other layouts.} On 48 cases with homes on four other layouts PROP reaches 99.4\% and finds 80 of 84 cabinet lines, one false line being certified. SB reaches 40.2\%, RNJ 44.1\% and RG 26.3\%.
+
+\emph{What is not covered.} We changed one condition at a time and only after eight passive days; probing days and longer records under noise were not run. Larger gain errors, missing readings, unmetered loads and realistic feeders
+have not been tested with PROP. The same holds for unbalanced phases, meshed operation and topology changes during the record, which the model excludes.
 
 % =====================================================================
 \section{Conclusions and Limitations}\label{sec:concl}
@@ -886,13 +908,15 @@ The limitations are the following.
 \begin{itemize}
 \item \emph{Development evidence.} The method was designed on the cases reported. An independent confirmation is still to be done.
 \item \emph{Four layouts.} We make no claim about unseen or real networks. The simulation shares the radial, balanced structure of the model.
+\item \emph{Meter precision.} The results need voltage readings with an hourly noise near 0.05\%. At 0.075\% and 0.1\% the accuracy after eight days falls to 91.7\% and 76.4\%, and a cabinet cable of
+half the impedance has a similar effect (80.4\%).
 \item \emph{Homes.} Neither the orders nor their targeting show a clear benefit on feeders with homes, where recorded data already give 99\%.
 \item \emph{Certificates are local.} They compare a cabinet line with its alternatives at one node and with single-meter moves. They do not cover joint changes and carry no error probability.
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
 \item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
 \end{itemize}
-The most useful next steps are to repeat the robustness tests with the present method and to run it on real feeder
-layouts before the method is frozen and confirmed on new seeds.
+The most useful next steps are to run the method on real feeder layouts and to find how many more days a noisier meter needs, before the
+method is frozen and confirmed on new seeds.
 
 % =====================================================================
 \appendices

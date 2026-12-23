@@ -203,6 +203,29 @@ def main(data, out):
           ["& & Recall: true & False & Coverage: true & False-certificate & Topology & Mean\\\\",
            "Data & Trees & lines found & cabinet lines & lines certified & proportion & MIQPs stopped & time (min)\\\\"], body)
 
+    # Table: robustness (each condition beside the normal one on the same cases; the cable conditions have only cases with cabinets)
+    body = []
+    rows = (("Normal", "8+0", "8+0", 0), ("Voltage noise $\\times1.5$", "8+0 noise x1.5", None, 1), ("Voltage noise $\\times2$$^{a}$", "8+0 noise x2", None, 1),
+            ("Normal, layouts with cabinets", "8+0", "8+0 cables x2", 0), ("Cabinet cables $\\times0.5$", "8+0 cables x0.5", None, 1),
+            ("Cabinet cables $\\times2$", "8+0 cables x2", None, 1), ("Other layouts (homes)", "8+0 other", None, 0))
+    for name, point, same, against in rows:
+        keep = set(P(same or point, "PROP"))
+        X, Y = ({c: r for c, r in P(point, m).items() if c in keep} for m in ("PROP", "SB"))
+        t, u = total(X), total(Y)
+        part = [f1(total({c: r for c, r in X.items() if r["set"] == k})["mast"]) if any(r["set"] == k for r in X.values()) else "--" for k in "AM"]
+        if against:
+            q = pair(X, {c: r for c, r in P("8+0", "PROP").items() if c in keep})
+            loss = f"${q['diff']:+.1f}$ [{q['lo']:.1f}, {q['hi']:.1f}]".replace("[-", "[$-$").replace(", -", ", $-$")
+        q = pair(X, Y)
+        gain = f"${q['diff']:+.1f}$ [{q['lo']:.1f}, {q['hi']:.1f}]"
+        if name.startswith(("Normal, ", "Other")):
+            body.append("\\midrule")
+        body.append(f"{name} & {t['N']} & {part[0]} & {part[1]} & {f1(t['mast'])} & {loss if against else '--'} & {f1(u['mast'])} & {gain} & "
+                    f"{cnt(t['cab'])}/{cnt(t['cabs'])} & {cnt(t['false'])} & {cnt(t['certified'])} & {cnt(t['false_cert'])}\\\\")
+    write(out, "robustness.tex", "lrrrrrrrrrrr",
+          ["& & \\multicolumn{4}{c}{PROP, MAST accuracy (\\%)} & \\multicolumn{2}{c}{SB} & \\multicolumn{4}{c}{PROP, lines}\\\\",
+           "\\cmidrule(lr){3-6}\\cmidrule(lr){7-8}\\cmidrule(l){9-12}",
+           "Condition & Cases & A & M & All & Against normal & All & PROP $-$ SB & Cabinet & False & Certified & Wrong\\\\"], body)
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])
