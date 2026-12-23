@@ -6452,6 +6452,20 @@ and its changes: `P1/PLAN_FORMULATION_COMPARISON.md`; result: `P1/READ_FORMULATI
 - *Checks.* No error; no wrong bound in the comparison; one registered check failed: a product-form solve took 81 s.
 - *Recommendation.* The registered rule asks for "square better" in both sets, so PROP's formulation stays.
 
+**Robustness of PROP, and the other layouts: planned 2026-12-23, NOT started (the user: "Yes, prepare it"; the run waits for the
+user's approval).** Registration: `P3/PLAN_ROBUSTNESS.md`; code: `diagnostics/robustness.py`, `P3/robustness.sh`.
+- *What.* PROP and SB at 8 + 0 with the voltage noise times 1.5 and 2, and with the cabinet cables' impedance times 0.5 and 2,
+  on the 96 development cases; PROP itself (3600 s) on the four other layouts (48 cases). 724 runs, 409-539 job-h,
+  7-10 server hours.
+- *Found while preparing.* The earlier estimate (32 cases, about 60 job-h) was wrong: at twice the noise X240 already stopped 283 of
+  1113 node MIQPs at 240 s on seed 81, and PROP allows 3600 s each. The plan has a run budget (3600 s until the run is 2 h old,
+  then 240 s, after 3 h 60 s); no PROP run at the normal condition took more than 1.5 h. Noise times 4 is left out: X240 kept 35%
+  of the meters there and SB 31%.
+- *Noise of P and Q* moves a voltage drop by less than 1% of what the voltage noise does, so only the voltage noise is scaled.
+- *Checks so far* (this PC, normal condition only, no new condition solved): the 724 runs with stored
+  results in place of the solver (powers equal to the normal ones, noise = the normal draws scaled, gate, failures, restart, time
+  limit); SB on A1_0 seed 84 returns its stored tree. The same check for PROP is still running.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
