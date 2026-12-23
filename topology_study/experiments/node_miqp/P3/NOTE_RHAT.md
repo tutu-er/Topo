@@ -1,7 +1,7 @@
 # A solver fault in the simple builders' input on three real feeders (found 2026-12-23)
 
 **In one sentence.** On feeders F34, F95 and (once) F83, Gurobi returned a wrong solution of the small least-squares problem from which six
-of the nine simple builders make their trees, mostly while reporting "optimal"; none of the 288 passive data sets of the paper's 96 cases is affected.
+of the nine simple builders make their trees, mostly while reporting "optimal"; none of the 1248 data sets of the paper's 96 cases is affected (288 passive, 960 with a probing day).
 
 ## What was found
 
@@ -20,7 +20,7 @@ of the nine simple builders make their trees, mostly while reporting "optimal"; 
 | Data | Checked directly | Wrong |
 |---|---|---|
 | The paper's 96 cases, 5, 6 and 8 days | 288 of 288 (finished 20:56 UTC); the fit equals the reported objective to 4e-10 | 0 |
-| The paper's probing days, every rule (the 960 data sets of the transfer test, 5 + 1 days) | running since 20:57 UTC | - |
+| The paper's probing days, every rule (the 960 data sets of the transfer test, 5 + 1 days) | 960 of 960 (finished 22:54 UTC), each with the md5 of the data that the test used; the fit equals the reported objective to 5e-7 | 0 |
 | Seven real feeders, 8, 12, 16 days (the passive test) | 42 of 42 | 9: F34 at every length (6), F95 at 8 days (2), F83 draw 1 at 12 days (1) |
 | Seven real feeders, 5 and 6 days (the probing test) | 28 of 28 | 8: F34 (4, one of them stopped) and F95 (4) |
 
