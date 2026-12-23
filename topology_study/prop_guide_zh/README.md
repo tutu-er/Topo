@@ -22,3 +22,7 @@ python topology_study/prop_guide_zh/build.py
 - 若已安装 Node.js、Playwright 和 Chromium，可在构建后运行 `node topology_study/prop_guide_zh/check.cjs`。允许通过环境变量 `CHROME_BIN` 指向本机 Chrome。脚本仅测试网页，在离线浏览器环境核对 9 章、5 种视口、六表示例的 64 种选择、金额与阈值、搜索、源码定位和导航。
 
 生成的 HTML 包含可从仓库重建的源码副本，未纳入版本控制。
+
+## 探测日的交互导读
+
+[第六天逐小时调用与数据流](probe_day/README.md) 以 M2p 为例，对比跳过求解、求解后空单和成交，提供源码定位、分支核对与可选的 BookmarkAI 隔离导入。
