@@ -6464,7 +6464,9 @@ user's approval).** Registration: `P3/PLAN_ROBUSTNESS.md`; code: `diagnostics/ro
 - *Noise of P and Q* moves a voltage drop by less than 1% of what the voltage noise does, so only the voltage noise is scaled.
 - *Checks so far* (this PC, normal condition only, no new condition solved): the 724 runs with stored
   results in place of the solver (powers equal to the normal ones, noise = the normal draws scaled, gate, failures, restart, time
-  limit); SB on A1_0 seed 84 returns its stored tree. The same check for PROP is still running.
+  limit); SB and PROP on A1_0 seed 84 return their stored trees through the runner. A first test of
+  the run budget tested nothing (the test's limits never reached the runner; the registered limits did); repaired, it cuts real
+  node MIQPs at the limit it sets.
 
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch

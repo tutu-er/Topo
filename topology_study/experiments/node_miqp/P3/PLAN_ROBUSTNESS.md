@@ -55,7 +55,7 @@ each result. If they are more than a quarter of a condition's runs, the conditio
 ## 4. Stages and checks
 
 Code: `diagnostics/robustness.py`, started by `P3/robustness.sh`; the method's code is the clean checkout at fbe496d
-(`~/Topo_P1M`, read only). Rows: `~/runs/ROB`.
+(`~/Topo_P1M`, read only). Rows: `~/runs/ROB`. The stored rows go in reduced as `base.jsonl` (md5 bb8bfa3b).
 
 1. Preflight: md5 of the inputs, commit, Gurobi 13.0.0, seeds, disk, an empty box.
 2. **Seed 81 first**: its 112 runs, and four repeats at the normal condition (A1_0 and M1_0, both arms).

@@ -75,7 +75,7 @@ def key(j):
 class Budget:
     """search._params with the time limit of the run's age; counts the solves it shortened."""
 
-    def __init__(self, params, steps=STEPS, clock=time.perf_counter):
+    def __init__(self, params, steps, clock=time.perf_counter):
         self.params, self.steps, self.clock, self.t0, self.cut = params, steps, clock, clock(), Counter()
 
     def __call__(self, m, seconds, seed):
@@ -115,7 +115,7 @@ def solve(j, stub=None):
     if stub:
         return stub(j, f)
     old = search._params
-    search._params = B = Budget(old)
+    search._params = B = Budget(old, STEPS)
     try:
         row = mc.one(f, "mid", 60., (ARMS[arm],))
     finally:
