@@ -6476,7 +6476,7 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
   1 false.
 - *Paper.* Section E6, Table X, abstract and limitations now carry this. Open: whether more days repair the loss under noise.
 
-**PROP on the real feeders, passive part: prepared 2026-12-23 (the user: "Real feeders"), not approved, nothing launched.** Registration:
+**PROP on the real feeders, passive part: prepared 2026-12-23 (the user: "Real feeders"), launched 13:37 UTC (the user: "Yes, run it").** Registration:
 `P3/PLAN_REAL_FEEDERS.md`; code: `diagnostics/real_feeders.py`, `P3/real_feeders.sh`.
 - *What.* PROP (run budget of the robustness test), SB, RG-t, RNJ-t and the nine builders on E15's seven EDP feeders with their own
   loads (seed 81, two draws, starts of `--span 16`) and, apart, FIEEE; 8, 12 and 16 passive days, nested; 96 runs. The probing

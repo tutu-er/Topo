@@ -1,6 +1,7 @@
 # Plan: PROP on real feeders with their own loads
 
-Written 2026-12-23 (UTC), before any PROP run on these cases. **Status: prepared, not approved, nothing launched.**
+Written 2026-12-23 (UTC), before any PROP run on these cases. **Status: approved by the user on 2026-12-23
+("Yes, run it"); launched 13:37 UTC, runner at 096a4976. The text below is as approved.**
 
 Development evidence only. PROP, its code and its settings stay as they are. No probing day in this part, no freeze, no tag,
 no seeds 93-94. The seven reserved feeders are not read. This is the passive part of P1.4, row 3 of
