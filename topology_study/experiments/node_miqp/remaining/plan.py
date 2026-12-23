@@ -98,7 +98,7 @@ def layouts(seeds):
 def psi(seeds):
     """P2.2: PROP's probing day on the M cases at a quarter and four times the reference value of evidence."""
     return [job(f"{kind}_{short(name(x, s, k))}", "day", name(x, s, k), h*DAY[x], 6, "--kind", kind, "--start",
-                f"{IN}/starts_WGT_s8186.jsonl")
+                f"{IN}/starts_WGT_s8186.jsonl", "--ref", f"{RUNS}/P1M/x5_WGT_M_s8186.jsonl")
             for s in seeds for x in ("M2p", "M2s", "M1", "M0") for k in (0, 1) for kind, h in (("psi5000", .9), ("psi80000", 1.2))]
 
 

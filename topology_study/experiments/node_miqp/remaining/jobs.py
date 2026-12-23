@@ -259,6 +259,8 @@ def day(a, D):
         tool(D, "noord_check", ["noord_check.py", D/"day.jsonl", "--live", "--expect", 1], span16=a.span16)
     tool(D, "participants", ["participants_check.py", D/"day.jsonl", "--expect", 1, *(["--no-orders"] if kind == "noord" else [])],
          "PARTICIPANTS CHECK PASSED", span16=a.span16)
+    tool(D, "world", [HERE/"same_world.py", D/"day.jsonl", D/"world.json", *(["--ref", a.ref] if a.ref else [])], "SAME WORLD",
+         span16=a.span16)
     fresh(D, "dual", "end.json")
     tool(D, "dual", ["leader_fixed.py", D/"end.json", D/"day.jsonl", "--dual", "--arms", "D", "--loop-arm", "WG", "--dual-limits",
                      "WGT", "--certs", "--whole-tree", "--audit", "--workers", 1], span16=a.span16, budget=a.span16)
@@ -266,7 +268,7 @@ def day(a, D):
          span16=a.span16)
     tool(D, "wrong", ["wrong_cert_check.py", D/"day.jsonl", "--workers", 1], "0 Algorithm 1 rows, 1 probing rows",
          r"^\s*skipped: ", a.span16)
-    return ["day.jsonl", "end.json", "wrong.log"]
+    return ["day.jsonl", "end.json", "wrong.log", "world.json"]
 
 
 # ------------------------------------------------------------------ transfer
@@ -304,7 +306,7 @@ def transfer(a, D):
 # ------------------------------------------------------------------ the finished group
 def final(D, plan):
     """Every job's outputs as recorded; x + 0 rows: settings; days: same start, budget and exogenous data as PROP's day."""
-    P, seen = json.loads(Path(plan).read_text()), 0
+    P, seen, worlds = json.loads(Path(plan).read_text()), 0, {}
     for j in P["jobs"]:
         J = D/"jobs"/j["id"]
         m = json.loads((J/"done.json").read_text())
@@ -316,6 +318,9 @@ def final(D, plan):
             want = [(pen["kind"], "p2"), (pen["eta_hours"], None), (pen["N"], f["n"]*24*r["days"]), (r["code"]["dirty"], False),
                     (r["code"]["commit"][:7], PIN[:7]), (f["hours"], 24*r["days"]), (list(r["arms"]), [ARMS[r["arm"]]])]
             need(all(x == y for x, y in want), f"{j['id']}: {[w for w in want if w[0] != w[1]]}")
+        if (J/"world.json").exists():
+            w = json.loads((J/"world.json").read_text())
+            need(worlds.setdefault(w["case"], w["sha256"]) == w["sha256"], f"{j['id']}: another world than the case's other day")
         seen += 1
     lines = []
     for p in sorted((D/"jobs").rglob("*")):
@@ -340,6 +345,7 @@ def main(argv=None):
     p.add_argument("--kind", choices=("proposed", "noord", *VALUE))
     p.add_argument("--start")
     p.add_argument("--rows")
+    p.add_argument("--ref")
     p.add_argument("--sb", action="store_true")
     a = p.parse_args(argv)
     t = time.time()
