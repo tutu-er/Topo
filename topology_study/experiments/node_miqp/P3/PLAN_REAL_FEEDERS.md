@@ -71,6 +71,9 @@ As in the paper: MAST accuracy first, then exact paths, paths behind junctions, 
 certificates (true and false). Differences are paired by case. Intervals are 95% bootstrap intervals over the seven feeders, with
 two-sided sign tests over the feeders.
 
+Certificates are counted for lines that hold at least two other lines of the tree, true and false alike, since only such false
+lines are tested. On these feeders a true junction line can hold fewer; the certified ones of any kind are printed beside, outside the rule.
+
 For every tree that is not exact: does the true tree have a lower H? If yes, the search missed it; if no, the data prefer a wrong
 tree. For every true line: its evidence (how much H rises when the line is taken out of the true tree), and whether it was found.
 The true lines with positive evidence, as a tree, show roughly what the data allow. Solver check: MIQPs proved and stopped, and
@@ -128,8 +131,17 @@ robustness test under the same budget took 4.3 h. Memory: building the models of
 
 With at least 28 of 42 runs older than 2 h in this simulation, the label "PROP with a run budget" is almost certain.
 
-Real solves through the runner on the PC (2026-12-23): SB on FIEEE, draw 0, 8 days: 14 min, no failure, 13 of 50 true lines and 1 false
-one. The first PROP solve (same case) is in progress; no PROP result exists yet.
+Real solves through the runner on the PC (2026-12-23), FIEEE, draw 0, 8 days, both without a failure:
+
+| | Time | Meters kept (55) | True lines found (50) | False lines | Node MIQPs stopped |
+|---|---|---|---|---|---|
+| PROP | 14 min | 29 (52.7%) | 24 | 0 | 0 of 9 |
+| SB | 14 min | 16 (29.1%) | 13 | 1 | 0 of 2 |
+| best builder | | 37 (67.3%) | 24 | 29 | |
+
+This is one case of the feeder without a reading, seen after the rules and predictions above were written; they were not changed. The true
+tree has a higher H than PROP's (5556 against 5426), so there the data prefer the wrong tree. FIEEE's PROP runs are thus
+probably short, and the total nearer the lower end. No PROP result exists yet on the seven feeders.
 
 ## 8. Second part, not prepared: one probing day
 

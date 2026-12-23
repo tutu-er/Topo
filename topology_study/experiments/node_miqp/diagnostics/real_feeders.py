@@ -313,10 +313,12 @@ def records(basefile, out, workers):
         kw = dict(lines=R.lines(tree), certified=0, seconds=0., miqps=0, stopped=0, max_gap=0.)
         if method in ARMS:
             r = runs[x, k, d, method]
+            # certified lines are counted where a false one could be certified too: lines that hold two or more other lines
+            # of the tree (false_cabinets' rule); on these feeders a true junction line can hold fewer, so both are printed
             a, cab = r["arms"][ARMS[method]], C.cabinet_lines(tree)
             sure = [frozenset(rl) for rl, ok in zip(f.root_lines(), a.get("certified") or []) if ok]
             kw.update(R.solver(a["solve_log"]), seconds=a["seconds"], H=r["H"], load=r["load_modelled"],
-                      certified=sum(L in cab for L in sure), false_certified=sum(z["decided"] for z in r["false_cabinets"]),
+                      certified=sum(L in cab for L in sure), certified_any=len(sure), false_certified=sum(z["decided"] for z in r["false_cabinets"]),
                       shortened=sum(r["budget"]["shortened"].values()), evidence=r["evidence"], wall=r["wall"])
         q = C.rec(f.name, f"{d}+0", method, tree, **kw)
         if method.startswith("builder "):
@@ -375,6 +377,7 @@ def read(basefile, out, workers=4):
                      against_best=L.pair(P, of(X[d, "best builder"], names)), wrong=len(wrong),
                      search=sum(r["H"]["true"] < r["H"]["found"]-1e-6 for r in wrong.values()),
                      certified=t["certified"], false_certified=sum(r["false_certified"] for r in P.values()),
+                     certified_any=sum(r.get("certified_any", 0) for r in P.values()),
                      load=sum(bool(r["load"]) for r in P.values()), shortened=sum(r["shortened"] > 0 for r in P.values()),
                      miqps=sum(r["miqps"] for r in P.values()), stopped=sum(r["stopped"] for r in P.values()),
                      evidence={k: [line[k, True], line[k, True]+line[k, False]] for k in ("above m", "0 to m", "below 0")},
@@ -385,7 +388,7 @@ def read(basefile, out, workers=4):
                   f"best builder {L.show(s['against_best'])}\n    {s['wrong']} of {len(P)} trees not exact; in {s['search']} the true tree "
                   f"scores better (the search missed it), in the others the data prefer the tree found\n    true lines found, by "
                   f"their evidence in the data: {s['evidence']}\n    certified: {s['certified']:.0f} true, {s['false_certified']} "
-                  f"false; unmetered load modelled in {s['load']}; MIQPs {s['miqps']}, stopped {s['stopped']}; runs with "
+                  f"false (true junction lines of any kind: {s['certified_any']}); unmetered load modelled in {s['load']}; MIQPs {s['miqps']}, stopped {s['stopped']}; runs with "
                   f"shortened limits {s['shortened']}; longest run {s['longest']:.1f} h")
         for a, b in ((12, 8), (16, 8), (16, 12)):
             if a in mast and b in mast:
