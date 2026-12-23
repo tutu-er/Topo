@@ -6476,6 +6476,17 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
   1 false.
 - *Paper.* Section E6, Table X, abstract and limitations now carry this. Open: whether more days repair the loss under noise.
 
+**PROP on the real feeders, passive part: prepared 2026-12-23 (the user: "Real feeders"), not approved, nothing launched.** Registration:
+`P3/PLAN_REAL_FEEDERS.md`; code: `diagnostics/real_feeders.py`, `P3/real_feeders.sh`.
+- *What.* PROP (run budget of the robustness test), SB, RG-t, RNJ-t and the nine builders on E15's seven EDP feeders with their own
+  loads (seed 81, two draws, starts of `--span 16`) and, apart, FIEEE; 8, 12 and 16 passive days, nested; 96 runs. The probing
+  part of P1.4 (6 + 0, 5 + 1, NOORD) is decided after it.
+- *Checks on this PC.* The 42 cases of the seven feeders equal the stored E15 records; the reader returns X240's recorded 67.3, 76.9
+  and 81.9%; the runner's gate, failure and restart paths work with a fake solver; the linear flow differs from the exact one by
+  at most 3e-5 (rms, between meters) against a meter noise of 5e-4.
+- *What the data show at 8 days* (true lines with positive evidence, no search): such a tree keeps 682 of 844 meters (80.8%); F95 (24
+  of 74) and F36 (30 of 52) are the hard ones: their five lines without evidence are the five of 1.04 to 1.13 milliohm.
+
 **D + D3 pilot and the remaining schedule (registered by the "D + D3 closed-loop test and experimental schedule"
 session, 2026-12-17 ~13:10 UTC, before any D + D3 row; folded here on its request; full text `DD3/PLAN.md` on branch
 `exp/dd3_pilot_20261217` at 5c12942).** The user (2026-12-17): "Please prioritise a quick D + D3 closed-loop test and
