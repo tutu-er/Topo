@@ -6452,8 +6452,8 @@ and its changes: `P1/PLAN_FORMULATION_COMPARISON.md`; result: `P1/READ_FORMULATI
 - *Checks.* No error; no wrong bound in the comparison; one registered check failed: a product-form solve took 81 s.
 - *Recommendation.* The registered rule asks for "square better" in both sets, so PROP's formulation stays.
 
-**Robustness of PROP, and the other layouts: planned 2026-12-23, NOT started (the user: "Yes, prepare it"; the run waits for the
-user's approval).** Registration: `P3/PLAN_ROBUSTNESS.md`; code: `diagnostics/robustness.py`, `P3/robustness.sh`.
+**Robustness of PROP, and the other layouts: planned 2026-12-23 (the user: "Yes, prepare it"),
+launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBUSTNESS.md`; code: `diagnostics/robustness.py`, `P3/robustness.sh`.
 - *What.* PROP and SB at 8 + 0 with the voltage noise times 1.5 and 2, and with the cabinet cables' impedance times 0.5 and 2,
   on the 96 development cases; PROP itself (3600 s) on the four other layouts (48 cases). 724 runs, 409-539 job-h,
   7-10 server hours.

@@ -1,6 +1,7 @@
 # Plan: PROP under more noise, other cabinet cables and other layouts
 
-Written 2026-12-23 (UTC), before any run. **Status: waiting for the user's approval. Nothing has been started.**
+Written 2026-12-23 (UTC), before any run. **Status: approved by the user on 2026-12-23 ("Run all 96 cases"); launched 03:30 UTC
+with seeds 81-86, runner at 537655f3. The text below is as approved.**
 
 Development evidence only. PROP, its code and its settings stay as they are. No probing day, no freeze, no tag, no
 seeds 93-94, no real feeder. This is row 2 and the first part of row 4 of `paper/MISSING_EXPERIMENTS.md`.
