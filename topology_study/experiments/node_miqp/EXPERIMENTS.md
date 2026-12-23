@@ -6491,6 +6491,9 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
   better, F36 worse, p = 0.12), though the intervals lie above 0. No false certificate. In none of the 31 wrong trees does the truth score better, so the search is
   not the cause; 15 have too little information, 16 fit this record's noise better (a check added after the results). FIEEE: 46.4 / 50.9 / 57.3%.
 - *The probing part (P1.1)* passed its cost check (240 job-h, limit 250) and joined the queue at 17:35 UTC on 2026-12-23.
+- *A solver fault (found 2026-12-23 19:15 UTC; `P3/NOTE_RHAT.md`).* On F34, F95 and once F83 the barrier returned wrong solutions of the builders' R-hat QP, mostly
+  as "optimal"; no fault in the paper's cases so far. The probing jobs of F34 and F95 are held (EDP2 runs with five feeders; the pinned plan is `EDP2_five.json`); a
+  repair is prepared and not in use (`remaining/rhat_repair.py`). The user decides.
 
 **The remaining development experiments, one queue: registered 2026-12-23 before any run (the user, 2026-12-23: "Proceed with the
 remaining development experiments for the paper ... You may proceed with the development experiments listed above without requesting
@@ -6503,6 +6506,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   (100 to 250 job-h) is open until the passive part's times are known.
 - *Fixed.* PROP at fbe496d unchanged; battery version 2, cap version 2; seeds 81-86; seed 81 of each experiment first, then 82-86 after its
   checks; no freeze, no tag, no 93-94, no reserved feeder; criteria not changed after results are seen.
+- *Results as they arrive* are in `remaining/READ_REMAINING.md`: P2.1 done (960 jobs, both effects present: PROP's identification adds 42 to 44 points over SB on
+  every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 seed 81 done.
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own
   start. The other 22 of the 32 noise cases therefore begin on the data's second day, and their 8-day runs are new.
 

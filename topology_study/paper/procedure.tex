@@ -809,6 +809,24 @@ customers move, not how much. The two random rules deliver 8 to 9\% less energy,
 (Table~\ref{tab:sensitivity}). The number of cabinet lines found supports this only against RAND-H (set~M: 52 against 47 of 60;
 interval of the difference 1.6 to 9.2). Against EXC and RAND-F the difference in cabinet lines is not clear.
 
+\emph{Data or identification?} PROP combines better data with its own identification. To separate the two we gave the six days of every rule to every method (Table~\ref{tab:transfer}, Fig.~\ref{fig:transfer}). None of
+the methods sees the true topology, except that the best builder is chosen with it. \emph{The identification makes the large difference.} On the same data PROP keeps 42 to 44 points more meters than SB, whoever bought
+the orders. \emph{PROP's data help nearly every method.} Compared with the day without orders they add 1.6 points to PROP, 1.4 to SB, 2.9 to RG and 3.8 to RNJ, each with an interval above zero; for the best builder the gain
+is not clear. RNJ gains in 47 cases and loses in 41, so its mean gain comes from a few cases. Orders aimed at PROP's questions are not better than random ones for the other methods: SB keeps 1.2 points less on PROP's data than on
+RAND-H's, with an interval that includes zero.
+
+\begin{table}[!t]
+\caption{E4, every method on the data of every rule: MAST accuracy (\%) after five passive days and one probing day, 96 cases. Last column: gain from PROP's data with 95\% interval. SB uses the first repetition of a random rule}\label{tab:transfer}
+\centering\scriptsize\setlength{\tabcolsep}{2.5pt}
+\input{tables/transfer}
+\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig10_transfer}
+\caption{E4: (a) accuracy of each identification method on the data of each rule. (b) What PROP's data add to each method, with 95\% intervals and the number of cases better, worse and tied.}
+\label{fig:transfer}
+\end{figure}
+
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig8_tradeoff}
@@ -898,6 +916,9 @@ The search is not the cause of the losses. In all 31 wrong trees on the seven fe
 were known. In 15 of the 31 cases even error-free readings favour the true tree by less than $m$; ten of them are on the two feeders that have lines near 1~m$\Omega$. In the other 16 the noise of the record makes a close variant fit
 better. The fixed gain errors change the difference by less than one unit. After 16 days 14 of the 17 false lines differ from a missing true line by at most five meters, which is why the MAST accuracy stays high when only 54\% of
 the paths are exact. On the IEEE feeder, with 50 nested lines, PROP adds almost no false line but leaves out those that the data do not show, and a builder that joins everything keeps more meters.
+
+\emph{A solver fault.} On 9 of the 42 records of the seven feeders (all six of one feeder) the solver returned a wrong solution of the least-squares problem that feeds six of the nine builders, without reporting it. The feeders have
+customers without load and one with almost none. The scores and certificates do not use this problem, but the baselines and the first trees of SB and PROP do. We report the runs as made.
 
 \emph{Other conditions.} Table~\ref{tab:robust} repeats the eight-day test under other conditions. The levels, the measures and the rules for reading them were fixed before the runs.
 

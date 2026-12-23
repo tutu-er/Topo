@@ -95,6 +95,12 @@ than SB at every length", because F36 goes the other way at every length.
 - The probing day on these feeders goes ahead (`remaining/PLAN_REMAINING.md`, P1.1): most feeders pass 80%, and the cost is 240 job-h.
 - Real feeders need more days than the synthetic layouts (99.1% after 8 days): some of their lines are near 1 milliohm and carry few meters.
 
+## A solver fault found after this reading
+
+On nine of the 42 data sets (F34 at every length, F95 at 8 days, F83 draw 1 at 12 days) the solver gave the simple builders a wrong input without saying so
+(`NOTE_RHAT.md`). RNJ, RG and the best builder there, and the first trees of SB and PROP, rest on it. The scores, the certificates and the causes above
+do not. The numbers in this file are those of the runs as made; whether they are repeated is the user's decision.
+
 ## Checks
 
 - 98 of 98 rows with the planned data, settings and commit; both gate runs returned PROP's stored trees; md5 of the rows equal on both machines (767444ba).

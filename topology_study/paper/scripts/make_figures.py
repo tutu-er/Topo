@@ -468,6 +468,37 @@ def feeders():
     save(fig, "fig9_feeders")
 
 
+def transfer():
+    """Every method on the data of every probing rule: the method decides, better data help every method a little."""
+    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.55), gridspec_kw=dict(width_ratios=(1.35, 1), wspace=.52))
+    D = (("NOORD", "none"), ("RAND-H", "RAND-H"), ("RAND-F", "RAND-F"), ("EXC", "EXC"), ("PROP", "PROP"))
+    M = (("PROP, both starts", "PROP", "o"), ("SB", "SB", "s"), ("RNJ-t", "RNJ, tuned", "^"), ("RG-t", "RG, tuned", "v"), ("best builder", "best of nine", "P"))
+    ax = axs[0]
+    for m, name, mark in M:
+        v = np.array([interval(P(f"5+1 data {d}", m)) for d, _ in D])
+        big = m.startswith("PROP")
+        ax.errorbar(np.arange(5)+dict(s=-.05, v=.05).get(mark, 0), v[:, 0], yerr=[v[:, 0]-v[:, 1], v[:, 2]-v[:, 0]], color=BLUE if big else GRAY, lw=2 if big else 1.1, marker=mark,
+                    ms=5.5 if big else 4.5, mec="white", mew=.7, elinewidth=.7, capsize=1.3, zorder=4 if big else 3)
+        ax.text(4.22, v[-1, 0], name, va="center", fontsize=7, fontweight="bold" if big else None)
+    ax.set(xlim=(-.3, 5.6), ylim=(0, 104), xticks=range(5), xticklabels=[n for _, n in D], xlabel="Rule that bought the orders of the sixth day",
+           ylabel="MAST accuracy (%)", title="(a) Identification method and data")
+    ax.spines["bottom"].set_bounds(-.3, 4.2), ax.tick_params(axis="x", labelsize=6.8)
+    grid(ax)
+    ax = axs[1]
+    for i, (m, name, mark) in enumerate(M):
+        q = pair(P("5+1 data PROP", m), P("5+1 data NOORD", m))
+        col = BLUE if m.startswith("PROP") else GRAY
+        ax.errorbar(q["diff"], -i, xerr=[[q["diff"]-q["lo"]], [q["hi"]-q["diff"]]], fmt=mark, color=col, ms=5.5, mec="white", mew=.7, elinewidth=1.4, capsize=2)
+        ax.text(7.5, -i, f"{q['better']}/{q['worse']}/{q['tied']}", va="center", fontsize=7)
+    ax.text(7.5, .72, "better/worse/tied", va="center", fontsize=7)
+    ax.axvline(0, color=INK, lw=.8)
+    ax.set(yticks=[-i for i in range(5)], yticklabels=[n for _, n, _ in M], ylim=(-4.5, 1), xlim=(-1, 10.6), xticks=(0, 2, 4, 6),
+           xlabel="PROP's data less no orders, points", title="(b) What PROP's data add")
+    ax.tick_params(axis="y", length=0), ax.spines["left"].set_visible(False), ax.spines["bottom"].set_bounds(-1, 7.2)
+    grid(ax, "x")
+    save(fig, "fig10_transfer")
+
+
 def day():
     a, b = chosen_days()
     day_figure(a, "fig7_day")
@@ -480,6 +511,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()

@@ -246,6 +246,18 @@ def main(data, out):
           ["& \\multicolumn{6}{c}{MAST accuracy (\\%)} & \\multicolumn{5}{c}{PROP}\\\\", "\\cmidrule(lr){2-7}\\cmidrule(l){8-12}",
            "Record & PROP [95\\% CI] & SB & RG & RNJ & Best builder & PROP $-$ SB, feeders b/w & Path (\\%) & Junction & False & Certified & Wrong\\\\"], body)
 
+    # Table: every method on every rule's data (the data effect and the method effect apart)
+    body = []
+    for m, name in (("best builder", "Best of nine builders"), ("RG-t", "RG, tuned"), ("RNJ-t", "RNJ, tuned"), ("SB", "SB"),
+                    ("PROP, one start", "PROP, first start only"), ("PROP, both starts", "PROP, both starts")):
+        X = {d: P(f"5+1 data {d}", m) for d in ("NOORD", "RAND-H", "RAND-F", "EXC", "PROP")}
+        body.append(f"{name} & "+" & ".join(f1(total(Y)["mast"]) for Y in X.values())+f" & {ci(pair(X['PROP'], X['NOORD']), 1)}\\\\")
+    body.append("\\midrule\nPROP, both starts $-$ SB & "+" & ".join(
+        f"${pair(P(f'5+1 data {d}', 'PROP, both starts'), P(f'5+1 data {d}', 'SB'))['diff']:+.1f}$" for d in ("NOORD", "RAND-H", "RAND-F", "EXC", "PROP"))+" & \\\\")
+    write(out, "transfer.tex", "lrrrrrr",
+          ["& \\multicolumn{5}{c}{Data of the probing day bought by} & PROP's data\\\\", "\\cmidrule(lr){2-6}",
+           "Identification & no one & RAND-H & RAND-F & EXC & PROP & $-$ no orders\\\\"], body)
+
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])

@@ -13,7 +13,7 @@ ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks 
     one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
-    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|join RUNS OUT
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|join RUNS OUT
 """
 import glob
 import hashlib
@@ -317,18 +317,37 @@ def feeders(R, checks):
     checks["real-feeder records"] = sum(r["point"].endswith("real") for r in R)
 
 
+TRANSFER = {"RNJ-t": "RNJ-t", "RG-t": "RG-t", "best builder": "best builder", "SB": "SB", "Algorithm 1": "PROP, one start", "both starts": "PROP, both starts"}
+
+
+def transfer(R, checks):
+    """Every method on the data of every rule at 5 + 1 (remaining/PLAN_REMAINING.md, P2.1), as remaining/readout.py TRA read them; point
+    "5+1 data <rule>". The groups' SHA256SUMS are the sources."""
+    for g, n in (("TRA81", 160), ("TRA8286", 800)):
+        p = J("PIPE", g, "SHA256SUMS")
+        source(p, open(p, "rb").read(), "every method on every rule's data, digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2")
+    for r in json.load(open(J("PIPE", "read_TRA.json"), encoding="utf-8"))["records"]:
+        if r["method"] in TRANSFER:
+            R.append(dict(r, method=TRANSFER[r["method"]], point=r["point"].replace("5+1 ", "5+1 data ")))
+    seen = Counter((r["point"], r["method"]) for r in R)
+    for d, k in (("NOORD", 1), ("RAND-H", 5), ("RAND-F", 2), ("EXC", 1), ("PROP", 1)):
+        for m in TRANSFER.values():
+            assert seen[f"5+1 data {d}", m] == 96*(1 if m == "SB" else k), (d, m, seen[f"5+1 data {d}", m])
+    checks["transfer records"] = len(R)
+
+
 def main(part, runs, out):
-    """part: passive, probing, robust, feeders (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders, transfer (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust, feeders=feeders)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust", "feeders"):
+    for part in ("passive", "probing", "robust", "feeders", "transfer"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])
