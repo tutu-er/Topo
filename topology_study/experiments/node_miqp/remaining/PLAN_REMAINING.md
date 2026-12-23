@@ -165,3 +165,12 @@ Mean hours of a run on the server: PROP at 8 + 0 0.24, at 6 + 0 0.39 (up to 3.0)
 SB 0.10-0.16; a 5 + 0 start 0.77; a probing day with day end and checks 0.4-2.4 by layout (P1.3's 640 jobs). Assumed: 12 and 18 days at
 noise x 1.5 take 1.3 and 1.6 times 8 days; the ablation without votes twice PROP; four times the value of evidence 1.2 times
 the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
+
+## Changes after the launch
+
+- **2026-12-23 19:26-19:36 UTC, EDP2.** Feeders F34 and F95 held: a solver fault in the builders' input (`../P3/NOTE_RHAT.md`). The user decides.
+- **2026-12-23 22:18 UTC, NOI81 -> NOI81b.** One job stopped with "the days are not nested". The check in `jobs.py` asked for voltages equal to the last bit. The AC power flow
+  repeats its passes until the worst hour of the whole record has settled (1e-11), so a longer record can get one pass more. In 2 of the 32 cases (M2s_1 seed 81, M2s_0 seed 85) the
+  first 8 days then differ by at most 1.7e-13 in V^2 (about 1e-10 of the noise); powers and source voltage are equal. The other 30 cases are equal in full. The check now allows
+  1e-11 for the voltages and still wants everything else equal; a shift of 1e-9 is refused. Data, runs, settings and readings are unchanged. The 105 jobs that had not started
+  run in group NOI81b with the corrected check, the 15 others are copied into it; NOI8286 follows NOI81b.

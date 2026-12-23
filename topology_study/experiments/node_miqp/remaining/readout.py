@@ -20,6 +20,7 @@ import lib as L
 import plan
 
 OTHER_POINT = "8+0 other"
+FOLDER = {"NOI81": "NOI81b"}         # the group that replaced it (a check of jobs.py was too strict; the same 120 jobs)
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 rows = lambda p: [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()]
 opt = lambda j, k, d=None: j["cmd"][j["cmd"].index(k)+1] if k in j["cmd"] else d
@@ -179,7 +180,7 @@ def collected(base, seeds, workers, runs, extra=()):
     for g in plan.GROUPS:
         if not g.startswith(base) or (seeds == [81] and g.endswith("8286")):
             continue
-        D = Path(runs)/"PIPE"/g
+        D = Path(runs)/"PIPE"/FOLDER.get(g, g)
         if not (D/"PASSED").exists():
             print(f"NOT READY: {g}")
             whole = False

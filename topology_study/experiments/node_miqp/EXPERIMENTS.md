@@ -6508,6 +6508,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   checks; no freeze, no tag, no 93-94, no reserved feeder; criteria not changed after results are seen.
 - *Results as they arrive* are in `remaining/READ_REMAINING.md`: P2.1 done (960 jobs, both effects present: PROP's identification adds 42 to 44 points over SB on
   every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 seed 81 done.
+- *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
+  the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own
   start. The other 22 of the 32 noise cases therefore begin on the data's second day, and their 8-day runs are new.
 

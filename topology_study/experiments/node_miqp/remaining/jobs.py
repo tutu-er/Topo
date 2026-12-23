@@ -147,7 +147,10 @@ def x0(a, D):
              "the noise is not the normal draws scaled")
     if a.days > 8:                                 # the first 8 days are the 8-day case's
         s = Simulator(replace(f, hours=192)).history()
-        need(all(np.array_equal(data[k][:192], s[k]) for k in ("P", "Q", "Y", "V0sq")), "the days are not nested")
+        # The power flow repeats its passes until the worst hour of the whole record has settled (1e-11), so a longer record
+        # may get one pass more: its V^2 may differ by rounding (1.7e-13 in 2 of the 32 noise cases), nothing else may.
+        need(all(np.array_equal(data[k][:192], s[k]) for k in ("P", "Q", "V0sq")) and np.allclose(data["Y"][:192], s["Y"], rtol=0, atol=1e-11),
+             "the days are not nested")
     false, seen, old, cut = [], {}, search._params, None
     if a.budget:
         import robustness as R
