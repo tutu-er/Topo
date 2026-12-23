@@ -13,7 +13,7 @@ ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks 
     one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
-    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|join RUNS OUT
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|join RUNS OUT
 """
 import glob
 import hashlib
@@ -336,18 +336,30 @@ def transfer(R, checks):
     checks["transfer records"] = len(R)
 
 
+def value(R, checks):
+    """PROP's closed loop with a quarter and four times the value of evidence (remaining/PLAN_REMAINING.md, P2.2), set M, as remaining/readout.py
+    PSI read it; points "5+1 value x1/4" and "5+1 value x4"."""
+    for g, n in (("PSI81", 16), ("PSI8286", 80)):
+        p = J("PIPE", g, "SHA256SUMS")
+        source(p, open(p, "rb").read(), "PROP 5 + 1 at two other values of evidence, digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2")
+    for r in json.load(open(J("PIPE", "read_PSI.json"), encoding="utf-8"))["records"]:
+        R.append(dict(r, method="PROP", point="5+1 value "+dict(psi5000="x1/4", psi80000="x4")[r["method"]]))
+    assert Counter(r["point"] for r in R) == {"5+1 value x1/4": 48, "5+1 value x4": 48}
+    checks["value records"] = len(R)
+
+
 def main(part, runs, out):
-    """part: passive, probing, robust, feeders, transfer (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders, transfer, value (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust", "feeders", "transfer"):
+    for part in ("passive", "probing", "robust", "feeders", "transfer", "value"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])

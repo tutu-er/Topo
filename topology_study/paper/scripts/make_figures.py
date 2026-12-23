@@ -499,6 +499,38 @@ def transfer():
     save(fig, "fig10_transfer")
 
 
+def value():
+    """What the money buys: accuracy against spending for three values of evidence and the other rules, and when the orders are bought."""
+    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.45), gridspec_kw=dict(width_ratios=(1.25, 1), wspace=.26))
+    ax = axs[0]
+    V = ((r"$\psi_0/4$", "5+1 value x1/4", "#8fbdf0"), (r"$\psi_0$", "5+1", BLUE), (r"$4\psi_0$", "5+1 value x4", "#0f3f78"))
+    pts = [("no orders", P("5+1", "NOORD", "M"), GRAY, "s", (7, 0))]
+    pts += [(m, P("5+1", m, "M"), GRAY, k, o) for m, k, o in (("RAND-H", "s", (-7, -6)), ("RAND-F", "s", (-7, 3)), ("EXC", "D", (7, -3)))]
+    pts += [(n, P(q, "PROP", "M"), c, "o", o) for (n, q, c), o in zip(V, ((-7, 0), (-7, 1), (8, 0)))]
+    line = []
+    for n, X, c, k, o in pts:
+        v, t = interval(X), total(X)
+        e = 0. if n == "no orders" else t["settled"]/t["N"]
+        ax.errorbar(e, v[0], yerr=[[v[0]-v[1]], [v[2]-v[0]]], fmt=k, color=c, ms=6.5 if k == "o" else 5, mec="white", mew=.7, elinewidth=1., capsize=2, zorder=4 if k == "o" else 3)
+        ax.annotate(n, (e, v[0]), textcoords="offset points", xytext=o, fontsize=7.5 if k == "o" else 7, va="center", ha="right" if o[0] < 0 else "left",
+                    fontweight="bold" if k == "o" else None, bbox=dict(fc="white", ec="none", pad=.2, alpha=.75), zorder=5)
+        if k == "o" or n == "no orders":
+            line.append((e, v[0]))
+    ax.plot(*zip(*line), color=GRAY, lw=.8, ls=(0, (4, 3)), zorder=2)
+    ax.set(xlim=(-25, 660), ylim=(95, 100.2), xlabel="Settled spending (CNY per probing day)", ylabel="MAST accuracy (%)", title="(a) Accuracy and spending, microgrids")
+    grid(ax)
+    ax = axs[1]
+    for (n, q, c), dy in zip(V, (-4, 3, 1)):
+        X = P(q, "PROP", "M")
+        s = np.array([100*np.mean([r["all"][0]["hourly_cost"][h] > 0 for r in X.values()]) for h in range(24)])
+        ax.plot(range(24), s, color=c, lw=1.8, marker="o", ms=2.6)
+        ax.text(23.5, s[-1]+dy, n, fontsize=7.5, va="center", fontweight="bold")
+    ax.set(xlim=(-.5, 26.6), ylim=(0, 104), xticks=(0, 6, 12, 18, 23), xlabel="Hour of the probing day", ylabel="Days with an order (%)", title="(b) When orders are bought")
+    ax.spines["bottom"].set_bounds(-.5, 23.2)
+    grid(ax)
+    save(fig, "fig11_value")
+
+
 def day():
     a, b = chosen_days()
     day_figure(a, "fig7_day")
@@ -511,6 +543,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()

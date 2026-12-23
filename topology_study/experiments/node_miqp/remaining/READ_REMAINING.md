@@ -43,11 +43,29 @@ Seed 81 is the small test of each experiment. The readings that count are those 
   Meter 7 stayed near zero (between -1.4 and 0.2 H units) and had no order. Meter 2 left the line at the day end, on evidence of less than 1 unit. The day without orders got the whole line right.
 - PROP's tree fits the day's data better than the true tree by 4.9 H units (without orders 4.1). So the data, not the search, prefer the wrong tree. The other missing line (33 meters, one fewer than
   the line around it) has negative evidence before and after the day and was not asked about.
-- Cost of the day: 746 CNY for 198 kWh, 135 orders to 19 homes; the hourly power cap was used in full in every hour.
+- Cost of the day: 746 CNY for 198 kWh, 135 orders to 19 homes; the orders used 95% of the hourly power cap on average (52 to 100%).
 - The reader now also says, for a missing line, how far the start's closest line was from it and whether those meters were asked about. This was added after this case; it describes and changes no reading.
 - F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) have begun their days.
 
 ## P2.2 Value of evidence x 1/4 and x 4
+
+**All 48 M cases (2026-12-23 23:10 UTC).** Two groups, 96 days, no failure, digests equal, both group checks passed.
+
+| Value of evidence | MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false | Settled, CNY a day | kWh | Order hours | Homes and batteries used | Cap used | Meters gained over no orders per 1000 CNY |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| no orders (stored) | 96.7 [95.4, 97.8] | 16 | 40/60 | 27 | 11 / 0 | 0 | 0 | 0 | 0 | - | - |
+| x 1/4 | 99.6 [99.2, 99.9] | 40 | 53/60 | 7 | 25 / 1 | 442 | 205 | 20.1 | 18.8 | 92% | 4.1 |
+| x 1 (stored) | 99.6 [99.3, 99.9] | 40 | 52/60 | 8 | 28 / 0 | 540 | 233 | 22.3 | 20.5 | 94% | 3.4 |
+| x 4 | 99.6 [99.2, 99.8] | 40 | 53/60 | 7 | 32 / 1 | 565 | 237 | 22.6 | 20.7 | 95% | 3.2 |
+
+- **Reading: accuracy is insensitive.** Against the reference -0.03 points [-0.20, 0.10] at both values; 1 case better, 1 worse, 46 equal each time.
+- Spending rises with the value, but little: x 1/4 costs 18% less, x 4 costs 5% more, because the power cap is almost used up already. A quarter of the value buys the same trees for less money.
+- More money may buy certificates (25, 28, 32 true lines), not better trees.
+- **Two false certificates, both the same line of the same feeder** (M2p, draw 0, seed 85: 30 of the 31 meters of a cabinet; meter 61 left out). The margins are 4.63 and 5.39 against m = 4.61. The stored runs
+  had falsely certified this very line three times: PROP with homes (4.93), RAND-H (4.71), RAND-F (4.77). So it is one error of the data that repeats, 1 of 26 and 1 of 33 certificates here.
+- Every topology MIQP was proved (4402 of 4402).
+- Predictions: spending rises (right), accuracy at x 4 within 0.3 points (right), a visible loss at x 1/4 (**wrong**, there is none).
+- In the paper: Table X and Fig. 9 (`fig11_value.pdf`: accuracy against spending, hours with orders), section E5.
 
 **Seed 81 (8 M cases, interim, 2026-12-23 19:10 UTC).** 16 days, 22 job-h, no failure, digests equal, group check passed.
 

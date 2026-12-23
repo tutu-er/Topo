@@ -126,6 +126,8 @@ python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_fi
 | `RF/why.jsonl` | real feeders, what makes PROP's wrong trees fit | 37 | `5bb13cf9` | fbe496d | no orders |
 | `PIPE/TRA81/SHA256SUMS` | every method on every rule's data, digests of the group's files | 160 | `141df1ca` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/TRA8286/SHA256SUMS` | every method on every rule's data, digests of the group's files | 800 | `4a0f5e8b` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/PSI81/SHA256SUMS` | PROP 5 + 1 at two other values of evidence, digests of the group's files | 16 | `6420661e` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/PSI8286/SHA256SUMS` | PROP 5 + 1 at two other values of evidence, digests of the group's files | 80 | `4c7d0f87` | fbe496d | M: battery 2, cap 2 |
 | `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |
 <!-- /sources -->

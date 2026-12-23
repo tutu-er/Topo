@@ -14,7 +14,7 @@ longest single job.
 | 3b | **One probing day on the real feeders** (6 + 0, 5 + 1, NOORD), running since 2026-12-23 17:35 UTC | whether probing helps there | 14 cases, 70 jobs | 240 | 12 to 15 |
 | 4 | **More days under more noise**: PROP at noise x1.5 with 12 and 18 days, on part of the cases | whether a longer record repairs the loss, that is, what the method needs from a noisier meter | to be planned, for example 32 cases | to be estimated | to be estimated |
 | 4b | **Probing day on the other layouts** (5 + 1) | the panel is passive only | 48 cases | about 90 | 2 |
-| 5 | **Value of evidence** psi x 1/4 and x 4 on the M set | one operating point of cost against accuracy; 67% of the spend on M days with a leader change comes after the last change | 48 cases x 2 | about 105 | 2 to 3 |
+| done | **Value of evidence** psi x 1/4 and x 4 on the M set (2026-12-23) | accuracy is the same (99.6%) at a quarter and at four times the value; spending 18% less and 5% more; one false certificate at each, the same line | `experiments/node_miqp/remaining/READ_REMAINING.md` | 130 used | in the queue |
 | 6 | **Votes and swaps ablated**, 8 + 0 and 6 + 0 | both are measured only from pass logs or with earlier arms | 96 cases x 2 arms x 2 points | about 125 | 2 to 3 |
 | done | **Transfer (P1.5)**: every method on the data each probing rule produced (2026-12-23) | the method makes the large gain (42 to 44 points over SB on every data set); PROP's data add 1.4 to 3.8 points to every method but the best builder | `experiments/node_miqp/remaining/READ_REMAINING.md` | 93 used | in the queue |
 | 8 | **Unmetered load with PROP** | Appendix B has no result for PROP | 24 cases, three load places, 8 + 0 | about 20 | < 1 |

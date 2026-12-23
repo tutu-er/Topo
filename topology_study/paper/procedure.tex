@@ -844,6 +844,26 @@ RAND-H's, with an interval that includes zero.
 \emph{Cost.} A probing day settles at about 550~CNY (Table~\ref{tab:economics}; 56 to 1179~CNY over the cases) and moves 153~kWh with homes or 233~kWh with microgrids. The largest hourly amount was
 111~CNY, far below the limit of 2000~CNY. The budgets therefore never bind. The value of the evidence and the technical limits set the spending.
 
+\emph{The value of the evidence.} The method has one economic parameter, the value $\psi$ of a score unit. We repeated the 48 microgrid days in closed loop with a quarter and with four times its value
+$\psi_0=20\,000/m$~CNY (Table~\ref{tab:value}, Fig.~\ref{fig:value}). \emph{Accuracy does not depend on it.} The mean stays at 99.6\%, and only 2 of the 48 trees differ from the reference in the number of meters kept, at
+either value. Spending does: a quarter of the value costs 18\% less than $\psi_0$, four times the value costs 5\% more. The three settings start alike and part later: all buy on every day in the first two hours, and in the second half of the day
+$\psi_0/4$ buys on 69 to 81\% of the days in each hour, $\psi_0$ on 79 to 94\%. The higher value cannot buy much more, because PROP already uses 94\% of the power cap at $\psi_0$. What the extra money buys is, if anything, certainty rather than
+accuracy: 25, 28 and 32 of the 60 true cabinet lines are certified. This was expected for the higher value; for the lower one we had expected a visible loss, and there is none. On these cases the reference value could thus be cut. We
+keep it, since all other results use it.
+
+\begin{table}[!t]
+\caption{E5, PROP at three values of the evidence, set M (48 cases). Certified: true and false cabinet lines. Last column: meters gained over no orders per 1000~CNY}\label{tab:value}
+\centering\scriptsize\setlength{\tabcolsep}{2.6pt}
+\input{tables/value}
+\end{table}
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig11_value}
+\caption{E5, set M: (a) accuracy against settled spending for PROP at three values of the evidence and for the other rules, with 95\% intervals; the dashed line only joins PROP's points to the day without orders. (b) Share of the
+48 days with an order in each hour.}
+\label{fig:value}
+\end{figure}
+
 \emph{Which limits bind.} With microgrids PROP uses 94\% of the power cap on average, with homes 59\%. The limit of 12 customers binds in 31\% of PROP's order hours with homes and in none with
 microgrids. EXC's orders lie within 1~W of the power cap in 582 of its 1069 order hours with microgrids (54\%) and in 336 of 1106 with homes (30\%). Its log names the cap as the reason for stopping in only 127
 and 1 hours, because it records one reason per hour and tests the spending target first. We count binding limits from the orders themselves.
@@ -869,7 +889,9 @@ certified. False-certificate proportion: false lines among all certified lines. 
 \end{table}
 
 \emph{Certificates.} Table~\ref{tab:cert} reports three different quantities. After PROP's probing day, 106 of the 120 true cabinet lines are found (recall), and 56 of the 120 are certified (coverage).
-One certified line is false, so the false-certificate proportion is 1 of 57. That line holds 30 meters of a 74-meter feeder with two cabinets side by side and passes the test by a small margin (gap 4.93 against $m=4.6$). On passive data the proportions are 0 of 19, 0 of 35 and 1 of 61 at 5, 6 and 8 days. The certificate is thus rarely
+One certified line is false, so the false-certificate proportion is 1 of 57. That line holds 30 meters of a 74-meter feeder with two cabinets side by side and passes the test by a small margin (gap 4.93 against $m=4.6$). The true line has 31 meters; one is left out.
+The data of this feeder often prefer that error: with microgrids on the same feeder the same line is falsely certified at $\psi_0/4$ and at $4\psi_0$ (gaps 4.63 and 5.39), and once each with RAND-H and RAND-F.
+These are repeats of one error, not independent ones. On passive data the proportions are 0 of 19, 0 of 35 and 1 of 61 at 5, 6 and 8 days. The certificate is thus rarely
 wrong here but silent on half of the lines. With so few false certificates, the proportions do not rank the methods. Coverage is 47\% with PROP, 32\% without orders, and 32 to 36\% with the other rules.
 
 \emph{A representative day.} Fig.~\ref{fig:day} follows one day, chosen by a fixed rule: among the 28 microgrid days on feeders with cabinets on which the leader changed, the day with the median number of

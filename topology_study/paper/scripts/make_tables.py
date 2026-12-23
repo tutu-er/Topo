@@ -258,6 +258,22 @@ def main(data, out):
           ["& \\multicolumn{5}{c}{Data of the probing day bought by} & PROP's data\\\\", "\\cmidrule(lr){2-6}",
            "Identification & no one & RAND-H & RAND-F & EXC & PROP & $-$ no orders\\\\"], body)
 
+    # Table: PROP at three values of evidence (set M)
+    X = [("No orders", P("5+1", "NOORD", "M"))]+[(k, P(q, "PROP", "M")) for k, q in (("$\\psi_0/4$", "5+1 value x1/4"), ("$\\psi_0$ (PROP)", "5+1"), ("$4\\psi_0$", "5+1 value x4"))]
+    base, body = total(X[0][1]), []
+    for k, Y in X:
+        t, (_, lo, hi) = total(Y), interval(Y)
+        row = f"{k} & {t['mast']:.1f} [{lo:.1f}, {hi:.1f}] & {cnt(t['exact'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & {cnt(t['false'])} & {cnt(t['certified'])}/{cnt(t['false_cert'])} & "
+        if "orders" in k:
+            body.append(row+"0 & 0 & 0 & 0 & -- & --\\\\")
+            continue
+        use = [u for r in Y.values() for u in r["all"][0]["util"]]
+        body.append(row+f"{t['settled']/t['N']:.0f} & {t['kwh_delivered']/t['N']:.0f} & {t['hours']/t['N']:.1f} & {t['users']/t['N']:.1f} & {100*sum(use)/len(use):.0f} & "
+                    f"{1000*(t['kept']-base['kept'])/t['settled']:.1f}\\\\")
+    write(out, "value.tex", "lrrrrrrrrrrr",
+          ["& \\multicolumn{5}{c}{Topology} & \\multicolumn{6}{c}{Per probing day}\\\\", "\\cmidrule(lr){2-6}\\cmidrule(l){7-12}",
+           "Value of evidence & MAST (\\%) [95\\% CI] & Exact & Cabinet & False & Certified, true/false & CNY & kWh & Hours & Customers & Cap (\\%) & Meters/1000 CNY\\\\"], body)
+
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])
