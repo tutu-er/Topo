@@ -26,6 +26,27 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 - Prediction: right (both present; the builders gain little).
 - Seed 81 alone, read first, had shown the same: method effect 42-45, data effect +1.4 for both starts.
 
+## P1.1 Real feeders, one probing day
+
+**Small test: F100, draw 0 (49 meters; interim, 2026-12-23 22:40 UTC).** Group EDP1: 5 jobs, 9.0 job-h, digests equal; every check of the day, the day end, the participants and the certificates passed.
+
+| | Meters kept, of 49 | MAST % | False lines | Certified: true / false |
+|---|---|---|---|---|
+| PROP, 5 + 0 | 43 | 87.8 | 2 | 1 / 0 |
+| PROP, 6 + 0 | 45 | 91.8 | 1 | 1 / 0 |
+| 5 + 1 without orders | 45 | 91.8 | 1 | 1 / 0 |
+| 5 + 1 with PROP's orders | 43 | 87.8 | 2 | 1 / 0 |
+| SB, 6 + 0 | 18 | 36.7 | 0 | - |
+
+- **No gain on this case: two meters fewer than without orders.** One case decides nothing; the registered reading needs all feeders.
+- The missing 15-meter line was there at the start without two of its meters (3 and 7). Both were asked about from the first hour. The orders settled meter 3, which moved into the line at hour 19.
+  Meter 7 stayed near zero (between -1.4 and 0.2 H units) and had no order. Meter 2 left the line at the day end, on evidence of less than 1 unit. The day without orders got the whole line right.
+- PROP's tree fits the day's data better than the true tree by 4.9 H units (without orders 4.1). So the data, not the search, prefer the wrong tree. The other missing line (33 meters, one fewer than
+  the line around it) has negative evidence before and after the day and was not asked about.
+- Cost of the day: 746 CNY for 198 kWh, 135 orders to 19 homes; the hourly power cap was used in full in every hour.
+- The reader now also says, for a missing line, how far the start's closest line was from it and whether those meters were asked about. This was added after this case; it describes and changes no reading.
+- F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) have begun their days.
+
 ## P2.2 Value of evidence x 1/4 and x 4
 
 **Seed 81 (8 M cases, interim, 2026-12-23 19:10 UTC).** 16 days, 22 job-h, no failure, digests equal, group check passed.

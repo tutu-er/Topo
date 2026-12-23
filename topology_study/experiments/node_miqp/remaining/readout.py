@@ -20,6 +20,7 @@ import lib as L
 import plan
 
 OTHER_POINT = "8+0 other"
+PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 held (../P3/NOTE_RHAT.md)
 FOLDER = {"NOI81": "NOI81b"}         # the group that replaced it (a check of jobs.py was too strict; the same 120 jobs)
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 rows = lambda p: [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()]
@@ -76,8 +77,14 @@ def missing_lines(name, S, end):
     for T in sorted(truth-have, key=len):
         q = "add "+" ".join(map(str, T))
         H = [h for h in S["days"][0]["hourly"] if q in h["open"]]
+        # added after the first real feeder was read (description only): a line can be there but for a few meters, and is then asked
+        # about meter by meter; the start's closest line, the meters in which it differs, those asked about, the hours one had an order
+        near = min(have, key=lambda L: len(set(L) ^ set(T)), default=())
+        off = sorted(set(near) ^ set(T))
+        asked = [i for i in off if any(k.endswith(f"meter {i}") for h in S["days"][0]["hourly"] for k in h["open"])]
+        hours = sum(any((h.get("order") or {}).get(str(i)) for i in asked) for h in S["days"][0]["hourly"])
         out.append(dict(line=T, asked=bool(H), order_hours=sum(bool(h.get("order")) for h in H), found=T in got,
-                        first=H[0]["open"][q] if H else None, last=H[-1]["open"][q] if H else None))
+                        near=len(near), off=off, off_asked=asked, off_hours=hours, first=H[0]["open"][q] if H else None, last=H[-1]["open"][q] if H else None))
     return out
 
 
@@ -174,18 +181,23 @@ def job_records(x):
 
 
 # ------------------------------------------------------------------ the groups
-def collected(base, seeds, workers, runs, extra=()):
+def collected(base, seeds, workers, runs, extra=(), only=None):
     """Every record of the experiment's groups; a group that has not passed is named, never read in part."""
     J, whole = [], True
     for g in plan.GROUPS:
-        if not g.startswith(base) or (seeds == [81] and g.endswith("8286")):
+        if only and g != only or not g.startswith(base) or (seeds == [81] and g.endswith("8286")):
             continue
         D = Path(runs)/"PIPE"/FOLDER.get(g, g)
         if not (D/"PASSED").exists():
             print(f"NOT READY: {g}")
             whole = False
             continue
-        J += [(j, str(D/"jobs"/j["id"])) for j in plan.GROUPS[g]()["jobs"]]
+        jobs = plan.GROUPS[g]()["jobs"]
+        if g in PLAN:                      # the plan in force on the server, where jobs of the registered one are held
+            ran = {j["id"] for j in load(Path(runs)/"PIPE/plan"/PLAN[g])["jobs"]}
+            print(f"{g}: held, not read: {', '.join(sorted(j['id'] for j in jobs if j['id'] not in ran)) or 'none'}")
+            jobs = [j for j in jobs if j["id"] in ran]
+        J += [(j, str(D/"jobs"/j["id"])) for j in jobs]
     with ProcessPoolExecutor(workers) as pool:
         R = [r for rs in pool.map(job_records, J, chunksize=4) for r in rs]
         R += [r for rs in pool.map(end_records, extra, chunksize=8) for r in rs]
@@ -393,7 +405,8 @@ def EDP(R, S, seeds):
             T = tuple(m["line"])
             M.append(dict(m, case=c, before=E[0][T], passive=E[1][T], after=E[2][T], noord=T in got))
             print(f"- {a['layout']} {a['draw']}, {len(T)} meters: {E[0][T]:.1f}, {E[1][T]:.1f}, {E[2][T]:.1f}; asked {'yes' if m['asked'] else 'no'}, "
-                  f"hours with an order {m['order_hours']}; found: NOORD {'yes' if T in got else 'no'}, PROP {'yes' if m['found'] else 'no'}")
+                  f"hours with an order {m['order_hours']}; found: NOORD {'yes' if T in got else 'no'}, PROP {'yes' if m['found'] else 'no'}; "
+                  f"closest line at the start has {m['near']} meters, {len(m['off'])} differ, {len(m['off_asked'])} of them asked about, {m['off_hours']} hours with an order to one")
     n = lambda f: sum(map(bool, map(f, M)))
     print(f"In all {len(M)}: asked about {n(lambda m: m['asked'])}, with an order {n(lambda m: m['order_hours'])}, evidence turned positive on PROP's day "
           f"{n(lambda m: m['before'] <= 0 < m['after'])} (without orders {n(lambda m: m['before'] <= 0 < m['passive'])}), found by PROP {n(lambda m: m['found'])}, by "
@@ -433,6 +446,7 @@ def main():
     p.add_argument("paper")
     p.add_argument("--seeds", type=int, nargs="*", default=list(range(81, 87)))
     p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--only", help="one group alone: the small test, read first (interim)")
     a = p.parse_args()
     C.RUNS = a.runs
     if os.environ.get("PTID_PENALTY") != "p2":
@@ -451,13 +465,13 @@ def main():
                 rule = D.name.split("_")[0]
                 extra.append((n, rule[:-1], int(rule[-1]), e["trees"]))
         extra = [x for x in extra if int(x[0].rsplit("_s", 1)[1]) in a.seeds]
-    R, whole = collected(a.what, a.seeds, a.workers, a.runs, extra)
+    R, whole = collected(a.what, a.seeds, a.workers, a.runs, extra, a.only)
     if not whole:
         print("INCOMPLETE: no reading")
         return 1
     out = globals()[a.what](R, L.load(a.paper), a.seeds)
     print("\nREADING:", json.dumps(out["reading"]))
-    name = f"read_{a.what}"+("" if len(a.seeds) == 6 else "_"+"".join(map(str, a.seeds)))
+    name = f"read_{a.only or a.what}"+("" if len(a.seeds) == 6 else "_"+"".join(map(str, a.seeds)))
     with open(f"{a.runs}/PIPE/{name}.json", "w", encoding="utf-8") as g:
         json.dump(dict(out, records=R), g)
     return 0

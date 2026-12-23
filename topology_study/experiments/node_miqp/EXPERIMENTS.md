@@ -6507,7 +6507,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
 - *Fixed.* PROP at fbe496d unchanged; battery version 2, cap version 2; seeds 81-86; seed 81 of each experiment first, then 82-86 after its
   checks; no freeze, no tag, no 93-94, no reserved feeder; criteria not changed after results are seen.
 - *Results as they arrive* are in `remaining/READ_REMAINING.md`: P2.1 done (960 jobs, both effects present: PROP's identification adds 42 to 44 points over SB on
-  every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 seed 81 done.
+  every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 seed 81 done;
+  P1.1's small test (F100, draw 0) done: checks passed, no gain from the orders on that one case.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own
