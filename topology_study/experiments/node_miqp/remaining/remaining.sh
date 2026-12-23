@@ -31,7 +31,7 @@ for g in "$@"; do
     mv "$ROOT/new/$g.json" "$ROOT/plan/$g.json"
 done
 if flock -n "$ROOT/lock" true; then
-    cd "$ROOT" && nohup "$PY" -B "$IN/jobqueue.py" "$ROOT" >> queue.log 2>&1 &
+    ( cd "$ROOT" && exec nohup "$PY" -B "$IN/jobqueue.py" "$ROOT" ) >> "$ROOT/queue.log" 2>&1 < /dev/null &
     sleep 3; echo "queue started: $(pgrep -f "[j]obqueue.py $ROOT")"
 else
     echo "the running queue takes them"

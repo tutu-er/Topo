@@ -48,7 +48,9 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
   stopped solves is named. Where PROP's normal limits could run for days (noise, ablations, unmetered loads, real feeders) the
   registered run budget of the robustness test applies: 3600 s for a node MIQP until a run is 2 h old, 240 s until 3 h, then 60 s.
 - **Checks of every job**: commit, penalty, eta, hours, world and cap versions, participants, start tree and budget (P1.3's checks);
-  of every group: digests of all outputs. A failed check stops the experiment.
+  every probing day is replayed hour by hour with P1.3's checker (`noise_gate.py`, unchanged): gains, noise draws, demand, source
+  voltage, PV and battery states must equal those of the other days of the same case, also those of PROP's stored day.
+  Of every group: digests of all outputs. A failed check stops the experiment.
 
 ## 3. The experiments
 
@@ -128,7 +130,21 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
 A proposal only, written while the queue runs. No new physical model without the user's review.
 
 ## 4. Small tests before the launch
-See section 6 of this file, filled in before the queue starts.
+The queue manager was tested on the server with short dummy jobs: order and dependencies, repeats, a wrong job, a failed final
+check, a restart with a job still running, a group added later, low memory, and the brake after five failures in a row. All passed.
+
+The job runner was tested on the server beside the real-feeder test, on cases of 52 meters:
+
+| Test | Result |
+|---|---|
+| Transfer, day without orders (A1): nine builders, RNJ, RG | equal to the stored 6-day rows (same data) |
+| Transfer, day of the excitation rule (M1): builders | 17 s, no error |
+| PROP without swaps, 8 + 0 (A1) | 4 min; data, builders, eta equal to the stored row; the same tree as PROP |
+| SB, 12 days, noise x 1.5, second-day start (A1) | 3.5 min; nested days and scaled noise draws checked |
+| PROP with an unmetered load of 5% at a cabinet, 8 + 0 (A1) | 9 min; load modelled, at the true place |
+| PROP's 5 + 0 start on another layout (A1b) | 9 min; 52 of 52 meters |
+| World check on stored days (A1 without orders, M1 with PROP's and the excitation rule's orders) | 455-456 fields; the two M1 days equal |
+| PROP at 6 + 0; without the vote pool; a day without orders; a day at a quarter of the value of evidence | running at the launch: their groups join the queue only after they pass |
 
 ## 5. Where the estimates come from
 Mean hours of a run on the server: PROP at 8 + 0 0.24, at 6 + 0 0.39 (up to 3.0), at noise x 1.5 0.81 (up to 3.6); other layouts 0.29;

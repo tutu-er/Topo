@@ -26,6 +26,14 @@ opt = lambda j, k, d=None: j["cmd"][j["cmd"].index(k)+1] if k in j["cmd"] else d
 
 
 # ------------------------------------------------------------------ one job -> its records
+def source(r, a):
+    """The unmetered load as PROP reports it: modelled at all, and at the true place (the same lines hold it)."""
+    if not r["hidden"]:
+        return None
+    path = lambda x: sorted(tuple(sorted(T)) for T in x or [])
+    return dict(modelled=bool(r["load_modelled"]), right=path((a["source"] or {}).get("path")) == path(r["source"]["true_path"]))
+
+
 def x0_records(j, D):
     """An x + 0 run: PROP, SB or an ablation; the tuned builders and the best of nine once a case (with SB's row)."""
     r = load(D/"row.json")
@@ -39,7 +47,7 @@ def x0_records(j, D):
               hidden=r["hidden"], start=r["start"], data_md5=r["data_md5"])
     if arm != "SB":
         first = next((s for s in log if s["kind"] == "tree"), {})
-        kw.update(first={k: first.get(k) for k in ("size", "seconds", "status", "gap")}, load=r.get("source"), passes=len(a.get("passes", [])))
+        kw.update(first={k: first.get(k) for k in ("size", "seconds", "status", "gap")}, load=source(r, a), passes=len(a.get("passes", [])))
     out = [C.rec(name, point, r["arm"], a["tree"], **kw)]
     if arm == "SB":
         nine = [C.rec(name, point, "best builder", T) for T in r["builder_trees"].values()]
@@ -330,7 +338,10 @@ def UNM(R, S, seeds):
         B = {k: base[k.split("|")[1]] for k in A}
         out[m] = pairs(f"MAST, {m}, all placements", [("with less without the load", A, B)])
         if m == "PROP":
-            print("The load, as PROP reports it:", dict(Counter(json.dumps(r["all"][0]["load"], sort_keys=True)[:160] for r in A.values()).most_common(6)))
+            for k, Y in by.items():
+                q = [r["all"][0]["load"] for r in Y.values() if "stored" not in k]
+                if q:
+                    print(f"- {k}: load modelled in {sum(x['modelled'] for x in q)} of {len(q)}, at the true place in {sum(x['right'] for x in q)}")
     return dict(pairs=out, reading="secondary: no pass or fail")
 
 
