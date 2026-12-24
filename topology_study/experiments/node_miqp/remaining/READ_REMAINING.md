@@ -47,6 +47,28 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 - The reader now also says, for a missing line, how far the start's closest line was from it and whether those meters were asked about. This was added after this case; it describes and changes no reading.
 - F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) have begun their days.
 
+## P1.2 Four other layouts, one probing day
+
+**Seed 81 (8 cases, interim, 2026-12-24 00:25 UTC).** 48 jobs, no failure, digests equal, group check passed.
+
+| Method and days | MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false |
+|---|---|---|---|---|---|
+| PROP 5 + 0 (the start) | 97.5 [93.9, 100] | 3 of 8 | 10/14 | 4 | 5 / 0 |
+| PROP 6 + 0 | 98.5 [96.6, 100] | 4 of 8 | 12/14 | 4 | 6 / 0 |
+| No orders 5 + 1 | 98.5 [96.6, 100] | 4 of 8 | 12/14 | 4 | 6 / 0 |
+| PROP 5 + 1 | 99.4 [98.6, 100] | 6 of 8 | 14/14 | 0 | 7 / 0 |
+| PROP 8 + 0 (stored) | 99.0 [96.6, 100] | 7 of 8 | 12/14 | 2 | 9 / 1 |
+| SB 6 + 0 | 33.6 [31.8, 34.9] | 0 of 8 | 0/14 | 1 | 0 / 0 |
+
+- **Reading so far: a gain from the orders is not shown** (+0.95 points [0.00, 2.03]; 4 cases better, none worse, 4 equal). The interval touches 0 and the eight cases are only a small test.
+- The four gains are the four cases in which the day without orders left an error. In the other four that day was already exact.
+- The day without orders gave the same scores as six passive days in all eight cases.
+- Against PROP at 8 + 0: +0.4 points [-0.4, 2.0], 1 better, 2 worse, 5 equal.
+- Topology MIQPs of PROP's days: 454 of 454 proved. At 5 + 0 two of 467 and at 6 + 0 one of 294 stopped at the limit, all on one case (A2p2, draw 0).
+- Cost of PROP's day: 642 CNY for 176 kWh, 23 hours with orders, 21 homes.
+- Prediction so far: PROP at 99% or more, right; a gain below 0.5 points, wrong on these eight cases.
+- Computing: 39.5 job-h against 25.5 planned. The seeds 82-86 may therefore take about 200 job-h instead of 128 (about 4 USD more).
+
 ## P2.2 Value of evidence x 1/4 and x 4
 
 **All 48 M cases (2026-12-23 23:10 UTC).** Two groups, 96 days, no failure, digests equal, both group checks passed.
