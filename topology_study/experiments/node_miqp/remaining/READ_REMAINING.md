@@ -101,3 +101,28 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 - By the rule, accuracy is insensitive: both means are within 0.5 points of the reference. The whole difference is one meter in one case.
 - Against the predictions so far: accuracy at x 4 as predicted; no visible loss at x 1/4; spending falls by 16% at x 1/4 but does not rise at x 4, because the hourly
   power cap is used to 94-99% at every value. With eight cases none of this is settled; seeds 82-86 follow.
+
+## P4.1 Vote pool and swaps removed
+
+**Seed 81 (16 cases, interim, 2026-12-24 01:11 UTC).** 64 runs, no failure, digests equal, group check passed.
+
+| | Days | MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | First tree problem: lines, seconds, stopped |
+|---|---|---|---|---|---|---|---|---|
+| PROP (stored) | 8 + 0 | 99.2 [98.9, 99.7] | 11 of 16 | 20/20 | 1 | 8 / 0 | 18 | 57, 8 s, 0 of 16 |
+| without the vote pool | 8 + 0 | 99.2 [98.9, 99.7] | 11 of 16 | 20/20 | 1 | 8 / 0 | 69 | 239, 3524 s, 12 of 16 |
+| without swaps | 8 + 0 | 98.4 [96.9, 99.7] | 9 of 16 | 16/20 | 6 | 8 / 0 | 13 | 57, 8 s, 0 of 16 |
+| PROP (stored) | 6 + 0 | 98.1 [96.8, 99.4] | 9 of 16 | 15/20 | 5 | 3 / 0 | 31 | 53, 5 s, 0 of 16 |
+| without the vote pool | 6 + 0 | 98.5 [97.8, 99.5] | 10 of 16 | 17/20 | 3 | 3 / 0 | 78 | 249, 3537 s, 15 of 16 |
+| without swaps | 6 + 0 | 98.1 [96.8, 99.4] | 9 of 16 | 15/20 | 5 | 3 / 0 | 23 | 53, 5 s, 0 of 16 |
+
+(Lines and seconds are medians. The first problem has one hour; stopped = not proved in that hour.)
+
+- **Reading so far, both parts: no loss of accuracy shown without it.** Sixteen cases are only the small test.
+- *Vote pool.* With 8 days nothing changes in any case. With 6 days two cases are better and one is worse without it (+0.4 points [-0.4, 1.2]). The pool makes the first problem about four times smaller,
+  and that problem is then proved in seconds instead of not at all. So far it is there for speed and proof, as predicted.
+- *Swaps.* With 8 days three cases are worse and none is better (-0.8 points [-2.2, 0.0]); all three are the largest layouts (A2p, M2p), and four cabinet lines are lost. With 6 days nothing changes in any case.
+  The prediction was a small loss at 6 + 0; so far the loss is at 8 + 0 instead.
+- *Search.* In two of the three swap cases PROP's tree is the true tree, and the tree without swaps scores worse (H higher by 3.4 and 13.0): without swaps the search ends in a poorer tree. In the third
+  (M2p, draw 1) the tree without swaps scores better than the true tree (by 4.0), so there the data do not favour the truth; PROP is not exact on it either.
+- Of PROP's cases at 6 + 0, the run without the pool found the exact tree of M1, draw 1, which PROP misses.
+- Computing: 52.8 job-h against 31 planned, within the increase flagged before the launch. All 96 cases come to about 317 job-h (183 planned, 90 to 140 more flagged on 2026-12-23), so seeds 82-86 go on.
