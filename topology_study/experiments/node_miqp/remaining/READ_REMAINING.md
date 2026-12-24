@@ -102,6 +102,26 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 - Against the predictions so far: accuracy at x 4 as predicted; no visible loss at x 1/4; spending falls by 16% at x 1/4 but does not rise at x 4, because the hourly
   power cap is used to 94-99% at every value. With eight cases none of this is settled; seeds 82-86 follow.
 
+## P3.1 More days under more noise
+
+**Seed 81 (16 cases, interim, 2026-12-24 02:30 UTC).** 120 runs (group NOI81b), no failure, digests equal, group check passed.
+
+| Voltage noise, days | PROP: MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | SB: MAST % |
+|---|---|---|---|---|---|---|---|
+| normal, 8 | 99.0 [98.1, 99.8] | 10 of 16 | 16/20 | 6 | 9 / 0 | 16 | 58.1 |
+| x 1.5, 8 | 91.3 [85.1, 95.9] | 1 of 16 | 12/20 | 10 | 1 / 0 | 56 | 49.0 |
+| x 1.5, 12 | 98.4 [97.6, 99.5] | 8 of 16 | 18/20 | 3 | 3 / 0 | 28 | 51.4 |
+| x 1.5, 18 | 98.8 [97.9, 99.7] | 10 of 16 | 15/20 | 5 | 7 / 0 | 13 | 59.2 |
+
+- **Reading so far: 18 days repair the loss, and the T / sigma^2 rule is supported.** 18 days at x 1.5 against 8 days at normal noise: -0.2 points [-0.6, 0.0], 1 better, 3 worse, 12 equal. The median ratio of
+  the true lines' evidence between the two is 0.965 over 305 lines (registered range: 0.8 to 1.25). Sixteen cases are only the small test.
+- The noise costs 7.7 points at 8 days [3.9, 13.0] (13 cases worse, none better). Four more days already bring back 7.1 of them [3.1, 12.7]; the last six days add 0.4 [0.1, 0.8].
+- More days also make the search easier: 7 of 856 topology MIQPs stopped at the limit with 8 noisy days, 4 of 574 with 12 and 0 of 468 with 18.
+- PROP is 40 to 47 points above SB in all four conditions. SB gains little from the longer record.
+- **One search miss.** On M2p, draw 1, 18 days at x 1.5, the true tree scores better than PROP's by 18.8 H units, and PROP loses both cabinet lines there (68 of 74 meters). With 12 days it had both. So the cabinet
+  lines do not grow steadily with the days (12, 18, 15 of 20), although the accuracy does. At 8 noisy days the truth also scores better in four cases (by 1.1 to 16.0).
+- Prediction: right (repaired; the ratio a little below 1).
+
 ## P4.1 Vote pool and swaps removed
 
 **Seed 81 (16 cases, interim, 2026-12-24 01:11 UTC).** 64 runs, no failure, digests equal, group check passed.

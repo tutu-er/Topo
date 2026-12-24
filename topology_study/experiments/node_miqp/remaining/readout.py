@@ -21,7 +21,7 @@ import plan
 
 OTHER_POINT = "8+0 other"
 PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 ran in EDP3, with the repaired R-hat (../P3/NOTE_RHAT.md)
-FOLDER = {"NOI81": "NOI81b"}         # the group that replaced it (a check of jobs.py was too strict; the same 120 jobs)
+FOLDER = {"NOI81": "NOI81b", "LAY8286": "LAY8286b"}      # the groups that replaced them (two checks of jobs.py were too strict; the same jobs)
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 rows = lambda p: [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()]
 opt = lambda j, k, d=None: j["cmd"][j["cmd"].index(k)+1] if k in j["cmd"] else d

@@ -239,6 +239,16 @@ def start(a, D):
     return ["start.jsonl"]
 
 
+def nothing_to_ask(path):
+    """A day without any order: right only when no question was open in any hour."""
+    r, = rows(path)
+    H = r["splits"]["1"]["days"][0]["hourly"]
+    if any(h["order"] for h in H):
+        return False
+    need(len(H) == 24 and not any(h["open"] for h in H), "questions were open, but the day has no order")
+    return True
+
+
 def day(a, D):
     kind = "psi" if a.kind in VALUE else a.kind
     if not (D/"from.jsonl").exists():
@@ -260,7 +270,9 @@ def day(a, D):
     tool(D, "day_check", check(), "PREFLIGHT PASSED rows", span16=a.span16)
     if kind == "noord":
         tool(D, "noord_check", ["noord_check.py", D/"day.jsonl", "--live", "--expect", 1], span16=a.span16)
-    tool(D, "participants", ["participants_check.py", D/"day.jsonl", "--expect", 1, *(["--no-orders"] if kind == "noord" else [])],
+    # PROP orders nothing when it has nothing to ask (first seen on A2p2_1 seed 86: an exact start, no question in any hour)
+    empty = nothing_to_ask(D/"day.jsonl") if kind != "noord" else True
+    tool(D, "participants", ["participants_check.py", D/"day.jsonl", "--expect", 1, *(["--no-orders"] if empty else [])],
          "PARTICIPANTS CHECK PASSED", span16=a.span16)
     tool(D, "world", [HERE/"same_world.py", D/"day.jsonl", D/"world.json", *(["--ref", a.ref] if a.ref else [])], "SAME WORLD",
          span16=a.span16)

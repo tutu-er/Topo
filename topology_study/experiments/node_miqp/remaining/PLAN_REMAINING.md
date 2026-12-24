@@ -186,3 +186,7 @@ the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
     (PROP 69.3 / 77.8 / 82.5%, SB 44.5 / 46.1 / 48.8%) stay on record beside the new ones; the new ones go into the paper, whichever way they move.
   - *Prediction.* PROP's three pooled means move by less than 2 points and SB's by less than 3; the comparison with SB does not change its word at any length. F83 stays exact.
   - *Limit.* PROP's run budget counts wall time, so a repeated run can also differ by the load of the machine. A change of PROP on one case is therefore not proof of an effect of the repair.
+- **2026-12-24 02:31 UTC, LAY8286 -> LAY8286b.** One job (PROP's day on A2p2, draw 1, seed 86) stopped with "PARTICIPANTS CHECK FAILED". The day has no order: its start tree is exact, no question was open in any of
+  the 24 hours, and the paired day without orders ends with the same tree. The check took a PROP day without orders for a fault, which had never occurred before. It now accepts such a day only if no question was open in
+  any hour, and refuses it otherwise. Data, runs, settings and readings are unchanged. The 156 jobs that had not started run in group LAY8286b with the corrected check (~/PIPEin4); the 83 finished
+  or running ones are copied into it; the stopped job keeps its day and goes on from there. Such a day counts as PROP's result, with 0 CNY.
