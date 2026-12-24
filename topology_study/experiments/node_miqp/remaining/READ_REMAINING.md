@@ -79,8 +79,8 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 
 | Method and days | MAST % [95%] | Right path % | Behind cabinets % | F1 | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
 |---|---|---|---|---|---|---|---|---|---|
-| PROP 5 + 0 (the start) | 97.5 [96.0, 98.6] | 82.0 | 77.4 | 0.972 | 68/84 | 23 | 26 of 48 | 36 / 0 | 4 of 2292 |
-| PROP 6 + 0 | 98.9 [98.5, 99.4] | 87.9 | 84.8 | 0.984 | 73/84 | 15 | 33 of 48 | 43 / 2 | 1 of 1678 |
+| PROP 5 + 0 (the start) | 97.6 [96.0, 98.6] | 82.0 | 77.4 | 0.972 | 68/84 | 23 | 26 of 48 | 36 / 0 | 4 of 2292 |
+| PROP 6 + 0 | 99.0 [98.5, 99.4] | 87.9 | 84.8 | 0.984 | 73/84 | 15 | 33 of 48 | 43 / 2 | 1 of 1678 |
 | No orders 5 + 1 | 98.5 [97.1, 99.4] | 89.3 | 86.5 | 0.984 | 75/84 | 14 | 34 of 48 | 44 / 1 | 1 of 2624 |
 | **PROP 5 + 1** | **99.6 [99.4, 99.8]** | 97.3 | 96.6 | 0.995 | 82/84 | 3 | 41 of 48 | 54 / 0 | 0 of 2570 |
 | PROP 8 + 0 (stored) | 99.4 [98.9, 99.8] | 95.4 | 94.3 | 0.994 | 80/84 | 6 | 41 of 48 | 60 / 1 | 0 of 1640 |
@@ -158,6 +158,32 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
   power cap is used to 94-99% at every value. With eight cases none of this is settled; seeds 82-86 follow.
 
 ## P3.1 More days under more noise
+
+**All 32 cases (four of each layout, seeds 81-86; 2026-12-24 06:55 UTC).** Groups NOI81b and NOI8286, 216 runs, no failure, digests equal, group checks passed.
+
+**Reading by the rule: 18 days repair the loss, and the T / sigma^2 scaling is supported.**
+
+| Voltage noise, days | PROP: MAST % [95%] | Right path % | Behind cabinets % | F1 | Exact | Cabinet lines | False lines | Certified: true / false | MIQPs stopped | Minutes | SB: MAST % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| normal, 8 | 99.2 [98.7, 99.7] | 89.1 | 80.3 | 0.986 | 23 of 32 | 33/40 | 9 | 19 / 0 | 0 of 937 | 14 | 57.6 |
+| x 1.5, 8 | 93.1 [89.6, 95.7] | 62.9 | 38.4 | 0.932 | 3 of 32 | 19/40 | 26 | 4 / 0 | 8 of 1422 | 42 | 49.6 |
+| x 1.5, 12 | 98.3 [97.3, 99.1] | 85.0 | 74.1 | 0.978 | 17 of 32 | 32/40 | 11 | 8 / 0 | 4 of 1052 | 21 | 55.4 |
+| x 1.5, 18 | 99.1 [98.3, 99.8] | 86.3 | 75.6 | 0.987 | 24 of 32 | 31/40 | 9 | 17 / 0 | 0 of 889 | 13 | 60.3 |
+
+| Pair (PROP) | Points [95%] | Cases better / worse / equal |
+|---|---|---|
+| x 1.5 less normal, 8 days | -6.1 [-9.1, -3.8] | 0 / 26 / 6 |
+| 12 less 8 days at x 1.5 | +5.2 [2.8, 8.3] | 23 / 0 / 9 |
+| 18 less 12 days at x 1.5 | +0.8 [-0.3, 2.0] | 12 / 3 / 17 |
+| **18 days at x 1.5 less 8 days normal** | **-0.2 [-0.8, 0.4]** | 3 / 5 / 24 |
+
+- **The scaling.** The true lines' evidence after 18 days at x 1.5 is 0.99 times that after 8 days at normal noise (median over 471 lines of the 22 cases run here; registered range 0.8 to 1.25). The rule assumes noise that
+  is independent between readings and dominates the error; the simulation is built that way. A real meter with a drift or a daily pattern in its error would gain less from more days.
+- Most of the loss is back after 12 days. SB gains from more days too, but stays near 60%.
+- **The search.** Of the runs made here, the true tree scores better than PROP's in one of 8 wrong trees after 18 days (M2p, draw 1, seed 81: 18.8 units, both cabinet lines lost), in five of 15 after 12 days (by up to 44) and in six of 19
+  after 8 days in 22 of the cases. With less noise per line the search also has less to do.
+- Only x 1.5 was tested. That x 2 needs 32 days is an extrapolation.
+- Prediction: right (repaired; the ratio a little below 1).
 
 **Seed 81 (16 cases, interim, 2026-12-24 02:30 UTC).** 120 runs (group NOI81b), no failure, digests equal, group check passed.
 

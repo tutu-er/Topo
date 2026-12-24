@@ -41,6 +41,7 @@ ties are broken by the last digits. Other builders did not change. This is a pro
 - A repair is written and tested: `remaining/rhat_repair.py`, in use since 2026-12-24 for the two repeat groups only. It leaves `r_hat` and every sound answer alone. It takes dual simplex where the answer does not
   have the objective that the solver reports, or where the solver stops.
 - **Gate (2026-12-24 02:36 UTC): passed.** All 17 faulty data sets are repaired (16 in this test; F34, draw 0, 6 days on 2026-12-23 with the same code) and three sound ones come back equal to the last bit.
-- Running since 02:37 UTC: EDP3 (the 20 probing jobs of F34 and F95) and RFR (the 18 passive runs). The stored passive results stay on record beside the new ones.
+- RFR (the 18 passive runs) is done since 06:48 UTC: PROP 69.3 / 77.8 / 82.5 -> 70.9 / 77.8 / 82.5%, SB 44.5 / 46.1 / 48.8 -> 44.5 / 45.5 / 47.5%, no verdict changes (`READ_REAL_FEEDERS.md`). EDP3 (the 20 probing jobs of F34 and F95) runs.
+- The logged probing days of the five other feeders (20 data sets, with and without orders) were tested too: all sound.
 - **Decided (the user, 2026-12-24: "Repair and repeat"): (a)**, groups RFR and EDP3, registered at the end of `remaining/PLAN_REMAINING.md`. The choice was: (a) use the repair and repeat the touched runs: 18 passive runs (PROP and SB on the nine data sets, about 33 job-h) and the 20 held probing jobs (93 job-h,
   already in the plan of 240); or (b) leave F34 and F95 out of the probing test and keep the passive results with this note.

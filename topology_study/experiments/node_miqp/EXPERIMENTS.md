@@ -6497,6 +6497,7 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
 - *Decided (the user, 2026-12-24: "Repair and repeat"), registered before any repeated run.* The 18 touched passive runs (group RFR, about 33 job-h) and the 20 held probing jobs (group EDP3,
   93 job-h, in the plan of 240) run with the repaired R-hat; PROP itself is unchanged, and a sound R-hat is returned bit for bit. The registered readings are then read with the repeated rows; the
   old numbers stay on record. Gate, prediction and limit: end of `remaining/PLAN_REMAINING.md`.
+  *RFR done 2026-12-24 06:48 UTC:* PROP 70.9 / 77.8 / 82.5% (before 69.3 / 77.8 / 82.5), SB 44.5 / 45.5 / 47.5% (before 44.5 / 46.1 / 48.8); no registered word changes, prediction right.
 
 **The remaining development experiments, one queue: registered 2026-12-23 before any run (the user, 2026-12-23: "Proceed with the
 remaining development experiments for the paper ... You may proceed with the development experiments listed above without requesting
@@ -6513,7 +6514,7 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 done (48 M cases: a quarter and four times the value of evidence
   give the same accuracy, 99.6%, for 18% less and 5% more money; one false certificate at each, the same line);
   P1.1, ten of 14 cases (interim, F34 and F95 still run): the orders bring no gain, -0.4 points [-2.1, +1.8] against a day without them (PROP 82.8%, without orders 83.1%, SB 48.3%); every wrong tree fits the data
-  better than the true one, so the search is not the cause; P1.2 done (48 cases): "generalises", 99.6% against 98.5% without orders, +1.1 [0.2, 2.5]; P3.1 at seed 81: 1.5 times the noise costs 7.7 points at 8 days, 18 days repair it (98.8 against 99.0%);
+  better than the true one, so the search is not the cause; P1.2 done (48 cases): "generalises", 99.6% against 98.5% without orders, +1.1 [0.2, 2.5]; P3.1 done (32 cases): 1.5 times the noise costs 6.1 points at 8 days, 18 days repair it (99.1 against 99.2%), T / sigma^2 supported (ratio 0.99);
   P4.1 at seed 81: without votes the accuracy is equal but 12 of 16 first problems stop at the hour; without swaps -0.8 [-2.2, 0.0] at 8 + 0.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).

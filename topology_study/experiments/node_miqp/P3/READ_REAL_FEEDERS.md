@@ -1,5 +1,7 @@
 # PROP on real feeders, passive part: result (2026-12-23)
 
+**18 of the 98 runs were repeated on 2026-12-24 after a solver fault; the current means are 70.9 / 77.8 / 82.5% (PROP) and 44.5 / 45.5 / 47.5% (SB), and no verdict changes. See "A solver fault" below.**
+
 Plan, cases, measures and reading rules, fixed before the run: `PLAN_REAL_FEEDERS.md`. Run on the server from 13:37 to 17:20 UTC on
 2026-12-23: 98 of 98 runs, none failed, 121 job-hours, the longest 3.7 h. Development evidence; PROP was not changed.
 
@@ -99,7 +101,25 @@ than SB at every length", because F36 goes the other way at every length.
 
 On nine of the 42 data sets (F34 at every length, F95 at 8 days, F83 draw 1 at 12 days) the solver gave the simple builders a wrong input without saying so
 (`NOTE_RHAT.md`). RNJ, RG and the best builder there, and the first trees of SB and PROP, rest on it. The scores, the certificates and the causes above
-do not. The numbers in this file are those of the runs as made; whether they are repeated is the user's decision.
+do not. The numbers above are those of the runs as made on 2026-12-23.
+
+**Repeated on 2026-12-24 (the user: "Repair and repeat").** The 18 touched runs (group RFR, PROP and SB, 34 job-h) ran again with the repaired step; the same data, settings and commit. The other 80 rows are unchanged.
+These are the numbers that count, and the paper has them.
+
+| Days | PROP before | PROP now | SB before | SB now | PROP less SB now | feeders better / worse |
+|---|---|---|---|---|---|---|
+| 8 | 69.3 | **70.9** (55.0-88.3) | 44.5 | 44.5 | +26.3 (12.6 to 40.5) | 6 / 1 |
+| 12 | 77.8 | **77.8** (60.9-94.0) | 46.1 | 45.5 | +32.3 (16.2 to 48.2) | 6 / 1 |
+| 16 | 82.5 | **82.5** (69.1-95.1) | 48.8 | 47.5 | +35.0 (19.0 to 47.9) | 6 / 1 |
+
+- **Every registered word is the same**: PROP works from 16 days; "better than SB" is not shown by the rule (p = 0.12 over the feeders); no certified line is false (9, 11 and 13 true ones).
+- PROP's tree changed in three of its nine repeated runs, all at 8 days: F34 draw 1 (41 to 44 of 78 meters), F95 draw 0 (24 to 34 of 74) and F95 draw 1 (24 and 24, another tree with a score 4.6 units worse). SB's tree changed in six of
+  nine: from 21 to 14, 37 to 32 and 32 to 24 meters at worst, 32 to 39 at best. F83 stays exact.
+- So PROP hardly depends on this input: in six runs a better set of candidates led to the same tree. Three trees changed, and one of them for the worse; PROP's run budget counts wall time, so not all of this must come from the repair.
+- The causes were computed again for the repeated runs (one unchanged run as a control: equal to the last digit). The counts of the table above are the same: 15 trees with too little information, 16 with random noise. In
+  meters at 8 days 176 and 70 (before 186 and 73).
+- Prediction: right (PROP's means move by less than 2 points, SB's by less than 3, no word changes, F83 exact).
+- Rows: `runs_mirror/RF_repaired` (kept off the public branch); the old ones stay in `runs_mirror/RF`.
 
 ## Checks
 

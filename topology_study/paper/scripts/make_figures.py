@@ -531,6 +531,25 @@ def value():
     save(fig, "fig11_value")
 
 
+def noise():
+    """Voltage noise: what it costs after eight days, and what a longer record brings back."""
+    fig, axs = plt.subplots(1, 2, figsize=(3.45, 1.95), sharey=True, gridspec_kw=dict(wspace=.1))
+    for ax, x, points in ((axs[0], (1, 1.5, 2), ("8+0", "8+0 noise x1.5", "8+0 noise x2")), (axs[1], (8, 12, 18), [f"{d}+0 long x1.5" for d in (8, 12, 18)])):
+        for m, col, mark in (("SB", GRAY, "s"), ("PROP", BLUE, "o")):
+            v = np.array([interval(P(q, m)) for q in points])
+            ax.errorbar(x, v[:, 0], yerr=[v[:, 0]-v[:, 1], v[:, 2]-v[:, 0]], color=col, lw=2 if m == "PROP" else 1.1, marker=mark, ms=5 if m == "PROP" else 4, mec="white", mew=.6,
+                        elinewidth=.8, capsize=1.5, zorder=4)
+            left = m == "PROP" and ax is axs[0]                     # its line falls to the right of the label
+            ax.annotate(m, (x[1], v[1, 0]), textcoords="offset points", xytext=(-7 if left else 4, -11), ha="right" if left else "left", fontsize=7.5, fontweight="bold" if m == "PROP" else None)
+        grid(ax)
+    ref = interval(P("8+0 long x1", "PROP"))[0]
+    axs[1].axhline(ref, color=INK, lw=.8, ls=(0, (4, 3)), zorder=5)
+    axs[1].text(18.8, ref+1.6, "8 days, normal noise", fontsize=6.8, ha="right", va="bottom")
+    axs[0].set(xlim=(.85, 2.15), ylim=(30, 108), xticks=(1, 1.5, 2), xticklabels=("×1", "×1.5", "×2"), yticks=(40, 60, 80, 100), xlabel="Voltage noise", ylabel="MAST accuracy (%)", title="(a) 8 days")
+    axs[1].set(xlim=(7, 19), xticks=(8, 12, 18), xlabel="Passive days", title="(b) Noise ×1.5")
+    save(fig, "fig12_noise")
+
+
 def day():
     a, b = chosen_days()
     day_figure(a, "fig7_day")
@@ -543,6 +562,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value, noise):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()

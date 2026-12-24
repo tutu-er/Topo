@@ -13,7 +13,7 @@ ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks 
     one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
-    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|join RUNS OUT
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|layouts|days|join RUNS OUT
 """
 import glob
 import hashlib
@@ -297,14 +297,16 @@ def robust(R, checks):
 
 def feeders(R, checks):
     """Real feeders at 8, 12 and 16 passive days (P3/PLAN_REAL_FEEDERS.md), read by real_feeders.records (the notes' diagnostics
-    on PYTHONPATH); point "<days>+0 real", set "R" (the seven feeders) or "I" (the IEEE feeder, shown apart)."""
+    on PYTHONPATH); point "<days>+0 real", set "R" (the seven feeders) or "I" (the IEEE feeder, shown apart). RF_repaired: the runs of
+    2026-12-23 with 18 of 98 repeated after the solver fault of P3/NOTE_RHAT.md (remaining/rf_repeat.py merge)."""
     import real_feeders as RF
     note = dict(code="fbe496d", version="no orders")
-    X = rows(J("RF", "rows.jsonl"), "real feeders, PROP and SB with the builders", **note)
+    X = rows(J("RF_repaired", "rows.jsonl"), "real feeders, PROP and SB with the builders; 18 rows repeated with the repaired R-hat", **note)
     assert len({r["key"] for r in X}) == len(X) == 98 and not any(r.get("failed") for r in X)
-    rows(J("RF", "tuned.jsonl"), "real feeders, RNJ and RG with the paper's tolerances", **note)
-    why = {w["key"]: w for w in rows(J("RF", "why.jsonl"), "real feeders, what makes PROP's wrong trees fit", **note)}
-    for (d, method), Y in RF.records(J("RF", "base.jsonl"), J("RF"), 4).items():
+    assert sum(bool(r.get("repaired")) for r in X) == 18
+    rows(J("RF_repaired", "tuned.jsonl"), "real feeders, RNJ and RG with the paper's tolerances", **note)
+    why = {w["key"]: w for w in rows(J("RF_repaired", "why.jsonl"), "real feeders, what makes PROP's wrong trees fit", **note)}
+    for (d, method), Y in RF.records(J("RF_repaired", "base.jsonl"), J("RF_repaired"), 4).items():
         if method in ("X240", "visible lines"):
             continue
         for r in Y.values():
@@ -348,22 +350,55 @@ def value(R, checks):
     checks["value records"] = len(R)
 
 
+def queued(R, groups, file, label, name):
+    """The records of remaining/readout.py for one experiment of the queue, renamed by name(record) -> (point, method) or None."""
+    for g, n in groups:
+        p = J("PIPE", g, "SHA256SUMS")
+        source(p, open(p, "rb").read(), label+", digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2" if "5 + 1" in label else "no orders")
+    for r in json.load(open(J("PIPE", file), encoding="utf-8"))["records"]:
+        k = name(r)
+        if k:
+            R.append(dict({a: b for a, b in r.items() if a != "evidence"}, point=k[0], method=k[1]))
+
+
+def layouts(R, checks):
+    """One probing day on the four other layouts (remaining/PLAN_REMAINING.md, P1.2); points "<x>+<y> other". SB at 8 + 0 is in the robustness rows."""
+    queued(R, (("LAY81", 48), ("LAY8286b", 240)), "read_LAY.json", "other layouts, 5 + 0, 6 + 0 and 5 + 1",
+           lambda r: None if r["point"] == "8+0" else (r["point"]+" other", r["method"]))
+    n = Counter((r["point"], r["method"]) for r in R)
+    assert all(n[k] == 48 for k in (("5+0 other", "PROP"), ("6+0 other", "PROP"), ("5+1 other", "NOORD"), ("5+1 other", "PROP"), ("6+0 other", "SB"))), n
+    checks["other-layout records"] = len(R)
+
+
+def days(R, checks):
+    """More days under 1.5 times the noise (P3.1); points "<days>+0 long x<noise>", PROP and SB. Ten of the 32 cases keep their stored 8-day runs: join adds them."""
+    queued(R, (("NOI81b", 120), ("NOI8286", 96)), "read_NOI.json", "longer records under noise x1.5",
+           lambda r: (r["point"].split(" ")[0]+" long "+("x1.5" if "n1.5" in r["point"] else "x1"), r["method"]) if r["method"] in ("PROP", "SB") else None)
+    checks["longer-record records"] = len(R)
+
+
 def main(part, runs, out):
-    """part: passive, probing, robust, feeders, transfer, value (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders, transfer, value, layouts, days (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value, layouts=layouts, days=days)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust", "feeders", "transfer", "value"):
+    for part in ("passive", "probing", "robust", "feeders", "transfer", "value", "layouts", "days"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])
         checks.update(x["checks"])
+    at = lambda q: {(x["case"], x["method"]): x for x in R if x["point"] == q}
+    want = set(at("18+0 long x1.5"))
+    for q, old in (("8+0 long x1", "8+0"), ("8+0 long x1.5", "8+0 noise x1.5")):
+        stored = at(old)
+        R += [dict(stored[k], point=q) for k in sorted(want-set(at(q)))]
+        assert set(at(q)) == want and len(want) == 64
     # ------------------------------------------------------------------------------------------------ the full check
     path = os.path.join(out, "passive_full.json")
     if os.path.exists(path):

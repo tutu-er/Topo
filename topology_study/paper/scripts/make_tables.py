@@ -207,14 +207,15 @@ def main(data, out):
     body = []
     rows = (("Normal", "8+0", "8+0", 0), ("Voltage noise $\\times1.5$", "8+0 noise x1.5", None, 1), ("Voltage noise $\\times2$$^{a}$", "8+0 noise x2", None, 1),
             ("Normal, layouts with cabinets", "8+0", "8+0 cables x2", 0), ("Cabinet cables $\\times0.5$", "8+0 cables x0.5", None, 1),
-            ("Cabinet cables $\\times2$", "8+0 cables x2", None, 1), ("Other layouts (homes)", "8+0 other", None, 0))
+            ("Cabinet cables $\\times2$", "8+0 cables x2", None, 1), ("Other layouts (homes)", "8+0 other", None, 0),
+            ("Normal, cases with long records", "8+0 long x1", None, 0), *((f"Voltage noise $\\times1.5$, {d} days", f"{d}+0 long x1.5", None, 1) for d in (8, 12, 18)))
     for name, point, same, against in rows:
         keep = set(P(same or point, "PROP"))
         X, Y = ({c: r for c, r in P(point, m).items() if c in keep} for m in ("PROP", "SB"))
         t, u = total(X), total(Y)
         part = [f1(total({c: r for c, r in X.items() if r["set"] == k})["mast"]) if any(r["set"] == k for r in X.values()) else "--" for k in "AM"]
         if against:
-            q = pair(X, {c: r for c, r in P("8+0", "PROP").items() if c in keep})
+            q = pair(X, {c: r for c, r in P("8+0 long x1" if "long" in point else "8+0", "PROP").items() if c in keep})
             loss = f"${q['diff']:+.1f}$ [{q['lo']:.1f}, {q['hi']:.1f}]".replace("[-", "[$-$").replace(", -", ", $-$")
         q = pair(X, Y)
         gain = f"${q['diff']:+.1f}$ [{q['lo']:.1f}, {q['hi']:.1f}]"
@@ -226,6 +227,18 @@ def main(data, out):
           ["& & \\multicolumn{4}{c}{PROP, MAST accuracy (\\%)} & \\multicolumn{2}{c}{SB} & \\multicolumn{4}{c}{PROP, lines}\\\\",
            "\\cmidrule(lr){3-6}\\cmidrule(lr){7-8}\\cmidrule(l){9-12}",
            "Condition & Cases & A & M & All & Against normal & All & PROP $-$ SB & Cabinet & False & Certified & Wrong\\\\"], body)
+
+    # Table: one probing day on the four other layouts
+    body = []
+    for name, point, m in (("PROP, 5 + 0 (start)", "5+0 other", "PROP"), ("PROP, 6 + 0", "6+0 other", "PROP"), ("No orders, 5 + 1", "5+1 other", "NOORD"),
+                           ("PROP, 5 + 1", "5+1 other", "PROP"), ("PROP, 8 + 0", "8+0 other", "PROP"), ("SB, 6 + 0", "6+0 other", "SB"), ("SB, 8 + 0", "8+0 other", "SB")):
+        X = P(point, m)
+        t, (_, lo, hi) = total(X), interval(X)
+        if name == "SB, 6 + 0":
+            body.append("\\midrule")
+        body.append(f"{name} & {t['mast']:.1f} [{lo:.1f}, {hi:.1f}] & {f1(t['path'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & {cnt(t['false'])} & {cnt(t['exact'])} & "
+                    +("--" if m == "SB" else f"{cnt(t['certified'])}/{cnt(t['false_cert'])}")+"\\\\")
+    write(out, "layouts.tex", "lrrrrrr", ["Method, days & MAST (\\%) [95\\% CI] & Path & Cabinet & False & Exact & Certif.\\\\"], body)
 
     # Table: real feeders (the seven together; the IEEE feeder apart, two draws of one network, so without intervals)
     body = []
