@@ -370,6 +370,16 @@ def layouts(R, checks):
     checks["other-layout records"] = len(R)
 
 
+def feeder_days(R, checks):
+    """One probing day on the seven real feeders (remaining/PLAN_REMAINING.md, P1.1), as remaining/readout.py EDP read it; points "<x>+<y> real", set "R"."""
+    queued(R, (("EDP1", 5), ("EDP2", 45), ("EDP3", 20)), "read_EDP_81.json", "real feeders, 5 + 0, 6 + 0 and 5 + 1", lambda r: (r["point"]+" real", r["method"]))
+    for r in R:
+        r["set"] = "R"
+    n = Counter((r["point"], r["method"]) for r in R)
+    assert all(n[k] == 14 for k in (("5+0 real", "PROP"), ("6+0 real", "PROP"), ("5+1 real", "NOORD"), ("5+1 real", "PROP"), ("6+0 real", "SB"))), n
+    checks["real-feeder probing records"] = len(R)
+
+
 def days(R, checks):
     """More days under 1.5 times the noise (P3.1); points "<days>+0 long x<noise>", PROP and SB. Ten of the 32 cases keep their stored 8-day runs: join adds them."""
     queued(R, (("NOI81b", 120), ("NOI8286", 96)), "read_NOI.json", "longer records under noise x1.5",
@@ -394,17 +404,17 @@ def load(R, checks):
 
 
 def main(part, runs, out):
-    """part: passive, probing, robust, feeders, transfer, value, layouts, days, ablations, load (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders, feeder_days, transfer, value, layouts, days, ablations, load (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value, layouts=layouts, days=days, ablations=ablations, load=load)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, feeder_days=feeder_days, transfer=transfer, value=value, layouts=layouts, days=days, ablations=ablations, load=load)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust", "feeders", "transfer", "value", "layouts", "days", "ablations", "load"):
+    for part in ("passive", "probing", "robust", "feeders", "feeder_days", "transfer", "value", "layouts", "days", "ablations", "load"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])

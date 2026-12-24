@@ -68,7 +68,8 @@ We report development results on 96 simulated cases with four feeder layouts of 
 loads. After eight passive days the first algorithm places 99.1\% of the meters correctly (maximum agreement subtree)
 and finds 109 of 120 cabinet lines; without the node MIQP it finds none. After five days, one probing day at about
 550~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
-On seven real feeders with their own customers and balanced loads it keeps 71\% of the meters after eight days and 82\% after 16.
+On seven real feeders with their own customers and balanced loads it keeps 71\% of the meters after eight days and 82\% after 16;
+one probing day after five passive days brings no gain there over the same day without orders.
 It depends on precise voltage readings: with 1.5 and 2 times the voltage noise its accuracy after eight days falls to 91.7\% and 76.4\%; in a test
 with 1.5 times the noise, 18 days instead of eight brought it back.
 At equal spending the targeted orders beat random and largest-energy orders by 0.8 to 1.1 percentage points on feeders
@@ -947,6 +948,17 @@ were known. In 15 of the 31 cases even error-free readings favour the true tree 
 better. The fixed gain errors change the difference by less than one unit. After 16 days 14 of the 17 false lines differ from a missing true line by at most five meters, which is why the MAST accuracy stays high when only 54\% of
 the paths are exact. On the IEEE feeder, with 50 nested lines, PROP adds almost no false line but leaves out those that the data do not show, and a builder that joins everything keeps more meters.
 
+\emph{One probing day on the real feeders.} We ran the comparison of E3 on the same 14 cases (Table~\ref{tab:feederdays}). The orders bring no gain: after one probing day PROP keeps 70.6\% of the meters, against 71.0\% after
+the same day without orders. The difference is $-0.4$ points $[-1.6, 1.1]$; two cases are better, six are worse and six are equal. This differs from the synthetic layouts, and the logs show why. At the start 35 true lines were missing. For 30 of
+them the day asked about the meters in which PROP's closest line was wrong, and for 24 such a meter had an order. But the orders added only 0.5 units of $H$ to the evidence of a missing line in the median, while in all 12 wrong final trees
+the data favour the wrong tree by 2.4 to 18.4 units. One day of orders is too weak to overturn whole wrong branches. A day costs 902~CNY here. All eight certified lines are true.
+
+\begin{table}[!t]
+\caption{E6, seven real feeders, two draws each (14 cases), with one probing day. Path: right path to the substation (\%). Certif.: certified junction lines, true/false}\label{tab:feederdays}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/feeder_days}
+\end{table}
+
 \emph{A solver fault.} On 9 of the 42 records of the seven feeders (all six of one feeder) the solver's barrier method first returned a wrong solution of the least-squares problem that feeds six of the
 nine builders, mostly without reporting it. These feeders have customers without load and one with almost none. The scores and certificates do not use this problem, but the baselines and the first trees of SB and PROP
 do. We solved it again with the dual simplex method where the barrier's solution did not have the objective it reported, and repeated the 18 affected runs; the results above include them. The accuracy of PROP was
@@ -1010,8 +1022,8 @@ the same day without orders. At equal spending, targeted orders were better than
 The limitations are the following.
 \begin{itemize}
 \item \emph{Development evidence.} The method was designed on the cases reported. An independent confirmation is still to be done.
-\item \emph{Networks.} On seven selected real feeders PROP needs 16 days to keep 82\% of the meters, and two of them stay below 60\%. These seven are a selection, so we make no
-claim about real feeders in general.
+\item \emph{Networks.} On seven selected real feeders PROP needs 16 days to keep 82\% of the meters, and two of them stay below 60\%. One probing day with orders gave no gain there over the
+same day without orders. These seven are a selection, so we make no claim about real feeders in general.
 \item \emph{Scope.} The method and all tests use the radial, balanced DistFlow model. A feeder must be described well by its single-phase equivalent.
 \item \emph{Meter precision.} The results need voltage readings with an hourly noise near 0.05\%. At 0.075\% and 0.1\% the accuracy after eight days falls to 91.7\% and 76.4\%, and a cabinet cable of
 half the impedance has a similar effect (80.4\%). At 0.075\% a record of 18 days repaired the loss on 32 cases; at higher noise the days needed are only an extrapolation.
@@ -1021,7 +1033,7 @@ more than half of it on one case.
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
 \item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
 \end{itemize}
-The most useful next step is to test whether a probing day finds the lines that passive data miss on real feeders, before the method is frozen and confirmed on new seeds.
+The most useful next step is to test whether several probing days find the lines that passive data miss on real feeders, before the method is frozen and confirmed on new seeds.
 
 % =====================================================================
 \appendices

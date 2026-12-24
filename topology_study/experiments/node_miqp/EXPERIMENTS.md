@@ -6513,8 +6513,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
 - *Results as they arrive* are in `remaining/READ_REMAINING.md`: P2.1 done (960 jobs, both effects present: PROP's identification adds 42 to 44 points over SB on
   every data set, PROP's data add 1.6 points to PROP and 1.4 to 3.8 to SB, RG and RNJ); P2.2 done (48 M cases: a quarter and four times the value of evidence
   give the same accuracy, 99.6%, for 18% less and 5% more money; one false certificate at each, the same line);
-  P1.1, ten of 14 cases (interim, F34 and F95 still run): the orders bring no gain, -0.4 points [-2.1, +1.8] against a day without them (PROP 82.8%, without orders 83.1%, SB 48.3%); every wrong tree fits the data
-  better than the true one, so the search is not the cause; P1.2 done (48 cases): "generalises", 99.6% against 98.5% without orders, +1.1 [0.2, 2.5]; P3.1 done (32 cases): 1.5 times the noise costs 6.1 points at 8 days, 18 days repair it (99.1 against 99.2%), T / sigma^2 supported (ratio 0.99);
+  P1.1 done (14 cases, 2026-12-24 15:11 UTC): a gain from the orders is not shown, -0.4 points [-1.6, +1.1] against a day without them (PROP 70.6%, without orders 71.0%, start 66.9%, SB 40.8%); every wrong tree fits the
+  data better than the true one, so the search is not the cause; the orders add 0.5 H units to a missing line's evidence in the median; P1.2 done (48 cases): "generalises", 99.6% against 98.5% without orders, +1.1 [0.2, 2.5]; P3.1 done (32 cases): 1.5 times the noise costs 6.1 points at 8 days, 18 days repair it (99.1 against 99.2%), T / sigma^2 supported (ratio 0.99);
   P4.1 done (96 cases, 2026-12-24): no loss of accuracy is shown without the vote pool (-0.3 [-0.7, 0.0] at 8 + 0, -0.1 at 6 + 0) but 148 of 192 first problems then stop at the hour, so it is there for speed;
   without swaps -0.2 [-0.5, 0.0] at 8 + 0 (0 better, 4 worse), nothing at 6 + 0: not shown to be needed, PROP keeps them;
   P1.1b registered 2026-12-24 (the user: "Yes, test it"): PROP with two and three probing days on the 14 real-feeder cases, with and without orders, and PROP and SB at 7 + 0 (`remaining/PLAN_REMAINING.md`, P1.1b);

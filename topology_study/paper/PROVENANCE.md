@@ -124,6 +124,9 @@ python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_fi
 | `RF_repaired/rows.jsonl` | real feeders, PROP and SB with the builders; 18 rows repeated with the repaired R-hat | 98 | `79512544` | fbe496d | no orders |
 | `RF_repaired/tuned.jsonl` | real feeders, RNJ and RG with the paper's tolerances | 48 | `3a285e51` | fbe496d | no orders |
 | `RF_repaired/why.jsonl` | real feeders, what makes PROP's wrong trees fit | 37 | `0875090e` | fbe496d | no orders |
+| `PIPE/EDP1/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 5 | `9f1adb03` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/EDP2/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 45 | `15f25bf1` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/EDP3/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 20 | `321d008c` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/TRA81/SHA256SUMS` | every method on every rule's data, digests of the group's files | 160 | `141df1ca` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/TRA8286/SHA256SUMS` | every method on every rule's data, digests of the group's files | 800 | `4a0f5e8b` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/PSI81/SHA256SUMS` | PROP 5 + 1 at two other values of evidence, digests of the group's files | 16 | `6420661e` | fbe496d | M: battery 2, cap 2 |

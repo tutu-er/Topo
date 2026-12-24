@@ -28,6 +28,28 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 
 ## P1.1 Real feeders, one probing day
 
+**All 14 cases (seven feeders, two draws; 2026-12-24 15:11 UTC).** Groups EDP1, EDP2 and EDP3 (F34 and F95 with the repaired solver), 70 jobs, no failure, digests equal, every check passed.
+
+| Method and days | MAST % [95%] | Right path % | Behind cabinets % | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
+|---|---|---|---|---|---|---|---|---|
+| PROP 5 + 0 (the start) | 66.9 [50.2, 85.2] | 31.0 | 27.5 | 20/30 | 19 | 2 of 14 | 6 / 0 | 226 of 615 |
+| PROP 6 + 0 | 67.8 [51.9, 86.3] | 37.7 | 33.5 | 22/30 | 16 | 2 of 14 | 6 / 0 | 182 of 574 |
+| No orders 5 + 1 | 71.0 [55.0, 88.1] | 36.8 | 33.0 | 21/30 | 20 | 2 of 14 | 7 / 0 | 307 of 901 |
+| PROP 5 + 1 | 70.6 [54.3, 88.3] | 34.6 | 32.7 | 21/30 | 23 | 2 of 14 | 8 / 0 | 323 of 942 |
+| SB 6 + 0 | 40.8 [31.7, 51.2] | 10.9 | 0.3 | 10/30 | 13 | 0 of 14 | - | 0 of 16 |
+
+- **Registered reading: a gain from the orders is not shown on the real feeders.** PROP 5 + 1 less the day without orders -0.4 points [-1.6, +1.1]; 2 cases better, 6 worse, 6 equal; feeders 1 better, 4 worse, 2 equal.
+  The prediction (a gain where a missing line has more than about 2 milliohm) was wrong; the part on F95 and F36 (little gain) was right.
+- **The day itself helps, not the orders.** The day without orders is 4.0 points [1.4, 6.4] above the start, PROP's day 3.7 [0.3, 6.6]. The day end, which searches from two starts, is 3.2 points [-0.3, 6.9] above
+  PROP 6 + 0 on the same amount of passive data; all of it comes from two cases (F34, draw 1: 51 meters against 34; F397, draw 0: 56 against 45).
+- PROP on the probed data is far above SB after six passive days: +29.9 [14.9, 45.3], 12 cases better, 2 worse (F36).
+- **Not the search.** In all 24 day ends with a wrong tree (12 with orders, 12 without) that tree scores better than the true one, by 2.4 to 18.4 H units.
+- **The orders reach the errors but add little evidence.** 35 true lines were missing at the start. For 30 of them the day asked about meters in which the closest line differs, for 24 such a meter had an order. The orders added 0.5 H units in
+  the median (0.1 on F34 and F95, 1.1 on the others), beside 0.8 from the passive day. 17 lines had no positive evidence before the day, 16 after it, with or without orders. The day without orders found 5 of the 35 lines, PROP 3.
+- **Cost of a day**: 902 CNY for 230 kWh, 136 orders to 22 homes; on F34 the orders used half of the hourly power cap (46 and 62%), elsewhere 80 to 98%.
+- **Solver.** All 336 hourly order problems stopped at their time limit, so these are good, not proved, orders (a wider question: `../P1/READ_FORMULATION_COMPARISON.md`). About a third of the node MIQPs stopped at a limit, with and without orders.
+- What two and three days with orders do is the next test (P1.1b, running).
+
 **Small test: F100, draw 0 (49 meters; interim, 2026-12-23 22:40 UTC).** Group EDP1: 5 jobs, 9.0 job-h, digests equal; every check of the day, the day end, the participants and the certificates passed.
 
 | | Meters kept, of 49 | MAST % | False lines | Certified: true / false |
@@ -47,7 +69,7 @@ Seed 81 is the small test of each experiment. The readings that count are those 
 - The reader now also says, for a missing line, how far the start's closest line was from it and whether those meters were asked about. This was added after this case; it describes and changes no reading.
 - F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) began their days then.
 
-**Ten of the 14 cases (F36, F83, F100, F101, F397; interim, 2026-12-24 05:21 UTC).** Groups EDP1 and EDP2, no failure, digests equal, every check passed. The registered reading needs all seven feeders;
+**Ten of the 14 cases (F36, F83, F100, F101, F397; interim, 2026-12-24 05:21 UTC; replaced by the reading above).** Groups EDP1 and EDP2, no failure, digests equal, every check passed. The registered reading needs all seven feeders;
 F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested on all 20 logged probing days of these ten cases (with and without orders): sound in every one, so none needs a repeat.
 
 | Method and days | MAST % [95%] | Right path % | Behind cabinets % | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
