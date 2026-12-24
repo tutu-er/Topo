@@ -12,7 +12,7 @@ from lib import interval, SETS, load, pair, pick, total
 
 NAMES = {"PROP": "PROP", "SB": "SB (local search, no node MIQP)", "RNJ-t": "RNJ, tuned", "RG-t": "RG, tuned",
          "best builder": "Best of nine builders$^{a}$", "Flynn": "Flynn et al.~\\cite{flynn}", "Park": "Park et al.~\\cite{park}$^{b}$",
-         "PROP-price": "$-$ width price", "PROP-price-reselect": "$-$ width price, $-$ Re-selection",
+         "PROP-votes": "$-$ votes", "PROP-swaps": "$-$ swaps", "PROP-price": "$-$ width price", "PROP-price-reselect": "$-$ width price, $-$ Re-selection",
          "PROP-nodeMIQP": "$-$ node MIQP$^{a}$"}
 RULES = ("PROP", "RAND-H", "EXC", "RAND-F")
 
@@ -102,7 +102,7 @@ def main(data, out):
     body = []
     for d, name in (("8+0", "Eight passive days"), ("6+0", "Six passive days")):
         body.append(f"\\multicolumn{{9}}{{@{{}}l}}{{\\emph{{{name}}}}}\\\\")
-        for m in ("PROP", "PROP-price", "PROP-price-reselect", "PROP-nodeMIQP"):
+        for m in ("PROP", "PROP-votes", "PROP-swaps", "PROP-price", "PROP-price-reselect", "PROP-nodeMIQP"):
             t = total(P(d, m))
             q = pair(P(d, "PROP"), P(d, m)) if m != "PROP" else None
             body.append(f"{NAMES[m]} & {f1(t['mast'])} & {f1(t['path'])} & {f1(t['behind'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & "

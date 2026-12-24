@@ -740,10 +740,16 @@ get worse ($p=0.30$). At six days there is no clear difference. We keep it becau
 candidates, not because these cases prove it.
 
 \emph{Order of the steps.} At eight days the first tree has 57.4\%. Generation and Re-selection together place 2448 of the 2492 meters gained after that, swaps 31 and polish 13.
-Swaps improve 19 cases and worsen none; at six days, 27 and 4. The passes stop after 1.8 passes on average and four at most. No pass that changed the tree ended with a higher score.
+The passes stop after 1.8 passes on average and four at most. No pass that changed the tree ended with a higher score.
 
-\emph{Votes.} The vote reduces the pool from 240 to 57 lines per case at the cost of 73 of the 2031 true lines in it. We measured only this
-effect on the size of the problem. How the accuracy would change without the vote is not known for PROP.
+\emph{Swaps.} Within a run the swaps improve the tree in 19 cases at eight days and worsen none; at six days, 27 and 4. Without them the later steps recover most of this.
+At eight days four cases are worse and none is better, all four on the two largest layouts, and five cabinet lines are lost. This is $0.2$ points $[0.0, 0.5]$ ($p=0.12$), which does not
+show that the swaps are needed. At six days there is no difference. They take 2.6 of the 14.4 minutes of a run at eight days.
+
+\emph{Votes.} The vote is there to keep the first tree problem small. It reduces the pool from 240 to 57 lines per case at the cost of 73 of the 2031 true lines in it. With the vote this problem was solved to
+proven optimality in all 192 runs, in 7~s at the median. Without it, 148 of the 192 first problems stopped at the limit of one hour, and a run took 66 minutes instead of 14 at eight days. We found no loss or gain
+of accuracy at either length. The runs without the vote also test the search. At six days they ended at a tree with a lower score than PROP's in 11 of the 96 cases and with a higher one in 3. So PROP does not always find the
+best-scoring tree when data are short. The better score did not mean a better tree on average: without the vote eight cases were more accurate and six less.
 
 \subsection{E3: what probing adds}\label{sec:e3}
 Three things change between five passive days and a probing day: there is one more day of data, the day ends with two starts and a fixed $\eta_s$, and orders are placed.

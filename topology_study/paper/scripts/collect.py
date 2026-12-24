@@ -13,7 +13,7 @@ ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks 
     one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
-    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|layouts|days|join RUNS OUT
+    PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|layouts|days|ablations|join RUNS OUT
 """
 import glob
 import hashlib
@@ -377,18 +377,25 @@ def days(R, checks):
     checks["longer-record records"] = len(R)
 
 
+def ablations(R, checks):
+    """PROP without the vote pool and without swaps, 8 + 0 and 6 + 0 (P4.1), as remaining/readout.py ABL read them."""
+    queued(R, (("ABL81", 64), ("ABL8286", 320)), "read_ABL.json", "PROP without the vote pool, without swaps", lambda r: (r["point"], r["method"]))
+    assert Counter((r["point"], r["method"]) for r in R) == {(d, m): 96 for d in ("8+0", "6+0") for m in ("PROP-votes", "PROP-swaps")}
+    checks["vote and swap ablation records"] = len(R)
+
+
 def main(part, runs, out):
-    """part: passive, probing, robust, feeders, transfer, value, layouts, days (each writes OUT/part_<part>.json; they can run side by side) or join."""
+    """part: passive, probing, robust, feeders, transfer, value, layouts, days, ablations (each writes OUT/part_<part>.json; they can run side by side) or join."""
     global RUNS
     RUNS = runs
     R, checks = [], Counter()
     if part != "join":
-        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value, layouts=layouts, days=days)[part](R, checks)
+        dict(passive=passive, probing=probing, robust=robust, feeders=feeders, transfer=transfer, value=value, layouts=layouts, days=days, ablations=ablations)[part](R, checks)
         with open(os.path.join(out, f"part_{part}.json"), "w", encoding="utf-8", newline="\n") as g:
             json.dump(dict(rows=R, sources=SOURCES, checks=dict(checks)), g)
         print(part, len(R), dict(checks))
         return
-    for part in ("passive", "probing", "robust", "feeders", "transfer", "value", "layouts", "days"):
+    for part in ("passive", "probing", "robust", "feeders", "transfer", "value", "layouts", "days", "ablations"):
         x = json.load(open(os.path.join(out, f"part_{part}.json"), encoding="utf-8"))
         R += x["rows"]
         SOURCES.update(x["sources"])

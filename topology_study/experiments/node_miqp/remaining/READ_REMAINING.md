@@ -205,6 +205,31 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 
 ## P4.1 Vote pool and swaps removed
 
+**All 96 cases, final (2026-12-24 11:20 UTC).** 384 runs, no failure, digests equal, both group checks passed. PROP is the stored run.
+
+| | Days | MAST % [95%] | Right path % | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | First tree problem: lines, seconds, stopped |
+|---|---|---|---|---|---|---|---|---|---|
+| PROP (stored) | 8 + 0 | 99.1 [98.5, 99.5] | 93.4 | 70 of 96 | 109/120 | 15 | 59 / 1 | 14.4 | 56, 7 s, 0 of 96 |
+| without the vote pool | 8 + 0 | 98.8 [98.1, 99.4] | 92.3 | 69 of 96 | 107/120 | 18 | 60 / 1 | 65.5 | 239, 3519 s, 65 of 96 |
+| without swaps | 8 + 0 | 98.9 [98.3, 99.4] | 91.0 | 68 of 96 | 104/120 | 21 | 59 / 1 | 11.8 | 56, 7 s, 0 of 96 |
+| PROP (stored) | 6 + 0 | 98.0 [97.3, 98.7] | 82.2 | 51 of 96 | 89/120 | 39 | 35 / 0 | 23.5 | 55, 7 s, 0 of 96 |
+| without the vote pool | 6 + 0 | 97.9 [97.1, 98.7] | 84.0 | 53 of 96 | 92/120 | 36 | 35 / 0 | 74.5 | 255, 3525 s, 83 of 96 |
+| without swaps | 6 + 0 | 97.9 [97.2, 98.6] | 82.5 | 51 of 96 | 89/120 | 40 | 35 / 0 | 19.7 | 55, 7 s, 0 of 96 |
+
+| Less PROP | 8 + 0: points [95%], better / worse / equal | 6 + 0 |
+|---|---|---|
+| without the vote pool | -0.30 [-0.68, 0.00], 1 / 4 / 91 | -0.07 [-0.52, 0.34], 8 / 6 / 82 |
+| without swaps | -0.20 [-0.52, 0.00], 0 / 4 / 92, p = 0.12 | -0.08 [-0.35, 0.10], 1 / 1 / 94 |
+
+- **Reading by the registered rule: no loss of accuracy is shown without either part, at either length.** (A part is needed if the interval lies below 0; both intervals at 8 + 0 end at 0.)
+- *Vote pool: for speed and proof, as predicted.* It makes the first problem four times smaller. With it all 192 first problems are proved; without it 148 of 192 stop at the hour (median gap 62 to 64).
+- *Swaps: not shown to be needed; the prediction (a small loss at 6 + 0) was wrong.* There is no loss at 6 + 0. At 8 + 0 four cases are worse and none is better, all on the largest layouts (A2p, M2p; three of them seed 81), and
+  five cabinet lines are lost. In all four the tree without swaps also scores worse (H higher by 1.4 to 12.9), so the search ends in a poorer tree. One of the four has a stopped node MIQP, in both runs.
+- *What the runs without the pool say about the search.* At 6 + 0 they end at a lower H than PROP in 11 cases and at a higher one in 3 (8 + 0: 2 and 3). So PROP does not always reach the best-scoring tree with six days. The better
+  score does not mean a better tree on average (8 cases better, 6 worse).
+- The one wrong certificate at 8 + 0 is the known one (M2p, draw 1, seed 86); it appears in all three.
+- PROP is not changed. Computing: 301 job-h (183 planned; the increase was flagged on 2026-12-23).
+
 **Seed 81 (16 cases, interim, 2026-12-24 01:11 UTC).** 64 runs, no failure, digests equal, group check passed.
 
 | | Days | MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | First tree problem: lines, seconds, stopped |
