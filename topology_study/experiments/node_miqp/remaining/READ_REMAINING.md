@@ -45,7 +45,31 @@ Seed 81 is the small test of each experiment. The readings that count are those 
   the line around it) has negative evidence before and after the day and was not asked about.
 - Cost of the day: 746 CNY for 198 kWh, 135 orders to 19 homes; the orders used 95% of the hourly power cap on average (52 to 100%).
 - The reader now also says, for a missing line, how far the start's closest line was from it and whether those meters were asked about. This was added after this case; it describes and changes no reading.
-- F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) have begun their days.
+- F34 and F95 are held (`../P3/NOTE_RHAT.md`); the nine other cases (EDP2) began their days then.
+
+**Ten of the 14 cases (F36, F83, F100, F101, F397; interim, 2026-12-24 05:21 UTC).** Groups EDP1 and EDP2, no failure, digests equal, every check passed. The registered reading needs all seven feeders;
+F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested on all 20 logged probing days of these ten cases (with and without orders): sound in every one, so none needs a repeat.
+
+| Method and days | MAST % [95%] | Right path % | Behind cabinets % | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
+|---|---|---|---|---|---|---|---|---|
+| PROP 5 + 0 (the start) | 79.6 [63.7, 94.0] | 36.7 | 27.6 | 10/18 | 15 | 2 of 10 | 5 / 0 | 109 of 357 |
+| PROP 6 + 0 | 81.3 [65.9, 95.2] | 47.0 | 36.9 | 12/18 | 13 | 2 of 10 | 5 / 0 | 77 of 329 |
+| No orders 5 + 1 | 83.1 [66.1, 95.2] | 45.7 | 36.2 | 11/18 | 15 | 2 of 10 | 5 / 0 | 148 of 521 |
+| PROP 5 + 1 | 82.8 [65.1, 96.2] | 42.2 | 35.7 | 11/18 | 17 | 2 of 10 | 6 / 0 | 170 of 562 |
+| SB 6 + 0 | 48.3 [39.0, 56.9] | 17.0 | 0.5 | 6/18 | 8 | 0 of 10 | - | 0 of 11 |
+
+- **So far no gain from the orders**: PROP 5 + 1 less the day without orders -0.4 points [-2.1, +1.8] (2 cases better, 5 worse, 3 equal; feeders 1 / 3 / 1). Less PROP 6 + 0: +1.5 [-2.4, +5.1].
+  PROP itself is far above SB on the same days: +33.0 [+12.8, +52.4], 8 cases better, 2 worse (F36).
+- **Not the search.** In all 16 day ends with a wrong tree (8 with orders, 8 without) that tree scores better on the data than the true one, by 2.4 to 18.4 H units. A longer search could not have returned the
+  true tree.
+- **The questions reached the errors, the orders did not settle them.** 21 true lines were missing at the start. None was a question of its own; for 19 of them, meters in which the closest line of the start
+  differs were asked about, and for 15 such a meter had an order. The orders added evidence for 18 of the 21 lines, but little: 1.1 H units in the median, beside 2.3 from the passive day itself. At the day end PROP
+  holds 3 of the 21 lines, the day without orders 5.
+- Six of the 21 lines have no positive evidence before the day, and none of them turned positive with the orders (F36: 12 and 16 meters, F100: 33 meters, two draws each). The other 15 already had some (13 of them more than m), yet a
+  wrong tree without them fits the noisy data better still.
+- **Cost of a day**: 807 CNY for 208 kWh, 134 orders to 21 homes. F83 was exact from the start in both draws and still cost 564 and 686 CNY, because its lines were not certified.
+- **What it means for applicability (no change of the design).** On these feeders the errors are whole wrong branches with an advantage of several H units, while one day of orders moves the evidence of a line by about one unit.
+  One probing day is too little for that; more passive days do more (77.8% at 12 days, 82.5% at 16 over all 14 cases, before the repeated runs).
 
 ## P1.2 Four other layouts, one probing day
 

@@ -185,7 +185,7 @@ def collected(base, seeds, workers, runs, extra=(), only=None):
     """Every record of the experiment's groups; a group that has not passed is named, never read in part."""
     J, whole = [], True
     for g in plan.GROUPS:
-        if only and g != only or not g.startswith(base) or (seeds == [81] and g.endswith("8286")):
+        if only and g not in only.split(",") or not g.startswith(base) or (seeds == [81] and g.endswith("8286")):
             continue
         D = Path(runs)/"PIPE"/FOLDER.get(g, g)
         if not (D/"PASSED").exists():
@@ -388,7 +388,8 @@ def EDP(R, S, seeds):
     at = lambda q, m: L.pick(R, q, m, seeds=seeds)
     X = {"PROP 5+0": at("5+0", "PROP"), "PROP 6+0": at("6+0", "PROP"), "NOORD 5+1": at("5+1", "NOORD"), "PROP 5+1": at("5+1", "PROP"),
          "SB 6+0": at("6+0", "SB"), "RNJ-t 6+0": at("6+0", "RNJ-t"), "RG-t 6+0": at("6+0", "RG-t"), "best builder 6+0": at("6+0", "best builder")}
-    table("Real feeders, one probing day (14 cases of seven feeders)", list(X.items()))
+    n = len(X["PROP 5+1"])
+    table(f"Real feeders, one probing day ({n} cases of {len({c.split('_')[3] for c in X['PROP 5+1']})} feeders{'' if n == 14 else '; INTERIM'})", list(X.items()))
     P, N, V = X["PROP 5+1"], X["NOORD 5+1"], X["PROP 6+0"]
     p = pairs("MAST, pairs (groups are the feeders)", [("PROP 5+1 less NOORD 5+1", P, N), ("PROP 5+1 less PROP 6+0", P, V),
                                                        ("NOORD 5+1 less PROP 6+0", N, V), ("PROP 6+0 less SB 6+0", V, X["SB 6+0"])])
@@ -446,7 +447,7 @@ def main():
     p.add_argument("paper")
     p.add_argument("--seeds", type=int, nargs="*", default=list(range(81, 87)))
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--only", help="one group alone: the small test, read first (interim)")
+    p.add_argument("--only", help="some groups alone (A or A,B): a part read first (interim)")
     a = p.parse_args()
     C.RUNS = a.runs
     if os.environ.get("PTID_PENALTY") != "p2":
@@ -471,7 +472,7 @@ def main():
         return 1
     out = globals()[a.what](R, L.load(a.paper), a.seeds)
     print("\nREADING:", json.dumps(out["reading"]))
-    name = f"read_{a.only or a.what}"+("" if len(a.seeds) == 6 else "_"+"".join(map(str, a.seeds)))
+    name = f"read_{(a.only or a.what).replace(',', '_')}"+("" if len(a.seeds) == 6 else "_"+"".join(map(str, a.seeds)))
     with open(f"{a.runs}/PIPE/{name}.json", "w", encoding="utf-8") as g:
         json.dump(dict(out, records=R), g)
     return 0
