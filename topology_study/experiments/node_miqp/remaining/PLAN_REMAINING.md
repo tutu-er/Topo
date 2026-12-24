@@ -143,6 +143,8 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
   at 7 + 0 (28 jobs). PROP and SB at 6 + 0 and 8 + 0 are stored.
 - **Small test first.** (1) Three stored days without orders are run again through the new runner: every hour's log and the leading tree must be the stored ones. (2) EDM1 runs F100, draw 0; its second day without orders must equal that of
   the method's own functions on data built by the unpatched code. EDM2, the other 13 cases, is added after both. EDM1 also holds the runs at 7 + 0, which need nothing new.
+  *Corrected 2026-12-24 12:40 UTC, before EDM1 started:* the question "new at a node" (the best line that may be missing there) comes from a search with 60 s. Where it stops at that limit its answer depends on the speed of the machine:
+  on F101, draw 0, one of 233 questions had another line than in the stored day (status 9 at 60.0 s, seen by running it again); the 232 others and the leading tree were equal in all 24 hours. Both tests therefore leave these questions out.
 - **Method.** PROP unchanged: the same code (fbe496d), weights, budget (30000 CNY a day, 2000 an hour), limits, day end from two starts and run budget. Each day starts from PROP's tree at the end of the day before
   and scores all data so far (`multi_day.py`), as the method's own loop over several days does. eta stays that of the 5 passive days. Homes and batteries start each day anew, as in that loop. The day's older end search (VAL0),
   which was only a check beside PROP's own day end, is left out; nothing that PROP delivers uses it.
