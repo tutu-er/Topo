@@ -20,7 +20,7 @@ import lib as L
 import plan
 
 OTHER_POINT = "8+0 other"
-PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 held (../P3/NOTE_RHAT.md)
+PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 ran in EDP3, with the repaired R-hat (../P3/NOTE_RHAT.md)
 FOLDER = {"NOI81": "NOI81b"}         # the group that replaced it (a check of jobs.py was too strict; the same 120 jobs)
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 rows = lambda p: [json.loads(x) for x in open(p, encoding="utf-8") if x.strip()]
@@ -195,7 +195,7 @@ def collected(base, seeds, workers, runs, extra=(), only=None):
         jobs = plan.GROUPS[g]()["jobs"]
         if g in PLAN:                      # the plan in force on the server, where jobs of the registered one are held
             ran = {j["id"] for j in load(Path(runs)/"PIPE/plan"/PLAN[g])["jobs"]}
-            print(f"{g}: held, not read: {', '.join(sorted(j['id'] for j in jobs if j['id'] not in ran)) or 'none'}")
+            print(f"{g}: not in this group: {', '.join(sorted(j['id'] for j in jobs if j['id'] not in ran)) or 'none'}")
             jobs = [j for j in jobs if j["id"] in ran]
         J += [(j, str(D/"jobs"/j["id"])) for j in jobs]
     with ProcessPoolExecutor(workers) as pool:

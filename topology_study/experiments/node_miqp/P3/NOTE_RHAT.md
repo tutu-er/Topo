@@ -39,7 +39,7 @@ ties are broken by the last digits. Other builders did not change. This is a pro
 ## State
 
 - The probing jobs of F34 and F95 (20 jobs) are held. The other five feeders run on. The stored passive results stay as they are, with this note.
-- A repair is written and tested, **not in use**: `remaining/rhat_repair.py`. It leaves `r_hat` and every sound answer alone (bit for bit in the three cases tried) and
+- A repair is written and tested: `remaining/rhat_repair.py`, in use since 2026-12-24 for the two repeat groups only. It leaves `r_hat` and every sound answer alone (bit for bit in the three cases tried) and
   repairs the three wrong ones tried (F34 draws 0 and 1 at 6 days, F95 draw 1 at 8 days). It takes dual simplex where the answer does not have the objective that the solver reports, or where the solver stops.
-- **To decide (the user):** (a) use the repair and repeat the touched runs: 18 passive runs (PROP and SB on the nine data sets, about 33 job-h) and the 20 held probing jobs (93 job-h,
+- **Decided (the user, 2026-12-24: "Repair and repeat"): (a)**, groups RFR and EDP3, registered at the end of `remaining/PLAN_REMAINING.md`. The choice was: (a) use the repair and repeat the touched runs: 18 passive runs (PROP and SB on the nine data sets, about 33 job-h) and the 20 held probing jobs (93 job-h,
   already in the plan of 240); or (b) leave F34 and F95 out of the probing test and keep the passive results with this note.

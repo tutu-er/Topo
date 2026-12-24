@@ -168,9 +168,20 @@ the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
 
 ## Changes after the launch
 
-- **2026-12-23 19:26-19:36 UTC, EDP2.** Feeders F34 and F95 held: a solver fault in the builders' input (`../P3/NOTE_RHAT.md`). The user decides.
+- **2026-12-23 19:26-19:36 UTC, EDP2.** Feeders F34 and F95 held: a solver fault in the builders' input (`../P3/NOTE_RHAT.md`). Decided 2026-12-24, see below.
 - **2026-12-23 22:18 UTC, NOI81 -> NOI81b.** One job stopped with "the days are not nested". The check in `jobs.py` asked for voltages equal to the last bit. The AC power flow
   repeats its passes until the worst hour of the whole record has settled (1e-11), so a longer record can get one pass more. In 2 of the 32 cases (M2s_1 seed 81, M2s_0 seed 85) the
   first 8 days then differ by at most 1.7e-13 in V^2 (about 1e-10 of the noise); powers and source voltage are equal. The other 30 cases are equal in full. The check now allows
   1e-11 for the voltages and still wants everything else equal; a shift of 1e-9 is refused. Data, runs, settings and readings are unchanged. The 105 jobs that had not started
   run in group NOI81b with the corrected check, the 15 others are copied into it; NOI8286 follows NOI81b.
+- **2026-12-24, the repaired R-hat (registered before any repeated run; the user: "Repair and repeat").** Two new groups, both with `rhat_repair.py` (`PIPE_REPAIR=1`), from the new folder ~/PIPEin4:
+  - **RFR**: the 18 passive real-feeder runs whose data set had a wrong R-hat (PROP and SB; F34 at 8, 12, 16 days, F95 at 8 days, both draws; F83 draw 1 at 12 days), about 33 job-h.
+  - **EDP3**: the 20 held probing jobs of F34 and F95, unchanged but for the repair, 93 job-h (part of the 240 planned for P1.1).
+  - *What changes.* Only the R-hat of a data set where the solver's answer does not have the objective that the solver reports. From it come six of the nine simple builders, RNJ and RG, and so the
+    first trees of SB and PROP. PROP's formulation, scores, search, limits and certificates are the same. A sound R-hat is returned bit for bit, so no other run needs repeating.
+  - *Gate.* The repair must solve all 17 faulty data sets (9 passive, 8 with 5 or 6 days) and leave three sound ones equal to the last bit. The groups' final check wants a repair in the log of
+    every run that starts from a faulty data set.
+  - *Reading.* The registered readings, unchanged: the passive table (`../P3/PLAN_REAL_FEEDERS.md`) with the 18 repeated rows in place of the old ones, and P1.1 over all 14 cases. The old numbers
+    (PROP 69.3 / 77.8 / 82.5%, SB 44.5 / 46.1 / 48.8%) stay on record beside the new ones; the new ones go into the paper, whichever way they move.
+  - *Prediction.* PROP's three pooled means move by less than 2 points and SB's by less than 3; the comparison with SB does not change its word at any length. F83 stays exact.
+  - *Limit.* PROP's run budget counts wall time, so a repeated run can also differ by the load of the machine. A change of PROP on one case is therefore not proof of an effect of the repair.

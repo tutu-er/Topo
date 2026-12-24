@@ -4,7 +4,8 @@ probing day follows the first 5 of that test's 8, 12 and 16 days. The reserved f
   python edp_span16.py SCRIPT ARGS      a diagnostics script with these cases (Linux: its workers are forked)
 
 PIPE_BUDGET=1: every node MIQP and the first tree's MIQP have robustness.py's run budget, counted from the script's start, as
-that test's searches have. The log says when a limit is first shortened. The hourly loop of a probing day never has it: its
+that test's searches have. PIPE_REPAIR=1: the builders' R-hat QP is repaired where Gurobi's barrier did not solve it
+(rhat_repair.py; the user, 2026-12-24). The log says when a limit is first shortened. The hourly loop of a probing day never has it: its
 MIQPs stop at 240 s anyway."""
 
 import os
@@ -15,6 +16,9 @@ from pathlib import Path
 
 
 def install():
+    if os.environ.get("PIPE_REPAIR") == "1":
+        import rhat_repair
+        rhat_repair.install()
     import edp_wg
     import real_feeders as RF
     from ptid.runs import feeder_case as FC

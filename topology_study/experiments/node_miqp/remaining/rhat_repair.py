@@ -1,4 +1,5 @@
-"""The builders' R-hat QP solved again where Gurobi's barrier did not really solve it (PREPARED 2026-12-23, NOT IN USE: the user decides).
+"""The builders' R-hat QP solved again where Gurobi's barrier did not really solve it (written 2026-12-23; in use
+since 2026-12-24 where PIPE_REPAIR=1, for the real feeders' groups RFR and EDP3 only; the user: "Repair and repeat").
 
 Found on the real feeders F34 and F95: the barrier either stops with status 12, or reports "optimal" (or "suboptimal") with an R whose
 fit to the data is worse than the objective it reports, up to 50 times on F34. `ptid.method.builders.r_hat` accepts the second kind.

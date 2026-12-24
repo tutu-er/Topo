@@ -6494,6 +6494,9 @@ launched 03:30 UTC (the user: "Run all 96 cases").** Registration: `P3/PLAN_ROBU
 - *A solver fault (found 2026-12-23 19:15 UTC; `P3/NOTE_RHAT.md`).* On F34, F95 and once F83 the barrier returned wrong solutions of the builders' R-hat QP, mostly
   as "optimal"; no fault in the paper's cases so far. The probing jobs of F34 and F95 are held (EDP2 runs with five feeders; the pinned plan is `EDP2_five.json`); a
   repair is prepared and not in use (`remaining/rhat_repair.py`). The user decides.
+- *Decided (the user, 2026-12-24: "Repair and repeat"), registered before any repeated run.* The 18 touched passive runs (group RFR, about 33 job-h) and the 20 held probing jobs (group EDP3,
+  93 job-h, in the plan of 240) run with the repaired R-hat; PROP itself is unchanged, and a sound R-hat is returned bit for bit. The registered readings are then read with the repeated rows; the
+  old numbers stay on record. Gate, prediction and limit: end of `remaining/PLAN_REMAINING.md`.
 
 **The remaining development experiments, one queue: registered 2026-12-23 before any run (the user, 2026-12-23: "Proceed with the
 remaining development experiments for the paper ... You may proceed with the development experiments listed above without requesting

@@ -182,9 +182,30 @@ def feeders(layouts, draws=(0, 1), first=()):
     return J
 
 
+Q4 = f"{HOME}/PIPEin4"           # this folder's files of 2026-12-24, with the repaired R-hat (P3/NOTE_RHAT.md)
+
+
+def repaired(g, priority, jobs):
+    """A group whose runs use rhat_repair.py: from PIPEin4, with PIPE_REPAIR=1 and the repair's own final check."""
+    x = json.loads(json.dumps(group(g, priority, jobs, env={"PIPE_REPAIR": "1"})).replace(f"{Q}/", f"{Q4}/").replace(f":{Q}\"", f":{Q4}\""))
+    x["final"][2] = f"{Q4}/rf_repeat.py"
+    return x
+
+
+def passive_again():
+    """The 18 passive real-feeder runs (PROP and SB) on the nine data sets with a wrong R-hat; hours of the stored runs."""
+    from rf_repeat import PASSIVE
+    H = {("PROP", "F34"): 3.3, ("PROP", "F95"): 3.6, ("PROP", "F83"): 3.2, ("SB", "F34"): .45, ("SB", "F95"): .3, ("SB", "F83"): .05}
+    return [dict(id=f"{arm}{d}_{x}_{k}_s81", cmd=[PY, "-B", f"{Q}/rf_repeat.py", "run", "@DIR", f"{x}|{k}|{d}|{arm}", f"{HOME}/RFin/base.jsonl"],
+                 needs=[], hours=H[arm, x], gb=gb(EDP[x], d)) for x, k, d in PASSIVE for arm in ("PROP", "SB")]
+
+
 GROUPS = {
     "EDP1": lambda: group("EDP1", 10, feeders(("F100",), (0,))),
     "EDP2": lambda: group("EDP2", 11, feeders(("F34", "F95", "F397", "F36", "F83", "F101"), first=FIRST)+feeders(("F100",), (1,), FIRST)),
+    # F34 and F95 of EDP2, held 2026-12-23, and the touched passive runs: with the repaired R-hat (the user, 2026-12-24)
+    "EDP3": lambda: repaired("EDP3", 11, feeders(("F34", "F95"), first=FIRST)),
+    "RFR": lambda: repaired("RFR", 12, passive_again()),
     "LAY81": lambda: group("LAY81", 20, layouts((81,))),
     "LAY8286": lambda: group("LAY8286", 21, layouts(REST), ["LAY81"]),
     "TRA81": lambda: group("TRA81", 30, transfer((81,)), env={"PTID_ETA_HOURS": "120"}),
