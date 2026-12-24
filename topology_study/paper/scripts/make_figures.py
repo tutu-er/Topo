@@ -353,6 +353,12 @@ def chosen_days():
     return a, b
 
 
+def chosen_feeder():
+    """The real-feeder example: of the 14 cases with one probing day, the one with the (lower) median share of meters kept by PROP."""
+    en = P("5+1 real", "PROP", "R")
+    return sorted(en, key=lambda c: (en[c]["kept"]/en[c]["n"], en[c]["layout"], en[c]["draw"]))[(len(en)-1)//2]
+
+
 def day_log(name):
     for part in ("P13S81", "P13S82to86"):
         for line in open(os.path.join(RUNS, "P13", part, "plan.jsonl"), encoding="utf-8"):
@@ -556,12 +562,74 @@ def day():
     day_figure(b, "figA1_day_contrast")
 
 
+def examples():
+    """Two reconstructions (examples.py): the true tree, SB after six days, PROP after five, PROP after five days and one probing day.
+    One order of the meters for all four trees of a case (that of the true tree)."""
+    E = json.load(open(os.path.join(DATA, "examples.json"), encoding="utf-8"))
+    fig, axs = plt.subplots(4, 2, figsize=(7.1, 5.3), gridspec_kw=dict(hspace=.42, wspace=.06))
+    title = {"SB": "SB, 6 + 0 days", "5+0": "PROP, 5 + 0 days", "5+1": "PROP, 5 + 1 days"}
+    for col, (ex, head) in enumerate(zip(E, ("Layout M1", "Real feeder F397"))):
+        n, truth, roots = ex["n"], {frozenset(X) for X in ex["truth"]}, {frozenset(X) for X in ex["roots"]}
+        full = frozenset(range(n))
+
+        def kids(T, u):
+            inner = [X for X in T if X < u]
+            top = [X for X in inner if not any(X < Y for Y in inner)]
+            return top+[frozenset([i]) for i in sorted(u-frozenset().union(*top))]
+
+        def order(u):
+            return [i for X in sorted(kids(truth, u), key=lambda X: (-len(X), min(X))) for i in (order(X) if len(X) > 1 else X)]
+        x = {i: k for k, i in enumerate(order(full))}
+        panels = [("true tree", truth, full, 0)]
+        for z in ex["trees"]:
+            T = {frozenset(X) for X in z["lines"]}
+            panels.append((title.get(z["method"], title.get(z["point"])), T, frozenset(z["kept"]), len(truth-T)))
+        deep = max(sum(X <= Y for Y in T) for _, T, _, _ in panels for X in T)+1
+        for row, (name, T, kept, missed) in enumerate(panels):
+            ax = axs[row, col]
+            at = {}
+
+            def place(u, d):
+                if len(u) == 1:
+                    at[u] = (x[min(u)], 0.)
+                else:
+                    below = [place(X, d+1)[0] for X in kids(T, u)]
+                    at[u] = ((n-1)/2 if len(u) == n and len(below) > 1 else np.mean(below), 1-d/deep)
+                return at[u]
+            place(full, 0)
+            for u in [full, *sorted(T, key=len, reverse=True)]:
+                for X in kids(T, u):
+                    wrong = len(X) > 1 and X not in truth
+                    ax.plot(*zip(at[u], at[X]), color=ORANGE if wrong else LIGHT if len(X) == 1 else INK, lw=1.7 if wrong else .45 if len(X) == 1 else 1.1,
+                            zorder=2 if wrong else 1 if len(X) == 1 else 3, solid_capstyle="round")
+            cab = [X for X in T if X in truth]
+            if cab:
+                ax.scatter(*zip(*[at[X] for X in cab]), s=[24 if X in roots else 8 for X in cab], marker="s", color=[BLUE if X in roots else INK for X in cab], zorder=4)
+            bad = [X for X in T if X not in truth]
+            if bad:
+                ax.scatter(*zip(*[at[X] for X in bad]), s=11, marker="s", color=ORANGE, zorder=5)
+            ax.scatter(*at[full], s=22, marker="^", color=INK, zorder=5)
+            for i in range(n):
+                ok = i in kept
+                ax.plot(x[i], 0, "o", ms=2.5 if ok else 3., mfc=INK if ok else "white", mec=INK if ok else ORANGE, mew=.4 if ok else 1., zorder=5)
+            word = f"{len(truth)} lines, {n} meters" if not row else f"{len(kept)} of {n} meters; {missed} missing, {len(bad)} false"
+            ax.set_title(f"({'abcdefgh'[4*col+row]}) {head+', ' if not row else ''}{name}", fontsize=7.5, pad=3)
+            ax.text(1, 1.03, word, transform=ax.transAxes, ha="right", va="bottom", fontsize=6.8, color=GRAY)
+            ax.set(xlim=(-1, n), ylim=(-.09, 1.08))
+            ax.axis("off")
+    h = [plt.Line2D([], [], color=INK, lw=1.1, marker="s", ms=3, label="true line"), plt.Line2D([], [], color=INK, lw=1.1, marker="s", ms=5, mfc=BLUE, mec=BLUE, label="true cabinet line"),
+         plt.Line2D([], [], color=ORANGE, lw=1.7, marker="s", ms=3.4, label="false line"), plt.Line2D([], [], color=INK, ls="", marker="o", ms=3, label="meter in the agreement subtree"),
+         plt.Line2D([], [], color=ORANGE, mfc="white", ls="", marker="o", ms=3.4, label="meter outside")]
+    fig.legend(handles=h, loc="lower center", ncol=5, bbox_to_anchor=(.5, .045), handletextpad=.5, columnspacing=1.6, fontsize=7)
+    save(fig, "fig13_examples")
+
+
 if __name__ == "__main__":
     DATA, RUNS, OUT = sys.argv[1:4]
     PNG = sys.argv[4] if len(sys.argv) > 4 else ""
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value, noise):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value, noise, examples):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()

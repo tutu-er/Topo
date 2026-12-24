@@ -73,12 +73,20 @@ rebuilt model's eta, beta and N equal the row's; nothing was searched again).
 | Fig. 6 matched spend | `figures/fig6_matched.pdf` | `make_figures.py matched` | PROP, P1.3 |
 | Fig. 7, Fig. 9 probing days | `figures/fig7_day.pdf`, `figA1_day_contrast.pdf` | `make_figures.py day` | the hourly logs in the two `plan.jsonl`; selection rule in `chosen_days` |
 | Fig. 8 energy and accuracy | `figures/fig8_tradeoff.pdf` | `make_figures.py tradeoff` | PROP, P1.3 |
+| Real feeders | `figures/fig9_feeders.pdf` | `make_figures.py feeders` | `RF_repaired/` (records and causes) |
+| Transfer | `figures/fig10_transfer.pdf` | `make_figures.py transfer` | TRA81, TRA8286 |
+| Value of evidence | `figures/fig11_value.pdf` | `make_figures.py value` | PSI81, PSI8286, PROP, P1.3 |
+| Voltage noise | `figures/fig12_noise.pdf` | `make_figures.py noise` | ROB, NOI81b, NOI8286 |
+| Two reconstructions | `figures/fig13_examples.pdf` | `examples.py`, then `make_figures.py examples` | stored trees of the case of `chosen_days` (SB 6 + 0, starts, PROP) and of the case of `chosen_feeder` (EDP2); the kept meters equal the records' |
 | Benchmark | `tables/benchmark.tex` | `make_tables.py` | `cases.json` (the generator at `fbe496d`) |
 | Passive comparison | `tables/passive.tex` | `make_tables.py` | E2P, starts, P1.1 |
 | Ablations | `tables/ablation.tex` | `make_tables.py` | E2P |
 | Passive against active | `tables/active.tex` | `make_tables.py` | starts, E2P, NOORD, PROP |
 | Matched spend; its sensitivity | `tables/matched.tex`, `sensitivity.tex` | `make_tables.py` | PROP, P1.3 |
 | Economics | `tables/economics.tex` | `make_tables.py` | PROP, P1.3 |
+| Real feeders, passive; with one probing day | `tables/feeders.tex`, `feeder_days.tex` | `make_tables.py` | `RF_repaired/`; EDP1, EDP2, EDP3 |
+| Robustness; other layouts; unmetered load | `tables/robustness.tex`, `layouts.tex`, `load.tex` | `make_tables.py` | ROB, NOI81b, NOI8286; LAY81, LAY8286b; UNM81 |
+| Transfer; value of evidence | `tables/transfer.tex`, `value.tex` | `make_tables.py` | TRA81, TRA8286; PSI81, PSI8286 |
 | Certificates and solver | `tables/certificates.tex` | `make_tables.py` | all of the above and `passive_full.json` |
 | Stopped orders (Appendix D, text of E5 "Solver"); two formulations at 20 s | `tables/order_quality.tex`, `order_solver.tex` | `order_solver.py`, with `diagnostics/order_quality.py` and `order_formulations.py` | `OQ/hours.jsonl` (2235 rows, md5 `08df7bef`), `OQb/hours.jsonl` (24 rows, `88e3c6b0`), the two `plan.jsonl`; `OFM/rows.jsonl` (2751 rows, `a61f9fd4`), `OFM/recheck.jsonl` (2259, `31d9f94a`), `OFMh/rows.jsonl` (2751, `4a1270db`); `P1/READ_ORDER_QUALITY.md`, `P1/READ_FORMULATION_COMPARISON.md` |
 
@@ -87,7 +95,8 @@ Rebuild (the records are local, not in the repository):
 ```
 bash: PTID_PENALTY=p2 PYTHONPATH=<topology_study at fbe496d>:<paper/scripts>
 python -B collect.py passive RUNS OUT;  python -B collect.py probing RUNS OUT;  python -B collect.py join RUNS OUT
-python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_figures.py OUT RUNS figures
+(the same for the other parts named in collect.py, before join)
+python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.py OUT tables;  python -B make_figures.py OUT RUNS figures
 ```
 
 `collect.py` recomputes every accuracy measure from the stored trees with one function; it copies no number from a report.

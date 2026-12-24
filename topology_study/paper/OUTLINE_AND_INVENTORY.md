@@ -41,7 +41,13 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | 7 | one probing day, chosen by a stated rule | hourly log | `day` | yes |
 | 8 | delivered energy and accuracy at equal spend | P1.2M, P1.3 | `tradeoff` | yes |
 | 9 (appendix) | the contrasting day | hourly log | `day` | yes |
-| - | a real feeder | needs PROP on the EDP feeders | - | **no**, see `MISSING_EXPERIMENTS.md` |
+| `fig9` | real feeders: accuracy by days, by feeder, causes of the losses | RF_repaired | `feeders` | yes, 2026-12-24 |
+| `fig10` | every method on the data of every rule | TRA | `transfer` | yes, 2026-12-24 |
+| `fig11` | accuracy against spending at three values of the evidence | PSI, P1.3 | `value` | yes, 2026-12-24 |
+| `fig12` | voltage noise; more days under noise | ROB, NOI | `noise` | yes, 2026-12-24 |
+| `fig13` | two reconstructions: a synthetic case and a real feeder, chosen by stated rules | stored trees | `examples` | yes, 2026-12-24 |
+
+The numbers of the later figures are those of the files; the paper numbers them by place.
 
 ## Tables
 
@@ -57,4 +63,6 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | status of the statements | - | yes |
 | stopped orders: found loss and open gap; two formulations at 20 s (Appendix D) | order quality check, formulation comparison (offline) | yes |
 | robustness (noise, cabinet cables, other layouts; 8 + 0) | ROB | yes, 2026-12-23 |
-| real feeders | needs PROP runs | **no** |
+| real feeders, passive; with one probing day | RF_repaired; EDP1-3 | yes, 2026-12-24 |
+| transfer; value of evidence; other layouts with a probing day; unmetered load | TRA; PSI; LAY; UNM | yes, 2026-12-24 |
+| real feeders with two and three probing days | EDM1, EDM2 | running |

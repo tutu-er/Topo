@@ -93,6 +93,12 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 - **What it means for applicability (no change of the design).** On these feeders the errors are whole wrong branches with an advantage of several H units, while one day of orders moves the evidence of a line by about one unit.
   One probing day is too little for that; more passive days do more (77.8% at 12 days, 82.5% at 16 over all 14 cases, before the repeated runs).
 
+## P1.1b Real feeders, two and three probing days
+
+**Group EDM1 (interim, 2026-12-24 16:27 UTC).** 32 jobs, no failure, digests equal, group check passed. It holds PROP and SB at 7 + 0 on the 14 cases, and the first full chain (F100, draw 0). The registered reading needs EDM2.
+- 7 + 0, 14 cases: PROP 69.5% (path 40.9%, 2 exact, 13 false lines, 9 lines certified, none wrong); SB 40.5%. PROP at 5, 6 and 8 days: 66.9, 67.8 and 70.9%. 177 of PROP's 578 node MIQPs stopped at a limit.
+- F100, draw 0, meters kept of 49 after 1, 2 and 3 days: PROP 43, 45, 40; without orders 45, 45, 42; passive at 6, 7, 8 days 45, 48, 42. One case, no conclusion. Every wrong tree of a day fits the data better than the truth.
+
 ## P1.2 Four other layouts, one probing day
 
 **All 48 cases (layouts A2s, A1b, A2s3, A2p2; seeds 81-86; 2026-12-24 05:55 UTC).** Groups LAY81 and LAY8286b, 288 jobs, digests equal, group checks passed, 204 job-h.

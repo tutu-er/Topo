@@ -959,6 +959,18 @@ the data favour the wrong tree by 2.4 to 18.4 units. One day of orders is too we
 \input{tables/feeder_days}
 \end{table}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.98\textwidth]{fig13_examples}
+\caption{Two reconstructions. Left: the case of Fig.~\ref{fig:day}. Right: the real feeder with the median share of kept meters after one probing day. The four trees of a case show the meters in the same order, so a branch that
+crosses others joins meters that are apart in the true tree. Triangle: substation. $x+y$: $x$ passive days and $y$ probing days.}
+\label{fig:examples}
+\end{figure*}
+
+\emph{Two examples.} Fig.~\ref{fig:examples} shows typical errors on two cases, both chosen by fixed rules. On the synthetic layout SB finds 15 of the 18 lines, but not the cabinet line; its tree places all branches at the board, and only
+17 of 52 meters agree. PROP finds a cabinet from five days, but with one branch of three meters too many and one too few; after the probing day its tree is the true one. On the real feeder PROP finds the outer of two nested
+junctions from five days. The two lines inside it are wrong by four to nine meters each. After the probing day they are still wrong, by four to eight meters. These errors cost 12 of 68 meters.
+
 \emph{A solver fault.} On 9 of the 42 records of the seven feeders (all six of one feeder) the solver's barrier method first returned a wrong solution of the least-squares problem that feeds six of the
 nine builders, mostly without reporting it. These feeders have customers without load and one with almost none. The scores and certificates do not use this problem, but the baselines and the first trees of SB and PROP
 do. We solved it again with the dual simplex method where the barrier's solution did not have the objective it reported, and repeated the 18 affected runs; the results above include them. The accuracy of PROP was
