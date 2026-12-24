@@ -240,6 +240,20 @@ def main(data, out):
                     +("--" if m == "SB" else f"{cnt(t['certified'])}/{cnt(t['false_cert'])}")+"\\\\")
     write(out, "layouts.tex", "lrrrrrr", ["Method, days & MAST (\\%) [95\\% CI] & Path & Cabinet & False & Exact & Certif.\\\\"], body)
 
+    # Table: one unmetered load (Appendix B)
+    body = []
+    base = {c for c, r in P("8+0 load board 0.05", "PROP").items()}
+    for name, point in [(f"{a}, {100*float(s):g}\\%", f"8+0 load {b} {s}") for a, b in (("Cabinet", "cabinet"), ("Line end", "end"), ("Board", "board")) for s in ("0.05", "0.1")]+[("No unmetered load", "8+0")]:
+        X, Y = ({c: r for c, r in P(point, m).items() if c in base} for m in ("PROP", "SB"))
+        assert len(X) == len(Y) == 4
+        t, q = total(X), [r["load"] for r in P(point, "PROP").values()] if "load" in point else None
+        if not q:
+            body.append("\\midrule")
+        body.append(f"{name} & {f1(t['mast'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & {cnt(t['false'])} & {cnt(t['certified'])}/{cnt(t['false_cert'])} & "
+                    +(f"{sum(x['modelled'] for x in q)}/4 & {sum(x['right'] for x in q)}/4" if q else "-- & --")+f" & {f1(total(Y)['mast'])}\\\\")
+    write(out, "load.tex", "lrrrrrrr", ["& \\multicolumn{6}{c}{PROP} & SB\\\\", "\\cmidrule(lr){2-7}\\cmidrule(l){8-8}",
+                                        "Place, share & MAST (\\%) & Cabinet & False & Certif. & Found & Place & MAST (\\%)\\\\"], body)
+
     # Table: real feeders (the seven together; the IEEE feeder apart, two draws of one network, so without intervals)
     body = []
     for part, title in (("R", "Seven real feeders, two draws each (14 cases)"), ("I", "IEEE European LV Test Feeder, two draws")):

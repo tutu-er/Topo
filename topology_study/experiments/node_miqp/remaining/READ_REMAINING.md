@@ -203,15 +203,37 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
   lines do not grow steadily with the days (12, 18, 15 of 20), although the accuracy does. At 8 noisy days the truth also scores better in four cases (by 1.1 to 16.0).
 - Prediction: right (repaired; the ratio a little below 1).
 
+## P4.2 One unmetered load
+
+**Complete (24 cases, 2026-12-24 11:34 UTC).** 48 runs, no failure, digests equal, group check passed. Layouts A1 and A2p, seed 81, two draws, 8 + 0. The load is homes, street lights or a charger.
+
+| Place, share of the metered energy | PROP: MAST % | Exact trees | Cabinet lines | Certified: true / false | Load found | At the true place | SB: MAST % |
+|---|---|---|---|---|---|---|---|
+| Cabinet, 5% | 99.6 | 3 of 4 | 6/6 | 2 / 0 | 4 of 4 | 4 of 4 | 51.6 |
+| Cabinet, 10% | 99.6 | 3 of 4 | 6/6 | 3 / 0 | 4 of 4 | 3 of 4 | 52.0 |
+| Line end, 5% | 100.0 | 4 of 4 | 6/6 | 2 / 0 | 4 of 4 | 4 of 4 | 60.7 |
+| Line end, 10% | 100.0 | 4 of 4 | 6/6 | 3 / 0 | 4 of 4 | 4 of 4 | 52.0 |
+| Board, 5% | 99.6 | 3 of 4 | 6/6 | 1 / 0 | 4 of 4 | 4 of 4 | 48.8 |
+| Board, 10% | 99.6 | 3 of 4 | 6/6 | 1 / 0 | 4 of 4 | 4 of 4 | 48.8 |
+| No unmetered load (stored) | 99.6 | 3 of 4 | 6/6 | 1 / 0 | - | - | 57.1 |
+
+- **PROP loses nothing.** Against the same case without the load: +0.13 points [0.00, 0.32], 2 better, 0 worse, 22 equal. In 22 runs the tree is the same as without the load; in the other two (A1, draw 0, line end) it is the true tree.
+- *Detection.* The PCC balance finds the load in all 24 runs: measured share 4.7 to 5.0% and 9.1 to 10.2% (threshold 1%). In the 96 main cases without a load it finds none.
+- *Place.* Right in 23 of 24. The other one (A2p, draw 1, 10% at a cabinet) lies one line too deep; its gap is 1.8, below the m + ln 50 = 8.5 a decided place needs. The place is decided in 14 runs, all right.
+- *SB* finds no cabinet line with or without the load; the change of its accuracy, -4.8 points [-15.4, 2.6], is not established.
+- **The prediction (found in all 24, at most 2 points lost) was right.** All 877 MIQPs of PROP are proved. No wrong certificate.
+- *Limits.* Four base cases, two layouts, one seed, homes only, one load per feeder, no probing day. How PROP does if the load is ignored was not run.
+- Computing: 13.9 job-h (15 planned).
+
 ## P4.1 Vote pool and swaps removed
 
 **All 96 cases, final (2026-12-24 11:20 UTC).** 384 runs, no failure, digests equal, both group checks passed. PROP is the stored run.
 
 | | Days | MAST % [95%] | Right path % | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | First tree problem: lines, seconds, stopped |
 |---|---|---|---|---|---|---|---|---|---|
-| PROP (stored) | 8 + 0 | 99.1 [98.5, 99.5] | 93.4 | 70 of 96 | 109/120 | 15 | 59 / 1 | 14.4 | 56, 7 s, 0 of 96 |
-| without the vote pool | 8 + 0 | 98.8 [98.1, 99.4] | 92.3 | 69 of 96 | 107/120 | 18 | 60 / 1 | 65.5 | 239, 3519 s, 65 of 96 |
-| without swaps | 8 + 0 | 98.9 [98.3, 99.4] | 91.0 | 68 of 96 | 104/120 | 21 | 59 / 1 | 11.8 | 56, 7 s, 0 of 96 |
+| PROP (stored) | 8 + 0 | 99.1 [98.5, 99.5] | 93.4 | 70 of 96 | 109/120 | 15 | 60 / 1 | 14.4 | 56, 7 s, 0 of 96 |
+| without the vote pool | 8 + 0 | 98.8 [98.1, 99.4] | 92.3 | 69 of 96 | 107/120 | 18 | 61 / 1 | 65.5 | 239, 3519 s, 65 of 96 |
+| without swaps | 8 + 0 | 98.9 [98.3, 99.4] | 91.0 | 68 of 96 | 104/120 | 21 | 60 / 1 | 11.8 | 56, 7 s, 0 of 96 |
 | PROP (stored) | 6 + 0 | 98.0 [97.3, 98.7] | 82.2 | 51 of 96 | 89/120 | 39 | 35 / 0 | 23.5 | 55, 7 s, 0 of 96 |
 | without the vote pool | 6 + 0 | 97.9 [97.1, 98.7] | 84.0 | 53 of 96 | 92/120 | 36 | 35 / 0 | 74.5 | 255, 3525 s, 83 of 96 |
 | without swaps | 6 + 0 | 97.9 [97.2, 98.6] | 82.5 | 51 of 96 | 89/120 | 40 | 35 / 0 | 19.7 | 55, 7 s, 0 of 96 |

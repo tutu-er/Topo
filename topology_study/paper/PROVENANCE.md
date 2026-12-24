@@ -22,7 +22,7 @@ independent confirmation, seeds 93-94 untouched.
 | **Reusable, equivalence documented** | PROP's A days (P1.2R); NOORD, A and M (P1.2R); SB, the nine builders, RNJ and RG with tuned tolerances, Park et al., Flynn et al. (P1.1) | see section 3 |
 | **Documented difference** | The panel of other layouts (48 cases at 8 + 0) | PROP itself since 2026-12-23 (`ROB/rows.jsonl`); the earlier rows of arm WG (240 s limits instead of 3600 s) are still collected but no longer reported |
 | **Historical only** | Noise, cable, short-record and unmetered-load studies (E5, E6, E10), the real-feeder case (E15), phases N to S, all X240 tables and the whole of the former Section IV | earlier arms (X240 to VAL0); several rows before the resource and offer corrections; not quoted as evidence for PROP |
-| **Needs a new run** | Noise, cable and unmetered load with PROP; EDP feeders with their own loads (P1.4); transfer matrix (P1.5); value-of-evidence sensitivity; probing days with better orders | see `MISSING_EXPERIMENTS.md` |
+| **Needs a new run** | EDP feeders with their own loads (P1.4); transfer matrix (P1.5); value-of-evidence sensitivity; probing days with better orders | see `MISSING_EXPERIMENTS.md` |
 | **Pending** | Independent confirmation on seeds 93-94 | not authorised |
 
 ## 3. Equivalence checks behind the reused rows
@@ -134,6 +134,7 @@ python -B cases.py OUT;  python -B make_tables.py OUT tables;  python -B make_fi
 | `PIPE/NOI8286/SHA256SUMS` | longer records under noise x1.5, digests of the group's files | 96 | `1b15ca0c` | fbe496d | no orders |
 | `PIPE/ABL81/SHA256SUMS` | PROP without the vote pool, without swaps, digests of the group's files | 64 | `e4b919cb` | fbe496d | no orders |
 | `PIPE/ABL8286/SHA256SUMS` | PROP without the vote pool, without swaps, digests of the group's files | 320 | `3e631ecc` | fbe496d | no orders |
+| `PIPE/UNM81/SHA256SUMS` | one unmetered load, 8 + 0, digests of the group's files | 48 | `b8b260ff` | fbe496d | no orders |
 | `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |
 <!-- /sources -->

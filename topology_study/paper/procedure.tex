@@ -997,8 +997,8 @@ is worse. One case makes more than half of it; without this case the gain is $0.
 \input{tables/layouts}
 \end{table}
 
-\emph{What is not covered.} We changed one condition at a time, and we ran no probing day under noise or with other cables. Larger gain errors, missing readings and unmetered loads
-have not been tested with PROP. The flow of each phase, meshed operation and topology changes during the record are outside the model of Section~\ref{sec:meas} and therefore not part of the tests.
+\emph{What is not covered.} We changed one condition at a time, and we ran no probing day under noise or with other cables. Larger gain errors and missing readings
+have not been tested with PROP. One unmetered load is tested on four cases only (Appendix~\ref{app:load}). The flow of each phase, meshed operation and topology changes during the record are outside the model of Section~\ref{sec:meas} and therefore not part of the tests.
 
 % =====================================================================
 \section{Conclusions and Limitations}\label{sec:concl}
@@ -1114,7 +1114,7 @@ somewhere exactly when $\delta<s_*-s_*^2/2$.
 \end{IEEEproof}
 
 \section{One Unmetered Load}\label{app:load}
-This extension is part of the method, but the present method has not been tested with an unmetered load. The PCC balance, less the estimated losses, gives the profile of the unmetered load:
+This extension is part of the method. The PCC balance, less the estimated losses, gives the profile of the unmetered load:
 \begin{equation}\label{eq:balance}
 u^P_t=P^{\rm pcc}_t-\sum_ip_{i,t}\Big(1+\frac{V_{0,t}-V_{i,t}}{V_{i,t}}\Big),\qquad u^Q_t\ \text{likewise}.
 \end{equation}
@@ -1135,6 +1135,17 @@ $s$ cross as meter sets.
 \end{IEEEproof}
 The \emph{place} of the load is reported as decided when every other place scores worse by at least $m+\ln50\approx8.5$, because it is chosen among about 50 places.
 Certificates compare meter sets only.
+
+\emph{Test with PROP.} Table~\ref{tab:load} adds one unmetered load of 5\% or 10\% of the metered energy to four cases with homes and eight passive days (24 runs; homes, street lights or a charger). The gate found the load
+in all 24 runs, and the measured share was 4.7\% to 5.0\% and 9.1\% to 10.2\%. PROP put it at the true place in 23 runs; in the other run it lies one line too deep. The place is decided in 14 runs, all of them right, and not in the wrong one. The
+metered homes lose no accuracy: in 22 runs the tree is the same as without the load, and in the other two it is the true tree, which PROP misses by one meter without the load. All cabinet lines are found, and no certificate is wrong. SB finds none of them. This is a small test: the 24 runs share four cases on
+two layouts, there is one load per feeder, and no probing day was run.
+
+\begin{table}[!t]
+\caption{One unmetered load, 8 + 0, four cases a row. Certif.: certified cabinet lines, true/false. Found: the gate detects the load. Place: it is at the true place in the tree}\label{tab:load}
+\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\input{tables/load}
+\end{table}
 
 \section{Builders, Baselines and Settings}\label{app:pool}
 \subsection{Tree builders}
