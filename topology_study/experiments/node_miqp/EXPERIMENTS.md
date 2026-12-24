@@ -6519,6 +6519,7 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   without swaps -0.2 [-0.5, 0.0] at 8 + 0 (0 better, 4 worse), nothing at 6 + 0: not shown to be needed, PROP keeps them;
   P1.1b registered 2026-12-24 (the user: "Yes, test it"): PROP with two and three probing days on the 14 real-feeder cases, with and without orders, and PROP and SB at 7 + 0 (`remaining/PLAN_REMAINING.md`, P1.1b);
   main comparison 5 + 3 less 8 + 0, second 5 + 3 less no orders; about 290 job-hours, 40 USD; prediction +3 (-2 to +8) and +2 (-2 to +6), neither clearly above 0.
+  Runner tested against stored days and the method's own code (equal); launched 2026-12-24 12:45 and 13:02 UTC (groups EDM1, EDM2).
   P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).

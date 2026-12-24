@@ -187,6 +187,16 @@ SB 0.10-0.16; a 5 + 0 start 0.77; a probing day with day end and checks 0.4-2.4 
 noise x 1.5 take 1.3 and 1.6 times 8 days; the ablation without votes twice PROP; four times the value of evidence 1.2 times
 the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
 
+Probing days 2 and 3 (P1.1b), 2026-12-24, both tests before EDM2 was added:
+
+| Test | Result |
+|---|---|
+| 1. Three stored first days without orders, run again by the new runner (F100, F36, F101; draw 0) | all 24 hours and the leading tree equal, but for the timed questions; 6 to 14 min in place of 50 to 55, as the unused end search is left out |
+| 2. Second day without orders of F100, draw 0: the runner against the method's own functions on data from the unpatched code | the same: 24 of 24 hours, the leading tree equal |
+| Checks of that day (data for 7 days, world, settings, no orders) | passed; data equal bit for bit |
+
+EDM1 started 12:45 UTC, EDM2 13:02 UTC. The days with orders were not compared hour by hour: their order problems stop at a time limit, so a repeat may choose other orders.
+
 ## Changes after the launch
 
 - **2026-12-23 19:26-19:36 UTC, EDP2.** Feeders F34 and F95 held: a solver fault in the builders' input (`../P3/NOTE_RHAT.md`). Decided 2026-12-24, see below.
