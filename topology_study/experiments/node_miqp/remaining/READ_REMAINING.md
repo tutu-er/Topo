@@ -73,6 +73,37 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 
 ## P1.2 Four other layouts, one probing day
 
+**All 48 cases (layouts A2s, A1b, A2s3, A2p2; seeds 81-86; 2026-12-24 05:55 UTC).** Groups LAY81 and LAY8286b, 288 jobs, digests equal, group checks passed, 204 job-h.
+
+**Reading by the rule: the framework generalises.** PROP's day beats the day without orders with the interval above 0, and no layout is worse on average.
+
+| Method and days | MAST % [95%] | Right path % | Behind cabinets % | F1 | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
+|---|---|---|---|---|---|---|---|---|---|
+| PROP 5 + 0 (the start) | 97.5 [96.0, 98.6] | 82.0 | 77.4 | 0.972 | 68/84 | 23 | 26 of 48 | 36 / 0 | 4 of 2292 |
+| PROP 6 + 0 | 98.9 [98.5, 99.4] | 87.9 | 84.8 | 0.984 | 73/84 | 15 | 33 of 48 | 43 / 2 | 1 of 1678 |
+| No orders 5 + 1 | 98.5 [97.1, 99.4] | 89.3 | 86.5 | 0.984 | 75/84 | 14 | 34 of 48 | 44 / 1 | 1 of 2624 |
+| **PROP 5 + 1** | **99.6 [99.4, 99.8]** | 97.3 | 96.6 | 0.995 | 82/84 | 3 | 41 of 48 | 54 / 0 | 0 of 2570 |
+| PROP 8 + 0 (stored) | 99.4 [98.9, 99.8] | 95.4 | 94.3 | 0.994 | 80/84 | 6 | 41 of 48 | 60 / 1 | 0 of 1640 |
+| SB 6 + 0 | 32.5 [30.5, 35.3] | 19.8 | 0.0 | 0.941 | 0/84 | 7 | 0 of 48 | - | 0 of 59 |
+| SB 8 + 0 | 40.2 [35.3, 47.2] | 20.2 | 1.6 | 0.948 | 2/84 | 21 | 0 of 48 | - | 0 of 57 |
+
+| Pair | Points [95%] | Cases better / worse / equal |
+|---|---|---|
+| PROP 5 + 1 less no orders 5 + 1 | +1.08 [0.24, 2.54] | 9 / 0 / 39 |
+| PROP 5 + 1 less PROP 6 + 0 | +0.67 [0.29, 1.08] | 10 / 0 / 38 |
+| PROP 5 + 1 less PROP 8 + 0 | +0.19 [-0.19, 0.65] | 4 / 4 / 40 |
+| PROP 6 + 0 less SB 6 + 0 | +66.5 [63.6, 68.6] | 48 / 0 / 0 |
+
+- By layout (PROP 6 + 0, no orders, PROP 5 + 1): A2s 98.5, 98.8, 99.3; A1b 99.7, 96.8, 99.7; A2s3 99.7, 99.7, 100.0; A2p2 98.1, 98.4, 99.5.
+- **One case carries more than half of the gain**: A1b, draw 0, seed 86 gives 18 of the 32 meters. Without it the gain is +0.52 [0.15, 0.95], still above 0 (a check added after the result). Seeds 82-86 alone: +1.11 [0.14, 2.89].
+- That case shows what the orders do. On the day without orders a wrong tree (34 of 52 meters) scores 2.1 H units better than the true one; the search had the true tree in hand and rightly gave the other. On PROP's day the
+  true tree scores 1.8 units better than the tree from the other start (49 of 52) and is returned.
+- 42 true lines were missing at the start: 13 were a question of their own, all 13 had an order while open, 10 of them were found. Of the other 29, 24 were found.
+- Three wrong certificates, none on PROP's day: the same 30-meter line of A2p2, draw 0, seed 85 at 6 + 0 and on the day without orders (both 8.15 H units, m is 4.6), and a 23-meter line of A2p2, draw 1, seed 86 at 6 + 0 (6.68).
+  PROP's orders corrected the first; in the second case the start at 5 + 0 was already exact.
+- Cost of a day: 480 CNY for 136 kWh, 182 orders to 19 homes. The 26 cases that were exact from the start still cost 365 CNY on average. One of them had no open question and cost nothing (A2p2, draw 1, seed 86).
+- Prediction: 99% or more is right (99.6). The gain was predicted below 0.5 points and perhaps not shown; it is larger and shown, because the day without orders was worse than predicted (98.5, not above 99).
+
 **Seed 81 (8 cases, interim, 2026-12-24 00:25 UTC).** 48 jobs, no failure, digests equal, group check passed.
 
 | Method and days | MAST % [95%] | Exact trees | Cabinet lines | False lines | Certified: true / false |
