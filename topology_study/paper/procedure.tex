@@ -156,7 +156,8 @@ $q_R(u)$; $\kappa_R$; $w_R$; $\psi$ & Predicted separation (\ref{eq:sep}); share
 \subsection{Measurements and assumptions}\label{sec:meas}
 The feeder is radial. Its root is the point of common coupling (PCC) at the transformer, where voltage $V_{0,t}$ and
 power are metered. Each of the $n$ customers has a meter that reports hourly means of active power $p_{i,t}$, reactive
-power $q_{i,t}$ and voltage $V_{i,t}$. Cabinets and joints have no meters. We assume balanced operation and one topology
+power $q_{i,t}$ and voltage $V_{i,t}$. Cabinets and joints have no meters. The method is designed for the usual balanced
+DistFlow model~\cite{baran}, which describes a three-phase feeder by its single-phase equivalent; the flow of each phase is outside its scope. We assume one topology
 during the record. Every load is metered. Appendix~\ref{app:load} extends the method to one unmetered load; the PCC
 balance showed none in the cases of this paper.
 
@@ -185,8 +186,8 @@ y_t=2\sum_{C\in F}z_C\big[r_C\,z_C\tp p_t+x_C\,z_C\tp q_t\big]+\varepsilon_{0,t}
 with $z_C\in\{0,1\}^n$ the incidence vector of $C$. Each line adds its impedance times the power of all meters behind it
 to the drop of each of those meters. $\varepsilon_{0,t}$ is the error of the PCC voltage, $o$ holds constant offsets of
 the meters and $e_t$ their noise. The coefficients are bounded, $0\le r_C,x_C\le\bar\theta$ with $\bar\theta=1$~pu
-(0.8~$\Omega$ at 0.4~kV and 200~kVA). The model neglects losses and phase unbalance. The simulated readings of
-Section~\ref{sec:exp} come from an AC power flow, so the model error is part of the test.
+(0.8~$\Omega$ at 0.4~kV and 200~kVA). The model neglects losses. The simulated readings of the 96 cases in
+Section~\ref{sec:exp} come from an AC power flow, so this error is part of the test.
 
 \subsection{Bounded impedance fit}\label{sec:fit}
 Offsets and the common PCC error are removed before fitting. Subtracting each meter's time mean
@@ -912,8 +913,8 @@ the hourly cap. (c) Settled spending.}
 The 96 cases vary loads, noise, power factors and participants, but only over four synthetic layouts. We therefore test PROP on real feeders and under other conditions.
 
 \emph{Real feeders.} We took seven feeders of the non-synthetic European LV test system~\cite{koirala}, with 49 to 78 customers and at least one cabinet line. The layout, the cables and the hourly
-profiles are the real ones. We assumed three times the recorded load, capped at the fuse, service cables of 15 to 25~m$\Omega$, power factors of 0.90 to 0.99, our meter errors and loads balanced over the three
-phases. Each feeder has two draws and records of 8, 12 and 16 days; the IEEE European LV Test Feeder is shown apart. The seven are selected, not a random sample, and an earlier version of the method had been studied
+profiles are the real ones. We assumed three times the recorded load, capped at the fuse, service cables of 15 to 25~m$\Omega$, power factors of 0.90 to 0.99, our meter errors and the single-phase equivalent of the
+model. Their voltages come from the linearised flow; between meters it differs from the AC flow by at most $3\times10^{-5}$~pu (rms), against a meter noise of $5\times10^{-4}$~pu. Each feeder has two draws and records of 8, 12 and 16 days; the IEEE European LV Test Feeder is shown apart. The seven are selected, not a random sample, and an earlier version of the method had been studied
 on them. The reading rules were fixed before the runs.
 
 \begin{table*}[!t]
@@ -991,7 +992,7 @@ is worse. One case makes more than half of it; without this case the gain is $0.
 \end{table}
 
 \emph{What is not covered.} We changed one condition at a time, and we ran no probing day under noise or with other cables. Larger gain errors, missing readings and unmetered loads
-have not been tested with PROP. The same holds for unbalanced phases, meshed operation and topology changes during the record, which the model excludes; the real feeders too were simulated with balanced loads.
+have not been tested with PROP. The flow of each phase, meshed operation and topology changes during the record are outside the model of Section~\ref{sec:meas} and therefore not part of the tests.
 
 % =====================================================================
 \section{Conclusions and Limitations}\label{sec:concl}
@@ -1003,8 +1004,9 @@ the same day without orders. At equal spending, targeted orders were better than
 The limitations are the following.
 \begin{itemize}
 \item \emph{Development evidence.} The method was designed on the cases reported. An independent confirmation is still to be done.
-\item \emph{Networks.} On seven selected real feeders PROP needs 16 days to keep 82\% of the meters, and two of them stay below 60\%. The simulation shares the radial, balanced structure of the model, so we make no
-claim about unbalanced feeders or about real feeders in general.
+\item \emph{Networks.} On seven selected real feeders PROP needs 16 days to keep 82\% of the meters, and two of them stay below 60\%. These seven are a selection, so we make no
+claim about real feeders in general.
+\item \emph{Scope.} The method and all tests use the radial, balanced DistFlow model. A feeder must be described well by its single-phase equivalent.
 \item \emph{Meter precision.} The results need voltage readings with an hourly noise near 0.05\%. At 0.075\% and 0.1\% the accuracy after eight days falls to 91.7\% and 76.4\%, and a cabinet cable of
 half the impedance has a similar effect (80.4\%). At 0.075\% a record of 18 days repaired the loss on 32 cases; at higher noise the days needed are only an extrapolation.
 \item \emph{Homes.} On the 48 main cases with homes neither the orders nor their targeting show a clear benefit, because recorded data already give 99\%. On four other layouts with homes the orders added $1.1$ points,

@@ -1,6 +1,9 @@
 # P3.2: does the paper need a test of phase imbalance or other model error?
 
-Written 2026-12-23 (UTC). **A proposal for the user's review. Nothing here is scheduled or run.**
+**DECLINED by the user on 2026-12-24: "our method is designed for typical (LIN)DISTFLOW, rather than phase flow". Not run and not to be proposed again; kept as a record only.** The paper names the balanced
+DistFlow model as its scope.
+
+Written 2026-12-23 (UTC) as a proposal. Nothing here was scheduled or run.
 
 ## Answer
 

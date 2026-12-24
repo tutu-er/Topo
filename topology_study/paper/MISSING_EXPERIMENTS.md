@@ -26,5 +26,5 @@ Rows 3b to 8 are registered since 2026-12-23 and run in one queue, with updated 
 Rows 3 and 4 decide what the paper may claim about networks and meter precision, so they come before a freeze.
 Rows 5 to 7 strengthen single paragraphs. Confirmation comes last because any change made after rows 1 to 6 would void it.
 Costs in rows 3 and 7 follow the estimates in `experiments/node_miqp/INVENTORY.md`. The robustness runs were first
-estimated at 60 job-h and took 432: under noise the node MIQPs take far longer. Row 4 must be estimated from those rows. Model mismatch (unbalance)
-is in no row.
+estimated at 60 job-h and took 432: under noise the node MIQPs take far longer. Row 4 must be estimated from those rows. Phase imbalance
+is outside the scope of the method (balanced DistFlow; the user, 2026-12-24) and is not a missing experiment.

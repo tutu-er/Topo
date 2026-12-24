@@ -134,7 +134,7 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
 - **Prediction**: detected in all 24; at most 2 points lost.
 
 ### P3.2 Three-phase imbalance and other model mismatch
-A proposal only, written while the queue runs. No new physical model without the user's review.
+**Closed by the user, 2026-12-24: no such test.** "our method is designed for typical (LIN)DISTFLOW, rather than phase flow". The paper states the balanced DistFlow model as its scope.
 
 ## 4. Small tests before the launch
 The queue manager was tested on the server with short dummy jobs: order and dependencies, repeats, a wrong job, a failed final

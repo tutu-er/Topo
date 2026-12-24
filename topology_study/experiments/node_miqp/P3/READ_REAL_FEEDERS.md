@@ -71,7 +71,7 @@ one, are scored again on other versions of the same readings. The fixed gain err
 - F36 is the clearest case of too little information: 16 days do not help.
 
 **What this test cannot show.** The loads are balanced over the phases and the flow is linear, as PROP assumes. So it contains almost no model
-mismatch, and says nothing about unbalanced feeders. `remaining/PROPOSAL_MODEL_MISMATCH.md` proposes that test.
+mismatch. The flow of each phase is outside the scope of the method (the user, 2026-12-24), so no test of it follows.
 
 ## FIEEE, shown apart
 
