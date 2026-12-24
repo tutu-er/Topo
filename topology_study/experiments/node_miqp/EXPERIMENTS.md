@@ -6517,6 +6517,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   better than the true one, so the search is not the cause; P1.2 done (48 cases): "generalises", 99.6% against 98.5% without orders, +1.1 [0.2, 2.5]; P3.1 done (32 cases): 1.5 times the noise costs 6.1 points at 8 days, 18 days repair it (99.1 against 99.2%), T / sigma^2 supported (ratio 0.99);
   P4.1 done (96 cases, 2026-12-24): no loss of accuracy is shown without the vote pool (-0.3 [-0.7, 0.0] at 8 + 0, -0.1 at 6 + 0) but 148 of 192 first problems then stop at the hour, so it is there for speed;
   without swaps -0.2 [-0.5, 0.0] at 8 + 0 (0 better, 4 worse), nothing at 6 + 0: not shown to be needed, PROP keeps them;
+  P1.1b registered 2026-12-24 (the user: "Yes, test it"): PROP with two and three probing days on the 14 real-feeder cases, with and without orders, and PROP and SB at 7 + 0 (`remaining/PLAN_REMAINING.md`, P1.1b);
+  main comparison 5 + 3 less 8 + 0, second 5 + 3 less no orders; about 290 job-hours, 40 USD; prediction +3 (-2 to +8) and +2 (-2 to +6), neither clearly above 0.
   P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).

@@ -136,6 +136,25 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
 ### P3.2 Three-phase imbalance and other model mismatch
 **Closed by the user, 2026-12-24: no such test.** "our method is designed for typical (LIN)DISTFLOW, rather than phase flow". The paper states the balanced DistFlow model as its scope.
 
+### P1.1b Real feeders, two and three probing days (EDM1, EDM2; registered 2026-12-24 before any of its runs; the user: "Yes, test it")
+- **Question.** Does a larger share of probing days raise the accuracy on real feeders? The earlier ladder (E15, method X240, other start days) suggested it: over 8 days in all, seed 81, 65.3% at 8 + 0, 69.9 at
+  7 + 1, 71.3 at 6 + 2, 73.9 at 5 + 3. PROP was only tested with one probing day, and that ladder had no days without orders beside it.
+- **Runs.** The 14 cases of P1.1 (seven real feeders, two draws, seed 81). Each stored chain goes on from its 5 + 1 day to 5 + 2 and 5 + 3: 28 chains (PROP's orders, and no orders), 56 jobs. Beside them PROP and SB
+  at 7 + 0 (28 jobs). PROP and SB at 6 + 0 and 8 + 0 are stored.
+- **Small test first.** (1) Three stored days without orders are run again through the new runner: every hour's log and the leading tree must be the stored ones. (2) EDM1 runs F100, draw 0; its second day without orders must equal that of
+  the method's own functions on data built by the unpatched code. EDM2, the other 13 cases, is added after both. EDM1 also holds the runs at 7 + 0, which need nothing new.
+- **Method.** PROP unchanged: the same code (fbe496d), weights, budget (30000 CNY a day, 2000 an hour), limits, day end from two starts and run budget. Each day starts from PROP's tree at the end of the day before
+  and scores all data so far (`multi_day.py`), as the method's own loop over several days does. eta stays that of the 5 passive days. Homes and batteries start each day anew, as in that loop. The day's older end search (VAL0),
+  which was only a check beside PROP's own day end, is left out; nothing that PROP delivers uses it.
+- **Checks of every day**: the data equal those of the unpatched code for several days, bit for bit; the chain without orders has the passive data; both chains of a case share what no order can change; start tree = PROP's tree of the
+  day before; settings, participants, day end and wrong certificates as in P1.1.
+- **Main comparison**: PROP 5 + 3 less PROP 8 + 0, on the same eight days, MAST over the 14 cases, interval over the seven feeders. **Rule:** "more probing days help on the real feeders" if the interval is above 0 and more feeders are
+  better than worse. **Second comparison, same rule:** PROP 5 + 3 less the same three days without orders; it tells whether the orders are the cause, and not the day ends in between.
+- **Also reported**: 5 + 1, 5 + 2, 5 + 3 less no orders, less x + 0 with the same number of days, and SB; every case; the evidence of the lines missing at 5 + 0 day by day; CNY and kWh; proved and stopped solves; wrong certificates.
+- **Prediction**: 5 + 3 less 8 + 0: +3 points (-2 to +8); less no orders: +2 (-2 to +6); neither clearly above 0 with only seven feeders. Most of any gain on F34 and F95, little on F36, none on F83 (exact already). At most one wrong certificate.
+- **Cost**: 56 days about 245 job-hours and 7 + 0 about 43. The days of a chain follow each other, so the server is busy for about 11 to 12 hours, at most 56 cores in use at the start and 28 later: about 40 USD. The user was told 35 to 45.
+- **Limits**: seed 81 only; one draw of homes with batteries or loads that can be shifted; three days at the reference budget; no other method on the probed data. Whatever comes out, PROP is not changed.
+
 ## 4. Small tests before the launch
 The queue manager was tested on the server with short dummy jobs: order and dependencies, repeats, a wrong job, a failed final
 check, a restart with a job still running, a group added later, low memory, and the brake after five failures in a row. All passed.

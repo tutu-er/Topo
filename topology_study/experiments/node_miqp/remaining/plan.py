@@ -200,12 +200,40 @@ def passive_again():
                  needs=[], hours=H[arm, x], gb=gb(EDP[x], d)) for x, k, d in PASSIVE for arm in ("PROP", "SB")]
 
 
+def more_days(name, first):
+    """P1.1b: probing days 2 and 3 of the 14 chains with orders and the 14 without, each after its own day before; and PROP and SB on 7
+    passive days, beside 5 + 2. first: the small test (F100, draw 0) and the runs at 7 + 0; else the other 13 cases. Hours: the first day's (loop, day end, checks) without the search that multi_day.py leaves out."""
+    LOOP = dict(F397=1.7, F34=1.6, F95=1.4, F83=.7, F36=1.0, F100=.5, F101=.7)
+    END = dict(F397=3.8, F34=3.6, F95=3.6, F83=3.4, F36=3.5, F100=1.8, F101=3.3)
+    J = []
+    for x in EDP:
+        for k in (0, 1):
+            c, g = f"main_edp_feeder_{x}_{k}_n{EDP[x]}_s81", "EDP1" if (x, k) == ("F100", 0) else "EDP3" if x in ("F34", "F95") else "EDP2"
+            if first:
+                J += [x0("PROP7", c, EDP8[x], 7, "PROP", "--budget", "--span16"), x0("SB7", c, .3, 7, "SB", "--budget", "--span16")]
+            if first != ((x, k) == ("F100", 0)):
+                continue
+            for kind in ("noord", "proposed"):
+                past, need = [f"{RUNS}/PIPE/{g}/jobs/{kind}_{short(c)}"], f"{g}/{kind}_{short(c)}"
+                for d in (2, 3):
+                    i = f"{kind}{d}_{short(c)}"
+                    J.append(dict(id=i, cmd=[PY, "-B", f"{Q5}/multi_day.py", "day", "@DIR", c, "--kind", kind, "--past", *past],
+                                  needs=[need], hours=round(LOOP[x]+END[x], 2), gb=gb(EDP[x], 5+d)))
+                    past, need = [*past, f"@GROUP/jobs/{i}"], i
+    return json.loads(json.dumps(group(name, 13, J, env={"PIPE_REPAIR": "1"})).replace(f":{Q}\"", f":{Q5}\"").replace(f"{Q}/", f"{Q5}/"))
+
+
+Q5 = f"{HOME}/PIPEin5"
+
 GROUPS = {
     "EDP1": lambda: group("EDP1", 10, feeders(("F100",), (0,))),
     "EDP2": lambda: group("EDP2", 11, feeders(("F34", "F95", "F397", "F36", "F83", "F101"), first=FIRST)+feeders(("F100",), (1,), FIRST)),
     # F34 and F95 of EDP2, held 2026-12-23, and the touched passive runs: with the repaired R-hat (the user, 2026-12-24)
     "EDP3": lambda: repaired("EDP3", 11, feeders(("F34", "F95"), first=FIRST)),
     "RFR": lambda: repaired("RFR", 12, passive_again()),
+    # probing days 2 and 3 on the real feeders (the user, 2026-12-24); EDM2 is added after the test of EDM1's first case
+    "EDM1": lambda: more_days("EDM1", True),
+    "EDM2": lambda: more_days("EDM2", False),
     "LAY81": lambda: group("LAY81", 20, layouts((81,))),
     "LAY8286": lambda: group("LAY8286", 21, layouts(REST), ["LAY81"]),
     "TRA81": lambda: group("TRA81", 30, transfer((81,)), env={"PTID_ETA_HOURS": "120"}),

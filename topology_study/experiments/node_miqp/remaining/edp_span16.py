@@ -4,7 +4,7 @@ probing day follows the first 5 of that test's 8, 12 and 16 days. The reserved f
   python edp_span16.py SCRIPT ARGS      a diagnostics script with these cases (Linux: its workers are forked)
 
 PIPE_BUDGET=1: every node MIQP and the first tree's MIQP have robustness.py's run budget, counted from the script's start, as
-that test's searches have. PIPE_REPAIR=1: the builders' R-hat QP is repaired where Gurobi's barrier did not solve it
+that test's searches have. PIPE_PAST, PIPE_LEAD_END: probing days 2 and 3 (multi_day.py). PIPE_REPAIR=1: the builders' R-hat QP is repaired where Gurobi's barrier did not solve it
 (rhat_repair.py; the user, 2026-12-24). The log says when a limit is first shortened. The hourly loop of a probing day never has it: its
 MIQPs stop at 240 s anyway."""
 
@@ -32,6 +32,12 @@ def install():
             raise SystemExit(f"refused: {layout}, seed {seed}, draw {index}")
         return replace(guarded(layout, seed, index, *scale), start=RF.start_of(layout, index))
     FC.make_feeder, FC._span16 = make_feeder, True
+    if os.environ.get("PIPE_PAST") or os.environ.get("PIPE_LEAD_END") == "1":       # a second or third probing day
+        import multi_day
+        if os.environ.get("PIPE_PAST"):
+            multi_day.past()
+        if os.environ.get("PIPE_LEAD_END") == "1":
+            multi_day.lead_end()
 
 
 def budget():
