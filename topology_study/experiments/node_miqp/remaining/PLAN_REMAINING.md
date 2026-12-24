@@ -195,7 +195,8 @@ Probing days 2 and 3 (P1.1b), 2026-12-24, both tests before EDM2 was added:
 | 2. Second day without orders of F100, draw 0: the runner against the method's own functions on data from the unpatched code | the same: 24 of 24 hours, the leading tree equal |
 | Checks of that day (data for 7 days, world, settings, no orders) | passed; data equal bit for bit |
 
-EDM1 started 12:45 UTC, EDM2 13:02 UTC. The days with orders were not compared hour by hour: their order problems stop at a time limit, so a repeat may choose other orders.
+EDM1 started 12:45 UTC, EDM2 13:02 UTC. A day with orders cannot be repeated exactly: on F100, draw 0, all 24 order problems of the day stop at their time limit, in the stored run and in a repeat. In hour 0
+every score, weight and forecast of the repeat was equal and the order was not; from then on the data differ. So one chain is one sample of PROP's orders, and the reading rests on the 14 cases together.
 
 ## Changes after the launch
 
