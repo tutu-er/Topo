@@ -5,6 +5,8 @@
                               function, limits, run budget and data check as the stored run; only the builders' input can differ
   final GROUPDIR PLAN.json    jobs.py's check of a finished group; then every run that starts from a data set found wrong must
                               have repaired it (its log says so), and the probing days that needed a repair are counted
+  merge RF GROUPDIR OUT       the stored passive rows with the 18 repeated ones in place of theirs (OUT/rows.jsonl, OUT/tuned.jsonl),
+                              for real_feeders.py read; the stored folder RF stays as it is
 
 Needs PIPE_REPAIR=1 (edp_span16.py). Exits 3 when the data or the settings are wrong, as jobs.py."""
 
@@ -55,8 +57,35 @@ def final(D, plan):
     print(f"REPAIR CHECK PASSED: {n['start']} runs repaired their R-hat; {n['day']} of {n['days']} probing days needed it")
 
 
+def merge(rf, group, out):
+    import real_feeders as RF
+    jobs.need((group/"PASSED").exists(), f"{group} has not passed")
+    old = {r["key"]: r for r in jobs.rows(rf/"rows.jsonl")}
+    new = [json.loads(p.read_text()) for p in sorted(group.glob("jobs/*/row.json"))]
+    want = {f"{x}|{k}|{d}|{arm}" for x, k, d in PASSIVE for arm in ("PROP", "SB")}
+    jobs.need({r["key"] for r in new} == want and len(new) == len(want), "not the 18 runs")
+    for r in new:
+        o = old[r["key"]]
+        jobs.need(r["repaired"] and not o.get("repaired") and r["feeder"] == o["feeder"] and RF.same_data(r["fingerprint"], o["fingerprint"])
+                  and r["penalty"] == o["penalty"] and r["code"]["commit"] == o["code"]["commit"], f"{r['key']}: other data or settings")
+        arm = RF.ARMS[r["arm"]]
+        lines = lambda T: sorted(tuple(sorted(C)) for C in T)
+        moved = [b for b, T in r["builder_trees"].items() if lines(T) != lines(o["builder_trees"][b])]
+        print(f"{r['key']:14s} tree {'the same' if lines(r['arms'][arm]['tree']) == lines(o['arms'][arm]['tree']) else 'CHANGED'}, H {o['H']['found']:.2f} -> "
+              f"{r['H']['found']:.2f} (truth {r['H']['true']:.2f}); builders changed: {', '.join(moved) or 'none'}")
+        old[r["key"]] = r
+    tuned = {t["key"]: t for t in jobs.rows(rf/"tuned.jsonl")}
+    tuned.update({r["key"]: dict(key=r["key"], tol=RF.TOL, tuned_builders=r["tuned_builders"]) for r in new if r["arm"] == "SB"})
+    out.mkdir(parents=True, exist_ok=True)
+    for f, X in (("rows.jsonl", old), ("tuned.jsonl", tuned)):
+        (out/f).write_text("".join(json.dumps(r)+"\n" for r in X.values()), encoding="utf-8")
+    print(f"{len(old)} rows, {len(new)} of them repeated; {len(tuned)} tuned")
+
+
 def main(a):
     try:
+        if a[0] == "merge":
+            return merge(*map(Path, a[1:]))
         if a[0] == "final":
             return final(Path(a[1]), a[2])
         D, t = Path(a[1]), time.time()

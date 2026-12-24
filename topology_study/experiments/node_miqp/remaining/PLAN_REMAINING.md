@@ -179,7 +179,8 @@ the reference. The real feeders at 5 and 6 days: a guess until P0 has finished.
   - **EDP3**: the 20 held probing jobs of F34 and F95, unchanged but for the repair, 93 job-h (part of the 240 planned for P1.1).
   - *What changes.* Only the R-hat of a data set where the solver's answer does not have the objective that the solver reports. From it come six of the nine simple builders, RNJ and RG, and so the
     first trees of SB and PROP. PROP's formulation, scores, search, limits and certificates are the same. A sound R-hat is returned bit for bit, so no other run needs repeating.
-  - *Gate.* The repair must solve all 17 faulty data sets (9 passive, 8 with 5 or 6 days) and leave three sound ones equal to the last bit. The groups' final check wants a repair in the log of
+  - *Gate.* The repair must solve all 17 faulty data sets (9 passive, 8 with 5 or 6 days) and leave three sound ones equal to the last bit. (F34, draw 0, 6 days
+    counts from the test of 2026-12-23 with the same code: the barrier alone takes 38 minutes there.) The groups' final check wants a repair in the log of
     every run that starts from a faulty data set.
   - *Reading.* The registered readings, unchanged: the passive table (`../P3/PLAN_REAL_FEEDERS.md`) with the 18 repeated rows in place of the old ones, and P1.1 over all 14 cases. The old numbers
     (PROP 69.3 / 77.8 / 82.5%, SB 44.5 / 46.1 / 48.8%) stay on record beside the new ones; the new ones go into the paper, whichever way they move.
