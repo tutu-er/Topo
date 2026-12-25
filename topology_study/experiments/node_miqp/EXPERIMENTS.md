@@ -6531,6 +6531,8 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   causes and predictions: `real_feeders/PLAN_RF.md`. Seven feeders, lines from 0.5 milliohm on, 8 to 20 passive days from the first hour, PROP unchanged (fbe496d). Paper, freeze and confirmation are set aside by the user; seeds 93-94 and the
   seven reserved feeders untouched. RF5 to RF9 wait for the user's review.
   P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
+  **First results (2026-12-25, 42 stored runs, `real_feeders/REPORT_RF.md`)**: PROP 79.1%; with the true structure given 89.3%; the better of two prices chosen with the truth 83.9%; search failures 1.4 points; every true
+  line in the pool changes no tree. At 0.5 milliohm only F36 changes (one line, 13 customers). RF2 (126 jobs) is prepared and not started.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own
