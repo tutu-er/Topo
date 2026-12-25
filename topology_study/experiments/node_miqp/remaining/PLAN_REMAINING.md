@@ -218,6 +218,9 @@ Probing days 2 and 3 (P1.1b), 2026-12-24, both tests before EDM2 was added:
 EDM1 started 12:45 UTC, EDM2 13:02 UTC. A day with orders cannot be repeated exactly: on F100, draw 0, all 24 order problems of the day stop at their time limit, in the stored run and in a repeat. In hour 0
 every score, weight and forecast of the repeat was equal and the order was not; from then on the data differ. So one chain is one sample of PROP's orders, and the reading rests on the 14 cases together.
 
+PROP-greedy (P4.3), 2026-12-25, on the PC before the launch: A1 (seed 81, draw 0) at 8, 6 and 5 days and M1 at 8 days, about 4 minutes each. No node MIQP in the search, only in the certificate; penalty, builders and first tree equal to PROP's
+stored rows (first tree and builders not stored at 5 days); the same final tree as PROP in all four. The reader was tested on these rows, and on a changed tree for the part on differing trees.
+
 ## Changes after the launch
 
 - **2026-12-23 19:26-19:36 UTC, EDP2.** Feeders F34 and F95 held: a solver fault in the builders' input (`../P3/NOTE_RHAT.md`). Decided 2026-12-24, see below.
