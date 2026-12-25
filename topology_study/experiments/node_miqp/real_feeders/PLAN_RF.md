@@ -23,7 +23,7 @@ comparison, no synthetic reruns; seeds 93-94 and the seven reserved feeders are 
 | baselines | SB; RNJ and RG with the paper's tolerances; best of nine builders | the same |
 
 No lower bound on fitted impedances is added. The record has 481 hourly values: 20 days and one hour, so 20 days have **one** window. The two draws are two simulations on the same
-load record. They also share the random meter errors (the stream depends on seed, number of meters and hour, not on the draw). The feeder is the unit: seven, not fourteen.
+load record. They also share the random meter errors (the stream depends on seed, number of meters and hour, not on the draw), so from a common start they are nearly the same experiment. The feeder is the unit: seven, not fourteen.
 
 An old row is used again only where start, days, network and the md5 or fingerprint of the readings are equal.
 
@@ -52,6 +52,9 @@ H = RSS/2 + beta |T|, RSS in units of the noise variance; every tree is fitted a
 | random noise | perfect readings and readings with the fixed gain errors prefer the truth; the readings of the run do not |
 | fixed meter errors | perfect readings prefer the truth, readings with the fixed gain errors do not |
 | model mismatch | the error fits perfect readings better than the truth by more than 0.5 |
+
+  An event that has *more* lines than the truth is never "limited excitation" (added before any event was computed): perfect readings refuse it by the price
+  alone, so it is random noise, or fixed meter errors, by the rules of those rows.
 
   Sensitivity: the limit 3.0 also at 1.0 and at m = 4.6. Every event also gets the share of 20 new noise draws in which the truth wins, and the same at half the noise.
 - **Each missing line**: D_C (rise of RSS/2 when it is deleted from the truth), beta, the nearest line of PROP's tree, and the customers wrongly in or out. Two questions are kept apart: does the line exist (a line with at least half of the
