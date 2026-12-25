@@ -1,5 +1,10 @@
 # Topology identification with the node MIQP: standalone code
 
+> **Outdated copy (marked 2026-12-25).** This directory holds the earlier method X240, last updated on 2026-12-06. It is not
+> the current method PROP (arm `WGT`), and `check_equivalence.py --quick` fails 3 of its 5 checks against this branch's `ptid/`.
+> "The proposed method" below means X240. For PROP, use `topology_study/standalone` on the branch
+> `exp/prop_audit_port_20261222` (all 5 quick checks pass there; checked 2026-12-25).
+
 The proposed method: Algorithm 1 (identification) and Algorithm 2 (one probing day), with the case studies and every
 component, in one directory that runs on its own. Nothing else in the repository is imported (`check_equivalence.py`
 verifies it).
