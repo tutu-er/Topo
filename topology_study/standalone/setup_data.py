@@ -11,7 +11,9 @@
     python setup_data.py --from DIR            # or from DIR holding edp_profiles.npz and pvgis_oviedo_2019/
 """
 import argparse
+import json
 import shutil
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -24,7 +26,6 @@ def main():
     p.add_argument("--allow-other", action="store_true", help="keep data whose md5 differs from the study's")
     a = p.parse_args()
     data = HERE/"data"
-    data.mkdir(exist_ok=True)
     if a.src:
         npz, pv = Path(a.src)/"edp_profiles.npz", Path(a.src)/"pvgis_oviedo_2019"
     else:
@@ -33,18 +34,28 @@ def main():
         raise SystemExit(f"missing {npz} or {pv}: build edp_profiles.npz with topo/cases/edp.py from the EDP dataset, "
                          "or pass --from DIR")
     import datafp
-    shutil.copy2(npz, data/"edp_profiles.npz")
-    (data/"pvgis_oviedo_2019").mkdir(exist_ok=True)
-    for f in pv.iterdir():
-        if f.suffix in (".csv", ".txt"):
-            shutil.copy2(f, data/"pvgis_oviedo_2019"/f.name)
-    bad = datafp.check(data)            # the copies against the study's files (md5): refuse other data unless asked
-    import json
-    (data/"MANIFEST.json").write_text(json.dumps(dict(files=datafp.files(data), study=not bad), indent=1),
-                                      encoding="utf-8")
-    if bad and not a.allow_other:
-        raise SystemExit("the data differ from the study's (rows from them are not the study's): " + "; ".join(bad) +
-                         "  (--allow-other keeps them; rows then record a different data fingerprint)")
+    # Validate an independent set. An old destination CSV must not mask an incomplete source.
+    with tempfile.TemporaryDirectory(dir=HERE) as temp:
+        stage = Path(temp)
+        sources = {rel: npz if rel == "edp_profiles.npz" else pv/Path(rel).name for rel in datafp.EXPECTED}
+        if (pv/"SOURCE.txt").is_file():
+            sources["pvgis_oviedo_2019/SOURCE.txt"] = pv/"SOURCE.txt"
+        for rel, src in sources.items():
+            if not src.is_file():
+                raise SystemExit(f"missing {src}")
+            (stage/rel).parent.mkdir(exist_ok=True)
+            shutil.copy2(src, stage/rel)
+        bad = datafp.check(stage)
+        if bad and not a.allow_other:
+            raise SystemExit("the data differ from the study's: " + "; ".join(bad) +
+                             "  (--allow-other accepts complete alternative data)")
+        manifest = dict(files=datafp.files(stage), study=not bad)
+        (stage/"MANIFEST.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
+        for rel in [*sources, "MANIFEST.json"]:
+            (data/rel).parent.mkdir(exist_ok=True, parents=True)
+            (stage/rel).replace(data/rel)
+    if datafp.data_root() != data.resolve():
+        print("STANDALONE_DATA selects a different runtime directory:", datafp.data_root())
     print("data ready:", sorted(str(x.relative_to(HERE)) for x in data.rglob("*") if x.is_file()),
           "(the study's files)" if not bad else "(NOT the study's files: " + "; ".join(bad) + ")")
 

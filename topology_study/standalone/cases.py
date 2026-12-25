@@ -21,13 +21,15 @@ from topo.runs.node_study import Simulator, grouping_f1, model_of
 
 LAYOUTS_A = ("A1", "A2s2", "A2p", "N0")
 LAYOUTS_M = ("M1", "M2s", "M2p", "M0")
+# Explicit requests may include earlier variants. Keep those out of the two study sets.
+LAYOUTS_OTHER = tuple(k for k in mc.MAIN if k not in LAYOUTS_A+LAYOUTS_M)
 DEV_SEEDS, CONFIRM_SEEDS = (81, 82, 83), (91, 92)
 
 
 def case(layout, seed, draw, pool="dev", hidden=(), days=8):
     """One evaluation of a main-case layout (topo.runs.main_cases.make_main). hidden: () or (place, share, kind), one
     unmetered load (the study's E8 twins): place "board", "cabinet" or "end", share of the metered mean power (0.05 or
-    0.10), kind "homes", "lights" or "charger" (topo.runs.main_cases.Case.hidden_load); the PCC meter sees it. days:
+    0.10), kind "homes", "lights", "charger" or "pv" (topo.runs.main_cases.Case.hidden_load); the PCC sees it. days:
     the case's days of data (8; 6 for the 5 + 1 rung), the first days of the same data (the study's --days)."""
     from dataclasses import replace
     f = mc.make_main(layout, seed, draw, pool)
@@ -87,9 +89,10 @@ def pooled(rows):
     F1."""
     n = sum(r["n"] for r in rows)
     nb = [(r["behind"], r["n_behind"]) for r in rows if r.get("behind") is not None]
+    n_behind = sum(k for _, k in nb)
     return dict(cases=len(rows), mast=round(sum(r["mast_kept"] for r in rows)/max(n, 1), 4),
                 right=round(sum(r["right"]*r["n"] for r in rows)/max(n, 1), 4),
-                behind=round(sum(b*k for b, k in nb)/max(sum(k for _, k in nb), 1), 4),
+                behind=round(sum(b*k for b, k in nb)/n_behind, 4) if n_behind else None,
                 found=sum(r["found"] for r in rows), certified=sum(r["certified"] for r in rows),
                 cabinets=sum(r["cabinets"] for r in rows), extra=sum(r["extra"] for r in rows),
                 certified_wrong=sum(r.get("certified_wrong", 0) for r in rows),

@@ -65,7 +65,10 @@ Data in `data/` (not in Git):
 
 `setup_data.py` checks every copied file's md5 against the study's (`datafp.EXPECTED`) and refuses other data unless
 `--allow-other`; it writes `data/MANIFEST.json`. Every row records the data's fingerprint (`datafp.fingerprint()`:
-a digest and whether the files are the study's), and `run_all.py` reuses a row only when that fingerprint matches.
+a digest and whether the files are the study's). A missing CSV is always an error. Staged copies are checked before
+replacing installed files. Setup always targets local `data/`. To run from another directory set `STANDALONE_DATA`
+before launching Python. The readers and fingerprint then use that directory. Restart after changing the path.
+The two arrays cached by the input readers are invalidated on a change of the files at a run boundary.
 
 ## Run
 
@@ -99,7 +102,9 @@ study's tables:
 - the solver check: the topology search's MIQPs (the first tree, line generation, the Re-selection, the swaps)
   solver-optimal or stopped at their limit, the stopped ones' gaps in H and how many are at least m. "Solver-optimal"
   is Gurobi's status 2, optimal within its MIPGap, not a proof of gap 0; the rows also count how many of those end
-  with a gap below `alg1.VERIFIED_H` = 0.01 H (`verified`) and the largest such gap (`proved_gap_max_h`);
+  with a logged gap at most `alg1.VERIFIED_H` = 0.01 H (`verified`) and the largest known status-2 gap
+  (`proved_gap_max_h`). Stopped solves with missing gaps (`gap_unknown`) are counted separately from those
+  with known gap at least m. The solver log rounds absolute gaps to four decimal places.
 - seconds;
 - then the certificates, one definition for Algorithms 1 and 2 (`run_case.certificates`): the true cabinet lines
   certified (`certified_true`), and every false cabinet line of the output tree, of any size, that passes the
@@ -175,6 +180,17 @@ field no hour reads, rebuilds the day's data from the logged orders for DUAL, an
 tree is the day end's).
 
 ## Checks
+
+Run `python -m pytest -q` here for parameter, data selection, batch and replay interface tests.
+Batch reuse requires the same clean tracked code, input fingerprint, settings, case and complete comparison sides.
+Untracked copies and partial rows are rerun. Duplicate matching successes are an error. No cabinet meters gives
+an undefined behind-cabinets rate (displayed as `-`). Rows store the hidden load and plain comparison choice.
+The probe summary in `run_case.py` includes the passive ETA window. All 24 hourly logs remain available through
+`alg2.ladder(...)["days"][0]["hourly"]` in memory. The end solver report covers DUAL and certificates only.
+
+`python check_replay_inputs.py STARTS` checks both packages at the entrance to the probing day only.
+For check 9 use a WGT start with no undecided lines. A missing historical field is treated as an empty list.
+Both the stored horizon and the recorded hourly trace are checked. The budget is supplied by keyword.
 
 `check_equivalence.py` (the module docstring has the details):
 

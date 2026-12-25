@@ -18,7 +18,9 @@ certified: every false cabinet line of the tree that passes the certificate).
 """
 import argparse
 import json
+import math
 import os
+import subprocess
 import time
 from pathlib import Path
 
@@ -30,13 +32,41 @@ VERIFIED_H = .01     # alg1.VERIFIED_H (kept here so that reading rows needs no 
 PASSIVE = 5     # the rung's passive days: 5 + 1 against 6 + 0 (the paper's point; --passive changes it)
 
 
+def code_version():
+    """Only a tracked, clean standalone can supply a reusable Git identity."""
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=HERE, stderr=subprocess.DEVNULL, timeout=30).strip()
+
+    try:
+        git("ls-files", "--error-unmatch", "--", "run_case.py", "run_all.py", "alg1.py", "alg2.py",
+            "cases.py", "datafp.py", "topo/runs/probe_cert.py")
+        commit = git("rev-parse", "--verify", "HEAD").decode("ascii")
+        dirty = bool(git("status", "--porcelain", "--untracked-files=all", "--", "."))
+        return dict(commit=commit, dirty=dirty)
+    except (OSError, subprocess.SubprocessError):
+        return dict(commit=None, dirty=None)
+
+
+def validate_request(point, days, passive, hidden):
+    if point not in ("x0", "start", "probe"):
+        raise ValueError(f"unknown experiment point: {point}")
+    length = days if point == "x0" else passive
+    if type(length) is not int or length < 1:
+        raise ValueError("days or passive days must be a positive integer")
+    if hidden:
+        if (len(hidden) != 3 or hidden[0] not in ("board", "cabinet", "end") or
+                hidden[2] not in ("homes", "lights", "charger", "pv") or
+                type(hidden[1]) not in (int, float) or not math.isfinite(hidden[1]) or hidden[1] <= 0):
+            raise ValueError("hidden needs board|cabinet|end, a positive finite share, and homes|lights|charger|pv")
+
+
 def x0(f, days):
     """x + 0: Algorithm 1 on the case's first `days` days, eta_s from all of them (the study's PTID_ETA_HOURS unset)."""
     import alg1
     import cases
-    from topo.method import model as model_module
-    model_module.ETA_HOURS = None
-    out = alg1.algorithm1(cases.readings(f, days))
+    import alg2
+    with alg2.eta(None):
+        out = alg1.algorithm1(cases.readings(f, days))
     groups = [sorted(i for i in json.loads(L) if i < f.n) for L, c in out["certified"].items() if c["decided"]]
     return dict(out, **certificates(f, out["tree"], groups), load_accuracy=cases.load_accuracy(f, out["load"]))
 
@@ -60,12 +90,11 @@ def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plai
     """One experiment point on one case. point "x0": x + 0 with x = days; "start": the (passive + 0) start of the
     rung passive + 1; "probe": the rung passive + 1 (start, probing day, DUAL) and, unless plain is False,
     (passive + 1) + 0 on the same days."""
+    validate_request(point, days, passive, hidden)
     import alg2
     import cases
     import datafp
-    from topo.runs.node_study import code_version
-    if datafp.fingerprint() is None:
-        raise SystemExit("data missing: run setup_data.py")
+    data = datafp.runtime_fingerprint()
     if point == "x0":
         f = cases.case(layout, seed, draw, hidden=hidden, days=days)
     else:
@@ -73,17 +102,15 @@ def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plai
         f = cases.case(layout, seed, draw, hidden=hidden, days=days)
     t0 = time.perf_counter()
     row = dict(case=f.name, layout=layout, seed=seed, draw=draw, point=point, days=days,
-               passive=None if point == "x0" else passive, code=code_version(), data=datafp.fingerprint(),
-               config=config())
+               passive=None if point == "x0" else passive, code=code_version(), data=data,
+               hidden=list(hidden), plain=bool(plain), config=config())
     if point == "x0" or (point == "probe" and plain):
         row["alg1"] = x0(f, days)
     if point == "start":
-        _, _, _, S = alg2.start(f, 1)
-        from topo.method import model as model_module
-        model_module.ETA_HOURS = None
+        _, _, _, S = alg2.start(f, 1, budget=alg2.BUDGET)
         row["start"] = side(f, S)
     if point == "probe":
-        rung = alg2.ladder(f, 1)
+        rung = alg2.ladder(f, 1, budget=alg2.BUDGET)
         d = rung["days"][-1]
         row["ladder"] = dict(passive=passive, k=1, start=side(f, rung["start"]),
                              end=side(f, d, cost=d["cost"], settled=d["settled"], hours=d["hours"],
@@ -99,10 +126,12 @@ def config():
     executed): Algorithm 1's settings, the P2 price's penalty, Gurobi's version, the order cap's share and window."""
     from dataclasses import asdict
     import alg1
+    import alg2
     import gurobipy
     from topo.runs import probe_cert
     return dict(alg1=asdict(alg1.settings()), penalty="p2 (folded in topo/)", p_s="2 (folded in topo/)",
                 verified_h=alg1.VERIFIED_H, gurobi=".".join(map(str, gurobipy.gurobi.version())),
+                budget=list(alg2.BUDGET), order_seconds=probe_cert.ORDER_SECONDS, order_gap=probe_cert.ORDER_GAP,
                 order_cap=dict(share=probe_cert.AGG_SHARE, window="the passive hours (the data's)"))
 
 
@@ -112,7 +141,7 @@ def side(f, x, **more):
     modelled, the solver check, the seconds and the measures."""
     groups = [list(L) for L, c in zip(f.root_lines(), x["certified"]) if c]+[list(g) for g in x["false_certified"]]
     return dict(tree=x["tree"], certified=x["certified"], load=x.get("load"), solver=x["solver"],
-                seconds=x["seconds"], **certificates(f, x["tree"], groups), **more)
+                seconds=x["seconds"], eta_hours=x["eta_hours"], **certificates(f, x["tree"], groups), **more)
 
 
 def solver_text(s):
@@ -122,9 +151,10 @@ def solver_text(s):
     n, proved = tree["n"]+node["n"], tree["proved"]+node["proved"]
     stopped = tree["gaps_h"]+node["gaps_h"]
     gaps = "" if not stopped else (" (gaps " + ", ".join("none" if g is None else f"{g:.2f}" for g in stopped) +
-                                   f" H; {tree['gap_at_least_m']+node['gap_at_least_m']} at least m)")
+                                   f" H; {tree['gap_at_least_m']+node['gap_at_least_m']} at least m, "
+                                   f"{stopped.count(None)} unknown)")
     verified = tree.get("verified", 0)+node.get("verified", 0)
-    return (f"MIQPs {proved}/{n} solver-optimal (status 2, within MIPGap; {verified} with a gap below "
+    return (f"MIQPs {proved}/{n} solver-optimal (status 2, within MIPGap; {verified} with a logged gap at most "
             f"{VERIFIED_H} H), {len(stopped)} stopped{gaps}")
 
 
@@ -183,8 +213,19 @@ def main():
     p.add_argument("--hidden", default="", help="an unmetered load: place,share,kind (e.g. cabinet,0.10,homes)")
     p.add_argument("--out", default=None)
     a = p.parse_args()
-    hidden = () if not a.hidden else (lambda x: (x[0], float(x[1]), x[2]))(a.hidden.split(","))
+    if a.start and a.probe:
+        p.error("select only one of --start and --probe")
+    if a.only_ladder and not a.probe:
+        p.error("--only-ladder requires --probe")
     point = "probe" if a.probe else "start" if a.start else "x0"
+    hidden = ()
+    try:
+        if a.hidden:
+            place, share, kind = [v.strip() for v in a.hidden.split(",")]
+            hidden = (place, float(share), kind)
+        validate_request(point, a.days, a.passive, hidden)
+    except ValueError as exc:
+        p.error(str(exc))
     row = run(a.layout, a.seed, a.draw, point, a.days, a.passive, hidden, not a.only_ladder)
     out = Path(a.out) if a.out else HERE/"results"/out_name(row)
     out.parent.mkdir(parents=True, exist_ok=True)

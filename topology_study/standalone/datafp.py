@@ -3,6 +3,7 @@ study used (EXPECTED) by setup_data.py, written to data/MANIFEST.json, recorded 
 reuse key, so a row made from other data is never reused or mistaken for the study's."""
 import hashlib
 import json
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -23,27 +24,52 @@ def md5(p):
     return h.hexdigest()
 
 
-def files(data=DATA):
+def data_root():
+    """Same selection as topo.cases.edp and topo.runs.main_cases, including relative paths."""
+    return Path(os.environ.get("STANDALONE_DATA", DATA)).resolve()
+
+
+def files(data=None):
+    data = data_root() if data is None else Path(data)
     return {k: md5(data/k) if (data/k).is_file() else None for k in EXPECTED}
 
 
-def check(data=DATA):
+def check(data=None):
     """The problems with the data in `data` (empty: every file present and the study's)."""
     have = files(data)
-    return [f"{k}: {'missing' if v is None else 'md5 '+v+', not the study s '+EXPECTED[k]}"
+    return [f"{k}: {'missing' if v is None else 'md5 '+v+', expected '+EXPECTED[k]}"
             for k, v in have.items() if v != EXPECTED[k]]
 
 
-_FP = None
-
-
-def fingerprint():
+def fingerprint(data=None):
     """One short digest of the data files (None when a file is missing); 'study' marks the study's exact files."""
-    global _FP
-    if _FP is None:
-        have = files()
-        if any(v is None for v in have.values()):
-            return None
-        d = hashlib.md5(json.dumps(have, sort_keys=True).encode()).hexdigest()[:12]
-        _FP = dict(digest=d, study=have == EXPECTED)
-    return _FP
+    have = files(data)
+    if any(v is None for v in have.values()):
+        return None
+    d = hashlib.md5(json.dumps(have, sort_keys=True).encode()).hexdigest()[:12]
+    return dict(digest=d, study=have == EXPECTED)
+
+
+_loaded = None
+
+
+def runtime_fingerprint():
+    """Bind a run to its readers. The folded modules select their paths at import."""
+    from topo.cases import edp
+    from topo.runs import main_cases
+    global _loaded
+    root = data_root()
+    if (edp.OUT.resolve() != (root/"edp_profiles.npz").resolve() or
+            main_cases.PV_DIR.resolve() != (root/"pvgis_oviedo_2019").resolve()):
+        raise RuntimeError("STANDALONE_DATA changed after import. Set it before starting Python and restart.")
+    fp = fingerprint(root)
+    if fp is None:
+        missing = [k for k in EXPECTED if not (root/k).is_file()]
+        raise FileNotFoundError(f"missing data under {root}: {', '.join(missing)}")
+    # The readers cache arrays, not paths or file revisions. Never label old arrays with a new digest.
+    current = (root, fp["digest"])
+    if current != _loaded:
+        main_cases.pool_profiles.cache_clear()
+        main_cases.pv_profiles.cache_clear()
+        _loaded = current
+    return fp

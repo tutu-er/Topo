@@ -130,7 +130,7 @@ def refine(model, T, st=None, say=None):
     return T, passes, stop
 
 
-VERIFIED_H = .01      # a status-2 solve is "verified" when its final gap is below this many H (m = 4.6)
+VERIFIED_H = .01      # status 2 with logged gap <= this many H (m = 4.6)
 
 
 def solver_check(log):
@@ -146,12 +146,14 @@ def solver_check(log):
             done = [x for x in xs if x["status"] == 2]
             out[f"{part}_{kind}"] = dict(n=len(xs), proved=len(xs)-len(stopped), stopped=len(stopped),
                                          # "proved" is Gurobi's status 2: optimal within its MIPGap, not gap 0;
-                                         # verified: status 2 and a final gap below VERIFIED_H in H (2026-12-19)
+                                         # verified: status 2 and a logged gap at most VERIFIED_H in H
                                          verified=sum(x["gap"] is not None and x["gap"] <= VERIFIED_H for x in done),
-                                         proved_gap_max_h=max((x["gap"] or 0. for x in done), default=None),
+                                         proved_gap_max_h=max((x["gap"] for x in done if x["gap"] is not None),
+                                                              default=None),
                                          statuses=sorted({int(x["status"]) for x in xs}),
                                          gaps_h=[x["gap"] for x in stopped],
-                                         gap_at_least_m=sum(x["gap"] is None or x["gap"] >= M for x in stopped))
+                                         gap_unknown=sum(x["gap"] is None for x in stopped),
+                                         gap_at_least_m=sum(x["gap"] is not None and x["gap"] >= M for x in stopped))
     return out
 
 

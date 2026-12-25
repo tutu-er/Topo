@@ -1,12 +1,12 @@
 """Checks that the standalone code is the tested code, fixed to PROP, and that alg1.py / alg2.py run Algorithms 1 and 2
 as written.
 
-    python check_equivalence.py              # all checks below; exit code 1 on any failure
+    python check_equivalence.py              # checks 1-8; exit code 1 on any failure
     python check_equivalence.py --quick      # checks 1-5 (about a minute)
     python check_equivalence.py --hours N    # check 8 alone, over the day's first N hours (1-24; 24: the whole day)
     python check_equivalence.py --e2e STARTS [--cases A1_0,M2p_1]    # check 9 alone (not in the default run)
 
-Checks 1, 3, 4, 7 and 8 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
+Checks 1, 3, 4, 7, 8 and 9 compare with the study's code (the repository's ptid/ and experiments/, next to this directory);
 they run it in a separate process, so this one imports nothing from it (check 5). Without ptid/ they are skipped:
 printed [skip], and the exit code is 2 (0 with --allow-skip); the last line counts passed, skipped and failed checks.
 1. Same code: each topo/ module is the study's module as make_topo.py copies and folds it, trimmed: every top-level
@@ -15,7 +15,7 @@ printed [skip], and the exit code is 2 (0 with --allow-skip); the last line coun
    an import names is in topo/.
 3. Algorithm 1's settings: alg1.settings(), PROP's settings, are the study's arm WGT in every field
    (main_cases.arm_settings(limits("mid"))["WGT"]), and so are the on/off settings make_topo.py folds in (SETTINGS).
-4. Algorithm 2's settings: after alg2.configure(), every value that main_cases.probe_settings sets and that PROP's
+4. After alg2.configure(budget=alg2.BUDGET), every value that main_cases.probe_settings sets and that PROP's
    path reads (those topo/ still holds) is the study's for PROP's day (probe_settings(BUDGET, (), "VAL0") with
    day_replay's overrides START_CLIMB=0,SWITCH_CLIMB=0, as phaseP1closed.sh runs the day), and so are the switches the
    day records (probe_cert.run_switches) and every folded switch (make_topo.SWITCHES; AIM_LOG aside: log only). The
@@ -356,13 +356,28 @@ def e2e_imports(pkg):
 
 
 def e2e_row(starts, case):
-    """PROP's start row of seed 81's case `case` (e.g. A1_0) in the file `starts`."""
+    """Read one PROP start for both sides of check 9. PROP has no decided step. Current starts omit
+    undecided, while the study's day_replay.job expects an explicit list. Adapt only the in-memory row."""
     rows = [json.loads(line) for line in Path(starts).read_text(encoding="utf-8").splitlines() if line.strip()]
     mine = [r for r in rows if r["feeder"].startswith(f"main_edp_dev_{case}_n") and r["feeder"].endswith(
         f"_s{AM_SEED}")]
     if len(mine) != 1:
         raise AssertionError(f"{len(mine)} rows of {case} s{AM_SEED} in {starts}")
-    return mine[0]
+    row = mine[0]
+    split = row["splits"]["1"]
+    start = split["start"]
+    arm = row.get("start_arm", row.get("refit_arm", STUDY_ARM))  # a replay's refit_arm may describe the day
+    if arm != STUDY_ARM:
+        raise AssertionError(f"{case}: expected a {STUDY_ARM} start, got {arm}")
+    passive = 24*AM_PASSIVE
+    if split["hours"] != passive+24 or start.get("hours", passive) != passive:
+        raise AssertionError(f"{case}: check 9 needs {passive} passive hours and one probing day")
+    undecided = start.setdefault("undecided", [])
+    if not isinstance(undecided, list):
+        raise AssertionError(f"{case}: start.undecided must be a list")
+    if undecided:
+        raise AssertionError(f"{case}: PROP cannot replay a start with {len(undecided)} undecided lines")
+    return row
 
 
 def e2e(pkg, run):
@@ -449,6 +464,10 @@ def e2e(pkg, run):
         raise AssertionError(f"modules on the real clock: {left}")
     if len(hours) != 1:
         raise AssertionError(f"{len(hours)} probing days, not 1")
+    # If a recorder stops intercepting calls on both sides, two empty traces would compare equal.
+    for field in ("menus", "orders", "delivery", "state", "seen", "entries"):
+        if len(rec[field]) != 24:
+            raise AssertionError(f"{pkg}: recorded {len(rec[field])} {field} for a 24-hour day")
     rec["entries"] = [{k: ({a: b for a, b in v.items() if a != "seconds"} if k == "solver" else v)
                        for k, v in e.items() if k not in AIM_KEYS} for e in rec["entries"]]
     rec.update(hours[0], dual=plain(dual), certs=plain(certs), **extra)
@@ -468,7 +487,6 @@ def e2e_mine(starts, case):
     import alg1
     import alg2
     from dataclasses import replace
-    from topo.method import model as model_module
     from topo.method.sets import canonical
     from topo.runs import main_cases as mc
     from topo.runs.node_study import Simulator
@@ -492,15 +510,13 @@ def e2e_mine(starts, case):
     def run(P):
         freeze(MINE)
         first = f.hours-24
-        model_module.ETA_HOURS = first
         sim = Simulator(f)
         alg1.refine = logged
         try:
-            _, tree, day = alg2.day(f, sim, sim.hours(0, first), [tuple(int(i) for i in C) for C in S["start"]["tree"]],
-                                    first, [u["line"] for u in S["start"].get("undecided", [])])
+            start_tree = [tuple(int(i) for i in C) for C in S["start"]["tree"]]
+            _, tree, day = alg2.day(f, sim, sim.hours(0, first), start_tree, first, budget=alg2.BUDGET)
         finally:
             alg1.refine = refine
-            model_module.ETA_HOURS = None
         d = day["dual"]
         rn = refined[0]
         rl = refined[0] if d["shared"] else refined[1]
@@ -722,7 +738,7 @@ def check_alg2_settings():
         return "skipped (the repository's ptid/ is not next to this directory)"
     from topo.runs import probe_cert
     theirs = study_values()
-    alg2.configure()
+    alg2.configure(budget=alg2.BUDGET)
     targets = [tuple(t) for t in theirs["targets"]]
     mine = values_of("topo", targets)
     st = "runs/node_probe2.py ST"
@@ -816,7 +832,7 @@ def check_closed_loop(hours=AM_HOURS):
         return "skipped (the repository's ptid/ is not next to this directory)"
     out = []
     for layout, draw in AM_CASES:
-        alg2.configure()
+        alg2.configure(budget=alg2.BUDGET)
         mine, theirs = closed_loop("topo", layout, draw, hours), study("closed", alg2.BUDGET, (layout, draw, hours))
         bad = differ(mine, theirs)
         if bad:
