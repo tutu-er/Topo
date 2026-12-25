@@ -64,7 +64,9 @@ def raw(head, pcc):
             for i in range(4):
                 q[i] += z[0][i]
     loaded = sum(1 for u in order if at.get(u))
-    return out, below[head], dict(buses=len(order), cables=edges, loaded_buses=loaded)
+    metres = {v: z[2] for u in order for v, z in near[u] if parent.get(v) == u}
+    tree = [[u, parent[u] if i else None, metres[u] if i else 0., len(at.get(u, ()))] for i, u in enumerate(order)]
+    return out, below[head], dict(buses=len(order), cables=edges, loaded_buses=loaded, tree=tree)
 
 
 def case_lines(x, ohm):
@@ -96,6 +98,7 @@ def main():
         if lines is None:
             C.make(x, 0, 8, 0)                                  # registers the feeder
             lines, everyone, size = raw(E.FEEDERS[name]["head"], E.FEEDERS[name]["pcc"])
+        size.pop("tree")                                      # for rf5_case.py
         shared = {s: v for s, v in lines.items() if 2 <= len(s) < len(everyone)}
         rows, res = [], {}
         for ohm in (C.OLD, C.NEW):
