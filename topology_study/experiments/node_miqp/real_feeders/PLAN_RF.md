@@ -82,6 +82,16 @@ junction and end lines apart, impedances of the matched lines. Reading rules, fi
 - **The threshold matters on F36**: reported as measured (one feeder, no test).
 - Old and new 8 / 12 / 16-day values may differ because the days differ; the comparison across lengths uses the common start only.
 
+**Setup, fixed 2026-12-25 before any run** (`rf2_job.py`):
+
+- Draw 1 has its own random meter noise (stream 9101) at every length and for every method. From a common start the two draws would otherwise share it and be nearly one experiment. The fixed gain errors stay equal, so the
+  draws are repeated simulations with the same meters on the same loads.
+- Runs: 7 feeders x 2 draws x 4 lengths x {PROP, SB}, F36 also at 1.0 milliohm, FIEEE apart (it runs in minutes). 18 stored runs (F83, F95, F101, draw 0, 8 / 12 / 16 days) have equal data and network and are used as they
+  are. Left: 126 jobs (63 PROP), about 166 job-hours, the longest 3.4 h, at most 6.6 GB each; about 4 to 6 hours of the server.
+- Settings as on 2026-12-23: arm WGT at fbe496d, the run budget of `robustness.py` (3600 s for a node MIQP until the run is 2 h old, 240 s until 3 h, then 60 s), the repaired R-hat. RNJ and RG with their fixed tolerances and the
+  best of nine builders come with the SB runs.
+- After the runs: `rf3_events.py`, `rf3_table.py` and oracle O1 on the new rows with the same rules; O2 to O4 on the same data.
+
 ## 6. The answer
 
 Lines, customers and feeders per cause, overlaps allowed. Three numbers for the customers that PROP loses:

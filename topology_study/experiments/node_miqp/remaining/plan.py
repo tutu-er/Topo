@@ -261,6 +261,7 @@ GROUPS = {
     # the greedy union search in place of the node MIQP (the user, 2026-12-25)
     "GRD81": lambda: greedy("GRD81", 60, (81,)),
     "GRD8286": lambda: greedy("GRD8286", 61, REST, ["GRD81"]),
+    "RF2": lambda: __import__("rf2_job").plan("RF2", f"{HOME}/PIPEin7/rf2_base.jsonl", f"{HOME}/PIPEin7"),       # real_feeders/PLAN_RF.md
 }
 
 

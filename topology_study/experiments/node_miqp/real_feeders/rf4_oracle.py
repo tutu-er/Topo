@@ -1,8 +1,10 @@
 """RF4: oracles (PLAN_RF.md, section 4). Diagnosis only: they use the truth, so they are no method and no bound on what is possible.
 
   o1 ROWS.jsonl OUT.json [FEEDERS]      every true line put into the pool of a finished run, the run's own selection step again
-  o23 FEEDERS DAYS OUT.json [OHM]       O2 (one true line at a time), O3 (customers of the true structure) and O4 (both without
-                                        meter errors) from the first hour of the record; no MIQP
+  o23 FEEDERS DAYS OUT.json [OHM|stored]  O2 (one true line at a time), O3 (customers of the true structure) and O4 (both without
+                                        meter errors) from the first hour of the record; `stored`: on the data of the stored
+                                        runs (own start days, 1 milliohm); no MIQP
+  subsets OUT.json                      O4 for the lines: which true lines pay the price, with and without meter errors
   test                                  the fast score against the method's own on random trees
 
 A customer move takes one customer from its place in the true structure to another place. Its separation S is the rise of RSS/2 that
@@ -230,19 +232,20 @@ def replace_line(m, F, truth, k, n):
     return dict(best=list(best), gain=start-here, left_out=len(set(line)-set(best)), put_in=len(set(best)-set(line)), toggle=toggles, branches=len(kids))
 
 
-def o23(feeders, days, out, ohm=C.NEW):
+def o23(feeders, days, out, ohm=C.NEW, start=0):
+    """start None: E15's own start day, for a direct comparison with the stored runs (with ohm = 1 milliohm)."""
     from rf3_events import readings
     res = []
     for x in feeders:
         for k in C.DRAWS:
             for d in days:
-                f = C.make(x, k, d, 0, ohm)
+                f = C.make(x, k, d, start, ohm)
                 data = C.history(f)
                 m = M.model(data)
                 c = M.on(m, readings(f, random=0., fixed=False))
                 truth, n = sorted(f.truth()[0], key=lambda t: (-len(t), t)), f.n
                 F, Fc, sh = Fast(m), Fast(c), Shape(truth, n)
-                r = dict(feeder=x, draw=k, days=d, ohm=ohm, n=n, beta=m.beta, lines=[], customers=[])
+                r = dict(feeder=x, draw=k, days=d, ohm=ohm, start=f.start, n=n, beta=m.beta, lines=[], customers=[])
                 base, basec = exact(m, truth), exact(c, truth)
                 # O2 and its clean part
                 for a, t in enumerate(truth):
@@ -287,6 +290,34 @@ def o23(feeders, days, out, ohm=C.NEW):
                     print(f"    line of {len(q['line']):2d}: D {q['D']:7.1f} (error-free {q['D_clean']:7.1f}){'' if q['D'] > m.beta else ' below the price'}; best replacement -{q['best']['left_out']} +{q['best']['put_in']} "
                           f"customers gains {q['best']['gain']:.1f}; nearest variant error-free {q['toggle_clean']:.1f}", flush=True)
                 Path(out).write_text(json.dumps(res))
+
+
+def subsets(out):
+    """O4, the lines' part: which of the true lines pay the price together, on the readings and on error-free readings, for the stored runs' data
+    (own start, 1 milliohm; 8, 12, 16 days) and from the first hour (0.5 milliohm; 8 to 20 days). MAST of the best subset."""
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    from rf3_events import readings
+    res = []
+    for stored in (True, False):
+        for x in C.FEEDERS:
+            for k in C.DRAWS:
+                for d in ((8, 12, 16) if stored else C.DAYS):
+                    f = C.make(x, k, d, None if stored else 0, C.OLD if stored else C.NEW)
+                    m = M.model(C.history(f))
+                    truth, n = canonical(f.truth()[0]), f.n
+                    r = dict(feeder=x, draw=k, days=d, stored=stored, n=n, beta=m.beta, true=len(truth))
+                    for name, mm in (("seen", m), ("clean", M.on(m, readings(f, random=0., fixed=False)))):
+                        fit = Fitter(mm, truth)
+                        sure = [t for t in truth if fit.rss([s for s in truth if s != t])[0]-fit.rss(truth)[0] > 60*m.beta]      # never worth dropping
+                        rest = [t for t in truth if t not in sure]
+                        best = min(((fit.rss([*sure, *s])[0]/2+m.beta*(len(sure)+len(s)), sorted([*sure, *s])) for a in range(len(rest)+1)
+                                    for s in itertools.combinations(rest, a)), key=lambda t: t[0])
+                        r[name] = dict(lines=len(best[1]), kept=mast(best[1], truth, n), dropped=[len(t) for t in truth if t not in best[1]])
+                    res.append(r)
+            print(x, "stored" if stored else "from hour 0", [(r["draw"], r["days"], r["seen"]["kept"], r["seen"]["dropped"], r["clean"]["kept"], r["clean"]["dropped"])
+                                                             for r in res if r["feeder"] == x and r["stored"] == stored], flush=True)
+    Path(out).write_text(json.dumps(res))
 
 
 # ------------------------------------------------------------------ O1
@@ -360,6 +391,11 @@ if __name__ == "__main__":
     if a[0] == "o1":
         o1(a[1], a[2], a[3].split(",") if len(a) > 3 else None)
     elif a[0] == "o23":
-        o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], float(a[4])*1e-3 if len(a) > 4 else C.NEW)
+        if a[4:] == ["stored"]:
+            o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], C.OLD, None)
+        else:
+            o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], float(a[4])*1e-3 if len(a) > 4 else C.NEW)
+    elif a[0] == "subsets":
+        subsets(a[1])
     else:
         test()
