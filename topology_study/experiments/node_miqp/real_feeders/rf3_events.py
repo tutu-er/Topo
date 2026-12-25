@@ -102,16 +102,14 @@ def shape(e):
     return "customers" if m == f == 1 else "several lines"
 
 
-def diagnose(row, ohm=C.OLD):
+def diagnose(row):
     from ptid.method.model import Fitter
     from ptid.method.sets import canonical
-    f = C.make(row["layout"], row["draw"], row["days"], row["feeder"]["start"], ohm)
-    data = C.history(f)
     from ptid.runs.node_study import Simulator
+    f, data, m = M.of_row(row)
     true = series(Simulator(f))
-    again = readings(f, true)
+    again = readings(f, true, stream=row.get("stream"))
     assert C.digest(again) == C.digest(data), "the readings are not the run's"
-    m = M.model(data)
     truth, found = canonical(f.truth()[0]), canonical(tuple(c) for c in row["arms"]["WGT"]["tree"])
     ev = events(truth, found)
     every = canonical([*truth, *found])
@@ -162,7 +160,7 @@ def run(rows, out, only=None):
     R = [json.loads(x) for x in open(rows, encoding="utf-8")]
     res = []
     for r in R:
-        if r["key"].startswith("same") or r["arm"] != "PROP" or r["layout"] not in (only or C.FEEDERS):
+        if r["key"].startswith("same") or r["arm"] != "PROP" or r["layout"] not in (only or C.FEEDERS) or r["key"].endswith("|1"):   # F36 at 1 milliohm apart
             continue
         q = diagnose(r)
         res.append(q)

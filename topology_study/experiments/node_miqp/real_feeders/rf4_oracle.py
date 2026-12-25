@@ -1,7 +1,7 @@
 """RF4: oracles (PLAN_RF.md, section 4). Diagnosis only: they use the truth, so they are no method and no bound on what is possible.
 
   o1 ROWS.jsonl OUT.json [FEEDERS]      every true line put into the pool of a finished run, the run's own selection step again
-  o23 FEEDERS DAYS OUT.json [OHM|stored]  O2 (one true line at a time), O3 (customers of the true structure) and O4 (both without
+  o23 FEEDERS DAYS OUT.json [OHM|stored|rf2 ROWS]  O2 (one true line at a time), O3 (customers of the true structure) and O4 (both without
                                         meter errors) from the first hour of the record; `stored`: on the data of the stored
                                         runs (own start days, 1 milliohm); no MIQP
   subsets OUT.json                      O4 for the lines: which true lines pay the price, with and without meter errors
@@ -232,16 +232,19 @@ def replace_line(m, F, truth, k, n):
     return dict(best=list(best), gain=start-here, left_out=len(set(line)-set(best)), put_in=len(set(best)-set(line)), toggle=toggles, branches=len(kids))
 
 
-def o23(feeders, days, out, ohm=C.NEW, start=0):
-    """start None: E15's own start day, for a direct comparison with the stored runs (with ohm = 1 milliohm)."""
+def o23(feeders, days, out, ohm=C.NEW, start=0, rf2=None):
+    """start None: E15's own start day, for a direct comparison with the stored runs (with ohm = 1 milliohm). rf2: RF2's rows, whose readings are used."""
     from rf3_events import readings
     res = []
     for x in feeders:
         for k in C.DRAWS:
             for d in days:
-                f = C.make(x, k, d, start, ohm)
-                data = C.history(f)
-                m = M.model(data)
+                if rf2:
+                    f, data, m = M.of_row(rf2[x, k, d])
+                else:
+                    f = C.make(x, k, d, start, ohm)
+                    data = C.history(f)
+                    m = M.model(data)
                 c = M.on(m, readings(f, random=0., fixed=False))
                 truth, n = sorted(f.truth()[0], key=lambda t: (-len(t), t)), f.n
                 F, Fc, sh = Fast(m), Fast(c), Shape(truth, n)
@@ -292,19 +295,22 @@ def o23(feeders, days, out, ohm=C.NEW, start=0):
                 Path(out).write_text(json.dumps(res))
 
 
-def subsets(out):
+def subsets(out, rf2=None):
     """O4, the lines' part: which of the true lines pay the price together, on the readings and on error-free readings, for the stored runs' data
     (own start, 1 milliohm; 8, 12, 16 days) and from the first hour (0.5 milliohm; 8 to 20 days). MAST of the best subset."""
     from ptid.method.model import Fitter
     from ptid.method.sets import canonical
     from rf3_events import readings
     res = []
-    for stored in (True, False):
+    for stored in ((True, False) if rf2 is None else (False,)):
         for x in C.FEEDERS:
             for k in C.DRAWS:
                 for d in ((8, 12, 16) if stored else C.DAYS):
-                    f = C.make(x, k, d, None if stored else 0, C.OLD if stored else C.NEW)
-                    m = M.model(C.history(f))
+                    if rf2:
+                        f, _, m = M.of_row(rf2[x, k, d])
+                    else:
+                        f = C.make(x, k, d, None if stored else 0, C.OLD if stored else C.NEW)
+                        m = M.model(C.history(f))
                     truth, n = canonical(f.truth()[0]), f.n
                     r = dict(feeder=x, draw=k, days=d, stored=stored, n=n, beta=m.beta, true=len(truth))
                     for name, mm in (("seen", m), ("clean", M.on(m, readings(f, random=0., fixed=False)))):
@@ -332,10 +338,9 @@ def o1(rows, out, only=None):
     res = []
     for x in open(rows, encoding="utf-8"):
         r = json.loads(x)
-        if r["key"].startswith("same") or r["arm"] != "PROP" or r["layout"] not in (only or C.FEEDERS):
+        if r["key"].startswith("same") or r["arm"] != "PROP" or r["layout"] not in (only or C.FEEDERS) or r["key"].endswith("|1"):   # F36 at 1 milliohm apart
             continue
-        f = C.make(r["layout"], r["draw"], r["days"], r["feeder"]["start"], C.OLD)
-        m = M.model(C.history(f))
+        f, _, m = M.of_row(r)
         a = r["arms"]["WGT"]
         n, tup = f.n, lambda L: [tuple(c) for c in L]
         truth, found = canonical(f.truth()[0]), canonical(tup(a["tree"]))
@@ -391,11 +396,15 @@ if __name__ == "__main__":
     if a[0] == "o1":
         o1(a[1], a[2], a[3].split(",") if len(a) > 3 else None)
     elif a[0] == "o23":
-        if a[4:] == ["stored"]:
+        if a[4:5] == ["rf2"]:
+            R = [json.loads(z) for z in open(a[5], encoding="utf-8")]
+            o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], C.NEW, 0, {(r["layout"], r["draw"], r["days"]): r for r in R if r["arm"] == "PROP" and r["ohm"] == .5})
+        elif a[4:] == ["stored"]:
             o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], C.OLD, None)
         else:
             o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], float(a[4])*1e-3 if len(a) > 4 else C.NEW)
     elif a[0] == "subsets":
-        subsets(a[1])
+        R = [json.loads(z) for z in open(a[2], encoding="utf-8")] if len(a) > 2 else None
+        subsets(a[1], R and {(r["layout"], r["draw"], r["days"]): r for r in R if r["arm"] == "PROP" and r["ohm"] == .5})
     else:
         test()

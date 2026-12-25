@@ -102,6 +102,20 @@ def stored_sigma2(m1, tree, H):
     return Fitter(m1, tree).rss(tree)[0]/2/(H-m1.beta*len(tree))
 
 
+def of_row(row):
+    """(case, readings, model) of a PROP row, old (1 milliohm, E15's start) or of RF2 (its own threshold, start and noise stream). sigma2 comes from the
+    row's own H, and the row's H of the true tree and its price are the checks."""
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    f = C.make(row["layout"], row["draw"], row["days"], row["feeder"]["start"], row.get("ohm", 1.)*1e-3)
+    from ptid.runs.node_study import Simulator
+    data = C.meter_noise(Simulator(f), stream=row.get("stream")).history()
+    tree, truth = canonical(tuple(c) for c in row["arms"]["WGT"]["tree"]), canonical(f.truth()[0])
+    m = model(data, stored_sigma2(_unit(data), tree, row["H"]["found"]))
+    assert abs(Fitter(m, truth).crit(truth)*m.N/2-row["H"]["true"]) < 1e-3 and abs(m.beta-row["penalty"]["beta"]) < 1e-9, "not the run's data"
+    return f, data, m
+
+
 def rows():
     """The 98 valid rows of the test of 2026-12-23 (18 of them the repaired ones), by key."""
     out = {}
