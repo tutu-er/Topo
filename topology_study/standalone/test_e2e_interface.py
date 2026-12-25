@@ -1,5 +1,8 @@
 """Check 9's stored-start interface, without case data, a licence or a numerical run."""
 import json
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -9,6 +12,28 @@ import alg2
 import check_equivalence as checks
 from topo.method import model
 from topo.runs import main_cases, node_study, probe_cert
+
+
+@pytest.mark.parametrize("entry", ["check_equivalence.py", "check_replay_inputs.py"])
+def test_cli_sets_threads_before_blas(entry):
+    # Observe the environment at the first numerical import. Stop before any data reads or solves.
+    code = """
+import os, runpy, sys
+class StopAtImport:
+    def find_spec(self, fullname, *args):
+        if fullname in ('gurobipy', 'numpy', 'scipy'):
+            print([os.environ[k] for k in ('OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'OPENBLAS_NUM_THREADS')])
+            raise SystemExit(0)
+sys.meta_path.insert(0, StopAtImport())
+script = sys.argv[1]
+sys.argv = [script, '--hours', '3'] if script == 'check_equivalence.py' else [script, 'unused', '--side', 'topo']
+runpy.run_path(script, run_name='__main__')
+raise AssertionError('expected numerical import')
+"""
+    env = dict(os.environ, OMP_NUM_THREADS="3", MKL_NUM_THREADS="4", OPENBLAS_NUM_THREADS="5")
+    result = subprocess.check_output([sys.executable, "-B", "-c", code, entry],
+                                     cwd=checks.HERE, env=env, text=True)
+    assert result.strip() == "['1', '1', '1']"
 
 
 @pytest.fixture

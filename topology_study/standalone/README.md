@@ -192,6 +192,10 @@ The probe summary in `run_case.py` includes the passive ETA window. All 24 hourl
 For check 9 use a WGT start with no undecided lines. A missing historical field is treated as an empty list.
 Both the stored horizon and the recorded hourly trace are checked. The budget is supplied by keyword.
 
+The comparison entry points start both sides with one numerical library thread before importing NumPy.
+Setting thread variables after the parent has loaded BLAS can leave a multithreaded parent and a single-threaded
+child. The solver work limit alone does not prevent this difference. Launch the checks as scripts in fresh processes.
+
 `check_equivalence.py` (the module docstring has the details):
 
 1. same code: every statement of `topo/` is the study's, as folded;

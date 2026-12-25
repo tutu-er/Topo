@@ -887,7 +887,18 @@ def main():
     sys.exit(1 if failed else 2 if skipped and "--allow-skip" not in sys.argv else 0)
 
 
+def comparison_threads():
+    """Match probe_order_exact before either side imports NumPy, including the standalone parent.
+
+    Changing the environment after BLAS initializes only changes the settings inherited by the child.
+    """
+    import os
+    for name in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+        os.environ[name] = "1"
+
+
 if __name__ == "__main__":
+    comparison_threads()
     sys.path.insert(0, str(HERE))
     if "--study" in sys.argv:                          # the study's side, in its own process (`study`)
         print(json.dumps(study_side(*json.loads(sys.argv[sys.argv.index("--study")+1]))))
