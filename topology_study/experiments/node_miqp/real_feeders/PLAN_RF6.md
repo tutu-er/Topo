@@ -45,6 +45,10 @@ Two sensitivities, on "all": every customer takes part (not realistic, it separa
 - **Not worth it**: fewer than a quarter of the weak lines are clear, OR measure 3 gains less than 2 points.
 - Otherwise **unclear**; then the comparison with ordinary days decides what I recommend: three probing days should be worth at least eight ordinary days (measure 3 at 8 + 3 at least that at 16 days).
 
+*Added 2026-12-25 14:43 UTC, after measures 1 to 3 of the main cases were seen (they give "unclear"; the rule above is not changed by this):* measure 3 starts with every true line in place. So it cannot show what a line
+that has become visible is worth to PROP, whose errors on F34 and F95 are often whole missing lines. **Measure 5**: from PROP's own tree of the 8 passive days, PROP's selection step with its prices on the readings of each plan,
+with the true lines among the candidates; then customers are moved as in measure 3. It is also computed at 12, 16 and 20 passive days, where PROP's real accuracy is known.
+
 ## Predictions
 
 - Orders for one line alone add 5 to 15 to its D in three days, three ordinary days 1 to 3.
