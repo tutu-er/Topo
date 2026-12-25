@@ -1,21 +1,21 @@
 # Assessment before any confirmation: claims, weaknesses, readiness
 
 Written 2026-12-25 (UTC), after the last registered development experiment. Development evidence only: seeds 81-86, seven selected real feeders,
-no freeze, seeds 93-94 and the seven reserved feeders untouched. Every number is in the paper (v33) or in the note named beside it.
+no freeze, seeds 93-94 and the seven reserved feeders untouched. Updated the same day with the greedy search (P4.3). Every number is in the paper (v34) or in the note named beside it.
 
 ## 1. In short
 
-All authorised development experiments are finished (the last queue alone: 2272 jobs, 1341 job-hours). The evidence supports the core of the paper: on synthetic feeders with precise meters PROP finds the hidden cabinets that every compared
+All authorised development experiments are finished (the last queue alone: 2560 jobs, 1406 job-hours). The evidence supports the core of the paper: on synthetic feeders with precise meters PROP finds the hidden cabinets that every compared
 method misses, and on feeders with microgrids one day of targeted orders adds accuracy that an ordinary day or untargeted orders do not. It does not support a claim about real networks in general, nor that probing helps there.
 
-**Recommendation: go to an independent confirmation, but first settle the four points in section 4.** Only the first of them needs computing.
+**Recommendation: go to an independent confirmation, but first settle the three open points in section 4.** None of them needs computing.
 
 ## 2. The claims
 
 | # | Claim | Evidence | Strength |
 |---|---|---|---|
 | 1 | Algorithm 1 finds an LV feeder and its hidden cabinets from eight days of meter data | 99.1% of the meters, 109 of 120 cabinet lines; best baseline 57.0% and none; better in 86 of 96 cases, worse in none. Four other layouts: 99.4%, 80 of 84 | strong on synthetic feeders with the stated meter precision |
-| 2 | Searching all unions at a wide node is what finds the cabinets | without this search -41 and -43 points and no cabinet line, at 8 and 6 days | strong for the search; not shown for the MIQP as the way to do it (section 3, point 2) |
+| 2 | Searching all unions at a wide node is what finds the cabinets | without this search -41 and -43 points and no cabinet line, at 8 and 6 days | strong for the search. That it is exact adds little: +1.1 points [0.2, 2.5] over a greedy search of the same unions, by the fixed rule an improvement, but uneven (19 runs better, 11 worse, p = 0.20) |
 | 3 | The Re-selection is needed | without it and the width price -8.6 and -6.7 points, 47 cases worse and 3 better at 8 days | strong; the price alone (p = 0.30), swaps and votes are not shown to raise accuracy |
 | 4 | One day of orders adds more than one more day of data | +1.6 points [0.9, 2.3] over the same day without orders; microgrids +2.95 [1.8, 4.2]; other layouts +1.1 [0.2, 2.5] | good with microgrids; not shown on the main cases with homes (+0.2 [-0.03, 0.6]); on the other layouts one case makes more than half of it |
 | 5 | Choosing the orders by the open questions matters, at equal spending | microgrids: +1.1 over random customers, +0.9 over the largest power change, +0.8 over random hours | good with microgrids, not shown with homes |
@@ -31,9 +31,9 @@ method misses, and on feeders with microgrids one day of targeted orders adds ac
 1. **Real feeders.** PROP keeps 71% after eight days, where the synthetic feeders give 99%. It needs 16 days for 80%, two feeders stay below 60%, and on one feeder SB is better. The cause is the data, not the search: every wrong tree of the tests fits the readings
    better than the truth. One probing day gives nothing there. Three give about 5 points, not significant, for 2684 CNY; four more ordinary days give about the same. The test data are also milder than reality: a linear power flow and balanced loads,
    and three times the recorded demand, which makes the signal stronger.
-2. **The node MIQP against a simple search of the same unions.** The paper shows what is lost without any search at wide nodes, and says that it does not compare the MIQP with another search. Earlier versions of the method did
-   (`experiments/node_miqp/phaseN/ABLATION_REPORT.md`, 4.6; EXPERIMENTS.md, E2): a greedy union search gave the same tree in 46 of 48 cases at eight days, in about half the time. It was never run with PROP, nor at 5 or 6 days, where the gains of
-   a true line are smaller. A referee will ask for it, and the paper must not hide it. What the MIQP surely gives is the bound that the certificate and the statements need.
+2. **The exact search is worth little more than a greedy one.** Tested inside PROP on 2026-12-25 (288 runs; `experiments/node_miqp/remaining/READ_REMAINING.md`, P4.3). A greedy search of the same unions gives 98.6 / 96.5 / 94.4% at 8 / 6 / 5 days,
+   PROP 99.1 / 98.0 / 95.7%, in a third of the time. By the fixed rule the exact search improves the accuracy (+1.1 points [0.2, 2.5] over the three lengths), but eight runs make most of it and a sign test does not show it. What can be claimed: the
+   search of all unions is what matters; the exact search avoids a few large failures (up to 33 of 52 meters) and gives the bound that the certificate needs. The paper now says this; it must not present the MIQP itself as the source of the 41 points.
 3. **Independence.** The method was designed on the cases it is tested on. This is what a confirmation repairs.
 4. **Few networks.** Four main and four further synthetic layouts with 52 to 74 customers. Seeds change loads and meter errors, not the feeders. Eight layouts and seven selected real feeders do not support a statement about LV networks in general.
 5. **Meter precision.** 91.7% and 76.4% at 1.5 and 2 times the voltage noise, 80.4% with cabinet cables of half the impedance (eight days).
@@ -65,9 +65,8 @@ rules should be secondary, or need more seeds.
 
 **What must be settled before a freeze**
 
-1. **The node MIQP against a greedy search of the same unions**, inside PROP, as a labelled baseline at 8, 6 and 5 days: 96 cases, 288 runs, at most 135 job-hours, 2 to 3 server hours, about 10 USD. PROP does not change. The result decides how contribution 1
-   is worded: "the exact search is needed", or "the search of all unions is needed, and the MIQP adds the proof". Afterwards it would be too late to learn this without touching the confirmation. **Approved by the user on 2026-12-25; protocol in
-   `experiments/node_miqp/remaining/PLAN_REMAINING.md`, P4.3.**
+1. ~~The node MIQP against a greedy search of the same unions.~~ **Settled on 2026-12-25** (section 3, point 2). The wording of contribution 1 follows the rule fixed before the runs. In a confirmation the greedy version can stand beside PROP as a secondary
+   baseline (32 cases at three lengths: about 15 job-hours); with 32 cases a difference of one point will hardly be shown.
 2. **What exactly is frozen.** Proposed: the code of all these results (fbe496d) with its one-hour solver limits, plus the repaired step for the simple builders (`remaining/rhat_repair.py`). The repair changes nothing where the solver was right,
    but it is not yet part of the method's code. Also to be written down: when the run budget applies.
 3. **The main tests and their order**, before any run. Proposed: (i) PROP less SB after eight days; (ii) PROP's day less the day without orders, all cases; (iii) the same with microgrids; (iv) PROP less random customers with microgrids. Each must have its

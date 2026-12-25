@@ -22,7 +22,7 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | | Question | Data | Answer (development) |
 |---|---|---|---|
 | E1 | Does Algorithm 1 find the feeder from passive data? | PROP, SB, nine builders, RNJ and RG tuned, Park, Flynn at 5, 6, 8 days | MAST 95.7 / 98.0 / 99.1%; best baseline 51.9 / 54.1 / 57.0% |
-| E2 | Which steps are needed? | three ablations at 8 and 6 days; pass logs; vote counts | node MIQP and Re-selection; the width price is not shown to matter by the sign test |
+| E2 | Which steps are needed? | three ablations at 8 and 6 days; pass logs; vote counts | the search of wide nodes and the Re-selection; an exact search there adds about 1 point over a greedy one, unevenly (P4.3, 8, 6 and 5 days); the width price is not shown to matter by the sign test |
 | E3 | What does probing add beyond one more day? | 5 + 0, 6 + 0, NOORD, PROP 5 + 1 | orders +1.59 points; the second start and held price ratio -0.08; mostly microgrids |
 | E4 | Does targeting matter at equal spend? | PROP, RAND-H x 5, EXC, RAND-F x 2 | M +0.82 to +1.06 points; A inconclusive |
 | E5 | What does a day cost, and is it feasible? | delivery and solver logs | about 550 CNY; no limit violated; stopped orders lose 1.1% (A) and 0.6% (M) in total, more than 5% in one stopped hour of seven; another 0.25% (A) and 1.3% (M) is still open; a second formulation is faster at 20 s, PROP keeps its own (Appendix D) |
@@ -56,7 +56,7 @@ The numbers of the later figures are those of the files; the paper numbers them 
 |---|---|---|
 | benchmark; resources and prices | cases.json; the generator at fbe496d | yes |
 | passive comparison | E2P, starts, P1.1 | yes |
-| ablations | E2P | yes |
+| ablations | E2P; votes, swaps (ABL81, ABL8286); greedy search (GRD81, GRD8286) | yes |
 | passive against active | starts, E2P, P1.2R, P1.2M | yes |
 | matched spend; sensitivity (appendix) | P1.2M, P1.3 | yes |
 | certificates, coverage, solver, time | all, `passive_full.json` | yes |

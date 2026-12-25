@@ -13,7 +13,7 @@ from lib import interval, SETS, load, pair, pick, total
 NAMES = {"PROP": "PROP", "SB": "SB (local search, no node MIQP)", "RNJ-t": "RNJ, tuned", "RG-t": "RG, tuned",
          "best builder": "Best of nine builders$^{a}$", "Flynn": "Flynn et al.~\\cite{flynn}", "Park": "Park et al.~\\cite{park}$^{b}$",
          "PROP-votes": "$-$ votes", "PROP-swaps": "$-$ swaps", "PROP-price": "$-$ width price", "PROP-price-reselect": "$-$ width price, $-$ Re-selection",
-         "PROP-nodeMIQP": "$-$ node MIQP$^{a}$"}
+         "PROP-nodeMIQP": "$-$ search of wide nodes$^{a}$", "PROP-greedy": "greedy search for node MIQP$^{b}$"}
 RULES = ("PROP", "RAND-H", "EXC", "RAND-F")
 
 
@@ -100,15 +100,22 @@ def main(data, out):
 
     # Table: ablations
     body = []
-    for d, name in (("8+0", "Eight passive days"), ("6+0", "Six passive days")):
+    every = ("PROP", "PROP-votes", "PROP-swaps", "PROP-price", "PROP-price-reselect", "PROP-nodeMIQP", "PROP-greedy")
+    for d, name, ms in (("8+0", "Eight passive days", every), ("6+0", "Six passive days", every), ("5+0", "Five passive days", ("PROP", "PROP-greedy"))):
         body.append(f"\\multicolumn{{9}}{{@{{}}l}}{{\\emph{{{name}}}}}\\\\")
-        for m in ("PROP", "PROP-votes", "PROP-swaps", "PROP-price", "PROP-price-reselect", "PROP-nodeMIQP"):
+        for m in ms:
             t = total(P(d, m))
             q = pair(P(d, "PROP"), P(d, m)) if m != "PROP" else None
             body.append(f"{NAMES[m]} & {f1(t['mast'])} & {f1(t['path'])} & {f1(t['behind'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & "
                         f"{cnt(t['false'])} & "+(f"{ci(q)} & {bwt(q)} & {pv(q['p'])}\\\\" if q else "-- & -- & --\\\\"))
-        if d == "8+0":
-            body.append("\\midrule")
+        body.append("\\midrule")
+    # the registered main comparison of the greedy search: the three lengths together (remaining/PLAN_REMAINING.md, P4.3)
+    body.append("\\multicolumn{9}{@{}l}{\\emph{Eight, six and five days together (288 runs)}}\\\\")
+    V = {m: {f"{d}|{c}": r for d in ("8+0", "6+0", "5+0") for c, r in P(d, m).items()} for m in ("PROP", "PROP-greedy")}
+    for m, X in V.items():
+        t, q = total(X), pair(V["PROP"], X) if m != "PROP" else None
+        body.append(f"{NAMES[m]} & {f1(t['mast'])} & {f1(t['path'])} & {f1(t['behind'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & "
+                    f"{cnt(t['false'])} & "+(f"{ci(q)} & {bwt(q)} & {pv(q['p'])}\\\\" if q else "-- & -- & --\\\\"))
     write(out, "ablation.tex", "lrrrrrlrr",
           ["& MAST & Path & Behind & Cabinet & False & \\multicolumn{3}{c}{PROP minus the variant (MAST)}\\\\",
            "\\cmidrule(l){7-9}", "Variant & (\\%) & (\\%) & (\\%) & lines & lines & points [95\\% CI] & b/w/t & $p$\\\\"], body)

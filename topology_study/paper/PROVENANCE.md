@@ -149,6 +149,8 @@ python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.
 | `PIPE/NOI8286/SHA256SUMS` | longer records under noise x1.5, digests of the group's files | 96 | `1b15ca0c` | fbe496d | no orders |
 | `PIPE/ABL81/SHA256SUMS` | PROP without the vote pool, without swaps, digests of the group's files | 64 | `e4b919cb` | fbe496d | no orders |
 | `PIPE/ABL8286/SHA256SUMS` | PROP without the vote pool, without swaps, digests of the group's files | 320 | `3e631ecc` | fbe496d | no orders |
+| `PIPE/GRD81/SHA256SUMS` | PROP with a greedy union search, digests of the group's files | 48 | `71b677eb` | fbe496d | no orders |
+| `PIPE/GRD8286/SHA256SUMS` | PROP with a greedy union search, digests of the group's files | 240 | `c2b73970` | fbe496d | no orders |
 | `PIPE/UNM81/SHA256SUMS` | one unmetered load, 8 + 0, digests of the group's files | 48 | `b8b260ff` | fbe496d | no orders |
 | `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |

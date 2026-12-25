@@ -66,7 +66,7 @@ demand changes on the questions the recorded data leave open: every hour it pred
 separate the competing topologies and buys the order whose expected evidence is worth more than its price.
 We report development results on 96 simulated cases with four feeder layouts of 52 to 74 customers and measured household
 loads. After eight passive days the first algorithm places 99.1\% of the meters correctly (maximum agreement subtree)
-and finds 109 of 120 cabinet lines; without the node MIQP it finds none. After five days, one probing day at about
+and finds 109 of 120 cabinet lines; without a search at the large junctions it finds none. After five days, one probing day at about
 550~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
 On seven real feeders with their own customers and balanced loads it keeps 71\% of the meters after eight days and 82\% after 16;
 there one probing day brings no gain over the same day without orders, and after three days a gain of 4 points is not significant.
@@ -109,7 +109,8 @@ should be bought to tell them apart, given real offers and network limits?
 \begin{enumerate}
 \item \textbf{A node MIQP that generates missing lines.} At a junction with $d$ branches, $d$ binaries represent all
 $2^d-d-2$ possible additional lines, with every impedance of the tree refitted (Section~\ref{sec:node}). Solved to
-optimality, it returns the best single line at that junction.
+optimality, it returns the best single line at that junction. Against a greedy search of the same unions it keeps 1.1 points more of the meters, mostly by
+avoiding a few large errors (Section~\ref{sec:e2}).
 \item \textbf{A complete passive algorithm} around it: line generation, a tree MIQP that reselects the lines with a price
 for the width of the search, swaps, and single-meter moves, repeated until the tree is stable. We state what a
 stable tree guarantees and what it does not, and give a local certificate for cabinet lines (Section~\ref{sec:id}).
@@ -725,15 +726,23 @@ Table~\ref{tab:ablation} removes steps from PROP. The trees of the passes add de
 
 \begin{table}[!t]
 \caption{E2, ablations of PROP on 96 cases. $p$: sign test over the cases. $^{a}$~Nodes with more than nine branches are skipped in generation and swaps, and the
-search ends with SB's polish}\label{tab:ablation}
+search ends with SB's polish. $^{b}$~At these nodes the best pair of branches is taken, then single branches are added or removed while the score improves}\label{tab:ablation}
 \centering\footnotesize\setlength{\tabcolsep}{4pt}
 \input{tables/ablation}
 \end{table}
 
-\emph{Node MIQP.} Without it the accuracy falls by 41 points at eight days and by 43 at six, and no cabinet line is found.
-This ablation shows what is lost when wide nodes are not searched. It does not compare the MIQP with another way of searching them.
-In an earlier version of the method a greedy search of the same unions returned the same tree in 46 of 48 cases at eight days, in about half the time. We have not repeated this with PROP or with shorter records, where a true line gains less.
-What the MIQP adds in any case is the bound on which the certificate and the statements of Section~\ref{sec:id} rest.
+\emph{Search of wide nodes.} Two questions must be kept apart. The first is whether nodes with more than nine branches must be searched at all. If they are skipped, the accuracy falls by 41 points at
+eight days and by 43 at six, and no cabinet line is found.
+
+The second is whether the search must be exact. We replaced the node MIQP by a greedy search of the same unions and left everything else as it is, at eight, six and five days (288 runs). Over the three lengths together
+the exact search keeps 1.1 points more of the meters (interval 0.2 to 2.5), which by the rule fixed before the runs is an improvement. It is a small one, and it is uneven. The final tree is the same in 257 of the 288 runs;
+19 runs are better with the exact search and 11 with the greedy one, which a sign test does not tell from chance ($p=0.20$). Eight runs, in which the greedy search loses 9 to 33 meters, make almost all of the difference.
+At eight days the exact search is better in four cases, worse in none, and finds eight more cabinet lines; at five days the two win about equally often. At no single length does the interval exclude zero. The greedy runs are faster: 8 to 10 minutes on average, against 14, 24 and 46 with the MIQP at eight, six and five days.
+
+The large losses have a simple cause. In one run the only missing line feeds 37 of the 52 customers and would lower the score by 27.8. No pair of branches lowers it, so the greedy search finds nothing, while the MIQP
+finds the line in its first solve. Such misses are common in a single search: from the same first tree, the first greedy search at a wide node misses the best line in 25 of 76 cases at eight days and in 43 of 77 at six. The later
+additions, the Re-selection, the swaps and the polish repair most of them. Neither search always ends at the better-scoring tree: of the 31 final trees that differ, the exact search has the lower score in 18 and the greedy one in 13.
+Wherever the two trees keep different numbers of meters, the lower score is also the more accurate tree in 29 of 30 cases. The MIQP also gives the bound on which the certificate and the statements of Section~\ref{sec:id} rest; a greedy search has none.
 
 \emph{Re-selection.} Removing the width price and the Re-selection costs 8.6 and 6.7 points. Most of this is the Re-selection itself: with it but without the price, the
 accuracy is 6.4 points higher than without both at eight days (interval 4.3 to 8.7; 39 cases better, 1 worse) and 5.8 at six.
@@ -1045,8 +1054,8 @@ have not been tested with PROP. One unmetered load is tested on four cases only 
 % =====================================================================
 \section{Conclusions and Limitations}\label{sec:concl}
 The paper combines two steps. The first finds the topology of an LV feeder, including its unmetered cabinets, from recorded meter data. Its core is a node MIQP that
-searches all unions of the branches at a junction. On 96 development cases, none of the compared methods without this search returned a cabinet line, while the full algorithm found 109 of
-120 after eight days and placed 99.1\% of the meters correctly. The second step buys demand changes that answer the remaining questions. One probing day after five passive days reached 99.5\%, 1.6 points more than
+searches all unions of the branches at a junction. On 96 development cases, none of the compared methods without such a search returned a cabinet line, while the full algorithm found 109 of
+120 after eight days and placed 99.1\% of the meters correctly. Most of this comes from searching the unions at all; searching them exactly adds about one point over a greedy search. The second step buys demand changes that answer the remaining questions. One probing day after five passive days reached 99.5\%, 1.6 points more than
 the same day without orders. At equal spending, targeted orders were better than random and largest-energy orders on feeders with microgrids.
 
 The limitations are the following.
@@ -1203,7 +1212,7 @@ rows of $\hat R$, of the drops, of the weighted drops, and of the residuals afte
 \subsection{Baselines}\label{app:base}
 \begin{itemize}
 \item \emph{SB}: Algorithm~\ref{alg:identify} without the node MIQP. Nodes with more than nine branches are skipped in generation and swaps, the first tree has 900~s, and the run
-ends with a polish and the removal of weak lines. It differs from PROP in these points too, so Table~\ref{tab:ablation} and not SB isolates the node MIQP.
+ends with a polish and the removal of weak lines. It differs from PROP in these points too, so Table~\ref{tab:ablation} and not SB isolates the search of wide nodes.
 \item \emph{RNJ, RG}: two of the builders with a relative tolerance below which a branch is contracted. The tolerance was chosen on seeds 81--83: 0.40, 0.32 and 0.32 (RNJ) and 0.32, 0.24 and 0.24 (RG) at 8, 6 and
 5 days.
 \item \emph{Park et al.}~\cite{park}: our implementation, without tuning, run on seeds 84--86 only.

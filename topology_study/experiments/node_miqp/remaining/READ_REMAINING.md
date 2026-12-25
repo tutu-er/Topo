@@ -344,3 +344,40 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
   (M2p, draw 1) the tree without swaps scores better than the true tree (by 4.0), so there the data do not favour the truth; PROP is not exact on it either.
 - Of PROP's cases at 6 + 0, the run without the pool found the exact tree of M1, draw 1, which PROP misses.
 - Computing: 52.8 job-h against 31 planned, within the increase flagged before the launch. All 96 cases come to about 317 job-h (183 planned, 90 to 140 more flagged on 2026-12-23), so seeds 82-86 go on.
+
+## P4.3 A greedy union search in place of the node MIQP
+
+**All 96 cases, final (2026-12-25 04:36 UTC).** 288 runs, no failure, digests equal, both group checks passed. PROP is the stored run. In all 192 pairs at 8 and 6 days the builders' trees, the penalty and the first tree are equal; at 5 days the
+penalty is (the rest is not stored there). Reader: `greedy_read.py`; the main numbers were computed a second time by a separate script and agree.
+
+| | Days | MAST % [95%] | Right path % | Behind cabinets % | F1 | Exact trees | Cabinet lines | False lines | Certified: true / false | Minutes a run | MIQPs stopped |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PROP (stored) | 8 + 0 | 99.1 [98.5, 99.5] | 93.4 | 88.6 | 0.990 | 70 of 96 | 109/120 | 15 | 60 / 1 | 14.4 | 2 of 2874 |
+| PROP-greedy | 8 + 0 | 98.6 [97.7, 99.3] | 90.0 | 82.4 | 0.987 | 68 of 96 | 101/120 | 22 | 60 / 1 | 8.3 | 0 of 271 |
+| PROP (stored) | 6 + 0 | 98.0 [97.3, 98.7] | 82.2 | 69.7 | 0.973 | 51 of 96 | 89/120 | 39 | 35 / 0 | 23.5 | 8 of 3663 |
+| PROP-greedy | 6 + 0 | 96.5 [94.0, 98.3] | 82.9 | 71.4 | 0.975 | 50 of 96 | 91/120 | 34 | 36 / 0 | 9.2 | 0 of 291 |
+| PROP (stored) | 5 + 0 | 95.7 [94.1, 97.0] | 73.9 | 57.2 | 0.949 | 32 of 96 | 75/120 | 70 | 19 / 0 | 46.1 | 56 of 4524 |
+| PROP-greedy | 5 + 0 | 94.4 [92.0, 96.5] | 75.9 | 60.5 | 0.954 | 32 of 96 | 79/120 | 59 | 20 / 0 | 10.0 | 0 of 297 |
+
+| PROP less PROP-greedy | Points [95%] | Better / worse / equal | Sign test | Same tree |
+|---|---|---|---|---|
+| **8, 6 and 5 days together (the main comparison)** | **+1.09 [0.16, 2.52]** | 19 / 11 / 258; groups 9 / 6 / 9 | p = 0.20 | 257 of 288 |
+| 8 + 0 | +0.52 [0.00, 1.25] | 4 / 0 / 92 | 0.12 | 92 of 96 |
+| 6 + 0 | +1.47 [-0.10, 4.12] | 6 / 3 / 87 | 0.51 | 87 of 96 |
+| 5 + 0 | +1.27 [-0.08, 3.15] | 9 / 8 / 79 | 1.00 | 78 of 96 |
+| A (homes), all lengths | +1.07 [0.00, 2.87] | 7 / 2 / 135 | 0.18 | |
+| M (microgrids), all lengths | +1.10 [0.10, 2.40] | 12 / 9 / 123 | 0.66 | |
+
+- **Reading by the registered rule: the exact search improves the accuracy** (the interval is above 0 and more cases are better than worse). *The prediction, "no difference shown", was wrong;* the numbers of equal trees were predicted well (90, 82, 75).
+- *How strong this is.* Weak. The sign tests do not tell it from chance, no single length excludes 0, and eight runs in which the greedy search loses 9 to 33 meters make 187 of the 220 meters gained (25 are lost). Three of the eight share one set of
+  customers (seed 86, 52 meters). Without the three largest it is +0.54 [0.11, 1.04]. Cabinet lines are equal in number over all lengths (273 and 271), false lines slightly fewer with the greedy search (124 and 115).
+- *Against what a search at wide nodes gives at all* (41 and 43 points, P0's ablation) it is small: the greedy search brings almost all of it, in 58, 39 and 22% of PROP's time at 8, 6 and 5 days (44 job-hours against 134).
+- *Why the greedy search fails when it does.* A1, draw 0, seed 86, 6 days: only the cabinet line of 37 of the 52 meters is missing, worth 27.8 in H. No pair of branches lowers H, so the greedy search finds nothing; the MIQP finds the line in its first
+  solve and the tree is exact. (Description, not registered:) from the same first tree, the first greedy search misses the best line at a wide node in 25 of 76 cases at 8 days and 43 of 77 at 6. The later additions, the Re-selection,
+  the swaps and the polish repair most of these misses.
+- *Neither search always reaches the better score.* Of the 31 pairs of trees that differ, PROP's has the lower H in 18 and the greedy one in 13 (9 of these at 5 days): the best line of each step does not always lead to the best tree. Where the two keep different numbers of
+  meters, the tree with the lower H keeps more in 29 of 30. Taking the better-scoring of both trees would add only 24 meters to PROP's 17495 (+0.13 points), so nothing suggests changing PROP.
+- *Certificates*: the same in number; the one wrong certificate at 8 + 0 is the known one (M2p, draw 1, seed 86) in both. The certificate uses the node MIQP in both, as registered.
+- *Solver*: PROP has stopped MIQPs in 12 of the 31 differing cases (1 to 9 each), so a part of the difference depends on the machine.
+- *Limits*: recorded data only (the questions of a probing day also use the node MIQP; no greedy version was tested there), synthetic feeders of 52 to 74 customers, development seeds.
+- PROP is not changed. What follows for the paper is the wording fixed before the runs: contribution 1 names the gain. Computing: 65 job-h (82 expected, 135 at most), 1.4 h of the queue.

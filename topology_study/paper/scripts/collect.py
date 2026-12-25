@@ -396,10 +396,14 @@ def days(R, checks):
 
 
 def ablations(R, checks):
-    """PROP without the vote pool and without swaps, 8 + 0 and 6 + 0 (P4.1), as remaining/readout.py ABL read them."""
+    """PROP without the vote pool and without swaps, 8 + 0 and 6 + 0 (P4.1), as remaining/readout.py ABL read them; and with a greedy union search in
+    place of the node MIQP, 8, 6 and 5 + 0 (P4.3), as remaining/greedy_read.py read it."""
     queued(R, (("ABL81", 64), ("ABL8286", 320)), "read_ABL.json", "PROP without the vote pool, without swaps", lambda r: (r["point"], r["method"]))
     assert Counter((r["point"], r["method"]) for r in R) == {(d, m): 96 for d in ("8+0", "6+0") for m in ("PROP-votes", "PROP-swaps")}
-    checks["vote and swap ablation records"] = len(R)
+    checks["vote and swap ablation records"] = n = len(R)
+    queued(R, (("GRD81", 48), ("GRD8286", 240)), "read_GRD.json", "PROP with a greedy union search", lambda r: (r["point"], r["method"]))
+    assert Counter((r["point"], r["method"]) for r in R[n:]) == {(d, "PROP-greedy"): 96 for d in ("8+0", "6+0", "5+0")}
+    checks["greedy-search records"] = len(R)-n
 
 
 def load(R, checks):
