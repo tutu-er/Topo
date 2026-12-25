@@ -3,9 +3,10 @@
   merge GROUPDIR STORED OUT.jsonl     the new rows and the stored rows whose data are equal (rf2_base.jsonl says which), keys F34|0|20|PROP|0.5
   measure ROWS.jsonl OUT.json         every tree measured (needs the case code; no search)
   show OUT.json                       the tables; the feeder is the unit: a feeder's two draws are averaged first
+  tables OUT.json FILE.md             every measure for every feeder and length (means of the two draws), as RESULTS_RF2.md
 
 Measures. MAST accuracy: customers kept by the largest common tree. Right path: customers whose whole path is right. Behind: the same for the customers
-behind junction lines. A line is "there" when a line of the tree shares at least half of the joint customers. Junction line: a true line with other shared
+behind junction lines. A line is "there" when a line of the tree shares at least half of the joint customers (one found line for one true line). Junction line: a true line with other shared
 lines below it; end line: one without. Impedance error: fitted r of an exactly found line against the simulated one."""
 
 import collections
@@ -62,7 +63,7 @@ def measure(rows, out):
     from ptid.runs import main_cases as mc
     from ptid.runs.node_study import Simulator
     import rf_cases as C
-    like = lambda a, b: len(a & b)/len(a | b)
+    from rf5_case import pair
     res, memo = [], {}
     for r in map(json.loads, open(rows, encoding="utf-8")):
         x, k, d, arm, ohm = r["key"].split("|")
@@ -82,9 +83,8 @@ def measure(rows, out):
             trees.update({"builder "+b: T for b, T in r["builder_trees"].items()})
         for name, tree in trees.items():
             tree = canonical(tuple(t) for t in tree if 2 <= len(t) < n)
-            G = [set(t) for t in tree]
             hit = [t in set(tree) for t in truth]
-            near = [max((like(t, g) for g in G), default=0.) >= .5 for t in T0]
+            near = [g is not None for g in pair(truth, tree)[0]]
             right, _ = mc.right_paths(tree, f)
             rb, nb = mc.right_paths(tree, f, behind)
             q = dict(key=r["key"], feeder=x, draw=k, days=d, ohm=ohm, method=name, n=n, kept=metrics(tree, truth, n)["mast_size"], right=int(right), rb=int(rb), nb=int(nb),
@@ -180,6 +180,49 @@ def show(path):
             print(f"{name:14s} {m:5s}"+" ".join(f"{mean([acc(q) for q in R if (q['feeder'], q['ohm'], q['method'], q['days']) == (x, ohm, m, d)]):7.1f}" for d in DAYS))
 
 
+def tables(path, out):
+    R = json.load(open(path))
+    pick = lambda x, d, m, ohm=.5: [q for q in R if (q["feeder"], q["days"], q["method"], q["ohm"]) == (x, d, m, ohm)]
+    avg = lambda Q, get: mean([get(q) for q in Q])
+    L = ["# RF2: every feeder and every length", "",
+         "Written by `rf2_read.py tables`. Means of the two draws. Passive days from the first hour of the record; lines from 0.5 milliohm on (F36 also with the old rule, 1.0). Measures as in `rf2_read.py`:",
+         "a line is *there* when a found line shares at least half of the joint customers with it (one found line for one true line). Junction lines have other shared lines below them, end lines do not.", "",
+         "## PROP: the tree", "",
+         "| feeder | days | MAST % | right path % | behind % | exact trees | line precision / recall / F1 % | true lines | exact | there | junction lines exact / there / true | end lines exact / there / true | false lines |",
+         "|---|---:|---:|---:|---:|---:|---|---:|---:|---:|---|---|---:|"]
+    cases = [(x, .5) for x in ORDER]+[("F36", 1.), ("FIEEE", .5)]
+    name = lambda x, ohm: x+(" (1.0 mOhm)" if ohm == 1. else "")
+    for x, ohm in cases:
+        for d in DAYS:
+            Q = pick(x, d, "PROP", ohm)
+            f = lambda get: avg(Q, get)
+            L.append(f"| {name(x, ohm)} | {d} | {f(lambda q: 100*q['kept']/q['n']):.1f} | {f(lambda q: 100*q['right']/q['n']):.1f} | {f(lambda q: 100*q['rb']/max(q['nb'], 1)):.1f} | {sum(q['exact'] for q in Q)} of {len(Q)} "
+                     f"| {f(lambda q: 100*q['found']/max(q['lines'], 1)):.0f} / {f(lambda q: 100*q['found']/q['true']):.0f} / {f(lambda q: 200*q['found']/(q['true']+q['lines'])):.0f} | {Q[0]['true']} | {f(lambda q: q['found']):.1f} | {f(lambda q: q['there']):.1f} "
+                     f"| {f(lambda q: q['junction'][0]):.1f} / {f(lambda q: q['junction_there']):.1f} / {Q[0]['junction'][1]} | {f(lambda q: q['end'][0]):.1f} / {f(lambda q: q['end_there']):.1f} / {Q[0]['end'][1]} | {f(lambda q: q['false']):.1f} |")
+    L += ["", "## PROP: impedances, certificates, time and solver", "",
+          "Error of r: exactly found lines only, median over lines and draws. Gap: what the last scan's stopped node problems could still bring at most, in H (largest).", "",
+          "| feeder | days | error of r % (lines) | certified lines | wrong certificates | hours a run | node problems stopped | of these in the last scan | largest gap | H of the found less the true tree |",
+          "|---|---:|---|---:|---:|---:|---|---|---:|---|"]
+    for x, ohm in cases:
+        for d in DAYS:
+            Q = pick(x, d, "PROP", ohm)
+            e = sorted(abs(g-t)/t*100 for q in Q for _, t, g in q["r"])
+            L.append(f"| {name(x, ohm)} | {d} | {e[len(e)//2]:.0f} ({len(e)}) | {sum(q['certified'] for q in Q)} | {sum(q['wrong'] for q in Q)} | {avg(Q, lambda q: q['hours']):.1f} | {sum(q['stopped'] for q in Q)} of {sum(q['solves'] for q in Q)} "
+                     f"| {sum(q['last_stopped'] for q in Q)} of {sum(q['last'] for q in Q)} | {max(q['gap'] for q in Q):.1f} | {' / '.join(format(q['H']+0., '.1f') for q in Q)} |")
+    L += ["", "## The other methods: MAST accuracy % / right path % / exact lines / line F1 %", "",
+          "\"Best builder\" is the best of nine tree builders, chosen for each case with the truth.", "",
+          "| feeder | days | PROP | "+" | ".join(METHODS[1:])+" |", "|---|---:|"+"---|"*len(METHODS)]
+    for x, ohm in cases:
+        for d in DAYS:
+            c = []
+            for m in METHODS:
+                Q = pick(x, d, m, ohm)
+                f = lambda get: avg(Q, get)
+                c.append(f"{f(lambda q: 100*q['kept']/q['n']):.1f} / {f(lambda q: 100*q['right']/q['n']):.0f} / {f(lambda q: q['found']):.1f} / {f(lambda q: 200*q['found']/(q['true']+q['lines'])):.0f}" if Q else "-")
+            L.append(f"| {name(x, ohm)} | {d} | "+" | ".join(c)+" |")
+    Path(out).write_text("\n".join(L)+"\n", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    dict(merge=merge, measure=measure, show=show)[a[0]](*a[1:])
+    dict(merge=merge, measure=measure, show=show, tables=tables)[a[0]](*a[1:])

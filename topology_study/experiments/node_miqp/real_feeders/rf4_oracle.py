@@ -4,7 +4,8 @@
   o23 FEEDERS DAYS OUT.json [OHM|stored|rf2 ROWS]  O2 (one true line at a time), O3 (customers of the true structure) and O4 (both without
                                         meter errors) from the first hour of the record; `stored`: on the data of the stored
                                         runs (own start days, 1 milliohm); no MIQP
-  subsets OUT.json                      O4 for the lines: which true lines pay the price, with and without meter errors
+  subsets OUT.json [ROWS]               O4 for the lines: which true lines pay the price, with and without meter errors
+  width ROWS EV.json ...                the width price that refused the new lines of the "search" errors
   test                                  the fast score against the method's own on random trees
 
 A customer move takes one customer from its place in the true structure to another place. Its separation S is the rise of RSS/2 that
@@ -373,6 +374,24 @@ def o1(rows, out, only=None):
     Path(out).write_text(json.dumps(res))
 
 
+def width(ev, rows):
+    """The width price that the Re-selection would charge the new lines of the "search" errors (rf3_events.py), beside their gain in H."""
+    from ptid.method import identify as I
+    from ptid.method.search import node_price
+    from ptid.method.sets import canonical
+    from ptid.runs import main_cases as mc
+    st = mc.arm_settings(mc.limits("mid"))["WGT"]
+    E = {r["key"]: r for p in ev for r in json.load(open(p)) if r["best_events"]}
+    for x in open(rows, encoding="utf-8"):
+        r = json.loads(x)
+        if r["key"] in E and r["arm"] == "PROP":
+            m, e = M.of_row(r)[2], E[r["key"]]
+            found = canonical(tuple(c) for c in r["arms"]["WGT"]["tree"])
+            for c in (tuple(c) for i in e["best_events"] for c in e["events"][i]["missing"]):
+                w = I.parent_width(m, found, c)
+                print(r["key"], f"gain {e['best_gain']:.2f}, line of {len(c)}, {w} branches at its node, width price {node_price(m, w, st.node_gamma)*m.N/2 if w >= st.node_price_from else 0.:.2f}")
+
+
 def test():
     """The fast score against the method's, on random members of the structure; and the true tree of error-free readings fits to zero."""
     from rf3_events import readings
@@ -403,6 +422,8 @@ if __name__ == "__main__":
             o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], C.OLD, None)
         else:
             o23(a[1].split(","), [int(d) for d in a[2].split(",")], a[3], float(a[4])*1e-3 if len(a) > 4 else C.NEW)
+    elif a[0] == "width":
+        width(a[2:], a[1])
     elif a[0] == "subsets":
         R = [json.loads(z) for z in open(a[2], encoding="utf-8")] if len(a) > 2 else None
         subsets(a[1], R and {(r["layout"], r["draw"], r["days"]): r for r in R if r["arm"] == "PROP" and r["ohm"] == .5})

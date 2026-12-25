@@ -93,6 +93,30 @@ def trace(rows, R):
     print("\nmissing true lines by their way through the search:", dict(out))
 
 
+def lines(rows, R):
+    """The true lines: exact, there with some wrong customers (one found line for one true line, rf5_case.pair), or not there."""
+    import os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from rf5_case import pair
+    n, wrong, gone = collections.defaultdict(collections.Counter), [], collections.Counter()
+    for x in open(rows, encoding="utf-8"):
+        r = json.loads(x)
+        if r["key"] not in R:
+            continue
+        x, _, d = r["key"].split("|")[:3]
+        truth = [tuple(q["line"]) for q in R[r["key"]]["lines"]]
+        for t, g in zip(truth, pair(truth, [c for c in r["arms"]["WGT"]["tree"] if 2 <= len(c) < r["n"]] if "n" in r else r["arms"]["WGT"]["tree"])[0]):
+            s = "exact" if g == t else "some customers wrong" if g else "not there"
+            for k in (d+" days", "all"):
+                n[k][s] += 1
+            if g is None:
+                gone[x, len(t)] += 1
+            elif g != t:
+                wrong.append(len(set(t) ^ set(g)))
+    print("true lines:", {k: dict(v) for k, v in n.items()}, f"; wrong customers in a line that is there: median {sorted(wrong)[len(wrong)//2]}")
+    print("not there (feeder, customers): runs", dict(gone))
+
+
 def stopped(rows, R):
     """Node MIQPs of the last pass that stopped at their limit, with the gap left in H."""
     n = collections.Counter()
@@ -120,6 +144,7 @@ if __name__ == "__main__":
     if a[0] == "--trace":
         R = load(a[2:])
         trace(a[1], R)
+        lines(a[1], R)
         stopped(a[1], R)
     else:
         R = load(a)

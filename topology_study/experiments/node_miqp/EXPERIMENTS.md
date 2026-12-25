@@ -6530,9 +6530,12 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
 - **RF0 to RF4: what limits PROP on the real feeders** (registered 2026-12-25 08:36 UTC, before any result; the user's instructions "Revised real-feeder experimental programme" of the same day). Protocol, settings, rules for the
   causes and predictions: `real_feeders/PLAN_RF.md`. Seven feeders, lines from 0.5 milliohm on, 8 to 20 passive days from the first hour, PROP unchanged (fbe496d). Paper, freeze and confirmation are set aside by the user; seeds 93-94 and the
-  seven reserved feeders untouched. RF5 to RF9 wait for the user's review.
+  seven reserved feeders untouched. RF6 to RF9 wait for the user's review.
   **First results (2026-12-25, 42 stored runs, `real_feeders/REPORT_RF.md`)**: PROP 79.1%; with the true structure given 89.3%; the better of two prices chosen with the truth 83.9%; search failures 1.4 points; every true
-  line in the pool changes no tree. At 0.5 milliohm only F36 changes (one line, 13 customers). RF2 (126 jobs) is prepared and not started.
+  line in the pool changes no tree. At 0.5 milliohm only F36 changes (one line, 13 customers).
+  **RF2 to RF5 done (2026-12-25 13:19 UTC, 126 new runs, none failed; report rewritten, all numbers in `real_feeders/RESULTS_RF2.md`)**: PROP 70.3 / 73.6 / 80.9 / 83.2% at 8 / 12 / 16 / 20 days from the first hour (20 less 8 days +12.9 [5.6, 20.1]);
+  SB 41.6 / 43.8 / 42.2 / 57.0%. At 20 days the better of two width-price settings chosen with the truth 86.2%, the true structure given 89.2%: about 3 of the 17 missing points could come from the algorithm, about 14 need better observations. PROP's tree
+  scores better than the truth in all 41 wrong runs; the four more correct trees that score better (0.7 points) are refused by the width price. Lines of 2.5 milliohm or more: 91% exact; below: 30%. Case studies F83, F397, F34. PROP unchanged.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own

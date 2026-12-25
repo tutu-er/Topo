@@ -1,6 +1,7 @@
 """RF4's tables from the files of rf4_oracle.py and rf3_events.py in runs_mirror/RFX (PLAN_RF.md, section 4). Standard library only.
 
   python rf4_table.py stored     PROP against the oracles on the stored runs' own data (1 milliohm, 8 / 12 / 16 days)
+  python rf4_table.py rf2        the same on RF2's data (0.5 milliohm, 8 / 12 / 16 / 20 days from the first hour)
   python rf4_table.py lines      every true line from the first hour, 0.5 milliohm: what it shows, its price, the best wrong line at its node
   python rf4_table.py customers  how well single customers are placed, by length"""
 
@@ -15,28 +16,31 @@ mean = lambda v: sum(v)/len(v) if v else float("nan")
 read = lambda pattern: [r for p in sorted(glob.glob(M+pattern)) for r in json.load(open(p, encoding="utf-8"))]
 
 
-def stored():
-    P = {tuple(r["key"].split("|")[:3]): r for r in read("ev_old_*.json")}
-    O = {(r["feeder"], str(r["draw"]), str(r["days"])): r for r in read("o23s_*.json")}
-    S = {(r["feeder"], str(r["draw"]), str(r["days"])): r for r in json.load(open(M+"subsets.json")) if r["stored"]}
-    o1 = {tuple(r["key"].split("|")[:3]): r for r in read("o1_*.json")}
-    print(f"stored runs {len(P)}, O3 {len(O)}, line subsets {len(S)}, O1 {len(o1)}")
+def stored(new=False):
+    ev, o3, sub, one = ("ev_rf2_*.json", "o23_rf2_*.json", "subsets_rf2.json", "o1_rf2_*.json") if new else ("ev_old_*.json", "o23s_*.json", "subsets.json", "o1_F*.json")
+    P = {tuple(r["key"].split("|")[:3]): r for r in read(ev)}
+    O = {(r["feeder"], str(r["draw"]), str(r["days"])): r for r in read(o3)}
+    S = {(r["feeder"], str(r["draw"]), str(r["days"])): r for r in json.load(open(M+sub)) if r["stored"] != new}
+    o1 = {tuple(r["key"].split("|")[:3]): r for r in read(one)}
+    for r in o1.values():                                                  # the better of the two width-price settings, chosen with the truth
+        r["two"] = max(r["kept"], r["a"]["kept"])
+    print(f"runs {len(P)}, O3 {len(O)}, line subsets {len(S)}, O1 {len(o1)}")
     print("MAST accuracy in %, mean over a feeder's runs            ")
-    print("feeder  PROP   O1 pool   O1 (no width price)   O3 structure given   true lines that pay: readings   error-free readings")
+    print("feeder  PROP   O1 pool   O1 (no width price)   O3 structure given   true lines that pay: readings   error-free readings   better of two width prices")
     rows = {}
     for x in FEEDERS:
         ks = [k for k in P if k[0] == x]
         a = lambda T, get: mean([100*get(T[k])/P[k]["n"] for k in ks if k in T])
-        rows[x] = (a(P, lambda r: r["kept"]), a(o1, lambda r: r["b"]["kept"]), a(o1, lambda r: r["a"]["kept"]), a(O, lambda r: r["o3"]["kept"]), a(S, lambda r: r["seen"]["kept"]), a(S, lambda r: r["clean"]["kept"]))
-        print(f"{x:6s} {rows[x][0]:5.1f} {rows[x][1]:9.1f} {rows[x][2]:21.1f} {rows[x][3]:20.1f} {rows[x][4]:31.1f} {rows[x][5]:21.1f}")
-    print("mean  "+" ".join(f"{mean([rows[x][i] for x in FEEDERS]):{w}.1f}" for i, w in enumerate((6, 9, 21, 20, 31, 21))))
-    for d in ("8", "12", "16"):
+        rows[x] = (a(P, lambda r: r["kept"]), a(o1, lambda r: r["b"]["kept"]), a(o1, lambda r: r["a"]["kept"]), a(O, lambda r: r["o3"]["kept"]), a(S, lambda r: r["seen"]["kept"]), a(S, lambda r: r["clean"]["kept"]), a(o1, lambda r: r["two"]))
+        print(f"{x:6s} {rows[x][0]:5.1f} {rows[x][1]:9.1f} {rows[x][2]:21.1f} {rows[x][3]:20.1f} {rows[x][4]:31.1f} {rows[x][5]:21.1f} {rows[x][6]:21.1f}")
+    print("mean  "+" ".join(f"{mean([rows[x][i] for x in FEEDERS]):{w}.1f}" for i, w in enumerate((6, 9, 21, 20, 31, 21, 21))))
+    for d in ("8", "12", "16", "20")[:3+new]:
         r = []
         for x in FEEDERS:
             ks = [k for k in P if k[0] == x and k[2] == d]
             a = lambda T, get: mean([100*get(T[k])/P[k]["n"] for k in ks if k in T])
-            r.append((a(P, lambda r: r["kept"]), a(O, lambda r: r["o3"]["kept"]), a(S, lambda r: r["seen"]["kept"]), a(S, lambda r: r["clean"]["kept"])))
-        print(f"{d:>2s} days: PROP {mean([q[0] for q in r]):.1f}, O3 {mean([q[1] for q in r]):.1f}, lines that pay on the readings {mean([q[2] for q in r]):.1f}, on error-free readings {mean([q[3] for q in r]):.1f}")
+            r.append((a(P, lambda r: r["kept"]), a(O, lambda r: r["o3"]["kept"]), a(S, lambda r: r["seen"]["kept"]), a(S, lambda r: r["clean"]["kept"]), a(o1, lambda r: r["a"]["kept"]), a(o1, lambda r: r["two"])))
+        print(f"{d:>2s} days: PROP {mean([q[0] for q in r]):.1f}, without the width price {mean([q[4] for q in r]):.1f}, better of the two {mean([q[5] for q in r]):.1f}, O3 {mean([q[1] for q in r]):.1f}, lines that pay on the readings {mean([q[2] for q in r]):.1f}, on error-free readings {mean([q[3] for q in r]):.1f}")
     ch = [r for r in o1.values() if r["b"]["changed"]]
     print(f"O1: with the width price {len(ch)} of {len(o1)} trees change; without it {sum(r['a']['changed'] for r in o1.values())} change, {sum(r['a']['new_true'] > 0 for r in o1.values())} gain a true line, "
           f"MAST up in {sum(r['a']['kept'] > r['kept'] for r in o1.values())}, down in {sum(r['a']['kept'] < r['kept'] for r in o1.values())}")
@@ -76,4 +80,4 @@ def customers():
 
 
 if __name__ == "__main__":
-    dict(stored=stored, lines=lines, customers=customers)[sys.argv[1]]()
+    dict(stored=stored, rf2=lambda: stored(True), lines=lines, customers=customers)[sys.argv[1]]()

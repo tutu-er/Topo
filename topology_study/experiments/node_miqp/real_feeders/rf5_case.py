@@ -18,13 +18,14 @@ LETTERS = "ABCDEFGHIJKLMNOP"
 
 
 def pair(truth, tree):
-    """For every true line: the found line that stands for it (exact or the most similar one) or None; and the false lines."""
+    """For every true line: the found line that stands for it (exact, or at least half of the joint customers shared) or None; and the false lines.
+    A found line stands for one true line only: the most similar pairs first."""
     truth, tree = [tuple(t) for t in truth], [tuple(t) for t in tree]
-    free, out = [g for g in tree if g not in truth], []
-    for t in truth:
-        g = t if t in tree else max((g for g in free), key=lambda g: like(t, g), default=None)
-        out.append(g if g and like(t, g) >= ONE else None)
-    return out, [g for g in free if g not in out]
+    out = {t: t for t in truth if t in tree}
+    for v, t, g in sorted(((like(t, g), t, g) for t in truth if t not in out for g in tree if g not in truth), reverse=True):
+        if v >= ONE and t not in out and g not in out.values():
+            out[t] = g
+    return [out.get(t) for t in truth], [g for g in tree if g not in out.values()]
 
 
 def physical(x):
@@ -242,7 +243,7 @@ def draw_trees(D, plt, out):
                 ax.add_patch(plt.Rectangle((a, y+.12), u-a+1, .76, facecolor=color, edgecolor="white", lw=.6, hatch=hatch))
                 wide = max(wide, (u-a+1, a))
                 a = v
-        ax.plot([k[0], k[-1]+1], [y+.5]*2, color=color, lw=.8, zorder=0)
+        ax.plot([k[0], k[-1]+1], [y+.5]*2, color=color, lw=.8, zorder=0, solid_capstyle="butt")
         if label:
             ax.text(wide[1]+wide[0]/2, y+.5, label, ha="center", va="center", fontsize=7.5, color="white", fontweight="bold")
     for c, w in enumerate(draws):
@@ -275,7 +276,7 @@ def draw_trees(D, plt, out):
         ax.set_xlabel("customers, in the order of the true tree")
     from matplotlib.patches import Patch
     fig.legend(handles=[Patch(color=SOFT, label="true line"), Patch(color=BLUE, label="found exactly"), Patch(color=ORANGE, label="found, some customers wrong"), Patch(color=AQUA, label="other line")],
-               loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(.5, 1.04), fontsize=8.5)
+               loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(.5, .88+.24/fig.get_figheight()), fontsize=8.5)
     fig.savefig(out, bbox_inches="tight")
     plt.close(fig)
 
@@ -322,8 +323,8 @@ def draw_scores(D, plt, out):
     c.barh(y, [s[2] for s in S], color=BLUE, height=.62)
     c.barh(y, [s[3]-s[2] for s in S], left=[s[2] for s in S], color=ORANGE, height=.62, edgecolor="white", lw=1.2)
     for i, s in enumerate(S):
-        c.text(s[3]+.12, i, "" if s[1] is None else f"H {abs(s[1]-S[-1][1]):.1f} above the end" if s is not S[-1] else "end", va="center", fontsize=7.5, color=SOFT)
-    c.set(yticks=list(y), yticklabels=[s[0] for s in S], xlim=(0, 1.45*len(D["truth"])+.6), xlabel=f"true lines there (of {len(D['truth'])})", title=f"The search, {q['days']} days, draw {q['draw']+1}")
+        c.text(s[3]+.12, i, f"and {s[4]} other lines" if s[1] is None else f"H {abs(s[1]-S[-1][1]):.1f} above the end" if s is not S[-1] else "end", va="center", fontsize=7.5, color=SOFT)
+    c.set(yticks=list(y), yticklabels=[s[0] for s in S], xlim=(0, 1.55*len(D["truth"])+.6), xlabel=f"true lines there (of {len(D['truth'])})", title=f"The search, {q['days']} days, draw {q['draw']+1}")
     c.set_xticks(range(len(D["truth"])+1))
     c.invert_yaxis()
     c.tick_params(axis="y", labelsize=7.5, length=0)
