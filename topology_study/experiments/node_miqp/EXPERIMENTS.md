@@ -6527,10 +6527,10 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   prediction: no difference shown, +0.2 points (-0.2 to +0.8), the same tree in about 90, 82 and 75 of 96 cases, 55 to 65% of PROP's time.
   P4.3 done (288 runs, 2026-12-25 04:36 UTC): by the rule "the exact search improves the accuracy", +1.09 points [0.16, 2.52] over the three lengths (19 better, 11 worse, 258 equal; sign test p = 0.20); the prediction was wrong. The gain is small and uneven:
   eight runs in which the greedy search loses 9 to 33 meters make most of it; by length +0.5 [0.0, 1.3], +1.5 [-0.1, 4.1], +1.3 [-0.1, 3.2] at 8, 6 and 5 days; the same tree in 92, 87 and 78 of 96 cases; the greedy version needs a third of the time. PROP unchanged.
+  P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
 - **RF0 to RF4: what limits PROP on the real feeders** (registered 2026-12-25 08:36 UTC, before any result; the user's instructions "Revised real-feeder experimental programme" of the same day). Protocol, settings, rules for the
   causes and predictions: `real_feeders/PLAN_RF.md`. Seven feeders, lines from 0.5 milliohm on, 8 to 20 passive days from the first hour, PROP unchanged (fbe496d). Paper, freeze and confirmation are set aside by the user; seeds 93-94 and the
   seven reserved feeders untouched. RF5 to RF9 wait for the user's review.
-  P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
   **First results (2026-12-25, 42 stored runs, `real_feeders/REPORT_RF.md`)**: PROP 79.1%; with the true structure given 89.3%; the better of two prices chosen with the truth 83.9%; search failures 1.4 points; every true
   line in the pool changes no tree. At 0.5 milliohm only F36 changes (one line, 13 customers). RF2 (126 jobs) is prepared and not started.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
