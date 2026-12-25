@@ -19,11 +19,11 @@ longest single job.
 | done | **Votes and swaps ablated**, 8 + 0 and 6 + 0 (2026-12-24) | no loss of accuracy is shown without either; without the votes 148 of 192 first problems stop at the hour; without swaps 0 cases better, 4 worse at 8 + 0 | `experiments/node_miqp/remaining/READ_REMAINING.md` | 301 used | in the queue |
 | done | **Transfer (P1.5)**: every method on the data each probing rule produced (2026-12-23) | the method makes the large gain (42 to 44 points over SB on every data set); PROP's data add 1.4 to 3.8 points to every method but the best builder | `experiments/node_miqp/remaining/READ_REMAINING.md` | 93 used | in the queue |
 | done | **Unmetered load with PROP**, 8 + 0, 24 cases (2026-12-24) | found in all 24, placed right in 23, no accuracy lost; Appendix B | `experiments/node_miqp/remaining/READ_REMAINING.md` | 14 used | in the queue |
-| open | **Greedy union search in place of the node MIQP** (a labelled baseline, inside PROP), 8, 6 and 5 + 0 | whether the exact search matters, or only the search of all unions; an earlier version gave the same tree in 46 of 48 cases at 8 days | 96 cases, 288 runs | at most 135 | 2 to 3 |
+| approved | **Greedy union search in place of the node MIQP** (a labelled baseline, inside PROP), 8, 6 and 5 + 0 | whether the exact search matters, or only the search of all unions; an earlier version gave the same tree in 46 of 48 cases at 8 days | 96 cases, 288 runs | at most 135 | 2 to 3 |
 | last | **Independent confirmation**, seeds 93-94, after a freeze | every number is development evidence | 32 cases: 5, 6, 8 + 0; NOORD; PROP; eight baseline days | about 400 | 7 to 9 |
 
 The rows of 2026-12-23 to 25 ran in one queue, which has ended:
 `experiments/node_miqp/remaining/PLAN_REMAINING.md`.
 
-The open row needs the user's approval; what else must be settled before a freeze is in `ASSESSMENT.md`. Confirmation comes last because any
+The user approved the greedy row on 2026-12-25; protocol: `experiments/node_miqp/remaining/PLAN_REMAINING.md`, P4.3. What else must be settled before a freeze is in `ASSESSMENT.md`. Confirmation comes last because any
 later change of the method would void it. Phase imbalance is outside the scope of the method (balanced DistFlow; the user, 2026-12-24) and is not a missing experiment.

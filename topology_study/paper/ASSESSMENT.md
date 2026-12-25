@@ -66,7 +66,8 @@ rules should be secondary, or need more seeds.
 **What must be settled before a freeze**
 
 1. **The node MIQP against a greedy search of the same unions**, inside PROP, as a labelled baseline at 8, 6 and 5 days: 96 cases, 288 runs, at most 135 job-hours, 2 to 3 server hours, about 10 USD. PROP does not change. The result decides how contribution 1
-   is worded: "the exact search is needed", or "the search of all unions is needed, and the MIQP adds the proof". Afterwards it would be too late to learn this without touching the confirmation. **Not approved yet.**
+   is worded: "the exact search is needed", or "the search of all unions is needed, and the MIQP adds the proof". Afterwards it would be too late to learn this without touching the confirmation. **Approved by the user on 2026-12-25; protocol in
+   `experiments/node_miqp/remaining/PLAN_REMAINING.md`, P4.3.**
 2. **What exactly is frozen.** Proposed: the code of all these results (fbe496d) with its one-hour solver limits, plus the repaired step for the simple builders (`remaining/rhat_repair.py`). The repair changes nothing where the solver was right,
    but it is not yet part of the method's code. Also to be written down: when the run budget applies.
 3. **The main tests and their order**, before any run. Proposed: (i) PROP less SB after eight days; (ii) PROP's day less the day without orders, all cases; (iii) the same with microgrids; (iv) PROP less random customers with microgrids. Each must have its

@@ -133,6 +133,26 @@ When nothing is left the queue ends, and the server's own watcher stops the inst
   wrong certificates.
 - **Prediction**: detected in all 24; at most 2 points lost.
 
+### P4.3 A greedy union search in place of the node MIQP (GRD81, GRD8286; registered 2026-12-25 before any of its runs; the user: "Yes, run it")
+- **Question.** At a node with more than 9 children PROP finds the best new line with an exact search (the node MIQP). Is this exactness needed for the accuracy, or is it enough to search all unions of children in a simple way? An
+  earlier version of the method gave the same tree in 46 of 48 cases at eight days. It was never tested with PROP or with fewer days, where a true line gains less.
+- **The baseline, PROP-greedy** (arm WGTG; a labelled baseline, never a candidate for the method). PROP with one setting changed, `wide_node_greedy`: the best pair of children first, then the best addition or removal of one child while
+  this lowers H (`search.greedy_union`), in line generation and in the swaps. Nodes of at most 9 children are still enumerated in full. First tree, prices, Re-selection, polish, limits and stopping are PROP's. The certificate keeps the
+  node MIQP, so certificates mean the same in both. PROP's own node MIQP starts from this greedy union, so in any single search PROP's union is never worse.
+- **Runs.** The 96 main cases (seeds 81-86) at 8 + 0, 6 + 0 and 5 + 0: 288 runs. PROP is stored at all three lengths and is not run again. No run budget, as for PROP's stored rows. Every run is refused if its search solved a node MIQP.
+- **Same start.** A pair counts only with the same penalty (eta) and, at 8 and 6 days, the same builders' trees. The first tree is built in the same way under time limits, so it can differ by the load of the machine; the pairs with
+  another first tree are named (not stored at 5 days).
+- **Main comparison.** PROP less PROP-greedy, MAST, the three lengths together, interval over the 24 (seed, size) groups. **Rule:** "the exact search improves the accuracy" if the interval is above 0 and more cases are better than
+  worse; "the greedy search is more accurate" if it is below 0; else "no difference shown", with the note whether the interval of every length stays inside -1 to +1 point.
+- **Also reported.** Each length, A and M apart; the same trees; cabinet lines, false lines, certificates right and wrong; hours, and the part of PROP's hours that its node MIQPs take. Where the trees differ: H of both on the same data,
+  the truth's H, meters, and PROP's stopped MIQPs. SB (no search at wide nodes) stands beside both.
+- **What follows for the paper**, fixed now: if the exact search improves the accuracy, contribution 1 says so with the number. If no difference is shown, the paper says that searching all unions gives the accuracy, that a greedy search
+  did as well on these cases and how long it took, and that the MIQP adds the proof (its bound and the certificate). PROP does not change in either case.
+- **Prediction.** No difference shown, inside one point at every length: the same tree in about 90, 82 and 75 of 96 cases at 8, 6 and 5 days; all together +0.2 points (-0.2 to +0.8); a few cabinet lines more with the exact search at 5 days;
+  PROP-greedy takes 55 to 65% of PROP's time.
+- **Cost.** At most 135 job-hours (PROP's own time at the three lengths), 82 expected: 2 to 3 server hours, about 10 USD.
+- **Limits.** Synthetic feeders of 52 to 74 customers. A greedy search has no bound, so where both agree nothing is proved by it.
+
 ### P3.2 Three-phase imbalance and other model mismatch
 **Closed by the user, 2026-12-24: no such test.** "our method is designed for typical (LIN)DISTFLOW, rather than phase flow". The paper states the balanced DistFlow model as its scope.
 

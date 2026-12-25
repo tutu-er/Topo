@@ -6522,6 +6522,9 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   Runner tested against stored days and the method's own code (equal); launched 2026-12-24 12:45 and 13:02 UTC (groups EDM1, EDM2).
   P1.1b done (14 cases, 2026-12-25 01:04 UTC): by the rule a gain is not shown. PROP 76.2% after 5 + 3, 70.9% at 8 + 0 (+5.3 [-0.7, 11.1]), 72.3% on the same days without orders (+3.9 [-0.5, 7.9]); the gain lies on F34 and F95,
   the other five feeders give -1 of 45 meters; 15 true certificates and none false; three days cost 2684 CNY a case and do about what four more passive days do (77.8% at 12 days). With it all authorised development experiments are done.
+  P4.3 registered 2026-12-25 before any run (the user: "Yes, run it"): PROP with a greedy union search in place of the node MIQP (arm PROP-greedy = WGT with `wide_node_greedy`; a labelled baseline, never a candidate),
+  96 cases at 8, 6 and 5 + 0, 288 runs, groups GRD81 and GRD8286, about 82 job-hours, at most 135; main comparison MAST at the three lengths together; rule and wording that follows: `remaining/PLAN_REMAINING.md`, P4.3; reader `remaining/greedy_read.py`;
+  prediction: no difference shown, +0.2 points (-0.2 to +0.8), the same tree in about 90, 82 and 75 of 96 cases, 55 to 65% of PROP's time.
   P4.2 done (24 cases, 2026-12-24): one unmetered load of 5 or 10% is found in all 24 and placed right in 23, no accuracy lost (+0.1 [0.0, 0.3]), no wrong certificate.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).

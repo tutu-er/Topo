@@ -1,7 +1,7 @@
 """One job of the remaining development experiments (experiments/node_miqp/remaining/PLAN_REMAINING.md): one case, one
 process, one folder. PROP is unchanged: every job runs the pinned code, and the tools of that checkout do the work.
 
-  x0 DIR CASE --days D --arm PROP|SB|PROP-votes|PROP-swaps [--noise Z] [--start-hour H] [--budget] [--hidden PLACE:SHARE:KIND]
+  x0 DIR CASE --days D --arm PROP|SB|PROP-votes|PROP-swaps|PROP-greedy [--noise Z] [--start-hour H] [--budget] [--hidden PLACE:SHARE:KIND]
         [--span16]                 Algorithm 1 (or SB) on D passive days
   start DIR CASE [--span16]        PROP's 5 + 0 start for a probing day (day_replay.py starts, arm WGT)
   day DIR CASE --kind proposed|noord|psi5000|psi80000 --start ROWS [--span16]
@@ -15,7 +15,9 @@ digests of the outputs. A job that finds something wrong with its data or settin
 failure may be repeated by the queue.
 
 Arms: PROP = main_cases arm WGT. PROP-votes: the first tree chooses among the lines of every builder (at least 1 vote, not 3).
-PROP-swaps: no pass of swaps. Both differ from WGT in that one setting. --budget: robustness.py's run budget (3600 s for a node
+PROP-swaps: no pass of swaps. PROP-greedy (2026-12-25, a labelled baseline): the greedy union search in place of the node MIQP at
+nodes of more than 9 children, in line generation and swaps; the certificate keeps the node MIQP. Each differs from WGT in that one
+setting. --budget: robustness.py's run budget (3600 s for a node
 MIQP until the run is 2 h old, 240 s until 3 h, then 60 s); every row counts the solves it shortened."""
 
 import argparse
@@ -33,7 +35,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PIN = os.environ.get("PIPE_COMMIT", "fbe496d0fef33a2b5684904307fad48b3c538ddb")
 D3 = "START_CLIMB=0,SWITCH_CLIMB=0"
-ARMS = {"PROP": "WGT", "SB": "SB", "PROP-votes": "WGT1", "PROP-swaps": "WGTW"}
+ARMS = {"PROP": "WGT", "SB": "SB", "PROP-votes": "WGT1", "PROP-swaps": "WGTW", "PROP-greedy": "WGTG"}
 SEEDS = range(81, 87)                       # development seeds only
 VALUE = {"psi5000": 5000., "psi80000": 80000.}      # psi x m in CNY; the reference is 20000
 
@@ -79,7 +81,7 @@ def tools():
 
 # ------------------------------------------------------------------ the case
 def install(span16):
-    """The pinned code with the two one-setting arms added, and (span16) the real feeders of real_feeders.py."""
+    """The pinned code with the three one-setting arms added, and (span16) the real feeders of real_feeders.py."""
     from ptid.runs import main_cases as mc
     if not getattr(mc, "_pipe", None):
         old = mc.arm_settings
@@ -87,8 +89,10 @@ def install(span16):
         def arm_settings(st):
             arms = old(st)
             W = arms["WGT"]
-            need(W.first_votes == 3 and W.node_swap, "WGT's settings are not the expected ones")
+            need(W.first_votes == 3 and W.node_swap and W.wide_node_miqp and not W.wide_node_greedy and not W.node_pairs and
+                 not W.pair_swap, "WGT's settings are not the expected ones")
             arms["WGT1"], arms["WGTW"] = replace(W, first_votes=1), replace(W, node_swap=False)
+            arms["WGTG"] = replace(W, wide_node_greedy=True)
             return arms
         mc.arm_settings, mc._pipe = arm_settings, True
     if span16:
@@ -171,6 +175,9 @@ def x0(a, D):
     arm = row["arms"][ARMS[a.arm]]
     tree, truth = canonical(tuple(C) for C in arm["tree"]), canonical(f.truth()[0])
     need(laminar(tree), "the tree's lines cross")
+    if a.arm == "PROP-greedy":
+        exact = [s for s in arm["solve_log"] if s["kind"] == "node" and s["step"] != "certificate"]
+        need(not exact, f"{len(exact)} node MIQPs in the greedy arm's search")
     model, _ = model_of(data)
     if a.arm != "SB":                              # every false cabinet line, certified as the method certifies its lines
         import wrong_cert_check as W

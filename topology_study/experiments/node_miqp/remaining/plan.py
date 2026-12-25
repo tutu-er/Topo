@@ -24,6 +24,7 @@ X8 = dict(A1=.11, A2s2=.29, A2p=.42, N0=.12, M1=.13, M2s=.32, M2p=.47, M0=.15, A
 X6 = dict(A1=.12, A2s2=.33, A2p=.70, N0=.20, M1=.20, M2s=.45, M2p=1.0, M0=.25, A1b=.13, A2s=.35, A2s3=.33, A2p2=.80)
 SB = dict(A1=.05, A2s2=.15, A2p=.25, N0=.06, M1=.05, M2s=.17, M2p=.30, M0=.07, A1b=.05, A2s=.15, A2s3=.15, A2p2=.25)
 N15 = dict(A1=.21, A2s2=.35, A2p=1.2, N0=.40, M1=.62, M2s=.68, M2p=2.2, M0=.80)     # PROP at noise x1.5, 8 days
+X5 = {x: 1.9*h for x, h in X6.items()}                                               # PROP at 5 days (74 h in 96 stored starts)
 S5 = dict(A1b=.20, A2s=.35, A2s3=.35, A2p2=1.0)                                      # the 5 + 0 start
 DAY = dict(A1=.42, A2s2=1.03, A2p=1.7, N0=.64, M1=.59, M2s=1.2, M2p=2.3, M0=.92, A1b=.45, A2s=1.05, A2s3=1.05, A2p2=1.8)
 # more days under more noise: four cases a layout, first those whose own start leaves 18 days, then in seed order
@@ -145,6 +146,18 @@ def ablation(seeds):
             for arm, h in (("PROP-votes", 2.), ("PROP-swaps", .9)) for d, H in ((8, X8), (6, X6))]
 
 
+def greedy(name_, priority, seeds, after=()):
+    """P4.3: the labelled baseline PROP-greedy at 8, 6 and 5 passive days; hours from the earlier greedy arm (0.55 of the method's)."""
+    J = [x0(f"GREEDY{d}", name(x, s, k), .6*H[x], d, "PROP-greedy") for s in seeds for x in MAIN for k in (0, 1)
+         for d, H in ((8, X8), (6, X6), (5, X5))]
+    return moved(group(name_, priority, J, after), f"{HOME}/PIPEin6")
+
+
+def moved(g, folder):
+    """The group with this folder's files taken from another folder of the server (used folders are never changed)."""
+    return json.loads(json.dumps(g).replace(f"{Q}/", f"{folder}/").replace(f":{Q}\"", f":{folder}\""))
+
+
 def unmetered(seeds):
     """P4.2: one unmetered load of 5% or 10% at three places, PROP and SB, 8 + 0."""
     KINDS, J = ("homes", "lights", "charger"), []
@@ -245,6 +258,9 @@ GROUPS = {
     "ABL81": lambda: group("ABL81", 50, ablation((81,))),
     "ABL8286": lambda: group("ABL8286", 51, ablation(REST), ["ABL81"]),
     "UNM81": lambda: group("UNM81", 55, unmetered((81,))),
+    # the greedy union search in place of the node MIQP (the user, 2026-12-25)
+    "GRD81": lambda: greedy("GRD81", 60, (81,)),
+    "GRD8286": lambda: greedy("GRD8286", 61, REST, ["GRD81"]),
 }
 
 
