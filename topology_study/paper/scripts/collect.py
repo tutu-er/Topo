@@ -354,7 +354,7 @@ def queued(R, groups, file, label, name):
     """The records of remaining/readout.py for one experiment of the queue, renamed by name(record) -> (point, method) or None."""
     for g, n in groups:
         p = J("PIPE", g, "SHA256SUMS")
-        source(p, open(p, "rb").read(), label+", digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2" if "5 + 1" in label else "no orders")
+        source(p, open(p, "rb").read(), label+", digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2" if "5 + 1" in label or "5 + 2" in label else "no orders")
     for r in json.load(open(J("PIPE", file), encoding="utf-8"))["records"]:
         k = name(r)
         if k:
@@ -371,12 +371,20 @@ def layouts(R, checks):
 
 
 def feeder_days(R, checks):
-    """One probing day on the seven real feeders (remaining/PLAN_REMAINING.md, P1.1), as remaining/readout.py EDP read it; points "<x>+<y> real", set "R"."""
+    """One, two and three probing days on the seven real feeders (remaining/PLAN_REMAINING.md, P1.1 and P1.1b), as remaining/readout.py EDP and multi_read.py read
+    them; points "<x>+<y> real", set "R". multi_read.py read the first days again: they must be equal; 8 + 0 is in part feeders."""
     queued(R, (("EDP1", 5), ("EDP2", 45), ("EDP3", 20)), "read_EDP_81.json", "real feeders, 5 + 0, 6 + 0 and 5 + 1", lambda r: (r["point"]+" real", r["method"]))
+    first = {(r["case"], r["point"], r["method"]): (r["kept"], r["right"], r["cab"], r["false"], r.get("certified")) for r in R}
+    new = ("7+0", "5+2", "5+3")
+    queued(R, (("EDM1", 32), ("EDM2", 52)), "read_EDM.json", "real feeders, 7 + 0, 5 + 2 and 5 + 3", lambda r: (r["point"]+" real", r["method"]) if r["point"] in new else None)
+    again = {(r["case"], r["point"]+" real", r["method"]): (r["kept"], r["right"], r["cab"], r["false"], r.get("certified"))
+             for r in json.load(open(J("PIPE", "read_EDM.json"), encoding="utf-8"))["records"] if r["point"] in ("5+0", "6+0", "5+1")}
+    assert again and all(first[k] == v for k, v in again.items()), "the first days differ between the two readings"
     for r in R:
         r["set"] = "R"
     n = Counter((r["point"], r["method"]) for r in R)
-    assert all(n[k] == 14 for k in (("5+0 real", "PROP"), ("6+0 real", "PROP"), ("5+1 real", "NOORD"), ("5+1 real", "PROP"), ("6+0 real", "SB"))), n
+    assert all(n[k] == 14 for k in (("5+0 real", "PROP"), ("6+0 real", "PROP"), ("7+0 real", "PROP"), ("6+0 real", "SB"), ("7+0 real", "SB"))
+               + tuple((f"5+{d} real", m) for d in (1, 2, 3) for m in ("NOORD", "PROP"))), n
     checks["real-feeder probing records"] = len(R)
 
 

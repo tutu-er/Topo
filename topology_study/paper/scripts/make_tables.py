@@ -273,14 +273,16 @@ def main(data, out):
           ["& \\multicolumn{6}{c}{MAST accuracy (\\%)} & \\multicolumn{5}{c}{PROP}\\\\", "\\cmidrule(lr){2-7}\\cmidrule(l){8-12}",
            "Record & PROP [95\\% CI] & SB & RG & RNJ & Best builder & PROP $-$ SB, feeders b/w & Path (\\%) & Junction & False & Certified & Wrong\\\\"], body)
 
-    # Table: one probing day on the seven real feeders
+    # Table: one, two and three probing days on the seven real feeders
     body = []
-    for name, point, m in (("PROP, 5 + 0 (start)", "5+0 real", "PROP"), ("PROP, 6 + 0", "6+0 real", "PROP"), ("No orders, 5 + 1", "5+1 real", "NOORD"),
-                           ("PROP, 5 + 1", "5+1 real", "PROP"), ("SB, 6 + 0", "6+0 real", "SB")):
+    T = [("PROP, 5 + 0 (start)", "5+0 real", "PROP")]
+    for name, m, X in (("PROP", "PROP", (60, 70, 80)), ("No orders", "NOORD", (51, 52, 53)), ("PROP", "PROP", (51, 52, 53)), ("SB", "SB", (60, 70, 80))):
+        T += [(f"{name}, {q//10} + {q%10}", f"{q//10}+{q%10} real", m) for q in X]
+    for name, point, m in T:
         X = P(point, m, "R")
         assert len(X) == 14
         t, (_, lo, hi) = total(X), interval(X)
-        if m == "SB":
+        if name in ("No orders, 5 + 1", "PROP, 5 + 1", "SB, 6 + 0"):
             body.append("\\midrule")
         body.append(f"{name} & {t['mast']:.1f} [{lo:.1f}, {hi:.1f}] & {f1(t['path'])} & {cnt(t['cab'])}/{cnt(t['cabs'])} & {cnt(t['false'])} & {cnt(t['exact'])} & "
                     +("--" if m == "SB" else f"{cnt(t['certified'])}/{cnt(t['false_cert'])}")+"\\\\")

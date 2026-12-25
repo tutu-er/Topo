@@ -48,7 +48,7 @@ Seed 81 is the small test of each experiment. The readings that count are those 
   the median (0.1 on F34 and F95, 1.1 on the others), beside 0.8 from the passive day. 17 lines had no positive evidence before the day, 16 after it, with or without orders. The day without orders found 5 of the 35 lines, PROP 3.
 - **Cost of a day**: 902 CNY for 230 kWh, 136 orders to 22 homes; on F34 the orders used half of the hourly power cap (46 and 62%), elsewhere 80 to 98%.
 - **Solver.** All 336 hourly order problems stopped at their time limit, so these are good, not proved, orders (a wider question: `../P1/READ_FORMULATION_COMPARISON.md`). About a third of the node MIQPs stopped at a limit, with and without orders.
-- What two and three days with orders do is the next test (P1.1b, running).
+- What two and three days with orders do: P1.1b, below.
 
 **Small test: F100, draw 0 (49 meters; interim, 2026-12-23 22:40 UTC).** Group EDP1: 5 jobs, 9.0 job-h, digests equal; every check of the day, the day end, the participants and the certificates passed.
 
@@ -95,7 +95,49 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 
 ## P1.1b Real feeders, two and three probing days
 
-**Group EDM1 (interim, 2026-12-24 16:27 UTC).** 32 jobs, no failure, digests equal, group check passed. It holds PROP and SB at 7 + 0 on the 14 cases, and the first full chain (F100, draw 0). The registered reading needs EDM2.
+**All 14 cases (seven feeders, two draws, seed 81; read 2026-12-25 01:04 UTC).** Groups EDM1 and EDM2, 84 jobs, 242 job-h, no failure, digests equal, every check passed.
+
+| Method and days | MAST % [95%] | Right path % | Behind cabinets % | F1 | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
+|---|---|---|---|---|---|---|---|---|---|
+| PROP 5 + 0 (the start) | 66.9 [50.2, 85.2] | 31.0 | 27.5 | 0.566 | 20/30 | 19 | 2 of 14 | 6 / 0 | 226 of 615 |
+| PROP 6 + 0 | 67.8 [51.9, 86.3] | 37.7 | 33.5 | 0.636 | 22/30 | 16 | 2 of 14 | 6 / 0 | 182 of 574 |
+| PROP 7 + 0 | 69.5 [53.7, 87.8] | 40.9 | 37.6 | 0.661 | 23/30 | 13 | 2 of 14 | 9 / 0 | 177 of 578 |
+| PROP 8 + 0 | 70.9 [55.0, 88.3] | 39.1 | 37.6 | 0.645 | 23/30 | 16 | 3 of 14 | 9 / 0 | 169 of 557 |
+| No orders 5 + 1 | 71.0 [55.0, 88.1] | 36.8 | 33.0 | 0.605 | 21/30 | 20 | 2 of 14 | 7 / 0 | 307 of 901 |
+| No orders 5 + 2 | 71.1 [55.3, 88.2] | 41.0 | 35.5 | 0.650 | 23/30 | 17 | 2 of 14 | 9 / 0 | 296 of 949 |
+| No orders 5 + 3 | 72.3 [58.7, 87.7] | 38.4 | 36.7 | 0.635 | 23/30 | 18 | 2 of 14 | 10 / 0 | 247 of 892 |
+| PROP 5 + 1 | 70.6 [54.3, 88.2] | 34.6 | 32.7 | 0.574 | 21/30 | 23 | 2 of 14 | 8 / 0 | 323 of 942 |
+| PROP 5 + 2 | 73.9 [57.7, 90.2] | 38.0 | 32.4 | 0.612 | 23/30 | 22 | 2 of 14 | 11 / 0 | 283 of 945 |
+| **PROP 5 + 3** | **76.2 [64.9, 89.0]** | 39.3 | 37.9 | 0.625 | 24/30 | 24 | 3 of 14 | 15 / 0 | 249 of 944 |
+| SB 6 + 0 / 7 + 0 / 8 + 0 | 40.8 / 40.5 / 44.5 | 10.9 / 13.0 / 13.0 | 0.3 / 3.1 / 3.1 | 0.236 / 0.293 / 0.385 | 10 / 11 / 11 | 13 / 10 / 12 | 0 | - | 0 |
+
+| Pair | Points [95%] | Cases better / worse / equal | Feeders |
+|---|---|---|---|
+| **PROP 5 + 3 less PROP 8 + 0 (main)** | +5.3 [-0.7, 11.1] | 6 / 3 / 5 | 4 / 1 / 2 |
+| **PROP 5 + 3 less no orders 5 + 3 (second)** | +3.9 [-0.5, 7.9] | 7 / 3 / 4 | 3 / 2 / 2 |
+| PROP 5 + 2 less PROP 7 + 0 | +4.4 [-2.2, 10.5] | 4 / 4 / 6 | 3 / 3 / 1 |
+| PROP 5 + 2 less no orders 5 + 2 | +2.8 [-0.8, 5.9] | 5 / 3 / 6 | 4 / 2 / 1 |
+| PROP 5 + 1 less no orders 5 + 1 | -0.4 [-1.6, 1.1] | 2 / 6 / 6 | 1 / 4 / 2 |
+| No orders 5 + 3 less PROP 8 + 0 | +1.4 [-1.6, 3.9] | 5 / 1 / 8 | 3 / 1 / 3 |
+| PROP 5 + 3 less PROP 5 + 1 | +5.6 [0.3, 11.4] | 9 / 2 / 3 | 4 / 2 / 1 |
+| PROP 5 + 3 less SB 8 + 0 | +31.6 [17.6, 43.1] | 12 / 2 / 0 | 6 / 1 / 0 |
+
+- **Registered reading: a gain from more probing days is not shown on the real feeders, and better than without orders is not shown.** Both intervals include zero, by little.
+- **The direction is the one of the earlier ladder** (X240: 65.3% at 8 + 0, 73.9 at 5 + 3): with PROP 70.9 at 8 + 0 and 76.2 at 5 + 3. PROP is better than X240 at both ends; the step is smaller (5.3 points against 8.6).
+- **The whole gain lies on two feeders.** Of the 45 meters over PROP 8 + 0, F95 gives 26 and F34 20; the five others together -1 (F397 +2, F101 +1, F83 and F36 0, F100 -4). Without F34 and F95 (a check added after the result): -0.2
+  [-2.2, 1.1] against 8 + 0 and +0.4 [-2.4, 3.7] against no orders.
+- **MAST gains, the other measures hardly move**: right paths 39.3 against 39.1%, F1 0.625 against 0.645, one more true cabinet line, 24 false lines against 16. The trees come nearer to the truth; they do not become right. Certificates: 15
+  true ones against 9 (no orders: 10), none false.
+- **Not the search.** All 11 wrong trees of PROP 5 + 3 fit the data better than the truth, by 1.7 to 17.7 H units (no orders: all 12, by 0.9 to 13.8).
+- **Evidence.** Three days of orders add 2.1 H units to a missing line in the median (one day 0.5, two days 0.9), three days without orders 3.7. 24 of the 35 lines missing at 5 + 0 have positive evidence after three days (22 without orders),
+  but PROP finds 7 of them, the days without orders 6. F36's lines of 12 and 16 meters stay negative throughout.
+- **Money or patience (a comparison added after the result).** Three days cost 2684 CNY a case (1539 to 4121) for 685 kWh. PROP 5 + 3 is 1.7 points [-8.2, 6.2] below twelve passive days (77.8%) and 6.3 [2.1, 10.5] below sixteen (82.5%; 0
+  feeders better, 6 worse). So the three paid days do about what four ordinary days more do.
+- **Solver.** 249 of 944 node MIQPs of PROP's third day stopped at a limit; as on the first day the orders are good, not proved. One chain is one sample of PROP's orders.
+- **Prediction**: right in all parts: +3 (-2 to +8) and +2 (-2 to +6), neither clearly above 0; the gain mostly on F34 and F95, none on F36 and F83; at most one wrong certificate (none).
+- More draws on the same seven feeders would help little: the interval is over feeders, and the gain differs between them. If the paper wants the claim, it belongs in a confirmation on other feeders, with the same two comparisons.
+
+**Group EDM1 (interim, 2026-12-24 16:27 UTC; replaced by the reading above).** 32 jobs, no failure, digests equal, group check passed. It holds PROP and SB at 7 + 0 on the 14 cases, and the first full chain (F100, draw 0). The registered reading needs EDM2.
 - 7 + 0, 14 cases: PROP 69.5% (path 40.9%, 2 exact, 13 false lines, 9 lines certified, none wrong); SB 40.5%. PROP at 5, 6 and 8 days: 66.9, 67.8 and 70.9%. 177 of PROP's 578 node MIQPs stopped at a limit.
 - F100, draw 0, meters kept of 49 after 1, 2 and 3 days: PROP 43, 45, 40; without orders 45, 45, 42; passive at 6, 7, 8 days 45, 48, 42. One case, no conclusion. Every wrong tree of a day fits the data better than the truth.
 

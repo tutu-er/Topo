@@ -12,20 +12,18 @@ longest single job.
 | done | **More voltage noise, other cabinet cables, and other layouts with PROP** at 8 + 0 (2026-12-23) | PROP holds with cables x2 (99.1%) and on other layouts (99.4%), degrades at noise x1.5 (91.7%) and cables x0.5 (80.4%), fails at noise x2 (76.4%); better than SB everywhere | `experiments/node_miqp/P3/READ_ROBUSTNESS.md` | 432 used | 7.5 used |
 | done | **Real feeders with their own loads (P1.4), passive part** (2026-12-23) | PROP keeps 71 / 78 / 82% of the meters of seven real feeders at 8 / 12 / 16 days, SB 45 / 46 / 48% (18 runs repeated after a solver fault); two feeders stay below 60%; loads balanced, so nothing on unbalance | `experiments/node_miqp/P3/READ_REAL_FEEDERS.md` | 121 used | 3.7 used |
 | done | **One probing day on the real feeders** (6 + 0, 5 + 1, NOORD; 2026-12-24) | a gain from the orders is not shown: 70.6% against 71.0% without orders, -0.4 points [-1.6, 1.1]; the orders add little evidence to the missing lines | `experiments/node_miqp/remaining/READ_REMAINING.md`, P1.1 | about 260 used | - |
-| 3b | **Two and three probing days on the real feeders** (5 + 2, 5 + 3 with and without orders, 7 + 0), running since 2026-12-24 12:45 UTC | whether more probing days help there | 14 cases, 84 jobs | 290 | 11 to 12 |
+| done | **Two and three probing days on the real feeders** (5 + 2, 5 + 3 with and without orders, 7 + 0; 2026-12-25) | a gain is not shown by the rule: 76.2% after 5 + 3 against 70.9% at 8 + 0, +5.3 points [-0.7, 11.1], and 72.3% without orders, +3.9 [-0.5, 7.9]; it lies on two of seven feeders | `experiments/node_miqp/remaining/READ_REMAINING.md`, P1.1b | 242 used | 11.6 used |
 | done | **More days under more noise** (2026-12-24) | at 1.5 times the noise 18 days give 99.1%, against 99.2% after 8 days at normal noise and 93.1% after 8 noisy days; the evidence grows as T / sigma^2 (ratio 0.99) | `experiments/node_miqp/remaining/READ_REMAINING.md` | see the queue | in the queue |
 | done | **Probing day on the other layouts** (5 + 1; 2026-12-24) | the whole framework holds there: 99.6% with the orders, 98.5% without, +1.1 points [0.2, 2.5]; no wrong certificate on PROP's day | `experiments/node_miqp/remaining/READ_REMAINING.md` | 204 used | in the queue |
 | done | **Value of evidence** psi x 1/4 and x 4 on the M set (2026-12-23) | accuracy is the same (99.6%) at a quarter and at four times the value; spending 18% less and 5% more; one false certificate at each, the same line | `experiments/node_miqp/remaining/READ_REMAINING.md` | 130 used | in the queue |
 | done | **Votes and swaps ablated**, 8 + 0 and 6 + 0 (2026-12-24) | no loss of accuracy is shown without either; without the votes 148 of 192 first problems stop at the hour; without swaps 0 cases better, 4 worse at 8 + 0 | `experiments/node_miqp/remaining/READ_REMAINING.md` | 301 used | in the queue |
 | done | **Transfer (P1.5)**: every method on the data each probing rule produced (2026-12-23) | the method makes the large gain (42 to 44 points over SB on every data set); PROP's data add 1.4 to 3.8 points to every method but the best builder | `experiments/node_miqp/remaining/READ_REMAINING.md` | 93 used | in the queue |
 | done | **Unmetered load with PROP**, 8 + 0, 24 cases (2026-12-24) | found in all 24, placed right in 23, no accuracy lost; Appendix B | `experiments/node_miqp/remaining/READ_REMAINING.md` | 14 used | in the queue |
+| open | **Greedy union search in place of the node MIQP** (a labelled baseline, inside PROP), 8, 6 and 5 + 0 | whether the exact search matters, or only the search of all unions; an earlier version gave the same tree in 46 of 48 cases at 8 days | 96 cases, 288 runs | at most 135 | 2 to 3 |
 | last | **Independent confirmation**, seeds 93-94, after a freeze | every number is development evidence | 32 cases: 5, 6, 8 + 0; NOORD; PROP; eight baseline days | about 400 | 7 to 9 |
 
-Rows 3b to 8 are registered since 2026-12-23 and run in one queue, with updated costs (about 850 job-h together):
+The rows of 2026-12-23 to 25 ran in one queue, which has ended:
 `experiments/node_miqp/remaining/PLAN_REMAINING.md`.
 
-Rows 3 and 4 decide what the paper may claim about networks and meter precision, so they come before a freeze.
-Rows 5 to 7 strengthen single paragraphs. Confirmation comes last because any change made after rows 1 to 6 would void it.
-Costs in rows 3 and 7 follow the estimates in `experiments/node_miqp/INVENTORY.md`. The robustness runs were first
-estimated at 60 job-h and took 432: under noise the node MIQPs take far longer. Row 4 must be estimated from those rows. Phase imbalance
-is outside the scope of the method (balanced DistFlow; the user, 2026-12-24) and is not a missing experiment.
+The open row needs the user's approval; what else must be settled before a freeze is in `ASSESSMENT.md`. Confirmation comes last because any
+later change of the method would void it. Phase imbalance is outside the scope of the method (balanced DistFlow; the user, 2026-12-24) and is not a missing experiment.

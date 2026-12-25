@@ -77,6 +77,7 @@ rebuilt model's eta, beta and N equal the row's; nothing was searched again).
 | Transfer | `figures/fig10_transfer.pdf` | `make_figures.py transfer` | TRA81, TRA8286 |
 | Value of evidence | `figures/fig11_value.pdf` | `make_figures.py value` | PSI81, PSI8286, PROP, P1.3 |
 | Voltage noise | `figures/fig12_noise.pdf` | `make_figures.py noise` | ROB, NOI81b, NOI8286 |
+| Probing days on the real feeders | `figures/fig14_feeder_days.pdf` | `make_figures.py feeder_days` | EDP1-3, EDM1-2, `RF_repaired/` |
 | Two reconstructions | `figures/fig13_examples.pdf` | `examples.py`, then `make_figures.py examples` | stored trees of the case of `chosen_days` (SB 6 + 0, starts, PROP) and of the case of `chosen_feeder` (EDP2); the kept meters equal the records' |
 | Benchmark | `tables/benchmark.tex` | `make_tables.py` | `cases.json` (the generator at `fbe496d`) |
 | Passive comparison | `tables/passive.tex` | `make_tables.py` | E2P, starts, P1.1 |
@@ -136,6 +137,8 @@ python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.
 | `PIPE/EDP1/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 5 | `9f1adb03` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/EDP2/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 45 | `15f25bf1` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/EDP3/SHA256SUMS` | real feeders, 5 + 0, 6 + 0 and 5 + 1, digests of the group's files | 20 | `321d008c` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/EDM1/SHA256SUMS` | real feeders, 7 + 0, 5 + 2 and 5 + 3, digests of the group's files | 32 | `58039d77` | fbe496d | M: battery 2, cap 2 |
+| `PIPE/EDM2/SHA256SUMS` | real feeders, 7 + 0, 5 + 2 and 5 + 3, digests of the group's files | 52 | `e2aee811` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/TRA81/SHA256SUMS` | every method on every rule's data, digests of the group's files | 160 | `141df1ca` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/TRA8286/SHA256SUMS` | every method on every rule's data, digests of the group's files | 800 | `4a0f5e8b` | fbe496d | M: battery 2, cap 2 |
 | `PIPE/PSI81/SHA256SUMS` | PROP 5 + 1 at two other values of evidence, digests of the group's files | 16 | `6420661e` | fbe496d | M: battery 2, cap 2 |

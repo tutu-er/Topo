@@ -474,6 +474,43 @@ def feeders():
     save(fig, "fig9_feeders")
 
 
+def feeder_days():
+    """Real feeders: one, two and three probing days beside passive days: accuracy, paired differences, and where the difference lies."""
+    fig, axs = plt.subplots(1, 3, figsize=(7.1, 2.5), gridspec_kw=dict(width_ratios=(1.25, 1.05, 1), wspace=.38))
+    at = lambda q, m="PROP": {c: r for c, r in P(f"{q} real", m, "R").items()}
+    ax = axs[0]
+    for q, m, col, mark, name in (([(d, f"{d}+0") for d in (5, 6, 7, 8, 12, 16)], "PROP", INK, "D", "passive days only"),
+                            ([(5, "5+0")]+[(5+d, f"5+{d}") for d in (1, 2, 3)], "NOORD", GRAY, "s", "5 + probing days, no orders"),
+                            ([(5, "5+0")]+[(5+d, f"5+{d}") for d in (1, 2, 3)], "PROP", BLUE, "o", "5 + probing days, orders")):
+        v = [total(at(p, "PROP" if p == "5+0" else m))["mast"] for _, p in q]
+        ax.plot([d for d, _ in q], v, color=col, lw=2 if col == BLUE else 1.1, marker=mark, ms=5.5 if col == BLUE else 4.2, mec="white", mew=.7, zorder=4 if col == BLUE else 3, label=name)
+    h, w = ax.get_legend_handles_labels()
+    ax.legend(h[::-1], w[::-1], loc="lower right", fontsize=6.8, handlelength=1.6, borderaxespad=0.)
+    ax.set(xlim=(4.6, 16.6), ylim=(57, 86), xticks=(5, 6, 7, 8, 12, 16), xlabel="Days of data", ylabel="MAST accuracy (%)", title="(a) Accuracy of PROP")
+    grid(ax)
+    ax = axs[1]
+    for i, (m, col, mark, name) in enumerate(((None, INK, "D", "less passive days only"), ("NOORD", GRAY, "s", "less no orders"))):
+        for d in (1, 2, 3):
+            q = pair(at(f"5+{d}"), at(f"5+{d}", m) if m else at(f"{5+d}+0"))
+            ax.errorbar(d+(i-.5)*.24, q["diff"], yerr=[[q["diff"]-q["lo"]], [q["hi"]-q["diff"]]], fmt=mark, color=col, ms=5, mec="white", mew=.7, elinewidth=1., capsize=2,
+                        label=name if d == 1 else None, zorder=3)
+    ax.axhline(0, color=INK, lw=.7)
+    ax.set(xlim=(.5, 3.5), ylim=(-4, 16.5), xticks=(1, 2, 3), xlabel="Probing days after five passive days", ylabel="Points", title="(b) PROP's orders, paired")
+    ax.legend(loc="upper left", handletextpad=.3, borderaxespad=0., fontsize=6.8)
+    grid(ax)
+    ax = axs[2]
+    F = ("F83", "F101", "F100", "F397", "F34", "F95", "F36")
+    diff = lambda X, Y: {x: sum(r["kept"]-Y[c]["kept"] for c, r in X.items() if r["layout"] == x) for x in F}
+    A, B = diff(at("5+3"), at("8+0")), diff(at("5+3"), at("5+3", "NOORD"))
+    order = sorted(F, key=lambda x: (A[x], B[x]))
+    ax.barh([i+.19 for i in range(7)], [A[x] for x in order], height=.34, color=INK, zorder=3)
+    ax.barh([i-.19 for i in range(7)], [B[x] for x in order], height=.34, color=LIGHT, zorder=3)
+    ax.axvline(0, color=INK, lw=.7)
+    ax.set(yticks=range(7), yticklabels=order, xlabel="Meters gained, two draws", title="(c) After three days, by feeder", xlim=(-7, 30))
+    grid(ax, "x")
+    save(fig, "fig14_feeder_days")
+
+
 def transfer():
     """Every method on the data of every probing rule: the method decides, better data help every method a little."""
     fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.55), gridspec_kw=dict(width_ratios=(1.35, 1), wspace=.52))
@@ -630,6 +667,6 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     R, CASES = load(DATA), json.load(open(os.path.join(DATA, "cases.json"), encoding="utf-8"))
     P = lambda *a, **k: pick(R, *a, **k)
-    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, transfer, value, noise, examples):
+    for f in (workflow, feeder, refinement, passive, active, matched, day, tradeoff, feeders, feeder_days, transfer, value, noise, examples):
         if len(sys.argv) <= 5 or f.__name__ in sys.argv[5:]:
             f()

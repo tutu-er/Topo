@@ -46,6 +46,7 @@ Development evidence throughout: seeds 81-86, no freeze, no confirmation. Source
 | `fig11` | accuracy against spending at three values of the evidence | PSI, P1.3 | `value` | yes, 2026-12-24 |
 | `fig12` | voltage noise; more days under noise | ROB, NOI | `noise` | yes, 2026-12-24 |
 | `fig13` | two reconstructions: a synthetic case and a real feeder, chosen by stated rules | stored trees | `examples` | yes, 2026-12-24 |
+| `fig14` | real feeders with one to three probing days: accuracy, paired differences, gain by feeder | EDP, EDM, RF_repaired | `feeder_days` | yes, 2026-12-25 |
 
 The numbers of the later figures are those of the files; the paper numbers them by place.
 
@@ -65,4 +66,4 @@ The numbers of the later figures are those of the files; the paper numbers them 
 | robustness (noise, cabinet cables, other layouts; 8 + 0) | ROB | yes, 2026-12-23 |
 | real feeders, passive; with one probing day | RF_repaired; EDP1-3 | yes, 2026-12-24 |
 | transfer; value of evidence; other layouts with a probing day; unmetered load | TRA; PSI; LAY; UNM | yes, 2026-12-24 |
-| real feeders with two and three probing days | EDM1, EDM2 | running |
+| real feeders with two and three probing days (in the table with one day) | EDM1, EDM2 | yes, 2026-12-25 |
