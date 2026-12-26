@@ -68,6 +68,16 @@ Group SFP20, 28 runs, all finished, copied with equal checksums. Tables: RESULTS
   other: in no run did PROP end with a worse score than the truth.
 - Causes of the 34 errors (RF3's rules): 12 limited excitation, 10 line penalty (the error-free evidence of the line is below it), 10 random noise, 2 search. Correcting the two search errors alone would lower H, in one F101 and one F34 run.
 
+## P2, second part: passive days at the recorded load, 8 days (read 2026-12-26 20:32 UTC)
+
+Group SFP8, 28 runs, all finished, copied with equal checksums.
+
+- PROP 40.5% (F83 61.6, F101 28.2, F100 40.2, F397 50.0, F34 49.2, F95 27.0, F36 27.3), SB 28.7%. No exact tree, no certified line. Predicted 40 to 52%: holds, at the low end.
+- **More days help (shown):** 20 less 8 days +8.4 points [+2.5, +17.2], 9 cases better, 0 worse, 5 equal. F83 alone gives +32.6; the other six feeders gain 4.4 on average, and F100, F34, F95 and F36 2.5 or less.
+- **PROP beats SB at 8 days (shown):** +11.8 points [+3.8, +20.4], 7 / 2 / 5; F101 equal, F95 -2.5. The prediction (within 5 points of 0) is wrong here too.
+- Causes of the 39 errors: 23 limited excitation, 9 random noise, 6 line penalty, 1 search. The search error is F83, draw 0: the true tree scores 3.5 better than PROP's; in the other 13 runs PROP's tree scores better than the true one, by at least 3.2 in H.
+- Solver check: 130 of 332 node problems stopped, largest open gap 1,805 in H.
+
 ## P3, reference: the same four feeders without resources, 6 days (read 2026-12-26 15:05 UTC)
 
 Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the

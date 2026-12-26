@@ -6,6 +6,11 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 
 | | F83 | F101 | F100 | F397 | F34 | F95 | F36 | mean |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
+| PROP, x 1, 8 days | 61.6 | 28.2 | 40.2 | 50.0 | 49.2 | 27.0 | 27.3 | 40.5 |
+| SB, x 1, 8 days | 30.2 | 28.2 | 23.2 | 35.6 | 29.5 | 29.5 | 25.0 | 28.7 |
+| RNJ, x 1, 8 days | 19.8 | 21.8 | 23.2 | 15.3 | 27.0 | 25.4 | 20.5 | 21.8 |
+| RG, x 1, 8 days | 32.6 | 15.4 | 9.8 | 25.4 | 17.2 | 13.1 | 22.7 | 19.5 |
+| best builder, x 1, 8 days | 15.1 | 17.9 | 15.9 | 14.4 | 14.8 | 13.1 | 18.2 | 15.6 |
 | PROP, x 1, 20 days | 94.2 | 35.9 | 41.5 | 61.0 | 50.8 | 29.5 | 29.5 | 48.9 |
 | SB, x 1, 20 days | 46.5 | 28.2 | 37.8 | 22.0 | 29.5 | 29.5 | 25.0 | 31.2 |
 | RNJ, x 1, 20 days | 25.6 | 30.8 | 30.5 | 28.8 | 22.1 | 24.6 | 19.3 | 26.0 |
@@ -14,6 +19,11 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 
 | | MAST % | complete paths % | behind junctions % | F1 % | precision % | recall % | missing lines | false lines | exact trees | certified lines right / wrong | hours a run | node problems stopped, largest gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---|
+| PROP, x 1, 8 days | 40.5 | 10.5 | 3.9 | 25.7 | 49.4 | 18.5 | 3.6 | 0.9 | 0 of 14 | 0 / 0 | 2.79 | 130 of 332, 1805.0 |
+| SB, x 1, 8 days | 28.7 | 7.3 | 0.0 | 18.9 | 57.1 | 11.4 | 4.1 | 0.2 | 0 of 14 | 0 / 0 | 0.04 | 0 of 14, 0.0 |
+| RNJ, x 1, 8 days | 21.8 | 0.2 | 0.0 | 1.3 | 0.9 | 2.4 | 4.6 | 15.9 | 0 of 14 | - | - | - |
+| RG, x 1, 8 days | 19.5 | 4.4 | 0.0 | 0.0 | 0.0 | 0.0 | 4.7 | 5.9 | 0 of 14 | - | - | - |
+| best builder, x 1, 8 days | 15.6 | 0.2 | 0.0 | 1.3 | 0.7 | 6.2 | 4.4 | 37.0 | 0 of 14 | - | - | - |
 | PROP, x 1, 20 days | 48.9 | 22.5 | 20.0 | 41.9 | 63.1 | 33.0 | 3.1 | 0.8 | 1 of 14 | 2 / 0 | 2.81 | 90 of 375, 1796.7 |
 | SB, x 1, 20 days | 31.2 | 7.3 | 0.0 | 17.9 | 46.4 | 11.4 | 4.1 | 0.6 | 0 of 14 | 0 / 0 | 0.04 | 0 of 14, 0.0 |
 | RNJ, x 1, 20 days | 26.0 | 1.1 | 0.0 | 1.2 | 0.8 | 2.4 | 4.6 | 13.9 | 0 of 14 | - | - | - |
@@ -22,9 +32,9 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 
 | MAST accuracy, points | mean [95% interval] | cases better / worse / equal | feeders | shown |
 |---|---|---|---|---|
-| PROP x 1, 20 less 8 days | not run | | | |
+| PROP x 1, 20 less 8 days | +8.4 [+2.5, +17.2] | 9 / 0 / 5 | F83 +32.6, F101 +7.7, F100 +1.2, F397 +11.0, F34 +1.6, F95 +2.5, F36 +2.3 | yes |
 | PROP less SB, x 1, 20 days | +17.7 [+5.7, +31.4] | 11 / 1 / 2 | F83 +47.7, F101 +7.7, F100 +3.7, F397 +39.0, F34 +21.3, F95 +0.0, F36 +4.5 | yes |
-| PROP less SB, x 1, 8 days | not run | | | |
+| PROP less SB, x 1, 8 days | +11.8 [+3.8, +20.4] | 7 / 2 / 5 | F83 +31.4, F101 +0.0, F100 +17.1, F397 +14.4, F34 +19.7, F95 -2.5, F36 +2.3 | yes |
 | PROP, x 3 less x 1, 20 days | not run | | | |
 | PROP, x 3 less x 1, 8 days | not run | | | |
 | PROP less SB, x 3, 20 days | not run | | | |
