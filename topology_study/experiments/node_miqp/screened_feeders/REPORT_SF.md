@@ -1,6 +1,6 @@
 # The screened real feeders: report (SF)
 
-Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evidence. This file grows stage by stage; numbers come from the files named in each part.
+Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evidence. Runs started 2026-12-26 11:33 UTC (240 jobs, code 725ba0a0). This file grows stage by stage; numbers come from the files named in each part.
 
 ## P0. Customers and networks (`RESULTS_P0.md`)
 
@@ -36,4 +36,24 @@ PROP's own score prefers the tree without the line.
 
 Reading: at the recorded load even 20 passive days support only about half of the true lines, and twelve more days add little. The limit there is the signal (voltage changes three times smaller against the same meter error), not the
 search. Low passive accuracy at x 1 is therefore to be expected. This does not say what a probing day adds.
+
+## P1.4. The gates (all passed, 2026-12-26 11:30 UTC, before any main run)
+
+End to end on scenario 0 of F101 and F34: the 5 + 0 start, the day without orders and the day with orders, both with the DUAL end and every check of the main experiments' jobs. Node problems had a limit of 10 s there, so the trees are
+not results; every other step ran as in the main runs.
+
+| # | Gate | Result |
+|---|---|---|
+| 1, 2 | household and M case share customers, network and demand; resources off = household | equal to the last bit (`ptid/tests/test_screened_case.py`, 52 tests) |
+| 3 | battery replayed step by step | within 1e-12 pu (same tests) |
+| 4 | day without orders | equal to the passive observations (difference 0) on both feeders |
+| 5 | orders | 41 on F101 and 69 on F34, each an offer of its hour from a participant |
+| 6 | battery | power and charge within limits in all 96 quarter-hours; no import above the contract |
+| 7 | hour's cap and voltages | at most 99.9% of the cap (3.66 and 7.49 kW); true voltages 1.014 to 1.024 pu |
+| 8 | day rebuilt from its log | all 4,464 readings of each F34 day equal to the last bit |
+| 9 | preflight of the 24-hour day, DUAL end | passed on all four days |
+| 10 | certificates | full check, no line skipped; none certified, none wrong |
+| 11 | earlier tests | 1,153 of 1,153 passed, on the PC and on the server; the standalone copy agrees |
+
+On the server all 112 prepared cases were built again and equal the PC's.
 
