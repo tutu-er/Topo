@@ -178,6 +178,14 @@ def test_job_dual_switches_off_is_the_record_as_before(dual_stubs, tmp_path):
     assert rec_d["loop_rule"]["select_price"] == "gen"
 
 
+def test_job_dual_takes_a_tree_without_lines(dual_stubs):
+    """The day's new tree without any line (first seen on F397SM_1, screened real feeders): the check of its meters holds, DUAL goes on."""
+    row = row_of()
+    row["splits"]["1"]["days"][0]["end_trace"]["new"] = dict(final=[], H=H_of([]))
+    rec = lf.job_dual(row, True, arms=("D",), loop_arm="WG")
+    assert rec["err_new"] == 0. and rec["ok_a"] and rec["why"]["D"]["path"] == "L"
+
+
 def test_certs_is_as_before_and_full_check_is_its_full_part(monkeypatch, tmp_path):
     """certs (the record's outcome and full check) after full_check was split out: c37c1b0's output, field for field
     and in order; full_check is its full-check part (what a reused tree gets under --whole-tree)."""

@@ -867,7 +867,7 @@ def job_dual(row, with_certs, arms=DUAL_ARMS, loop_arm=None, whole_tree=False, a
     N0 = canonical(N0)
     sc = lambda X: float(node_probe2.score(model, X))
     Nlog = canonical(T(nw["final"]))
-    fits = max(max(C) for C in Nlog) < model.leaves
+    fits = max((max(C) for C in Nlog), default=-1) < model.leaves      # a tree without any line fits every model
     err_new = round(abs(sc(Nlog)-nw["H"]), 4) if fits else None
     # the row's own final (as check (a) of job_r4) on this model: its single-line deletions
     if vas:
