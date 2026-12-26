@@ -114,8 +114,8 @@ The new rule makes the task on F36 harder, by 9 to 23 points for PROP. That is 1
 - 12 less 8 days (+3.3 [-1.4, 9.8]) and 20 less 16 days (+2.3 [-0.3, 5.2]) are not clear steps; 16 less 12 days is (+7.3 [1.5, 13.2]).
 - **Solver**: in 39 of 56 runs some node problems of the last scan stopped at the time limit (115 of 416, largest gap left 291 H at 8 days and 45 at 20). So these trees are not proved to be local optima. Runs on F34, F95 and F397 reach the 3-hour point of the run
   budget, after which a node problem gets 60 seconds. Sections 4 and 5 say what this costs.
-- One window of loads: the interval covers the choice of feeders, not other seasons or other customers. **The two draws of a feeder are close to one sample**: they have the same loads and the same meter errors (the noise streams depend on seed, customers and hour, not on
-  the draw; found 2026-12-25 after RF2). They differ in service cables, power factors, source voltage and the 4% variation inside the hour. The feeder is the unit of every interval here, so the intervals stand; but each feeder shows one noise record.
+- One window of loads: the interval covers the choice of feeders, not other seasons or other customers. The two draws are repeated simulations on the same loads, with the same fixed meter errors and with their own random noise (draw 1: stream 9101).
+  *Correction 2026-12-26*: for a day this report said that the draws also share the random noise. That was wrong; it was true only for the RF6 calculation (`REPORT_RF6.md`), where it is repaired.
 - FIEEE (apart, 52 shared lines for 55 customers): PROP 40 / 44 / 49 / 53%. The best builder, chosen with the truth, is better there: 63 / 68 / 74 / 75%. At 20 days PROP finds 26 of the 52 lines, with at most one false line; the score prefers its smaller
   tree to the true one by 110 to 153 H.
 
@@ -249,12 +249,12 @@ Negative values mean that the wrong tree scores better. With more days the large
 **In the observations, about 14 points at 20 days:**
 
 3. **Targeted probing (RF6)** aims at exactly the weak end lines of F34 and F95. Earlier tests with PROP's own orders gave no gain from one day and an unclear +5.3 points from three days, all of it on these two feeders. **Calculated on 2026-12-25 (`REPORT_RF6.md`)**: the
-   best placed orders of three days make F34's weak lines clearly visible, but not the weakest lines of F95 and F36. The width price then blocks part of the gain.
+   best placed orders of three days make F34's weak lines clearly visible, but not the weakest lines of F95 and F36. By the fixed rule a closed-loop test is worth it (corrected 2026-12-26). The width price then blocks part of the gain.
 4. **Load scale (RF7)**: the loads are already times 3. D grows with the square of the load, so with the original loads about a ninth of D is left (a rough rule), and most weak lines of section 1 cannot be seen. The oracles can show this without new searches.
 5. **Longer records (RF9)**: about 40 to 90 days would be needed for the three weakest lines, if they behave as in these 20 days. This dataset has no such record.
 6. **AC mismatch (RF8)** has not been tested: here the simulator and the method use the same linear model.
 
-Limits: seven feeders; one 20-day window; two draws on the same loads and meter errors; 39 of 56 runs without a complete proof of the last scan; the oracles use the truth; O3's search is by single moves and exchanges, from up to six starts that do not always agree.
+Limits: seven feeders; one 20-day window; two draws on the same loads and fixed meter errors; 39 of 56 runs without a complete proof of the last scan; the oracles use the truth; O3's search is by single moves and exchanges, from up to six starts that do not always agree.
 
 ## Files
 

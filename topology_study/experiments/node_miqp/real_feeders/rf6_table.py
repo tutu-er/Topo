@@ -7,6 +7,11 @@ HERE = Path(sys.argv[1])
 load = lambda n: json.loads((HERE/f"rf6_{n}.json").read_text()) if (HERE/f"rf6_{n}.json").exists() else []
 R = {(r["feeder"], r["draw"], r["plan"], r["line"]): r for n in ("main", "other", "sens", "one") for r in load(n)}
 P = {(r["feeder"], r["draw"], r["days"]): r for r in load("passive")}
+for r in load("redo"):                                    # measure 3 of draw 1 with its own noise (rf6_probe.redo)
+    if r["plan"].isdigit():
+        P[r["feeder"], r["draw"], int(r["plan"])]["end"] = r["end"]
+    else:
+        R[r["feeder"], r["draw"], r["plan"], None]["at"][-1]["end"] = r["end"]
 MARGIN = 4.6
 cases = sorted({(x, k) for x, k, _, _ in R}, key=lambda c: (["F34", "F95", "F36", "F100"].index(c[0]), c[1]))
 f1 = lambda v: "-" if v is None else f"{v:.1f}"
@@ -56,7 +61,7 @@ for (x, k, plan, line), r in R.items():
     if plan in ("all", "every", "cap"):
         print(f"| {x}, {k} | {plan} | {s['cny']:.0f} | {s['kwh']:.0f} | {s['kw_hour']:.1f} ({s['cap']:.1f}) | {len(s['customers'])} of {r['n']} | {s['hours']} | {s['proved']} / {s['stopped']} |")
 
-pick = {(r["feeder"], r["draw"], r["plan"]): r for r in load("pick")}
+pick = {(r["feeder"], r["draw"], r["plan"]): r for n in ("pick", "pick1") for r in load(n)}       # pick1: draw 1 again, with its own noise
 if pick:
     print("\n### Measure 5: customers in the right place after PROP's own selection step, from its tree of the 8 passive days, % (the readings of the run's own noise)\n")
     names = ("none", "all", "12", "16", "20")

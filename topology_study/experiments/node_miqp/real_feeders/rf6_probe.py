@@ -4,6 +4,7 @@
   own CASES RUNS OUT.json        F34 and F95 on P1.1b's days (5 passive days from E15's start, 3 days): PROP's logged orders, none, all
   passive CASES OUT.json         the same measures at 8, 12, 16 and 20 passive days
   pick CASES FOLDER OUT.json     (added later) PROP's own selection step on the readings of the plans, from its tree of the 8 passive days
+  redo CASES FOLDER OUT.json     (added 2026-12-26) measure 3 again with RF2's own noise of draw 1, which run() and passive() had left out
   noise CASES FOLDER OUT.json    (added later) the plans' days read with 20 other noise streams: how often the weak lines pay; measure 5 on 5 of them
   bound CASES FOLDER OUT.json    (added later) a generous estimate of D over other plans for one line
   replay FILE.json ...           the logged orders again through the study's own replay, the limits, and D from a plain fit without the method's code
@@ -28,6 +29,7 @@ import rf4_oracle as O
 
 FIRST, DAYS, MARGIN, NEAR = 192, 3, 4.6, 3.
 GAP, SECONDS = .01, 20.
+STREAM = {0: None, 1: 9101}                     # rf2_job.py: draw 1 has its own random meter noise
 
 
 # ------------------------------------------------------------------ one hour's order
@@ -154,9 +156,47 @@ def measure(T, m, clean, data=None):
 
 
 # ------------------------------------------------------------------ probing days
-def sims(f):
+def sims(f, k=0):
+    """The feeder's readings with the random noise of draw k in RF2, and without any meter error. run(), passive() and replay() of 2026-12-25 used draw 0's
+    noise for both draws; it does not touch D (error-free readings), and redo() repeats measure 3 with the right noise."""
     from ptid.runs.node_study import Simulator
-    return Simulator(f), C.meter_noise(Simulator(f), random=0., fixed=False)
+    return C.meter_noise(Simulator(f), stream=STREAM[k]), C.meter_noise(Simulator(f), random=0., fixed=False)
+
+
+def rebuilt(f, S, plan):
+    """The readings of a logged plan: 8 passive days, then its days with its orders."""
+    from ptid.runs import probe_cert as P
+    if plan["plan"] == "none":
+        return S.hours(0, FIRST+24*DAYS)
+    data = S.hours(0, FIRST)
+    for d in range(DAYS):
+        data = P.rebuild_day(f, S, data, FIRST+24*d, [dict(hour=e["hour"], order=e["kw"]) for e in plan["log"] if e["day"] == d], "battery")
+    return data
+
+
+def redo(cases, folder, out):
+    from ptid.runs import households, probe_cert as P
+    folder, res = Path(folder), []
+    R = {r["key"]: r for r in map(json.loads, open(folder/"rf2_rows.jsonl", encoding="utf-8"))}
+    plans = [r for n in ("main", "other", "sens") if (folder/f"rf6_{n}.json").exists() for r in json.loads((folder/f"rf6_{n}.json").read_text())]
+    share, cap = households.SHARE, P.AGG_SHARE
+    for x, k in cases:
+        for r in [r for r in plans if (r["feeder"], r["draw"]) == (x, k)]+list(C.DAYS):
+            if isinstance(r, int):
+                f, data, m = M.of_row(R[f"{x}|{k}|{r}|PROP|0.5"])
+                name = str(r)
+            else:
+                f, name = C.make(x, k, (FIRST+24*DAYS)//24+1), r["plan"]
+                households.SHARE, P.AGG_SHARE = 1. if name == "every" else share, 2*cap if name == "cap" else cap
+                try:
+                    data = rebuilt(f, sims(f, k)[0], r)
+                finally:
+                    households.SHARE, P.AGG_SHARE = share, cap
+                m = M.model(data)
+            T = Truth(f)
+            res.append(dict(feeder=x, draw=k, plan=name, n=f.n, beta=m.beta, end=from_truth(m, T.lines, f.n)))
+            save(out, res)
+            print(f"{x}|{k} {name}: from the truth {res[-1]['end']['kept']}/{f.n}, H {res[-1]['end']['H']:+.1f}", flush=True)
 
 
 def grow(f, plan, first=FIRST, days=DAYS, line=None, own=None, say=""):
@@ -316,12 +356,12 @@ def pick(cases, folder, out):
     from ptid.method.model import Fitter
     from ptid.method.search import node_price
     from ptid.method.sets import canonical
-    from ptid.runs import main_cases as mc, probe_cert as P
+    from ptid.runs import main_cases as mc
     st = mc.arm_settings(mc.limits("mid"))["WGT"]
     tup, folder = lambda L: [tuple(c) for c in L], Path(folder)
     R = {r["key"]: r for r in map(json.loads, open(folder/"rf2_rows.jsonl", encoding="utf-8"))}
     plans = {(r["feeder"], r["draw"], r["plan"]): r for n in ("main", "other") if (folder/f"rf6_{n}.json").exists() for r in json.loads((folder/f"rf6_{n}.json").read_text())}
-    known, res = json.loads(M.STORE.read_text()), []
+    res = []
     for x, k in cases:
         f = C.make(x, k, (FIRST+24*DAYS)//24+1)
         T, truth, n = Truth(f), canonical(f.truth()[0]), f.n
@@ -329,17 +369,10 @@ def pick(cases, folder, out):
         found = {d: canonical(tup(r["arms"]["WGT"]["tree"])) for d, r in rows.items()}
         pool, start = candidates(rows, truth, st), found[8]
         for name in ("none", "all", 12, 16, 20):
-            Sn = sims(f)[0]
             if name in C.DAYS:
-                data = C.history(C.make(x, k, name))
-            elif name == "none":
-                data = Sn.hours(0, FIRST+24*DAYS)
+                m = M.of_row(rows[name])[2]                              # the run's own readings
             else:
-                data = Sn.hours(0, FIRST)
-                for d in range(DAYS):
-                    data = P.rebuild_day(f, Sn, data, FIRST+24*d, [dict(hour=e["hour"], order=e["kw"]) for e in plans[x, k, name]["log"] if e["day"] == d], "battery")
-            assert C.digest(data) in known, "not the readings of the plan"
-            m = M.model(data)
+                m = M.model(rebuilt(f, sims(f, k)[0], plans[x, k, name]))
             new = [c for c in pool if c not in start]
             w = {c: I.parent_width(m, start, c) for c in new}
             extra = {c: node_price(m, w[c], st.node_gamma) if w[c] >= st.node_price_from else 0. for c in new}
@@ -364,7 +397,7 @@ def pick(cases, folder, out):
 
 
 def noise(cases, folder, out, picks=5, lots=range(9000, 9020)):
-    """Added with measure 5: the two draws of a feeder have the same meter errors (the noise streams are keyed by seed, customers and hour). So the plans'
+    """Added with measure 5: one noise record says little. So the plans'
     days are read again with other noise streams: how often each weak line pays its price, alone and with the width price it would have to pay (the other true
     lines there), over 20 streams; and measure 5's selection over the first 5 of them."""
     from ptid.method import identify as I
@@ -571,7 +604,7 @@ def test():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    cases = [(s.split("|")[0], int(s.split("|")[1])) for s in a[1].split(",")] if a[0] in ("run", "own", "passive", "pick", "noise", "bound") else []
+    cases = [(s.split("|")[0], int(s.split("|")[1])) for s in a[1].split(",")] if a[0] in ("run", "own", "passive", "pick", "redo", "noise", "bound") else []
     if a[0] == "run":
         run(cases, a[2], a[3].split(",") if len(a) > 3 else ("none", "all"))
     elif a[0] == "own":
@@ -580,6 +613,8 @@ if __name__ == "__main__":
         passive(cases, a[2])
     elif a[0] == "pick":
         pick(cases, a[2], a[3])
+    elif a[0] == "redo":
+        redo(cases, a[2], a[3])
     elif a[0] == "noise":
         noise(cases, a[2], a[3])
     elif a[0] == "bound":

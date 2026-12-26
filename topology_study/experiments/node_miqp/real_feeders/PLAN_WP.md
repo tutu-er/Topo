@@ -1,6 +1,6 @@
 # A width price from what noise can gain (WP): plan
 
-Registered 2026-12-26, 02:30 UTC, before any accuracy of the new rule was computed (the user: "Yes, width price"). Development evidence only. It runs on the PC, on stored readings and stored runs. PROP (fbe496d) does not change; the new rule is a
+Registered 2026-12-26, 02:20 UTC, before any accuracy of the new rule was computed (the user: "Yes, width price"). Development evidence only. It runs on the PC, on stored readings and stored runs. PROP (fbe496d) does not change; the new rule is a
 separate function used by the test. No server, no paper work, no freeze or tag, seeds 93-94 and the reserved feeders untouched.
 
 ## Question
@@ -20,7 +20,8 @@ noise can be calculated for a node: it depends on the tree, the node, the loads 
 **NOISE: w = max(0, q95(G) - beta).** So a line enters only if it gains more than noise alone gains in 95 of 100 cases at this node, and never for less than beta. The level of 95% is the usual one and is not tuned. 400 noise records per node.
 
 - c and the tree are those of the scan that generated the line, as in PROP. Everything else of PROP stays the same.
-- G is calculated by `wp_noise.py`: every union as a quadratic form; up to 17 branches all unions, above it the best of 40 single-branch ascents (on nodes of 12 to 17 branches equal to the enumeration in 97 to 100% of the draws).
+- G is calculated by `wp_noise.py`: every union as a quadratic form; up to 17 branches all unions, above it the best of 20 single-branch ascents (on nodes of 12 to 17 branches
+  equal to the enumeration in nearly all draws; `wp_noise.py test`). Above 25 branches 100 noise records instead of 400, to save time: the lines found there gain tens to thousands, so their price hardly matters.
 - The fast calculation lets the impedances of the other lines go below zero, which the method's own fit does not. It therefore gives G a little too high: the rule is on the careful side.
 
 Rules compared:

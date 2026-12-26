@@ -1,4 +1,4 @@
-# RF6, step 1: can targeted orders make the weak lines visible? (a calculation, 2026-12-25)
+# RF6, step 1: can targeted orders make the weak lines visible? (a calculation, 2026-12-25, corrected 2026-12-26)
 
 Development evidence. Plan, rule and predictions: `PLAN_RF6.md`, written before the numbers. No server, no change of PROP. The orders are placed with the true network, so this shows what the best placed orders could do, not what a method would reach.
 
@@ -17,9 +17,11 @@ its two weakest lines stay below or at their price, and so do two of F36's three
 | F36 | 34.6 | 37.7 | 47.3 |
 | F100 | 90.6 | 93.3 | 95.7 |
 
-- **By the fixed rule the result is "unclear"**: 8 of the 12 weak lines of F34 and F95 are clear (without orders 2), but the registered accuracy measure, from the true tree, rises by only 2.6 points (5 were asked). That measure starts with all true lines in place, so it cannot
-  show what a visible line is worth to PROP. The table above is a measure added after this was seen. It is optimistic, because the true lines are among the candidates; the candidates are the same in all three columns.
-- **The rule's tie-break speaks for a closed-loop test**: three days with orders should be worth at least eight ordinary days, and they are (80.9 against 72.7% at 16 days on the registered measure). I give this little weight: the measure does not even rise with more days.
+- **By the fixed rule a closed-loop test is worth it**: 8 of the 12 weak lines of F34 and F95 are clear (without orders 2; half were asked), and the registered accuracy measure, from the true tree, rises from 74.6 to 82.4%, by 7.8 points (5 were asked). It rises in three of the
+  four cases, most in F34's second draw (+22), not in its first.
+- *Correction 2026-12-26.* The first version said "unclear" (+2.6 points). My script had given draw 1 the random noise of draw 0; RF2's runs have their own noise for draw 1. The accuracies of draw 1 in sections 2 and 3 are now calculated with it (`redo`, `pick`). D, the costs and the 20
+  noise records are not affected.
+- The table above is a measure added later. It is optimistic, because the true lines are among the candidates; the candidates are the same in all three columns.
 - **The width price takes much of the gain.** On F95 the line of 23 customers pays its price in 95 to 100% of 20 noise records with targeted orders, but in only 30 to 35% when the width price is added. For F34's second line it is 75 to 100% and 25 to 65%.
 - **PROP's own orders were not badly aimed.** On the same days (P1.1b) they gave half of the extra evidence of the targeted ones (sum over the weak lines 36 of 72), for 77% of the money. The largest single
   difference is one line of F34 in one draw (6.0 against 17.4).
@@ -93,17 +95,17 @@ F34, F95 (main), F36, F100; two draws; lines from 0.5 mOhm on; 8 passive days fr
 | case | customers | close: 8 days / none / all / 20 days | from the truth: 8 / 12 / 16 / 20 days | 8 + 3 none | all | every | cap |
 |---|---:|---|---|---:|---:|---:|---:|
 | F34, 0 | 78 | 42 / 41 / 38 / 32 | 84.6 / 84.6 / 74.4 / 89.7 | 79.5 | 79.5 | 87.2 | 82.1 |
-| F34, 1 | 78 | 42 / 41 / 40 / 32 | 76.9 / 85.9 / 74.4 / 88.5 | 82.1 | 87.2 | 94.9 | 84.6 |
+| F34, 1 | 78 | 42 / 41 / 40 / 32 | 82.1 / 83.3 / 87.2 / 91.0 | 73.1 | 94.9 | 98.7 | 93.6 |
 | F95, 0 | 74 | 52 / 52 / 52 / 52 | 73.0 / 77.0 / 70.3 / 67.6 | 75.7 | 78.4 | 79.7 | 81.1 |
-| F95, 1 | 74 | 52 / 52 / 52 / 52 | 74.3 / 74.3 / 71.6 / 67.6 | 75.7 | 78.4 | 78.4 | 82.4 |
+| F95, 1 | 74 | 52 / 52 / 52 / 52 | 64.9 / 70.3 / 77.0 / 78.4 | 70.3 | 77.0 | 77.0 | 78.4 |
 | F36, 0 | 52 | 40 / 40 / 40 / 40 | 44.2 / 53.8 / 48.1 / 59.6 | 63.5 | 61.5 | - | - |
-| F36, 1 | 52 | 40 / 40 / 40 / 40 | 53.8 / 67.3 / 61.5 / 61.5 | 59.6 | 57.7 | - | - |
+| F36, 1 | 52 | 40 / 40 / 40 / 40 | 46.2 / 48.1 / 50.0 / 55.8 | 48.1 | 48.1 | - | - |
 | F100, 0 | 49 | 29 / 16 / 1 / 0 | 91.8 / 95.9 / 95.9 / 95.9 | 85.7 | 93.9 | - | - |
-| F100, 1 | 49 | 29 / 16 / 1 / 0 | 91.8 / 95.9 / 95.9 / 95.9 | 85.7 | 91.8 | - | - |
-| **F34 and F95** | | | 77.2 / 80.5 / 72.7 / 78.3 | 78.2 | 80.9 | 85.0 | 82.5 |
+| F100, 1 | 49 | 29 / 16 / 1 / 0 | 83.7 / 98.0 / 98.0 / 98.0 | 85.7 | 89.8 | - | - |
+| **F34 and F95** | | | 76.1 / 78.8 / 77.2 / 81.7 | 74.6 | 82.4 | 85.7 | 83.8 |
 
 - Orders help little with placing single customers on F34, F95 and F36: as many as before have a wrong place that error-free readings cannot tell from the true one (difference below 3). On F100 they do it in three days (16 to 1).
-- The registered measure from the truth falls with more passive days on F95. It is not a good yardstick for the value of days.
+- The registered measure from the truth depends much on the noise record: on F95 it falls with more passive days in draw 0 and rises in draw 1. With two records a feeder it is a coarse yardstick.
 
 ## 3. What PROP's selection would take (added after the registered measures)
 
@@ -112,20 +114,20 @@ From PROP's own tree of the 8 passive days, its selection step with its prices r
 | case | PROP at 8 days | 8 + 3 none | 8 + 3 targeted | 12 / 16 / 20 days | PROP really at 12 / 16 / 20 days |
 |---|---:|---:|---:|---|---|
 | F34, 0 | 56.4 | 59.0 | 69.2 | 67.9 / 74.4 / 73.1 | 67.9 / 74.4 / 73.1 |
-| F34, 1 | 57.7 | 56.4 | 76.9 | 75.6 / 74.4 / 73.1 | 59.0 / 71.8 / 91.0 |
+| F34, 1 | 57.7 | 59.0 | 94.9 | 59.0 / 71.8 / 91.0 | 59.0 / 71.8 / 91.0 |
 | F95, 0 | 45.9 | 59.5 | 58.1 | 55.4 / 54.1 / 56.8 | 37.8 / 54.1 / 56.8 |
-| F95, 1 | 37.8 | 32.4 | 41.9 | 40.5 / 43.2 / 41.9 | 41.9 / 64.9 / 66.2 |
+| F95, 1 | 37.8 | 41.9 | 60.8 | 41.9 / 64.9 / 66.2 | 41.9 / 64.9 / 66.2 |
 | F36, 0 | 32.7 | 34.6 | 34.6 | 34.6 / 48.1 / 50.0 | 34.6 / 48.1 / 50.0 |
-| F36, 1 | 42.3 | 34.6 | 32.7 | 34.6 / 32.7 / 51.9 | 32.7 / 50.0 / 46.2 |
+| F36, 1 | 42.3 | 42.3 | 42.3 | 42.3 / 50.0 / 46.2 | 32.7 / 50.0 / 46.2 |
 | F100, 0 | 91.8 | 85.7 | 93.9 | 89.8 / 93.9 / 93.9 | 89.8 / 95.9 / 95.9 |
-| F100, 1 | 83.7 | 89.8 | 91.8 | 95.9 / 93.9 / 93.9 | 85.7 / 98.0 / 95.9 |
-| **F34 and F95** | 49.5 | 51.8 | 61.5 | 59.9 / 61.5 / 61.2 | 51.7 / 66.3 / 71.8 |
-| **F36 and F100** | 62.6 | 61.2 | 63.3 | 63.7 / 67.1 / 72.4 | 60.7 / 73.0 / 72.0 |
+| F100, 1 | 83.7 | 79.6 | 85.7 | 81.6 / 91.8 / 95.9 | 85.7 / 98.0 / 95.9 |
+| **F34 and F95** | 49.5 | 54.8 | 70.8 | 56.1 / 66.3 / 71.8 | 51.7 / 66.3 / 71.8 |
+| **F36 and F100** | 62.6 | 60.6 | 64.1 | 62.1 / 70.9 / 71.5 | 60.7 / 73.0 / 72.0 |
 
 "PROP really" are RF2's runs. The candidates hold PROP's trees of all lengths, so the agreement with them is partly built in.
 
-**The two draws of a feeder share their meter errors.** The noise streams depend on the seed, the number of customers and the hour, not on the draw. On the real feeders the loads are the same too. So the two draws are close to one sample, and an unlucky noise record hits both:
-with the run's own noise F34's weakest line shows 10.6 and 6.7 in place of 18.7 and 19.2 (targeted orders). I therefore repeated the test with 20 other noise records (accuracy: 5):
+**One noise record says little.** With the runs' own noise F34's weakest line shows 10.6 and 15.7 in place of 18.7 and 19.2 (targeted orders), F95's line of 23 customers 6.4 and 17.2 in place of 14.0 and 15.1. I therefore repeated the test with 20 other noise records, the
+same ones for both draws (accuracy: 5):
 
 | case | line, customers | pays its price: 8 + 3 none / targeted / 20 days | pays price and width price | customers right, %: none / targeted / 20 days |
 |---|---:|---|---|---|
@@ -207,7 +209,7 @@ recalculated for every day from the days before, and rises by up to 5%.
 ## 6. Predictions
 
 - Right: none of F36's lines of 12 and 16 customers becomes clear; about half of the weak lines of F34 and F95 do (8 of 12, but 2 of them without orders too); who takes part matters more than the power limit on F34.
-- Too high: the registered accuracy measure (+4 predicted, +2.6 found).
+- Too low: the registered accuracy measure (+4 predicted, +7.8 found).
 - Right only in part: orders for one line alone add 5 to 15 (F34 +5 to +15, F95's line of 23 +7 and +13, but F95's two weakest +0.6 to +2.1).
 - Wrong: with every customer taking part the evidence at least doubles (true for 2 of 12 lines); PROP's own orders give less than a third (they give about half).
 
@@ -221,7 +223,7 @@ D on the plan's own readings.
 ## 8. What I would do next
 
 1. **The width price first**, on this PC and on stored readings. It blocks lines that are visible, with orders and without. As long as it stands, better orders are partly wasted. Any new rule must keep F83, F101, F100 and F397.
-2. **Then a closed-loop test of targeted probing**, with questions taken from PROP's tree and not from the truth, only if the first step helps. What it can gain is on lines like F34's. It needs the server and your word.
+2. **Then a closed-loop test of targeted probing**, with questions taken from PROP's tree and not from the truth. The fixed rule asks for it. What it can gain is on lines like F34's. It needs the server and your word.
 3. **F95 and F36 need more days, not more orders**: 20 ordinary days show their lines at least as well as 8 + 3 days with orders. F95's line of 18 and F36's lines of 12 and 16 customers stay hidden even then.
 
 Limits: four feeders, of which two decide; one 20-day record of loads; the orders know the truth and are planned hour by hour; the selection step does not search for new wrong lines, so all its accuracies are optimistic; the noise records change the random noise, not the fixed gain errors.
