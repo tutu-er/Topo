@@ -14,7 +14,7 @@
 
 - PROP's price is indeed higher than what noise alone can gain, by about 3 at nodes of 11 to 22 branches. So the suspicion that started this test is right.
 - But this surplus protects. The new price lets in a false line at about 5% of the wide nodes, exactly as it was built to do. One false line on a tree that was right costs up to half of the customers.
-- The gain on F95 and F36 comes mostly from lines that are nearly right, not exactly right: over the 56 runs 2 more true lines and 14 more false ones. MAST accuracy rises there, the right path and F1 do not.
+- The gain on F34, F95 and F36 comes from lines that are nearly right, not exactly right: over their 24 runs 1 more true line and 8 more false ones. MAST accuracy rises there; the right path stays equal and F1 does not rise.
 
 ![Prices and accuracy](figures/wp_prices.png)
 
@@ -40,34 +40,36 @@ PROP's price is close to the 99% level: a little above it up to 26 branches, abo
 
 MAST accuracy, %, mean of eight runs a feeder (two draws, 8 / 12 / 16 / 20 days). Intervals over the seven feeders.
 
-| feeder | PROP | NOISE | NOISE99 | NOISE less PROP | NOISE99 less PROP |
-|---|---:|---:|---:|---:|---:|
-| F83 | 100.0 | 98.5 | 100.0 | -1.5 | +0.0 |
-| F101 | 99.8 | 99.8 | 99.8 | +0.0 | +0.0 |
-| F100 | 92.1 | 92.3 | 92.3 | +0.3 | +0.3 |
-| F397 | 85.5 | 82.0 | 85.5 | -3.5 | +0.0 |
-| F34 | 68.9 | 71.6 | 71.6 | +2.7 | +2.7 |
-| F95 | 50.7 | 56.6 | 52.5 | +5.9 | +1.9 |
-| F36 | 42.1 | 48.3 | 42.1 | +6.2 | +0.0 |
-| **mean** | **77.0** | **78.5** | **77.7** | +1.5 [-1.0, +4.0] | +0.7 [+0.0, +1.5] |
+| feeder | PROP | NOISE | NOISE99 | NONE | NOISE less PROP | NOISE99 less PROP | NONE less PROP |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| F83 | 100.0 | 98.5 | 100.0 | 89.5 | -1.5 | +0.0 | -10.5 |
+| F101 | 99.8 | 99.8 | 99.8 | 96.0 | +0.0 | +0.0 | -3.8 |
+| F100 | 92.1 | 92.3 | 92.3 | 89.0 | +0.3 | +0.3 | -3.1 |
+| F397 | 85.5 | 82.0 | 85.5 | 73.9 | -3.5 | +0.0 | -11.6 |
+| F34 | 68.9 | 71.6 | 71.6 | 78.8 | +2.7 | +2.7 | +9.9 |
+| F95 | 50.7 | 56.6 | 52.5 | 63.9 | +5.9 | +1.9 | +13.2 |
+| F36 | 42.1 | 48.3 | 42.1 | 50.2 | +6.2 | +0.0 | +8.2 |
+| **mean** | **77.0** | **78.5** | **77.7** | **77.3** | +1.5 [-1.0, +4.0] | +0.7 [+0.0, +1.5] | +0.3 [-6.4, +7.3] |
 
-| days | PROP | NOISE | NOISE99 | NOISE less PROP | NOISE99 less PROP |
-|---|---:|---:|---:|---:|---:|
-| 8 | 70.3 | 72.8 | 70.8 | +2.4 [+0.5, +4.9] | +0.5 [+0.0, +1.4] |
-| 12 | 73.6 | 79.0 | 75.8 | +5.4 [+1.1, +10.6] | +2.2 [+0.0, +4.4] |
-| 16 | 80.9 | 79.6 | 80.9 | -1.3 [-3.8, +0.0] | +0.0 |
-| 20 | 83.2 | 82.5 | 83.3 | -0.7 [-3.2, +1.7] | +0.1 [+0.0, +0.4] |
+| days | PROP | NOISE | NOISE99 | NONE | NOISE less PROP | NOISE99 less PROP | NONE less PROP |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 8 | 70.3 | 72.8 | 70.8 | 73.1 | +2.4 [+0.5, +4.9] | +0.5 [+0.0, +1.4] | +2.8 [-3.5, +9.2] |
+| 12 | 73.6 | 79.0 | 75.8 | 77.4 | +5.4 [+1.1, +10.6] | +2.2 [+0.0, +4.4] | +3.8 [-6.0, +13.7] |
+| 16 | 80.9 | 79.6 | 80.9 | 75.8 | -1.3 [-3.8, +0.0] | +0.0 | -5.1 [-12.0, +2.4] |
+| 20 | 83.2 | 82.5 | 83.3 | 83.1 | -0.7 [-3.2, +1.7] | +0.1 [+0.0, +0.4] | -0.1 [-5.7, +4.9] |
 
 The new price helps while the records are short and hurts when they are long. With more days the true lines pay PROP's price by themselves, and what is left to gain is mostly noise.
 
-| mean of the 56 runs | PROP | NOISE | NOISE99 |
-|---|---:|---:|---:|
-| customers with the right path, % | 48.8 | 47.8 | 49.4 |
-| line F1, % | 70.4 | 69.3 | 70.4 |
-| true lines found, of 280 | 177 | 179 | 178 |
-| false lines a tree | 1.04 | 1.29 | 1.09 |
+| mean of the 56 runs | PROP | NOISE | NOISE99 | NONE |
+|---|---:|---:|---:|---:|
+| customers with the right path, % | 48.8 | 47.8 | 49.4 | 41.7 |
+| line F1, % | 70.4 | 69.3 | 70.4 | 64.2 |
+| true lines found, of 280 | 177 | 179 | 178 | 179 |
+| false lines a tree | 1.04 | 1.29 | 1.09 | 2.02 |
 
-NOISE changes the selection in 15 of the 56 runs: 10 become better, 3 worse, 2 stay equal in accuracy. NOISE99 changes 6: 4 better, none worse.
+**NONE, no width price at all, shows the trade-off in full.** F34, F95 and F36 gain 8 to 13 points, the other four lose 3 to 12, and the mean stays the same. It finds 2 more true lines than PROP (on F100 and F397) and adds 55 false ones. On F34, F95 and F36 it finds no additional true line and adds 32 false ones, which group the customers nearly right: MAST accuracy rises, F1 falls by 3 to 9 points.
+
+NOISE changes the selection in 15 of the 56 runs: 10 become better, 3 worse, 2 stay equal in accuracy. NOISE99 changes 6: 4 better, none worse. NONE changes 38: 21 better, 16 worse.
 
 | run | selection changes in pass | customers right: PROP, NOISE | lines (false): PROP, NOISE | H of the NOISE tree less PROP's |
 |---|---:|---|---|---:|
@@ -108,7 +110,7 @@ Runs whose PROP tree is exactly the true tree have no line left to find. Every l
 
 | runs with the exact tree under PROP | runs | nodes of 10 branches or more | expected false alarms at 5% / 1% of them | runs with a new false line: NOISE | NOISE99 | NONE |
 |---|---:|---:|---|---:|---:|---:|
-| real feeders | 15 of 56 | 45 | 2.2 / 0.5 | 1 | 0 | still running |
+| real feeders | 15 of 56 | 45 | 2.2 / 0.5 | 1 | 0 | 8 |
 | synthetic, 8 days | 70 of 96 | 56 | 2.8 / 0.6 | 3 | 1 | 7 |
 | synthetic, 6 days | 51 of 96 | 45 | 2.2 / 0.5 | 3 | 0 | 5 |
 
@@ -121,8 +123,8 @@ NOISE99 loses nothing on the real feeders and stays within 0.2 points on the syn
 
 - With PROP's prices the replay gives PROP's stored tree in all 56 + 192 runs.
 - G by ascents equals the enumeration of all unions in 93 to 100% of the noise records, with the same 95% level at every node tried. Compared with the method's own bounded fit it is 0 to 1.7 too high at eight nodes, so NOISE is on the careful side.
-- **Time limit.** The continued runs had 20 seconds a node problem (PROP: up to an hour). The same runs continued with PROP's prices under this limit end at PROP's stored tree in 14 of 14 (the 15th is still running), so the limit did not decide the comparison there.
-- **Node problems stopped at the limit**: NOISE 183 of 247, NOISE99 104 of 128, PROP's prices 156 of 191. These trees come from searches that are mostly without proof; a longer limit could still improve them a little.
+- **Time limit.** The continued runs had 20 seconds a node problem (PROP: up to an hour). The same runs continued with PROP's prices under this limit end at PROP's stored tree in 15 of 15, so the limit does not explain the differences to PROP.
+- **Node problems stopped at the limit**: NOISE 183 of 247, NOISE99 104 of 128, PROP's prices 187 of 229, NONE 461 of 699. These trees come from searches that are mostly without proof; a longer limit could still improve them a little.
 
 ## 6. Predictions against results
 
