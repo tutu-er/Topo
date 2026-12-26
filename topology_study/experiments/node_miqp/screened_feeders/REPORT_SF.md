@@ -73,3 +73,14 @@ Group SFP20, 28 runs, all finished, copied with equal checksums. Tables: RESULTS
 Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the
 microgrids' own effect; the M cases at 6 days (groups SFM1, SFM2) still run.
 
+## A failed run and its repair (2026-12-26 16:24 to 16:36 UTC)
+
+The day without orders of F397, scenario 1, stopped in its DUAL end: `max() arg is an empty sequence`. Its new tree after the day has **no line at all**, and a check that every meter number of that tree fits the model took the maximum of an
+empty list. The method, the scores and the choice of the tree are not involved.
+
+- **Impact:** only days whose new tree has no line. Of the 21 days whose 24 hours were done by then (their DUAL ends still ran), this is the only one; scenario 3 of F397 will meet the same case (its 6 passive days also give no line). Runs without a day never use this check. No
+  finished result changes.
+- **Repair:** one line in `leader_fixed.py` (code b679d1ca) and a test that fails without it and passes with it. The failed day, repeated on the PC with 10 s node limits, then passed every check and gate. On the server 1,206 of 1,206 tests and
+  112 of 112 cases passed.
+- **Runs:** five F397 days go to a new group SFM2b with the repaired code: days without orders of scenarios 1 and 3, days with orders of scenarios 0, 1 and 3 (not begun before). Their starts stay from SFM2. The registered settings are the same.
+
