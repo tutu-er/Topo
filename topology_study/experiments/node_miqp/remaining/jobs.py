@@ -34,6 +34,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PIN = os.environ.get("PIPE_COMMIT", "fbe496d0fef33a2b5684904307fad48b3c538ddb")
+WRAPPER = os.environ.get("PIPE_WRAPPER", str(HERE/"edp_span16.py"))      # what installs the real feeders' cases for a tool
 D3 = "START_CLIMB=0,SWITCH_CLIMB=0"
 ARMS = {"PROP": "WGT", "SB": "SB", "PROP-votes": "WGT1", "PROP-swaps": "WGTW", "PROP-greedy": "WGTG"}
 SEEDS = range(81, 87)                       # development seeds only
@@ -211,7 +212,7 @@ def tool(D, step, args, marker=None, never=None, span16=False, budget=False, eta
         env["PTID_ETA_HOURS"] = "120"
     env["PIPE_BUDGET"] = "1" if budget else "0"
     script, args = tools()/args[0], list(map(str, args[1:]))
-    cmd = [sys.executable, "-B", *([str(HERE/"edp_span16.py")] if span16 else []), str(script), *args]
+    cmd = [sys.executable, "-B", *([WRAPPER] if span16 else []), str(script), *args]
     log = D/f"{step}.log"
     with open(log, "w", encoding="utf-8") as fh:
         print(subprocess.list2cmdline(cmd), file=fh, flush=True)
@@ -237,7 +238,7 @@ def start(a, D):
     need(seed in SEEDS, f"refused: {a.case}")
     fresh(D, "start", "start.jsonl")
     # the real feeders' searches (start and day end) have the run budget of their x + 0 runs; the main cases' have none
-    tool(D, "start", ["day_replay.py", "starts", f"cases:dev:{layout}:{seed}:2:WGT",
+    tool(D, "start", ["day_replay.py", "starts", f"cases:dev:{layout}:{seed}:{max(2, draw+1)}:WGT",
                       D/"start.jsonl", 1, 1, a.case, "--days", 6], "1 starts to rebuild", span16=a.span16, budget=a.span16)
     r, = rows(D/"start.jsonl")
     need(name_of(r) == a.case, "another case's start")

@@ -65,8 +65,14 @@ def replay(row):
     sim = ns.Simulator(f)
     history = sim.hours(0, START)
     base = sim.meters.base
-    gain_key = [ns.SEED, f.seed, f.blocks, f.per]
-    reference = ns.physics.Meters(f.n, gain_key, v_noise=f.v_noise)
+    # a screened real feeder (ptid.runs.screened_case, 2026-12-26) reads the unscreened feeder's meters at its own customers
+    wide, at, stream = f, slice(None), f.seed
+    if hasattr(f, "unscreened"):
+        from ptid.runs import screened_case as SC
+        wide, at = f.unscreened(), np.array(SC.kept(f.base))
+        stream = SC.STREAM[f.physical] or f.seed
+    gain_key = [ns.SEED, f.seed, wide.blocks, wide.per]
+    reference = ns.physics.Meters(wide.n, gain_key, v_noise=f.v_noise)
     fields = {}
     for channel, g, ref in zip(CHANNELS, gains(base), gains(reference)):
         equal("gain/" + channel, g, ref)
@@ -116,7 +122,7 @@ def replay(row):
 
     def observe_read(h, p, q, v, v0, s):
         require(h == START + len(readings) and len(p) == 1, f"unexpected read at {h}")
-        key = [ns.SEED, 4, f.seed, f.n, h]
+        key = [ns.SEED, 4, stream, wide.n, h]
         draws, keys = [], []
 
         class RecordingGenerator:
@@ -141,7 +147,7 @@ def replay(row):
         for i, name in enumerate(CHANNELS):
             k = f"{h}/{name}"
             z = draws[i]
-            equal("draw/" + k, z, independent.normal(size=f.n if i < 3 else ()))
+            equal("draw/" + k, z, independent.normal(size=wide.n if i < 3 else ()))
             sd = base.v_noise if name in ("V", "V0") else base.pq_noise
             rel = sd * z
             g = gains(base)[i]
@@ -151,7 +157,7 @@ def replay(row):
             true_hourly[k] = raw[i].copy()
             # Match the actual floating-point operation order. Division by
             # the true value would be ill-conditioned at low power.
-            rebuilt[name] = raw[i] * (1 + g + rel)
+            rebuilt[name] = raw[i] * (1 + g[at] + rel[at]) if i < 3 else raw[i] * (1 + g + rel)
         rebuilt["V0sq"] = rebuilt.pop("V0") ** 2
         rebuilt["Y"] = rebuilt["V0sq"][:, None] - rebuilt.pop("V") ** 2
         require(observed.keys() == rebuilt.keys(), "changed measurement fields")
