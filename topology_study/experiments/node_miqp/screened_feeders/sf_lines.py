@@ -4,6 +4,8 @@
   lines PIPE OUT.json                 every true line that PROP misses at 5 + 0 on the M cases: the six questions, and dH = H(wrong) - H(true) of a fixed
                                       pair of trees after 5 days, 6 days, 5 + 1 and 20 days, each refitted
   show CAUSES.json LINES.json FILE.md
+  evidence OUT.json I/N               every passive case: dH of every true line (the true tree without it), no run needed
+  evidence-show FILE.md OUT.json ...
 
 The pair of trees of a line: the true tree, and the true tree with the one error that PROP's 5 + 0 tree makes there (the lines that belong together,
 rf3_events.events). dH > 0: the data prefer the truth. dH = residual part + beta (false - missing lines). The width price is not part of H: it is what the
@@ -51,6 +53,54 @@ def adapt():
         assert abs(Fitter(m, truth).crit(truth)*m.N/2-row["H"]["true"]) < 1e-3 and abs(m.beta-row["penalty"]["beta"]) < 1e-9, "not the run's data"
         return f, data, m
     C.meter_noise, M.of_row, C._screened = meter_noise, of_row, True
+
+
+def evidence(out, part="0/1"):
+    """What the readings hold for every true line, whatever a search finds: dH = H(true tree without the line) - H(true tree), on the case's own readings."""
+    adapt()
+    import rf_model as M
+    import sf_job as J
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    from ptid.runs.node_study import Simulator
+    i, n = map(int, part.split("/"))
+    res = []
+    for x, k, d in sorted({c[:3] for Q in J.cases().values() for c in Q}, key=lambda c: (c[2], c))[i::n]:
+        f = J.make(x, k, d)
+        m, truth = M.model(Simulator(f).history()), canonical(f.truth()[0])
+        fit = Fitter(m, truth)
+        base = fit.rss(truth)[0]
+        res.append(dict(case=f"{x}|{k}|{d}", n=f.n, beta=m.beta, lines=[dict(customers=len(t), junction=any(set(s) < set(t) for s in truth), dH=(fit.rss([s for s in truth if s != t])[0]-base)/2-m.beta) for t in truth]))
+        Path(out).write_text(json.dumps(res))
+        print(res[-1]["case"], " ".join(f"{q['customers']}:{q['dH']:+.1f}" for q in res[-1]["lines"]), flush=True)
+
+
+def evidence_show(out, *files):
+    R = {r["case"]: r for f in files for r in json.load(open(f))}
+    G = collections.defaultdict(list)
+    for c, r in R.items():
+        x, k, d = c.split("|")
+        G[x.split("S")[0], x[len(x.split("S")[0]):], int(d)].append(r)
+    L = ["# SF: the evidence for every true line, before any run", "", "Written by `sf_lines.py evidence-show`. No search: dH = H(true tree without the line) - H(true tree) on the case's own readings. dH <= 0: the score prefers the tree",
+         "without the line, so PROP is not expected to keep it. Means over a feeder's draws or scenarios; a line can still be found in another form, or lost when dH > 0.", "",
+         "| feeder | true lines | "+" | ".join(f"{n}, {d} days" for n, _, d in KINDS)+" |", "|---|---:|"+"---|"*len(KINDS)]
+    share = lambda Q: (sum(q["dH"] > 0 for r in Q for q in r["lines"])/len(Q), len(Q[0]["lines"]))
+    total = collections.defaultdict(list)
+    for x in ("F83", "F101", "F100", "F397", "F34", "F95", "F36"):
+        cells = []
+        for n, kind, d in KINDS:
+            Q = G.get((x, kind, d))
+            if Q:
+                a, b = share(Q)
+                total[n, d].append((a, b))
+            cells.append(f"{a:.1f}" if Q else "-")
+        L.append(f"| {x} | {share(next(iter(v for g, v in G.items() if g[0] == x)))[1]} | "+" | ".join(cells)+" |")
+    L.append("| share of the lines | | "+" | ".join(f"{100*sum(a for a, _ in total[n, d])/sum(b for _, b in total[n, d]):.0f}% ({len(total[n, d])} feeders)" if total[n, d] else "-" for n, _, d in KINDS)+" |")
+    Path(out).write_text("\n".join(L)+"\n", encoding="utf-8", newline="\n")
+    print("\n".join(L))
+
+
+KINDS = (("x 1", "S", 8), ("x 1", "S", 20), ("x 3", "S3", 8), ("x 3", "S3", 20), ("x 1, M-Adaptive", "SM", 8), ("x 1, M-Adaptive", "SM", 20))
 
 
 def jobs_of(pipe, groups):
@@ -236,4 +286,4 @@ def show(causes_file, lines_file, out):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    dict(causes=causes, lines=all_lines, show=show)[a[0]](*a[1:])
+    dict(causes=causes, lines=all_lines, show=show, evidence=evidence, **{"evidence-show": evidence_show})[a[0]](*a[1:])

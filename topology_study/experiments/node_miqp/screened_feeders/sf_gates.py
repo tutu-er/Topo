@@ -65,7 +65,7 @@ def main(folder, live=None):
         p = Simulator(f).history()
         print(f"gate 4  a day without orders: largest difference from the passive observations {max(np.abs(p[q]-data[q]).max() for q in p):.1e}")
         assert max(np.abs(p[q]-data[q]).max() for q in p) < 1e-11
-    end, = json.loads((Path(folder)/"end.json").read_text())
+    end, = json.loads((Path(folder)/"end.json").read_text()).values()
     c = end["cert_source"]["D"]
     full = dict(end["logged_certs"], **c["full"]) if c["logged"] else end["outcomes"]["D"][1]
     wrong = (Path(folder)/"wrong.log").read_text(encoding="utf-8", errors="replace")
