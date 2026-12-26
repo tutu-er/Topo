@@ -1,0 +1,13 @@
+set,cases,policy,repetitions,mast_pct,path_pct,behind_pct,cabinets,true_cabinets,false_lines,spend_vs_prop,energy_vs_prop,prop_minus_policy_pp,ci_low_pp,ci_high_pp,prop_wins,prop_losses,ties,cluster_wins,cluster_losses,cluster_ties,p_cluster,f1_pct,f1_source,source
+A,48,PROP,1,99.43,94.1,89.5,54,60,6,1.000,1.000,,,,,,,,,,,99.31,experiments/node_miqp/EXPERIMENTS.md#L6342,paper/tables/matched.tex#L9
+A,48,RAND-H,5,99.31,92.1,86.0,52.2,60,9.6,0.988,0.942,0.12,-0.20,0.46,6,3,39,4,2,18,0.69,98.88,experiments/node_miqp/EXPERIMENTS.md#L6343,paper/tables/matched.tex#L10
+A,48,EXC,1,99.20,92.4,86.7,53,60,9,0.999,1.128,0.23,0.00,0.54,5,2,41,4,1,19,0.38,98.86,experiments/node_miqp/EXPERIMENTS.md#L6344,paper/tables/matched.tex#L11
+A,48,RAND-F,2,99.31,92.9,87.6,53,60,8.5,0.983,0.934,0.12,-0.09,0.39,4,2,42,4,2,18,0.69,98.97,experiments/node_miqp/EXPERIMENTS.md#L6345,paper/tables/matched.tex#L12
+M,48,PROP,1,99.60,91.6,85.2,52,60,8,1.000,1.000,,,,,,,,,,,99.18,experiments/node_miqp/EXPERIMENTS.md#L6338,paper/tables/matched.tex#L15
+M,48,RAND-H,5,98.53,85.7,75.7,47,60,16,0.983,0.900,1.06,0.65,1.52,28,4,16,19,2,3,2e-4,98.05,experiments/node_miqp/EXPERIMENTS.md#L6339,paper/tables/matched.tex#L16
+M,48,EXC,1,98.69,86.7,77.6,49,60,15,0.999,1.019,0.90,0.35,1.49,16,1,31,12,1,11,0.003,97.97,experiments/node_miqp/EXPERIMENTS.md#L6340,paper/tables/matched.tex#L17
+M,48,RAND-F,2,98.78,88.7,80.3,50,60,13,0.980,0.899,0.82,0.41,1.26,20,3,25,14,2,8,0.004,98.32,experiments/node_miqp/EXPERIMENTS.md#L6341,paper/tables/matched.tex#L18
+AM,96,PROP,1,99.51,92.8,87.3,106,120,14,1.000,1.000,,,,,,,,,,,99.24,experiments/node_miqp/EXPERIMENTS.md#L6346,paper/tables/matched.tex#L21
+AM,96,RAND-H,5,98.92,88.9,80.8,99.2,120,25.6,0.986,0.917,0.59,0.29,0.93,34,7,55,18,3,3,0.001,98.46,experiments/node_miqp/EXPERIMENTS.md#L6347,paper/tables/matched.tex#L22
+AM,96,EXC,1,98.95,89.6,82.2,102,120,24,0.999,1.062,0.57,0.22,0.93,21,3,72,13,1,10,0.002,98.41,experiments/node_miqp/EXPERIMENTS.md#L6348,paper/tables/matched.tex#L23
+AM,96,RAND-F,2,99.05,90.8,84.0,103,120,21.5,0.982,0.913,0.47,0.21,0.75,24,5,67,14,2,8,0.004,98.64,experiments/node_miqp/EXPERIMENTS.md#L6349,paper/tables/matched.tex#L24
