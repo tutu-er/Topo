@@ -78,6 +78,19 @@ Group SFP8, 28 runs, all finished, copied with equal checksums.
 - Causes of the 39 errors: 23 limited excitation, 9 random noise, 6 line penalty, 1 search. The search error is F83, draw 0: the true tree scores 3.5 better than PROP's; in the other 13 runs PROP's tree scores better than the true one, by at least 3.2 in H.
 - Solver check: 130 of 332 node problems stopped, largest open gap 1,805 in H.
 
+## P2, third part: the load x 3 reference, 20 days (read 2026-12-26 20:44 UTC)
+
+Group SFX20, 28 runs, all finished, copied with equal checksums. Same seven feeders and customers, every load three times the recorded one (as in RF2).
+
+- PROP 77.2% (F83 100, F101 75.6, F100 95.1, F397 97.5, F34 79.5, F95 50.8, F36 42.0), SB 54.6%. PROP less SB +22.6 points [+13.6, +30.0], 12 / 1 / 1: shown.
+- **Load size matters (shown):** x 3 less x 1 at 20 days +28.3 points [+16.8, +39.7], 13 cases better, 0 worse, 1 equal, every feeder gains. The recorded loads of these feeders are small; with loads three times as large the same method on the same
+  networks finds 65% of the true lines instead of 33%, 3 trees of 14 exactly instead of 1, and certifies 14 lines instead of 2, all right.
+- Against the prediction (82 to 88%): **lower**. RF2's trees, measured on the same customers, gave 83.8%. The difference is F101 (-24.4 points, one run), F95 (-9.9), F34 (-7.4), F36 (-5.7), F100 (-1.2), F397 (+2.6). The two worlds differ: in RF2 the removed
+  customers still have meters and stand in the network. A customer without load still reads the voltage at its place, so taking it out can take evidence away; this is a possible reason, not a tested one.
+- F101, draw 1: one junction line is missing (20 of 39 customers kept) although the true tree scores 0.44 better in H. The Re-selection met this line and refused it: the gain is 0.44 and its width price 0.55.
+- Causes of the 25 errors: 15 random noise, 6 line penalty, 3 search, 1 limited excitation. At x 1 it was 12 limited excitation, 10 line penalty, 10 noise, 2 search of 34: larger loads remove almost all errors that come from too little load variation.
+- Solver check: only 24 of 411 node problems stopped, all on F397 (largest open gap 687); at x 1 90 of 375.
+
 ## P3, reference: the same four feeders without resources, 6 days (read 2026-12-26 15:05 UTC)
 
 Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the

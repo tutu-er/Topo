@@ -16,6 +16,11 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 | RNJ, x 1, 20 days | 25.6 | 30.8 | 30.5 | 28.8 | 22.1 | 24.6 | 19.3 | 26.0 |
 | RG, x 1, 20 days | 26.7 | 15.4 | 14.6 | 24.6 | 9.0 | 13.9 | 22.7 | 18.1 |
 | best builder, x 1, 20 days | 15.1 | 19.2 | 15.9 | 17.8 | 15.6 | 13.1 | 18.2 | 16.4 |
+| PROP, x 3, 20 days | 100.0 | 75.6 | 95.1 | 97.5 | 79.5 | 50.8 | 42.0 | 77.2 |
+| SB, x 3, 20 days | 64.0 | 51.3 | 65.9 | 67.8 | 54.1 | 38.5 | 40.9 | 54.6 |
+| RNJ, x 3, 20 days | 33.7 | 34.6 | 41.5 | 35.6 | 41.0 | 29.5 | 22.7 | 34.1 |
+| RG, x 3, 20 days | 23.3 | 19.2 | 8.5 | 24.6 | 27.9 | 21.3 | 27.3 | 21.7 |
+| best builder, x 3, 20 days | 16.3 | 20.5 | 19.5 | 16.9 | 18.0 | 19.7 | 21.6 | 18.9 |
 
 | | MAST % | complete paths % | behind junctions % | F1 % | precision % | recall % | missing lines | false lines | exact trees | certified lines right / wrong | hours a run | node problems stopped, largest gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---|
@@ -29,15 +34,20 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 | RNJ, x 1, 20 days | 26.0 | 1.1 | 0.0 | 1.2 | 0.8 | 2.4 | 4.6 | 13.9 | 0 of 14 | - | - | - |
 | RG, x 1, 20 days | 18.1 | 3.5 | 0.0 | 0.0 | 0.0 | 0.0 | 4.7 | 5.8 | 0 of 14 | - | - | - |
 | best builder, x 1, 20 days | 16.4 | 0.2 | 0.0 | 2.1 | 1.1 | 10.5 | 4.1 | 32.9 | 0 of 14 | - | - | - |
+| PROP, x 3, 20 days | 77.2 | 48.5 | 49.6 | 69.4 | 75.1 | 65.5 | 1.8 | 1.0 | 3 of 14 | 14 / 0 | 1.20 | 24 of 411, 686.8 |
+| SB, x 3, 20 days | 54.6 | 19.7 | 14.0 | 54.3 | 68.9 | 45.9 | 2.6 | 0.9 | 0 of 14 | 0 / 0 | 0.05 | 0 of 15, 0.0 |
+| RNJ, x 3, 20 days | 34.1 | 1.1 | 0.0 | 6.4 | 5.7 | 9.4 | 4.3 | 6.9 | 0 of 14 | - | - | - |
+| RG, x 3, 20 days | 21.7 | 4.7 | 0.0 | 2.3 | 2.2 | 2.4 | 4.6 | 3.4 | 0 of 14 | - | - | - |
+| best builder, x 3, 20 days | 18.9 | 0.6 | 0.0 | 1.1 | 0.7 | 2.4 | 4.6 | 23.1 | 0 of 14 | - | - | - |
 
 | MAST accuracy, points | mean [95% interval] | cases better / worse / equal | feeders | shown |
 |---|---|---|---|---|
 | PROP x 1, 20 less 8 days | +8.4 [+2.5, +17.2] | 9 / 0 / 5 | F83 +32.6, F101 +7.7, F100 +1.2, F397 +11.0, F34 +1.6, F95 +2.5, F36 +2.3 | yes |
 | PROP less SB, x 1, 20 days | +17.7 [+5.7, +31.4] | 11 / 1 / 2 | F83 +47.7, F101 +7.7, F100 +3.7, F397 +39.0, F34 +21.3, F95 +0.0, F36 +4.5 | yes |
 | PROP less SB, x 1, 8 days | +11.8 [+3.8, +20.4] | 7 / 2 / 5 | F83 +31.4, F101 +0.0, F100 +17.1, F397 +14.4, F34 +19.7, F95 -2.5, F36 +2.3 | yes |
-| PROP, x 3 less x 1, 20 days | not run | | | |
+| PROP, x 3 less x 1, 20 days | +28.3 [+16.8, +39.7] | 13 / 0 / 1 | F83 +5.8, F101 +39.7, F100 +53.7, F397 +36.4, F34 +28.7, F95 +21.3, F36 +12.5 | yes |
 | PROP, x 3 less x 1, 8 days | not run | | | |
-| PROP less SB, x 3, 20 days | not run | | | |
+| PROP less SB, x 3, 20 days | +22.6 [+13.6, +30.0] | 12 / 1 / 1 | F83 +36.0, F101 +24.4, F100 +29.3, F397 +29.7, F34 +25.4, F95 +12.3, F36 +1.1 | yes |
 
 ## With M-Adaptive resources, load x 1: MAST accuracy, %
 
