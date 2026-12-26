@@ -209,7 +209,7 @@ def one(x, k, D):
             q["stopped"] = {n: stop([z for z in r["arms"]["WGT"]["solve_log"] if z["kind"] == "node"]) for n, r in arms.items()}
             q["stopped"].update({n: stop([z for s in ("N:every", "L:every") for z in e["solve_log"][s] if z["kind"] == "node"]) for n, e in end.items()})
             out.append(q)
-    cap = P.order_cap(data["5 days"])*BASE_KW
+    cap = P.order_cap(data["5 days"], replace(f, hours=120))*BASE_KW
     return dict(feeder=x, case=k, cap=cap, missed=out, true=len(truth))
 
 

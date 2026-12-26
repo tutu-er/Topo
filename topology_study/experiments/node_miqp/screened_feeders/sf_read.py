@@ -95,7 +95,8 @@ def records(job, folder):
              **solver([z for w, L in e["solve_log"].items() if w != "certificate" for z in L]))
     if q["method"] == "PROP":
         from dataclasses import replace
-        q["economics"] = economics(day, P.order_cap(Simulator(replace(f, hours=120)).history())*BASE_KW)
+        g = replace(f, hours=120)
+        q["economics"] = economics(day, P.order_cap(Simulator(g).history(), g)*BASE_KW)
     return [q]
 
 
@@ -138,9 +139,9 @@ def pairs(name, X, Y, feeders, inner, half=False):
     d, lo, hi, M = boot(list(D.values()), inner)
     every = [v for w in D.values() for v in w]
     sign = sum(m*d >= -1e-9 for m in M)
-    shown = (lo > 0 or hi < 0) and sign >= .75*len(M)
+    shown = "part" if len(M) < len(feeders) else "yes" if (lo > 0 or hi < 0) and sign >= .75*len(M) else "no"
     w = [sum(v > 1e-9 for v in every), sum(v < -1e-9 for v in every)]
-    return (f"| {name} | {d:+.1f} [{lo:+.1f}, {hi:+.1f}] | {w[0]} / {w[1]} / {len(every)-sum(w)} | "+", ".join(f"{x} {mean(v):+.1f}" for x, v in D.items())+f" | {'yes' if shown else 'no'} |"), d
+    return (f"| {name} | {d:+.1f} [{lo:+.1f}, {hi:+.1f}] | {w[0]} / {w[1]} / {len(every)-sum(w)} | "+", ".join(f"{x} {mean(v):+.1f}" for x, v in D.items())+f" | {shown} |"), d
 
 
 def show(path, out=None):
