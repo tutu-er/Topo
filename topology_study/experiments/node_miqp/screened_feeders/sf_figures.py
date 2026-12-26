@@ -143,7 +143,7 @@ def sf4(plt, Z, out, x):
     D, R = Z["net"][x], Z["read"]
     P, T = D["cables"], [tuple(t) for t in D["truth"]]
     show = [("Without resources, draw 0", [("8 days, load x 1", pick(R, "S", "8+0", "PROP", x, 0)), ("20 days, load x 1", pick(R, "S", "20+0", "PROP", x, 0)), ("8 days, load x 3", pick(R, "S3", "8+0", "PROP", x, 0)), ("20 days, load x 3", pick(R, "S3", "20+0", "PROP", x, 0))]),
-            ("With microgrids, load x 1, scenario 0", [("5 passive days", pick(R, "SM", "5+0", "PROP", x, 0)), ("5 days and one day without orders", pick(R, "SM", "5+1", "NOORD", x, 0)), ("5 days and one probing day", pick(R, "SM", "5+1", "PROP", x, 0)), ("20 passive days", pick(R, "SM", "20+0", "PROP", x, 0))])]
+            ("With microgrids, load x 1, scenario 0", [("5 passive days", pick(R, "SM", "5+0", "PROP", x, 0)), ("5 days and a day without orders", pick(R, "SM", "5+1", "NOORD", x, 0)), ("5 days and one probing day", pick(R, "SM", "5+1", "PROP", x, 0)), ("20 passive days", pick(R, "SM", "20+0", "PROP", x, 0))])]
     level = lambda L, t: sum(set(t) < set(s) for s in L)
     trees = [[tuple(t) for t in q["tree"]] for _, c in show for _, v in c for q in v]
     deep = 1+max(level(L, t) for L in [T]+trees for t in L)
@@ -241,7 +241,8 @@ def reduced(c, D, T):
     for i in range(len(T)):
         x0, y0 = (X[up[i]], Y[up[i]]) if up[i] is not None else (0., root)
         c.plot([x0, x0, X[i]], [y0, Y[i], Y[i]], color=SOFT, lw=1.6, zorder=1)
-        c.annotate(f"{Q.LETTERS[i]}  {r[i]:.1f} mΩ", (x0, Y[i]), xytext=(5, 7 if own(i) else 4), textcoords="offset points", fontsize=7.5)
+        short = r[i] < .13*max(X.values()) and up.count(i) > 1            # its name would cross the branches at its end
+        c.annotate(f"{Q.LETTERS[i]}  {r[i]:.1f} mΩ", (X[i] if short else x0, Y[i]), xytext=(-4 if short else 5, 7 if own(i) or short else 4), textcoords="offset points", ha="right" if short else "left", fontsize=7.5)
         c.scatter([X[i]], [Y[i]], s=26+3*own(i) if own(i) else 16, color=BLUE if own(i) else INK, edgecolor="white" if own(i) else INK, lw=1, zorder=3)
         if own(i):
             c.annotate(f"{own(i)}", (X[i], Y[i]), xytext=(0, -9), textcoords="offset points", va="top", ha="center", fontsize=8)
@@ -314,10 +315,10 @@ def sf6(plt, Z, out):
             z.axhline(0, color=SOFT, lw=.7)
         a.set_title(f"{x}: cap {e['cap']:.1f} kW, {e['orders']} orders, {e['settled']:.0f} CNY", fontsize=9)
         c.set(xlabel="hour of the probing day", xticks=range(0, 25, 6), xlim=(-.8, 23.8))
-        c.set_ylim(bottom=0)
         for z in (a, b, c):
             z.grid(axis="y", color=PALE, lw=.5)
             z.set_axisbelow(True)
+    axs[2, 0].set_ylim(bottom=0)               # after the last feeder: the row shares its axis
     for ax, s in zip(axs[:, 0], ("available, kW", "ordered, kW", "energy in all batteries, kWh")):
         ax.set_ylabel(s)
     fig.legend(handles=[plt.Line2D([], [], color=BLUE, lw=5, label="more import"), plt.Line2D([], [], color=ORANGE, lw=5, label="less import")], loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(.5, .92), fontsize=8.5)
