@@ -73,6 +73,16 @@ Group SFP20, 28 runs, all finished, copied with equal checksums. Tables: RESULTS
 Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the
 microgrids' own effect; the M cases at 6 days (groups SFM1, SFM2) still run.
 
+## P3, first part: passive days with microgrids, 8 and 20 days (read 2026-12-26 17:47 UTC)
+
+Group SFML, 32 runs (four feeders, four scenarios), all finished, copied with equal checksums.
+
+- PROP 36.1% at 8 days (F101 28.2, F34 45.9, F397 40.3, F95 29.9) and 43.6% at 20 days (33.3, 52.9, 56.8, 31.6). No exact tree. 4 lines certified at 20 days, all right; none at 8 days.
+- Twelve more passive days add 7.5 points, most on F397 (+16.5). F95 stays near 30% at any length: 22 of its 28 errors have almost no evidence even without meter errors.
+- Causes of the 100 errors (50 at each length): 48 limited excitation, 30 random noise, 16 line penalty, 6 search.
+- Solver check: 178 of 437 node problems stopped at 8 days and 147 of 451 at 20 days, largest open gap 1,927 in H. PROP's tree scores better than the true tree in all 32 runs, by at least 9 in H.
+- The paired comparisons with the closed-loop days wait for the groups SFM1, SFM2 and SFM2b.
+
 ## A failed run and its repair (2026-12-26 16:24 to 16:36 UTC)
 
 The day without orders of F397, scenario 1, stopped in its DUAL end: `max() arg is an empty sequence`. Its new tree after the day has **no line at all**, and a check that every meter number of that tree fits the model took the maximum of an

@@ -33,11 +33,15 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 
 | | F101 | F34 | F397 | F95 | mean |
 |---|---:|---:|---:|---:|---:|
+| PROP 8 + 0 | 28.2 | 45.9 | 40.3 | 29.9 | 36.1 |
+| PROP 20 + 0 | 33.3 | 52.9 | 56.8 | 31.6 | 43.6 |
 | household, PROP 6 + 0 | 28.2 | 48.4 | 49.2 | 29.5 | 38.8 |
 | household, SB 6 + 0 | 28.2 | 29.5 | 22.0 | 27.9 | 26.9 |
 
 | | MAST % | complete paths % | behind junctions % | F1 % | precision % | recall % | missing lines | false lines | exact trees | certified lines right / wrong | hours a run | node problems stopped, largest gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---|
+| PROP 8 + 0 | 36.1 | 5.4 | 0.0 | 27.2 | 53.5 | 19.4 | 4.1 | 1.2 | 0 of 16 | 0 / 0 | 2.96 | 178 of 437, 1927.0 |
+| PROP 20 + 0 | 43.6 | 14.6 | 11.1 | 35.9 | 58.4 | 26.9 | 3.6 | 0.9 | 0 of 16 | 4 / 0 | 2.94 | 147 of 451, 1798.0 |
 | household, PROP 6 + 0 | 38.8 | 8.6 | 3.4 | 25.3 | 49.0 | 18.1 | 4.1 | 1.1 | 0 of 8 | 0 / 0 | 2.99 | 81 of 243, 1777.3 |
 | household, SB 6 + 0 | 26.9 | 5.7 | 0.0 | 14.2 | 43.8 | 8.6 | 4.8 | 0.5 | 0 of 8 | 0 / 0 | 0.06 | 0 of 8, 0.0 |
 
