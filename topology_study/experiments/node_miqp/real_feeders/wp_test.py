@@ -2,7 +2,8 @@
 
   replay OUT.jsonl I/N rf ROWS.jsonl          the 56 real-feeder runs of RF2 (part I of N)
   replay OUT.jsonl I/N syn ROWS.jsonl         the 96 synthetic cases (arms WGT = PROP and W0T = PROP without the width price)
-  go OUT.jsonl I/N SECONDS REPLAY.jsonl ...   (after replay) the runs whose selection is new go on with Algorithm 1's own code
+  go OUT.jsonl I/N SECONDS RULES REPLAY.jsonl ...   (after replay) the runs whose selection is new under RULES (NOISE,NOISE99 or NONE) go on with
+                                              Algorithm 1's own code; NOW goes on from the same pass beside NOISE and NOISE99
   test                                        one real run goes on with PROP's price and must end at PROP's tree
 
 Only the Re-selection knows the width price, so the lines that a pass generates depend on its first tree alone. A rule's run is therefore a path through the
@@ -163,14 +164,12 @@ def cases(kind, path, part):
 
 def replay(out, part, kind, path):
     st, make = settings(), dict(rf=case_rf, syn=case_syn)[kind]
-    done = {json.loads(x)["key"] for x in open(out)} if Path(out).exists() else set()
+    done = {json.loads(x)["key"] for p in Path(out).parent.glob("wp_[rs]*.jsonl") for x in open(p)}                          # finished in any part
     for r in cases(kind, path, part):
         t0 = time.time()
-        if kind == "rf" and r["key"] in done:
+        if (r["key"] if kind == "rf" else f"{r['feeder']['name']}|{r['feeder']['hours']//24}") in done:
             continue
         key, f, m, arms = make(r)
-        if key in done:
-            continue
         P = Prices(m)
         q = dict(key=key, kind=kind, n=f.n, beta=m.beta, rules={}, prop=score(m, f, tup(arms["WGT"]["tree"])))
         for rule in RULES:
@@ -216,7 +215,7 @@ def finish(m, start, sel, rule, P, st, at):
     return sorted(new), dict(passes=k+1, stable=new == T, solves=len(s), stopped=sum(x[2] != 2 for x in s), widest=max((x[0] for x in s), default=0), log=log)
 
 
-def go(out, part, seconds, files):
+def go(out, part, seconds, rules, files):
     st = settings(seconds)
     i, n = map(int, part.split("/"))
     todo = []
@@ -224,7 +223,7 @@ def go(out, part, seconds, files):
         for x in open(p, encoding="utf-8"):
             q = json.loads(x)
             new = {}
-            for rule in RULES[1:]:
+            for rule in rules.split(","):
                 a = q["rules"][rule]
                 if a["end"] == "new":
                     new.setdefault((a["at"], json.dumps(a["start"])), []).append(rule)
@@ -250,8 +249,7 @@ def go(out, part, seconds, files):
         key, f, m, arms = make(r)
         P = Prices(m)
         for (at, _), rules in new.items():
-            seen = {}
-            for rule in [*rules, "NOW"]:
+            for rule in rules if rules == ["NONE"] else [*rules, "NOW"]:
                 if (key, rule, at) in done:
                     continue
                 t0 = time.time()
@@ -295,6 +293,6 @@ if __name__ == "__main__":
     if a[0] == "replay":
         replay(*a[1:])
     elif a[0] == "go":
-        go(a[1], a[2], float(a[3]), a[4:])
+        go(a[1], a[2], float(a[3]), a[4], a[5:])
     else:
         test()
