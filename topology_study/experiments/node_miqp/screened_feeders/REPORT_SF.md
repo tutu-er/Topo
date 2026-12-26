@@ -68,3 +68,8 @@ Group SFP20, 28 runs, all finished, copied with equal checksums. Tables: RESULTS
   other: in no run did PROP end with a worse score than the truth.
 - Causes of the 34 errors (RF3's rules): 12 limited excitation, 10 line penalty (the error-free evidence of the line is below it), 10 random noise, 2 search. Correcting the two search errors alone would lower H, in one F101 and one F34 run.
 
+## P3, reference: the same four feeders without resources, 6 days (read 2026-12-26 15:05 UTC)
+
+Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the
+microgrids' own effect; the M cases at 6 days (groups SFM1, SFM2) still run.
+
