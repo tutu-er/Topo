@@ -194,6 +194,7 @@ def one(x, k, D):
             near = max(false, key=lambda b: V.like(T, b), default=())
             ask = lambda c: "add "+" ".join(map(str, c))
             asked = [h for h in H if ask(T) in h["open"]]
+            part = lambda q: q.startswith("add ") and set(map(int, q.split()[1:])) < set(T)          # a question adds 2 to 4 customers: a longer line can only be asked in part
             off = sorted(set(T) ^ set(near)) if near else []
             meter = lambda i, q: q.split()[-1] == str(i) and " meter " in q
             offq = [h for h in H if any(meter(i, q) for q in h["open"] for i in off)]
@@ -201,6 +202,8 @@ def one(x, k, D):
             q = dict(feeder=x, case=k, line=list(T), customers=len(T), like=list(near), junction=any(set(s) < set(T) for s in truth), missing=len(miss), false=len(false), branches=w,
                      width={n: node_price(m, w, .5)*m.N/2 if w >= 3 else 0. for n, m in model.items()}, residual=lead, price=price, clean=true, alone={n: (F.rss(rest)[0]-F.rss(truth)[0])/2-model[n].beta for n, F in fit.items()},
                      found={n: T in t for n, t in found.items()}, asked=len(asked), asked_ordered=sum(bool(h.get("order")) for h in asked), off_asked=len(offq),
+                     parts=len({c for h in H for c in h["open"] if part(c)}), parts_hours=sum(any(map(part, h["open"])) for h in H), parts_closed=len({c for h in H for c in h["closed"] if part(c)}),
+                     new_at=sum(any(c.startswith("new at") for c in h["open"]) for h in H),
                      closed=[h["hour"] for h in H if any(ask(T) == c for c in h["closed"])], microgrids=[int(is_mg[list(T)].sum()), int(is_mg.sum())], differing=[len(off), int(is_mg[off].sum()) if off else 0],
                      orders_inside=sum(v for i, v in ordered.items() if i in set(T)), orders=sum(ordered.values()))
             q["search"] = {n: seen(r["arms"]["WGT"], T, r["builder_trees"]) for n, r in arms.items()}
@@ -276,7 +279,8 @@ def show(causes_file, lines_file, out):
         met = lambda z: z["generated"] or z["exchanged"]
         L += [f"**{q['feeder']}, scenario 0, true line of {q['customers']} customers** ({'junction' if q['junction'] else 'end'} line; "+(f"the 5 + 0 tree has a line of {len(q['like'])} customers there" if q["like"] else "the 5 + 0 tree has no line there")+")", "",
               f"1. In the candidate pool: 6 + 0 "+("; ".join(f"{a}: {z['votes']} builders, generated {z['generated']}, exchanged {z['exchanged']}" for a, z in q["search"].items() if "votes" in z) or "-")+f"; day end {'yes' if any(met(z) for z in s.values()) else 'no'}.",
-              f"2. As a probing question: open in {q['asked']} hours ({q['asked_ordered']} with an order); questions on its differing customers in {q['off_asked']} hours; closed at {q['closed'] or 'no hour'}.",
+              f"2. As a probing question: the line itself in {q['asked']} hours (a question adds 2 to 4 customers, so a longer line is never one); {q['parts']} questions on a part of it, open in {q['parts_hours']} hours, {q['parts_closed']} of them closed; "
+              f"questions on its differing customers in {q['off_asked']} hours; a question 'best new line at a node' in {q['new_at']} hours (the log does not name that line).",
               f"3. Resources: {q['microgrids'][0]} of its {q['customers']} customers have a microgrid; {q['differing'][1]} of the {q['differing'][0]} differing ones; {q['orders_inside']} of {q['orders']} orders inside the line.",
               "4. Separation: residual part "+", ".join(f"{a} {q['residual'][a]:+.1f}" for a in P if a in q["residual"])+"; without meter errors "+", ".join(f"{a} {v:+.1f}" for a, v in q["clean"].items())+".",
               f"5. Prices: lines {q['price']['5 days']:+.1f}; width price {q['width']['5 days']:.1f} at a node of {q['branches']} branches.",

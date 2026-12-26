@@ -33,24 +33,60 @@ Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, th
 
 | | F101 | F34 | F397 | F95 | mean |
 |---|---:|---:|---:|---:|---:|
+| PROP 5 + 0 | 28.2 | 46.7 | - | - | 37.5 (part) |
+| PROP 6 + 0 | 26.9 | 43.9 | - | - | 35.4 (part) |
+| NOORD 5 + 1 | 27.6 | 45.5 | - | - | 36.5 (part) |
+| **PROP 5 + 1** | 31.4 | 48.4 | - | - | 39.9 (part) |
 | PROP 8 + 0 | 28.2 | 45.9 | 40.3 | 29.9 | 36.1 |
 | PROP 20 + 0 | 33.3 | 52.9 | 56.8 | 31.6 | 43.6 |
+| SB 6 + 0 | 16.7 | 36.9 | - | - | 26.8 (part) |
 | household, PROP 6 + 0 | 28.2 | 48.4 | 49.2 | 29.5 | 38.8 |
 | household, SB 6 + 0 | 28.2 | 29.5 | 22.0 | 27.9 | 26.9 |
 
 | | MAST % | complete paths % | behind junctions % | F1 % | precision % | recall % | missing lines | false lines | exact trees | certified lines right / wrong | hours a run | node problems stopped, largest gap |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---|
+| PROP 5 + 0 | 37.5 | 4.2 | 3.4 | 30.3 | 68.8 | 20.7 | 4.8 | 1.2 | 0 of 8 | 0 / 0 | 2.81 | 64 of 263, 762.1 |
+| PROP 6 + 0 | 35.4 | 1.3 | 0.0 | 29.0 | 60.0 | 20.7 | 4.8 | 1.6 | 0 of 8 | 0 / 0 | 2.86 | 54 of 228, 803.2 |
+| NOORD 5 + 1 | 36.5 | 1.3 | 0.0 | 29.1 | 56.2 | 20.7 | 4.8 | 1.5 | 0 of 8 | 0 / 0 | 3.10 | 101 of 381, 4174.4 |
+| **PROP 5 + 1** | 39.9 | 1.3 | 0.0 | 35.5 | 63.5 | 26.1 | 4.4 | 1.2 | 0 of 8 | 0 / 0 | 3.10 | 93 of 388, 763.2 |
 | PROP 8 + 0 | 36.1 | 5.4 | 0.0 | 27.2 | 53.5 | 19.4 | 4.1 | 1.2 | 0 of 16 | 0 / 0 | 2.96 | 178 of 437, 1927.0 |
 | PROP 20 + 0 | 43.6 | 14.6 | 11.1 | 35.9 | 58.4 | 26.9 | 3.6 | 0.9 | 0 of 16 | 4 / 0 | 2.94 | 147 of 451, 1798.0 |
+| SB 6 + 0 | 26.8 | 1.3 | 0.0 | 22.4 | 64.6 | 13.9 | 5.1 | 0.2 | 0 of 8 | 0 / 0 | 0.03 | 0 of 8, 0.0 |
 | household, PROP 6 + 0 | 38.8 | 8.6 | 3.4 | 25.3 | 49.0 | 18.1 | 4.1 | 1.1 | 0 of 8 | 0 / 0 | 2.99 | 81 of 243, 1777.3 |
 | household, SB 6 + 0 | 26.9 | 5.7 | 0.0 | 14.2 | 43.8 | 8.6 | 4.8 | 0.5 | 0 of 8 | 0 / 0 | 0.06 | 0 of 8, 0.0 |
 
 | MAST accuracy, points | mean [95% interval] | cases better / worse / equal | feeders | shown |
 |---|---|---|---|---|
-| framework: PROP 5 + 1 less PROP 6 + 0 | not run | | | |
-| procurement: PROP 5 + 1 less NOORD 5 + 1 | not run | | | |
-| microgrids: M less household, PROP 6 + 0 | not run | | | |
-| one probing day: PROP 5 + 1 less PROP 5 + 0 | not run | | | |
-| time saved: PROP 5 + 1 less PROP 8 + 0 | not run | | | |
-| time saved: PROP 5 + 1 less PROP 20 + 0 | not run | | | |
-| PROP 6 + 0 less SB 6 + 0 | not run | | | |
+| framework: PROP 5 + 1 less PROP 6 + 0 | +4.5 [+1.6, +8.2] | 6 / 0 / 2 | F101 +4.5, F34 +4.5 | part |
+| procurement: PROP 5 + 1 less NOORD 5 + 1 | +3.4 [+0.6, +6.8] | 4 / 0 / 4 | F101 +3.8, F34 +2.9 | part |
+| microgrids: M less household, PROP 6 + 0 | -2.9 [-5.3, -0.6] | 0 / 5 / 3 | F101 -1.3, F34 -4.5 | part |
+| one probing day: PROP 5 + 1 less PROP 5 + 0 | +2.4 [-0.6, +7.1] | 4 / 1 / 3 | F101 +3.2, F34 +1.6 | part |
+| time saved: PROP 5 + 1 less PROP 8 + 0 | +2.8 [-0.3, +7.4] | 4 / 1 / 3 | F101 +3.2, F34 +2.5 | part |
+| time saved: PROP 5 + 1 less PROP 20 + 0 | -3.2 [-9.0, +3.8] | 1 / 5 / 2 | F101 -1.9, F34 -4.5 | part |
+| PROP 6 + 0 less SB 6 + 0 | +8.6 [+1.2, +16.7] | 4 / 2 / 2 | F101 +10.3, F34 +7.0 | part |
+
+Customers kept by scenario (0, 1: resource configuration 0 with physical draws 0, 1; 2, 3: configuration 1):
+
+| feeder | scenario | customers | PROP 5 + 0 | 6 + 0 | NOORD | PROP 5 + 1 | 8 + 0 | 20 + 0 | day end kept |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| F101 | 0 | 39 | 11 | 9 | 9 | 10 | 11 | 11 | N |
+| F101 | 1 | 39 | 11 | 11 | 11 | 11 | 11 | 16 | N |
+| F101 | 2 | 39 | 11 | 11 | 12 | 17 | 11 | 11 | N |
+| F101 | 3 | 39 | 11 | 11 | 11 | 11 | 11 | 14 | N |
+| F34 | 0 | 61 | 29 | 26 | 26 | 29 | 28 | 38 | N |
+| F34 | 1 | 61 | 28 | 27 | 29 | 29 | 29 | 29 | N |
+| F34 | 2 | 61 | 29 | 28 | 27 | 31 | 28 | 31 | N |
+| F34 | 3 | 61 | 28 | 26 | 29 | 29 | 27 | 31 | N |
+
+## The probing day (PROP 5 + 1)
+
+| feeder | scenario | cap kW | hours with orders | orders | participants | kWh accepted / delivered / short | CNY committed / settled | share of the cap, mean | hours at the cap | battery limits bind | questions opened / closed / left | leaders |
+|---|---:|---:|---:|---:|---:|---|---|---:|---:|---:|---|---:|
+| F101 | 0 | 3.7 | 24 | 37 | 9 | 86 / 82 / 3.5 | 173 / 159 | 98% | 1 | 23 | 203 / 104 / 119 | 0 |
+| F101 | 1 | 3.7 | 24 | 56 | 9 | 85 / 81 / 3.6 | 205 / 191 | 97% | 0 | 49 | 154 / 60 / 122 | 0 |
+| F101 | 2 | 3.7 | 24 | 58 | 9 | 86 / 84 / 1.5 | 212 / 206 | 97% | 1 | 40 | 439 / 251 / 255 | 0 |
+| F101 | 3 | 3.7 | 24 | 42 | 11 | 84 / 83 / 1.1 | 206 / 204 | 96% | 0 | 28 | 161 / 100 / 94 | 0 |
+| F34 | 0 | 7.5 | 24 | 64 | 22 | 176 / 175 / 1.1 | 426 / 422 | 98% | 1 | 34 | 112 / 94 / 20 | 0 |
+| F34 | 1 | 7.5 | 24 | 55 | 17 | 173 / 168 / 4.4 | 406 / 395 | 96% | 1 | 48 | 97 / 64 / 40 | 0 |
+| F34 | 2 | 7.5 | 24 | 62 | 18 | 177 / 169 / 8.4 | 350 / 338 | 98% | 1 | 51 | 132 / 102 / 32 | 1 |
+| F34 | 3 | 7.5 | 24 | 65 | 14 | 175 / 168 / 7.5 | 425 / 409 | 97% | 2 | 60 | 84 / 47 / 49 | 0 |

@@ -83,12 +83,41 @@ Group SFML, 32 runs (four feeders, four scenarios), all finished, copied with eq
 - Solver check: 178 of 437 node problems stopped at 8 days and 147 of 451 at 20 days, largest open gap 1,927 in H. PROP's tree scores better than the true tree in all 32 runs, by at least 9 in H.
 - The paired comparisons with the closed-loop days wait for the groups SFM1, SFM2 and SFM2b.
 
+## P3, second part: the closed-loop day on F101 and F34 (read 2026-12-26 20:15 UTC)
+
+Group SFM1, 40 jobs (two feeders, four scenarios each), all finished, copied with equal checksums. **Two of the four feeders: nothing below is "shown" under section 7 of the plan before F397 and F95 are in.**
+
+| MAST accuracy, % | F101 | F34 | mean |
+|---|---:|---:|---:|
+| PROP 5 + 0 | 28.2 | 46.7 | 37.5 |
+| PROP 6 + 0 | 26.9 | 43.9 | 35.4 |
+| NOORD 5 + 1 | 27.6 | 45.5 | 36.5 |
+| **PROP 5 + 1** | 31.4 | 48.4 | 39.9 |
+| PROP 8 + 0 | 28.2 | 45.9 | 37.1 |
+| PROP 20 + 0 | 33.3 | 52.9 | 43.1 |
+| SB 6 + 0 | 16.7 | 36.9 | 26.8 |
+| household, PROP 6 + 0 | 28.2 | 48.4 | 38.3 |
+
+- **Orders:** PROP 5 + 1 less NOORD +3.4 points [+0.6, +6.8] (F101 +3.8, F34 +2.9; 4 scenarios better, 0 worse, 4 equal). F101 gains 6 customers in all, 5 of them in scenario 2 (12 -> 17 kept). There one line comes nearer to the
+  true line of 19 customers: it holds 16 of them instead of 11. The number of right lines stays 1 of 5. On F34 the orders bring 1, 0, 2 and 0 more right lines.
+- **Day with orders against a passive day:** +4.5 points [+1.6, +8.2] over PROP 6 + 0 (6 / 0 / 2). Against 8 + 0 +2.8 [-0.3, +7.4]; against 20 + 0 -3.2 [-9.0, +3.8].
+- **Microgrids without orders:** -2.9 points [-5.3, -0.6] against the household feeders at 6 + 0. They do not help here, as the passive runs above also say.
+- **No exact tree and no certified line** in any of the 8 x 5 runs at 5 or 6 days; also no wrong certificate.
+- **The day itself:** orders in all 24 hours, 97% of the cap used on average, at most 2 hours exactly at the cap. 9 to 11 participants of F101 and 14 to 22 of F34 were used; 95 to 99% of the accepted energy was delivered. Committed cost 173 to 212 CNY (F101) and 350 to 426 CNY (F34).
+- **What the orders add to the data** (38 true lines that PROP misses at 5 + 0, `lines_part1.json`, true-tree and error-free readings are offline references): against the same day without orders dH rises by 0.4 on F101 and by 2.1 on F34. That lifts
+  dH above 0 for 6 of F34's 22 lines instead of 1, and for 1 of F101's 16 as before. Twenty passive days lift it for 17 and 3. On F101 even error-free readings hold almost no evidence for these lines: 2.1 at 6 days and 2.5 with the orders, below the line penalty.
+- **Questions:** a question adds a line of 2 to 4 customers or asks for the best new line at a node. The missed lines have 9 to 51 customers, so the first kind only ever tests a part of one. The log does not name the lines of the second kind; whether a missed
+  line was asked as a whole cannot be read from it. (`sf_lines.py` counted only questions equal to the line, always 0; corrected 20:20 UTC, all other numbers unchanged.)
+- **Causes at PROP 6 + 0:** 31 errors: 16 limited excitation, 10 random noise (all F34), 4 line penalty (all F101), 1 search.
+- **Solver check:** node problems stopped: 93 of 388 with orders, 101 of 381 without, 54 of 228 at 6 + 0; largest open gaps 763, 4,174 and 803 in H. The trees are not proven best for their data.
+- NOORD and PROP 6 + 0 read the same data (dH equal for every line); their difference (+1.1 points) is the search path, a measure of how much the search alone can move the result.
+
 ## A failed run and its repair (2026-12-26 16:24 to 16:36 UTC)
 
 The day without orders of F397, scenario 1, stopped in its DUAL end: `max() arg is an empty sequence`. Its new tree after the day has **no line at all**, and a check that every meter number of that tree fits the model took the maximum of an
 empty list. The method, the scores and the choice of the tree are not involved.
 
-- **Impact:** only days whose new tree has no line. Of the 21 days whose 24 hours were done by then (their DUAL ends still ran), this is the only one; scenario 3 of F397 will meet the same case (its 6 passive days also give no line). Runs without a day never use this check. No
+- **Impact:** only days whose new tree has no line. Of the 21 days whose 24 hours were done by then (their DUAL ends still ran), this is the only one; scenario 3 of F397 will meet the same case (its 6 passive days also give no line; it did, 20:06 UTC). Runs without a day never use this check. No
   finished result changes.
 - **Repair:** one line in `leader_fixed.py` (code b679d1ca) and a test that fails without it and passes with it. The failed day, repeated on the PC with 10 s node limits, then passed every check and gate. On the server 1,206 of 1,206 tests and
   112 of 112 cases passed.
