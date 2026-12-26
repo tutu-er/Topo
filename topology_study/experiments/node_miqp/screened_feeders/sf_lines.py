@@ -1,0 +1,239 @@
+"""P4: why lines are missed on the screened feeders (PLAN_SF.md, section 8). Written before any result of the runs. No search and no MIQP.
+
+  causes PIPE OUT.json [GROUP ...]    RF3's cause of every wrong line of PROP's passive runs (real_feeders/rf3_events.py, same rules)
+  lines PIPE OUT.json                 every true line that PROP misses at 5 + 0 on the M cases: the six questions, and dH = H(wrong) - H(true) of a fixed
+                                      pair of trees after 5 days, 6 days, 5 + 1 and 20 days, each refitted
+  show CAUSES.json LINES.json FILE.md
+
+The pair of trees of a line: the true tree, and the true tree with the one error that PROP's 5 + 0 tree makes there (the lines that belong together,
+rf3_events.events). dH > 0: the data prefer the truth. dH = residual part + beta (false - missing lines). The width price is not part of H: it is what the
+Re-selection asks of the true line when it is new, from the number of branches at its node. True trees and error-free readings are offline references only."""
+
+import collections
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+PROBE = ("F101", "F34", "F397", "F95")
+lines = lambda X: sorted((tuple(sorted(t)) for t in X), key=lambda c: (len(c), c))
+
+
+def adapt():
+    """rf_model's and rf3_events' tools on the screened cases: their case, their meters."""
+    import rf_cases as C
+    import rf_model as M
+    import sf_job as J
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    from ptid.runs.node_study import Simulator
+    if getattr(C, "_screened", False):
+        return
+
+    def meter_noise(S, *, random=1., fixed=True, stream=None):
+        """rf_cases.meter_noise; another stream replaces the noise stream of the meters the customers have (KeptMeters.f), not the case's."""
+        import numpy as np
+        b = S.meters.base
+        b.v_noise, b.pq_noise = b.v_noise*random, b.pq_noise*random
+        if not fixed:
+            for a in ("v_gain", "v0_gain", "p_gain", "q_gain", "pcc_gain"):
+                setattr(b, a, 0.*np.asarray(getattr(b, a)))
+        if stream is not None:
+            S.meters.f = replace(S.meters.f, seed=stream)
+        return S
+
+    def of_row(row):
+        x, k, d, _ = row["key"].split("|")
+        f = J.make(x, int(k), int(d))
+        data = Simulator(f).history()
+        tree, truth = canonical(tuple(c) for c in row["arms"]["WGT"]["tree"]), canonical(f.truth()[0])
+        m = M.model(data, M.stored_sigma2(M._unit(data), tree, row["H"]["found"]))
+        assert abs(Fitter(m, truth).crit(truth)*m.N/2-row["H"]["true"]) < 1e-3 and abs(m.beta-row["penalty"]["beta"]) < 1e-9, "not the run's data"
+        return f, data, m
+    C.meter_noise, M.of_row, C._screened = meter_noise, of_row, True
+
+
+def jobs_of(pipe, groups):
+    for g in groups:
+        p = Path(pipe)/"plan"/f"{g}.json"
+        for j in json.loads(p.read_text())["jobs"] if p.exists() else ():
+            D = Path(pipe)/g/"jobs"/j["id"]
+            if (D/"done.json").exists():
+                yield j, D
+
+
+def causes(pipe, out, *groups):
+    adapt()
+    import rf3_events as V
+    res = []
+    for j, D in jobs_of(pipe, groups or ("SFP20", "SFP8", "SFX20", "SFX8", "SFML")):
+        if j["cmd"][3] == "run" and j["cmd"][5].endswith("|PROP"):
+            q = V.diagnose(json.loads((D/"row.json").read_text()))
+            res.append(q)
+            print(q["key"], f"kept {q['kept']}/{q['n']}", "; ".join(f"{e['shape']} {e['cause']} (S {e['S']:.1f}, seen {e['seen']:+.1f})" for e in q["events"]), flush=True)
+            Path(out).write_text(json.dumps(res))
+
+
+def seen(arm, T, builders=None):
+    """Where a run met the line T: votes of the builders, generated in a pass, brought by an exchange, refused by the Re-selection's price."""
+    T, P = tuple(T), arm["passes"]
+    L = [p["log"] for p in P]
+    price = [dict(width=x["charged_h"], branches=x["c_gen"], gain=x["raw_h"], kept=T in lines(l["priced"].get("selection_new") or [])) for l in L for x in (l.get("priced") or {}).get("lines", []) if tuple(sorted(x["line"])) == T]
+    return dict(votes=None if builders is None else sum(T in lines(t) for t in builders.values()), generated=sum(T in lines(l["added"]) for l in L), exchanged=sum(tuple(sorted(s["new"])) == T for l in L for s in l["swaps"]), priced=price)
+
+
+def one(x, k, D):
+    """Every missed true line of one M case."""
+    import numpy as np
+    import probed_baselines as PB
+    import rf3_events as V
+    import rf_cases as C
+    import rf_model as M
+    from ptid.method import identify as I
+    from ptid.method.model import Fitter
+    from ptid.method.search import node_price
+    from ptid.method.sets import canonical
+    from ptid.runs import probe_cert as P, screened_case as SC
+    from ptid.runs.node_study import BASE_KW, Simulator
+    f = SC.make(x+"SM", 81, k)
+    first = lambda p: json.loads(open(p, encoding="utf-8").readline())
+    start = first(D["start"]/"start.jsonl")["splits"]["1"]["start"]
+    truth, at5 = canonical(f.truth()[0]), canonical(tuple(t) for t in start["tree"])
+    ev = [e for e in V.events(truth, at5) if e[0]]
+    data = {"5 days": Simulator(replace(f, hours=120)).history(), "6 days": Simulator(replace(f, hours=144)).history(), "20 days": Simulator(replace(f, hours=480)).history()}
+    day = {}
+    for kind, name in (("noord", "NOORD 5 + 1"), ("proposed", "PROP 5 + 1")):
+        if kind in D:
+            row = first(D[kind]/"day.jsonl")
+            day[kind] = row["splits"]["1"]
+            data[name] = PB.probed_data(replace(f, hours=144), day[kind])
+    trees = {"6 days": D.get("PROP6"), "20 days": D.get("PROP20")}
+    arms = {n: json.loads((p/"row.json").read_text()) for n, p in trees.items() if p}
+    end = {n: json.loads((D[kind]/"end.json").read_text())[f.name] for kind, n in (("noord", "NOORD 5 + 1"), ("proposed", "PROP 5 + 1")) if kind in D}
+    found = {n: lines(r["arms"]["WGT"]["tree"]) for n, r in arms.items()}
+    found.update({n: lines(e["trees"]["D"]) for n, e in end.items()})
+    model = {n: M.model(d) for n, d in data.items()}
+    every = canonical([*truth, *at5])
+    fit = {n: Fitter(m, every) for n, m in model.items()}
+    clean = {}
+    for n in ("5 days", "6 days", "20 days"):
+        g = replace(f, hours=len(data[n]["P"]))
+        clean[n] = Fitter(M.on(model[n], C.meter_noise(Simulator(g), random=0., fixed=False).history()), every)
+    if "PROP 5 + 1" in data:
+        keep = Simulator.__init__
+
+        def quiet(self, *a, **kw):
+            keep(self, *a, **kw)
+            C.meter_noise(self, random=0., fixed=False)
+        Simulator.__init__ = quiet
+        try:
+            clean["PROP 5 + 1"] = Fitter(M.on(model["PROP 5 + 1"], PB.probed_data(replace(f, hours=144), day["proposed"])), every)
+        finally:
+            Simulator.__init__ = keep
+    H = day["proposed"]["days"][0]["hourly"] if "proposed" in day else []
+    is_mg, out = f.mg()[0], []
+    for miss, false in ev:
+        W = V.swapped(truth, miss, false)
+        lead = {n: (F.rss(W)[0]-F.rss(truth)[0])/2 for n, F in fit.items()}
+        price = {n: m.beta*(len(false)-len(miss)) for n, m in model.items()}
+        true = {n: (F.rss(W)[0]-F.rss(truth)[0])/2 for n, F in clean.items()}
+        for T in miss:
+            rest = [t for t in truth if t != T]
+            base = [t for t in W if not V.crosses(t, T) and t != T]
+            w = I.parent_width(model["5 days"], base, T)
+            near = max(false, key=lambda b: V.like(T, b), default=())
+            ask = lambda c: "add "+" ".join(map(str, c))
+            asked = [h for h in H if ask(T) in h["open"]]
+            off = sorted(set(T) ^ set(near)) if near else []
+            meter = lambda i, q: q.split()[-1] == str(i) and " meter " in q
+            offq = [h for h in H if any(meter(i, q) for q in h["open"] for i in off)]
+            ordered = collections.Counter(int(i) for h in H for i in (h.get("order") or {}))
+            q = dict(feeder=x, case=k, line=list(T), customers=len(T), like=list(near), junction=any(set(s) < set(T) for s in truth), missing=len(miss), false=len(false), branches=w,
+                     width={n: node_price(m, w, .5)*m.N/2 if w >= 3 else 0. for n, m in model.items()}, residual=lead, price=price, clean=true, alone={n: (F.rss(rest)[0]-F.rss(truth)[0])/2-model[n].beta for n, F in fit.items()},
+                     found={n: T in t for n, t in found.items()}, asked=len(asked), asked_ordered=sum(bool(h.get("order")) for h in asked), off_asked=len(offq),
+                     closed=[h["hour"] for h in H if any(ask(T) == c for c in h["closed"])], microgrids=[int(is_mg[list(T)].sum()), int(is_mg.sum())], differing=[len(off), int(is_mg[off].sum()) if off else 0],
+                     orders_inside=sum(v for i, v in ordered.items() if i in set(T)), orders=sum(ordered.values()))
+            q["search"] = {n: seen(r["arms"]["WGT"], T, r["builder_trees"]) for n, r in arms.items()}
+            q["search"].update({n: {s: seen(e["runs"][s], T) for s in ("N:every", "L:every")} for n, e in end.items()})
+            stop = lambda L: [sum(z["status"] != 2 for z in L), max((z["gap"] for z in L if z["status"] != 2 and z.get("gap") is not None), default=0.)]
+            q["stopped"] = {n: stop([z for z in r["arms"]["WGT"]["solve_log"] if z["kind"] == "node"]) for n, r in arms.items()}
+            q["stopped"].update({n: stop([z for s in ("N:every", "L:every") for z in e["solve_log"][s] if z["kind"] == "node"]) for n, e in end.items()})
+            out.append(q)
+    cap = P.order_cap(data["5 days"])*BASE_KW
+    return dict(feeder=x, case=k, cap=cap, missed=out, true=len(truth))
+
+
+def all_lines(pipe, out):
+    adapt()
+    import sf_tool
+    sf_tool.install()
+    at = collections.defaultdict(dict)
+    for j, D in jobs_of(pipe, ("SFM1", "SFM2", "SFML")):
+        what = j["cmd"][3]
+        if what == "run":
+            x, k, d, a = j["cmd"][5].split("|")
+            if x.endswith("SM") and a == "PROP":
+                at[x[:-2], int(k)][f"PROP{d}"] = D
+        else:
+            _, _, _, x, k, _, _ = j["cmd"][5].split("_")
+            at[x[:-2], int(k)]["start" if what == "start" else j["cmd"][7]] = D
+    res = []
+    for (x, k), D in sorted(at.items(), key=lambda z: (PROBE.index(z[0][0]), z[0][1])):
+        if "start" in D:
+            res.append(one(x, k, D))
+            Path(out).write_text(json.dumps(res))
+            print(x, k, len(res[-1]["missed"]), "of", res[-1]["true"], "true lines missed at 5 + 0", flush=True)
+
+
+def representative(R):
+    """The registered choice: on each feeder, scenario 0, the missed true line with most customers and the one with fewest."""
+    out = []
+    for r in R:
+        if r["case"] == 0 and r["missed"]:
+            L = sorted(r["missed"], key=lambda q: (q["customers"], q["line"]))
+            out += [L[-1]]+([L[0]] if len(L) > 1 else [])
+    return out
+
+
+def show(causes_file, lines_file, out):
+    C, R = json.load(open(causes_file)), json.load(open(lines_file))
+    L = ["# SF: why lines are missed", "", "Written by `sf_lines.py show`; rules of PLAN_SF.md, section 8. dH = H(true tree with this one error) - H(true tree): above 0 the data prefer the truth.", "",
+         "## Causes of PROP's wrong lines, passive runs", "", "An event is a group of missing and false lines that belong together.", ""]
+    names = ("search", "limited excitation", "structural price", "random noise", "fixed meter errors", "model mismatch")
+    L += ["| cases | runs | events | "+" | ".join(names)+" |", "|---|---:|---:|"+"---:|"*len(names)]
+    group = collections.defaultdict(list)
+    for q in C:
+        x, k, d, _ = q["key"].split("|")
+        kind = "x 3" if x.endswith("S3") else "x 1, M-Adaptive" if x.endswith("SM") else "x 1"
+        group[kind, int(d)].append(q)
+        group[kind, int(d), x.split("S")[0]].append(q)
+    for g, Q in sorted(group.items(), key=lambda z: (z[0][0], -z[0][1], len(z[0]), z[0])):
+        n = collections.Counter(e["cause"] for q in Q for e in q["events"])
+        L.append(f"| {g[0]}, {g[1]} days{', '+g[2] if len(g) > 2 else ', all'} | {len(Q)} | {sum(n.values())} | "+" | ".join(str(n[c]) for c in names)+" |")
+    P = ("5 days", "6 days", "NOORD 5 + 1", "PROP 5 + 1", "20 days")
+    f = lambda q, n: f"{q['residual'][n]+q['price'][n]:+.1f}" if n in q["residual"] else "-"
+    L += ["", "## Every true line missed at 5 + 0 on the M cases: dH", "",
+          "| feeder | scenario | customers | error at 5 + 0 | "+" | ".join(P)+" | line price part | width price | added by the orders | found: 6 + 0 / NOORD / PROP 5 + 1 / 20 + 0 |", "|---|---:|---:|---|"+"---:|"*(len(P)+3)+"---|"]
+    for r in R:
+        for q in r["missed"]:
+            add = q["residual"]["PROP 5 + 1"]-q["residual"]["NOORD 5 + 1"] if "PROP 5 + 1" in q["residual"] and "NOORD 5 + 1" in q["residual"] else None
+            L.append(f"| {q['feeder']} | {q['case']} | {q['customers']} | "+(f"{len(q['like'])} customers instead" if q["like"] else "no line there")+" | "+" | ".join(f(q, n) for n in P)+f" | {q['price']['5 days']:+.1f} | {q['width']['5 days']:.1f} | "
+                     + ("-" if add is None else f"{add:+.1f}")+" | "+" / ".join({True: "yes", False: "no", None: "-"}[q["found"].get(n)] for n in ("6 days", "NOORD 5 + 1", "PROP 5 + 1", "20 days"))+" |")
+    L += ["", "## Representative lines: the six questions", ""]
+    for q in representative(R):
+        n = "PROP 5 + 1"
+        s = q["search"].get(n, {})
+        met = lambda z: z["generated"] or z["exchanged"]
+        L += [f"**{q['feeder']}, scenario 0, true line of {q['customers']} customers** ({'junction' if q['junction'] else 'end'} line; "+(f"the 5 + 0 tree has a line of {len(q['like'])} customers there" if q["like"] else "the 5 + 0 tree has no line there")+")", "",
+              f"1. In the candidate pool: 6 + 0 "+("; ".join(f"{a}: {z['votes']} builders, generated {z['generated']}, exchanged {z['exchanged']}" for a, z in q["search"].items() if "votes" in z) or "-")+f"; day end {'yes' if any(met(z) for z in s.values()) else 'no'}.",
+              f"2. As a probing question: open in {q['asked']} hours ({q['asked_ordered']} with an order); questions on its differing customers in {q['off_asked']} hours; closed at {q['closed'] or 'no hour'}.",
+              f"3. Resources: {q['microgrids'][0]} of its {q['customers']} customers have a microgrid; {q['differing'][1]} of the {q['differing'][0]} differing ones; {q['orders_inside']} of {q['orders']} orders inside the line.",
+              "4. Separation: residual part "+", ".join(f"{a} {q['residual'][a]:+.1f}" for a in P if a in q["residual"])+"; without meter errors "+", ".join(f"{a} {v:+.1f}" for a, v in q["clean"].items())+".",
+              f"5. Prices: lines {q['price']['5 days']:+.1f}; width price {q['width']['5 days']:.1f} at a node of {q['branches']} branches.",
+              "6. Stopped node problems (number, largest gap): "+", ".join(f"{a} {v[0]}, {v[1]:.1f}" for a, v in q["stopped"].items())+".", ""]
+    Path(out).write_text("\n".join(L)+"\n", encoding="utf-8", newline="\n")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    dict(causes=causes, lines=all_lines, show=show)[a[0]](*a[1:])

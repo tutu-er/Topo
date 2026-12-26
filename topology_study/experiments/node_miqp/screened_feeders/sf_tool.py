@@ -61,8 +61,27 @@ def inline():
     F.ProcessPoolExecutor = Inline
 
 
+def keep_live(path):
+    """SF_SAVE_LIVE (the gate of the end-to-end tests): the readings of every probing hour as the live day made them, to PATH.npz when the script ends."""
+    import atexit
+
+    import numpy as np
+    from ptid.runs.node_study import Simulator
+    hours, seen = Simulator.hours, {}
+
+    def recorded(self, first, count, order=None, order_q=None):
+        out = hours(self, first, count, order, order_q)
+        if count == 1 and order is not None:
+            seen[first] = out
+        return out
+    Simulator.hours = recorded
+    atexit.register(lambda: seen and np.savez(path, **{f"{h}/{k}": v for h, d in seen.items() for k, v in d.items()}))
+
+
 def main():
     install()
+    if os.environ.get("SF_SAVE_LIVE") and Path(sys.argv[1]).name == "day_replay.py" and sys.argv[2] != "starts":
+        keep_live(os.environ["SF_SAVE_LIVE"])
     if sys.platform == "win32":
         inline()
     test = os.environ.get("SF_TEST_SECONDS")

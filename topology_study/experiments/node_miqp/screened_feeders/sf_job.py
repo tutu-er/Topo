@@ -1,6 +1,7 @@
 """The runs of the screened real feeders (PLAN_SF.md, P2 and P3) for remaining/jobqueue.py: one case, one process, one folder. PROP is unchanged.
 
   base OUT.jsonl                every passive case's data fingerprint, truth and size (made on the PC, checked by every run)
+  check BASE.jsonl WORKERS      every prepared case built again on this machine and compared (no solver)
   run DIR KEY BASE.jsonl        PROP or SB on passive days; KEY: layout|draw|days|arm (F34SM|3|20|PROP)
   start DIR CASE                PROP's 5 + 0 start of a probing day
   day DIR CASE --kind noord|proposed --start ROWS      the day and its DUAL end with every check of remaining/jobs.py
@@ -58,6 +59,24 @@ def base(out):
 
 def load(path):
     return {r["case"]: r for r in map(json.loads, open(path, encoding="utf-8"))}
+
+
+def same(c, want):
+    import real_feeders as RF
+    from ptid.runs.node_study import Simulator
+    f = make(*c)
+    return (f.name, f.n, f.der, f.start, [list(x) for x in f.truth()[0]]) == (want["name"], want["n"], want["der"], 0, want["truth"]) and RF.same_data(
+        RF.fingerprint(Simulator(f).history()), want["fingerprint"])
+
+
+def check(basefile, workers):
+    from concurrent.futures import ProcessPoolExecutor
+    B, C = load(basefile), sorted({c[:3] for J in cases().values() for c in J})
+    want = [B[f"{x}|{k}|{d}"] for x, k, d in C]
+    with ProcessPoolExecutor(int(workers)) as pool:
+        ok = list(pool.map(same, C, want))
+    print(len(ok), "cases built,", ok.count(False), "differ", [c for c, o in zip(C, ok) if not o])
+    return 0 if all(ok) else 3
 
 
 def solve(key, basefile):
@@ -124,6 +143,8 @@ def main(a):
         return base(a[1])
     if a[0] == "plan":
         return plan(*a[1:])
+    if a[0] == "check":
+        return check(*a[1:])
     os.environ.setdefault("PIPE_WRAPPER", str(Path(__file__).resolve().parent/"sf_tool.py"))
     import jobs
     if a[0] in ("start", "day"):
