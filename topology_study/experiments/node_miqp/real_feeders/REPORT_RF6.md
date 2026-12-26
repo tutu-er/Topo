@@ -222,7 +222,7 @@ D on the plan's own readings.
 
 ## 8. What I would do next
 
-1. **The width price first**, on this PC and on stored readings. It blocks lines that are visible, with orders and without. As long as it stands, better orders are partly wasted. Any new rule must keep F83, F101, F100 and F397.
+1. **The width price first**, on this PC and on stored readings (*done 2026-12-26, `REPORT_WP.md`: the new price is not worth it by its fixed rule, so PROP's price stays and item 2 is next*). It blocks lines that are visible, with orders and without. As long as it stands, better orders are partly wasted. Any new rule must keep F83, F101, F100 and F397.
 2. **Then a closed-loop test of targeted probing**, with questions taken from PROP's tree and not from the truth. The fixed rule asks for it. What it can gain is on lines like F34's. It needs the server and your word.
 3. **F95 and F36 need more days, not more orders**: 20 ordinary days show their lines at least as well as 8 + 3 days with orders. F95's line of 18 and F36's lines of 12 and 16 customers stay hidden even then.
 

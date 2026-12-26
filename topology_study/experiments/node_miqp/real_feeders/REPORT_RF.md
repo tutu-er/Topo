@@ -242,7 +242,7 @@ Negative values mean that the wrong tree scores better. With more days the large
 
 **In the algorithm, about 3 points at 20 days and 6 to 8 at 8 to 12 days, if it always chose right:**
 
-1. **The width price** is the only place where the method's design costs much; the search errors come from it too. A rule that uses only the readings, for example a price from the number of clearly different unions instead of all 2^c, needs its own registered test. It can be tested first without new searches, on the stored
+1. **The width price** (*tested 2026-12-26, `REPORT_WP.md`: a price from what noise can gain gives +1.5 points on these runs, -0.7 at 20 days, and loses on F397 and on the synthetic cases; not worth it by the fixed rule*) is the only place where the method's design costs much; the search errors come from it too. A rule that uses only the readings, for example a price from the number of clearly different unions instead of all 2^c, needs its own registered test. It can be tested first without new searches, on the stored
    pools, and it must not lose F83, F101, F100 and F397.
 2. **Not worth it**: a larger pool, more builder trees, a lower line price, and a last search with several corrections at once (proposed in the first report; the four search errors do not need it).
 
