@@ -109,7 +109,8 @@ def diagnose(row):
     f, data, m = M.of_row(row)
     true = series(Simulator(f))
     again = readings(f, true, stream=row.get("stream"))
-    assert C.digest(again) == C.digest(data), "the readings are not the run's"
+    # to 1e-12 pu, not to the bit: with the screened feeders' kept meters the head's hourly power is summed in another order (3e-17 pu)
+    assert all(np.abs(np.asarray(again[k], float)-np.asarray(data[k], float)).max() < 1e-12 for k in C.KEYS), "the readings are not the run's"
     truth, found = canonical(f.truth()[0]), canonical(tuple(c) for c in row["arms"]["WGT"]["tree"])
     ev = events(truth, found)
     every = canonical([*truth, *found])

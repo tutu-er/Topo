@@ -57,3 +57,14 @@ not results; every other step ran as in the main runs.
 
 On the server all 112 prepared cases were built again and equal the PC's.
 
+## P2, first part: passive days at the recorded load, 20 days (read 2026-12-26 14:45 UTC)
+
+Group SFP20, 28 runs, all finished, copied with equal checksums. Tables: RESULTS_RUNS.md. The 8 days and the x 3 reference still run.
+
+- PROP 48.9% MAST accuracy (mean of the seven feeders), SB 31.2%: **+17.7 points [+5.7, +31.4]**, 11 cases better, 1 worse, 2 equal. F83 (+47.7) and F397 (+39.0) give most of it; F95 gains nothing.
+- One exact tree in 14 (F83, draw 1). 3.1 true lines missing and 0.8 false a run; 2 lines certified, both right.
+- Against the predictions: PROP was expected at 55 to 68%, so it is lower; "PROP less SB within 5 points of 0" is **wrong**; "PROP does not reach 80%" holds.
+- Solver check: 90 of PROP's 375 node problems stopped at their limit, with large open gaps (up to 1,797 in H), so nothing here proves an optimum. PROP's tree still scores better than the true one in 13 of 14 runs and equals it in the
+  other: in no run did PROP end with a worse score than the truth.
+- Causes of the 34 errors (RF3's rules): 12 limited excitation, 10 line penalty (the error-free evidence of the line is below it), 10 random noise, 2 search. Correcting the two search errors alone would lower H, in one F101 and one F34 run.
+
