@@ -173,6 +173,24 @@ def _data(name):
     return FEEDERS[name].get("data", "edp")
 
 
+SCREEN_HOURS, SCREEN_KW = 120, .05      # the screened feeders' eligibility (2026-12-26): mean demand of the record's first
+#                                         five days at least 0.05 kW, the rule of the development pool (cases.edp.build)
+
+
+@lru_cache(maxsize=None)
+def feeder_loads(name):
+    """loads_at's customers of this feeder. A feeder registered with screen=True (a screened copy of an EDP feeder,
+    runs.screened_case) keeps only the customers with a mean of at least SCREEN_KW over the record's first SCREEN_HOURS
+    hours, as recorded (before any load scale, meter error, PV or battery); `spec` then derives its tree from the
+    customers left, so an unloaded spur goes and an unloaded series path is one line. Only this feeder's files are read."""
+    at = loads_at(_data(name))
+    if not FEEDERS[name].get("screen"):
+        return at
+    keep = lambda c: np.loadtxt(RUN/"day_20_profile"/c[3])[:SCREEN_HOURS].mean() >= SCREEN_KW
+    at = {b: [c for c in at[b] if keep(c)] for b in tree(name) if b in at}
+    return {b: v for b, v in at.items() if v}
+
+
 @lru_cache(maxsize=None)
 def loads_at(data="edp"):
     """{bus: [(load, bus, phases (0-2), profile file)]} over the whole dataset (IEEE: the load shape's name)."""
@@ -208,8 +226,9 @@ def spec(name="39_7"):
                parents first;
       drop     the kids whose cable from the junction is shorter than DROP_BELOW (their meters at the junction);
                roots shorter than DROP_BELOW are merged into their parent (left out).
-    Plus pcc and head."""
-    t, at = tree(name), loads_at(_data(name))
+    Plus pcc and head. A registered feeder's own `drop_below` replaces DROP_BELOW."""
+    t, at = tree(name), feeder_loads(name)
+    below = FEEDERS[name].get("drop_below", DROP_BELOW)
     head = FEEDERS[name]["head"]
     ch = collections.defaultdict(list)
     for b, (p, _) in t.items():
@@ -238,7 +257,7 @@ def spec(name="39_7"):
         """b a kept bus fed from the kept bus `junction`; root the index of the deepest kept root above b."""
         if b in internal_of and b != cab:
             r = path(name, junction, b)[0]
-            if r >= DROP_BELOW:
+            if r >= below:
                 roots.append([[], junction, b, root])
                 root = len(roots)-1
         if at.get(b):
@@ -248,7 +267,7 @@ def spec(name="39_7"):
         for c in branches(b):
             visit(reach(c), b, root)
     visit(cab, cab, -1)
-    drop = tuple(b for b, j in kids if path(name, j, b)[0] < DROP_BELOW)
+    drop = tuple(b for b, j in kids if path(name, j, b)[0] < below)
     return dict(pcc=FEEDERS[name]["pcc"], head=head, cabinet=cab, kids=tuple(kids),
                 roots=tuple((tuple(r[0]), r[1], r[2], r[3]) for r in roots), drop=drop)
 
@@ -262,7 +281,7 @@ def _chain(roots, k):
 @lru_cache(maxsize=None)
 def customers(name="39_7"):
     """The feeder's customers in meter order (kid by kid, then by load name): (load, bus, phases (0-2), profile file)."""
-    at = loads_at(_data(name))
+    at = feeder_loads(name)
     return tuple(c for bus, _ in spec(name)["kids"] for c in at[bus])
 
 

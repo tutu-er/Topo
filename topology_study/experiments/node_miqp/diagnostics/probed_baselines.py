@@ -129,7 +129,8 @@ def read(args):
     base = {name_of(r): r for r in rows_of(args.base)}
     names = sorted(set(probe) & set(mine) & set(base))
     print(f"{len(names)} cases with all three ({len(probe)} rungs, {len(mine)} rows here, {len(base)} base rows)")
-    for title, keep in (("A", lambda n: "_M" not in n), ("M", lambda n: "_M" in n)):
+    from ptid.runs.main_cases import is_microgrid
+    for title, keep in (("A", lambda n: not is_microgrid(n)), ("M", is_microgrid)):
         sel = [n for n in names if keep(n)]
         if not sel:
             continue

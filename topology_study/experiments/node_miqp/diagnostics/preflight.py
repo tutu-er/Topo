@@ -531,9 +531,8 @@ def is_m(name):
     parts = name.split("_")
     if not name.startswith("main_edp_") or len(parts) < 4:
         return None
-    if "_feeder_" in name:
-        return name.split("_feeder_", 1)[1].split("_")[0].endswith("M")
-    return parts[3].startswith("M")
+    from ptid.runs.main_cases import is_microgrid
+    return is_microgrid(name)
 
 
 def check_x0_row(r, X, arms=(), commit=None):

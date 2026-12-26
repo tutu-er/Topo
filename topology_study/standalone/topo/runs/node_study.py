@@ -204,7 +204,7 @@ class Simulator:
         self.p, self.q, self.v0 = loads(f)
         # E8 (main_cases.Case.hidden): one unmetered load, (bus, p, q) per quarter-hour; the PCC meter sees it
         self.extra = f.hidden_load() if getattr(f, "hidden", ()) else None
-        self.meters = Meters(f)
+        self.meters = f.meters() if hasattr(f, "meters") else Meters(f)      # a case with its own (screened_case)
 
     def hours(self, first, count, order=None, order_q=None):
         """Readings of hours first..first+count-1; order: None or the active power (pu, one value per meter, or one per

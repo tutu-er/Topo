@@ -645,6 +645,14 @@ def pf_of(rung):
     return tuple((rung or {}).get("pf", ()))
 
 
+def is_microgrid(name):
+    """Whether a case's name is that of a microgrid (M) case: a main layout M..., or a real feeder's layout ending in M
+    (F397M, FIEEEM, the screened F101SM). The one rule for every script that has only the name (Case.der says it
+    where the case is at hand)."""
+    layout = name.split("_feeder_", 1)[1].split("_")[0] if "_feeder_" in name else name.split("_")[3]
+    return layout.endswith("M") if "_feeder_" in name else layout.startswith("M")
+
+
 def main_instances(seeds, layouts, per_seed=4, pool="dev"):
     for seed in seeds:
         for layout in layouts:

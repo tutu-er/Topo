@@ -178,6 +178,9 @@ class FeederCase(Case):
 def make_feeder(layout, seed, index=0, scale=LOAD_SCALE):
     """One evaluation of a real-feeder layout, arranged as make_main: its fixed network, the start day drawn for
     (seed, index) from the 20 days (8 days and a spare day must fit)."""
+    from ptid.runs import screened_case
+    if layout in screened_case.LAYOUTS:         # the screened feeders and their EDP-M twins (2026-12-26)
+        return screened_case.make(layout, seed, index)
     feeder = LAYOUTS[layout]
     drop = E.spec(feeder)["drop"]
     kids, roots = structure(feeder)

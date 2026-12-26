@@ -196,7 +196,9 @@ def check_case(layout, seed):
     if int(seed) > MAX_SEED:
         raise Refused(f"seed {seed}: no case with a seed above {MAX_SEED} is built")
     if layout.startswith("F"):
-        from ptid.runs import feeder_case as FC
+        from ptid.runs import feeder_case as FC, screened_case
+        if layout in screened_case.LAYOUTS:     # the seven development feeders, screened (its make checks the seed)
+            return
         head = FC.LAYOUTS.get(layout, EDP_LAYOUTS.get(layout))
         if layout not in EDP_LAYOUTS:
             if head in HOLD_OUT.values() or layout in HOLD_OUT_LAYOUTS or layout.lower() in HOLD_OUT:
@@ -210,7 +212,7 @@ def check_case(layout, seed):
 def register():
     """Option (b): the notes branch's three layouts, checked; idempotent (equal values are accepted)."""
     from ptid.cases import edp_feeder as E
-    from ptid.runs import feeder_case as FC
+    from ptid.runs import feeder_case as FC, screened_case
     held = set(HOLD_OUT.values())
     bad = sorted(held & set(E.FEEDERS)) + sorted(k for k, v in FC.LAYOUTS.items() if v in held)
     if bad:
@@ -223,7 +225,8 @@ def register():
         E.FEEDERS.setdefault(k, dict(v))
     for k, v in NEW_LAYOUTS.items():
         FC.LAYOUTS.setdefault(k, v)
-    for fn in (E.spec, E.tree, E.customers, E.profiles, FC.structure):
+    screened_case.register()
+    for fn in (E.spec, E.tree, E.customers, E.profiles, E.feeder_loads, FC.structure):
         fn.cache_clear()
     assert all(FC.LAYOUTS.get(k) == v for k, v in EDP_LAYOUTS.items()), FC.LAYOUTS
     assert all(v in E.FEEDERS for v in EDP_LAYOUTS.values()), sorted(E.FEEDERS)

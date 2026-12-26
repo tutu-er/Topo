@@ -993,7 +993,8 @@ def main(argv):
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
     rows = [json.loads(line) for p in a.rows for line in open(p, encoding="utf-8") if line.strip()]
     rows = list({r["feeder"]: r for r in rows}.values())         # a feeder once (the last row)
-    rows = [r for r in rows if ("M" if r["feeder"].split("_")[3].startswith("M") else "A") in a.sets]
+    from ptid.runs.main_cases import is_microgrid
+    rows = [r for r in rows if ("M" if is_microgrid(r["feeder"]) else "A") in a.sets]
     if a.only:
         rows = [r for r in rows if any(s in r["feeder"] for s in a.only.split(","))]
     rows.sort(key=lambda r: -int(r["feeder"].split("_n")[1].split("_")[0]))     # longest first

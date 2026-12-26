@@ -174,14 +174,13 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0])
         why = "no plan" if not mine else "several plan rows" if len(mine) > 1 else plan_row_problem(mine[0], k)
         if why is None:
             Q = mine[0]["splits"][str(k)]
-            layout = name.replace("main_edp_", "").split("_")[1]
             ran, runs = households.kind_of(Q.get("switches")), mc.world_kind((*(r.get("switches") or ()),
                                                                               *added(settings)))
             if [list(C) for C in Q["start"]["tree"]] != [list(C) for C in S["start"]["tree"]]:
                 why = "the plan's day starts from another tree"
             elif mine[0].get("budget") != r.get("budget"):
                 why = "the plan's day ran under another budget"
-            elif ran != runs and (layout.startswith("M") or not {ran, runs} <= {"menus", "battery"}):
+            elif ran != runs and (mc.is_microgrid(name) or not {ran, runs} <= {"menus", "battery"}):
                 why = "the plan's day ran in another world"
         if why is not None:
             refused.setdefault(why, []).append(name)
@@ -453,10 +452,9 @@ def world_changes(rows, k, settings=()):
     (households.kind_of of the rung's switches; main_cases.world_kind of the row's switches and the replay's +SWITCHes)."""
     out = {}
     for r in rows:
-        layout = r["feeder"].replace("main_edp_", "").split("_")[1]
         old = households.kind_of(r["splits"][str(k)].get("switches"))
         new = mc.world_kind((*(r.get("switches") or ()), *added(settings)))
-        if layout.startswith("M") and old != new:
+        if mc.is_microgrid(r["feeder"]) and old != new:
             out.setdefault((old, new), []).append(r["feeder"])
     return out
 
