@@ -5,9 +5,10 @@
 #   bash sf_server.sh cases            every prepared case built again here and compared with the PC's data and network
 #   bash sf_server.sh launch GROUP ... only after the three have passed: the groups join the queue ~/runs/PIPE, which starts if it does not run
 # This folder (~/SFin) holds the repo's screened_feeders/*.py, remaining/*.py and its tolerances, diagnostics/robustness.py, real_feeders.py, sf_base.jsonl, md5.txt.
-# It writes ~/Topo_SF (new), ~/SFin/PASSED.*, ~/SFin/log and ~/runs/PIPE; nothing else.
+# It writes ~/Topo_SF (new), ~/SFin/PASSED.*, ~/SFin/log and ~/runs/PIPE; nothing else. SF_IN, SF_CODE: another pair of folders beside a running one
+# (group SFM2b: SFin2, Topo_SF2); SF_PAR: fewer tests at a time while runs fill the cores.
 set -u
-IN=$HOME/SFin; CODE=$HOME/Topo_SF; ROOT=$HOME/runs/PIPE; PY=$HOME/miniconda3/envs/Topo311/bin/python; BRANCH=exp/edp_screened_20261226
+IN=$HOME/${SF_IN:-SFin}; CODE=$HOME/${SF_CODE:-Topo_SF}; ROOT=$HOME/runs/PIPE; PY=$HOME/miniconda3/envs/Topo311/bin/python; BRANCH=exp/edp_screened_20261226
 stop() { echo "STOP $(date -u +%FT%TZ): $*"; exit 1; }
 cd "$IN" || exit 1
 md5sum --quiet -c md5.txt || stop "an input differs from its md5"
@@ -31,14 +32,14 @@ setup)
     touch PASSED.setup; echo "SETUP PASSED $(date -u +%FT%TZ)" ;;
 tests)
     pinned; cd "$CODE/topology_study" || exit 1
-    ls ptid/tests/test_*.py | xargs -P 24 -I{} sh -c 'env -u PTID_PENALTY -u PIPE_REPAIR PYTHONPATH='"$CODE"'/topology_study '"$PY"' -m pytest -q -p no:cacheprovider {} > '"$IN"'/log/$(basename {} .py).log 2>&1; echo "exit $?" >> '"$IN"'/log/$(basename {} .py).log' &
+    ls ptid/tests/test_*.py | xargs -P ${SF_PAR:-24} -I{} sh -c 'env -u PTID_PENALTY -u PIPE_REPAIR PYTHONPATH='"$CODE"'/topology_study '"$PY"' -m pytest -q -p no:cacheprovider {} > '"$IN"'/log/$(basename {} .py).log 2>&1; echo "exit $?" >> '"$IN"'/log/$(basename {} .py).log' &
     ( cd standalone && "$PY" check_equivalence.py --quick > "$IN/log/standalone.log" 2>&1; echo "exit $?" >> "$IN/log/standalone.log" )
     wait
     n=$(ls ptid/tests/test_*.py | wc -l); bad=$(tail -qn 1 "$IN"/log/test_*.log | grep -vc "^exit 0$")
     [ "$(ls "$IN"/log/test_*.log | wc -l)" = "$n" ] && [ "$bad" = 0 ] && [ "$(tail -n 1 "$IN/log/standalone.log")" = "exit 0" ] || stop "a test failed: $(grep -L '^exit 0$' "$IN"/log/*.log | tr '\n' ' ')"
     touch "$IN/PASSED.tests"; echo "TESTS PASSED $(date -u +%FT%TZ): $n files, $(tail -qn 3 "$IN"/log/test_*.log | grep -o '[0-9]* passed' | awk '{s+=$1} END {print s}') tests" ;;
 cases)
-    pinned; "$PY" -B sf_job.py check sf_base.jsonl 24 || stop "a case differs from the PC's"
+    pinned; "$PY" -B sf_job.py check sf_base.jsonl ${SF_PAR:-24} || stop "a case differs from the PC's"
     touch PASSED.cases; echo "CASES PASSED $(date -u +%FT%TZ)" ;;
 launch)
     shift; pinned

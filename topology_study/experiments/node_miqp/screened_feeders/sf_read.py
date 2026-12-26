@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ORDER, PROBE = ("F83", "F101", "F100", "F397", "F34", "F95", "F36"), ("F101", "F34", "F397", "F95")
-GROUPS = ("SFM1", "SFP20", "SFM2", "SFH6", "SFML", "SFP8", "SFX20", "SFX8")
+GROUPS = ("SFM1", "SFP20", "SFM2", "SFM2b", "SFH6", "SFML", "SFP8", "SFX20", "SFX8")
 mean = lambda v: sum(v)/len(v) if len(v) else float("nan")
 
 

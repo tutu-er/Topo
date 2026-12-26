@@ -218,7 +218,7 @@ def all_lines(pipe, out):
     import sf_tool
     sf_tool.install()
     at = collections.defaultdict(dict)
-    for j, D in jobs_of(pipe, ("SFM1", "SFM2", "SFML")):
+    for j, D in jobs_of(pipe, ("SFM1", "SFM2", "SFM2b", "SFML")):
         what = j["cmd"][3]
         if what == "run":
             x, k, d, a = j["cmd"][5].split("|")

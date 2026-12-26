@@ -116,6 +116,9 @@ def final(D, path):
     print(f"SF CHECK PASSED: {n}")
 
 
+AGAIN = ("noord_F397SM_1", "noord_F397SM_3", "proposed_F397SM_0", "proposed_F397SM_1", "proposed_F397SM_3")
+
+
 def plan(folder, code, outdir):
     import plan as P
     env = {"PYTHONPATH": f"{code}/topology_study:{code}/topology_study/experiments/node_miqp/diagnostics:{folder}", "PTID_PENALTY": "p2", "PYTHONDONTWRITEBYTECODE": "1",
@@ -133,8 +136,11 @@ def plan(folder, code, outdir):
                     J.append(dict(id=f"start_{i}", cmd=[*me, "start", "@DIR", c], needs=[], hours=HOURS[x], gb=P.gb(METERS[x], 5)))
                     J += [dict(id=f"{kind}_{i}", cmd=[*me, "day", "@DIR", c, "--kind", kind, "--start", f"@GROUP/jobs/start_{i}/start.jsonl"], needs=[f"start_{i}"], hours=DAY[x], gb=P.gb(METERS[x], 6))
                           for kind in ("noord", "proposed")]
-        plan = dict(group=g, priority=priority, after=[], env=env, jobs=J, final=[*me, "final", "@GROUP", f"{P.RUNS}/PIPE/plan/{g}.json"])
-        (Path(outdir)/f"{g}.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
+        write = lambda g, priority, J: (Path(outdir)/f"{g}.json").write_text(json.dumps(dict(group=g, priority=priority, after=[], env=env, jobs=J, final=[
+            *me, "final", "@GROUP", f"{P.RUNS}/PIPE/plan/{g}.json"]), indent=1), encoding="utf-8")
+        write(g, priority, J)
+        if g == "SFM2":                               # the days that the first code could not end (a tree without lines) or had not begun
+            write("SFM2b", 15, [dict(j, cmd=[c.replace("@GROUP", f"{P.RUNS}/PIPE/SFM2") for c in j["cmd"]], needs=[f"SFM2/{n}" for n in j["needs"]]) for j in J if j["id"] in AGAIN])
         print(f"{g:6s} {len(J):3d} jobs {sum(j['hours'] for j in J):6.1f} job-h, longest {max(j['hours'] for j in J):.1f} h, largest {max(j['gb'] for j in J):.1f} GB")
 
 
