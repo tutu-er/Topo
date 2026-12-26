@@ -91,6 +91,26 @@ Group SFX20, 28 runs, all finished, copied with equal checksums. Same seven feed
 - Causes of the 25 errors: 15 random noise, 6 line penalty, 3 search, 1 limited excitation. At x 1 it was 12 limited excitation, 10 line penalty, 10 noise, 2 search of 34: larger loads remove almost all errors that come from too little load variation.
 - Solver check: only 24 of 411 node problems stopped, all on F397 (largest open gap 687); at x 1 90 of 375.
 
+## P2, fourth part: the load x 3 reference, 8 days, and P2 as a whole (read 2026-12-26 21:01 UTC)
+
+Group SFX8, 28 runs, all finished, copied with equal checksums. With it P2 is complete: 112 runs, none failed.
+
+| MAST accuracy, % | F83 | F101 | F100 | F397 | F34 | F95 | F36 | mean |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| PROP, x 1, 8 days | 61.6 | 28.2 | 40.2 | 50.0 | 49.2 | 27.0 | 27.3 | 40.5 |
+| PROP, x 1, 20 days | 94.2 | 35.9 | 41.5 | 61.0 | 50.8 | 29.5 | 29.5 | 48.9 |
+| PROP, x 3, 8 days | 100.0 | 98.7 | 89.0 | 74.6 | 67.2 | 36.1 | 33.0 | 71.2 |
+| PROP, x 3, 20 days | 100.0 | 75.6 | 95.1 | 97.5 | 79.5 | 50.8 | 42.0 | 77.2 |
+
+- x 3 less x 1 at 8 days: +30.7 points [+15.4, +47.6], 14 of 14 cases better: shown. Eight days at x 3 are better than twenty at x 1 on every feeder (F83 to F36 by 4 to 63 points), so the size of the recorded loads limits these feeders more than the length of the record.
+- At 8 days PROP equals RF2's value on the same customers (71.2 against 71.8%). So leaving the inactive customers out costs nothing there on average; the lower value at 20 days (77.2 against 83.8%) is more than half the one F101 run above.
+- F101 falls from 98.7% at 8 days to 75.6% at 20 days: in draw 1 its line of 38 customers is found exactly from 8 days and refused from 20 (gain 0.44, width price 0.55).
+- SB 45.9%; PROP leads by 25.3 points. 3 of 14 trees exact; 12 lines certified, all right.
+- Causes of the 28 errors: 14 random noise, 7 line penalty, 6 limited excitation, 1 search. Solver check: 31 of 451 node problems stopped, largest open gap 1,800 in H.
+
+**P2 by the rules fixed before the runs (section 7 of the plan).** PROP does **not** "work at recorded load": 48.9% at 20 days, the rule asked 80%. More days help, PROP beats SB at 8 and at 20 days, and load size matters: all three shown. F95 and F36 stay below 51% in
+every world.
+
 ## P3, reference: the same four feeders without resources, 6 days (read 2026-12-26 15:05 UTC)
 
 Group SFH6, 16 runs, all finished, copied with equal checksums. PROP 38.8% (F101 28.2, F34 48.4, F397 49.2, F95 29.5), SB 26.9%. No exact tree. 81 of PROP's 243 node problems stopped at their limit. This is the reference for the
