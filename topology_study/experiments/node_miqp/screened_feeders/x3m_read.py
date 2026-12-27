@@ -1,7 +1,7 @@
-"""Reading of the exploratory probing test at load x 3 (PLAN_X3M.md). Written before any result of these runs.
+"""Reading of the probing tests at a scaled load. Written before any result of these runs. SF_KIND: S3M (the default, PLAN_X3M.md) or S2M (PLAN_X2M.md).
 
-  measure PIPE OUT.json          every finished case (its start, and each finished day), from PIPE/X3MA and PIPE/X3MB; needs the case code, no search
-  show OUT.json [FILE.md]        the three priority cases, then all 12, then the feeders' averages and the reading fixed in the plan
+  measure PIPE OUT.json          every finished case (its start, and each finished day), from the study's groups; needs the case code, no search
+  show OUT.json [FILE.md]        the priority cases (S3M), then all, then the feeders' averages and the reading fixed in the plan
 
 MAST accuracy: customers kept by the largest common tree. A line is right when its customers are exactly those of a true line."""
 
@@ -11,19 +11,20 @@ from dataclasses import replace
 from pathlib import Path
 
 import sf_read as R
+import x3m_job as J
 
 FIRST, ORDER, METHODS = (("F101", 2), ("F34", 2), ("F95", 1)), ("F101", "F34", "F95"), ("PROP 5+0", "NOORD 5+1", "PROP 5+1")
+LOAD = J.KIND[1]
 mean = R.mean
 
 
 def measure(pipe, out):
-    import x3m_job as J
     from ptid.runs import probe_cert as P
     from ptid.runs.node_study import BASE_KW, Simulator
     Z = []
     for g, cases in J.GROUPS.items():
         for x, k in cases:
-            D, i = Path(pipe)/g/"jobs", f"{x}S3M_{k}"
+            D, i = Path(pipe)/g/"jobs", f"{x}{J.KIND}_{k}"
             got = lambda q: (D/f"{q}_{i}/done.json").exists()
             c = dict(feeder=x, case=k, group=g)
             if got("start"):
@@ -86,14 +87,28 @@ def solver_table(C):
     return L
 
 
+def reading(D):
+    """The words fixed in the plans. D: the differences PROP less NOORD, points, by feeder."""
+    V, one = [mean(v) for v in D.values()], [v for w in D.values() for v in w]
+    d, more = mean(V), sum(v > 1e-9 for v in one) > sum(v < -1e-9 for v in one)
+    if J.KIND == "S3M":
+        return "promising" if d >= 3 and sum(v > 0 for v in V) >= 2 and more else "no sign of a gain" if d < 1 else "unclear"
+    x, i = max(((x, i) for x, v in D.items() for i in range(len(v))), key=lambda q: D[q[0]][q[1]])
+    less = mean([mean([v for j, v in enumerate(w) if (y, j) != (x, i)]) for y, w in D.items()])
+    word = "the gain also shows at load x 2" if d >= 3 and min(V) > 0 and more and less >= 1 else "no gain at load x 2" if d < 1 else "unclear"
+    return f"{word} (without the best case, {x}_{i}, the average is {less:+.1f})"
+
+
 def show(path, out=None):
     Z = json.load(open(path))
     done = [c for c in Z if "matched" in c]
     assert all(c["matched"] for c in done), "a pair that is not matched"
-    first = [next(c for c in Z if (c["feeder"], c["case"]) == q) for q in FIRST]
+    first = [next(c for c in Z if (c["feeder"], c["case"]) == q) for q in FIRST] if J.KIND == "S3M" else []
     every = sorted(Z, key=lambda c: (ORDER.index(c["feeder"]), c["case"]))
-    L = ["# X3M: active probing on three real feeders at load x 3", "", "**An exploratory study on selected development feeders** (`PLAN_X3M.md`), written by `x3m_read.py`. " + f"{len(done)} of 12 pairs are finished. MAST accuracy, %; the days' results are the DUAL trees.", "",
-         "## The three priority cases", "", "Chosen because the orders helped them at the recorded load: a favourable selection.", "", *table(first), "", "## All 12 cases", "", *table(every), ""]
+    L = [f"# X{LOAD}M: active probing on {'three' if first else 'two'} real feeders at load x {LOAD}", "", f"**An exploratory study on selected development feeders** (`PLAN_X{LOAD}M.md`), written by `x3m_read.py`. " + f"{len(done)} of {len(Z)} pairs are finished. MAST accuracy, %; the days' results are the DUAL trees.", ""]
+    if first:
+        L += ["## The three priority cases", "", "Chosen because the orders helped them at the recorded load: a favourable selection.", "", *table(first), ""]
+    L += [f"## All {len(Z)} cases", "", *table(every), ""]
     if done:
         D = {x: [c for c in done if c["feeder"] == x] for x in ORDER}
         D = {x: v for x, v in D.items() if v}
@@ -105,8 +120,8 @@ def show(path, out=None):
         V, one = [mean(v) for v in diff.values()], [v for w in diff.values() for v in w]
         d, better, worse = mean(V), sum(v > 1e-9 for v in one), sum(v < -1e-9 for v in one)
         L += ["| **PROP less NOORD, points** | "+" | ".join(f"{v:+.1f}" for v in V)+f" | **{d:+.1f}** |", "", f"Cases better / worse / equal with orders: {better} / {worse} / {len(one)-better-worse}.", ""]
-        if len(done) == 12:
-            L += ["**By the reading fixed before the runs: "+("promising" if d >= 3 and sum(v > 0 for v in V) >= 2 and better > worse else "no sign of a gain" if d < 1 else "unclear")+".**", ""]
+        if len(done) == len(Z):
+            L += [f"**By the reading fixed before the runs: {reading(diff)}.**", ""]
     L += ["## Solver and checks", "", *solver_table(every)]
     text = "\n".join(L)+"\n"
     if out:

@@ -1,13 +1,14 @@
-"""The exploratory probing test of three screened real feeders at load x 3 (PLAN_X3M.md), for remaining/jobqueue.py: 12 cases, each a start and two days. PROP is unchanged.
+"""The probing tests of screened real feeders at a scaled load, for remaining/jobqueue.py: every case is a start and two days. PROP is unchanged.
+SF_KIND names the study: S3M (the default) load x 3, 12 cases on three feeders (PLAN_X3M.md); S2M load x 2, 8 cases on F101 and F34 (PLAN_X2M.md).
 
   base OUT.jsonl                every case's data fingerprint, truth, microgrids, sizes and cap (made on the PC)
   check BASE.jsonl WORKERS      every case built again on this machine and compared (no solver)
   start DIR CASE                PROP's 5 + 0 start
   day DIR CASE --kind noord|proposed --start ROWS      the day and its DUAL end with every check of remaining/jobs.py
   final GROUPDIR PLAN.json      the finished group: digests, settings, one world and one start tree a case, complete DUAL ends; writes SHA256SUMS
-  plan FOLDER CODE OUTDIR       the two groups (X3MA: the three priority cases, X3MB: the other nine)
+  plan FOLDER CODE OUTDIR       the study's groups (X3MA: the three priority cases, X3MB: the other nine; X2M: all eight)
 
-The days are screened_feeders/sf_job.py's, on layouts F101S3M, F34S3M, F95S3M (ptid/runs/screened_case.py)."""
+The days are screened_feeders/sf_job.py's, on layouts F101S3M, F101S2M, ... (ptid/runs/screened_case.py)."""
 
 import json
 import os
@@ -17,17 +18,19 @@ from pathlib import Path
 
 FIRST = (("F101", 2), ("F34", 2), ("F95", 1))
 REST = tuple((x, k) for k in range(4) for x in ("F101", "F34", "F95") if (x, k) not in FIRST)
-GROUPS = dict(X3MA=FIRST, X3MB=REST)
+KIND = os.environ.get("SF_KIND", "S3M")
+GROUPS = dict(S3M=dict(X3MA=FIRST, X3MB=REST), S2M=dict(X2M=tuple((x, k) for k in range(4) for x in ("F101", "F34"))))[KIND]
+CASES = sum(GROUPS.values(), ())
 METERS = dict(F101=39, F34=61, F95=61)
 START, DAY = dict(F101=2.4, F34=3.2, F95=3.2), dict(F101=3.7, F34=5.0, F95=5.3)        # hours, measured at x 1 (SFM1, SFM2)
-name = lambda x, k: f"main_edp_feeder_{x}S3M_{k}_n{METERS[x]}_s81"
+name = lambda x, k: f"main_edp_feeder_{x}{KIND}_{k}_n{METERS[x]}_s81"
 
 
 def case(x, k, hours=144):
     import sf_tool
     sf_tool.install()
     from ptid.runs import screened_case as SC
-    return replace(SC.make(x+"S3M", 81, k), hours=hours)
+    return replace(SC.make(x+KIND, 81, k), hours=hours)
 
 
 def facts(x, k):
@@ -46,11 +49,11 @@ def facts(x, k):
 
 def base(out):
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
-        for x, k in FIRST+REST:
+        for x, k in CASES:
             r = facts(x, k)
             assert r["name"] == name(x, k), r["name"]
             fh.write(json.dumps(r)+"\n")
-    print(len(FIRST+REST), "cases")
+    print(len(CASES), "cases")
 
 
 def same(want):
@@ -67,7 +70,7 @@ def check(basefile, workers):
     with ProcessPoolExecutor(min(int(workers), len(W))) as pool:
         ok = list(pool.map(same, W))
     print(len(ok), "cases built,", ok.count(False), "differ", [w["case"] for w, o in zip(W, ok) if not o])
-    return 0 if len(W) == 12 and all(ok) else 3
+    return 0 if len(W) == len(CASES) and [w["name"] for w in W] == [name(x, k) for x, k in CASES] and all(ok) else 3
 
 
 def final(D, path):
@@ -91,18 +94,18 @@ def final(D, path):
             jobs.need(all(e["trees"].get(t) is not None for t in ("D", "N:every", "L:every")) and e["why"]["D"]["path"] and e["cert_source"]["D"] is not None, f"{q}_{i}: an incomplete DUAL end")
             jobs.need(len(H) == 24 and (q == "proposed" or not any(h["order"] for h in H)), f"{q}_{i}: hours or orders")
             jobs.need("RUN BUDGET: node MIQPs have" not in (F/"day.log").read_text(encoding="utf-8", errors="replace"), f"{q}_{i}: a shortened day")
-    print(f"X3M CHECK PASSED: {len(cases)} pairs, each with one start tree, one world and two complete DUAL ends")
+    print(f"{KIND} CHECK PASSED: {len(cases)} pairs, each with one start tree, one world and two complete DUAL ends")
 
 
 def plan(folder, code, outdir):
     import plan as P
     env = {"PYTHONPATH": f"{code}/topology_study:{code}/topology_study/experiments/node_miqp/diagnostics:{folder}", "PTID_PENALTY": "p2", "PYTHONDONTWRITEBYTECODE": "1",
-           "PIPE_REPAIR": "1", "PIPE_WRAPPER": f"{folder}/sf_tool.py", "PIPE_COMMIT": os.environ["PIPE_COMMIT"]}
+           "SF_KIND": KIND, "PIPE_REPAIR": "1", "PIPE_WRAPPER": f"{folder}/sf_tool.py", "PIPE_COMMIT": os.environ["PIPE_COMMIT"]}
     me = [P.PY, "-B", f"{folder}/x3m_job.py"]
-    for g, priority in (("X3MA", 10), ("X3MB", 20)):
+    for g, priority in zip(GROUPS, (10, 20)):
         J = []
         for x, k in GROUPS[g]:
-            i = f"{x}S3M_{k}"
+            i = f"{x}{KIND}_{k}"
             J.append(dict(id=f"start_{i}", cmd=[*me, "start", "@DIR", name(x, k)], needs=[], hours=START[x], gb=P.gb(METERS[x], 5)))
             J += [dict(id=f"{q}_{i}", cmd=[*me, "day", "@DIR", name(x, k), "--kind", q, "--start", f"@GROUP/jobs/start_{i}/start.jsonl"], needs=[f"start_{i}"], hours=DAY[x], gb=P.gb(METERS[x], 6))
                   for q in ("proposed", "noord")]
@@ -121,7 +124,7 @@ def main(a):
         except jobs.Wrong as e:
             print("WRONG:", e, flush=True)
             return 3
-    if a[0] not in ("start", "day") or a[2] not in {name(x, k) for x, k in FIRST+REST}:
+    if a[0] not in ("start", "day") or a[2] not in {name(x, k) for x, k in CASES}:
         print("WRONG: not a job of this plan", a)
         return 3
     import sf_tool

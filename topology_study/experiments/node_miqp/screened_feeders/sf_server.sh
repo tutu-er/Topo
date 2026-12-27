@@ -6,7 +6,7 @@
 #   bash sf_server.sh launch GROUP ... only after the three have passed: the groups join the queue ~/runs/PIPE, which starts if it does not run
 # This folder (~/SFin) holds the repo's screened_feeders/*.py, remaining/*.py and its tolerances, diagnostics/robustness.py, real_feeders.py, sf_base.jsonl, md5.txt.
 # It writes ~/Topo_SF (new), ~/SFin/PASSED.*, ~/SFin/log and ~/runs/PIPE; nothing else. SF_IN, SF_CODE: another pair of folders beside a running one
-# (group SFM2b: SFin2, Topo_SF2); SF_PAR: fewer tests at a time while runs fill the cores. SF_JOB, SF_BASE: another plan of jobs and its cases (PLAN_X3M.md: x3m_job.py, x3m_base.jsonl).
+# (group SFM2b: SFin2, Topo_SF2); SF_PAR: fewer tests at a time while runs fill the cores. SF_JOB, SF_BASE: another plan of jobs and its cases (PLAN_X3M.md: x3m_job.py, x3m_base.jsonl; PLAN_X2M.md: the same job file with SF_KIND=S2M, x2m_base.jsonl).
 set -u
 IN=$HOME/${SF_IN:-SFin}; CODE=$HOME/${SF_CODE:-Topo_SF}; ROOT=$HOME/runs/PIPE; PY=$HOME/miniconda3/envs/Topo311/bin/python; BRANCH=exp/edp_screened_20261226; JOB=${SF_JOB:-sf_job.py}; BASE=${SF_BASE:-sf_base.jsonl}
 stop() { echo "STOP $(date -u +%FT%TZ): $*"; exit 1; }

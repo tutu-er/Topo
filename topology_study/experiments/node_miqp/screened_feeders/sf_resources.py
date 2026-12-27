@@ -1,7 +1,7 @@
 """P1.3 (PLAN_SF.md): the assumed resources of the 28 EDP-M cases (seven feeders, four scenarios), before any identification run. No fits.
 
   python sf_resources.py OUT.json OUT.md
-  python sf_resources.py OUT.json OUT.md S3M F101,F34,F95        another kind and fewer feeders (PLAN_X3M.md: the same scenarios at load x 3)
+  python sf_resources.py OUT.json OUT.md S3M F101,F34,F95        another kind and fewer feeders (PLAN_X3M.md, PLAN_X2M.md: the same scenarios at load x 3, x 2)
 
 Passive use: the 20 passive days. Flexibility: what the participants would offer in each hour of day 6 (hours 120-143, the probing day), with the
 charge that the passive history left and no order earlier in the day. The true lines are used for the coverage table only."""
@@ -95,7 +95,7 @@ def main(js, md, kind="SM", feeders=",".join(("F83", "F101", "F100", "F397", "F3
     both = lambda x, k: each(x, lambda c: f"{min(c[k]):.0f}, {np.mean(c[k]):.0f}")
     charge = lambda x: " / ".join(f"{100*avg(x, lambda c: c['soc'][i]):.0f}%" for i in (1, 2, 3))
     qq = lambda x, k, u="{:.2g}": " / ".join(u.format(np.mean([c[k][i] for c in R[x]])) for i in (0, 2, 4))
-    L = ["# P1.3: the assumed resources, before any identification run" if kind == "SM" else "# The assumed resources at load x 3, before any identification run", "", f"Written by `sf_resources.py`. {len(ORDER)} feeders, four fixed scenarios each (physical draws 0, 1, 0, 1; resource configurations 0, 0, 1, 1). M-Adaptive is a scenario assumption, not a survey of installed equipment.", "",
+    L = ["# P1.3: the assumed resources, before any identification run" if kind == "SM" else f"# The assumed resources at load x {kind[1]}, before any identification run", "", f"Written by `sf_resources.py`. {len(ORDER)} feeders, four fixed scenarios each (physical draws 0, 1, 0, 1; resource configurations 0, 0, 1, 1). M-Adaptive is a scenario assumption, not a survey of installed equipment.", "",
          "## Who and how large", "", "Smallest / median / largest participant, mean of the four scenarios.", "",
          "| feeder | customers | participants, by scenario | scale s | PV, kWp | battery, kW | battery, kWh | all PV, kWp | all batteries, kW / kWh | PV below one panel (0.4 kWp) | batteries below 1 kWh |", "|---|---:|---|---|---|---|---|---:|---|---|---|"]
     for x in ORDER:
