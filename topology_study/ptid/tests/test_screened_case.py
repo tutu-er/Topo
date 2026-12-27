@@ -9,6 +9,8 @@ the networks):
   - gate 4: a day without orders gives the passive observations (1e-11 pu); gate 8: a day rebuilt from its log is the live day;
   - the data do not depend on the case's length (5 to 20 days), which ends with the record;
   - sizes are s U(2, 4) kWp and s U(3, 6) kW, 4 hours, for the customers drawn with 0.6; the reference is the development pool's;
+  - S3M (2026-12-27): S3's customers, gross demand, Q and meters with SM's microgrids, unscaled sizes, roofs, PV window and noise; s = min(1, 3 E / E_REF), and
+    the hour's cap is 25% of the scaled mean gross demand of the history;
   - one rule tells an M case by its name; other seeds, draws and reserved feeders are refused."""
 import json
 import sys
@@ -138,6 +140,32 @@ def test_sizes(base):
         assert .35 < is_mg.mean() < .85
 
 
+@pytest.mark.parametrize("base", ("F101", "F34", "F95"))
+@pytest.mark.parametrize("draw", range(4))
+def test_scaled_microgrids(base, draw):
+    m, sm, dm = data(base+"S3M", draw, 144)
+    one, s1, _ = data(base+"SM", draw, 144)
+    f, sf, df = data(base+"S3", draw % 2, 144)
+    assert SC.household(m.name) == f.name and m.der == one.der == "mg_balanced" and m.scale == 3. and (m.physical, m.configuration) == (draw % 2, draw//2)
+    assert m.key == one.key and m.kids == f.kids and m.roots == f.roots and m.truth()[0] == f.truth()[0]
+    assert np.array_equal(m.demand()[0], f.demand()[0]) and np.array_equal(sm.q, sf.q) and np.array_equal(sm.v0, sf.v0) and np.array_equal(m.services(), f.services())
+    assert np.array_equal(dm["V0sq"], df["V0sq"])
+    ones = np.ones((4, f.n))
+    assert same(sm.meters.read(7, ones, ones, ones, ones[:, 0], ones[:, 0]+0j), sf.meters.read(7, ones, ones, ones, ones[:, 0], ones[:, 0]+0j))
+    e = 24*E.profiles(SC.BASES[base]+"s")[:, :120].mean(axis=1)
+    a, b = m.mg(), one.mg()
+    ratio = np.minimum(1., 3*e/SC.E_REF)/np.minimum(1., e/SC.E_REF)
+    assert np.array_equal(a[0], b[0]) and np.array_equal(a[2], b[2]) and np.array_equal(a[5], b[5]) and 1. < ratio.max() <= 3.+1e-12
+    assert all(np.allclose(a[i], ratio*b[i], rtol=1e-12, atol=0) for i in (1, 3, 4)) and np.allclose(a[4], 4*a[3])
+    pv, pv1 = m.demand()[0]*BASE_KW-hh.Batteries(m).pre[:len(m.demand()[0])], one.demand()[0]*BASE_KW-hh.Batteries(one).pre[:len(one.demand()[0])]
+    assert np.allclose(pv, ratio*pv1, rtol=1e-9, atol=1e-9)
+    is_mg = a[0]
+    assert np.array_equal(sm.p[:, ~is_mg], sf.p[:, ~is_mg]) and same(data(base+"S3M", draw, 144, plain=True)[2], df)
+    h = sm.hours(0, START)
+    cap = P.order_cap(h, replace(m, hours=START))
+    assert np.isclose(cap, .25*m.demand(0)[0][:4*START].sum(axis=1).mean(), rtol=1e-12) and np.isclose(cap, P.order_cap(h, m), rtol=1e-12)
+
+
 def test_reference_energy():
     assert abs(SC.reference_kwh()-SC.E_REF) < 5e-5
 
@@ -153,10 +181,9 @@ def test_length(base, kind):
         assert all(np.array_equal(d[k], long[2][k][:hours]) for k in d)
 
 
-@pytest.mark.parametrize("base", ("F101", "F34"))
-@pytest.mark.parametrize("draw", (0, 3))
+@pytest.mark.parametrize("base, draw", [(b+k, d) for b in ("F101", "F34") for k in ("SM", "S3M") for d in (0, 3)]+[("F101S3M", 2), ("F34S3M", 2), ("F95S3M", 1)])
 def test_gates_3_4_and_8(base, draw):
-    f, sim, passive = data(base+"SM", draw, 144)
+    f, sim, passive = data(base, draw, 144)
     B = hh.Batteries(f)
     nets, socs, _ = B.run(0, B.T, B.kwh/2)
     assert np.abs(nets/BASE_KW-sim.p).max() <= 1e-12 and socs.min() >= -1e-9 and (socs <= B.kwh+1e-9).all()
@@ -195,7 +222,7 @@ def test_names_and_refusals():
         for k in range(SC.DRAWS[SC.LAYOUTS[layout][1]]):
             f = mc.make_main(layout, 81, k, "feeder")
             assert f.name == f"main_edp_feeder_{layout}_{k}_n{f.n}_s81" and mc.is_microgrid(f.name) == bool(f.der)
-    for bad in ((("F101S", 82, 0)), ("F101S", 81, 2), ("F101SM", 81, 4), ("F101SM", 93, 0)):
+    for bad in ((("F101S", 82, 0)), ("F101S", 81, 2), ("F101SM", 81, 4), ("F101SM", 93, 0), ("F101S3M", 81, 4), ("F101S3M", 82, 0)):
         with pytest.raises(SystemExit):
             mc.make_main(bad[0], bad[1], bad[2], "feeder")
     assert not {E.FEEDERS[x]["head"] for x in E.FEEDERS} & set(W.HOLD_OUT.values())

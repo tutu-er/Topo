@@ -6,6 +6,7 @@ Layouts (feeder_case.make_feeder builds them, so make_main does too once diagnos
   F101S   the screened feeder, homes only, loads x 1                              draws 0, 1 (the physical draw)
   F101S3  the same with loads x 3 (the matched reference; the first real-feeder runs' load convention)  draws 0, 1
   F101SM  the same as F101S with M-Adaptive resources    draws 0-3: physical draw k % 2, resource configuration k // 2
+  F101S3M the same as F101S3 with M-Adaptive resources sized to the scaled demand (the user, 2026-12-27: exploratory)  draws 0-3
 
 Customers. edp_feeder.feeder_loads keeps the customers whose recorded demand has a mean of at least 0.05 kW over the
 record's first five days (hours 0-119). The network and the truth are derived again from the customers left, with lines
@@ -28,7 +29,11 @@ number over the development load pool at the main cases' x 3. So a microgrid kee
 relative to its demand. The rest is the M sets' own model (main_cases.DERS["mg_balanced"], Case.mg_net,
 households.Microgrids): self-consumption control, half charge at the start, unity power factor, the contracted import of
 14.5 kW. The resource streams (participation, sizes, roofs, the PV window and its noise) are keyed by the SM case's own
-name, apart from every load, cable and meter stream."""
+name, apart from every load, cable and meter stream.
+
+S3M (screened_feeders/PLAN_X3M.md): S3's loads, and s = min(1, 3 E / E_REF), so a microgrid keeps its size relative to
+the scaled demand. It draws from the SM case's own resource streams (`twin`): the same microgrids, unscaled sizes,
+roofs, PV window and PV noise. The hour's cap is a share of the scaled gross demand by itself (probe_cert.order_cap)."""
 from __future__ import annotations
 
 import zlib
@@ -44,8 +49,8 @@ from ptid.runs.node_study import BASE_KW, Meters
 
 BASES = {"F101": "48_4", "F397": "39_7", "F34": "37_1", "F95": "47_1", "F83": "45_1", "F100": "48_3", "F36": "37_4"}
 PCC = {"48_4": "48", "39_7": "39", "37_1": "37", "47_1": "47", "45_1": "45", "48_3": "48", "37_4": "37"}
-KINDS = {"S": 1., "S3": LOAD_SCALE, "SM": 1.}       # the load scale of each kind
-DRAWS = {"S": 2, "S3": 2, "SM": 4}
+KINDS = {"S": 1., "S3": LOAD_SCALE, "SM": 1., "S3M": LOAD_SCALE}       # the load scale of each kind
+DRAWS = {"S": 2, "S3": 2, "SM": 4, "S3M": 4}
 DROP_BELOW = .5e-3                                  # ohm a phase conductor: the network-reduction threshold (RF2's)
 RECORD = 480                                        # hours used of the record (its 481st value begins a 21st day)
 SEED_ONLY = 81                                      # the development seed of the real feeders
@@ -102,9 +107,9 @@ class KeptMeters(Meters):
 @dataclass(frozen=True)
 class ScreenedCase(FC.FeederCase):
     base: str = ""                  # the EDP layout (F101)
-    kind: str = ""                  # S, S3 or SM
+    kind: str = ""                  # S, S3, SM or S3M
     physical: int = 0               # the unscreened case's draw whose cables, factors and noise the customers keep
-    configuration: int = 0          # SM: the resource configuration
+    configuration: int = 0          # SM, S3M: the resource configuration
 
     @lru_cache(maxsize=None)
     def unscreened(self):
@@ -127,18 +132,18 @@ class ScreenedCase(FC.FeederCase):
         return p[:, list(kept(self.base))], v0
 
     def loads(self, extra_hours=24):
-        """P and Q of the kept customers as in the unscreened case; SM: P is each microgrid's net power, Q the loads'."""
+        """P and Q of the kept customers as in the unscreened case; with microgrids P is each one's net power, Q the loads'."""
         p, q, v0 = self.unscreened().loads(self.spare(extra_hours))
         at = list(kept(self.base))
         p, q = p[:, at], q[:, at]
         return (self.mg_net(p*BASE_KW)/BASE_KW if self.der else p), q, v0
 
     def resource_scale(self):
-        """s_i of M-Adaptive."""
-        return np.minimum(1., np.array(daily_kwh(self.base))/E_REF)
+        """s_i of M-Adaptive: the customer's daily demand at the case's load scale over the reference, at most 1."""
+        return np.minimum(1., self.scale*np.array(daily_kwh(self.base))/E_REF)
 
     def mg(self):
-        """The M sets' draw (from this case's own stream) with every capacity times s_i."""
+        """The M sets' draw (from the SM case's own stream) with every capacity times s_i."""
         is_mg, kwp, orient, bat, kwh, tou = super().mg()
         s = self.resource_scale()
         return is_mg, s*kwp, orient, s*bat, s*kwh, tou
@@ -156,14 +161,15 @@ def make(layout, seed, index=0):
     label = f"edp_feeder_{layout}_{index}"
     return ScreenedCase(kids=kids, roots=roots, label=label, seed=seed, profiles=tuple(range(n)),
                         pool=f"feeder_{feeder}", start=0, scale=KINDS[kind], feeder=feeder, drop=E.spec(feeder)["drop"],
-                        three_phase=True, der="mg_balanced" if kind == "SM" else "", base=base, kind=kind,
-                        physical=index % 2, configuration=index//2)
+                        three_phase=True, der="mg_balanced" if kind.endswith("M") else "", base=base, kind=kind,
+                        physical=index % 2, configuration=index//2,
+                        twin=f"edp_feeder_{base}SM_{index}" if kind == "S3M" else "")
 
 
 def household(name):
-    """The name of the S case with the same customers, loads and meters as an SM case."""
+    """The name of the S (S3) case with the same customers, loads and meters as an SM (S3M) case."""
     f = make(name.split("_feeder_")[1].split("_")[0], SEED_ONLY, int(name.split("_")[4]))
-    return make(f.base+"S", SEED_ONLY, f.physical).name
+    return make(f.base+f.kind[:-1], SEED_ONLY, f.physical).name
 
 
 def reference_kwh():
