@@ -1921,6 +1921,25 @@ def full(args):
                 report(None, pr)
 
 
+PROP_ARMS = ("WGT", "W0T", "W0NT", "WGBT")    # PROP and its ablations: their line price is P2
+
+
+def prop_penalty(arms):
+    """P2 as the default line price of PROP. With PTID_PENALTY set, that price is used as before. Unset, the module's
+    default is the historical one ("orig"): runs of PROP_ARMS alone then get "p2" (in the environment too, for the
+    workers), runs without them keep "orig", and a mixture is refused, since its arms would need different prices."""
+    if "PTID_PENALTY" in os.environ:
+        return
+    prop = [a for a in arms if a in PROP_ARMS]
+    if not prop:
+        return
+    if len(prop) < len(arms):
+        raise SystemExit(f"arms {','.join(arms)}: PROP's line price is P2, the others' default the historical one; set "
+                         "PTID_PENALTY to p2 or orig")
+    os.environ["PTID_PENALTY"] = model_module.PENALTY = "p2"
+    print("line price: P2 (PROP's default)", flush=True)
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=("show", "run", "summary", "probe", "ladder", "check", "scan", "plot", "full",
@@ -1977,6 +1996,8 @@ def main():
     if args.p_s is not None:                    # set before any worker starts, so every process sees it
         os.environ["PTID_P_S"] = str(args.p_s)
         model_module.P_S = args.p_s or None
+    if args.command in ("run", "ladder", "full"):
+        prop_penalty(args.arms)
     {"show": show, "run": run, "summary": summary, "probe": probe, "ladder": ladder, "check": check,
      "scan": scan, "plot": plot, "full": full, "hidden-check": hidden_check,
      "hidden-summary": hidden_summary}[args.command](args)

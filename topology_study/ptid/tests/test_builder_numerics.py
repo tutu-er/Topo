@@ -1,5 +1,6 @@
-"""The R-hat QP's numerical retry (ptid.method.builders.r_hat; E15's F34_1, 2026-12-06): when Gurobi ends the first
-solve with status NUMERIC, the same QP is solved again with NumericFocus 3; a first solve that ends optimal is
+"""The R-hat QP's check and retry (ptid.method.builders.r_hat): when Gurobi's first solve does not end optimal, or its
+answer does not fit as well as it reports, the same QP is solved again by dual simplex (until 2026-12-27: with
+NumericFocus 3, on status NUMERIC only); a first solve that ends optimal and sound is
 never re-solved, so the builders' trees stay the same wherever the earlier code did not stop with an error."""
 import gurobipy as gp
 import numpy as np
@@ -16,7 +17,7 @@ def data(seed=3, T=60, n=4):
 
 
 class Flaky:
-    """A real Gurobi model whose first `bad` optimize calls report NUMERIC; it records resets and NumericFocus."""
+    """A real Gurobi model whose first `bad` optimize calls report NUMERIC; it records resets and Method."""
     made = []
 
     def __init__(self, *args, bad=1, **kw):
@@ -35,7 +36,7 @@ class Flaky:
 
     def optimize(self):
         self.calls += 1
-        self.focus.append(self.model.Params.NumericFocus)
+        self.focus.append(self.model.Params.Method)
         self.model.optimize()
 
     def reset(self):
@@ -50,14 +51,14 @@ class Flaky:
 REAL = gp.Model
 
 
-def test_numeric_first_solve_is_solved_again_with_numeric_focus(monkeypatch):
+def test_numeric_first_solve_is_solved_again_by_dual_simplex(monkeypatch):
     P, Y = data()
     reference = builders.r_hat(P, Y, 1.)
     Flaky.made = []
     monkeypatch.setattr(builders.gp, "Model", Flaky)
     R = builders.r_hat(P, Y, 1.)
     m = Flaky.made[-1]
-    assert (m.calls, m.resets, m.focus) == (2, 1, [0, 3])
+    assert (m.calls, m.resets, m.focus) == (2, 1, [-1, 1])
     assert np.allclose(R, reference, atol=1e-6*np.abs(reference).max())
 
 
@@ -67,7 +68,7 @@ def test_optimal_first_solve_is_not_solved_again(monkeypatch):
     monkeypatch.setattr(builders.gp, "Model", lambda *a, **k: Flaky(*a, bad=0, **k))
     builders.r_hat(P, Y, 1.)
     m = Flaky.made[-1]
-    assert (m.calls, m.resets, m.focus) == (1, 0, [0])
+    assert (m.calls, m.resets, m.focus) == (1, 0, [-1])
 
 
 def test_numeric_twice_is_still_an_error(monkeypatch):

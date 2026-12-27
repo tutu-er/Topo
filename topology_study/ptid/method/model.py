@@ -18,10 +18,12 @@ from __future__ import annotations
 import copy
 import math
 import os
+import warnings
 
 import gurobipy as gp
 import numpy as np
 
+from . import solvelog
 from .sets import basis, canonical, is_line
 
 BOUND = 1.                    # upper bound of every r_C and x_C (pu: 0.8 ohm at 0.4 kV, 200 kVA); the registered code's 2,
@@ -118,6 +120,17 @@ def time_basis(T, u=None):
     return U[:, s > 1e-8]
 
 
+class NoiseEstimateError(ZeroDivisionError):
+    """The saturated model leaves no residual degree of freedom, so the data cannot give a noise variance."""
+
+
+class NumericalError(RuntimeError):
+    """A solver gave no usable answer to a fit (not a topology rejection)."""
+
+
+WEAK_NOISE = .10    # the noise estimate is reported as weak when its relative standard error sqrt(2 / dof) is above this
+
+
 def saturated_sigma2(P, Q, Y, gamma, u=None):
     """Noise variance: residual of the saturated model (every R_ij, X_ij free, symmetric) under M; with u the load's
     terms R_is, X_is are free as well (the saturated model, draft v16 eq. 5), so the estimate does not depend on where
@@ -139,6 +152,14 @@ def saturated_sigma2(P, Q, Y, gamma, u=None):
     theta, _, rank, _ = np.linalg.lstsq(F, Yp.ravel(), rcond=1e-10)
     sse = float(np.sum((Yp.ravel()-F@theta)**2))
     dof = (T-E.shape[1])*(n-int(gamma == 1.))-int(rank)
+    if dof <= 0:
+        raise NoiseEstimateError(f"the noise variance cannot be estimated: {T} readings of {n} meters leave {dof} "
+                                 f"degrees of freedom after the saturated model's {int(rank)} parameters; use more hours")
+    if math.sqrt(2/dof) > WEAK_NOISE:
+        text = (f"weak noise estimate: {dof} degrees of freedom ({T} readings of {n} meters), "
+                f"relative standard error {math.sqrt(2/dof):.0%}")
+        solvelog.check("noise", text, size=n)
+        warnings.warn(text, RuntimeWarning, stacklevel=2)
     return sse/dof
 
 
@@ -232,25 +253,63 @@ def factor_scaled(G, b, yy):
     return A, c, const, np.where(live, d, 0.)
 
 
+BOX_TOL = 1e-6      # a bounded fit is accepted when its own residual is the objective that Gurobi reports, to this share
+                    # of ||c||^2 (and of 1)
+
+
+def _box_qp(A, c, ub, method=None):
+    """(theta or None, its residual, what is wrong or None, status) of the bounded fit by Gurobi; the residual is
+    computed again from the returned theta."""
+    with gp.Model(env=env()) as m:
+        for key, value in dict(Threads=1, OptimalityTol=1e-9, FeasibilityTol=1e-9, BarConvTol=1e-12).items():
+            m.setParam(key, value)
+        if method is not None:
+            m.setParam("Method", method)
+        x = m.addMVar(A.shape[1], lb=0., ub=ub)
+        res = m.addMVar(A.shape[0], lb=-gp.GRB.INFINITY)
+        m.addConstr(res == A@x-c)
+        m.setObjective(res@res)
+        m.optimize()
+        status = int(m.Status)
+        if not m.SolCount:
+            return None, math.inf, f"status {status}, no solution", status
+        theta, reported = np.clip(x.X, 0., ub), float(m.ObjVal)
+    rss = float(np.sum((A@theta-c)**2))
+    if not (np.isfinite(theta).all() and math.isfinite(rss)):
+        return None, math.inf, f"status {status}, values not finite", status
+    if status != gp.GRB.OPTIMAL or abs(rss-reported) > BOX_TOL*max(1., float(c@c)):
+        return theta, rss, f"status {status}, residual {rss:.6g}, reported {reported:.6g}", status
+    return theta, rss, None, status
+
+
 def box_ls(A, c, ub=BOUND):
     """argmin ||A theta - c||^2 subject to 0 <= theta <= ub: the unconstrained solution when it is inside the box,
     otherwise Gurobi. LAPACK's SVD can fail to converge (once, in a polish move of the seed 82-83 M ladder,
-    2026-12-02, which stopped the whole run); Gurobi's bounded fit then gives the answer without it."""
+    2026-12-02, which stopped the whole run); Gurobi's bounded fit then gives the answer without it.
+    Gurobi's answer is checked (status, finite values, residual). One that fails is solved again by dual simplex and
+    the failure logged (solvelog.check). The first answer is kept when its residual is as good as the second's within
+    BOX_TOL (an early barrier stop at the optimum, several per search, so results do not move), otherwise the second;
+    without any usable answer: NumericalError."""
     try:
         theta = np.linalg.lstsq(A, c, rcond=None)[0]
     except np.linalg.LinAlgError:
         theta = None
     if theta is not None and theta.min() >= 0. and theta.max() <= ub:
         return theta
-    with gp.Model(env=env()) as m:
-        for key, value in dict(Threads=1, OptimalityTol=1e-9, FeasibilityTol=1e-9, BarConvTol=1e-12).items():
-            m.setParam(key, value)
-        x = m.addMVar(A.shape[1], lb=0., ub=ub)
-        res = m.addMVar(A.shape[0], lb=-gp.GRB.INFINITY)
-        m.addConstr(res == A@x-c)
-        m.setObjective(res@res)
-        m.optimize()
-        return np.clip(x.X, 0., ub)
+    if not (np.isfinite(A).all() and np.isfinite(c).all()):
+        raise NumericalError("bounded fit: the data are not finite")
+    theta, rss, wrong, status = _box_qp(A, c, ub)
+    if wrong is None:
+        return theta
+    again, rss2, still, _ = _box_qp(A, c, ub, method=1)
+    keep = theta is not None and rss <= rss2+BOX_TOL*max(1., float(c@c))
+    solvelog.check("box_ls", f"{wrong}; dual simplex: {still or 'sound'}; {'first' if keep else 'second'} kept",
+                   status, A.shape[1])
+    if again is not None and not keep:
+        return again
+    if theta is None:
+        raise NumericalError(f"bounded fit: {wrong}; dual simplex: {still}")
+    return theta
 
 
 class Fitter:

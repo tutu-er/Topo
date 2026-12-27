@@ -988,6 +988,7 @@ def main(argv):
     if a.dual_limits:                                   # an unknown arm fails here, before any work
         from ptid.runs import main_cases as mc
         assert a.dual_limits in mc.arm_settings(mc.limits("mid")), f"--dual-limits: unknown arm {a.dual_limits!r}"
+        mc.prop_penalty((a.dual_limits,))               # PROP's line price is P2 unless PTID_PENALTY says otherwise
     assert a.certs or not a.whole_tree, "--whole-tree needs --certs (it decides which certificates DUAL reports)"
     a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"

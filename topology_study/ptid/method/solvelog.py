@@ -67,3 +67,10 @@ def note(kind, status, size, seconds, **extra):
         return
     LOG.append({"step": STAGE[0], "pass": STAGE[1], "kind": kind, "size": int(size), "seconds": round(seconds, 2),
                 "status": int(status), "incumbent": None, "bound": None, "gap": None, "rel_gap": None, **extra})
+
+
+def check(what, detail, status=0, size=0):
+    """Log a numerical check that failed (kind "check"), apart from the solves: what = "noise" (few degrees of freedom),
+    "r_hat" (solved again by dual simplex) or "box_ls" (a bounded fit solved again). Written only on a failure, so the
+    log of a sound run is the same as without the checks."""
+    note("check", status, size, 0., what=what, detail=detail)
