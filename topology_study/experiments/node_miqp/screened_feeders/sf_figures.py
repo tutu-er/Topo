@@ -129,7 +129,7 @@ def sf1(plt, Z, out):
 
 def sf2(plt, Z, out):
     R = Z["read"]
-    two(plt, [(f"{d} passive days", by(R, "S", f"{d}+0", "SB", ORDER), by(R, "S", f"{d}+0", "PROP", ORDER)) for d in (8, 20)], ("SB, the best other method", "PROP"), (ORANGE, BLUE), out,
+    two(plt, [(f"{d} passive days", by(R, "S", f"{d}+0", "SB", ORDER), by(R, "S", f"{d}+0", "PROP", ORDER)) for d in (8, 20)], ("SB, the best other method on average", "PROP"), (ORANGE, BLUE), out,
         "Screened networks, recorded consumption (x 1), simulated meters. Each feeder: mean of two draws. No resources.")
 
 
@@ -144,9 +144,10 @@ def sf4(plt, Z, out, x):
     P, T = D["cables"], [tuple(t) for t in D["truth"]]
     show = [("Without resources, draw 0", [("8 days, load x 1", pick(R, "S", "8+0", "PROP", x, 0)), ("20 days, load x 1", pick(R, "S", "20+0", "PROP", x, 0)), ("8 days, load x 3", pick(R, "S3", "8+0", "PROP", x, 0)), ("20 days, load x 3", pick(R, "S3", "20+0", "PROP", x, 0))]),
             ("With microgrids, load x 1, scenario 0", [("5 passive days", pick(R, "SM", "5+0", "PROP", x, 0)), ("5 days and a day without orders", pick(R, "SM", "5+1", "NOORD", x, 0)), ("5 days and one probing day", pick(R, "SM", "5+1", "PROP", x, 0)), ("20 passive days", pick(R, "SM", "20+0", "PROP", x, 0))])]
-    level = lambda L, t: sum(set(t) < set(s) for s in L)
+    where = {i: k for k, i in enumerate(Q.order(T, D["n"]))}
+    rows_of = lambda L: rows(L, where)
     trees = [[tuple(t) for t in q["tree"]] for _, c in show for _, v in c for q in v]
-    deep = 1+max(level(L, t) for L in [T]+trees for t in L)
+    deep = 1+max(v for L in [T]+trees for v in rows_of(L).values())
     fig = plt.figure(figsize=(11.5, 3.9+.62*5+.17*deep*5))
     top, low = fig.add_gridspec(2, 1, height_ratios=(3.6, .62*5+.17*deep*5), hspace=.32)
     a, c = (fig.add_subplot(g) for g in top.subgridspec(1, 2, wspace=.08, width_ratios=(1, 1.25)))
@@ -154,23 +155,22 @@ def sf4(plt, Z, out, x):
     a.set(yticks=[], xlabel="cable length from the feeder's head, m", title=f"{x}: cables as installed ({len(P)} buses)")
     reduced(c, D, T)
     axs = low.subgridspec(5, 2, hspace=.62, wspace=.06).subplots(sharex=True, sharey=True)
-    where = {i: k for k, i in enumerate(Q.order(T, D["n"]))}
-    for col, (head, rows) in enumerate(show):
+    for col, (head, cases) in enumerate(show):
         for i, t in enumerate(T):
-            bar(plt, axs[0][col], where, level(T, t), t, SOFT, Q.LETTERS[i])
+            bar(plt, axs[0][col], where, rows_of(T)[t], t, SOFT, Q.LETTERS[i])
         axs[0][col].set_title(f"{head}: true lines", loc="left", fontsize=8.5)
-        for k, (name, q) in enumerate(rows):
+        for k, (name, q) in enumerate(cases):
             ax = axs[k+1][col]
             if not q:
                 ax.set_title(f"{name}: not run", loc="left", fontsize=8.5, color=SOFT)
                 continue
             L = [tuple(t) for t in q[0]["tree"]]
-            p, false = Q.pair(T, L)
+            (p, false), at = Q.pair(T, L), rows_of(L)
             for i, (t, g) in enumerate(zip(T, p)):
                 if g is not None:
-                    bar(plt, ax, where, level(L, g), g, BLUE if tuple(g) == t else ORANGE, Q.LETTERS[i])
+                    bar(plt, ax, where, at[tuple(g)], g, BLUE if tuple(g) == t else ORANGE, Q.LETTERS[i])
             for g in false:
-                bar(plt, ax, where, level(L, g), g, AQUA)
+                bar(plt, ax, where, at[tuple(g)], g, AQUA)
             lost = [Q.LETTERS[i] for i, g in enumerate(p) if g is None]
             ax.set_title(f"{name}: {q[0]['kept']} of {D['n']} customers ({acc(q[0]):.0f}%)"+(f"; missing {', '.join(lost)}" if lost else "")+(f"; {len(false)} other" if false else ""), loc="left", fontsize=8.5)
     for ax in axs.ravel():
@@ -186,6 +186,18 @@ def sf4(plt, Z, out, x):
     note(fig, "Above: original EDP cables (left; at each dot: customers kept + left out) and the screened network (right). Below: trees found from simulated readings; microgrids are assumed.\n"
          f"{x} is one of three feeders chosen for illustration; the draw and the scenario are always number 0.", y=.045)
     fig.savefig(out, bbox_inches="tight")
+
+
+def rows(L, where):
+    """The row of every line: under the lines that contain it, and never beside a line whose customers lie between its own."""
+    at, span = {}, {}
+    for t in sorted(L, key=lambda t: (-len(t), min(where[i] for i in t))):
+        a, b = min(where[i] for i in t), max(where[i] for i in t)
+        r = 1+max((at[s] for s in at if set(t) < set(s)), default=-1)
+        while any(at[s] == r and span[s][0] <= b and a <= span[s][1] for s in at):
+            r += 1
+        at[t], span[t] = r, (a, b)
+    return at
 
 
 def cables(a, P):
@@ -337,9 +349,12 @@ def sf7(plt, Z, out):
         raise Say
     fig, axs = plt.subplots(1, len(X), figsize=(3.2*len(X)+.5, 3.2), squeeze=False, gridspec_kw=dict(wspace=.3))
     for ax, x in zip(axs[0], X):
-        for q, color in zip([q for q in L if q["feeder"] == x], (BLUE, ORANGE)):
-            at = [i for i, (n, _) in enumerate(STEPS) if n in q["residual"]]
-            y = [q["residual"][STEPS[i][0]]+q["price"][STEPS[i][0]] for i in at]
+        curve = lambda q: [(i, q["residual"][n]+q["price"][n]) for i, (n, _) in enumerate(STEPS) if n in q["residual"]]
+        Y = [q for q in L if q["feeder"] == x]
+        if len(Y) == 2 and curve(Y[0]) == curve(Y[1]):                     # two lines of one error have one curve
+            Y = [dict(Y[0], customers=f"{Y[0]['customers']} and of {Y[1]['customers']} (one error)")]
+        for q, color in zip(Y, (BLUE, ORANGE)):
+            at, y = zip(*curve(q))
             ax.plot(at, y, color=color, lw=1.6, marker="o", ms=6, mec="white", mew=1, zorder=3, label=f"line of {q['customers']}")
         ax.axhline(0, color=INK, lw=.9, ls=(0, (4, 3)), zorder=2)
         ax.set(xticks=range(len(STEPS)), xlim=(-.3, len(STEPS)-.7))

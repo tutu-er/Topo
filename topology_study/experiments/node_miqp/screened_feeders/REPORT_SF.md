@@ -1,6 +1,25 @@
 # The screened real feeders: report (SF)
 
-Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evidence. Runs started 2026-12-26 11:33 UTC (240 jobs, code 725ba0a0). This file grows stage by stage; numbers come from the files named in each part.
+Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evidence. Runs started 2026-12-26 11:33 UTC (240 jobs, code 725ba0a0). This file grew stage by stage; numbers come from the files named in each part. All 240 runs are finished (2026-12-26 23:47 UTC).
+
+## Summary (2026-12-27)
+
+| MAST accuracy, % | 8 days | 20 days |
+|---|---:|---:|
+| seven feeders, recorded load (x 1): PROP / SB | 40.5 / 28.7 | 48.9 / 31.2 |
+| the same, load x 3 (reference): PROP / SB | 71.2 / 45.9 | 77.2 / 54.6 |
+
+| four feeders with assumed microgrids, x 1 | PROP 5 + 0 | PROP 6 + 0 | 5 + 1 without orders | **PROP 5 + 1** | PROP 8 + 0 | PROP 20 + 0 | SB 6 + 0 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| MAST accuracy, % | 35.0 | 32.5 | 36.0 | **37.3** | 36.1 | 43.6 | 26.3 |
+
+1. **At the recorded load PROP does not find these networks from 20 days** (48.9%; the rule asked 80%). At three times the load it reaches 77.2% on the same networks. The limit is mostly the signal: the voltage changes are too small against the meter error.
+2. **PROP is better than SB** on average in every passive setting (+6 to +25 points; all four intervals computed are above 0).
+3. **The orders of one day do not raise accuracy by an amount that is shown**: +1.2 points [-2.2, +4.3] against the same day without orders. F101, F34 and F95 gain 3.8, 2.9 and 1.2; F397 loses 3.0, from one of its four scenarios.
+4. **The framework is better than six passive days** (+4.8 [+0.3, +11.2], shown), but most of that is the second search of the day end (+3.6 on the same readings), not the orders.
+5. **One probing day does not replace 20 passive days** (-6.4 [-14.4, -0.2]).
+6. **Microgrids without orders make identification harder at 6 days** (-6.3 [-15.2, -0.4], shown), not at 20 days (-0.7).
+7. No wrong certificate in any run; 32 lines certified, all right, none of them at 5 or 6 days.
 
 ## P0. Customers and networks (`RESULTS_P0.md`)
 
@@ -126,7 +145,7 @@ Group SFML, 32 runs (four feeders, four scenarios), all finished, copied with eq
 - Solver check: 178 of 437 node problems stopped at 8 days and 147 of 451 at 20 days, largest open gap 1,927 in H. PROP's tree scores better than the true tree in all 32 runs, by at least 9 in H.
 - The paired comparisons with the closed-loop days wait for the groups SFM1, SFM2 and SFM2b.
 
-## P3, second part: the closed-loop day on F101 and F34 (read 2026-12-26 20:15 UTC)
+## P3, second part: the closed-loop day on F101 and F34, before the other two feeders (read 2026-12-26 20:15 UTC)
 
 Group SFM1, 40 jobs (two feeders, four scenarios each), all finished, copied with equal checksums. **Two of the four feeders: nothing below is "shown" under section 7 of the plan before F397 and F95 are in.**
 
@@ -165,4 +184,103 @@ empty list. The method, the scores and the choice of the tree are not involved.
 - **Repair:** one line in `leader_fixed.py` (code b679d1ca) and a test that fails without it and passes with it. The failed day, repeated on the PC with 10 s node limits, then passed every check and gate. On the server 1,206 of 1,206 tests and
   112 of 112 cases passed.
 - **Runs:** five F397 days go to a new group SFM2b with the repaired code: days without orders of scenarios 1 and 3, days with orders of scenarios 0, 1 and 3 (not begun before). Their starts stay from SFM2. The registered settings are the same.
+- **End:** all five finished by 23:47 UTC and passed every check; the simulated world of every scenario is the same in both groups. The two failed attempts stay in the logs of SFM2; their results are the repeated runs.
 
+## P3 as a whole: four feeders, 16 scenarios (read 2026-12-27 00:00 UTC; `RESULTS_RUNS.md`)
+
+| MAST accuracy, % | F101 | F34 | F397 | F95 | mean |
+|---|---:|---:|---:|---:|---:|
+| PROP 5 + 0 | 28.2 | 46.7 | 36.9 | 28.3 | 35.0 |
+| PROP 6 + 0 | 26.9 | 43.9 | 29.7 | 29.5 | 32.5 |
+| NOORD 5 + 1 | 27.6 | 45.5 | 43.2 | 27.9 | 36.0 |
+| **PROP 5 + 1** | 31.4 | 48.4 | 40.3 | 29.1 | 37.3 |
+| PROP 8 + 0 | 28.2 | 45.9 | 40.3 | 29.9 | 36.1 |
+| PROP 20 + 0 | 33.3 | 52.9 | 56.8 | 31.6 | 43.6 |
+| SB 6 + 0 | 16.7 | 36.9 | 22.0 | 29.5 | 26.3 |
+| household, PROP 6 + 0 | 28.2 | 48.4 | 49.2 | 29.5 | 38.8 |
+
+| Registered comparison, points | mean [95% interval] | scenarios better / worse / equal | shown |
+|---|---|---|---|
+| framework: PROP 5 + 1 less PROP 6 + 0 | +4.8 [+0.3, +11.2] | 9 / 2 / 5 | yes |
+| **procurement: PROP 5 + 1 less NOORD** | **+1.2 [-2.2, +4.3]** | 5 / 1 / 10 | **no** |
+| microgrids: M less household, 6 + 0 | -6.3 [-15.2, -0.4] | 2 / 11 / 3 | yes |
+| PROP 5 + 1 less PROP 8 + 0 | +1.2 [-1.6, +4.4] | 7 / 5 / 4 | no |
+| PROP 5 + 1 less PROP 20 + 0 | -6.4 [-14.4, -0.2] | 2 / 12 / 2 | yes |
+| PROP less SB, 6 + 0 | +6.2 [+1.0, +12.2] | 8 / 4 / 4 | yes |
+
+- **Orders.** Ten of 16 scenarios end with the same number of customers. F397 decides the mean: in its scenario 0 the day with orders keeps 16 customers and the day without 23, in the other three both keep 27, 23 and 29. P1.3 had flagged this scenario: its
+  resources can hardly lower consumption. Whether that is the reason is not known. Without F397 the mean would be +2.6; that is a look after the results, not a finding.
+- **Where the framework's gain comes from.** NOORD and PROP 6 + 0 read the same data. PROP 6 + 0 searches once, from new builder trees; a day end searches twice, also from the tree that led during the day, and keeps the lower H. The second search alone gives +3.6 points
+  [-1.0, +11.0]; the orders give the other 1.2. In F397, scenarios 1 and 3, the single search ended with no line at all (13 of 59 customers), 26 and 32 in H above the tree that the second search found (27 and 29 customers). **So PROP's single search can fail badly on this feeder.**
+- **An observation, not a registered comparison:** with orders the two searches of a day end reach the same H in 11 of 16 scenarios, without orders in 3. With the single new search on both sides, orders give +5.1 points [+0.5, +11.6]. Orders seem to make the search
+  steadier, but the second search already brings most of that without them.
+- **Microgrids.** The loss of 6.3 points is mostly F397 (-19.5), where the two failed searches count. With the day end's two searches the loss is 2.8 (the household runs search once). At 8 days it is -2.5 [-7.5, +1.7] and at 20 days -0.7 [-4.4, +2.8]: not shown.
+- **The day itself** (16 days): orders in all 384 hours, 97% of the hour's cap used on average, exactly at the cap in 11 hours, 9 to 22 participants. 1,838 kWh accepted, 97.5% delivered. Committed cost a day: F101 199, F34 402, F397 191, F95 256 CNY; settled 3% less. No limit
+  of power, charge, import, cap or voltage was broken.
+- **No exact tree** in any of the 96 PROP and NOORD trees and in SB's 16. Certified lines: 4 at 20 days, all right; none at 5, 6 or 8 days. No wrong certificate.
+- **Solver check:** node problems stopped: 284 of 737 with orders, 255 of 668 without, 125 of 371 at 6 + 0, 147 of 451 at 20 + 0; largest open gap 4,174 in H. The trees are not proven best for their data. Yet every day-end tree scores better than the true tree, by 15 to 40 in H: more
+  search on the same readings would not bring the truth.
+
+**P3 by the rules fixed before the runs.** Framework: shown. Procurement: not shown. One probing day is not as good as 20 passive days. Microgrids: a loss, shown at 6 days.
+
+**P5.** The plan's advice rule asks for PROP less NOORD of at least 1 point on F34 and F397 together. It is -0.1 (+2.9 and -3.0). **My advice is therefore not to run P5.** The user decides.
+
+## P4: why lines are missed (`RESULTS_LINES.md`)
+
+**Causes of all 280 errors in PROP's 104 passive runs** (one error = missing and false lines that belong together):
+
+| cases | errors | too little excitation | random noise | line penalty | search |
+|---|---:|---:|---:|---:|---:|
+| x 1, 8 days | 39 | 23 | 9 | 6 | 1 |
+| x 1, 20 days | 34 | 12 | 10 | 10 | 2 |
+| x 3, 8 days | 28 | 6 | 14 | 7 | 1 |
+| x 3, 20 days | 25 | 1 | 15 | 6 | 3 |
+| microgrids, 6 days | 54 | 27 | 17 | 7 | 3 |
+| microgrids, 8 days | 50 | 25 | 14 | 8 | 3 |
+| microgrids, 20 days | 50 | 23 | 16 | 8 | 3 |
+
+- At the recorded load the most frequent cause is that even error-free readings hold almost nothing about the line. At x 3 it nearly disappears and random meter noise remains. Search causes 16 of the 280, but the two empty trees of F397 are among them.
+- **What a day of orders adds.** The 73 true lines missed at 5 + 0 belong to 46 errors. The readings prefer the truth (dH > 0) in 3 of them after a sixth passive day, in **11 with the orders** and in 25 after 20 passive days. The orders add 3.4 to dH on average
+  (F101 0.4, F34 2.0, F95 8.2, F397 9.0); 14 more passive days add 19.9. So the orders do what they are for, but one day at these caps adds about a sixth of what 14 passive days add. Of the 73 lines, 7 are then found, against 3 without orders and 16 at 20 days.
+- **dH > 0 is needed, not sufficient.** F397 has dH of +21 to +93 for all its missed lines at 20 days and still finds none of the 12 exactly: other wrong trees, a few customers away from the truth, fit the readings better.
+- **The six questions** on eight representative lines (scenario 0; the missed line with most and with fewest customers of each feeder):
+  1. *Candidate pool:* only two of the eight (F34's line of 51 and F95's of 45) were ever generated in a passive run. No builder proposed any of them at 6 days.
+  2. *Question:* never as a whole. A question adds 2 to 4 customers; the missed lines have 9 to 51. For five of the eight at least 20 questions on a part of the line were asked; for the shorter lines of F34 (10) and F397 (11) none, for F95's (12) one.
+  3. *Resources:* 62 to 78% of a line's customers have a microgrid; that was not the limit.
+  4. *Separation:* the orders add 0.0 to 0.2 on F101 and on F34's line of 10, and 2.6 to 13.7 on the others.
+  5. *Score or price:* F101's two lines and F34's line of 10 fail on the line penalty (6.8 to 7.3), which exceeds what even error-free readings of 20 days give (0.2 to 3.8). On F397 the width price of a new line at the root is 20.4, because 59 branches meet there.
+  6. *Solver:* 6 to 26 stopped node problems a run, so it cannot be excluded; but the trees found already score better than the truth.
+- dH uses the true tree and is an offline reference only. Lines of one error share one dH.
+
+## The predictions, checked
+
+| Predicted before the runs | Found | |
+|---|---|---|
+| x 1, 20 days 55 to 68%; 8 days 40 to 52%; not 80% | 48.9; 40.5 | 20 days lower than predicted |
+| x 3, 20 days 82 to 88% | 77.2 | lower |
+| PROP less SB at x 1 within 5 points | +17.7 and +11.8 | wrong; PROP is much better |
+| microgrids at 6 days -5 to +8 | -6.3 | lower |
+| orders +1 to +5; F34 most, F95 least | +1.2; F101 most, F397 least | size right, order wrong |
+| one probing day does not replace 20 days on F34 and F95 | -4.5 and -2.5 | right |
+
+## What these results do and do not say
+
+- **Original data:** EDP's cables and the consumption of its customers. **Screened network:** customers below 0.05 kW left out, lines under 0.5 milliohm merged. **Simulated:** all voltages and meter errors. **Assumed:** every microgrid, its PV, battery, control, prices and offers (M-Adaptive).
+  EDP has no such microgrids in these data.
+- Seven development feeders for the passive results, four for the probing day. Scenarios of a feeder are repetitions, not new networks. An interval from four feeders is a rough guide.
+- Load x 3 is a reference, not recorded data.
+- F101, F397 and F34 are shown as illustrations because the plan named them, always with draw or scenario 0. On F101 at x 3 the other draw is much worse at 20 days (51 against 100%), so its picture is favourable.
+- One setting only: M-Adaptive with one day of orders. The results say nothing about larger resources, other tariffs or more probing days.
+
+## Figures (`figures/`, drawn by `sf_figures.py`)
+
+| Figure | Shows |
+|---|---|
+| `sf1_screening` | customers kept and left out, lines before and after |
+| `sf2_passive` | PROP and SB on all seven feeders, 8 and 20 days, x 1 |
+| `sf3_load` | PROP at x 1 and x 3 |
+| `sf4_F101`, `sf4_F397`, `sf4_F34` | cables, the network to be found, the trees found |
+| `sf5_probing` | the four feeders: passive days, the day without orders, the probing day |
+| `sf6_hours` | resources available, orders and battery charge, hour by hour |
+| `sf7_evidence` | dH of the representative lines |
+| `sf8_causes` | lost points by cause |

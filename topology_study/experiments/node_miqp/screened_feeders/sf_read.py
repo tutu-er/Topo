@@ -149,8 +149,12 @@ def show(path, out=None):
     R = [q for q in Z["records"]]
     at = lambda kind, point, method: {(q["feeder"], q["case"]): q for q in R if (q["kind"], q["point"], q["method"]) == (kind, point, method)}
     L = ["# SF: accuracy", "", "Written by `sf_read.py show`. Means over a feeder's draws or scenarios first, then over the feeders. MAST accuracy comes first.", ""]
-    if Z["missing"]:
-        L += [f"**Not finished: {len(Z['missing'])} jobs** ({', '.join(Z['missing'][:12])}{' ...' if len(Z['missing']) > 12 else ''}).", ""]
+    done = {q["job"] for q in R}
+    again, gone = [m for m in Z["missing"] if m.split("/")[1] in done], [m for m in Z["missing"] if m.split("/")[1] not in done]
+    if again:
+        L += [f"{len(again)} days ran in another group, because two of them failed in the first one ({', '.join(again)}); see the report.", ""]
+    if gone:
+        L += [f"**Not finished: {len(gone)} jobs** ({', '.join(gone[:12])}{' ...' if len(gone) > 12 else ''}).", ""]
 
     def by_feeder(title, rows, feeders):
         L.extend([f"## {title}", "", "| | "+" | ".join(feeders)+" | mean |", "|---|"+"---:|"*(len(feeders)+1)])

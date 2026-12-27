@@ -3,7 +3,8 @@
   causes PIPE OUT.json [GROUP ...]    RF3's cause of every wrong line of PROP's passive runs (real_feeders/rf3_events.py, same rules)
   lines PIPE OUT.json                 every true line that PROP misses at 5 + 0 on the M cases: the six questions, and dH = H(wrong) - H(true) of a fixed
                                       pair of trees after 5 days, 6 days, 5 + 1 and 20 days, each refitted
-  show CAUSES.json LINES.json FILE.md
+  ends PIPE OUT.json                  both searches of every day end (DUAL: N starts anew, L from the day's leading tree): H less H(true) on the day's own readings
+  show CAUSES.json[,...] LINES.json FILE.md [ENDS.json]
   evidence OUT.json I/N               every passive case: dH of every true line (the true tree without it), no run needed
   evidence-show FILE.md OUT.json ...
 
@@ -238,6 +239,34 @@ def all_lines(pipe, out):
             print(x, k, len(res[-1]["missed"]), "of", res[-1]["true"], "true lines missed at 5 + 0", flush=True)
 
 
+def ends(pipe, out):
+    """The two searches of each day end. Added after the results, to see what the second search and what the orders bring; not a registered comparison."""
+    adapt()
+    import probed_baselines as PB
+    import rf_model as M
+    import sf_tool
+    from ptid.method.mast import metrics
+    from ptid.method.model import Fitter
+    from ptid.method.sets import canonical
+    from ptid.runs import screened_case as SC
+    sf_tool.install()
+    first, res = (lambda p: json.loads(open(p, encoding="utf-8").readline())), []
+    for j, D in jobs_of(pipe, ("SFM1", "SFM2", "SFM2b")):
+        if j["cmd"][3] in ("run", "start"):
+            continue
+        _, _, _, x, k, _, _ = j["cmd"][5].split("_")
+        f = SC.make(x, 81, int(k))
+        e, truth = json.loads((D/"end.json").read_text())[f.name], canonical(f.truth()[0])
+        trees = {n: canonical(tuple(t) for t in e["trees"][n]) for n in ("N:every", "L:every", "D")}
+        m = M.model(PB.probed_data(replace(f, hours=144), first(D/"day.jsonl")["splits"]["1"]))
+        fit = Fitter(m, canonical([*truth, *(t for T in trees.values() for t in T)]))
+        H = lambda T: fit.rss(T)[0]/2+m.beta*len(T)
+        res.append(dict(feeder=x[:-2], case=int(k), kind=j["cmd"][7], path=e["why"]["D"]["path"], n=f.n, H={n: H(T)-H(truth) for n, T in trees.items()}, kept={n: metrics(T, truth, f.n)["mast_size"] for n, T in trees.items()},
+                        logged=e["why"]["D"]["H_N"]-e["why"]["D"]["H_L"]))
+        print(x, k, res[-1]["kind"], res[-1]["path"], {n: round(v, 2) for n, v in res[-1]["H"].items()}, res[-1]["kept"], round(res[-1]["logged"]-res[-1]["H"]["N:every"]+res[-1]["H"]["L:every"], 4), flush=True)
+        Path(out).write_text(json.dumps(res))
+
+
 def representative(R):
     """The registered choice: on each feeder, scenario 0, the missed true line with most customers and the one with fewest."""
     out = []
@@ -248,8 +277,8 @@ def representative(R):
     return out
 
 
-def show(causes_file, lines_file, out):
-    C, R = json.load(open(causes_file)), json.load(open(lines_file))
+def show(causes_file, lines_file, out, ends_file=None):
+    C, R = [q for c in causes_file.split(",") for q in json.load(open(c))], json.load(open(lines_file))
     L = ["# SF: why lines are missed", "", "Written by `sf_lines.py show`; rules of PLAN_SF.md, section 8. dH = H(true tree with this one error) - H(true tree): above 0 the data prefer the truth.", "",
          "## Causes of PROP's wrong lines, passive runs", "", "An event is a group of missing and false lines that belong together.", ""]
     names = ("search", "limited excitation", "structural price", "random noise", "fixed meter errors", "model mismatch")
@@ -272,6 +301,25 @@ def show(causes_file, lines_file, out):
             add = q["residual"]["PROP 5 + 1"]-q["residual"]["NOORD 5 + 1"] if "PROP 5 + 1" in q["residual"] and "NOORD 5 + 1" in q["residual"] else None
             L.append(f"| {q['feeder']} | {q['case']} | {q['customers']} | "+(f"{len(q['like'])} customers instead" if q["like"] else "no line there")+" | "+" | ".join(f(q, n) for n in P)+f" | {q['price']['5 days']:+.1f} | {q['width']['5 days']:.1f} | "
                      + ("-" if add is None else f"{add:+.1f}")+" | "+" / ".join({True: "yes", False: "no", None: "-"}[q["found"].get(n)] for n in ("6 days", "NOORD 5 + 1", "PROP 5 + 1", "20 days"))+" |")
+    of = {n: (lambda q, n=n: q["residual"][n]+q["price"][n]) for n in P}
+    L += ["", "Summary. Lines that belong to one error have one dH, so dH is counted by error. dH > 0: the data prefer the truth.", "",
+          "| feeder | missed lines | errors | dH > 0: "+" | ".join(P)+" | added by the orders, mean | by 14 more passive days, mean | lines found: 6 + 0 | NOORD 5 + 1 | PROP 5 + 1 | 20 + 0 |", "|---|"+"---:|"*(len(P)+8)]
+    for x in (*PROBE, "all"):
+        Q = [q for r in R for q in r["missed"] if x in (q["feeder"], "all")]
+        E = list({(q["feeder"], q["case"], *(round(of[n](q), 6) for n in P)): q for q in Q}.values())
+        add = lambda a, b: f"{sum(q['residual'][a]-q['residual'][b] for q in E)/len(E):+.1f}"
+        L.append(f"| {x} | {len(Q)} | {len(E)} | "+" | ".join(str(sum(of[n](q) > 0 for q in E)) for n in P)+f" | {add('PROP 5 + 1', 'NOORD 5 + 1')} | {add('20 days', '6 days')} | "
+                 + " | ".join(str(sum(q["found"].get(n) is True for q in Q)) for n in ("6 days", "NOORD 5 + 1", "PROP 5 + 1", "20 days"))+" |")
+    if ends_file:
+        E = {(e["feeder"], e["case"], e["kind"]): e for e in json.load(open(ends_file))}
+        L += ["", "## The two searches of the day end (read after the results; not a registered comparison)", "",
+              "The day end searches twice on the same readings: once from new builder trees (N, what PROP 6 + 0 does) and once from the tree that led during the day (L), and keeps the lower H. Each cell: H less H(true tree) / customers kept.", "",
+              "| feeder | scenario | without orders: N | without orders: L | kept | with orders: N | with orders: L | kept |", "|---|---:|---:|---:|---|---:|---:|---|"]
+        for x in PROBE:
+            for k in range(4):
+                c = lambda e, s: f"{e['H'][s]:+.1f} / {e['kept'][s]}"
+                a, b = E[x, k, "noord"], E[x, k, "proposed"]
+                L.append(f"| {x} | {k} | {c(a, 'N:every')} | {c(a, 'L:every')} | {a['path']} | {c(b, 'N:every')} | {c(b, 'L:every')} | {b['path']} |")
     L += ["", "## Representative lines: the six questions", ""]
     for q in representative(R):
         n = "PROP 5 + 1"
@@ -290,4 +338,4 @@ def show(causes_file, lines_file, out):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    dict(causes=causes, lines=all_lines, show=show, evidence=evidence, **{"evidence-show": evidence_show})[a[0]](*a[1:])
+    dict(causes=causes, lines=all_lines, ends=ends, show=show, evidence=evidence, **{"evidence-show": evidence_show})[a[0]](*a[1:])
