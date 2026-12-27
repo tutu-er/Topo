@@ -6,9 +6,9 @@
 #   bash sf_server.sh launch GROUP ... only after the three have passed: the groups join the queue ~/runs/PIPE, which starts if it does not run
 # This folder (~/SFin) holds the repo's screened_feeders/*.py, remaining/*.py and its tolerances, diagnostics/robustness.py, real_feeders.py, sf_base.jsonl, md5.txt.
 # It writes ~/Topo_SF (new), ~/SFin/PASSED.*, ~/SFin/log and ~/runs/PIPE; nothing else. SF_IN, SF_CODE: another pair of folders beside a running one
-# (group SFM2b: SFin2, Topo_SF2); SF_PAR: fewer tests at a time while runs fill the cores.
+# (group SFM2b: SFin2, Topo_SF2); SF_PAR: fewer tests at a time while runs fill the cores. SF_JOB, SF_BASE: another plan of jobs and its cases (PLAN_X3M.md: x3m_job.py, x3m_base.jsonl).
 set -u
-IN=$HOME/${SF_IN:-SFin}; CODE=$HOME/${SF_CODE:-Topo_SF}; ROOT=$HOME/runs/PIPE; PY=$HOME/miniconda3/envs/Topo311/bin/python; BRANCH=exp/edp_screened_20261226
+IN=$HOME/${SF_IN:-SFin}; CODE=$HOME/${SF_CODE:-Topo_SF}; ROOT=$HOME/runs/PIPE; PY=$HOME/miniconda3/envs/Topo311/bin/python; BRANCH=exp/edp_screened_20261226; JOB=${SF_JOB:-sf_job.py}; BASE=${SF_BASE:-sf_base.jsonl}
 stop() { echo "STOP $(date -u +%FT%TZ): $*"; exit 1; }
 cd "$IN" || exit 1
 md5sum --quiet -c md5.txt || stop "an input differs from its md5"
@@ -39,14 +39,14 @@ tests)
     [ "$(ls "$IN"/log/test_*.log | wc -l)" = "$n" ] && [ "$bad" = 0 ] && [ "$(tail -n 1 "$IN/log/standalone.log")" = "exit 0" ] || stop "a test failed: $(grep -L '^exit 0$' "$IN"/log/*.log | tr '\n' ' ')"
     touch "$IN/PASSED.tests"; echo "TESTS PASSED $(date -u +%FT%TZ): $n files, $(tail -qn 3 "$IN"/log/test_*.log | grep -o '[0-9]* passed' | awk '{s+=$1} END {print s}') tests" ;;
 cases)
-    pinned; "$PY" -B sf_job.py check sf_base.jsonl ${SF_PAR:-24} || stop "a case differs from the PC's"
+    pinned; "$PY" -B "$JOB" check "$BASE" ${SF_PAR:-24} || stop "a case differs from the PC's"
     touch PASSED.cases; echo "CASES PASSED $(date -u +%FT%TZ)" ;;
 launch)
     shift; pinned
     [ $# -gt 0 ] || stop "no group named"
     for s in setup tests cases; do [ -e PASSED.$s ] || stop "the stage $s has not passed"; done
     mkdir -p "$ROOT/plan" plans
-    "$PY" -B sf_job.py plan "$IN" "$CODE" plans || stop "plan"
+    "$PY" -B "$JOB" plan "$IN" "$CODE" plans || stop "plan"
     for g in "$@"; do [ -e "plans/$g.json" ] && [ ! -e "$ROOT/plan/$g.json" ] || stop "$g is no group or is in the queue already"; done
     for g in "$@"; do cp "plans/$g.json" "$ROOT/$g.new" && mv "$ROOT/$g.new" "$ROOT/plan/$g.json"; done
     if flock -n "$ROOT/lock" true; then
