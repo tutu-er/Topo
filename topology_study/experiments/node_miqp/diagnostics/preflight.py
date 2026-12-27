@@ -99,16 +99,16 @@ BASELINE_RULE = {"rand-h": "RAND-H", "rand-f": "RAND-F", "exc": "EXC"}
 FILLS = ("repair", "largest")                           # RAND's fill (probe_cert.FILLS): "repair" registered (the main
 FILL = FILLS[0]                                         # session's A2, before any row); "largest" the labelled spend
 #                                                         comparison only (rows --fill largest), never a reported row
-BUDGET = (12., 2000., 30000., 20000.)                   # homes, CNY per hour, CNY per day, CNY per question (psi m)
+BUDGET = (None, None, None, 20000.)                     # homes, CNY per hour, CNY per day, CNY per question (psi m)
 PSI_VALUES = (0., 5000., 20000., 80000.)                # D9's psi x 4.6 (reference 20000)
 WORLD = "battery"                                       # D20's corrected world
 BATTERY_VERSION = 2                                     # OF (2026-12-19): the M set's microgrids form their own menus
 OLD_VERSIONS = (1,)                                     # D20's battery world before OF: its passive rows and A days are
 #                                                         the same (Households unchanged), its M probing days are not
-CAP_VERSION = 2                                         # CAP (2026-12-19): the M set's power cap from the passive days
-#                                                         (probe_cert.order_cap); rows without run_switches "cap" ran 1.
+CAP_VERSION = 3                                         # the cleanup of 2026-12-27: kW per customer (probe_cert.order_cap);
+#                                                         rows without run_switches "cap" ran 1, CAP (2026-12-19) 2.
 #                                                         OF + CAP: an M probing day of any kind (NOORD's too) must be
-#                                                         (battery 2, cap 2); starts and A days may be (1, 1)
+#                                                         (battery 2, cap 3); starts and A days may be (1, 1)
 OLD_WORLDS = ("menus",)                                 # D20: the A set's homes and every passive row are the same in
 #                                                         "menus" and "battery"; M probing days need "battery" v2
 V1_NOORD_COMMIT = "a6f837cc0ec5335808efc87e2ed652c96e728444"    # P1.2R's code (phaseP1R.sh), the reused NOORD days'
@@ -383,7 +383,7 @@ def check_overrides(step, over, kind="proposed", P=None):
 
 def budget_of(row_budget):
     b = row_budget
-    return tuple(float(x) for x in ((b["homes"], b["cap_hour"], b["cap_day"], b["value"]) if isinstance(b, dict) else b))
+    return tuple(None if x is None else float(x) for x in ((b["homes"], b["cap_hour"], b["cap_day"], b["value"]) if isinstance(b, dict) else b))
 
 
 def check_budget(budget, kind):
@@ -412,9 +412,10 @@ def check_world(budget, arm="WG"):
                    f"{(sw.get('battery_world') or {}).get('version')}), not {BATTERY_VERSION}")
     if P.CAP_VERSION != CAP_VERSION or cap_version(rs) != CAP_VERSION:
         out.append(f"power cap version {P.CAP_VERSION} (recorded {cap_version(rs)}), not {CAP_VERSION}")
-    if probe_order_exact.HOMES != int(b[0]) or node_probe2.HOMES != int(b[0]):
-        out.append(f"homes per order {probe_order_exact.HOMES}, not {int(b[0])}")
-    if node_probe2.CAPS[node_probe2.ARM] != (b[1], b[2]):
+    homes = probe_order_exact.NO_LIMIT if b[0] is None else int(b[0])
+    if probe_order_exact.HOMES != homes or node_probe2.HOMES != homes:
+        out.append(f"homes per order {probe_order_exact.HOMES}, not {homes}")
+    if node_probe2.CAPS[node_probe2.ARM] != tuple(float("inf") if x is None else x for x in b[1:3]):
         out.append(f"caps {node_probe2.CAPS[node_probe2.ARM]}, not {(b[1], b[2])}")
     if abs(node_probe.PS.psi-b[3]/node_probe.M) > 1e-12:
         out.append(f"psi {node_probe.PS.psi}, not {b[3]}/{node_probe.M}")
@@ -499,7 +500,7 @@ def settings(a):
     out += check_registry(arms+[a.start_arm, DAY_ARM])
     out += check_day_defaults()                          # before probe_settings sets this process's switches
     out += check_overrides(a.step, parse_overrides(a.overrides), a.kind)
-    budget = tuple(float(x) for x in a.budget.split(",")) if a.budget else \
+    budget = tuple(None if x == "none" else float(x) for x in a.budget.split(",")) if a.budget else \
         ((BUDGET[0], BUDGET[1], 0., BUDGET[3]) if a.kind == "noord" else BUDGET)
     out += check_budget(budget, a.kind)
     out += check_world(budget, a.start_arm)
@@ -672,13 +673,12 @@ def cap_version(sw):
     return (sw.get("cap") or {}).get("version", 1)
 
 
-def check_cap(sw, m_day):
-    """CAP (2026-12-19): an M probing day needs the cap from the passive days (version 2), NOORD's too (OF + CAP: as
-    its battery world's version 2, check_world_kind; a v1 NOORD day is reused only after its equivalence is shown);
-    starts and A days (the A cap is the passive data's in both versions) may be older."""
+def check_cap(sw, ordering):
+    """A probing day that places orders (`ordering`) needs today's power cap, A and M alike: version 3 (the cleanup of
+    2026-12-27, kW per customer) changed both sets' caps. Starts, and NOORD's A days (no order), may be older; NOORD's
+    M days keep the rule of CAP (2026-12-19; the reused v1 days have their own named exception)."""
     v = cap_version(sw)
-    return [] if not m_day or v == CAP_VERSION else [f"power cap version {v}, not {CAP_VERSION} (an M probing day, "
-                                                     "CAP)"]
+    return [] if not ordering or v == CAP_VERSION else [f"power cap version {v}, not {CAP_VERSION} (a probing day)"]
 
 
 def check_v1_noord(kind_w, world, sw, kind):
@@ -736,7 +736,7 @@ def check_probe_row(r, step, X, kind="proposed", start_arm=None, day_arm=DAY_ARM
         out += [f"{name}: {m}" for m in check_v1_noord(households.kind_of(sw), sw.get("world") or {}, sw, kind)]
     else:
         out += [f"{name}: {m}" for m in check_world_kind(households.kind_of(sw), sw.get("world") or {}, m_day)]
-        out += [f"{name}: {m}" for m in check_cap(sw, m_day)]
+        out += [f"{name}: {m}" for m in check_cap(sw, m_day or (step == "day" and kind != "noord"))]
     if r.get("switches"):
         out.append(f"{name}: main_cases switches {r.get('switches')} added (the method runs none)")
     out += [f"{name}: {m}" for m in check_budget(r.get("budget") or (), kind)]
@@ -1065,7 +1065,7 @@ def main(argv=None):
     s.add_argument("--input", nargs="*", default=[], help="rows the step reads (their names: seeds, hold-out feeders)")
     s.add_argument("--layouts", default="", help="EDP layouts the step runs (F36,...): none may be a hold-out feeder")
     s.add_argument("--overrides", default="")
-    s.add_argument("--budget", default="", help="homes,cap_hour,cap_day,value (default: the kind's)")
+    s.add_argument("--budget", default="", help="homes,cap_hour,cap_day,value, each a number or none (default: the kind's)")
     s.add_argument("--world-cases", action="store_true", help="also build A1_0 and M1_0 s81 and check their worlds")
     r.add_argument("--expect", type=int, required=True, help="the number of rows the step must have written")
     r.add_argument("--day-arm", default=DAY_ARM)

@@ -62,7 +62,7 @@ def test_ref_is_the_method_of_the_second_freeze():
     ref = reference_module()
     assert ref.HALF_GAP is True and ref.WEIGHTS == "accuracy" and ref.KAPPA_HALF is True and ref.DEVICES == 0
     assert ref.STAKES is True and ref.Z_DAY == 0. and ref.PHI is True and ref.PI == "decided"
-    assert ref.KAPPA == "usefulness" and ref.KAPPA_MIN == P.KAPPA_MIN
+    assert ref.KAPPA == "usefulness" and ref.KAPPA_MIN == .25
 
 
 def test_needs_and_kappa_as_before():
@@ -73,12 +73,12 @@ def test_needs_and_kappa_as_before():
     keys = ("L3 meter 4", "load to root", "load to L2", "undecided 0", "led 1", "add 0 1", "new at root", "L1 removed")
     for _ in range(2000):
         k, h = keys[int(rng.integers(len(keys)))], int(rng.integers(0, 25))
-        rate, kappa = float(rng.uniform(0., 2.))*(rng.random() < .9), float(rng.uniform(P.KAPPA_MIN, 1.))
+        rate, kappa = float(rng.uniform(0., 2.))*(rng.random() < .9), float(rng.uniform(.25, 1.))
         assert ref.margin(kappa*rate, 24-h, ref.target(k)) == P.target(k) == ref.target(k)
     for _ in range(300):
         S, E, p0 = float(rng.normal(0., 4.)), float(rng.uniform(0., 12.)), (0., .5, float(rng.uniform(0., 1.)))[
             int(rng.integers(3))]
-        assert ref.kappa_of(S, E, p0) == P.kappa_of(S, E, p0)
+        assert ref.kappa_of(S, E, p0) == max(.25, P.kappa_of(S, E, p0))      # the floor was dropped on 2026-12-27
 
 
 def test_weights_and_order_as_before():
@@ -141,12 +141,13 @@ def test_order_builds_the_menu_once(monkeypatch):
     assert info["offered"] == 3 and info["kept"] == calls[-1] <= 3
 
 
-def test_smoke_day_as_before():
+def test_smoke_day_as_before(monkeypatch):
     """alg2_smoke's 12-meter check feeder (check 7's): 2 passive days, then the study's probing day (probe_settings
     with VAL0 and D3's START_CLIMB=0, SWITCH_CLIMB=0, as day_replay runs PROP's day; probing_day with its day end) from
     the true tree less its largest inner line, with the real hourly order: today's day is REF's (the data, every
     hour's order and cost, the log but "terms" / "p_R", the targets but the devices' fields, the day's leader and end
-    trees, the outcome)."""
+    trees, the outcome). REF gets today's power cap and no floor on kappa: the cleanup of 2026-12-27 changed nothing
+    else in the day (the limits on customers and CNY are the row's budget, here the old one for both)."""
     import sys
     from ptid.method import model as model_module
     from ptid.runs import main_cases as mc
@@ -154,6 +155,8 @@ def test_smoke_day_as_before():
     ref = reference_module()
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"standalone"))
     import alg2_smoke
+    monkeypatch.setattr(ref, "order_cap", P.order_cap)
+    monkeypatch.setattr(ref, "KAPPA_MIN", 0.)
     f = Feeder(**alg2_smoke.FEEDER)
     hours = f.hours-24
     true = [tuple(C) for C in truth(f)[0]]
@@ -182,7 +185,8 @@ def test_smoke_day_as_before():
     assert la == lb and tga == tgb
     assert all("need" in e and "kappa" in e for e in la) and any(e["need"] for e in la) and any(e["kappa"] for e in la)
     assert any(e["order"] for e in la) and any("p_R" in e for e in a["hourly"])        # the order branch ran
-    assert all(math.isclose(sum(e["p_R"].values())*2, sum(e["weight"].values()), abs_tol=1e-3)
+    assert all(math.isclose(sum(e["p_R"].values())*2, sum(e["weight"].values()),
+                            abs_tol=1.5e-4*len(e["p_R"])+1e-9)        # both logged to 4 decimals
                for e in a["hourly"] if "p_R" in e)
     rest = lambda d: json.loads(json.dumps({k: v for k, v in d.items() if k not in ("hourly", "targets", "end_trace")},
                                            default=_plain))

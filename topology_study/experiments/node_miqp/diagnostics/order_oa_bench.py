@@ -43,7 +43,7 @@ def job(args):
     devices = P.place_devices({k: H[k]-H["T"] for k in meters}, meters, up, set(meters))
     up, down = up.copy(), down.copy()
     up[devices] = down[devices] = 3.7/BASE_KW   # the devices these rows were run with (3.7 kW both ways)
-    cap = P.AGG_SHARE*float(data["P"].sum(axis=1).mean())
+    cap = P.order_cap(data)
     lead = min(H, key=H.get)
     delta = {k: M-(H[k]-H[lead]) for k in H if k != lead and H[k]-H[lead] < M}
     rows = []

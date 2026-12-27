@@ -163,7 +163,7 @@ def test_scaled_microgrids(base, draw):
     assert np.array_equal(sm.p[:, ~is_mg], sf.p[:, ~is_mg]) and same(data(base+"S3M", draw, 144, plain=True)[2], df)
     h = sm.hours(0, START)
     cap = P.order_cap(h, replace(m, hours=START))
-    assert np.isclose(cap, .25*m.demand(0)[0][:4*START].sum(axis=1).mean(), rtol=1e-12) and np.isclose(cap, P.order_cap(h, m), rtol=1e-12)
+    assert np.isclose(cap*BASE_KW, round(.2*m.n)) and np.isclose(cap, P.order_cap(h, m), rtol=1e-12)
 
 
 def test_reference_energy():

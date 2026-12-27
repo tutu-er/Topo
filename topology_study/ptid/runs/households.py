@@ -67,7 +67,7 @@ BATTERY_SHARE = .25        # of the participants: a home battery (assumed)
 BAT_KW, BAT_KWH, BAT_START = 3., 6., .5     # its power (the earlier flat room), energy (2 h) and starting charge
 EXPORT_AUTH = 1.           # of the battery participants: authorised to export (as the M set's no_surplus = 0)
 LOAD_KW, LOAD_KWH = 2., 2.                  # a deferrable load (a water heater's element; about a 50 l tank at 40 K)
-DEFER = .25                # the share of the current demand that can be deferred (assumed; probe_cert.AGG_SHARE's 25%)
+DEFER = .25                # the share of the current demand that can be deferred (assumed: 25%)
 REBOUND = .5               # the share of a deferrable load's deviation that returns in an hour
 SIZES = 4                  # offers per direction: k / SIZES of the largest, k = 1..SIZES
 MIN_KW = .01               # the market's resolution (kW): smaller offers are not made (an assumption about the

@@ -43,7 +43,7 @@ def refit(arm):
 
 def cap(version=pf.CAP_VERSION):
     """run_switches' power cap record (probe_cert.CAP_VERSION; rows before CAP have none and ran 1)."""
-    return {"version": version, "share": .25}
+    return {"version": version, "kw_per_customer": .2}
 
 
 WG_PASS = dict(log=dict(priced=dict(rule="gen"), reselect=2))       # a pass of WG's search (identify.pass_log)
@@ -51,7 +51,7 @@ WG_PASS = dict(log=dict(priced=dict(rule="gen"), reselect=2))       # a pass of 
 
 def start_row(name=A, X=5):
     return dict(feeder=name, refit_arm="WG", switches=[],
-                budget=dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.),
+                budget=dict(homes=None, cap_hour=None, cap_day=None, value=20000.),
                 splits={"1": dict(start=dict(hours=24*X, penalty=dict(kind="p2", eta_hours=24*X, eta=.25),
                                              end_trace=dict(new=dict(passes=[WG_PASS, WG_PASS]))), days=[],
                                   switches=dict(code=CODE, world=world(), refit=refit("WG")), hours=24*(X+1))})
@@ -192,16 +192,15 @@ def test_the_world_kind_of_each_row():
 
 
 def test_the_cap_version_of_each_row():
-    """CAP (2026-12-19): an M probing day needs the power cap from the passive days (version 2), a NOORD day's too (OF +
-    CAP: M days are (battery 2, cap 2)); the reused passive starts and A days (their cap is the passive data's in both
-    versions) may be of version 1 (no record). The PASSED line counts the (battery, cap) versions."""
+    """Every probing day with orders, A or M, needs today's power cap (version 3, the cleanup of 2026-12-27: it changed
+    both sets'), an M NOORD day's too; the reused passive starts may be of any version (none recorded: 1). The PASSED line counts the (battery, cap) versions."""
     old = lambda r: edit(r, S1+("switches",), {k: v for k, v in r["splits"]["1"]["switches"].items() if k != "cap"})
     assert pf.check_rows([day_row(M)], "day", 5, start_arm="WG") == []
     out = pf.check_rows([old(day_row(M))], "day", 5, start_arm="WG")
-    assert out and all("power cap version 1, not 2 (an M probing day, CAP)" in m for m in out)
-    assert any("power cap version 3" in m for m in pf.check_rows([edit(day_row(M), S1+("switches", "cap"), cap(3))],
+    assert out and all("power cap version 1, not 3 (a probing day)" in m for m in out)
+    assert any("power cap version 2" in m for m in pf.check_rows([edit(day_row(M), S1+("switches", "cap"), cap(2))],
                                                                   "day", 5, start_arm="WG"))
-    assert pf.check_rows([old(day_row(A))], "day", 5, start_arm="WG") == []
+    assert any("power cap version 1" in m for m in pf.check_rows([old(day_row(A))], "day", 5, start_arm="WG"))
     for name in (A, M):
         assert pf.check_rows([old(start_row(name))], "start", 5, start_arm="WG") == [], name
     no = old(day_row(M))
@@ -211,13 +210,13 @@ def test_the_cap_version_of_each_row():
     d.update(cost=0., settled=0.)
     no["budget"]["cap_day"] = 0.
     out = pf.check_rows([no], "day", 5, kind="noord", start_arm="WG")
-    assert out and all("power cap version 1, not 2 (an M probing day, CAP)" in m for m in out), out
+    assert out and all("power cap version 1, not 3 (a probing day)" in m for m in out), out
     no["splits"]["1"]["switches"]["cap"] = cap()
     assert pf.check_rows([no], "day", 5, kind="noord", start_arm="WG") == []
-    assert pf.version_counts([day_row(M), old(day_row(A)), old(start_row(M))]) == "b2/c1:2,b2/c2:1"
+    assert pf.version_counts([day_row(M), old(day_row(A)), old(start_row(M))]) == "b2/c1:2,b2/c3:1"
     v1 = edit(old(start_row(M)), S1+("switches", "world"), world(1))
-    assert pf.version_counts([v1, day_row(A)]) == "b1/c1:1,b2/c2:1"
-    assert pf.cap_version({}) == 1 and pf.cap_version({"cap": cap()}) == pf.CAP_VERSION == 2
+    assert pf.version_counts([v1, day_row(A)]) == "b1/c1:1,b2/c3:1"
+    assert pf.cap_version({}) == 1 and pf.cap_version({"cap": cap()}) == pf.CAP_VERSION == 3
 
 
 def v1_noord_row(name=M, version=1, cap_v=1, code=pf.V1_NOORD_COMMIT):
@@ -264,7 +263,7 @@ def test_the_v1_noord_reuse_exception(tmp_path, capsys, monkeypatch):
     v1 = v1_noord_row()
     assert pf.check_rows([v1], "day", 5, kind="noord", start_arm="WG", commit=pf.V1_NOORD_COMMIT, v1=True) == []
     out = pf.check_rows([v1], "day", 5, kind="noord", start_arm="WG")
-    assert any("an M probing day, OF" in m for m in out) and any("an M probing day, CAP" in m for m in out)
+    assert any("an M probing day, OF" in m for m in out) and any("a probing day)" in m for m in out)
     for bad in (v1_noord_row(version=2, cap_v=2), v1_noord_row(version=2), v1_noord_row(cap_v=2),
                 edit(v1, S1+("switches", "world"), {"kind": "menus"})):
         out = pf.check_rows([bad], "day", 5, kind="noord", start_arm="WG", v1=True)
@@ -607,9 +606,9 @@ def test_overrides_and_budget():
     assert pf.check_overrides("day", dict(d3, SWITCH_MARGIN=1e9), "fq", P)      # decision 2: not SWITCH_MARGIN
     assert pf.check_overrides("day", dict(d3, FREEZE_QUESTIONS=1.), "fq", SimpleNamespace(**d3))   # no such switch
     assert pf.check_overrides("start", d3, "proposed", P) and pf.check_overrides("x0", {}, "proposed", P) == []
-    assert pf.check_budget((12, 2000, 30000, 20000), "proposed") == []
-    assert pf.check_budget((12, 2000, 0, 20000), "noord") == [] and pf.check_budget((12, 2000, 30000, 20000), "noord")
-    assert pf.check_budget((12, 2000, 30000, 5000), "psi") == [] and pf.check_budget((12, 2000, 30000, 5000), "exc")
+    assert pf.check_budget((None, None, None, 20000), "proposed") == []
+    assert pf.check_budget((None, None, 0, 20000), "noord") == [] and pf.check_budget((None, None, None, 20000), "noord")
+    assert pf.check_budget((None, None, None, 5000), "psi") == [] and pf.check_budget((None, None, None, 5000), "exc")
 
 
 def test_world_after_probe_settings():
@@ -617,14 +616,14 @@ def test_world_after_probe_settings():
     saved = (households.WORLD, households.SHARE, node_probe2.ST, node_probe2.CAPS.copy(), node_probe.PS,
              probe_order_exact.HOMES, node_probe2.HOMES)
     try:
-        assert pf.check_world((12, 2000, 30000, 20000)) == []
-        mc.probe_settings((12, 2000, 30000, 20000), ("menus_world",), "WG")
+        assert pf.check_world((None, None, None, 20000)) == []
+        mc.probe_settings((None, None, None, 20000), ("menus_world",), "WG")
         assert households.WORLD == "menus"
-        assert pf.check_world((12, 2000, 30000, 20000)) == []                 # probe_settings sets the world again
+        assert pf.check_world((None, None, None, 20000)) == []                 # probe_settings sets the world again
         orig = households.BATTERY_VERSION
         households.BATTERY_VERSION = 1                                     # D20's, before OF
         try:
-            assert any("version" in m for m in pf.check_world((12, 2000, 30000, 20000)))
+            assert any("version" in m for m in pf.check_world((None, None, None, 20000)))
         finally:
             households.BATTERY_VERSION = orig
     finally:
@@ -702,12 +701,12 @@ def test_rand_fill_on_the_command_line(tmp_path, capsys):
     write("largest")
     assert pf.main(base+["--kind", "rand-h"]) == 1 and "give --fill largest" in capsys.readouterr().out
     assert pf.main(base+["--kind", "rand-h", "--fill", "largest"]) == 0
-    assert "kind=rand-h worlds=battery:1 versions=b2/c2:1 fill=largest (the labelled spend comparison)" in \
+    assert "kind=rand-h worlds=battery:1 versions=b2/c3:1 fill=largest (the labelled spend comparison)" in \
         capsys.readouterr().out
     write("repair", "rand-f")
     assert pf.main(base+["--kind", "rand-f"]) == 0
     out = capsys.readouterr().out
-    assert "kind=rand-f worlds=battery:1 versions=b2/c2:1 fill=repair" in out and "labelled" not in out
+    assert "kind=rand-f worlds=battery:1 versions=b2/c3:1 fill=repair" in out and "labelled" not in out
     assert pf.main(base+["--kind", "rand-f", "--fill", "largest"]) == 1 and "not 'largest'" in capsys.readouterr().out
     write(None, "proposed")
     assert pf.main(base) == 0 and "fill=" not in capsys.readouterr().out

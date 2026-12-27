@@ -97,7 +97,7 @@ def test_every_kinds_day_passes_the_settings_preflight(held, monkeypatch, capsys
     argv = ["settings", "--step", "day", "--passive-days", "5", "--seeds", "81", "--overrides", OVERRIDES[kind],
             "--kind", kind]
     assert pf.main(argv) == 0, capsys.readouterr().out
-    assert (f"PREFLIGHT PASSED settings step=day passive_days=5 penalty=p2 eta_hours=120 world=battery v2 cap v2 "
+    assert (f"PREFLIGHT PASSED settings step=day passive_days=5 penalty=p2 eta_hours=120 world=battery v2 cap v3 "
             f"kind={kind}") in capsys.readouterr().out
     other = "proposed" if kind in ("fq", "uw") else "fq"
     assert pf.main(argv[:-1]+[other]) == 1
@@ -119,7 +119,7 @@ def start_row(name):
     """A WG start row as day_replay writes it (the fields the preflight's start check reads)."""
     passes = [dict(log=dict(priced=dict(rule="gen"), reselect=2))]*2
     return dict(feeder=name, refit_arm="WG", switches=[],
-                budget=dict(homes=12., cap_hour=2000., cap_day=30000., value=20000.),
+                budget=dict(homes=None, cap_hour=None, cap_day=None, value=20000.),
                 splits={"1": dict(start=dict(hours=120, penalty=dict(kind="p2", eta_hours=120, eta=.25),
                                              end_trace=dict(new=dict(passes=passes))), days=[], hours=144,
                                   switches=dict(code=CODE, world={"kind": "menus"}, refit=pf.refit_of("WG")))})

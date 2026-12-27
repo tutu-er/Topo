@@ -24,7 +24,8 @@ from ptid.runs import node_probe
 from ptid.runs.node_study import BASE_KW, M, Feeder, Simulator, draw_shared, join, model_of, score, truth, widest
 
 
-HOMES = 12
+NO_LIMIT = 10**9         # no limit on the customers ordered in an hour (since the cleanup of 2026-12-27)
+HOMES = NO_LIMIT         # the most customers an hour's order may use, an optional limit of the operator's; 12 until then
 BATCH = 8192
 HOURS = (0, 6, 12, 18)
 SEEDS = (21, 22)
@@ -339,7 +340,7 @@ def order_miqp(case, budget, seconds=20., cuts=40, start=None, rounds=12, gap=No
     buy = m.addMVar(1, vtype=gp.GRB.BINARY)
     for i in groups:
         m.addConstr(gp.quicksum(x[k] for k, o in enumerate(offers) if o[0] == i) <= 1)
-    m.addConstr(x.sum() <= HOMES*buy[0])
+    m.addConstr(x.sum() <= min(HOMES, N)*buy[0])
     m.addConstr(cost@x <= budget)
     m.addConstr(np.abs(P).sum(0)@x <= case.max_total)
     m.addConstr(P.sum(0)@x <= ps.transformer-case.forecast["pcc"])

@@ -80,9 +80,12 @@ def cap_of(f, passive, version):
     probe_cert.order_cap on the passive history; 1 (before CAP) the same, but the M set's from the demand over the
     case's hours, the probing day's own realised demand included (the A set's was the passive data's in both)."""
     from ptid.runs import probe_cert as P
-    if version == 1 and getattr(f, "der", ""):
-        return P.AGG_SHARE*float(f.demand(0)[0][:4*f.hours].sum(axis=1).mean())
-    return P.order_cap(passive, f)
+    if version >= 3:                                    # the cleanup of 2026-12-27: kW per customer
+        return P.order_cap(passive, f)
+    if getattr(f, "der", ""):                           # 1 and 2: 25% of the demand before PV and battery
+        hours = f.hours if version == 1 else len(passive["P"])
+        return .25*float(f.demand(0)[0][:4*hours].sum(axis=1).mean())
+    return .25*float(np.abs(passive["P"]).mean(axis=0).sum())
 
 
 def matched(offers, i, x, tol):
@@ -144,7 +147,8 @@ def check_day(f, S, r, d, plan_rows=None):
     cap = cap_of(f, sim.hours(0, first), cap_version)  # pu: probe_day's, as the row's code computed it
     world = hh.world(f, sim, first, kind)
     world.hold_room = False                             # deliver the hours as the day did (rebuild_day)
-    homes, cap_hour, cap_day = (float(r["budget"][x]) for x in ("homes", "cap_hour", "cap_day"))
+    homes, cap_hour, cap_day = (np.inf if r["budget"][x] is None else float(r["budget"][x])
+                                for x in ("homes", "cap_hour", "cap_day"))
     rec, spent = Counter(), 0.
     basis = ((d.get("targets") or {}).get("baseline") or {}).get("basis", "settled")
     carry, drift = 0., dict(target=0., carry=0.)        # precision: the carry again at full precision

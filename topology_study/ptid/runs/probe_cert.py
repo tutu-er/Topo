@@ -46,7 +46,7 @@ One probing day from T, on all data so far:
         against that hour's eq. 13 prediction e_h (the order placed, or none); when the model holds r_h ~ N(e_h,
         2 e_h) if the leader is right, N(-e_h, 2 e_h) if the rival is. kappa_R (`kappa_of`, the "usefulness" rule) is
         the posterior mean of the share of the predicted evidence that arrives, either way, with the prior N(1, 1),
-        within [KAPPA_MIN, 1], the rival's chance when the sums start taken as 1/2. What it absorbs is everything
+        at most 1 (it is always positive; a floor of 0.25 until 2026-12-27), the rival's chance when the sums start taken as 1/2. What it absorbs is everything
         between the prediction and the meters: the linear model's approximation, the hourly refit of the parameters,
         the forecast of the hour's flows and what the participants physically deliver. The order then counts
         kappa_R e_R (`shrink`): kappa_R acts only through the order's view of each rival's separation, never through
@@ -58,9 +58,9 @@ One probing day from T, on all data so far:
         Z), Z ~ N(q/2, q), the expected evidence of the hour against R counted up to its shortfall (eq. 13; q_R times
         kappa_R of step b), w_R = 2 p_R with p_R = 1 / (1 + e^(g_R / 2)), g_R = H_R - H_lead, the leader's chance of
         being wrong on R with half the gap (HG-W, the half-gap weights, the rule since the second freeze, 2026-12-06,
-        and the only one since OF; `question_weights`, recomputed every hour); within the CNY budget, the homes
-        limit, the power cap (`order_cap`: AGG_SHARE of the customers' summed mean demand, the consumption before PV
-        and batteries in the DER cases), the transformer and every tree's voltage band (`order`): the
+        and the only one since OF; `question_weights`, recomputed every hour); within the power
+        cap (`order_cap`: KW_PER_CUSTOMER kW a customer), the transformer and every tree's voltage band (`order`; a
+        daily CNY limit and a limit on the customers ordered are optional, off by default): the
         certified per-rival MIQP, until 1% of its bound or 20 s, started from the exact optimum over the 6 customers
         whose best single offer is worth most. With no positive J, no order. (Until OF, 2026-12-19, the last
         hour's fit z under the leader was logged, "fit", node_probe2.hour_fit: log only, read by nothing.)
@@ -93,12 +93,12 @@ from ptid.runs.node_probe2 import meter_moves, outcome, polish
 from ptid.runs.node_study import BASE_KW, M, Simulator, join, model_of, node_label, score, union_search
 from ptid.runs.probe_order_exact import kappa_slope, menu as offer_menu, order_miqp, shortlist_exact
 
-CAP_VERSION = 2        # order_cap's revision, recorded in every rung (run_switches "cap"): 1 (until 2026-12-19) the M
-                       # set's cap from the demand over the case's hours, a probing day's own realised demand included;
-                       # 2 (CAP, the 2026-12-19 audit) from the passive days' demand only (the hours of the day's data)
-AGG_SHARE = .25        # an hour's orders move at most this share of the feeder's mean absolute net power (order_cap;
-                       # seed-81 iteration 2:
-                       # orders of 40-200% made the linear model misfit)
+CAP_VERSION = 3        # order_cap's revision, recorded in every rung (run_switches "cap"). 3 (the cleanup of
+                       # 2026-12-27): KW_PER_CUSTOMER kW a customer, rounded to 1 kW. 1 and 2 (until then) took 25% of the
+                       # mean demand, for microgrids the demand before PV and battery, which no operator meters; their
+                       # rows replay at eb22a6ac or earlier, and diagnostics/of_check.py still knows their caps
+KW_PER_CUSTOMER = .2   # kW: the most power an hour's orders move, per customer of the feeder. An operating limit, known
+                       # before the day; very large orders make the linear model misfit (seed 81, iteration 2)
 # A question is answered when its gap reaches its target (`target`), and the questions are the rivals within m (the
 # user, 2026-12-04, D3: "just drop Z and keep kappa_R"). Until 2026-12-04 (Z_DAY 1.64) the gap had to stay at least m
 # to the day's end with 95% confidence if the rest of the day were passive, from each question's passive rate over
@@ -109,7 +109,6 @@ PLACE_MARGIN = node_probe2.PLACE_MARGIN   # the unmetered load's place is answer
 ORDER_TAN = float(np.tan(np.arccos(.95)))   # orders draw Q at the loads' power factor (the case's 0.95)
 ORDER_GAP = .01        # the certified MIQP stops within 1% of its bound ...
 ORDER_SECONDS = 20.    # ... or after 20 s (seed 81: no hour reached a proof in 20-120 s; diagnostics/order_*_bench)
-KAPPA_MIN = .25        # feedback (step 3b): a question's realised share of the predicted evidence, taken no lower ...
 ADDITIONS = True       # the one-edit rivals include "add a lateral" (`additions`; off only for the ablation of
                        # diagnostics/lateral_question_check.py). Seed 81, M1_0, 7 + 1: the day asked "add 37 38 39",
                        # confirmed it and ended with 52 of 52 meters right (49 without, and at 8 + 0)
@@ -356,17 +355,9 @@ def questions(model, tree, seconds=SECONDS, within=M, up=None):
 
 
 def order_cap(data, f=None):
-    """The most power an hour's orders may move (pu): AGG_SHARE of the customers' demand. Plain homes: the sum over
-    meters of each meter's mean metered power, the mean load as before (the A cases' caps are unchanged). Microgrids
-    (2026-11-30, night): their consumption before PV and battery (main_cases.Case.demand over the case's hours), as a
-    DR programme sizes its calls; their PCC exchange let PV and batteries cancel or hide it (M had twice A's flexible
-    power, 130-211 kW, but a smaller cap, 5-11 kW against 8.5-13.6), so an M case now gets its A twin's cap. Over the
-    hours of `data` only (CAP_VERSION 2, the 2026-12-19 audit): until then the M demand ran over the case's hours
-    (f.hours), so at x + 1 the probing day's own realised demand entered its cap (rows without run_switches "cap")."""
-    if f is not None and getattr(f, "der", ""):         # over the hours of `data` only (2026-12-19 audit: it was f.hours,
-        H = len(data["P"])                              # the probing day's own realised demand included at x + 1)
-        return AGG_SHARE*float(f.demand(0)[0][:4*H].sum(axis=1).mean())
-    return AGG_SHARE*float(np.abs(data["P"]).mean(axis=0).sum())
+    """The most power an hour's orders may move (pu): round(KW_PER_CUSTOMER x customers) kW, at least 1 kW. Only the
+    number of metered customers is read: no demand, and nothing from behind a meter. f is ignored (kept for the callers)."""
+    return max(1, round(KW_PER_CUSTOMER*data["P"].shape[1]))/BASE_KW
 
 
 def target(k):
@@ -733,7 +724,7 @@ def exc_order(case, menu_budget, target, seconds=ORDER_SECONDS):
             idx = [k for k, o in enumerate(offers) if o[0] == i]
             if idx:
                 m.addConstr(x[idx].sum() <= 1)
-        m.addConstr(x.sum() <= poe.HOMES*buy[0])
+        m.addConstr(x.sum() <= min(poe.HOMES, N)*buy[0])
         m.addConstr(cost@x <= target)
         m.addConstr(size@x <= case.max_total+1e-12)     # the exact test's rows (baseline_ok)
         m.addConstr(P.sum(0)@x <= ps.transformer-case.forecast["pcc"])
@@ -801,7 +792,8 @@ def cost_of(u):
 def kappa_of(realised, predicted, p0=0.):
     """kappa_R (step 3b), the realised effectiveness of the predicted probing evidence: the share of eq. 13's predicted
     evidence that an open question has realised, from the sums of its hourly gap changes r_h (S) and predictions e_h
-    (E) under the current leader, taken within [KAPPA_MIN, 1] (never above the model's own prediction). It absorbs
+    (E) under the current leader, at most 1 (never above the model's own prediction). The mean is always positive, so it
+    needs no floor (it had one, 0.25, until the cleanup of 2026-12-27). It absorbs
     whatever stands between the prediction and the meters: the linear model's approximation, the hourly refit of the
     parameters, the forecast of the hour's flows and the participants' physical delivery. It acts only through the
     order's view of each rival's separation (`shrink`).
@@ -824,7 +816,7 @@ def kappa_of(realised, predicted, p0=0.):
     if p0 > 0:
         log_post = np.logaddexp(math.log1p(-p0)+log_post, math.log(p0)+base-K*realised/2)
     w = np.exp(log_post-log_post.max())
-    return min(1., max(KAPPA_MIN, float((w*K).sum()/w.sum())))
+    return min(1., float((w*K).sum()/w.sum()))
 
 
 def shrink(lead, rival, kappa):
@@ -1145,7 +1137,7 @@ def run_switches():
     st = node_probe2.ST
     return dict(code=code_version(), steady=STEADY, lead_margin=LEAD_MARGIN, new_lines=NEW_LINES, end_climb=END_CLIMB,
                 stakes=STAKES, weights="HG-W", kappa="usefulness", rb_max=probe.RB_MAX, p_s=model_module.P_S,
-                attach=ATTACH, cap=dict(version=CAP_VERSION, share=AGG_SHARE),
+                attach=ATTACH, cap=dict(version=CAP_VERSION, kw_per_customer=KW_PER_CUSTOMER), kappa_min=None,
                 world=dict(kind=households.WORLD, share=households.SHARE, battery_share=households.BATTERY_SHARE,
                            battery=[households.BAT_KW, households.BAT_KWH, households.BAT_START],
                            export_auth=households.EXPORT_AUTH, load=[households.LOAD_KW, households.LOAD_KWH],

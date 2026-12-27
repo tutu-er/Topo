@@ -161,9 +161,10 @@ def check_stop(c, groups, u, spent, target, info):
             assert in_cap and info["stop"] in ("transformer", "band")
 
 
-def test_fill_takes_the_largest_eligible_offer():
+def test_fill_takes_the_largest_eligible_offer(monkeypatch):
     """With every offer eligible each participant takes its largest offer in the drawn direction; a target between two
-    sizes takes the largest that fits."""
+    sizes takes the largest that fits. (With an optional limit of 12 customers.)"""
+    monkeypatch.setattr(poe, "HOMES", 12)
     for seed in range(10):
         c = synthetic(cap=10., seed=seed)
         u, info = P.fill_order(c, 1e6, 1e6, P.baseline_seed("z", 1, 1, seed))
@@ -223,7 +224,7 @@ def test_repair_spends_more_and_keeps_every_limit():
     assert gained >= 20
 
 
-def test_order_limit_causes():
+def test_order_limit_causes(monkeypatch):
     """order_limit on hand-made orders: homes, no offer, target, cap, band."""
     c = synthetic(cap=1., n=4)
     groups = P.baseline_menu(c, 1e4)
@@ -241,6 +242,7 @@ def test_order_limit_causes():
     t = synthetic(cap=1., n=4)
     t.forecast["pcc"] = node_probe.PS.transformer
     assert P.order_limit(t, up, u, 0., 1e4)[0] == "transformer"
+    monkeypatch.setattr(poe, "HOMES", 12)
     homes = np.zeros(20)
     homes[:poe.HOMES] = .01
     assert P.order_limit(synthetic(cap=1.), {}, homes, 0., 1e4)[0] == "homes"

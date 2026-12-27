@@ -9,7 +9,7 @@ logs:
   trees       the start tree, the day's leader, the climbed leader and the end tree are laminar (no crossing lines)
   orders      each hour: at most HOMES homes, CNY within the hour's cap and the day's, each home within its room, the
               hour's total within the power cap, and the cost is the order's CNY at the offer prices
-  questions   every open question: gap below its need, need >= m, delta_R > 0, kappa_R in [KAPPA_MIN, 1]
+  questions   every open question: gap below its need, need >= m, delta_R > 0, kappa_R in (0, 1]
   weights     w_R = 2 p_R max(0, phi_R - pi_R) / n * m / max(delta_R, 0.1) from the logged terms (within the range their
               rounding allows); 0 <= pi_R, phi_R <= 1;
               phi_R < pi_R is counted, not a failure: the weight is 0 then, as max(0, phi_R - pi_R) gives (above m more
@@ -76,7 +76,7 @@ def check_rung(f, rung, label, replay_old=False):
         for k, g in e["open"].items():
             need, kap = e["need"][k], e["kappa"][k]
             check("questions", g < need+0.006 and need >= M-0.006, f"{label} hour {h} {k}: gap {g} need {need}")
-            check("questions", P.KAPPA_MIN-0.006 <= kap <= 1.0, f"{label} hour {h} {k}: kappa {kap}")
+            check("questions", 0. <= kap <= 1.0, f"{label} hour {h} {k}: kappa {kap}")
         for k, (p, pi, delta, phi) in (e.get("terms") or {}).items():
             # the row rounds p, pi, phi to 3 decimals, delta to 2 and the weight to 4: the logged weight must lie in the
             # range the rounded terms allow (until 2026-12-04 a 3% tolerance, which a delta just above its 0.1 floor

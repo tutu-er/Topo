@@ -453,7 +453,7 @@ def kind_of_rows(rows):
     true, budget cap_day 0), "proposed" when none is (cap_day above 0); a mix, or a NOORD flag without cap_day 0, is
     refused. Also the rows' start arm (refit_arm, or start_arm for a day under another arm), one value or None."""
     flags = {bool(r.get("noord")) for r in rows}
-    caps = {float((r.get("budget") or {}).get("cap_day", -1)) for r in rows}
+    caps = {float("inf") if (c := (r.get("budget") or {}).get("cap_day", -1)) is None else float(c) for r in rows}
     if len(flags) > 1:
         raise Refused("NOORD and proposed rows in one call (two steps); give them apart")
     noord = flags == {True}

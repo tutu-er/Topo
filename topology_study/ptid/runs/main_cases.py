@@ -60,6 +60,7 @@ E8, the hidden source (twins of A1 and A2p with one unmetered load):
 from __future__ import annotations
 
 import argparse
+import math
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from dataclasses import dataclass
 from functools import lru_cache
@@ -1760,6 +1761,10 @@ def stamp(row, budget, switches, arm="D"):
     return row
 
 
+PROBE_BUDGET = (None, None, None, 20000.)    # the probing day's settings since the cleanup of 2026-12-27: no limit on the
+                       # customers ordered, on an hour's CNY or on the day's CNY (each optional). The last number sets the
+                       # trade-off psi = it / m, CNY per unit of the score H: how much spending a unit of expected
+                       # evidence justifies. It is a tuning coefficient, not what a wrong tree costs
 PROBE_LIMITS = "mid"   # Algorithm 1 inside probing (start of the ladder, end of each day): the proposed arm's settings
                        # with these limits (probe_settings' arm, D unless a run says otherwise). Until 2026-11-30
                        # (iterations 1-5) it was node_probe2's default, node_roots_e2e.settings(SHORT)["D"]: 20 s tree
@@ -1788,9 +1793,11 @@ def probe_settings(budget, switches=(), arm="D"):
     the A set's homes are the same in "menus" and "battery"."""
     from ptid.method import probe as P
     from ptid.runs import node_probe, node_probe2, probe_cert, probe_order_exact
-    homes, hour, day, value = budget
-    node_probe2.HOMES = int(homes)
-    probe_order_exact.HOMES = int(homes)    # the certificate-driven day's orders (before 2026-12-01 this stayed at the
+    homes, hour, day, value = budget     # None: no such limit (PROBE_BUDGET, the default since the cleanup of 2026-12-27)
+    homes = probe_order_exact.NO_LIMIT if homes is None else int(homes)
+    hour, day = (math.inf if x is None else float(x) for x in (hour, day))
+    node_probe2.HOMES = homes
+    probe_order_exact.HOMES = homes    # the certificate-driven day's orders (before 2026-12-01 this stayed at the
                                             # module's 12 whatever the budget said; the user kept 12)
     node_probe2.CAPS[node_probe2.ARM] = (float(hour), float(day))
     node_probe.PS = P.ProbeSettings(psi=float(value)/node_probe.M)
@@ -1934,8 +1941,10 @@ def main():
                    help="E5: one kind for every twin (pv: unmetered generation); default: by layout and draw")
     p.add_argument("--no-controls", action="store_true",
                    help="E8: skip the twins without a source (N11's rows of the same evaluations serve)")
-    p.add_argument("--budget", type=lambda s: tuple(float(x) for x in s.split(",")), default=(12, 150, 2000, 2000),
-                   help="probing: homes per order, CNY per hour, CNY per day, CNY per resolved question")
+    p.add_argument("--budget", type=lambda s: tuple(None if x == "none" else float(x) for x in s.split(",")),
+                   default=PROBE_BUDGET,
+                   help="probing: the most customers an hour, CNY an hour, CNY a day (each a number or none), and the "
+                        "trade-off value psi m (CNY)")
     p.add_argument("--plot-out", default=str(HERE/"figures"/"main_case_cabinets.png"))
     p.add_argument("--loads", choices=("synthetic", "edp"), default="synthetic")
     p.add_argument("--pool", choices=("dev", "test"), default="dev")

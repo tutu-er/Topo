@@ -237,7 +237,7 @@ def test_decided_tree(monkeypatch):
 
 def test_cert_feedback():
     """Realised against predicted evidence (probe_cert step 3b): kappa is the posterior mean of the realised share with
-    the prior N(1, 1), within [KAPPA_MIN, 1]; shrinking the rival by sqrt(kappa)
+    the prior N(1, 1), at most 1; shrinking the rival by sqrt(kappa)
     makes q_R(u) kappa times eq. 13's and leaves its voltages alone."""
     from ptid.method import probe
     from ptid.runs import probe_cert as P
