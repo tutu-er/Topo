@@ -1,0 +1,119 @@
+"""Reading of the exploratory probing test at load x 3 (PLAN_X3M.md). Written before any result of these runs.
+
+  measure PIPE OUT.json          every finished case (its start, and each finished day), from PIPE/X3MA and PIPE/X3MB; needs the case code, no search
+  show OUT.json [FILE.md]        the three priority cases, then all 12, then the feeders' averages and the reading fixed in the plan
+
+MAST accuracy: customers kept by the largest common tree. A line is right when its customers are exactly those of a true line."""
+
+import json
+import sys
+from dataclasses import replace
+from pathlib import Path
+
+import sf_read as R
+
+FIRST, ORDER, METHODS = (("F101", 2), ("F34", 2), ("F95", 1)), ("F101", "F34", "F95"), ("PROP 5+0", "NOORD 5+1", "PROP 5+1")
+mean = R.mean
+
+
+def measure(pipe, out):
+    import x3m_job as J
+    from ptid.runs import probe_cert as P
+    from ptid.runs.node_study import BASE_KW, Simulator
+    Z = []
+    for g, cases in J.GROUPS.items():
+        for x, k in cases:
+            D, i = Path(pipe)/g/"jobs", f"{x}S3M_{k}"
+            got = lambda q: (D/f"{q}_{i}/done.json").exists()
+            c = dict(feeder=x, case=k, group=g)
+            if got("start"):
+                f = J.case(x, k)
+                s = json.loads((D/f"start_{i}/start.jsonl").read_text(encoding="utf-8"))["splits"]["1"]
+                a = s["start"]
+                c["PROP 5+0"] = dict(R.tree_of(f, a["tree"]), hours=s["seconds"]/3600, certified=sum(map(bool, a["certified"])), false_cert=a["wrong"], **R.solver(a["solve_log"]))
+                first = {tuple(t) for t in map(tuple, c["PROP 5+0"]["missing"])}
+                there = {tuple(t) for t in f.truth()[0]}-first
+                for q, m in (("noord", "NOORD 5+1"), ("proposed", "PROP 5+1")):
+                    if not got(q):
+                        continue
+                    r = json.loads((D/f"{q}_{i}/day.jsonl").read_text(encoding="utf-8"))
+                    e, day = json.loads((D/f"{q}_{i}/end.json").read_text())[r["feeder"]], r["splits"]["1"]["days"][0]
+                    z = e["cert_source"]["D"]
+                    z = dict(e["logged_certs"], **z["full"]) if z["logged"] else e["outcomes"]["D"][1]
+                    T = {w: R.tree_of(f, e["trees"][w]) for w in ("D", "N:every", "L:every")}
+                    gone = {tuple(t) for t in T["D"]["missing"]}
+                    c[m] = dict(T["D"], certified=z["certified"], false_cert=z["full_wrong"], path=e["why"]["D"]["path"], kept_new=T["N:every"]["kept"], kept_leader=T["L:every"]["kept"],
+                                recovered=[list(t) for t in sorted(first-gone)], lost=[list(t) for t in sorted(there & gone)], hours=json.loads((D/f"{q}_{i}/done.json").read_text())["seconds"]/3600,
+                                world=json.loads((D/f"{q}_{i}/world.json").read_text())["sha256"],
+                                start=sorted(sorted(t) for t in r["splits"]["1"]["start"]["tree"]) == sorted(sorted(t) for t in a["tree"]),
+                                **R.solver([s for w, L in e["solve_log"].items() if w != "certificate" for s in L]))
+                    if q == "proposed":
+                        h = replace(f, hours=120)
+                        c[m]["economics"] = R.economics(day, P.order_cap(Simulator(h).history(), h)*BASE_KW)
+                if "NOORD 5+1" in c and "PROP 5+1" in c:
+                    c["matched"] = c["NOORD 5+1"]["world"] == c["PROP 5+1"]["world"] and c["NOORD 5+1"]["start"] and c["PROP 5+1"]["start"]
+            Z.append(c)
+    Path(out).write_text(json.dumps(Z))
+    print(sum("matched" in c for c in Z), "pairs finished of", len(Z))
+
+
+acc = lambda q: 100*q["kept"]/q["n"]
+
+
+def table(C):
+    L = ["| case | PROP 5+0 | NOORD 5+1 | PROP 5+1 | PROP less NOORD, points | right lines (of all) / false lines: 5+0; NOORD; PROP | missing after 5+0: recovered by NOORD / PROP | of the lines right after 5+0, lost by NOORD / PROP | CNY committed / settled | kWh delivered | certified right / wrong: NOORD; PROP |",
+         "|---|---:|---:|---:|---:|---|---|---|---|---:|---|"]
+    for c in C:
+        a, n, p = (c.get(m) for m in METHODS)
+        v = lambda q: f"{acc(q):.1f}" if q else "-"
+        l = lambda q: f"{q['found']} ({q['true']}) / {q['false']}" if q else "-"
+        w = lambda q, key: str(len(q[key])) if q else "-"
+        z = lambda q: f"{q['certified']-q['false_cert']} / {q['false_cert']}" if q else "-"
+        e = p and p["economics"]
+        L.append(f"| {c['feeder']}_{c['case']} | {v(a)} | {v(n)} | {v(p)} | {f'{acc(p)-acc(n):+.1f}' if n and p else '-'} | {l(a)}; {l(n)}; {l(p)} | {w(n, 'recovered')} / {w(p, 'recovered')} of {len(a['missing']) if a else '-'} "
+                 f"| {w(n, 'lost')} / {w(p, 'lost')} | " + (f"{e['committed']:.0f} / {e['settled']:.0f} | {e['kwh_delivered']:.1f}" if e else "- | -")+f" | {z(n)}; {z(p)} |")
+    return L
+
+
+def solver_table(C):
+    L = ["| case | node problems stopped at a limit / all, largest gap: 5+0; NOORD end; PROP end | hours: 5+0; NOORD; PROP | tree kept by the DUAL end (customers kept: new trees, day's leader): NOORD; PROP | same start, world |", "|---|---|---|---|---|"]
+    for c in C:
+        a, n, p = (c.get(m) for m in METHODS)
+        s = lambda q: f"{q['stopped']} / {q['solves']}, {q['gap']:.1f}" if q else "-"
+        h = lambda q: f"{q['hours']:.1f}" if q else "-"
+        t = lambda q: f"{q['path']} ({q['kept_new']}, {q['kept_leader']})" if q else "-"
+        L.append(f"| {c['feeder']}_{c['case']} | {s(a)}; {s(n)}; {s(p)} | {h(a)}; {h(n)}; {h(p)} | {t(n)}; {t(p)} | {dict([(True, 'yes'), (False, 'NO')]).get(c.get('matched'), '-')} |")
+    return L
+
+
+def show(path, out=None):
+    Z = json.load(open(path))
+    done = [c for c in Z if "matched" in c]
+    assert all(c["matched"] for c in done), "a pair that is not matched"
+    first = [next(c for c in Z if (c["feeder"], c["case"]) == q) for q in FIRST]
+    every = sorted(Z, key=lambda c: (ORDER.index(c["feeder"]), c["case"]))
+    L = ["# X3M: active probing on three real feeders at load x 3", "", "**An exploratory study on selected development feeders** (`PLAN_X3M.md`), written by `x3m_read.py`. " + f"{len(done)} of 12 pairs are finished. MAST accuracy, %; the days' results are the DUAL trees.", "",
+         "## The three priority cases", "", "Chosen because the orders helped them at the recorded load: a favourable selection.", "", *table(first), "", "## All 12 cases", "", *table(every), ""]
+    if done:
+        D = {x: [c for c in done if c["feeder"] == x] for x in ORDER}
+        D = {x: v for x, v in D.items() if v}
+        L += ["## Averages by feeder", "", "| | "+" | ".join(f"{x} ({len(v)} cases)" for x, v in D.items())+" | mean of the feeders |", "|---|"+"---:|"*(len(D)+1)]
+        for m in METHODS:
+            V = [mean([acc(c[m]) for c in v]) for v in D.values()]
+            L.append(f"| {m} | "+" | ".join(f"{v:.1f}" for v in V)+f" | {mean(V):.1f} |")
+        diff = {x: [acc(c["PROP 5+1"])-acc(c["NOORD 5+1"]) for c in v] for x, v in D.items()}
+        V, one = [mean(v) for v in diff.values()], [v for w in diff.values() for v in w]
+        d, better, worse = mean(V), sum(v > 1e-9 for v in one), sum(v < -1e-9 for v in one)
+        L += ["| **PROP less NOORD, points** | "+" | ".join(f"{v:+.1f}" for v in V)+f" | **{d:+.1f}** |", "", f"Cases better / worse / equal with orders: {better} / {worse} / {len(one)-better-worse}.", ""]
+        if len(done) == 12:
+            L += ["**By the reading fixed before the runs: "+("promising" if d >= 3 and sum(v > 0 for v in V) >= 2 and better > worse else "no sign of a gain" if d < 1 else "unclear")+".**", ""]
+    L += ["## Solver and checks", "", *solver_table(every)]
+    text = "\n".join(L)+"\n"
+    if out:
+        Path(out).write_text(text, encoding="utf-8", newline="\n")
+    print(text)
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    dict(measure=measure, show=show)[a[0]](*a[1:])
