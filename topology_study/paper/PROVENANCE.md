@@ -61,6 +61,10 @@ are exhaustive and exclusive (asserted in `scripts/collect.py`). For PROP at 6 +
 restricted count; `scripts/passive_full_check.py` re-certified every false cabinet line of the stored trees offline (the
 rebuilt model's eta, beta and N equal the row's; nothing was searched again).
 
+The five-day start trees (corrected 2026-12-28): their rows hold only the restricted count too. The full check of a start is in `wrong.log` of the probing days
+that begin from it. Main cases: 0 of 19 (all false lines checked). Real feeders: 0 of 6 (14 of 14 starts checked). Other layouts: **2 of 38**, both on A2p2, draw 1,
+seed 85; the paper said 0 until v34. `remaining/readout.py` now reads this check, and `make_tables.py` refuses the table of the other layouts if a count is missing.
+
 ## 6. Tables and figures
 
 | Item | File | Script | Sources |

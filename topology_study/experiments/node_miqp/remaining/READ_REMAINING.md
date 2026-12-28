@@ -149,7 +149,7 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 
 | Method and days | MAST % [95%] | Right path % | Behind cabinets % | F1 | Cabinet lines | False lines | Exact | Certified: true / false | MIQPs stopped |
 |---|---|---|---|---|---|---|---|---|---|
-| PROP 5 + 0 (the start) | 97.6 [96.0, 98.6] | 82.0 | 77.4 | 0.972 | 68/84 | 23 | 26 of 48 | 36 / 0 | 4 of 2292 |
+| PROP 5 + 0 (the start) | 97.6 [96.0, 98.6] | 82.0 | 77.4 | 0.972 | 68/84 | 23 | 26 of 48 | 36 / 2 (corrected) | 4 of 2292 |
 | PROP 6 + 0 | 99.0 [98.5, 99.4] | 87.9 | 84.8 | 0.984 | 73/84 | 15 | 33 of 48 | 43 / 2 | 1 of 1678 |
 | No orders 5 + 1 | 98.5 [97.1, 99.4] | 89.3 | 86.5 | 0.984 | 75/84 | 14 | 34 of 48 | 44 / 1 | 1 of 2624 |
 | **PROP 5 + 1** | **99.6 [99.4, 99.8]** | 97.3 | 96.6 | 0.995 | 82/84 | 3 | 41 of 48 | 54 / 0 | 0 of 2570 |
@@ -172,7 +172,7 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 - Three wrong certificates, none on PROP's day: the same 30-meter line of A2p2, draw 0, seed 85 at 6 + 0 and on the day without orders (both 8.15 H units, m is 4.6), and a 23-meter line of A2p2, draw 1, seed 86 at 6 + 0 (6.68).
   PROP's orders corrected the first; in the second case the start at 5 + 0 was already exact.
   *Corrected 2026-12-28*: five, not three. The 5 + 0 start of A2p2, draw 1, seed 85 has two more, lines of 26 and 33 meters (margins 7.50 and 5.14). The start rows test only false lines of more than half the meters (37 here), so they said none. The full check is in the logs of the two probing days
-  that begin from this start. The 48 starts have 36 correct and 2 wrong certificates; still none on PROP's day. The paper's table of the other layouts says 36/0 for the start (paper v34, not changed yet).
+  that begin from this start. The 48 starts have 36 correct and 2 wrong certificates; still none on PROP's day. The paper's table of the other layouts is corrected from 36/0 to 36/2 (v35).
 - Cost of a day: 480 CNY for 136 kWh, 182 orders to 19 homes. The 26 cases that were exact from the start still cost 365 CNY on average. One of them had no open question and cost nothing (A2p2, draw 1, seed 86).
 - Prediction: 99% or more is right (99.6). The gain was predicted below 0.5 points and perhaps not shown; it is larger and shown, because the day without orders was worse than predicted (98.5, not above 99).
 

@@ -240,6 +240,7 @@ def main(data, out):
     for name, point, m in (("PROP, 5 + 0 (start)", "5+0 other", "PROP"), ("PROP, 6 + 0", "6+0 other", "PROP"), ("No orders, 5 + 1", "5+1 other", "NOORD"),
                            ("PROP, 5 + 1", "5+1 other", "PROP"), ("PROP, 8 + 0", "8+0 other", "PROP"), ("SB, 6 + 0", "6+0 other", "SB"), ("SB, 8 + 0", "8+0 other", "SB")):
         X = P(point, m)
+        assert m == "SB" or all(r.get("false_cert") is not None for r in X.values()), f"{name}: wrong certificates not checked"
         t, (_, lo, hi) = total(X), interval(X)
         if name == "SB, 6 + 0":
             body.append("\\midrule")
