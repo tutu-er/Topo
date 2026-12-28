@@ -15,6 +15,7 @@ import os
 import random
 import sys
 from pathlib import Path
+from statistics import median
 
 DAYS = (8, 12, 16, 20)
 METHODS = ("PROP", "SB", "RG", "RNJ", "best builder")
@@ -167,13 +168,13 @@ def show(path):
         if Q:
             h = sorted(q["H"] for q in Q if not q["exact"])
             print(f"{d:2d} days {sum(q['certified'] for q in Q):15d} {sum(q['wrong'] for q in Q):17d} {mean([q['hours'] for q in Q]):15.2f} {sum(q['stopped'] for q in Q):12d} of {sum(q['solves'] for q in Q)} "
-                  f"{sum(q['last_stopped'] for q in Q):9d} of {sum(q['last'] for q in Q)} {max(q['gap'] for q in Q):16.1f} {h[len(h)//2] if h else 0:22.1f}, {sum(v > .01 for v in h)}")
+                  f"{sum(q['last_stopped'] for q in Q):9d} of {sum(q['last'] for q in Q)} {max(q['gap'] for q in Q):16.1f} {median(h) if h else 0:22.1f}, {sum(v > .01 for v in h)}")
     e = collections.defaultdict(list)
     for q in A:
         if q["method"] == "PROP":
             for n, t, g in q["r"]:
                 e[q["days"], "below 2.5 mOhm" if t < 2.5 else "2.5 mOhm or more"].append(abs(g-t)/t*100)
-    print("fitted r of exactly found lines, median error: "+"; ".join(f"{d} days, {k}: {sorted(v)[len(v)//2]:.0f}% ({len(v)})" for (d, k), v in sorted(e.items())))
+    print("fitted r of exactly found lines, median error: "+"; ".join(f"{d} days, {k}: {median(v):.0f}% ({len(v)})" for (d, k), v in sorted(e.items())))
     print("\nF36 with the old and the new threshold (PROP), and FIEEE apart, MAST %")
     for name, x, ohm in (("F36, 1.0 mOhm", "F36", 1.), ("F36, 0.5 mOhm", "F36", .5), ("FIEEE", "FIEEE", .5)):
         for m in ("PROP", "SB"):
@@ -207,7 +208,7 @@ def tables(path, out):
         for d in DAYS:
             Q = pick(x, d, "PROP", ohm)
             e = sorted(abs(g-t)/t*100 for q in Q for _, t, g in q["r"])
-            L.append(f"| {name(x, ohm)} | {d} | {e[len(e)//2]:.0f} ({len(e)}) | {sum(q['certified'] for q in Q)} | {sum(q['wrong'] for q in Q)} | {avg(Q, lambda q: q['hours']):.1f} | {sum(q['stopped'] for q in Q)} of {sum(q['solves'] for q in Q)} "
+            L.append(f"| {name(x, ohm)} | {d} | {median(e):.0f} ({len(e)}) | {sum(q['certified'] for q in Q)} | {sum(q['wrong'] for q in Q)} | {avg(Q, lambda q: q['hours']):.1f} | {sum(q['stopped'] for q in Q)} of {sum(q['solves'] for q in Q)} "
                      f"| {sum(q['last_stopped'] for q in Q)} of {sum(q['last'] for q in Q)} | {max(q['gap'] for q in Q):.1f} | {' / '.join(format(q['H']+0., '.1f') for q in Q)} |")
     L += ["", "## The other methods: MAST accuracy % / right path % / exact lines / line F1 %", "",
           "\"Best builder\" is the best of nine tree builders, chosen for each case with the truth.", "",

@@ -19,7 +19,7 @@ Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evi
 4. **The framework is better than six passive days** (+4.8 [+0.3, +11.2], shown), but most of that is the second search of the day end (+3.6 on the same readings), not the orders.
 5. **One probing day does not replace 20 passive days** (-6.4 [-14.4, -0.2]).
 6. **Microgrids without orders make identification harder at 6 days** (-6.3 [-15.2, -0.4], shown), not at 20 days (-0.7).
-7. No wrong certificate in any run; 32 lines certified, all right, none of them at 5 or 6 days.
+7. No wrong certificate in any run: 32 junction lines certified, all correct, none of them at 5 or 6 days. The full check tested all 41 false junction lines of the trees (since 2026-12-28 also those of the 5 + 0 trees, for which only the longer false lines had been tested).
 
 ## P0. Customers and networks (`RESULTS_P0.md`)
 
@@ -249,7 +249,7 @@ empty list. The method, the scores and the choice of the tree are not involved.
   3. *Resources:* 62 to 78% of a line's customers have a microgrid; that was not the limit.
   4. *Separation:* the orders add 0.0 to 0.2 on F101 and on F34's line of 10, and 2.6 to 13.7 on the others.
   5. *Score or price:* F101's two lines and F34's line of 10 fail on the line penalty (6.8 to 7.3), which exceeds what even error-free readings of 20 days give (0.2 to 3.8). On F397 the width price of a new line at the root is 20.4, because 59 branches meet there.
-  6. *Solver:* 6 to 26 stopped node problems a run, so it cannot be excluded; but the trees found already score better than the truth.
+  6. *Solver:* 6 to 26 stopped tree searches a run (certificates not counted), so it cannot be excluded; but the trees found already score better than the truth.
 - dH uses the true tree and is an offline reference only. Lines of one error share one dH.
 
 ## The predictions, checked

@@ -103,11 +103,12 @@ The new rule makes the task on F36 harder, by 9 to 23 points for PROP. That is 1
 | end lines: exact / there, % | 44 / 68 | 58 / 75 | 65 / 84 | 55 / 88 |
 | false lines a tree | 1.1 | 0.7 | 1.0 | 1.3 |
 | exact trees (of 14) | 3 | 4 | 4 | 4 |
-| error of r, exact lines, median: >= 2.5 / < 2.5 mOhm | 7 / 27% | 6 / 26% | 4 / 13% | 4 / 19% |
+| error of r, exact lines, median: >= 2.5 / < 2.5 mOhm | 7 / 27% | 6 / 26% | 4 / 13% | 4 / 18% |
 | certified lines / wrong certificates | 10 / 0 | 9 / 0 | 16 / 0 | 18 / 0 |
 | hours a run | 2.7 | 2.7 | 2.6 | 2.5 |
 | node problems stopped by the time limit | 164 of 533 | 145 of 508 | 127 of 524 | 103 of 511 |
 
+- *Corrected 2026-12-28:* medians of an even number of values are now the mean of the two in the middle, here 19 -> 18% for short lines at 20 days (`RESULTS_RF2.md`: 18 values of the same column).
 - **The main structure is found early.** At 20 days 96% of the junction lines are there. What improves with days are the short end lines (68 to 88% there). They are there before they are exact: a line with one or two wrong customers counts as a false and a
   missing line. So F1 and right path do not rise from 16 to 20 days while MAST does.
 - By the plan's rule (at least 80%) PROP works from 16 days on in the mean. At 20 days five feeders are above 80%; F95 and F36 are not.

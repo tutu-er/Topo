@@ -14,6 +14,7 @@ cabinet lines found per layout (prediction 5).
 """
 import sys
 from collections import defaultdict
+from statistics import median
 
 from ptid.method.sets import laminar
 from ptid.runs import main_cases as mc
@@ -189,7 +190,7 @@ if solved:
         w = {k: sum(s["wide"].get(k, 0) for s in S) for k in ("miqp", "greedy", "skipped")}
         print(f"| {a} | {len(S)} | {n_} | {sum(s['proved'] for s in S)} ({100*sum(s['proved'] for s in S)/max(n_, 1):.1f}%) | "
               f"{sum(s['stopped'] for s in S)} | {sum(s['far'] for s in S)} | "
-              + (f"{g[len(g)//2]:.0f} / {g[-1]:.0f}" if g else "-")
+              + (f"{median(g):.0f} / {g[-1]:.0f}" if g else "-")
               + f" | {sum(s['stopped'] > 0 for s in S)} | {sum(s['first'] for s in S)/len(S):.1f} / "
               f"{max(s['first'] for s in S):.1f} | {w['miqp']} / {w['greedy']} / {w['skipped']} |")
     print("\nMAST accuracy by whether every node MIQP proved (wins / losses / ties of the first arm; 'proved' = no node "

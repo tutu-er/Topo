@@ -67,3 +67,10 @@ Reported beside it for every run: true lines found, false lines, certificates ri
 - Every case built on both machines and compared.
 - After every day: settings, 24 hours, participants and battery limits; the log replayed from the charge the day before left; its data against one world through all the days; the two chains' days share demand, sun, noise and voltages.
 - The whole path once with short limits on the PC (`RESULTS_LONG_AUDIT.md`).
+
+## Corrections of wording, 2026-12-28 (after a code review; no rule, run or setting changed)
+
+- "4.6 counts as decided" above is wrong for the support of a true line. Support is what the *true* tree's score gets worse by without the line; it needs the truth and decides nothing. 4.6 is the method's margin for closing a question or certifying a line. The tables of `long_read.py` keep three things apart:
+  lines *found* exactly, their *support*, and junction lines *certified* (correct / wrong, full check).
+- The 5+0 and 10+0 trees get their full certificate check from the first probing day that begins from them. Until that day is finished the tables say "not verified".
+- Tree searches, questions, certificates and local fits stopped at a limit are counted apart.

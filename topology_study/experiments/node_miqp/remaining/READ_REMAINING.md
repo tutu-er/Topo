@@ -171,6 +171,8 @@ F34 and F95 run now with the repaired solver (EDP3). The R-hat step was tested o
 - 42 true lines were missing at the start: 13 were a question of their own, all 13 had an order while open, 10 of them were found. Of the other 29, 24 were found.
 - Three wrong certificates, none on PROP's day: the same 30-meter line of A2p2, draw 0, seed 85 at 6 + 0 and on the day without orders (both 8.15 H units, m is 4.6), and a 23-meter line of A2p2, draw 1, seed 86 at 6 + 0 (6.68).
   PROP's orders corrected the first; in the second case the start at 5 + 0 was already exact.
+  *Corrected 2026-12-28*: five, not three. The 5 + 0 start of A2p2, draw 1, seed 85 has two more, lines of 26 and 33 meters (margins 7.50 and 5.14). The start rows test only false lines of more than half the meters (37 here), so they said none. The full check is in the logs of the two probing days
+  that begin from this start. The 48 starts have 36 correct and 2 wrong certificates; still none on PROP's day. The paper's table of the other layouts says 36/0 for the start (paper v34, not changed yet).
 - Cost of a day: 480 CNY for 136 kWh, 182 orders to 19 homes. The 26 cases that were exact from the start still cost 365 CNY on average. One of them had no open question and cost nothing (A2p2, draw 1, seed 86).
 - Prediction: 99% or more is right (99.6). The gain was predicted below 0.5 points and perhaps not shown; it is larger and shown, because the day without orders was worse than predicted (98.5, not above 99).
 

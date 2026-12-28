@@ -9,6 +9,7 @@ import collections
 import glob
 import json
 import sys
+from statistics import median
 
 M = "C:/0-workspace/Topo/runs_mirror/RFX/"
 FEEDERS = ("F83", "F101", "F100", "F397", "F34", "F95", "F36")
@@ -73,7 +74,7 @@ def customers():
             if q:
                 S = sorted(c["S"] for r in q for c in r["customers"])
                 print(f"{x:6s} {d:3d} {mean([100*r['o3']['kept']/r['n'] for r in q]):10.1f} {mean([r['o3']['wrong'] for r in q]):12.1f} {mean([sum(c['p'] for c in r['customers']) for r in q]):18.1f} "
-                      f"{sum(s < 1 for s in S)/len(q):22.1f} / {sum(s < 3 for s in S)/len(q):.1f} / {S[len(S)//2]:.1f}   {sum(r['o3']['same'] for r in q)} of {sum(r['o3']['starts'] for r in q)}")
+                      f"{sum(s < 1 for s in S)/len(q):22.1f} / {sum(s < 3 for s in S)/len(q):.1f} / {median(S):.1f}   {sum(r['o3']['same'] for r in q)} of {sum(r['o3']['starts'] for r in q)}")
     for d in (8, 12, 16, 20):
         q = [mean([100*r['o3']['kept']/r['n'] for r in R if r['feeder'] == x and r['days'] == d]) for x in FEEDERS]
         print(f"all  {d:3d} {mean(q):10.1f}")

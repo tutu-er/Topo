@@ -19,6 +19,9 @@ import collect as C
 import lib as L
 import plan
 
+sys.path.append(str(Path(__file__).resolve().parents[1]/"screened_feeders"))
+import stored  # noqa: E402
+
 OTHER_POINT = "8+0 other"
 PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 ran in EDP3, with the repaired R-hat (../P3/NOTE_RHAT.md)
 FOLDER = {"NOI81": "NOI81b", "LAY8286": "LAY8286b"}      # the groups that replaced them (two checks of jobs.py were too strict; the same jobs)
@@ -101,9 +104,14 @@ def day_records(j, D):
 
 
 def start_records(j, D):
+    """The start row counts wrong certificates only among false lines of more than half the customers. The full count (corrected 2026-12-28) is in the log of the probing days that begin from it, None without one."""
     r, = rows(D/"start.jsonl")
     s = r["splits"]["1"]["start"]
-    return [C.rec(r["feeder"], "5+0", "PROP", s["tree"], certified=sum(s["certified"]), solver=C.solves(s["solve_log"]),
+    days = [d for d in (D.parent/D.name.replace("start_", k+"_", 1) for k in ("noord", "proposed")) if (d/"wrong.log").exists()]
+    assert all(stored.same_tree(rows(d/"day.jsonl")[0]["splits"]["1"]["start"]["tree"], s["tree"]) for d in days), D
+    full = {stored.start_line((d/"wrong.log").read_text(encoding="utf-8"))[0] for d in days}
+    assert len(full) < 2, D
+    return [C.rec(r["feeder"], "5+0", "PROP", s["tree"], certified=sum(s["certified"]), false_cert=min(full, default=None), solver=C.solves(s["solve_log"]),
                   seconds=r["splits"]["1"]["seconds"])]
 
 

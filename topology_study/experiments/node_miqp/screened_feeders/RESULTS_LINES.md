@@ -176,7 +176,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 24 of its 38 customers have a microgrid; 0 of the 0 differing ones; 37 of 37 orders inside the line.
 4. Separation: residual part 5 days +1.0, 6 days +1.3, NOORD 5 + 1 +1.3, PROP 5 + 1 +1.6, 20 days +4.3; without meter errors 5 days +0.5, 6 days +0.5, 20 days +1.3, PROP 5 + 1 +0.6.
 5. Prices: lines -6.8; width price 0.5 at a node of 3 branches.
-6. Stopped node problems (number, largest gap): 6 days 8, 508.1, 20 days 9, 767.9, NOORD 5 + 1 9, 807.2, PROP 5 + 1 8, 276.3.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 7 / 24, 294.2; 20 days 8 / 14, 746.8; NOORD 5 + 1 9 / 32, 807.2; PROP 5 + 1 8 / 37, 276.3.
 
 **F101, scenario 0, true line of 9 customers** (end line; the 5 + 0 tree has no line there)
 
@@ -185,7 +185,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 7 of its 9 customers have a microgrid; 0 of the 0 differing ones; 2 of 37 orders inside the line.
 4. Separation: residual part 5 days +2.1, 6 days +2.1, NOORD 5 + 1 +2.1, PROP 5 + 1 +2.3, 20 days +3.1; without meter errors 5 days +2.8, 6 days +3.0, 20 days +3.8, PROP 5 + 1 +3.0.
 5. Prices: lines -6.8; width price 3.5 at a node of 10 branches.
-6. Stopped node problems (number, largest gap): 6 days 8, 508.1, 20 days 9, 767.9, NOORD 5 + 1 9, 807.2, PROP 5 + 1 8, 276.3.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 7 / 24, 294.2; 20 days 8 / 14, 746.8; NOORD 5 + 1 9 / 32, 807.2; PROP 5 + 1 8 / 37, 276.3.
 
 **F34, scenario 0, true line of 51 customers** (junction line; the 5 + 0 tree has a line of 48 customers there)
 
@@ -194,7 +194,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 37 of its 51 customers have a microgrid; 3 of the 3 differing ones; 62 of 64 orders inside the line.
 4. Separation: residual part 5 days +4.8, 6 days +4.0, NOORD 5 + 1 +4.0, PROP 5 + 1 +6.6, 20 days +31.5; without meter errors 5 days +18.5, 6 days +22.2, 20 days +73.9, PROP 5 + 1 +28.6.
 5. Prices: lines -7.3; width price 1.6 at a node of 5 branches.
-6. Stopped node problems (number, largest gap): 6 days 12, 238.4, 20 days 6, 188.0, NOORD 5 + 1 20, 4174.4, PROP 5 + 1 14, 449.2.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 9 / 37, 145.3; 20 days 6 / 42, 188.0; NOORD 5 + 1 20 / 61, 4174.4; PROP 5 + 1 14 / 66, 449.2.
 
 **F34, scenario 0, true line of 10 customers** (end line; the 5 + 0 tree has no line there)
 
@@ -203,7 +203,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 7 of its 10 customers have a microgrid; 0 of the 0 differing ones; 2 of 64 orders inside the line.
 4. Separation: residual part 5 days -0.0, 6 days -0.0, NOORD 5 + 1 -0.0, PROP 5 + 1 -0.0, 20 days +0.1; without meter errors 5 days +0.0, 6 days +0.0, 20 days +0.2, PROP 5 + 1 +0.0.
 5. Prices: lines -7.3; width price 3.8 at a node of 11 branches.
-6. Stopped node problems (number, largest gap): 6 days 12, 238.4, 20 days 6, 188.0, NOORD 5 + 1 20, 4174.4, PROP 5 + 1 14, 449.2.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 9 / 37, 145.3; 20 days 6 / 42, 188.0; NOORD 5 + 1 20 / 61, 4174.4; PROP 5 + 1 14 / 66, 449.2.
 
 **F397, scenario 0, true line of 47 customers** (junction line; the 5 + 0 tree has a line of 26 customers there)
 
@@ -212,7 +212,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 36 of its 47 customers have a microgrid; 19 of the 23 differing ones; 52 of 52 orders inside the line.
 4. Separation: residual part 5 days -19.0, 6 days -11.5, NOORD 5 + 1 -11.5, PROP 5 + 1 +0.6, 20 days +101.5; without meter errors 5 days +17.5, 6 days +21.2, 20 days +93.4, PROP 5 + 1 +27.7.
 5. Prices: lines -7.5; width price 20.4 at a node of 59 branches.
-6. Stopped node problems (number, largest gap): 6 days 8, 1786.0, 20 days 19, 1751.2, NOORD 5 + 1 19, 1786.0, PROP 5 + 1 24, 1399.5.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 8 / 12, 1786.0; 20 days 18 / 29, 1751.2; NOORD 5 + 1 19 / 30, 1786.0; PROP 5 + 1 24 / 44, 1399.5.
 
 **F397, scenario 0, true line of 11 customers** (end line; the 5 + 0 tree has a line of 26 customers there)
 
@@ -221,7 +221,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 7 of its 11 customers have a microgrid; 18 of the 23 differing ones; 7 of 52 orders inside the line.
 4. Separation: residual part 5 days -19.0, 6 days -11.5, NOORD 5 + 1 -11.5, PROP 5 + 1 +0.6, 20 days +101.5; without meter errors 5 days +17.5, 6 days +21.2, 20 days +93.4, PROP 5 + 1 +27.7.
 5. Prices: lines -7.5; width price 20.4 at a node of 59 branches.
-6. Stopped node problems (number, largest gap): 6 days 8, 1786.0, 20 days 19, 1751.2, NOORD 5 + 1 19, 1786.0, PROP 5 + 1 24, 1399.5.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 8 / 12, 1786.0; 20 days 18 / 29, 1751.2; NOORD 5 + 1 19 / 30, 1786.0; PROP 5 + 1 24 / 44, 1399.5.
 
 **F95, scenario 0, true line of 45 customers** (junction line; the 5 + 0 tree has a line of 43 customers there)
 
@@ -230,7 +230,7 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 28 of its 45 customers have a microgrid; 1 of the 2 differing ones; 38 of 39 orders inside the line.
 4. Separation: residual part 5 days -3.7, 6 days +5.2, NOORD 5 + 1 +5.2, PROP 5 + 1 +16.3, 20 days +33.4; without meter errors 5 days +9.8, 6 days +12.1, 20 days +47.7, PROP 5 + 1 +18.3.
 5. Prices: lines -7.7; width price 1.2 at a node of 4 branches.
-6. Stopped node problems (number, largest gap): 6 days 16, 1663.4, 20 days 11, 1189.9, NOORD 5 + 1 26, 1663.4, PROP 5 + 1 26, 1794.6.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 15 / 25, 1663.4; 20 days 9 / 29, 1189.9; NOORD 5 + 1 26 / 41, 1663.4; PROP 5 + 1 26 / 43, 1794.6.
 
 **F95, scenario 0, true line of 12 customers** (end line; the 5 + 0 tree has a line of 28 customers there)
 
@@ -239,5 +239,5 @@ The day end searches twice on the same readings: once from new builder trees (N,
 3. Resources: 8 of its 12 customers have a microgrid; 11 of the 18 differing ones; 8 of 39 orders inside the line.
 4. Separation: residual part 5 days +16.4, 6 days +17.9, NOORD 5 + 1 +17.9, PROP 5 + 1 +31.7, 20 days +48.5; without meter errors 5 days +15.7, 6 days +18.3, 20 days +64.1, PROP 5 + 1 +31.7.
 5. Prices: lines -15.4; width price 10.4 at a node of 30 branches.
-6. Stopped node problems (number, largest gap): 6 days 16, 1663.4, 20 days 11, 1189.9, NOORD 5 + 1 26, 1663.4, PROP 5 + 1 26, 1794.6.
+6. Tree searches stopped at their limit / all, largest gap: 6 days 15 / 25, 1663.4; 20 days 9 / 29, 1189.9; NOORD 5 + 1 26 / 41, 1663.4; PROP 5 + 1 26 / 43, 1794.6.
 

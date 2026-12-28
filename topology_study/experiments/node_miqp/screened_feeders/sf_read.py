@@ -4,13 +4,16 @@
   show OUT.json [FILE.md]             the registered tables and pairs; the feeder is the unit
 
 Measures. MAST accuracy: customers kept by the largest common tree. Complete path: customers whose whole path of shared lines is right; behind: the same for the
-customers behind junction lines. A line is exact when its customers are. "There": a found line shares at least half of the joint customers with it."""
+customers behind junction lines. A line is exact when its customers are. "There": a found line shares at least half of the joint customers with it.
+Files, certificates and solver problems are read by stored.py, the same way for every table of this folder."""
 
 import collections
 import json
 import random
 import sys
 from pathlib import Path
+
+import stored
 
 ORDER, PROBE = ("F83", "F101", "F100", "F397", "F34", "F95", "F36"), ("F101", "F34", "F397", "F95")
 GROUPS = ("SFM1", "SFP20", "SFM2", "SFM2b", "SFH6", "SFML", "SFP8", "SFX20", "SFX8")
@@ -36,12 +39,6 @@ def tree_of(f, tree):
                 missing=[list(t) for t, h in zip(truth, hit) if not h], wrong_lines=[list(t) for t in tree if t not in set(truth)], tree=[list(t) for t in tree])
 
 
-def solver(log):
-    L = [s for s in log if s["kind"] in ("node", "tree") and s.get("step") != "certificate"]
-    gaps = [s["gap"] for s in L if s["status"] != 2 and s.get("gap") is not None]
-    return dict(solves=len(L), stopped=sum(s["status"] != 2 for s in L), gap=max(gaps, default=0.))
-
-
 def economics(day, cap):
     H = day["hourly"]
     with_order = [h for h in H if h.get("order")]
@@ -60,19 +57,19 @@ def economics(day, cap):
                 leaders=sum(bool(h["asked"]) for h in H), status=dict(collections.Counter((h.get("solver") or {}).get("status", "none") for h in H)), violations=[sum(d["violations"][i] for d in D if d.get("violations")) for i in range(3)])
 
 
-def records(job, folder):
-    """The records of one finished job."""
+def records(job, G, days):
+    """The records of one finished job of the group G. days: the groups that may hold the probing days of a start."""
     import sf_job as J
     from ptid.runs import probe_cert as P, screened_case as SC
     from ptid.runs.node_study import BASE_KW, Simulator
     what = job["cmd"][3]
     if what == "run":
         x, k, d, arm = J.split(job["cmd"][5])
-        f, r = J.make(x, k, d), json.loads((folder/"row.json").read_text())
+        f, r = J.make(x, k, d), G.json(job["id"], "row.json")
         a = r["arms"][dict(PROP="WGT", SB="SB")[arm]]
         base = dict(layout=x, feeder=x.split("S")[0], kind=x[len(x.split("S")[0]):], case=k, point=f"{d}+0")
-        out = [dict(base, method=arm, **tree_of(f, a["tree"]), hours=r["wall"]/3600, H=r["H"]["found"]-r["H"]["true"], certified=sum(map(bool, a.get("certified") or [])),
-                    false_cert=sum(bool(z["decided"]) for z in r["false_cabinets"]), shortened=sum(r["budget"]["shortened"].values()), **solver(a["solve_log"]))]
+        out = [dict(base, method=arm, **tree_of(f, a["tree"]), hours=r["wall"]/3600, H=r["H"]["found"]-r["H"]["true"], shortened=sum(r["budget"]["shortened"].values()),
+                    **stored.passive_certificates(f, a, r["false_cabinets"]), **stored.solver(a["solve_log"]))]
         if arm == "SB":
             out += [dict(base, method=b.upper(), **tree_of(f, T)) for b, T in (r.get("tuned_builders") or {}).items()]
             B = [dict(base, builder=b, method="best builder", **tree_of(f, T)) for b, T in r["builder_trees"].items()]
@@ -82,17 +79,15 @@ def records(job, folder):
     f, k = SC.make(x, 81, int(k)), int(k)
     base = dict(layout=x, feeder=x[:-2], kind="SM", case=k)
     if what == "start":
-        r, = map(json.loads, open(folder/"start.jsonl", encoding="utf-8"))
-        s = r["splits"]["1"]
+        s = G.row(job["id"], "start.jsonl")["splits"]["1"]
         c = s["start"]
-        return [dict(base, point="5+0", method="PROP", **tree_of(f, c["tree"]), hours=s["seconds"]/3600, certified=sum(map(bool, c["certified"])), false_cert=c["wrong"], **solver(c["solve_log"]))]
-    r, = map(json.loads, open(folder/"day.jsonl", encoding="utf-8"))
-    e, day = json.loads((folder/"end.json").read_text())[r["feeder"]], r["splits"]["1"]["days"][0]
-    c = e["cert_source"]["D"]
-    c = dict(e["logged_certs"], **c["full"]) if c["logged"] else e["outcomes"]["D"][1]
-    q = dict(base, point="5+1", method=dict(noord="NOORD", proposed="PROP")[job["cmd"][7]], **tree_of(f, e["trees"]["D"]), hours=e["seconds"]/3600, certified=c["certified"], false_cert=c["full_wrong"],
+        return [dict(base, point="5+0", method="PROP", **tree_of(f, c["tree"]), hours=s["seconds"]/3600, **stored.solver(c["solve_log"]),
+                     **stored.start_certificates(f, c, [(g, f"{q}_{x}_{k}") for g in days for q in ("noord", "proposed")]))]
+    r = G.row(job["id"], "day.jsonl")
+    e, day = G.json(job["id"], "end.json")[r["feeder"]], r["splits"]["1"]["days"][0]
+    q = dict(base, point="5+1", method=dict(noord="NOORD", proposed="PROP")[job["cmd"][7]], **tree_of(f, e["trees"]["D"]), hours=e["seconds"]/3600,
              path=e["why"]["D"]["path"], kept_TN=tree_of(f, e["trees"]["N:every"])["kept"], kept_TL=tree_of(f, e["trees"]["L:every"])["kept"],
-             **solver([z for w, L in e["solve_log"].items() if w != "certificate" for z in L]))
+             **stored.day_certificates(f, e, day), **stored.solver(e["solve_log"]))
     if q["method"] == "PROP":
         from dataclasses import replace
         g = replace(f, hours=120)
@@ -103,15 +98,16 @@ def records(job, folder):
 def measure(pipe, out, *groups):
     import sf_tool
     sf_tool.install()
-    R, gone = [], []
+    R, gone, bad, G = [], [], [], {g: stored.Group(pipe, g) for g in {*(groups or GROUPS), "SFM1", "SFM2", "SFM2b"}}
     for g in groups or GROUPS:
         p = Path(pipe)/"plan"/f"{g}.json"
+        bad += G[g].problems()
         for j in json.loads(p.read_text())["jobs"] if p.exists() else ():
-            D = Path(pipe)/g/"jobs"/j["id"]
-            if (D/"done.json").exists():
-                R += [dict(q, group=g, job=j["id"]) for q in records(j, D)]
+            if G[g].done(j["id"]):
+                R += [dict(q, group=g, job=j["id"]) for q in records(j, G[g], [G[q] for q in ("SFM1", "SFM2", "SFM2b")])]
             else:
                 gone.append(f"{g}/{j['id']}")
+    assert not bad, bad[:5]
     Path(out).write_text(json.dumps(dict(records=R, missing=gone)))
     print(len(R), "records;", len(gone), "jobs not finished", *gone[:10])
 
@@ -165,15 +161,15 @@ def show(path, out=None):
         L.append("")
 
     def all_measures(rows, feeders):
-        L.extend(["| | "+" | ".join(n for n, _ in MEASURES)+" | exact trees | certified lines right / wrong | hours a run | node problems stopped, largest gap |", "|---|"+"---:|"*len(MEASURES)+"---|---|---:|---|"])
+        L.extend(["| | "+" | ".join(n for n, _ in MEASURES)+" | exact trees | certified junction lines: correct / wrong (full check) | hours a run | tree searches stopped / all, largest gap | other problems stopped / all |", "|---|"+"---:|"*len(MEASURES)+"---|---|---:|---|---|"])
         for name, X in rows:
             V = [[q for (x, _), q in X.items() if x == y] for y in feeders]
             V = [v for v in V if v]
             if V:
                 Q = [q for v in V for q in v]
-                known = "certified" in Q[0]
+                known = "solves" in Q[0]
                 L.append(f"| {name} | "+" | ".join(f"{mean([mean([g(q) for q in v]) for v in V]):.1f}" for _, g in MEASURES)+f" | {sum(q['exact'] for q in Q)} of {len(Q)} | "
-                         + (f"{sum(q['certified'] for q in Q)} / {sum(q['false_cert'] for q in Q)} | {mean([q['hours'] for q in Q]):.2f} | {sum(q['stopped'] for q in Q)} of {sum(q['solves'] for q in Q)}, {max(q['gap'] for q in Q):.1f} |" if known else "- | - | - |"))
+                         + (f"{stored.certificate_sum(Q)} | {mean([q['hours'] for q in Q]):.2f} | {sum(q['stopped'] for q in Q)} / {sum(q['solves'] for q in Q)}, {max(q['gap'] for q in Q):.1f} | {stored.add_other(Q)} |" if known else "- | - | - | - |"))
         L.append("")
 
     head = ["| MAST accuracy, points | mean [95% interval] | cases better / worse / equal | feeders | shown |", "|---|---|---|---|---|"]

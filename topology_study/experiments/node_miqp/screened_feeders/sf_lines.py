@@ -18,6 +18,8 @@ import sys
 from dataclasses import replace
 from pathlib import Path
 
+import stored
+
 PROBE = ("F101", "F34", "F397", "F95")
 lines = lambda X: sorted((tuple(sorted(t)) for t in X), key=lambda c: (len(c), c))
 
@@ -105,12 +107,13 @@ KINDS = (("x 1", "S", 8), ("x 1", "S", 20), ("x 3", "S3", 8), ("x 3", "S3", 20),
 
 
 def jobs_of(pipe, groups):
+    """Every finished job and its folder, after all its files have met their checksums."""
     for g in groups:
-        p = Path(pipe)/"plan"/f"{g}.json"
+        p, G = Path(pipe)/"plan"/f"{g}.json", stored.Group(pipe, g)
         for j in json.loads(p.read_text())["jobs"] if p.exists() else ():
-            D = Path(pipe)/g/"jobs"/j["id"]
-            if (D/"done.json").exists():
-                yield j, D
+            if G.done(j["id"]):
+                assert not G.problems([j["id"]]), G.problems([j["id"]])[:5]
+                yield j, G.dir/"jobs"/j["id"]
 
 
 def causes(pipe, out, *groups):
@@ -209,9 +212,8 @@ def one(x, k, D):
                      orders_inside=sum(v for i, v in ordered.items() if i in set(T)), orders=sum(ordered.values()))
             q["search"] = {n: seen(r["arms"]["WGT"], T, r["builder_trees"]) for n, r in arms.items()}
             q["search"].update({n: {s: seen(e["runs"][s], T) for s in ("N:every", "L:every")} for n, e in end.items()})
-            stop = lambda L: [sum(z["status"] != 2 for z in L), max((z["gap"] for z in L if z["status"] != 2 and z.get("gap") is not None), default=0.)]
-            q["stopped"] = {n: stop([z for z in r["arms"]["WGT"]["solve_log"] if z["kind"] == "node"]) for n, r in arms.items()}
-            q["stopped"].update({n: stop([z for s in ("N:every", "L:every") for z in e["solve_log"][s] if z["kind"] == "node"]) for n, e in end.items()})
+            stop = {**{n: stored.solver(r["arms"]["WGT"]["solve_log"]) for n, r in arms.items()}, **{n: stored.solver(e["solve_log"]) for n, e in end.items()}}
+            q["stopped"] = {n: [s["stopped"], s["solves"], s["gap"]] for n, s in stop.items()}
             out.append(q)
     cap = P.order_cap(data["5 days"], replace(f, hours=120))*BASE_KW
     return dict(feeder=x, case=k, cap=cap, missed=out, true=len(truth))
@@ -332,7 +334,7 @@ def show(causes_file, lines_file, out, ends_file=None):
               f"3. Resources: {q['microgrids'][0]} of its {q['customers']} customers have a microgrid; {q['differing'][1]} of the {q['differing'][0]} differing ones; {q['orders_inside']} of {q['orders']} orders inside the line.",
               "4. Separation: residual part "+", ".join(f"{a} {q['residual'][a]:+.1f}" for a in P if a in q["residual"])+"; without meter errors "+", ".join(f"{a} {v:+.1f}" for a, v in q["clean"].items())+".",
               f"5. Prices: lines {q['price']['5 days']:+.1f}; width price {q['width']['5 days']:.1f} at a node of {q['branches']} branches.",
-              "6. Stopped node problems (number, largest gap): "+", ".join(f"{a} {v[0]}, {v[1]:.1f}" for a, v in q["stopped"].items())+".", ""]
+              "6. Tree searches stopped at their limit / all, largest gap: "+"; ".join(f"{a} {v[0]} / {v[1]}, {v[2]:.1f}" for a, v in q["stopped"].items())+".", ""]
     Path(out).write_text("\n".join(L)+"\n", encoding="utf-8", newline="\n")
 
 

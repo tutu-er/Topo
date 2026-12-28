@@ -9,6 +9,7 @@ run's own loss is shared among its errors in proportion to it (column `share`)."
 import collections
 import json
 import sys
+from statistics import median
 
 ORDER = ("search", "limited excitation", "structural price", "random noise", "fixed meter errors", "model mismatch")
 
@@ -64,7 +65,7 @@ def table(R, small="3.0"):
     print(f"runs with the true tree {len(ok)}; runs where a more correct tree scores better by > 0.01: {len(better)} "
           f"({', '.join(r['key']+' +'+format(r['best_gain'], '.2f')+' H, '+str(r['kept'])+' -> '+str(r['best_kept'])+' of '+str(r['n']) for r in better)})")
     d = [r["H_found"]-r["H_true"] for r in R.values() if r["events"]]
-    print(f"H of the found less the true tree, wrong runs: {sum(x < -.01 for x in d)} of {len(d)} below 0, median {sorted(d)[len(d)//2]:.1f}, largest {max(d):.2f}")
+    print(f"H of the found less the true tree, wrong runs: {sum(x < -.01 for x in d)} of {len(d)} below 0, median {median(d):.1f}, largest {max(d):.2f}")
     # noise: the wrong runs' errors under other noise, and at half the noise
     E = [e for r in R.values() for e in r["events"] if e["missing"]]
     print(f"errors with missing lines {len(E)}: in 20 other noise draws the truth beats this same error in {mean([e['wins'] for e in E]):.1f} of 20 (half the noise: {mean([e['wins_half'] for e in E]):.1f})")
@@ -113,7 +114,7 @@ def lines(rows, R):
                 gone[x, len(t)] += 1
             elif g != t:
                 wrong.append(len(set(t) ^ set(g)))
-    print("true lines:", {k: dict(v) for k, v in n.items()}, f"; wrong customers in a line that is there: median {sorted(wrong)[len(wrong)//2]}")
+    print("true lines:", {k: dict(v) for k, v in n.items()}, f"; wrong customers in a line that is there: median {median(wrong)}")
     print("not there (feeder, customers): runs", dict(gone))
 
 
@@ -136,7 +137,7 @@ def stopped(rows, R):
     print("last pass, line generation:", dict(n))
     for x, v in sorted(worst.items()):
         v.sort()
-        print(f"  {x}: {len(v)} stopped, gap left in H: median {v[len(v)//2]:.1f}, largest {v[-1]:.1f}")
+        print(f"  {x}: {len(v)} stopped, gap left in H: median {median(v):.1f}, largest {v[-1]:.1f}")
 
 
 if __name__ == "__main__":

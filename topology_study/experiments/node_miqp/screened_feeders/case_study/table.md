@@ -9,35 +9,87 @@ Written by `case_study.py table`. F101 and F34, scenario 0, load x 3. **Selected
 
 PROP 5+0: five days of readings. NOORD 5+1: a sixth day without orders. PROP 5+1: the same sixth day with orders. Same demand, noise and start tree in both days.
 
-Behind these numbers:
+## Lines: identified, supported, certified
 
-| feeder | method | true lines found exactly | false lines | certified true / false lines | solver problems of the tree searches stopped at a limit / all |
+Three different statements. **Identified**: the found tree has the true line with exactly its customers. **Supported**: what the score H of the *true* tree gets worse by without the line. Both need the truth. **Certified**: the method's own claim, made without the truth, for the junction lines of its *found* tree (lines that hold two or more lines); it must beat every tested alternative by m = 4.6. Support of 4.6 or more is not a certificate.
+
+| feeder | method | identified (true lines found exactly) | false lines | junction lines in the tree: true (of all) / false | certified: correct / wrong (full check) |
 |---|---|---:|---:|---:|---:|
-| F101 | PROP 5+0 | 2 of 5 | 2 | 1 / 0 | 0 / 24 |
-| F101 | NOORD 5+1 | 3 of 5 | 1 | 1 / 0 | 2 / 47 |
-| F101 | PROP 5+1 | 3 of 5 | 2 | 1 / 0 | 0 / 38 |
-| F34 | PROP 5+0 | 4 of 7 | 1 | 2 / 0 | 0 / 47 |
-| F34 | NOORD 5+1 | 4 of 7 | 1 | 2 / 0 | 0 / 66 |
-| F34 | PROP 5+1 | 4 of 7 | 2 | 3 / 0 | 0 / 96 |
+| F101 | PROP 5+0 | 2 of 5 | 2 | 1 (2) / 0 | 1 / 0: C |
+| F101 | NOORD 5+1 | 3 of 5 | 1 | 1 (2) / 0 | 1 / 0: C |
+| F101 | PROP 5+1 | 3 of 5 | 2 | 2 (2) / 0 | 1 / 0: C |
+| F34 | PROP 5+0 | 4 of 7 | 1 | 3 (3) / 0 | 2 / 0: A, B |
+| F34 | NOORD 5+1 | 4 of 7 | 1 | 3 (3) / 0 | 2 / 0: A, B |
+| F34 | PROP 5+1 | 4 of 7 | 2 | 3 (3) / 0 | 3 / 0: A, B, C |
+
+Support of each true line, in H (below 0 the readings speak against the line):
+
+| feeder | line | customers | PROP 5+0 | NOORD 5+1 | PROP 5+1 | identified by | certified by |
+|---|---|---:|---:|---:|---:|---|---|
+| F101 | A | 38 | +0.3 | +0.2 | +1.1 | PROP 5+1 | none |
+| F101 | B | 19 | +21.2 | +24.9 | +31.5 | all three | none |
+| F101 | C | 19 | +828.4 | +901.8 | +905.5 | all three | all three |
+| F101 | D | 10 | +10.2 | +13.1 | +11.8 | NOORD 5+1 | none |
+| F101 | E | 9 | +16.9 | +18.1 | +18.3 | none | none |
+| F34 | A | 51 | +362.9 | +488.1 | +567.8 | all three | all three |
+| F34 | B | 40 | +363.6 | +435.5 | +499.8 | all three | all three |
+| F34 | C | 28 | +7011.5 | +8452.9 | +8768.3 | all three | PROP 5+1 |
+| F34 | D | 12 | +1.5 | +0.7 | +16.6 | none | none |
+| F34 | E | 12 | +211.9 | +230.6 | +237.1 | all three | none |
+| F34 | F | 11 | +3.0 | +0.6 | +16.6 | none | none |
+| F34 | G | 10 | -7.0 | -7.2 | -7.2 | none | none |
+
+## The trees of the sixth day
+
+Three different trees. **Final hourly Leader** (`L0`): the tree that led after hour 24, before any search at the end. **Day's own end** (`logged`): the better of that Leader and a new tree built with the day's settings. **Reported result** (`D`): the better of the two last searches with PROP's settings. H less result: above 0 the readings fit it worse than the result.
+
+| feeder | day | tree | customers kept | true lines | false lines | H | H less result |
+|---|---|---|---:|---|---:|---:|---:|
+| F101 | NOORD 5+1 | final hourly Leader | 20 of 39 (51.3%) | B, C | 2 | 2831.298 | +0.236 |
+| F101 | NOORD 5+1 | day's own end | 37 of 39 (94.9%) | A, B, C, D | 1 | 2830.918 | -0.144 |
+| F101 | NOORD 5+1 | reported result | 20 of 39 (51.3%) | B, C, D | 1 | 2831.062 | +0.000 |
+| F101 | PROP 5+1 | final hourly Leader | 20 of 39 (51.3%) | B, C | 2 | 2818.194 | +2.002 |
+| F101 | PROP 5+1 | day's own end | 35 of 39 (89.7%) | A, B, C | 2 | 2816.192 | +0.000 |
+| F101 | PROP 5+1 | reported result | 35 of 39 (89.7%) | A, B, C | 2 | 2816.192 | +0.000 |
+| F34 | NOORD 5+1 | final hourly Leader | 36 of 61 (59.0%) | A, B, C, E | 1 | 4306.464 | +0.000 |
+| F34 | NOORD 5+1 | day's own end | 36 of 61 (59.0%) | A, B, C, E | 1 | 4306.464 | +0.000 |
+| F34 | NOORD 5+1 | reported result | 36 of 61 (59.0%) | A, B, C, E | 1 | 4306.464 | +0.000 |
+| F34 | PROP 5+1 | final hourly Leader | 45 of 61 (73.8%) | A, B, C, E | 2 | 4366.304 | +7.178 |
+| F34 | PROP 5+1 | day's own end | 45 of 61 (73.8%) | A, B, C, D, E | 2 | 4360.053 | +0.927 |
+| F34 | PROP 5+1 | reported result | 45 of 61 (73.8%) | A, B, C, E | 2 | 4359.126 | +0.000 |
+
+Line A in the last searches (N from new trees, L from the Leader): each time it was the best new line of a scan.
+
+| feeder | day | search | pass | worth in H | price of choosing it (branches at its node) | kept |
+|---|---|---|---:|---:|---:|---|
+| F101 | NOORD 5+1 | N | 1 | 0.63 | 1.15 (4) | no |
+| F101 | NOORD 5+1 | N | 2 | 0.32 | 0.55 (3) | no |
+| F101 | NOORD 5+1 | L | 1 | 0.40 | 0.55 (3) | no |
+| F101 | NOORD 5+1 | L | 2 | 0.32 | 0.55 (3) | no |
+| F101 | PROP 5+1 | N | 1 | 1.18 | 0.55 (3) | yes |
+| F101 | PROP 5+1 | L | 1 | 1.08 | 0.55 (3) | yes |
+
+## Solver
+
+Problems stopped at their time limit / all, by purpose; gap: the largest of the stopped tree searches, in H.
+
+| feeder | method | tree searches | largest gap | questions | certificates | local fits of the first trees |
+|---|---|---:|---:|---:|---:|---:|
+| F101 | PROP 5+0 | 0 / 24 | 0.0 | 1 / 5 | 0 / 1 | 0 / 6 |
+| F101 | NOORD 5+1 | 2 / 47 | 35.7 | 0 / 0 | 0 / 1 | 0 / 10 |
+| F101 | PROP 5+1 | 0 / 38 | 0.0 | 0 / 0 | 0 / 0 | 0 / 10 |
+| F34 | PROP 5+0 | 0 / 47 | 0.0 | 1 / 8 | 1 / 3 | 0 / 6 |
+| F34 | NOORD 5+1 | 0 / 66 | 0.0 | 0 / 0 | 0 / 0 | 0 / 8 |
+| F34 | PROP 5+1 | 0 / 96 | 0.0 | 0 / 0 | 0 / 3 | 0 / 12 |
+
+| feeder | hourly order problems stopped / all | gap to the bound: median | largest |
+|---|---:|---:|---:|
+| F101 | 24 / 24 | 271% | 5622% |
+| F34 | 24 / 24 | 2662% | 4946% |
+
+## Orders
 
 | feeder | orders | customers with orders | CNY committed / settled | kWh delivered |
 |---|---:|---:|---:|---:|
 | F101 | 69 | 16 of 25 microgrids | 486 / 450 | 248.1 |
 | F34 | 121 | 16 of 44 microgrids | 1207 / 1180 | 513.4 |
-
-How well the readings support each true line: what the score H gets worse by when the line is taken out of the true tree (m = 4.6 counts as decided; below 0 the readings do not show the line).
-
-| feeder | line | customers | PROP 5+0 | NOORD 5+1 | PROP 5+1 | found exactly by |
-|---|---|---:|---:|---:|---:|---|
-| F101 | A | 38 | +0.3 | +0.2 | +1.1 | PROP 5+1 |
-| F101 | B | 19 | +21.2 | +24.9 | +31.5 | all three |
-| F101 | C | 19 | +828.4 | +901.8 | +905.5 | all three |
-| F101 | D | 10 | +10.2 | +13.1 | +11.8 | NOORD 5+1 |
-| F101 | E | 9 | +16.9 | +18.1 | +18.3 | none |
-| F34 | A | 51 | +362.9 | +488.1 | +567.8 | all three |
-| F34 | B | 40 | +363.6 | +435.5 | +499.8 | all three |
-| F34 | C | 28 | +7011.5 | +8452.9 | +8768.3 | all three |
-| F34 | D | 12 | +1.5 | +0.7 | +16.6 | none |
-| F34 | E | 12 | +211.9 | +230.6 | +237.1 | all three |
-| F34 | F | 11 | +3.0 | +0.6 | +16.6 | none |
-| F34 | G | 10 | -7.0 | -7.2 | -7.2 | none |
