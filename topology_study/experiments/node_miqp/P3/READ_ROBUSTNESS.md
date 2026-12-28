@@ -45,8 +45,8 @@ Certificates stay reliable by the rule (at most 5% false), but with more noise o
 | noise x2 | 95 of 96 | 80 | 15 | 798 of 6084 (13%) |
 | cables x0.5 | 63 of 72 | 40 | 23 | 125 of 2903 (4%) |
 
-- "The data prefer" means that the wrong tree has the lower score H. The true tree is then not the best tree, and no longer search could
-  return it. Most losses are of this kind, so the data are the main limit.
+- "The data prefer" means that the wrong tree has the lower score H. The true tree is then not the best-scoring tree, and even a complete
+  search would not end at it. Most losses are of this kind.
 - The trees that the search missed are not few, above all with weak cables: there a better search would help. How much accuracy it would
   add is not known.
 - Runs with shortened limits are the hard ones (mean MAST at noise x2: 70.8% against 84.6% for the others). In 44 of the 53 wrong trees

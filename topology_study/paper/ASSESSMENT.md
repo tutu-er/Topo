@@ -28,8 +28,8 @@ method misses, and on feeders with microgrids one day of targeted orders adds ac
 
 ## 3. Weaknesses, most important first
 
-1. **Real feeders.** PROP keeps 71% after eight days, where the synthetic feeders give 99%. It needs 16 days for 80%, two feeders stay below 60%, and on one feeder SB is better. The cause is the data, not the search: every wrong tree of the tests fits the readings
-   better than the truth. One probing day gives nothing there. Three give about 5 points, not significant, for 2684 CNY; four more ordinary days give about the same. The test data are also milder than reality: a linear power flow and balanced loads,
+1. **Real feeders.** PROP keeps 71% after eight days, where the synthetic feeders give 99%. It needs 16 days for 80%, two feeders stay below 60%, and on one feeder SB is better. The data are a cause that no search removes: every wrong tree of the tests fits the readings
+   better than the truth. Whether longer searches would find better-scoring and more accurate trees is not known. One probing day gives nothing there. Three give about 5 points, not significant, for 2684 CNY; four more ordinary days give about the same. The test data are also milder than reality: a linear power flow and balanced loads,
    and three times the recorded demand, which makes the signal stronger.
 2. **The exact search is worth little more than a greedy one.** Tested inside PROP on 2026-12-25 (288 runs; `experiments/node_miqp/remaining/READ_REMAINING.md`, P4.3). A greedy search of the same unions gives 98.6 / 96.5 / 94.4% at 8 / 6 / 5 days,
    PROP 99.1 / 98.0 / 95.7%, in a third of the time. By the fixed rule the exact search improves the accuracy (+1.1 points [0.2, 2.5] over the three lengths), but eight runs make most of it and a sign test does not show it. What can be claimed: the

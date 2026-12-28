@@ -30,6 +30,9 @@ from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from dataclasses import replace
 from pathlib import Path
 
+sys.path.append(str(Path(__file__).resolve().parents[1]/"certificates"))
+import certificates as K  # noqa: E402  (the one definition of a certificate count)
+
 LAYOUTS = ("A1", "A2s2", "A2p", "N0", "M1", "M2s", "M2p", "M0")
 CABINETS = tuple(x for x in LAYOUTS if x not in ("N0", "M0"))       # N0 and M0 have no cabinet cable: unchanged
 OTHER, OTHER_SEEDS = ("A2s", "A1b", "A2s3", "A2p2"), (81, 82, 83, 84, 85, 86)
@@ -286,7 +289,7 @@ def records(basefile, out, workers=4):
                                             key=lambda x: (x["kept"], x["f1"]))
     for r in rows(basefile):
         cond = "other" if r["case"].split("_")[3] in OTHER else "normal"
-        X[cond, r["arm"]][r["case"]] = C.rec(r["case"], "8+0", r["arm"], r["tree"], certified=r["certified"],
+        X[cond, r["arm"]][r["case"]] = C.rec(r["case"], "8+0", r["arm"], r["tree"], **(dict(certified=r["certified"], false_cert=None) if r["arm"] != "SB" else {}),
                                               seconds=r["seconds"], **solver(r["solve_log"]), lines=lines(r["tree"]))
         best(cond, r["case"], r["builders"])
     for r in {r["key"]: r for r in rows(Path(out)/"rows.jsonl")}.values():
@@ -295,14 +298,13 @@ def records(basefile, out, workers=4):
             continue
         if r.get("failed"):                          # it failed again after a restart: no tree, zero meters
             name = make(cond, layout, int(seed), int(draw)).name
-            X[cond, arm][name] = C.rec(name, "8+0", arm, None, certified=0, seconds=0., miqps=0, stopped=0, over_m=0, max_gap=0.,
-                                       H=dict(found=0., true=0.), load=False, false_certified=0, shortened=0, lines=[])
+            X[cond, arm][name] = C.rec(name, "8+0", arm, None, seconds=0., miqps=0, stopped=0, over_m=0, max_gap=0.,      # no tree: its certificates are not known
+                                       H=dict(found=0., true=0.), load=False, shortened=0, lines=[])
             print("FAILED, counted as zero:", r["key"])
             continue
         a, name = r["arms"][ARMS[r["arm"]]], r["feeder"]["name"]
-        X[r["condition"], r["arm"]][name] = C.rec(name, "8+0", r["arm"], a["tree"], certified=sum(a.get("certified", [])),
+        X[r["condition"], r["arm"]][name] = C.rec(name, "8+0", r["arm"], a["tree"], **C.certs(name, a["tree"], a.get("certified"), K.row_check(r["false_cabinets"])),
                                                   seconds=a["seconds"], **solver(a["solve_log"]), H=r["H"], load=r["load_modelled"],
-                                                  false_certified=sum(x["decided"] for x in r["false_cabinets"]),
                                                   shortened=sum(r["budget"]["shortened"].values()),
                                                   lines=lines(a["tree"]))
         best(r["condition"], name, r["builder_trees"])
@@ -338,7 +340,7 @@ def read(basefile, out, workers=4):
                     t, (_, lo, hi) = L.total(Z), L.interval(Z)
                     print(f"  {s:4s} {k:8s} {m:13s} MAST {t['mast']:5.1f}% [{lo:.1f}, {hi:.1f}], path {t['path']:.1f}%, behind "
                           f"{t['behind']:.1f}%, F1 {t['F1']:.3f}, cabinets {t['cab']:.0f}/{t['cabs']:.0f}, false {t['false']:.0f}, "
-                          f"certified {t['certified']:.0f}, {t['minutes']:.0f} min")
+                          f"certified {L.count(t, 'certified')}, {t['minutes']:.0f} min")
             Q = Y[cond, "PROP"]
             t = L.total(Q)                       # (every PROP record holds its solver counts)
             res = dict(mast=t["mast"], cases=len(Q), against_SB=L.pair(Q, Y[cond, "SB"]))
@@ -356,11 +358,11 @@ def read(basefile, out, workers=4):
             wrong = [c for c, r in Q.items() if r["lines"] != lines(case_truth(c))]
             search = sum(Q[c]["H"]["true"] < Q[c]["H"]["found"]-1e-6 for c in wrong)
             res.update(wrong=len(wrong), search=search, certified=t["certified"], cabinets=t["cabs"], found=t["cab"],
-                       false_certified=sum(r["false_certified"] for r in Q.values()),
+                       false_cert=t["false_cert"],
                        load=sum(bool(r["load"]) for r in Q.values()), over_2h=sum(r["shortened"] > 0 for r in Q.values()),
                        miqps=sum(r["miqps"] for r in Q.values()), stopped=sum(r["stopped"] for r in Q.values()),
                        over_m=sum(r["over_m"] for r in Q.values()))
-            print(f"  {s}: certified: {res['certified']:.0f} true cabinet lines and {res['false_certified']} false ones; an unmetered "
+            print(f"  {s}: certified: {L.count(t, 'certified')} true cabinet lines and {L.count(t, 'false_cert')} false ones; an unmetered "
                   f"load was modelled in {res['load']} runs")
             print(f"  {s}: {len(wrong)} trees not exact; in {search} the true tree scores better (the search missed it), in the "
                   f"others the data prefer the tree found\n  {s}: solver: {res['miqps']} MIQPs, {res['stopped']} stopped, "

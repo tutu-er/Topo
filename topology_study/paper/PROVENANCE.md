@@ -65,6 +65,10 @@ The five-day start trees (corrected 2026-12-28): their rows hold only the restri
 that begin from it. Main cases: 0 of 19 (all false lines checked). Real feeders: 0 of 6 (14 of 14 starts checked). Other layouts: **2 of 38**, both on A2p2, draw 1,
 seed 85; the paper said 0 until v34. `remaining/readout.py` now reads this check, and `make_tables.py` refuses the table of the other layouts if a count is missing.
 
+One definition (2026-12-28, v36): `../experiments/node_miqp/certificates/certificates.py` counts correct and wrong certificates for every experiment, for the junction lines of the found
+tree only. On the real feeders with probing days this takes one correct certificate away at 7 + 0, 5 + 2 and 5 + 3 (true lines that hold fewer than two lines of the found tree); every other
+count of the paper stays. A tree with a false junction line and no full check is "not verified" and stops the tables that would print it. Audit: `../experiments/node_miqp/certificates/AUDIT.md`.
+
 ## 6. Tables and figures
 
 | Item | File | Script | Sources |
@@ -112,6 +116,7 @@ python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.
 <!-- sources -->
 | File (under the local run archive) | What | Records | md5 | Code | Resource model |
 |---|---|---|---|---|---|
+| `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `E2P/d8_E2P_s8186.jsonl` | PROP and ablations 8 + 0 | 96 | `3bd92a65` | a1672e9 | no orders |
 | `E2P/d6_E2P_s8186.jsonl` | PROP and ablations 6 + 0 | 96 | `253eccc8` | a1672e9 | no orders |
 | `WGT_full/parts/starts_WGT_s8182.jsonl` | PROP 5 + 0 | 32 | `453c36f7` | a6f837c | no orders |
@@ -127,6 +132,7 @@ python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.
 | `P1_apply/ref/d8_WG_regime_s8186.jsonl` | other layouts, WG-240s | 48 | `4a27d871` | 9bdb0ab | no orders |
 | `P1_apply/ref/d8_SBP2_regime_s8186.jsonl` | other layouts, SB | 48 | `4ea4c078` | 9bdb0ab | no orders |
 | `P1_apply/bt_apply_regime_d8.jsonl` | other layouts, builders | 48 | `707c5abb` | 903f182 | no orders |
+| `P1_closedR/x5_WGTnoord_s8186.jsonl` | NOORD 5 + 1, days | 96 | `f4f27988` | a6f837c | no orders |
 | `P1_closedR/end_WGTnoord_s8186.json` | NOORD 5 + 1, DUAL ends | 96 | `f26cda66` | a6f837c | no orders (M: battery 1, cap 1; equivalence to 2/2 verified) |
 | `P13/P13S81/prop_end.json` | PROP 5 + 1, DUAL ends | 16 | `8c817cb8` | a6f837c (A) / 90e65e0, fbe496d (M) | M: battery 2, cap 2 |
 | `P13/P13S81/plan.jsonl` | PROP 5 + 1, days | 16 | `e8a3af8c` | see the days | M: battery 2, cap 2 |
@@ -156,6 +162,5 @@ python -B cases.py OUT;  python -B examples.py OUT RUNS;  python -B make_tables.
 | `PIPE/GRD81/SHA256SUMS` | PROP with a greedy union search, digests of the group's files | 48 | `71b677eb` | fbe496d | no orders |
 | `PIPE/GRD8286/SHA256SUMS` | PROP with a greedy union search, digests of the group's files | 240 | `c2b73970` | fbe496d | no orders |
 | `PIPE/UNM81/SHA256SUMS` | one unmetered load, 8 + 0, digests of the group's files | 48 | `b8b260ff` | fbe496d | no orders |
-| `PAPER/passive_full.json` | full false-certificate check, PROP 8 + 0 and 6 + 0 | 2 | `1d9fec6b` | fbe496d | no orders |
 | `P1_apply/fl_apply_*.jsonl`, `fl_insample_*.jsonl` (16 files) | Flynn et al., calibrated | 288 | each in provenance.json | 903f182 | no orders |
 <!-- /sources -->

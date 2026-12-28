@@ -17,6 +17,9 @@ import sys
 from pathlib import Path
 from statistics import median
 
+sys.path.append(str(Path(__file__).resolve().parents[1]/"certificates"))
+import certificates as K  # noqa: E402  (the one definition of a certificate count)
+
 DAYS = (8, 12, 16, 20)
 METHODS = ("PROP", "SB", "RG", "RNJ", "best builder")
 
@@ -101,7 +104,8 @@ def measure(rows, out):
                 L = [s for s in a["solve_log"] if s["kind"] == "node"]
                 last = max((s["pass"] for s in L if s["pass"] is not None), default=None)
                 end = [s for s in L if s["pass"] == last and s["step"] == "generation"]
-                q.update(H=r["H"]["found"]-r["H"]["true"], certified=sum(bool(z) for z in a["certified"] or []), wrong=sum(bool(z["decided"]) for z in r["false_cabinets"]), hours=r["wall"]/3600,
+                z = K.of_tree(K.facts(f), a["tree"], a["certified"], K.row_check(r["false_cabinets"]))
+                q.update(H=r["H"]["found"]-r["H"]["true"], certified=z["certified"], wrong=z["false_cert"], untested=z["untested"], outside=z["outside"], hours=r["wall"]/3600,
                          solves=len(L), stopped=sum(s["status"] != 2 for s in L), last=len(end), last_stopped=sum(s["status"] != 2 for s in end),
                          gap=max((s["incumbent"]-s["bound"] for s in end if s["status"] != 2 and s.get("bound") is not None and s.get("incumbent") is not None), default=0.),
                          shortened=sum(r["budget"]["shortened"].values()), stored=bool(r.get("stored")))
@@ -202,7 +206,7 @@ def tables(path, out):
                      f"| {f(lambda q: q['junction'][0]):.1f} / {f(lambda q: q['junction_there']):.1f} / {Q[0]['junction'][1]} | {f(lambda q: q['end'][0]):.1f} / {f(lambda q: q['end_there']):.1f} / {Q[0]['end'][1]} | {f(lambda q: q['false']):.1f} |")
     L += ["", "## PROP: impedances, certificates, time and solver", "",
           "Error of r: exactly found lines only, median over lines and draws. Gap: what the last scan's stopped node problems could still bring at most, in H (largest).", "",
-          "| feeder | days | error of r % (lines) | certified lines | wrong certificates | hours a run | node problems stopped | of these in the last scan | largest gap | H of the found less the true tree |",
+          "| feeder | days | error of r % (lines) | certified junction lines of the found tree | wrong certificates | hours a run | node problems stopped | of these in the last scan | largest gap | H of the found less the true tree |",
           "|---|---:|---|---:|---:|---:|---|---|---:|---|"]
     for x, ohm in cases:
         for d in DAYS:

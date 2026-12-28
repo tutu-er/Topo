@@ -113,13 +113,15 @@ def collect(pipe, out):
                 for w, (W, H) in of[m].items():
                     W = canonical(tuple(t) for t in W)
                     q["trees"][w] = dict(tree=plain(W), kept=int(f.n-agreement(W, truth, f.n)[0]), found=[LETTERS[i] for i, C in enumerate(plain(truth)) if tuple(C) in W], false=len(set(W)-set(truth)), H=H, less_result=round(H-of[m]["result"][1], 3))
-                q["leader_is_the_start"] = stored.same_tree(of[m]["leader"][0], trees["PROP 5+0"])
+                log = stored.leader_log(day[m]["days"][0], day[m]["start"]["tree"], e["trees"]["L0"])
+                asked = log.pop("asked")
+                q["leader_log"] = dict(log, questions=len(asked), lines_asked=[LETTERS[i] for i, L in enumerate(plain(truth)) if "add "+" ".join(map(str, L)) in asked])      # true lines that were a question of their own
                 q["longest_line_tests"] = tests_of(e, plain(truth)[0])
             else:
                 q.update(stored.solver(start["start"]["solve_log"]), **stored.start_certificates(f, start["start"], [(G, D[w]) for w in METHODS[1:]]))
             c["methods"][m] = q
         H = day["PROP 5+1"]["days"][0]
-        c["order_problems"] = {k: round(v, 1) for k, v in stored.orders(H["hourly"]).items()}
+        c["order_problems"] = {k: v if v is None else round(v, 1) for k, v in stored.orders(H["hourly"]).items()}
         orders = [(int(i), v) for h in H["hourly"] for i, v in (h["order"] or {}).items()]
         c["orders"] = dict(orders=len(orders), customers=len({i for i, _ in orders}), committed=round(H["cost"], 2), settled=round(H["settled"], 2), kwh=round(H["kwh_delivered"], 1))
         # the score of trees on the stored readings: evaluation only. H = RSS / (2 sigma^2) + beta x lines; the lower the better
@@ -162,13 +164,14 @@ def table(cases, folder):
     tex += [r"\bottomrule", r"\end{tabular}"]
     md += ["", "PROP 5+0: five days of readings. NOORD 5+1: a sixth day without orders. PROP 5+1: the same sixth day with orders. Same demand, noise and start tree in both days.", "", "## Lines: identified, supported, certified", "",
            "Three different statements. **Identified**: the found tree has the true line with exactly its customers. **Supported**: what the score H of the *true* tree gets worse by without the line. Both need the truth. **Certified**: the method's own claim, made without the truth, for the junction lines "
-           "of its *found* tree (lines that hold two or more lines); it must beat every tested alternative by m = 4.6. Support of 4.6 or more is not a certificate.", "",
-           "| feeder | method | identified (true lines found exactly) | false lines | junction lines in the tree: true (of all) / false | certified: correct / wrong (full check) |", "|---|---|---:|---:|---:|---:|"]
+           "of its *found* tree (lines that hold two or more lines of that tree); each must beat every tested alternative by m = 4.6. Support of 4.6 or more is not a certificate. The runs also test true lines that are junction lines only in the true tree; "
+           "PROP does not certify these, so they are named apart in the last column and never counted.", "",
+           "| feeder | method | identified (true lines found exactly) | false lines | junction lines of the found tree: true / false | certified: correct / wrong (full check) | passed the test, but no junction line of the found tree |", "|---|---|---:|---:|---:|---:|---|"]
     letter = lambda c, L: LETTERS[c["truth"].index(L)]
     for c in C:
         for m, z in c["methods"].items():
             t = z["certificates"]
-            md.append(f"| {c['feeder']} | {m} | {z['found']} of {z['true']} | {z['false']} | {t['junction_found']} ({t['junction_true']}) / {t['junction_false']} | {stored.certificate_cell(z)}{': '+', '.join(letter(c, L) for L in t['lines']) if t['lines'] else ''} |")
+            md.append(f"| {c['feeder']} | {m} | {z['found']} of {z['true']} | {z['false']} | {t['eligible_true']} / {t['eligible_false']} | {stored.certificate_cell(z)}{': '+', '.join(letter(c, L) for L in t['lines']) if t['lines'] else ''} | {', '.join(letter(c, L) for L in t['outside']) or 'none'} |")
     md += ["", "Support of each true line, in H (below 0 the readings speak against the line):", "", "| feeder | line | customers | PROP 5+0 | NOORD 5+1 | PROP 5+1 | identified by | certified by |", "|---|---|---:|---:|---:|---:|---|---|"]
     for c in C:
         for i, T in enumerate(c["truth"]):
@@ -178,13 +181,17 @@ def table(cases, folder):
     md += ["", "## The trees of the sixth day", "", "Three different trees. **Final hourly Leader** (`L0`): the tree that led after hour 24, before any search at the end. **Day's own end** (`logged`): the better of that Leader and a new tree built with the day's settings. **Reported result** (`D`): the better of the two last "
            "searches with PROP's settings. H less result: above 0 the readings fit it worse than the result.", "", "| feeder | day | tree | customers kept | true lines | false lines | H | H less result |", "|---|---|---|---:|---|---:|---:|---:|"]
     md += [f"| {c['feeder']} | {m} | {TREES[w]} | {t['kept']} of {c['n']} ({100*t['kept']/c['n']:.1f}%) | {', '.join(t['found']) or 'none'} | {t['false']} | {t['H']:.3f} | {t['less_result']:+.3f} |" for c in C for m in METHODS[1:] for w, t in c["methods"][m]["trees"].items()]
+    md += ["", "What the day's log holds about the Leader. It names the Leader after each hourly update, but stores no trees. While no questions were built again, that name stands for the start tree; after that, only the final Leader's tree is stored.", "",
+           "| feeder | day | hourly updates | questions built again at hour | Leader after each update | final Leader is the 5+0 tree | true lines that were a question of their own |", "|---|---|---:|---|---|---|---|"]
+    md += [f"| {c['feeder']} | {m} | {t['updates']} | {', '.join(map(str, t['questions_built_again'])) or 'none'} | {'the 5+0 tree each time' if t['start_tree_in_every_hour'] else 'trees not stored'} | {'yes' if t['final_is_start'] else 'no'} | "
+           f"{', '.join(t['lines_asked']) or 'none'} of {t['questions']} questions |" for c in C for m in METHODS[1:] for t in [c["methods"][m]["leader_log"]]]
     md += ["", "Line A in the last searches (N from new trees, L from the Leader): each time it was the best new line of a scan.", "", "| feeder | day | search | pass | worth in H | price of choosing it (branches at its node) | kept |", "|---|---|---|---:|---:|---:|---|"]
     md += [f"| {c['feeder']} | {m} | {t['search']} | {t['scan_pass']+1} | {t['worth']:.2f} | {t['price']:.2f} ({t['branches']}) | {'yes' if t['kept'] else 'no'} |" for c in C if c["feeder"] == "F101" for m in METHODS[1:] for t in c["methods"][m]["longest_line_tests"]]
     md += ["", "## Solver", "", "Problems stopped at their time limit / all, by purpose; gap: the largest of the stopped tree searches, in H.", "", "| feeder | method | tree searches | largest gap | questions | certificates | local fits of the first trees |", "|---|---|---:|---:|---:|---:|---:|"]
     of = lambda z, k: "{} / {}".format(*z["other"][k])
     md += [f"| {c['feeder']} | {m} | {z['stopped']} / {z['solves']} | {z['gap']:.1f} | {of(z, 'questions')} | {of(z, 'certificates')} | {of(z, 'fits')} |" for c in C for m, z in c["methods"].items()]
     md += ["", "| feeder | hourly order problems stopped / all | gap to the bound: median | largest |", "|---|---:|---:|---:|"]
-    md += [f"| {c['feeder']} | {o['stopped']} / {o['solves']} | {o['median_gap_percent']:.0f}% | {o['largest_gap_percent']:.0f}% |" for c in C for o in [c["order_problems"]]]
+    md += [f"| {c['feeder']} | {o['stopped']} / {o['solves']} | {stored.order_gap.text(o)} |" for c in C for o in [c["order_problems"]]]
     md += ["", "## Orders", "", "| feeder | orders | customers with orders | CNY committed / settled | kWh delivered |", "|---|---:|---:|---:|---:|"]
     md += [f"| {c['feeder']} | {o['orders']} | {o['customers']} of {len(c['microgrids'])} microgrids | {o['committed']:.0f} / {o['settled']:.0f} | {o['kwh']:.1f} |" for c in C for o in [c["orders"]]]
     (Path(folder)/"table.md").write_text("\n".join(md)+"\n", encoding="utf-8", newline="\n")

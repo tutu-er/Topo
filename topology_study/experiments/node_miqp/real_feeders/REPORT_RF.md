@@ -15,7 +15,7 @@ PROP puts 70 / 74 / 81 / **83%** of the customers in the right place with 8 / 12
 | even the true structure does not help | **13** | **11** | what is left to 100% |
 
 - So at 20 days about 3 of the 17 missing points could come from the algorithm, and about 14 need better observations. The oracles use the truth: they are no method and no proven bound.
-- **The search is not the problem.** In all 41 wrong runs PROP's tree has a lower H than the true tree. A more correct tree with a lower H exists in 4 of 56 runs; it is worth 0.7 points, and 0.1 at 20 days. In all four it is the
+- **A better search would bring little, as far as it was tested.** In all 41 wrong runs PROP's tree has a lower H than the true tree, so even a complete search would not end at the true tree. Among the corrections tested in section 5, a more correct tree with a lower H exists in 4 of 56 runs; it is worth 0.7 points, and 0.1 at 20 days. In all four it is the
   width price that refuses it, not a missing candidate (section 5).
 - **The errors sit at the short lines.** Of the true lines with at least 2.5 mOhm, 91% are found exactly and 99% are there. Below 2.5 mOhm it is 30% and 60%. Most of these are short end lines from the main cable to one bus with customers.
 - **More days help**: 20 less 8 days gives +12.9 points [5.6, 20.1], six feeders up, none down.
@@ -104,11 +104,12 @@ The new rule makes the task on F36 harder, by 9 to 23 points for PROP. That is 1
 | false lines a tree | 1.1 | 0.7 | 1.0 | 1.3 |
 | exact trees (of 14) | 3 | 4 | 4 | 4 |
 | error of r, exact lines, median: >= 2.5 / < 2.5 mOhm | 7 / 27% | 6 / 26% | 4 / 13% | 4 / 18% |
-| certified lines / wrong certificates | 10 / 0 | 9 / 0 | 16 / 0 | 18 / 0 |
+| certified junction lines of the found tree / wrong certificates | 9 / 0 | 8 / 0 | 14 / 0 | 16 / 0 |
 | hours a run | 2.7 | 2.7 | 2.6 | 2.5 |
 | node problems stopped by the time limit | 164 of 533 | 145 of 508 | 127 of 524 | 103 of 511 |
 
 - *Corrected 2026-12-28:* medians of an even number of values are now the mean of the two in the middle, here 19 -> 18% for short lines at 20 days (`RESULTS_RF2.md`: 18 values of the same column).
+- *Corrected 2026-12-28:* certificates are counted for junction lines of the found tree only (`../certificates/certificates.py`): 10, 9, 16, 18 -> 9, 8, 14, 16.
 - **The main structure is found early.** At 20 days 96% of the junction lines are there. What improves with days are the short end lines (68 to 88% there). They are there before they are exact: a line with one or two wrong customers counts as a false and a
   missing line. So F1 and right path do not rise from 16 to 20 days while MAST does.
 - By the plan's rule (at least 80%) PROP works from 16 days on in the mean. At 20 days five feeders are above 80%; F95 and F36 are not.

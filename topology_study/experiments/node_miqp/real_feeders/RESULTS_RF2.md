@@ -48,7 +48,7 @@ a line is *there* when a found line shares at least half of the joint customers 
 
 Error of r: exactly found lines only, median over lines and draws. Gap: what the last scan's stopped node problems could still bring at most, in H (largest).
 
-| feeder | days | error of r % (lines) | certified lines | wrong certificates | hours a run | node problems stopped | of these in the last scan | largest gap | H of the found less the true tree |
+| feeder | days | error of r % (lines) | certified junction lines of the found tree | wrong certificates | hours a run | node problems stopped | of these in the last scan | largest gap | H of the found less the true tree |
 |---|---:|---|---:|---:|---:|---|---|---:|---|
 | F83 | 8 | 18 (4) | 0 | 0 | 2.9 | 22 of 46 | 3 of 6 | 19.5 | 0.0 / 0.0 |
 | F83 | 12 | 9 (4) | 0 | 0 | 3.0 | 13 of 38 | 4 of 11 | 12.9 | 0.0 / 0.0 |
@@ -66,10 +66,10 @@ Error of r: exactly found lines only, median over lines and draws. Gap: what the
 | F397 | 12 | 14 (3) | 0 | 0 | 3.1 | 32 of 66 | 8 of 20 | 34.8 | -7.5 / -7.2 |
 | F397 | 16 | 5 (4) | 0 | 0 | 3.2 | 40 of 92 | 8 of 31 | 39.4 | -3.2 / -2.1 |
 | F397 | 20 | 4 (3) | 0 | 0 | 3.1 | 33 of 63 | 6 of 15 | 44.6 | -2.5 / -2.2 |
-| F34 | 8 | 4 (8) | 4 | 0 | 3.3 | 37 of 116 | 9 of 33 | 21.1 | -6.1 / -8.0 |
-| F34 | 12 | 5 (9) | 4 | 0 | 3.2 | 35 of 112 | 9 of 23 | 19.7 | -6.6 / -4.5 |
-| F34 | 16 | 2 (9) | 6 | 0 | 3.1 | 19 of 95 | 4 of 15 | 20.9 | -9.0 / -10.5 |
-| F34 | 20 | 3 (9) | 6 | 0 | 3.2 | 24 of 129 | 4 of 15 | 22.3 | -3.8 / -13.6 |
+| F34 | 8 | 4 (8) | 3 | 0 | 3.3 | 37 of 116 | 9 of 33 | 21.1 | -6.1 / -8.0 |
+| F34 | 12 | 5 (9) | 3 | 0 | 3.2 | 35 of 112 | 9 of 23 | 19.7 | -6.6 / -4.5 |
+| F34 | 16 | 2 (9) | 4 | 0 | 3.1 | 19 of 95 | 4 of 15 | 20.9 | -9.0 / -10.5 |
+| F34 | 20 | 3 (9) | 4 | 0 | 3.2 | 24 of 129 | 4 of 15 | 22.3 | -3.8 / -13.6 |
 | F95 | 8 | 11 (8) | 1 | 0 | 3.3 | 40 of 108 | 10 of 29 | 36.8 | -12.2 / -17.1 |
 | F95 | 12 | 4 (8) | 0 | 0 | 3.4 | 44 of 123 | 12 of 25 | 65.2 | -9.0 / -9.2 |
 | F95 | 16 | 3 (8) | 4 | 0 | 3.2 | 35 of 115 | 7 of 16 | 36.8 | -16.9 / -12.8 |
@@ -82,10 +82,10 @@ Error of r: exactly found lines only, median over lines and draws. Gap: what the
 | F36 (1.0 mOhm) | 12 | 5 (5) | 0 | 0 | 2.8 | 12 of 48 | 0 of 12 | 0.0 | -12.9 / -15.3 |
 | F36 (1.0 mOhm) | 16 | 7 (6) | 0 | 0 | 2.7 | 12 of 48 | 1 of 8 | 4.1 | -13.8 / -14.3 |
 | F36 (1.0 mOhm) | 20 | 5 (5) | 0 | 0 | 2.6 | 8 of 52 | 0 of 14 | 0.0 | -12.1 / -13.7 |
-| FIEEE | 8 | 28 (37) | 30 | 0 | 0.7 | 0 of 66 | 0 of 9 | 0.0 | -156.2 / -190.7 |
-| FIEEE | 12 | 25 (44) | 31 | 0 | 0.2 | 0 of 70 | 0 of 3 | 0.0 | -140.0 / -173.7 |
-| FIEEE | 16 | 17 (48) | 39 | 0 | 0.2 | 0 of 61 | 0 of 2 | 0.0 | -125.5 / -157.1 |
-| FIEEE | 20 | 18 (52) | 43 | 0 | 0.2 | 0 of 58 | 0 of 1 | 0.0 | -110.2 / -153.1 |
+| FIEEE | 8 | 28 (37) | 20 | 0 | 0.7 | 0 of 66 | 0 of 9 | 0.0 | -156.2 / -190.7 |
+| FIEEE | 12 | 25 (44) | 22 | 0 | 0.2 | 0 of 70 | 0 of 3 | 0.0 | -140.0 / -173.7 |
+| FIEEE | 16 | 17 (48) | 28 | 0 | 0.2 | 0 of 61 | 0 of 2 | 0.0 | -125.5 / -157.1 |
+| FIEEE | 20 | 18 (52) | 28 | 0 | 0.2 | 0 of 58 | 0 of 1 | 0.0 | -110.2 / -153.1 |
 
 ## The other methods: MAST accuracy % / right path % / exact lines / line F1 %
 

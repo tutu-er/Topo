@@ -10,10 +10,11 @@
 - **The three priority cases**, chosen because the orders helped them at the recorded load, gain only +1.9 on average. Which scenario gains most is not stable: scenario 2 at the recorded load, scenario 0 here, with the same microgrids and noise.
 - **The sixth day itself gives more than its orders**: NOORD less PROP 5 + 0 is +7.1 points, almost all on F101.
 - **F95 says little.** All its starts end at the same tree with 3 of 6 lines, and many of its tree searches stop at a limit with large gaps: 10 to 19% at 5 + 0, 14 to 30% in the day ends, with and without orders.
-- **Solver.** On F101 and F34 every node problem of PROP's ends was proved; NOORD had 2 of 47 stopped in F101_0 and 3 of 46 in F101_2, so part of those two differences may come from the search. Checked on 2026-12-28 for F101_0 (`case_study/README.md`): both stopped problems are in the second search, and the first, with every problem proved, ended at the same tree. The difference rests on a small lead in score instead: without orders the line of 38 customers is worth less than its price in every last search, with orders more. The hourly Leader never had this line in either day.
+- **Solver.** On F101 and F34 every node problem of PROP's ends was proved; NOORD had 2 of 47 stopped in F101_0 and 3 of 46 in F101_2, so part of those two differences may come from the search. For F101_0 the stored runs show (`case_study/README.md`): the reported tree does not rest on the two stopped problems, which are in the second search; the first search, with every problem proved, ended at the same tree. That a longer second search would have found a better-scoring tree is not excluded. The difference rests on a small lead in score: in the last searches the line of 38 customers was worth less than its price without orders, and more with orders. After each of the 24 hourly updates of both days the Leader was still the 5 + 0 tree, which lacks this line.
 - **Cost of a probing day**, settled: 539 / 1060 / 709 CNY on F101 / F34 / F95.
-- **Certificates**: 46 junction lines certified in the 36 trees, all correct. The full check finds no false junction line in any of them, so none could be certified wrongly.
+- **Certificates**: 36 junction lines certified in the 36 trees, all correct. No tree has a false junction line (a false line that holds two or more lines of its tree), so none could be certified wrongly.
 - *Corrected 2026-12-28 after a code review:* the tables count correct and wrong certificates apart and give the full check for 5 + 0 too; problems that prepare the day's questions are no longer counted among the tree searches of 5 + 0. No accuracy changed.
+- *Corrected again 2026-12-28:* certificates are now counted for junction lines of the *found* tree only (`../certificates/certificates.py`). Before, ten true junction lines of the true tree were counted that pass the test but hold fewer than two lines of the found tree: 46 -> 36, all ten on F34.
 - Not studied here, as asked: why the orders helped or not.
 
 ## The three priority cases
@@ -23,7 +24,7 @@ Chosen because the orders helped them at the recorded load: a favourable selecti
 | case | PROP 5+0 | NOORD 5+1 | PROP 5+1 | PROP less NOORD, points | right lines (of all) / false lines: 5+0; NOORD; PROP | missing after 5+0: recovered by NOORD / PROP | of the lines right after 5+0, lost by NOORD / PROP | CNY committed / settled | kWh delivered | certified junction lines, correct / wrong (full check): 5+0; NOORD; PROP |
 |---|---:|---:|---:|---:|---|---|---|---|---:|---|
 | F101_2 | 89.7 | 87.2 | 89.7 | +2.6 | 2 (5) / 3; 2 (5) / 3; 2 (5) / 3 | 0 / 0 of 3 | 0 / 0 | 608 / 588 | 250.6 | 1 / 0; 1 / 0; 1 / 0 |
-| F34_2 | 77.0 | 73.8 | 77.0 | +3.3 | 4 (7) / 2; 4 (7) / 2; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1044 / 1019 | 505.8 | 3 / 0; 3 / 0; 3 / 0 |
+| F34_2 | 77.0 | 73.8 | 77.0 | +3.3 | 4 (7) / 2; 4 (7) / 2; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1044 / 1019 | 505.8 | 2 / 0; 2 / 0; 2 / 0 |
 | F95_1 | 32.8 | 32.8 | 32.8 | +0.0 | 3 (6) / 0; 3 (6) / 0; 3 (6) / 0 | 0 / 0 of 3 | 0 / 0 | 659 / 629 | 322.2 | 0 / 0; 0 / 0; 0 / 0 |
 
 ## All 12 cases
@@ -34,10 +35,10 @@ Chosen because the orders helped them at the recorded load: a favourable selecti
 | F101_1 | 48.7 | 92.3 | 92.3 | +0.0 | 1 (5) / 3; 4 (5) / 1; 4 (5) / 1 | 3 / 3 of 4 | 0 / 0 | 577 / 555 | 252.5 | 1 / 0; 1 / 0; 1 / 0 |
 | F101_2 | 89.7 | 87.2 | 89.7 | +2.6 | 2 (5) / 3; 2 (5) / 3; 2 (5) / 3 | 0 / 0 of 3 | 0 / 0 | 608 / 588 | 250.6 | 1 / 0; 1 / 0; 1 / 0 |
 | F101_3 | 51.3 | 97.4 | 94.9 | -2.6 | 3 (5) / 1; 4 (5) / 1; 4 (5) / 1 | 1 / 1 of 2 | 0 / 0 | 585 / 564 | 254.5 | 1 / 0; 1 / 0; 1 / 0 |
-| F34_0 | 59.0 | 59.0 | 73.8 | +14.8 | 4 (7) / 1; 4 (7) / 1; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1207 / 1180 | 513.4 | 2 / 0; 2 / 0; 3 / 0 |
-| F34_1 | 68.9 | 68.9 | 68.9 | +0.0 | 5 (7) / 0; 5 (7) / 0; 5 (7) / 0 | 0 / 0 of 2 | 0 / 0 | 1068 / 1004 | 498.9 | 3 / 0; 3 / 0; 3 / 0 |
-| F34_2 | 77.0 | 73.8 | 77.0 | +3.3 | 4 (7) / 2; 4 (7) / 2; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1044 / 1019 | 505.8 | 3 / 0; 3 / 0; 3 / 0 |
-| F34_3 | 67.2 | 73.8 | 77.0 | +3.3 | 4 (7) / 1; 5 (7) / 1; 5 (7) / 1 | 1 / 1 of 3 | 0 / 0 | 1083 / 1038 | 447.4 | 3 / 0; 3 / 0; 3 / 0 |
+| F34_0 | 59.0 | 59.0 | 73.8 | +14.8 | 4 (7) / 1; 4 (7) / 1; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1207 / 1180 | 513.4 | 2 / 0; 2 / 0; 2 / 0 |
+| F34_1 | 68.9 | 68.9 | 68.9 | +0.0 | 5 (7) / 0; 5 (7) / 0; 5 (7) / 0 | 0 / 0 of 2 | 0 / 0 | 1068 / 1004 | 498.9 | 2 / 0; 2 / 0; 2 / 0 |
+| F34_2 | 77.0 | 73.8 | 77.0 | +3.3 | 4 (7) / 2; 4 (7) / 2; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 1044 / 1019 | 505.8 | 2 / 0; 2 / 0; 2 / 0 |
+| F34_3 | 67.2 | 73.8 | 77.0 | +3.3 | 4 (7) / 1; 5 (7) / 1; 5 (7) / 1 | 1 / 1 of 3 | 0 / 0 | 1083 / 1038 | 447.4 | 2 / 0; 2 / 0; 2 / 0 |
 | F95_0 | 32.8 | 32.8 | 32.8 | +0.0 | 3 (6) / 0; 3 (6) / 0; 3 (6) / 0 | 0 / 0 of 3 | 0 / 0 | 695 / 684 | 330.0 | 0 / 0; 0 / 0; 0 / 0 |
 | F95_1 | 32.8 | 32.8 | 32.8 | +0.0 | 3 (6) / 0; 3 (6) / 0; 3 (6) / 0 | 0 / 0 of 3 | 0 / 0 | 659 / 629 | 322.2 | 0 / 0; 0 / 0; 0 / 0 |
 | F95_2 | 32.8 | 32.8 | 32.8 | +0.0 | 3 (6) / 0; 3 (6) / 0; 3 (6) / 0 | 0 / 0 of 3 | 0 / 0 | 902 / 879 | 325.3 | 0 / 0; 0 / 0; 0 / 0 |

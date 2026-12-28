@@ -10,8 +10,9 @@
 - **The accuracy itself is much lower than at load x 3**: 58.5% against 82.9% with orders on the same two feeders, and 45.8% against 64.1% already after 5 + 0.
 - **The sixth day itself gives more than its orders** here too: NOORD less PROP 5 + 0 is +7.2 points, most of it on F34 (+11.9; F101 +2.6).
 - **Solver.** Five of the eight differences are marked, because an end has node problems stopped at a limit: F101_0 (PROP 1 of 41), F101_1 (1 of 44; 1 of 56), F101_3 (3 of 48; 1 of 39), F34_0 (2 of 63; 4 of 85), F34_2 (1 of 61; 4 of 72). Part of these may come from the search. F101_2 (+17.9), F34_1 (+1.6) and F34_3 (0.0) have every end problem proved.
-- **Certificates**: 42 junction lines certified in the 24 trees, all correct; no false junction line in any tree (full check). **Cost of a probing day**, settled: 364 / 731 CNY on F101 / F34.
+- **Certificates**: 31 junction lines certified in the 24 trees, all correct; no tree has a false junction line. **Cost of a probing day**, settled: 364 / 731 CNY on F101 / F34.
 - *Corrected 2026-12-28 after a code review:* as in `RESULTS_X3M.md`: certificates correct and wrong apart, 5 + 0 with the full check, question problems out of the tree searches of 5 + 0. No accuracy changed.
+- *Corrected again 2026-12-28:* certificates are now counted for junction lines of the *found* tree only (`../certificates/certificates.py`): 42 -> 31 (seven on F34, four on F101).
 - **What it does not show.** F101 and F34 were chosen after the load x 3 results, and the cases share customers, noise and microgrids with those at load x 3, so the two loads are not two independent tests.
 
 ## Beside load x 3, the same two feeders and scenarios
@@ -31,14 +32,14 @@ PROP less NOORD by scenario, mean of the two feeders: load x 2 +13.0, -0.5, +8.2
 
 | case | PROP 5+0 | NOORD 5+1 | PROP 5+1 | PROP less NOORD, points | right lines (of all) / false lines: 5+0; NOORD; PROP | missing after 5+0: recovered by NOORD / PROP | of the lines right after 5+0, lost by NOORD / PROP | CNY committed / settled | kWh delivered | certified junction lines, correct / wrong (full check): 5+0; NOORD; PROP |
 |---|---:|---:|---:|---:|---|---|---|---|---:|---|
-| F101_0 | 35.9 | 38.5 | 51.3 | +12.8 | 1 (5) / 2; 1 (5) / 2; 3 (5) / 1 | 0 / 2 of 4 | 0 / 0 | 347 / 308 | 159.2 | 1 / 0; 1 / 0; 1 / 0 |
+| F101_0 | 35.9 | 38.5 | 51.3 | +12.8 | 1 (5) / 2; 1 (5) / 2; 3 (5) / 1 | 0 / 2 of 4 | 0 / 0 | 347 / 308 | 159.2 | 0 / 0; 0 / 0; 1 / 0 |
 | F101_1 | 43.6 | 46.2 | 43.6 | -2.6 | 1 (5) / 3; 1 (5) / 3; 2 (5) / 2 | 0 / 1 of 4 | 0 / 0 | 394 / 379 | 166.6 | 1 / 0; 1 / 0; 1 / 0 |
-| F101_2 | 28.2 | 28.2 | 46.2 | +17.9 | 1 (5) / 3; 1 (5) / 3; 2 (5) / 3 | 0 / 1 of 4 | 0 / 0 | 393 / 383 | 166.8 | 1 / 0; 1 / 0; 1 / 0 |
+| F101_2 | 28.2 | 28.2 | 46.2 | +17.9 | 1 (5) / 3; 1 (5) / 3; 2 (5) / 3 | 0 / 1 of 4 | 0 / 0 | 393 / 383 | 166.8 | 0 / 0; 0 / 0; 1 / 0 |
 | F101_3 | 43.6 | 48.7 | 51.3 | +2.6 | 1 (5) / 3; 2 (5) / 2; 3 (5) / 1 | 1 / 2 of 4 | 0 / 0 | 405 / 388 | 168.8 | 1 / 0; 1 / 0; 1 / 0 |
-| F34_0 | 62.3 | 62.3 | 75.4 | +13.1 | 4 (7) / 1; 4 (7) / 1; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 716 / 700 | 344.9 | 2 / 0; 2 / 0; 3 / 0 |
-| F34_1 | 50.8 | 67.2 | 68.9 | +1.6 | 4 (7) / 0; 4 (7) / 1; 5 (7) / 0 | 0 / 1 of 3 | 0 / 0 | 735 / 706 | 340.5 | 2 / 0; 3 / 0; 3 / 0 |
-| F34_2 | 50.8 | 65.6 | 63.9 | -1.6 | 4 (7) / 0; 4 (7) / 1; 4 (7) / 1 | 0 / 0 of 3 | 0 / 0 | 755 / 744 | 343.4 | 1 / 0; 3 / 0; 3 / 0 |
-| F34_3 | 50.8 | 67.2 | 67.2 | +0.0 | 4 (7) / 0; 4 (7) / 1; 4 (7) / 1 | 0 / 0 of 3 | 0 / 0 | 800 / 775 | 339.7 | 2 / 0; 3 / 0; 3 / 0 |
+| F34_0 | 62.3 | 62.3 | 75.4 | +13.1 | 4 (7) / 1; 4 (7) / 1; 4 (7) / 2 | 0 / 0 of 3 | 0 / 0 | 716 / 700 | 344.9 | 2 / 0; 2 / 0; 2 / 0 |
+| F34_1 | 50.8 | 67.2 | 68.9 | +1.6 | 4 (7) / 0; 4 (7) / 1; 5 (7) / 0 | 0 / 1 of 3 | 0 / 0 | 735 / 706 | 340.5 | 2 / 0; 2 / 0; 2 / 0 |
+| F34_2 | 50.8 | 65.6 | 63.9 | -1.6 | 4 (7) / 0; 4 (7) / 1; 4 (7) / 1 | 0 / 0 of 3 | 0 / 0 | 755 / 744 | 343.4 | 1 / 0; 2 / 0; 2 / 0 |
+| F34_3 | 50.8 | 67.2 | 67.2 | +0.0 | 4 (7) / 0; 4 (7) / 1; 4 (7) / 1 | 0 / 0 of 3 | 0 / 0 | 800 / 775 | 339.7 | 2 / 0; 2 / 0; 2 / 0 |
 
 ## Averages by feeder
 

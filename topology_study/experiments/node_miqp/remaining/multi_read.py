@@ -61,9 +61,7 @@ def chain(runs, x, k, kind, days):
             before = ev
             continue
         e, s, H = E[d-1], S[d-1], S[d-1]["days"][0]["hourly"]
-        src = e["cert_source"]["D"]
-        c = dict(e["logged_certs"], **src["full"]) if src["logged"] else e["outcomes"]["D"][1]
-        rec = C.rec(name, f"5+{d}", KINDS[kind], e["trees"]["D"], certified=c["certified"], false_cert=c["full_wrong"],
+        rec = C.rec(name, f"5+{d}", KINDS[kind], e["trees"]["D"], **C.certs(name, e["trees"]["D"], *Q.K.day_answers(e, s["days"][-1])),
                     solver=C.solves([z for q, v in e["solve_log"].items() if q != "certificate" for z in v]), seconds=e["seconds"],
                     kept_TN=C.measures(name, e["trees"]["N:every"])["kept"], evidence=ev, evidence_before=before,
                     lead=float(score(m, canonical(tuple(T) for T in e["trees"]["D"]))-base))
@@ -83,8 +81,8 @@ def stored(runs, cases):
         key = r["key"].split("|")
         if len(key) == 4 and key[2] == "8" and (key[0], int(key[1])) in cases:
             a, = r["arms"].values()
-            out.append(C.rec(r["feeder"]["name"], "8+0", key[3], a["tree"], certified=sum(a.get("certified") or []), solver=C.solves(a["solve_log"]),
-                             seconds=a["seconds"], false_cert=sum(z["decided"] for z in r["false_cabinets"])))
+            out.append(C.rec(r["feeder"]["name"], "8+0", key[3], a["tree"], **C.certs(r["feeder"]["name"], a["tree"], a.get("certified"), Q.K.row_check(r["false_cabinets"])), solver=C.solves(a["solve_log"]),
+                             seconds=a["seconds"]))
     return out
 
 

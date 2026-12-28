@@ -9,8 +9,9 @@ Accuracy is measured here again from the stored trees with one function for all 
 ptid.method.mast, main_cases.right_paths), not copied from the readouts. Checks made on the way (any failure stops):
   - the same data: on every case and length, eta, N and the nine builder trees of the ablation rows equal those of the
     SB rows and of the builder rows; Park's and Flynn's data_md5 equals the builder rows';
-  - the certificate categories, on every day-end tree: a certified line is a true cabinet line (`certified`) or a false
-    one (`full_wrong`), and the found true and the false cabinet lines are together all cabinet lines of the tree.
+  - the certificates, counted by one definition for every experiment (experiments/node_miqp/certificates/certificates.py): only
+    junction lines of the found tree; `certified`: true ones, `false_cert`: false ones, None where no full check is stored;
+    a full check is used only if it tested exactly the false junction lines of the tree.
 Seeds 81-86 only; any other seed stops the script.
 
     PYTHONPATH=<topology_study at fbe496d> python -B collect.py passive|probing|robust|feeders|transfer|value|layouts|days|ablations|load|join RUNS OUT
@@ -22,10 +23,15 @@ import os
 import sys
 from collections import Counter, defaultdict
 from multiprocessing import Pool
+from pathlib import Path
 
 from ptid.method.labels import grouping
 from ptid.method.sets import canonical
 from ptid.runs import main_cases as mc
+
+sys.path.append(str(Path(__file__).resolve().parents[2]/"experiments/node_miqp/certificates"))
+import certificates as K  # noqa: E402
+import order_gap  # noqa: E402
 
 SEEDS = range(81, 87)
 CASES, SOURCES = {}, {}
@@ -75,6 +81,14 @@ def rec(name, point, method, tree, rep=1, **kw):
                 point=point, method=method, rep=rep, **m, **kw)
 
 
+def certs(name, tree, flags, full):
+    """The certificate counts of a stored tree. flags: its answers for the true junction lines (None: the method makes no certificates; empty: the case has no such line); full: its full check or None."""
+    if flags is None:
+        return {}
+    q = K.of_tree(K.facts(case(name)), tree, flags, full)
+    return dict(certified=q["certified"], false_cert=q["false_cert"], cert_untested=q["untested"], cert_outside=q["outside"])
+
+
 def rows(path, label, **note):
     raw = open(path, "rb").read()
     out = [json.loads(x) for x in raw.decode("utf-8").splitlines() if x.strip()]
@@ -114,12 +128,12 @@ def passes(name, start, ps):
     return out
 
 
-def dual(e, name, point, method, rep=1, **kw):
+def dual(e, name, point, method, rep=1, day=None, **kw):
+    """The reported tree of a probing day. day: the day's row, which holds the answers where the reported tree is the day's own."""
     src = e["cert_source"]["D"]
     c = dict(e["logged_certs"], **src["full"]) if src["logged"] else e["outcomes"]["D"][1]
     topo = [x for k, log in e["solve_log"].items() if k != "certificate" for x in log]
-    r = rec(name, point, method, e["trees"]["D"], rep, certified=c["certified"], false_cert=c["full_wrong"],
-            restricted_wrong=c["wrong"], false_cert_lines=c["full"], cert_reused=bool(src["logged"]),
+    r = rec(name, point, method, e["trees"]["D"], rep, **certs(name, e["trees"]["D"], *K.day_answers(e, day)), false_cert_lines=c["full"], cert_reused=bool(src["logged"]),
             solver=solves(topo), dual_seconds=e["seconds"], path=e["why"]["D"]["path"],
             kept_TN=measures(name, e["trees"]["N:every"])["kept"], kept_TL=measures(name, e["trees"]["L:every"])["kept"],
             kept_leader=measures(name, e["trees"]["L0"])["kept"], kept_first=measures(name, e["trees"]["N0"])["kept"],
@@ -151,8 +165,7 @@ def economics(r, cap_kw):
                 stop=dict(Counter(h["baseline"]["stop"] for h in H if "baseline" in h)),
                 exc_status=dict(Counter(s for h in H for s in (h.get("baseline") or {}).get("status", []) or [])),
                 order_status=dict(Counter(s.get("status") for s in sv)),
-                order_gaps=[round((s["bound"]-s["J"])/s["bound"], 4) for s in sv
-                            if s.get("status") == "time limit" and s.get("bound") and s.get("J") is not None],
+                order_gaps=[round(order_gap.over_bound(s["J"], s["bound"]), 4) for s in sv if s.get("status") == "time limit"],
                 leader_changes=asked, spent_after=sum(spent[asked[-1]:]) if asked else None,
                 open_start=len(H[0]["open"]), open_last=len(H[-1]["open"]), hourly_cost=[round(x, 2) for x in spent], day_seconds=S.get("seconds"))
 
@@ -165,6 +178,10 @@ def passive(R, checks):
     log = {}
     # ---------------------------------------------------------------- passive: PROP and its ablations (code a1672e9)
     builders, model = {}, {}
+    p = J("PAPER", "passive_full.json")                     # the full check of PROP's 8 + 0 and 6 + 0 trees (certificates): every tree with a false junction line
+    full = json.load(open(p, encoding="utf-8"))
+    SOURCES["PAPER/passive_full.json"] = dict(md5=hashlib.md5(open(p, "rb").read()).hexdigest(), records=2, label="full false-certificate check, PROP 8 + 0 and 6 + 0", code="fbe496d", version="no orders")
+    full = {(c["case"], d): K.row_check(c["lines"]) for d in (8, 6) for c in full[f"d{d}_E2P_s8186.jsonl"]["cases"]}
     for d in (8, 6):
         for r in rows(J("E2P", f"d{d}_E2P_s8186.jsonl"), f"PROP and ablations {d} + 0", code="a1672e9", version="no orders"):
             name = r["feeder"]["name"]
@@ -173,7 +190,7 @@ def passive(R, checks):
             for arm, key in (("WGT", "PROP"), ("W0T", "PROP-price"), ("W0NT", "PROP-price-reselect"),
                              ("WGBT", "PROP-nodeMIQP")):
                 a = r["arms"][arm]
-                x = rec(name, f"{d}+0", key, a["tree"], certified=sum(a["certified"]), solver=solves(a["solve_log"]),
+                x = rec(name, f"{d}+0", key, a["tree"], **certs(name, a["tree"], a["certified"], full.get((name, d)) if arm == "WGT" else None), solver=solves(a["solve_log"]),
                         seconds=a["seconds"], beta=r["penalty"]["beta"], stop=a["stop"], npass=len(a["passes"]),
                         wide=[[w["children"], w["status"]] for w in a["wide_nodes"]],
                         first_kept=measures(name, a["passes"][0]["log"]["trees"]["start"])["kept"])
@@ -182,11 +199,18 @@ def passive(R, checks):
                     x["node_solves"] = [[s["size"], s["seconds"], s["status"]] for s in a["solve_log"]
                                         if s["kind"] == "node" and s["step"] == "generation"]
                 R.append(x)
+    begin = defaultdict(list)                                # the full check of a 5 + 0 tree is in the log of every probing day that begins from it
+    for path in sorted(glob.glob(J("P13", "*", "jobs", "*", "day.jsonl"))):
+        r = json.loads(open(path, encoding="utf-8").read())
+        begin[r["feeder"]].append((r["splits"]["1"]["start"]["tree"], K.start_check(open(os.path.join(os.path.dirname(path), "wrong.log"), encoding="utf-8").read())))
     for q in ("8182", "8384", "8586"):
         for r in rows(J("WGT_full", "parts", f"starts_WGT_s{q}.jsonl"), "PROP 5 + 0", code="a6f837c", version="no orders"):
             s = r["splits"]["1"]["start"]
             assert s["hours"] == 120
-            R.append(rec(r["feeder"], "5+0", "PROP", s["tree"], certified=sum(s["certified"]), false_cert=0,
+            known = begin[r["feeder"]]
+            assert all(canonical(tuple(C) for C in T) == canonical(tuple(C) for C in s["tree"]) and c == known[0][1] for T, c in known), r["feeder"]
+            checks["5 + 0 trees with a full check"] += bool(known)
+            R.append(rec(r["feeder"], "5+0", "PROP", s["tree"], **certs(r["feeder"], s["tree"], s["certified"], known[0][1] if known else None),
                          solver=solves(s["solve_log"]), seconds=r["splits"]["1"]["seconds"]))
     # ------------------------------------------------------------------------------------- passive: SB and builders
     for d in (8, 6, 5):
@@ -227,7 +251,7 @@ def passive(R, checks):
         for r in rows(J("P1_apply", "ref", path), f"other layouts, {key}", version="no orders"):
             a = r["arms"][arm]
             R.append(rec(r["feeder"]["name"], "8+0 other", key, a["tree"], seconds=a["seconds"],
-                         certified=sum(a["certified"]) if key != "SB" else 0, solver=solves(a.get("solve_log", []))))
+                         **certs(r["feeder"]["name"], a["tree"], a.get("certified"), None), solver=solves(a.get("solve_log", []))))
     for r in rows(J("P1_apply", "bt_apply_regime_d8.jsonl"), "other layouts, builders", version="no orders"):
         for b, key in (("rnj", "RNJ-t"), ("rg", "RG-t")):
             T = r["trees"][b][f"{r['tol'][b]:g}"] if isinstance(r["trees"][b], dict) else r["trees"][b]
@@ -236,9 +260,10 @@ def passive(R, checks):
 
 def probing(R, checks):
     """One probing day after five passive days (5 + 1), DUAL day ends: NOORD, PROP, RAND-H, RAND-F, EXC."""
+    noord = {r["feeder"]: r["splits"]["1"]["days"][0] for r in rows(J("P1_closedR", "x5_WGTnoord_s8186.jsonl"), "NOORD 5 + 1, days", code="a6f837c", version="no orders")}
     for name, e in ends(J("P1_closedR", "end_WGTnoord_s8186.json"), "NOORD 5 + 1, DUAL ends", code="a6f837c",
                         version="no orders (M: battery 1, cap 1; equivalence to 2/2 verified)").items():
-        R.append(dual(e, name, "5+1", "NOORD"))
+        R.append(dual(e, name, "5+1", "NOORD", day=noord[name]))
     base, prop, cap = 0, {}, {}
     for part in ("P13S81", "P13S82to86"):
         e = ends(J("P13", part, "prop_end.json"), "PROP 5 + 1, DUAL ends", code="a6f837c (A) / 90e65e0, fbe496d (M)",
@@ -254,7 +279,7 @@ def probing(R, checks):
             S = r["splits"]["1"]
             c = [h["baseline"]["cap_kw"] for h in S["days"][0]["hourly"] if "baseline" in h]
             assert max(c)-min(c) < 1e-9 and abs(cap.setdefault(r["feeder"], c[0])-c[0]) < 1e-9, path
-            R.append(dict(dual(x[r["feeder"]], r["feeder"], "5+1", S["baseline"]["rule"], S["baseline"]["rep"]),
+            R.append(dict(dual(x[r["feeder"]], r["feeder"], "5+1", S["baseline"]["rule"], S["baseline"]["rep"], day=S["days"][0]),
                           **economics(r, cap[r["feeder"]])))
             base += 1
         SOURCES[f"P13/{part}/jobs/*/(day.jsonl, end.json)"] = dict(
@@ -263,7 +288,7 @@ def probing(R, checks):
             version="M: battery 2, cap 2")
     assert len(prop) == 96 and base == 768
     for name, (r, e) in prop.items():
-        R.append(dict(dual(e, name, "5+1", "PROP"), **economics(r, cap[name])))
+        R.append(dict(dual(e, name, "5+1", "PROP", day=r["splits"]["1"]["days"][0]), **economics(r, cap[name])))
 
 
 CONDITIONS = {"noise15": "8+0 noise x1.5", "noise20": "8+0 noise x2", "cable05": "8+0 cables x0.5", "cable20": "8+0 cables x2",
@@ -289,7 +314,7 @@ def robust(R, checks):
         k = [next(kept) for _ in r["builder_trees"]]
         if r["condition"] != "other" or r["arm"] == "PROP":
             R.append(rec(name, point, r["arm"], a["tree"], seconds=a["seconds"], solver=solves(a["solve_log"]),
-                         certified=sum(a.get("certified", [])), false_cert=sum(x["decided"] for x in r["false_cabinets"]),
+                         **certs(name, a["tree"], a.get("certified"), K.row_check(r["false_cabinets"])),
                          H_found=r["H"]["found"], H_true=r["H"]["true"], cut=sum(r["budget"]["shortened"].values())))
         if r["arm"] == "PROP":
             R.append(rec(name, point, "best builder", list(r["builder_trees"].values())[k.index(max(k))]))
@@ -311,7 +336,7 @@ def feeders(R, checks):
             continue
         for r in Y.values():
             q = dict(r, point=f"{d}+0 real", set="I" if r["layout"] == "FIEEE" else "R", method=dict(RG="RG-t", RNJ="RNJ-t").get(method, method),
-                     solver={k: r.pop(k) for k in ("miqps", "stopped", "max_gap")}, false_cert=r.get("false_certified"))
+                     solver={k: r.pop(k) for k in ("miqps", "stopped", "max_gap")})
             if method == "PROP" and not r["exact"]:
                 q["why"] = why[f"{r['layout']}|{r['draw']}|{d}|PROP"]
                 checks["wrong trees with a cause"] += 1
@@ -437,26 +462,12 @@ def main(part, runs, out):
         stored = at(old)
         R += [dict(stored[k], point=q) for k in sorted(want-set(at(q)))]
         assert set(at(q)) == want and len(want) == 64
-    # ------------------------------------------------------------------------------------------------ the full check
-    path = os.path.join(out, "passive_full.json")
-    if os.path.exists(path):
-        full = json.load(open(path))
-        SOURCES["PAPER/passive_full.json"] = dict(md5=hashlib.md5(open(path, "rb").read()).hexdigest(), records=2,
-                                                  label="full false-certificate check, PROP 8 + 0 and 6 + 0",
-                                                  code="fbe496d", version="no orders")
-        for d in (8, 6):
-            q = full[f"d{d}_E2P_s8186.jsonl"]
-            bad = {c["case"]: sum(x["decided"] for x in c["lines"]) for c in q["cases"]}
-            for x in R:
-                if x["method"] == "PROP" and x["point"] == f"{d}+0":
-                    x["false_cert"] = bad.get(x["case"], 0)
-            assert q["trees"] == 96
     n = Counter((x["point"], x["method"]) for x in R)
     print(dict(checks))
     for k in sorted(n):
         print(k, n[k])
     with open(os.path.join(out, "paper_data.json"), "w", encoding="utf-8", newline="\n") as g:
-        json.dump(R, g)
+        json.dump(R, g, allow_nan=False)
     with open(os.path.join(out, "provenance.json"), "w", encoding="utf-8", newline="\n") as g:
         json.dump(dict(sources=SOURCES, checks=dict(checks)), g, indent=1)
 

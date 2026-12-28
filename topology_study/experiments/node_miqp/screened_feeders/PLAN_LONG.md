@@ -3,7 +3,7 @@
 Registered 2026-12-28 (UTC), before any of these runs. Asked for by the user on 2026-12-28 ("prepare more test on these cases, consider longer time and longer probing"). **Started 2026-12-28 03:46 UTC on the user's "Yes, start it"** (the full version).
 The two cases are the selected illustrative case studies (`case_study/README.md`): F101 and F34, scenario 0, load x 3. No other case, no reserved feeder, no seeds 93-94, no freeze, no change of PROP, of its settings or of the paper.
 
-"Longer time" is read as more days of readings, not as more solver time: in the stored results every tree that was kept came from searches whose problems were all solved to the end, so more solver time would not change them. "Longer probing" is read as more probing days in a row.
+"Longer time" is read as more days of readings, not as more solver time: in the stored results every tree that was kept came from searches whose problems were all solved to the end, so more solver time would not change them (too strong: see the corrections at the end). "Longer probing" is read as more probing days in a row.
 
 ## Runs
 
@@ -74,3 +74,6 @@ Reported beside it for every run: true lines found, false lines, certificates ri
   lines *found* exactly, their *support*, and junction lines *certified* (correct / wrong, full check).
 - The 5+0 and 10+0 trees get their full certificate check from the first probing day that begins from them. Until that day is finished the tables say "not verified".
 - Tree searches, questions, certificates and local fits stopped at a limit are counted apart.
+- "More solver time would not change them" above says too much. The kept trees came from searches with every problem proved. But NOORD on F101 also had two stopped problems in its other search, and with more time that search could have ended at a better-scoring tree. The hourly order problems all stopped at 20 s.
+  The study tests more readings; it does not test more solver time.
+- Certificates, correct and wrong alike, are counted for junction lines of the *found* tree only (`../certificates/certificates.py`).

@@ -8,7 +8,7 @@
 | topology figure (F101) | [figures/f101_topology.pdf](figures/f101_topology.pdf), [.png](figures/f101_topology.png) |
 | text, table and figure for a paper | [case_study.tex](case_study.tex) (the paper itself is not changed) |
 | every setting, read from the code | [settings.json](settings.json) |
-| code of this package | [case_study.py](case_study.py), [run.sh](run.sh); trees, certificates and solver counts are read by [../stored.py](../stored.py), as in every table of the study |
+| code of this package | [case_study.py](case_study.py), [run.sh](run.sh); trees, certificates and solver counts are read by [../stored.py](../stored.py), as in every table of the study; the definition of a certificate count is [../../certificates/certificates.py](../../certificates/certificates.py) |
 | SHA-256 of every file of the six runs; of every file made here | [runs.sha256](runs.sha256); [package.sha256](package.sha256) |
 
 ## Result
@@ -22,10 +22,11 @@ MAST accuracy, % (customers kept). 5+0: five passive days. NOORD 5+1: a sixth da
 
 - **F101: one line makes the difference.** Line A feeds 38 of the 39 customers and joins the two main branches. Without it only one branch counts. PROP finds it, the other two do not. PROP is not better everywhere: it leaves customers 33 and 38 of line D at the wrong
   junction, while NOORD has line D right. Customers 23 and 28 are at the wrong junction in all three.
-- **F34: fuller groups, no further exact line.** All three find the same 4 of 7 lines. With orders PROP places 9 instead of 6 of the 11 customers of line F, and 7 of the 12 of line D, of which the others find nothing. It also certifies one more line: 3 correct and 0 wrong, against 2 and 0.
+- **F34: fuller groups, no further exact line.** All three find the same 4 of 7 lines. With orders PROP places 9 instead of 6 of the 11 customers of line F, and 7 of the 12 of line D, of which the others find nothing. The certificates are the same: lines A and B in all three trees, 2 correct and 0 wrong. With orders line C passes the test too, but it holds
+  fewer than two lines of the found tree, so PROP does not certify it.
 
 **Three statements about a line, kept apart here.** *Identified*: the found tree has the true line with exactly its customers. *Supported*: the true tree's score gets worse without the line, by the amount given. *Certified*: the method's own claim, made without the truth, for a junction
-line of its found tree that beats every tested alternative by the margin of 4.6. Only the last is a claim that a user of the method would see. Support above 4.6 is not a certificate, and an identified line may have little support.
+line of its *found* tree (one that holds two or more lines of that tree) that beats every tested alternative by the margin of 4.6. Only the last is a claim that a user of the method would see. Support above 4.6 is not a certificate, and an identified line may have little support.
 
 ## What these cases are not
 
@@ -79,16 +80,18 @@ NOORD and PROP have the same start tree, demand, noise and end; only the orders 
 1. **F101's gain rests on a small difference in score.** Line A is *identified* by PROP only. Its *support*, what the true tree's score gets worse by without it, is 1.1 with orders, 0.2 without and 0.3 after five days; the method's margin for a decision is 4.6. It is *certified* in
    no run. In the last searches the line was worth 1.08 to 1.18 with orders, more than the price of choosing it (0.55 at a node of three branches), and was kept. Without orders it was worth 0.32 to 0.63, each time less than its price then (0.55, or 1.15 at four branches), and was refused. Other
    noise could turn this.
-2. **The hourly Leader never had line A; a tree built after the last hour had it.** On both days of F101 the final hourly Leader is still the five-day tree: 20 of 39 customers, no line A. Its score is 0.24 worse than NOORD's reported tree and 2.00 worse than PROP's. So line A comes from the
-   searches after hour 24, on the readings of the whole day. On the day without orders the day's own end, whose settings charge no price at a node of three branches, built a new tree: the reported one plus line A. It keeps 37 of 39 and its score is 0.14 *better* than the reported tree's. The last
-   searches, with PROP's price, refuse the line. The reported result is their tree, as for every case. On F34 the final Leader is the reported tree without orders; with orders it keeps the same 45 customers, with a score 7.2 worse ([table.md](table.md), "The trees of the sixth day").
-3. **Stopped tree searches: only two problems, and they did not decide the result.** On F101, 2 of NOORD's 47 problems stopped at 240 s (gaps 23 and 36 score units), both in the search from the Leader. The search from new trees had all its problems proved and ended at the same tree. The
-   other tree searches of the two cases have every problem proved. Problems with another purpose are counted apart: one of the question problems after each 5+0 search stopped at 60 s, and one of the three certificate problems of F34's 5+0. The first only prepares the day; a stopped certificate can
-   only withhold a certificate, because its bound must pass the margin.
+2. **On F101, line A comes from the searches after the last hour, not from the hourly Leader.** The day's log names the Leader after each of the 24 hourly updates, but it stores no trees. On both days of F101 it names, every time, the tree that the questions were built from, and no questions
+   were built again. By the rule of the code that tree is then still the start tree, and the stored final Leader is indeed the start tree: 20 of 39 customers, no line A. So in none of the 24 logged updates did a tree with line A lead. None of the day's 175 questions asked for line A as a new line either. The final
+   Leader's score is 0.24 worse than NOORD's reported tree and 2.00 worse than PROP's. On the day without orders the day's own end, whose settings charge no price at a node of three branches, built a new tree: the reported one plus line A. It keeps 37 of 39 and its score is 0.14 *better* than the
+   reported tree's. The last searches, with PROP's price, refuse the line. The reported result is their tree, as for every case. On F34 the final Leader is the reported tree without orders. With orders questions were built again at hours 2 and 15; which trees led in between is not stored. The final
+   Leader keeps the same 45 customers as the result, with a score 7.2 worse ([table.md](table.md), "The trees of the sixth day").
+3. **Two tree searches of NOORD on F101 stopped at their limit; whether this changed its result is not known.** They are 2 of its 47 problems, stopped at 240 s with gaps of 23 and 36 score units, both in the search from the Leader. The reported tree does not rest on them: the search from new trees had all
+   its problems proved and ended at the same tree. But with more time the search from the Leader could have ended at another tree with a lower score, and that tree would then be the result. The other tree searches of the two cases have every problem proved. Problems with another purpose are counted
+   apart. One of the question problems after each 5+0 search stopped at 60 s, which can change what the day asks; both days of a case begin with the same questions. One of the three certificate problems of F34's 5+0 stopped too; that can only withhold a certificate, because its bound must pass the margin.
 4. **Proved problems are not a proved tree.** Each step is solved to optimality; the sequence of steps can still end at a tree that is not the best.
 5. **The orders are good, not proved best.** All 24 hourly order problems of both PROP days stopped at 20 s (gap to the bound: median 271% on F101 and 2662% on F34, largest 5622% and 4946%).
 6. **A new run may differ.** These 20 s are wall time, so another machine can find other orders. The stored runs are the reference; everything after them is exact.
-7. **The readings favour the wrong groups that remain.** Every found tree scores better than the true tree (by 3 to 10), so more solver time would not repair them. Line G of F34 cannot be seen in the readings (its score is that of its own penalty).
+7. **The readings favour the wrong groups that remain.** Every found tree scores better than the true tree (by 3 to 10). So the true tree is not the best-scoring one, and even a complete search would not end at it. Whether another tree, better in score, is closer to the truth is not known. Line G of F34 cannot be seen in the readings (its score is that of its own penalty).
 
 ## Reproduce
 
@@ -125,7 +128,7 @@ python -B ../x3m_job.py day proposed_F101S3M_0 $C --kind proposed --start start_
 | seven screened feeders at the recorded load | [PLAN_SF.md](../PLAN_SF.md), [REPORT_SF.md](../REPORT_SF.md) and its `RESULTS_*` files |
 | the first real-feeder test and its diagnosis | [../../real_feeders/](../../real_feeders/) |
 
-## Corrected on 2026-12-28 after a code review
+## Corrected on 2026-12-28 after two code reviews
 
 No run was made again, and no accuracy, table 1 or figure changed. All numbers come from the stored runs.
 
@@ -137,4 +140,7 @@ No run was made again, and no accuracy, table 1 or figure changed. All numbers c
 | correct certificates | in some tables of X3M, X2M and LONG "correct less wrong", which takes the wrong ones off twice. No number was changed by it, because none is wrong | correct and wrong apart |
 | stopped problems of a 5+0 search | tree searches and question problems together: 1 of 29 (F101), 1 of 55 (F34) | tree searches 0 of 24 and 0 of 47; questions 1 of 5 and 1 of 8 |
 | median gap of the hourly orders | the upper of the two middle values in `cases.json`: 287%, 2732% | 271%, 2662% |
+| correct certificates (second review) | every true junction line of the *true* tree that is found and passes the test: F34 with orders 3 (A, B, C) | only junction lines of the *found* tree, for correct and wrong alike: 2 (A, B). F101 and the other two trees of F34 keep their numbers |
+| limitation 2: the hourly history of the Leader (second review) | "the hourly Leader never had line A" | what the log holds: names, no trees; now a table in [table.md](table.md) |
+| limitations 3 and 7: solver time (second review) | the two stopped problems "did not decide the result"; "more solver time would not repair" the wrong groups | the reported tree does not rest on them, but a better one is not excluded; the true tree is not the best-scoring one |
 | `run.sh` | wrote over the package, then checked; 14 run files had checksums, and a file without one passed | makes everything in a temporary folder and compares first; all files of the six runs have one |

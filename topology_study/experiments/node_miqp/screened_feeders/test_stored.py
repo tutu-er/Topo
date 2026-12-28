@@ -63,6 +63,23 @@ def test_orders():
     assert (o["solves"], o["stopped"], o["median_gap_percent"], o["largest_gap_percent"]) == (4, 3, 150., 400.)          # 0, 100, 200, 400
 
 
+def test_orders_without_a_finite_gap():
+    h = lambda J, bound, status="time limit": dict(solver=dict(J=J, bound=bound, status=status))
+    o = S.orders([h(0., 0., "optimal"), h(0., -0., "optimal"), h(0., 18.5), h(0., float("inf")), h(10., 20.)])            # all but the last stopped the reading with an error, or gave NaN
+    assert (o["solves"], o["stopped"], o["median_gap_percent"], o["largest_gap_percent"], o["without_finite_gap"]) == (5, 3, 100., 100., 2)
+    assert refused(lambda: S.orders([h(0., 1., "error")])) and refused(lambda: S.orders([h(None, 1.)]))
+
+
+def test_leader_log():
+    h = lambda hour, lead="T", asked=False: dict(hour=hour, lead=lead, asked=asked, open={"add 1 2": 1.}, closed={"L0 out": 9.})
+    A, B = [[1, 2]], [[1, 3]]
+    q = S.leader_log(dict(hourly=[h(0), h(1)]), A, A)
+    assert q["start_tree_in_every_hour"] is True and q["asked"] == ["L0 out", "add 1 2"] and q["questions_built_again"] == []
+    assert S.leader_log(dict(hourly=[h(0), h(1, asked=True)]), A, B)["start_tree_in_every_hour"] is None, "after new questions the log does not say which tree led"
+    assert S.leader_log(dict(hourly=[h(0), h(1, "add 1 2")]), A, B)["start_tree_in_every_hour"] is None
+    assert refused(lambda: S.leader_log(dict(hourly=[h(0)]), A, B)), "log and final Leader disagree"
+
+
 def test_cells():
     assert S.certificate_cell(dict(certified=3, false_cert=1)) == "3 / 1", "correct is what it is: a wrong certificate is not taken off it"
     assert S.certificate_cell(dict(certified=3, false_cert=None)) == "3 / not verified" and S.certificate_cell({}) == "none made"

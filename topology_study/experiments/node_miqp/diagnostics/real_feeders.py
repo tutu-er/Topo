@@ -34,6 +34,9 @@ from pathlib import Path
 
 import robustness as R
 
+sys.path.append(str(Path(__file__).resolve().parents[1]/"certificates"))
+import certificates as K  # noqa: E402  (the one definition of a certificate count)
+
 FEEDERS, APART = ("F397", "F34", "F95", "F83", "F36", "F100", "F101"), ("FIEEE",)
 DAYS, SPAN, SEED81, DRAWS = (8, 12, 16), 16, 81, (0, 1)
 ARMS = R.ARMS
@@ -419,15 +422,11 @@ def records(basefile, out, workers):
     for ((x, k, d), method, tree), m in zip(todo, got):
         f = CASE.setdefault((x, k, d), make(x, k, d))
         C.case, C.measures = (lambda name, f=f: f), (lambda name, tree, m=m: dict(m))
-        kw = dict(lines=R.lines(tree), certified=0, seconds=0., miqps=0, stopped=0, max_gap=0.)
+        kw = dict(lines=R.lines(tree), seconds=0., miqps=0, stopped=0, max_gap=0.)
         if method in ARMS:
             r = runs[x, k, d, method]
-            # certified lines are counted where a false one could be certified too: lines that hold two or more other lines
-            # of the tree (false_cabinets' rule); on these feeders a true junction line can hold fewer, so both are printed
-            a, cab = r["arms"][ARMS[method]], C.cabinet_lines(tree)
-            sure = [frozenset(rl) for rl, ok in zip(f.root_lines(), a.get("certified") or []) if ok]
-            kw.update(R.solver(a["solve_log"]), seconds=a["seconds"], H=r["H"], load=r["load_modelled"],
-                      certified=sum(L in cab for L in sure), certified_any=len(sure), false_certified=sum(z["decided"] for z in r["false_cabinets"]),
+            a = r["arms"][ARMS[method]]
+            kw.update(R.solver(a["solve_log"]), seconds=a["seconds"], H=r["H"], load=r["load_modelled"], **C.certs(f.name, tree, a.get("certified"), K.row_check(r["false_cabinets"])),
                       shortened=sum(r["budget"]["shortened"].values()), evidence=r["evidence"], wall=r["wall"])
         q = C.rec(f.name, f"{d}+0", method, tree, **kw)
         if method.startswith("builder "):
@@ -440,8 +439,8 @@ def records(basefile, out, workers):
         if r.get("failed"):
             f = make(x, k, d)
             C.case = lambda name, f=f: f
-            X[d, arm][f.name] = C.rec(f.name, f"{d}+0", arm, None, certified=0, seconds=0., miqps=0, stopped=0, max_gap=0.,
-                                      H=dict(found=0., true=0.), load=False, false_certified=0, shortened=0, lines=[],
+            X[d, arm][f.name] = C.rec(f.name, f"{d}+0", arm, None, seconds=0., miqps=0, stopped=0, max_gap=0.,      # no tree: its certificates are not known
+                                      H=dict(found=0., true=0.), load=False, shortened=0, lines=[],
                                       evidence=[], wall=r["wall"])
             print("FAILED, counted as zero:", r["key"])
     return X
@@ -468,7 +467,7 @@ def read(basefile, out, workers=4):
                     t, (_, lo, hi) = L.total(Z), L.interval(Z)
                     print(f"  {d:2d} days {m:13s} MAST {t['mast']:5.1f}% [{lo:.1f}, {hi:.1f}], path {t['path']:.1f}%, behind "
                           f"{t['behind']:.1f}%, F1 {t['F1']:.3f}, junction lines {t['cab']:.0f}/{t['cabs']:.0f}, false {t['false']:.0f}, "
-                          f"certified {t['certified']:.0f}, {t['minutes']:.0f} min ({len(Z)} cases)")
+                          f"certified {L.count(t, 'certified')}, {t['minutes']:.0f} min ({len(Z)} cases)")
         mast = {}
         for d in DAYS:
             P, S = of(X[d, "PROP"], names), of(X[d, "SB"], names)
@@ -485,8 +484,7 @@ def read(basefile, out, workers=4):
             s = dict(mast=t["mast"], against_SB=L.pair(P, S), against_RG=L.pair(P, of(X[d, "RG"], names)),
                      against_best=L.pair(P, of(X[d, "best builder"], names)), wrong=len(wrong),
                      search=sum(r["H"]["true"] < r["H"]["found"]-1e-6 for r in wrong.values()),
-                     certified=t["certified"], false_certified=sum(r["false_certified"] for r in P.values()),
-                     certified_any=sum(r.get("certified_any", 0) for r in P.values()),
+                     certified=t["certified"], false_cert=t["false_cert"], cert_outside=sum(r.get("cert_outside") or 0 for r in P.values()),
                      load=sum(bool(r["load"]) for r in P.values()), shortened=sum(r["shortened"] > 0 for r in P.values()),
                      miqps=sum(r["miqps"] for r in P.values()), stopped=sum(r["stopped"] for r in P.values()),
                      evidence={k: [line[k, True], line[k, True]+line[k, False]] for k in ("above m", "0 to m", "below 0")},
@@ -496,8 +494,8 @@ def read(basefile, out, workers=4):
             print(f"  {d} days: against SB {L.show(s['against_SB'])}: {s['SB']}\n    against RG {L.show(s['against_RG'])}\n    against the "
                   f"best builder {L.show(s['against_best'])}\n    {s['wrong']} of {len(P)} trees not exact; in {s['search']} the true tree "
                   f"scores better (the search missed it), in the others the data prefer the tree found\n    true lines found, by "
-                  f"their evidence in the data: {s['evidence']}\n    certified: {s['certified']:.0f} true, {s['false_certified']} "
-                  f"false (true junction lines of any kind: {s['certified_any']}); unmetered load modelled in {s['load']}; MIQPs {s['miqps']}, stopped {s['stopped']}; runs with "
+                  f"their evidence in the data: {s['evidence']}\n    certified junction lines of the trees found: {L.count(t, 'certified')} true, {L.count(t, 'false_cert')} "
+                  f"false ({s['cert_outside']} more true lines passed the test but are no junction lines of the tree found); unmetered load modelled in {s['load']}; MIQPs {s['miqps']}, stopped {s['stopped']}; runs with "
                   f"shortened limits {s['shortened']}; longest run {s['longest']:.1f} h")
         for a, b in ((12, 8), (16, 8), (16, 12)):
             if a in mast and b in mast:

@@ -7,7 +7,8 @@ Conventions of every table and figure:
     with the same number of meters share the meters' gains and hourly noise draws (node_study.Meters), so the 96 cases
     are not independent (the four layouts are the same in every seed, and this dependence is not removed);
   - better / worse / tied counts cases by their (mean) meters kept; the sign tests are exact and two-sided, over the
-    cases and over the groups' summed differences.
+    cases and over the groups' summed differences;
+  - a certificate count that is not known for every tree is None in every sum ("not verified"), never a smaller number or 0.
 """
 import json
 import math
@@ -19,6 +20,7 @@ SETS = ("A", "M", "A+M")
 SUMS = ("n", "kept", "right", "rb", "nb", "cab", "cabs", "false", "missed", "false_cab", "exact", "f1", "certified",
         "false_cert", "failed", "seconds", "dual_seconds", "day_seconds", "settled", "committed", "kwh", "kwh_delivered",
         "accepted", "short", "hours", "at_cap", "at_twelve", "orders", "users", "up", "down", "kept_TN", "kept_TL")
+KNOWN = ("certified", "false_cert")                          # a sum of these needs every tree
 
 
 def load(out):
@@ -36,7 +38,9 @@ def pick(R, point, method, part="A+M", seeds=None):
     for c, rs in by.items():
         x = dict(rs[0], reps=len(rs), all=rs)
         for k in SUMS:
-            if any(r.get(k) is not None for r in rs):
+            if k in KNOWN and any(r.get(k) is None for r in rs):
+                x[k] = None
+            elif any(r.get(k) is not None for r in rs):
                 x[k] = sum(r.get(k) or 0 for r in rs)/len(rs)
         x["stopped"] = sum((r.get("solver") or {}).get("stopped", 0) for r in rs)
         x["miqps"] = sum((r.get("solver") or {}).get("miqps", 0) for r in rs)
@@ -49,9 +53,15 @@ def total(X):
     """Sums over the cases, and the rates every table prints."""
     t = {k: sum(x.get(k) or 0 for x in X.values()) for k in SUMS+("stopped", "miqps")}
     N = len(X)
+    t.update({k: None for k in KNOWN if any(x.get(k) is None for x in X.values())}, certs=any(x.get("certified") is not None for x in X.values()))
     t.update(N=N, mast=100*t["kept"]/t["n"], path=100*t["right"]/t["n"], behind=100*t["rb"]/t["nb"] if t["nb"] else 0.,
              F1=t["f1"]/N, minutes=t["seconds"]/60/N, max_gap=max(x["max_gap"] for x in X.values()))
     return t
+
+
+def count(t, k, form=".0f"):
+    """A certificate count of a sum (`total`) in words: "none made" for a method without certificates, "not verified" where a tree of the sum has no answer."""
+    return "none made" if not t["certs"] else "not verified" if t[k] is None else format(t[k], form)
 
 
 def group(r):

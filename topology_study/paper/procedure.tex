@@ -954,7 +954,7 @@ After 8, 12 and 16 days PROP keeps 70.9\%, 77.8\% and 82.5\% of the meters (Tabl
 the intervals lie above zero, but it is better on six feeders and worse on one, which is not significant over seven feeders ($p=0.12$). Two feeders are recovered exactly from 12 days; two others stay below 60\% at every
 length. All 33 certified junction lines are true.
 
-The search is not the cause of the losses. In all 31 wrong trees on the seven feeders the true tree has a higher $H$ than PROP's. We then scored both trees on the same readings without meter errors, a check added after the results
+A better search alone would not return the true trees: in all 31 wrong trees on the seven feeders the true tree has a higher $H$ than PROP's. Whether a longer search would find a more accurate tree is not known. We then scored both trees on the same readings without meter errors, a check added after the results
 were known. In 15 of the 31 cases even error-free readings favour the true tree by less than $m$; ten of them are on the two feeders that have lines near 1~m$\Omega$. In the other 16 the noise of the record makes a close variant fit
 better. The fixed gain errors change the difference by less than one unit. After 16 days 14 of the 17 false lines differ from a missing true line by at most five meters, which is why the MAST accuracy stays high when only 54\% of
 the paths are exact. On the IEEE feeder, with 50 nested lines, PROP adds almost no false line but leaves out those that the data do not show, and a builder that joins everything keeps more meters.
@@ -967,7 +967,7 @@ the data favour the wrong tree by 2.4 to 18.4 units. One day of orders is too we
 \emph{Two and three probing days.} We then continued both chains, with and without orders, to two and three probing days (Table~\ref{tab:feederdays}, Fig.~\ref{fig:feederdays}). After three days PROP keeps 76.2\% of the meters, against
 70.9\% after eight passive days and 72.3\% after the same three days without orders. The differences are $+5.3$ points $[-0.7, 11.1]$ and $+3.9$ points $[-0.5, 7.9]$. The rule fixed before the runs asks for an interval above zero and for
 more feeders better than worse, so a gain is \emph{not shown}. The direction and the place are as we had predicted: the difference to eight passive days is 45 meters, of which 46 lie on two feeders (F34, F95) and $-1$ on the other five.
-The other accuracy measures hardly move: the share of right paths stays at 39\%, PROP finds 24 instead of 23 of the 30 junction lines, and it has 24 false lines instead of 16. It certifies 15 lines instead of 9, all true. All 11 wrong trees still fit the data better than the true one.
+The other accuracy measures hardly move: the share of right paths stays at 39\%, PROP finds 24 instead of 23 of the 30 junction lines, and it has 24 false lines instead of 16. It certifies 14 lines instead of 9, all true. All 11 wrong trees still fit the data better than the true one.
 
 \emph{Orders or patience.} The three days cost 2684~CNY per case on average. They bring PROP about as far as four more ordinary days would: 12 passive days give 77.8\% ($-1.7$ points $[-8.2, 6.2]$ for the probed eight days), and 16 passive days are
 better by 6.3 points $[2.1, 10.5]$. This comparison was added after the results were known. On these feeders a longer record is the cheaper way where the operator can wait.
@@ -1032,7 +1032,7 @@ true lines agrees with the scaling; the median ratio between the two conditions 
 With doubled impedance the accuracy is 99.1\%, against 98.9\% on the same 72 cases at the normal condition. With halved impedance it is 80.4\%, and 31 of 120 cabinet lines are found.
 
 \emph{Why accuracy is lost.} In 63 of the 82 wrong trees at 1.5 times the noise, in 80 of 95 at twice the noise and in 40 of 63 with halved cables, the wrong tree has a lower $H$ than the
-true one. There the data prefer a wrong tree, and a longer search could not return the true one. In the other wrong trees the search missed a better tree. At twice the noise 798 of 6084 MIQPs were stopped,
+true one. There the data prefer a wrong tree, and even a complete search would not end at the true one. In the other wrong trees the search missed a better tree. At twice the noise 798 of 6084 MIQPs were stopped,
 and a run took 126 minutes on average instead of 14.
 
 \emph{What stays.} PROP is 31 to 41 points better than SB under more noise and with halved cables. Under the four changed conditions it certified 126 true cabinet lines and no false one, but only 11 of

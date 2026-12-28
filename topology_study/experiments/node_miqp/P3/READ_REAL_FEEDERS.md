@@ -46,8 +46,9 @@ At 16 days five feeders are above 80% and F95 and F36 stay at 57-58%.
 
 ## Why accuracy is lost
 
-**Not the search.** In none of the 31 wrong trees does the true tree score better (H), and neither does the tree of the true lines that the
-data show. A longer search could not have returned the true tree. Whether it could have found a still better-scoring one is not known.
+**The readings prefer a wrong tree.** In none of the 31 wrong trees does the true tree score better (H), and neither does the tree of the true lines that the
+data show. So even a complete search would not end at the true tree. Whether a longer search would have found a still better-scoring tree, and
+whether that one would be more accurate, is not known (wording corrected 2026-12-28).
 Of 1635 node MIQPs, 414 were stopped at their limit, and 35 of 42 runs had shortened limits.
 
 **Not the meters' fixed errors.** This check was added after the results were seen (`real_feeders.py why`). The two trees, PROP's and the true
@@ -83,7 +84,7 @@ mismatch. The flow of each phase is outside the scope of the method (the user, 2
 
 The feeder has 50 nested lines, many of a few metres. PROP leaves out most lines that the data do not show and adds almost none that are false (1, 2, 1). A
 builder that joins everything keeps more meters, but with 63, 50 and 34 false lines, and it is chosen with the truth. PROP's MIQPs were all proved, so
-this is the line price and the missing information, not the search.
+no time limit is behind this; it is the line price and the missing information. (Proved node problems do not prove the whole tree.)
 
 ## Predictions
 

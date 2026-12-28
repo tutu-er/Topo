@@ -22,6 +22,8 @@ import plan
 sys.path.append(str(Path(__file__).resolve().parents[1]/"screened_feeders"))
 import stored  # noqa: E402
 
+K = stored.K                           # ../certificates/certificates.py: the one definition of a certificate count
+
 OTHER_POINT = "8+0 other"
 PLAN = {"EDP2": "EDP2_five.json"}      # F34 and F95 ran in EDP3, with the repaired R-hat (../P3/NOTE_RHAT.md)
 FOLDER = {"NOI81": "NOI81b", "LAY8286": "LAY8286b"}      # the groups that replaced them (two checks of jobs.py were too strict; the same jobs)
@@ -47,8 +49,8 @@ def x0_records(j, D):
     point = f"{r['days']}+0"+(f" n{r['noise']:g}" if r["noise"] != 1 else "")
     H = r["H"]
     log = a.get("solve_log", [])
-    kw = dict(seconds=a["seconds"], solver=C.solves(log), certified=sum(a.get("certified") or []), H=H, evidence=r["evidence"],
-              false_cert=sum(z["decided"] for z in r["false_cabinets"]), cut=sum((r["budget"]["shortened"] or {}).values()),
+    kw = dict(seconds=a["seconds"], solver=C.solves(log), **C.certs(name, a["tree"], a.get("certified"), K.row_check(r["false_cabinets"])), H=H, evidence=r["evidence"],
+              cut=sum((r["budget"]["shortened"] or {}).values()),
               hidden=r["hidden"], start=r["start"], data_md5=r["data_md5"])
     if arm != "SB":
         first = next((s for s in log if s["kind"] == "tree"), {})
@@ -96,7 +98,7 @@ def day_records(j, D):
     e = load(D/"end.json")[r["feeder"]]
     kind = opt(j, "--kind")
     method = dict(noord="NOORD", proposed="PROP").get(kind, kind)
-    x = C.dual(e, r["feeder"], "5+1", method)
+    x = C.dual(e, r["feeder"], "5+1", method, day=r["splits"]["1"]["days"][0])
     x["missing_at_start"] = missing_lines(r["feeder"], r["splits"]["1"], e["trees"]["D"])
     if kind != "noord":
         x.update(C.economics(r, cap_kw(r["feeder"])))
@@ -104,14 +106,14 @@ def day_records(j, D):
 
 
 def start_records(j, D):
-    """The start row counts wrong certificates only among false lines of more than half the customers. The full count (corrected 2026-12-28) is in the log of the probing days that begin from it, None without one."""
+    """A start row has no full check of its own (corrected 2026-12-28): that of its tree is in the log of the probing days that begin from it. Without one, a tree with false junction lines is "not verified" (None)."""
     r, = rows(D/"start.jsonl")
     s = r["splits"]["1"]["start"]
     days = [d for d in (D.parent/D.name.replace("start_", k+"_", 1) for k in ("noord", "proposed")) if (d/"wrong.log").exists()]
     assert all(stored.same_tree(rows(d/"day.jsonl")[0]["splits"]["1"]["start"]["tree"], s["tree"]) for d in days), D
-    full = {stored.start_line((d/"wrong.log").read_text(encoding="utf-8"))[0] for d in days}
-    assert len(full) < 2, D
-    return [C.rec(r["feeder"], "5+0", "PROP", s["tree"], certified=sum(s["certified"]), false_cert=min(full, default=None), solver=C.solves(s["solve_log"]),
+    full = [K.start_check((d/"wrong.log").read_text(encoding="utf-8")) for d in days]
+    assert all(q == full[0] for q in full), D
+    return [C.rec(r["feeder"], "5+0", "PROP", s["tree"], **C.certs(r["feeder"], s["tree"], s["certified"], full[0] if full else None), solver=C.solves(s["solve_log"]),
                   seconds=r["splits"]["1"]["seconds"])]
 
 
@@ -160,10 +162,8 @@ def feeder_day(j, D):
     r, = rows(D/"day.jsonl")
     name, S = r["feeder"], r["splits"]["1"]
     e, kind = load(D/"end.json")[name], opt(j, "--kind")
-    src = e["cert_source"]["D"]
-    c = dict(e["logged_certs"], **src["full"]) if src["logged"] else e["outcomes"]["D"][1]
     log = [x for k, v in e["solve_log"].items() if k != "certificate" for x in v]
-    x = C.rec(name, "5+1", dict(noord="NOORD", proposed="PROP")[kind], e["trees"]["D"], certified=c["certified"], false_cert=c["full_wrong"],
+    x = C.rec(name, "5+1", dict(noord="NOORD", proposed="PROP")[kind], e["trees"]["D"], **C.certs(name, e["trees"]["D"], *K.day_answers(e, S["days"][-1])),
               solver=C.solves(log), seconds=e["seconds"], kept_TN=C.measures(name, e["trees"]["N:every"])["kept"])
     x["missing_at_start"] = missing_lines(name, S, e["trees"]["D"])
     if kind != "noord":
@@ -222,7 +222,7 @@ def table(title, X):
         t, (_, lo, hi) = L.total(Y), L.interval(Y)
         over = sum(y["max_gap"] > 4.6 for y in Y.values())
         print(f"| {k} | {t['N']} | {t['mast']:.2f} | {lo:.2f}-{hi:.2f} | {t['path']:.2f} | {t['behind']:.2f} | {t['F1']:.3f} | "
-              f"{t['cab']:.1f}/{t['cabs']:.0f} | {t['false']:.1f} | {t['exact']:.1f} | {t['certified']:.1f} | {t['false_cert']:.1f} | "
+              f"{t['cab']:.1f}/{t['cabs']:.0f} | {t['false']:.1f} | {t['exact']:.1f} | {L.count(t, 'certified', '.1f')} | {L.count(t, 'false_cert', '.1f')} | "
               f"{t['minutes']:.1f} | {t['stopped']:.0f}/{t['miqps']:.0f} | {over} |")
 
 

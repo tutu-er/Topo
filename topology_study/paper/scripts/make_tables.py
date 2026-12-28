@@ -22,6 +22,8 @@ def f1(x):
 
 
 def cnt(x):
+    if x is None:
+        raise ValueError("a count that is not known for every tree (not verified) cannot stand in a table")
     return f"{x:.0f}" if abs(x-round(x)) < 1e-9 else f"{x:.1f}"
 
 
@@ -199,11 +201,12 @@ def main(data, out):
                        ("5+1", "EXC", "EXC, 5 + 1"), ("5+1", "RAND-F", "RAND-F, 5 + 1 (2 repetitions)")):
         X = P(d, m)
         al = [r for x in X.values() for r in x["all"]]
-        t = {k: sum(r.get(k) or 0 for r in al) for k in ("cab", "cabs", "false_cab", "certified", "false_cert")}
+        t = {k: sum(r[k] for r in al) for k in ("cab", "cabs", "false_cab", "certified")}
         t["seconds"] = sum((r.get("seconds") or r.get("dual_seconds") or 0) for r in al)
-        known = all(r.get("false_cert") is not None for r in al)
+        wrong = [r["false_cert"] for r in al]
+        assert not any(r["cert_untested"] or r["cert_outside"] for r in al), (d, m)
         miqps, stopped = (sum(r["solver"][k] for r in al) for k in ("miqps", "stopped"))
-        fc = f"{t['false_cert']}/{t['certified']+t['false_cert']}" if known else "not checked"
+        fc = "not verified" if None in wrong else f"{sum(wrong)}/{t['certified']+sum(wrong)}"
         body.append(f"{name} & {len(al)} & {t['cab']}/{t['cabs']} ({100*t['cab']/t['cabs']:.0f}\\%) & {t['false_cab']} & "
                     f"{t['certified']}/{t['cabs']} ({100*t['certified']/t['cabs']:.0f}\\%) & {fc} & {stopped}/{miqps} & {t['seconds']/60/len(al):.0f}\\\\")
     write(out, "certificates.tex", "lrrrrrrr",

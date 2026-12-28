@@ -19,7 +19,7 @@ Plan and rules: `PLAN_SF.md` (registered 2026-12-26, 09:52 UTC). Development evi
 4. **The framework is better than six passive days** (+4.8 [+0.3, +11.2], shown), but most of that is the second search of the day end (+3.6 on the same readings), not the orders.
 5. **One probing day does not replace 20 passive days** (-6.4 [-14.4, -0.2]).
 6. **Microgrids without orders make identification harder at 6 days** (-6.3 [-15.2, -0.4], shown), not at 20 days (-0.7).
-7. No wrong certificate in any run: 32 junction lines certified, all correct, none of them at 5 or 6 days. The full check tested all 41 false junction lines of the trees (since 2026-12-28 also those of the 5 + 0 trees, for which only the longer false lines had been tested).
+7. No wrong certificate in any run: 28 junction lines certified, all correct, none of them at 5 or 6 days. The full check tested all 41 false junction lines of the trees (since 2026-12-28 also those of the 5 + 0 trees, for which only the longer false lines had been tested).
 
 ## P0. Customers and networks (`RESULTS_P0.md`)
 
@@ -103,7 +103,7 @@ Group SFX20, 28 runs, all finished, copied with equal checksums. Same seven feed
 
 - PROP 77.2% (F83 100, F101 75.6, F100 95.1, F397 97.5, F34 79.5, F95 50.8, F36 42.0), SB 54.6%. PROP less SB +22.6 points [+13.6, +30.0], 12 / 1 / 1: shown.
 - **Load size matters (shown):** x 3 less x 1 at 20 days +28.3 points [+16.8, +39.7], 13 cases better, 0 worse, 1 equal, every feeder gains. The recorded loads of these feeders are small; with loads three times as large the same method on the same
-  networks finds 65% of the true lines instead of 33%, 3 trees of 14 exactly instead of 1, and certifies 14 lines instead of 2, all right.
+  networks finds 65% of the true lines instead of 33%, 3 trees of 14 exactly instead of 1, and certifies 12 lines instead of 2, all right.
 - Against the prediction (82 to 88%): **lower**. RF2's trees, measured on the same customers, gave 83.8%. The difference is F101 (-24.4 points, one run), F95 (-9.9), F34 (-7.4), F36 (-5.7), F100 (-1.2), F397 (+2.6). The two worlds differ: in RF2 the removed
   customers still have meters and stand in the network. A customer without load still reads the voltage at its place, so taking it out can take evidence away; this is a possible reason, not a tested one.
 - F101, draw 1: one junction line is missing (20 of 39 customers kept) although the true tree scores 0.44 better in H. The Re-selection met this line and refused it: the gain is 0.44 and its width price 0.55.
@@ -124,7 +124,7 @@ Group SFX8, 28 runs, all finished, copied with equal checksums. With it P2 is co
 - x 3 less x 1 at 8 days: +30.7 points [+15.4, +47.6], 14 of 14 cases better: shown. Eight days at x 3 are better than twenty at x 1 on every feeder (F83 to F36 by 4 to 63 points), so the size of the recorded loads limits these feeders more than the length of the record.
 - At 8 days PROP equals RF2's value on the same customers (71.2 against 71.8%). So leaving the inactive customers out costs nothing there on average; the lower value at 20 days (77.2 against 83.8%) is more than half the one F101 run above.
 - F101 falls from 98.7% at 8 days to 75.6% at 20 days: in draw 1 its line of 38 customers is found exactly from 8 days and refused from 20 (gain 0.44, width price 0.55).
-- SB 45.9%; PROP leads by 25.3 points. 3 of 14 trees exact; 12 lines certified, all right.
+- SB 45.9%; PROP leads by 25.3 points. 3 of 14 trees exact; 11 lines certified, all right.
 - Causes of the 28 errors: 14 random noise, 7 line penalty, 6 limited excitation, 1 search. Solver check: 31 of 451 node problems stopped, largest open gap 1,800 in H.
 
 **P2 by the rules fixed before the runs (section 7 of the plan).** PROP does **not** "work at recorded load": 48.9% at 20 days, the rule asked 80%. More days help, PROP beats SB at 8 and at 20 days, and load size matters: all three shown. F95 and F36 stay below 51% in
@@ -139,7 +139,7 @@ microgrids' own effect; the M cases at 6 days (groups SFM1, SFM2) still run.
 
 Group SFML, 32 runs (four feeders, four scenarios), all finished, copied with equal checksums.
 
-- PROP 36.1% at 8 days (F101 28.2, F34 45.9, F397 40.3, F95 29.9) and 43.6% at 20 days (33.3, 52.9, 56.8, 31.6). No exact tree. 4 lines certified at 20 days, all right; none at 8 days.
+- PROP 36.1% at 8 days (F101 28.2, F34 45.9, F397 40.3, F95 29.9) and 43.6% at 20 days (33.3, 52.9, 56.8, 31.6). No exact tree. 3 lines certified at 20 days, all right; none at 8 days.
 - Twelve more passive days add 7.5 points, most on F397 (+16.5). F95 stays near 30% at any length: 22 of its 28 errors have almost no evidence even without meter errors.
 - Causes of the 100 errors (50 at each length): 48 limited excitation, 30 random noise, 16 line penalty, 6 search.
 - Solver check: 178 of 437 node problems stopped at 8 days and 147 of 451 at 20 days, largest open gap 1,927 in H. PROP's tree scores better than the true tree in all 32 runs, by at least 9 in H.
@@ -217,9 +217,9 @@ empty list. The method, the scores and the choice of the tree are not involved.
 - **Microgrids.** The loss of 6.3 points is mostly F397 (-19.5), where the two failed searches count. With the day end's two searches the loss is 2.8 (the household runs search once). At 8 days it is -2.5 [-7.5, +1.7] and at 20 days -0.7 [-4.4, +2.8]: not shown.
 - **The day itself** (16 days): orders in all 384 hours, 97% of the hour's cap used on average, exactly at the cap in 11 hours, 9 to 22 participants. 1,838 kWh accepted, 97.5% delivered. Committed cost a day: F101 199, F34 402, F397 191, F95 256 CNY; settled 3% less. No limit
   of power, charge, import, cap or voltage was broken.
-- **No exact tree** in any of the 96 PROP and NOORD trees and in SB's 16. Certified lines: 4 at 20 days, all right; none at 5, 6 or 8 days. No wrong certificate.
-- **Solver check:** node problems stopped: 284 of 737 with orders, 255 of 668 without, 125 of 371 at 6 + 0, 147 of 451 at 20 + 0; largest open gap 4,174 in H. The trees are not proven best for their data. Yet every day-end tree scores better than the true tree, by 15 to 40 in H: more
-  search on the same readings would not bring the truth.
+- **No exact tree** in any of the 96 PROP and NOORD trees and in SB's 16. Certified lines: 3 at 20 days, all right; none at 5, 6 or 8 days. No wrong certificate.
+- **Solver check:** node problems stopped: 284 of 737 with orders, 255 of 668 without, 125 of 371 at 6 + 0, 147 of 451 at 20 + 0; largest open gap 4,174 in H. The trees are not proven best for their data. Yet every day-end tree scores better than the true tree, by 15 to 40 in H: even a
+  complete search on the same readings would not end at the truth.
 
 **P3 by the rules fixed before the runs.** Framework: shown. Procurement: not shown. One probing day is not as good as 20 passive days. Microgrids: a loss, shown at 6 days.
 
