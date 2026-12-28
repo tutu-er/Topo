@@ -33,7 +33,7 @@ All 3917 stored trees with certificates were read again from their run files; al
 
 | experiments | trees | correct: before -> now | wrong: before -> now | not verified |
 |---|---:|---|---|---:|
-| main cases: passive, probing, ablations, transfer, load | 2616 | 1109 -> 1109 | 10 -> 10 | 215 trees |
+| main cases: passive, probing, ablations, value of evidence, unmetered load | 2616 | 1109 -> 1109 | 10 -> 10 | 215 trees |
 | more noise, weaker cables, other layouts (8 + 0) | 494 | 219 -> 219 | 1 -> 1 | 0 |
 | other layouts (5 + 0, 6 + 0, 5 + 1) | 192 | 177 -> 177 | 3 -> 5 (already corrected in paper v35) | 0 |
 | real feeders, all customers | 255 | 416 -> 327 | 0 -> 0 | 1 tree, replaced by its repeat and not used |
@@ -52,9 +52,10 @@ Reported numbers that changed:
 | `REPORT_RF.md`, 8 / 12 / 16 / 20 days | 10 / 9 / 16 / 18 | 9 / 8 / 14 / 16 |
 | IEEE feeder in `RESULTS_RF2.md`, the same days | 30 / 31 / 39 / 43 | 20 / 22 / 28 / 28 |
 | `REPORT_SF.md`: load x 3 at 8 and 20 days; with microgrids at 20 days | 12, 14; 4 | 11, 12; 3 |
+| `RESULTS_X3M.md` / `RESULTS_X2M.md`, all trees | 46 / 42 | 36 / 31 |
 | case study F34, PROP 5 + 1 | 3 correct, "one more line" | 2 correct, as without orders |
 
-Unchanged: the paper's tables of the passive real feeders (9 / 11 / 13), of the main experiments, of robustness, layouts, transfer and load.
+Unchanged: the paper's tables of the passive real feeders (9 / 11 / 13), of the main experiments, of robustness, layouts, value of evidence and load. (The transfer runs make no certificates.)
 
 ## 4. Order gap ([order_gap.py](order_gap.py))
 
