@@ -1,6 +1,6 @@
 # Plan: more days of readings and more probing days on F101 and F34 (LONG)
 
-Registered 2026-12-28 (UTC), before any of these runs. Asked for by the user on 2026-12-28 ("prepare more test on these cases, consider longer time and longer probing"). **Prepared, not started: the start on the server needs the user's yes.**
+Registered 2026-12-28 (UTC), before any of these runs. Asked for by the user on 2026-12-28 ("prepare more test on these cases, consider longer time and longer probing"). **Started 2026-12-28 03:46 UTC on the user's "Yes, start it"** (the full version).
 The two cases are the selected illustrative case studies (`case_study/README.md`): F101 and F34, scenario 0, load x 3. No other case, no reserved feeder, no seeds 93-94, no freeze, no change of PROP, of its settings or of the paper.
 
 "Longer time" is read as more days of readings, not as more solver time: in the stored results every tree that was kept came from searches whose problems were all solved to the end, so more solver time would not change them. "Longer probing" is read as more probing days in a row.

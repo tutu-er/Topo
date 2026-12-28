@@ -6555,7 +6555,7 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   on 2026-12-28: no further runs, settings or scenarios; P5 is not run.** Reopened the same day for these two cases only, by the next item.
 - **LONG: more days of readings and more probing days on F101 and F34, scenario 0, load x 3** (the user, 2026-12-28: "prepare more test on these cases, consider longer time and longer probing"; plan and reading rules `screened_feeders/PLAN_LONG.md`, before any run).
   PROP, SB and the builders on 5 to 20 ordinary days; probing days 2 to 5 after the stored first one, and three probing days after 10 ordinary days, each with and without orders. New: the batteries keep their charge from one probing day to the next (`long_tool.py`). 70 runs, 142 job-hours, about 12 hours of
-  the server. **Prepared, not started: the start needs the user's yes.** Two selected cases, no claim about feeders in general.
+  the server. **RUNNING since 2026-12-28 03:46 UTC (the user: "Yes, start it").** Two selected cases, no claim about feeders in general.
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own

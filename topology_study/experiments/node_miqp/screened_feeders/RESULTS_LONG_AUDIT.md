@@ -1,6 +1,8 @@
 # LONG: checks before any run
 
-2026-12-28 (UTC), on the PC, code eb22a6ac (that of the stored first days). `PLAN_LONG.md` is the plan. No number here is a result: the trees of these tests had 2 seconds a search problem.
+**On the server** (03:43 to 03:45 UTC): Gurobi 13.0.0, checkout at eb22a6ac, 1225 tests of the code in 53 files, the 22 cases equal to the PC's, `long_test.py` on both feeders: all pass. The runs began at 03:46 UTC.
+
+**On the PC**, 2026-12-28 (UTC), code eb22a6ac (that of the stored first days). `PLAN_LONG.md` is the plan. No number here is a result: the trees of these tests had 2 seconds a search problem.
 
 | check | result |
 |---|---|
@@ -13,7 +15,7 @@
 | start after 10 ordinary days, F101 | pass |
 | NOORD 5+2, 5+3, 10+1, 10+2, F101, each with every check of the plan | pass |
 | PROP 5+2, 5+3 and 10+1, F101, the same; each day's demand, sun, noise and voltages equal NOORD's | pass |
-| PROP 10+2 on F101 and 5+2 on F34 | still running when this was written (03:36 UTC) |
+| PROP 10+2 on F101 (its world equals NOORD's) and 5+2 on F34 | pass (03:37 and 03:42 UTC) |
 | the reader: each finished run's score comes out again from the rebuilt readings (2e-3); 5+0, NOORD 5+1 and PROP 5+1 as in `case_study/table.md` | pass |
 | the group's final check on the pair 5+2 | refuses the short limits, as it must; passes when their mark is taken out |
 
