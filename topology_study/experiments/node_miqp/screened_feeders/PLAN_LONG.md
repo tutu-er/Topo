@@ -1,6 +1,6 @@
 # Plan: more days of readings and more probing days on F101 and F34 (LONG)
 
-Registered 2026-12-28 (UTC), before any of these runs. Asked for by the user on 2026-12-28 ("prepare more test on these cases, consider longer time and longer probing"). **Started 2026-12-28 03:46 UTC on the user's "Yes, start it"** (the full version).
+Registered 2026-12-28 (UTC), before any of these runs. Asked for by the user on 2026-12-28 ("prepare more test on these cases, consider longer time and longer probing"). **Started 2026-12-28 03:46 UTC on the user's "Yes, start it"** (the full version). **All 70 runs finished 11:50 UTC the same day: `RESULTS_LONG.md`.**
 The two cases are the selected illustrative case studies (`case_study/README.md`): F101 and F34, scenario 0, load x 3. No other case, no reserved feeder, no seeds 93-94, no freeze, no change of PROP, of its settings or of the paper.
 
 "Longer time" is read as more days of readings, not as more solver time: in the stored results every tree that was kept came from searches whose problems were all solved to the end, so more solver time would not change them (too strong: see the corrections at the end). "Longer probing" is read as more probing days in a row.
@@ -68,7 +68,7 @@ Reported beside it for every run: true lines found, false lines, certificates ri
 - After every day: settings, 24 hours, participants and battery limits; the log replayed from the charge the day before left; its data against one world through all the days; the two chains' days share demand, sun, noise and voltages.
 - The whole path once with short limits on the PC (`RESULTS_LONG_AUDIT.md`).
 
-## Corrections of wording, 2026-12-28 (after a code review; no rule, run or setting changed)
+## Corrections of wording and additions, 2026-12-28 (no rule, run or setting changed)
 
 - "4.6 counts as decided" above is wrong for the support of a true line. Support is what the *true* tree's score gets worse by without the line; it needs the truth and decides nothing. 4.6 is the method's margin for closing a question or certifying a line. The tables of `long_read.py` keep three things apart:
   lines *found* exactly, their *support*, and junction lines *certified* (correct / wrong, full check).
@@ -77,3 +77,4 @@ Reported beside it for every run: true lines found, false lines, certificates ri
 - "More solver time would not change them" above says too much. The kept trees came from searches with every problem proved. But NOORD on F101 also had two stopped problems in its other search, and with more time that search could have ended at a better-scoring tree. The hourly order problems all stopped at 20 s.
   The study tests more readings; it does not test more solver time.
 - Certificates, correct and wrong alike, are counted for junction lines of the *found* tree only (`../certificates/certificates.py`).
+- Added to the tables after the last run: the score of the true tree less that of the found one, and the comparison of NOORD X+k with PROP on X+k ordinary days, which have the same readings.

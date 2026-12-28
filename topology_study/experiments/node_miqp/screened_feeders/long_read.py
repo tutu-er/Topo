@@ -1,7 +1,9 @@
-"""Reading of the longer tests of F101 and F34, scenario 0, load x 3 (PLAN_LONG.md). Written before any result of these runs.
+"""Reading of the longer tests of F101 and F34, scenario 0, load x 3 (PLAN_LONG.md). Tables and rules written before any result of these runs; added after the last one: `lead` (does the true tree
+score better than the found one?), `twice` (the same readings read by two runs) and the figure.
 
   measure PIPE OUT.json [FEEDER]          every finished run, with how well its readings support each true line; needs the case code, no search
   show OUT.json[,OUT2.json] [FILE.md]     the tables and the reading fixed in the plan
+  figure OUT.json[,OUT2.json] FILE.png    accuracy against days
 
 MAST accuracy: customers kept by the largest common tree. A line is found when its customers are exactly those of a true line. Files, certificates and solver problems: stored.py."""
 
@@ -34,7 +36,7 @@ def measure(pipe, out, *feeders):
     assert not bad, bad[:5]
 
     def support(data, truth, days=None, run=None):
-        """What the score gets worse by when each true line (largest first) is taken out of the true tree. days: the ordinary days before a chain, whose information ratio the penalty keeps (None: all
+        """The model of the readings, and what the score gets worse by when each true line (largest first) is taken out of the true tree. days: the ordinary days before a chain, whose information ratio the penalty keeps (None: all
         days). run: (tree, H) of the run on these readings, whose score must come out again."""
         MO.ETA_HOURS = days and 24*days
         m = RM.model(data)
@@ -44,12 +46,21 @@ def measure(pipe, out, *feeders):
             assert abs(h-run[1]) < 2e-3, f"not the run's score: {h} and {run[1]}"
         H = lambda T: F.rss(T)[0]/2+m.beta*len(T)
         h = H(truth)
-        return [round(float(H([t for t in truth if t != C])-h), 1) for C in sorted(truth, key=lambda C: (-len(C), min(C)))]
+        return m, [round(float(H([t for t in truth if t != C])-h), 1) for C in sorted(truth, key=lambda C: (-len(C), min(C)))]
+
+    def less(m, A, B):
+        """The score of tree A less that of tree B on the readings of model m (above 0: B is the better one)."""
+        A, B = ([tuple(t) for t in T] for T in (A, B))
+        F = Fitter(m, canonical([*A, *B]))
+        H = lambda T: F.rss(canonical(T))[0]/2+m.beta*len(T)
+        return round(float(H(A)-H(B)), 2)
     for x in feeders or FEEDERS:
         case = lambda d: J.S.make(x+J.KIND, 0, d)
         truth = canonical(case(5).truth()[0])
         history = {d: Simulator(case(d)).history() for d in ORDINARY}
-        S = {d: support(h, truth) for d, h in history.items()}
+        M, S = {}, {}
+        for d, h in history.items():
+            M["PROP", d, 0], S[d] = support(h, truth)
 
         def add(g, job, load, **q):
             if not g.done(job):
@@ -105,7 +116,13 @@ def measure(pipe, out, *feeders):
                         h = 24*(k-1)+e["hour"]
                         dp, dq, _ = w.deliver(h, L.accepted(e, f.n))
                         data = join(data, sim.hours(24*X+h, 1, dp, dq))
-                    Z[-1]["support"] = support(data, truth, X, (canonical(tuple(t) for t in Z[-1]["tree"]), Z[-1]["H"]))
+                    M[Z[-1]["method"], X, k], Z[-1]["support"] = support(data, truth, X, (canonical(tuple(t) for t in Z[-1]["tree"]), Z[-1]["H"]))
+        T = {(z["method"], z["X"], z["k"]): z for z in Z if z["feeder"] == x and z["method"] in ("PROP", "NOORD")}
+        for (q, X, k), z in T.items():
+            z["lead"] = less(M[q, X, k], truth, z["tree"])
+            if q == "NOORD" and ("PROP", X+k, 0) in T:                # the same readings, read by two runs
+                a = T["PROP", X+k, 0]
+                z["twice"] = None if canonical(tuple(t) for t in a["tree"]) == canonical(tuple(t) for t in z["tree"]) else [less(M[w], z["tree"], a["tree"]) for w in ((q, X, k), ("PROP", X+k, 0))]
         sizes = [len(C) for C in sorted(truth, key=lambda C: (-len(C), min(C)))]
         for z in Z:
             if z["feeder"] == x:
@@ -140,14 +157,17 @@ def show(path, out=None):
             L.append(f"| {d} | {v(g('PROP', d, 0))} | {v(c('NOORD', 5))} | {v(c('PROP', 5))} | {v(c('NOORD', 10))} | {v(c('PROP', 10))} | {v(g('SB', d, 0))} | {v(g('RNJ', d, 0))} | {v(g('RG', d, 0))} | {v(g('best builder', d, 0))} |")
         names = [f"{'ABCDEFG'[i]} ({s})" for i, s in enumerate(some["sizes"])]
         L += ["", f"True lines found exactly and false lines; how well the readings support each true line (what the score of the true tree gets worse by without it; needs the truth, and is no certificate). Lines: {', '.join(names)} customers.", "",
-              "| run | found | false lines | certified junction lines: correct / wrong (full check) | "+" | ".join(names)+" | tree searches stopped / all, largest gap | other problems stopped / all | hours |", "|---|---|---:|---:|"+"---:|"*len(names)+"---:|---|---:|"]
+              "| run | found | false lines | certified junction lines: correct / wrong (full check) | "+" | ".join(names)+" | score of the true tree less that of the found one | tree searches stopped / all, largest gap | other problems stopped / all | hours |", "|---|---|---:|---:|"+"---:|"*len(names)+"---:|---:|---|---:|"]
         for m, X, k in [("PROP", d, 0) for d in ORDINARY]+[(m, X, k) for X in LONG for m in ("NOORD", "PROP") for k in range(1, LONG[X]+1)]:
             z = g(m, X, k)
             if z:
-                L.append(f"| {m} {X}+{k} | {z['letters'] or '-'} | {z['false']} | {stored.certificate_cell(z)} | "+" | ".join(f"{s:+.1f}" for s in z["support"])+f" | {z['stopped']} / {z['solves']}, {z['gap']:.1f} | {stored.add_other([z])} | {z['hours']:.1f} |")
+                L.append(f"| {m} {X}+{k} | {z['letters'] or '-'} | {z['false']} | {stored.certificate_cell(z)} | "+" | ".join(f"{s:+.1f}" for s in z["support"])+f" | {z['lead']+0:+.2f} | {z['stopped']} / {z['solves']}, {z['gap']:.1f} | {stored.add_other([z])} | {z['hours']:.1f} |")
         E = [(z["X"], z["k"], z["economics"]) for z in Z if z["feeder"] == x and "economics" in z]
         L += ["", "| probing day | orders | customers | CNY committed / settled | kWh delivered | hours at the cap (kW) | order problems by solver state |", "|---|---:|---:|---:|---:|---:|---|"]
         L += [f"| {X}+{k} | {e['orders']} | {e['participants']} | {e['committed']:.0f} / {e['settled']:.0f} | {e['kwh_delivered']:.1f} | {e['at_cap']} ({e['cap']:.1f}) | {', '.join(f'{a}: {b}' for a, b in sorted(e['status'].items()))} |" for X, k, e in sorted(E, key=lambda q: q[:2])]
+        twice = [(f"{X}+{k}", g("NOORD", X, k), g("PROP", X+k, 0)) for X in LONG for k in range(1, LONG[X]+1) if g("NOORD", X, k) and g("PROP", X+k, 0)]
+        L += ["", f"**The same readings twice.** A chain of probing days without orders has the readings of as many ordinary days, so NOORD X+k and PROP on X+k ordinary days answer the same question from another start. The same tree: {sum(a['twice'] is None for _, a, _ in twice)} of {len(twice)}."
+              + "".join(f" NOORD {t} ends at {acc(a):.1f}%, PROP {d['X']}+0 at {acc(d):.1f}%; NOORD's tree scores {-a['twice'][0]:+.2f} better (with the penalty of the ordinary run {-a['twice'][1]:+.2f})." for t, a, d in twice if a["twice"])]
         L.append("")
         need = [("PROP", d, 0) for d in ORDINARY]+[(m, X, k) for X in LONG for m in ("NOORD", "PROP") for k in range(1, LONG[X]+1)]
         if all((x, *q) in get for q in need):
@@ -167,6 +187,35 @@ def show(path, out=None):
     print(text)
 
 
+def figure(path, out):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from sf_figures import BLUE, INK, ORANGE, PALE, SOFT
+    plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False})
+    Z = [z for p in path.split(",") for z in json.load(open(p))["records"]]
+    fig, ax = plt.subplots(1, 2, figsize=(9.2, 3.9), sharey=True)
+    for a, x in zip(ax, FEEDERS):
+        V = {(z["method"], z["X"], z["k"]): acc(z) for z in Z if z["feeder"] == x}
+        a.plot(ORDINARY, [V["SB", d, 0] for d in ORDINARY], color=SOFT, lw=1.3, ls=(0, (2, 2)), label="SB, ordinary days only")
+        a.plot(ORDINARY, [V["PROP", d, 0] for d in ORDINARY], color=INK, lw=1.8, marker="s", ms=4.5, label="PROP, ordinary days only")
+        for X, c, m in ((5, BLUE, "o"), (10, ORANGE, "D")):
+            k = range(1, LONG[X]+1)
+            a.plot([X, *[X+i for i in k]], [V["PROP", X, 0], *[V["PROP", X, i] for i in k]], color=c, lw=2, marker=m, ms=6, mec="white", mew=.8, zorder=4, label=f"PROP, {X} ordinary days, then days with orders")
+            a.plot([X+i for i in k], [V["NOORD", X, i] for i in k], color=c, ls="", marker=m, ms=9, mfc="none", mew=1.2, zorder=3, label=f"the same days after {X}, without orders")
+        a.set(xticks=[5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 20], ylim=(0, 104), xlabel="days of readings in all")
+        a.set_title(f"{x}, {next(z['n'] for z in Z if z['feeder'] == x)} customers", loc="left", fontweight="bold", color=INK)
+        a.grid(axis="y", color=PALE, lw=.5)
+        a.set_axisbelow(True)
+        a.tick_params(length=0)
+    ax[0].set_ylabel("MAST accuracy, % of customers")
+    h, l = ax[0].get_legend_handles_labels()
+    fig.tight_layout(rect=(0, 0, 1, .86))
+    o = (1, 0, 2, 3, 4, 5)
+    fig.legend([h[i] for i in o], [l[i] for i in o], loc="upper center", ncol=3, frameon=False, fontsize=8)
+    fig.savefig(out, dpi=200, metadata={"Software": None})
+
+
 if __name__ == "__main__":
     a = sys.argv[1:]
-    dict(measure=measure, show=show)[a[0]](*a[1:])
+    dict(measure=measure, show=show, figure=figure)[a[0]](*a[1:])

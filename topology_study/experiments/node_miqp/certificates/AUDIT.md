@@ -93,5 +93,5 @@ The archives, records and the paper's PDF (v36) are local; the repository holds 
 2. Three true junction lines of found trees have no answer in the archive (two in PROP-nodeMIQP, one in the other study). They are counted apart, not as "not certified".
 3. "0 wrong" on real feeders rests on few chances: only 58 false junction lines, in 503 trees, were tested. It is no error rate.
 4. Older studies of this folder, before PROP (phases A to W), keep their own readers and were not read again.
-5. The study LONG is still running; its table will be written with these readers.
+5. The study LONG ended on 2026-12-28 at 11:50 UTC, after this audit. Its table (`../screened_feeders/RESULTS_LONG.md`) is written with these readers: 88 correct certificates in its 48 new trees, 0 wrong, and no tree has a false junction line. The rows of LONG in section 3 and in `COUNTS.md` are those of the runs finished at the time of the audit.
 6. Two gaps between a found and a better tree cannot be judged from the archive: how the Leader changed inside the days where it was rebuilt, and what longer searches would have found.
