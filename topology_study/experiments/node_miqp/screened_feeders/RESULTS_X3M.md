@@ -10,7 +10,7 @@
 - **The three priority cases**, chosen because the orders helped them at the recorded load, gain only +1.9 on average. Which scenario gains most is not stable: scenario 2 at the recorded load, scenario 0 here, with the same microgrids and noise.
 - **The sixth day itself gives more than its orders**: NOORD less PROP 5 + 0 is +7.1 points, almost all on F101.
 - **F95 says little.** All its starts end at the same tree with 3 of 6 lines, and 14 to 30% of its node problems stop at a limit with large gaps, with and without orders.
-- **Solver.** On F101 and F34 every node problem of PROP's ends was proved; NOORD had 2 of 47 stopped in F101_0 and 3 of 46 in F101_2, so part of those two differences may come from the search.
+- **Solver.** On F101 and F34 every node problem of PROP's ends was proved; NOORD had 2 of 47 stopped in F101_0 and 3 of 46 in F101_2, so part of those two differences may come from the search. Checked on 2026-12-28 for F101_0 (`case_study/README.md`): both stopped problems are in the second search, and the first, with every problem proved, ended at the same tree; the difference rests on a small lead in score instead.
 - **Cost of a probing day**, settled: 539 / 1060 / 709 CNY on F101 / F34 / F95.
 - Not studied here, as asked: why the orders helped or not.
 

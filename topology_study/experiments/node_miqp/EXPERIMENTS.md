@@ -6550,6 +6550,9 @@ predictions and costs: `remaining/PLAN_REMAINING.md`; jobs: `remaining/plan.py`,
   battery s U(3, 6) kW and 4 h, s = min(1, E / 13.7655 kWh a day), the rest of the M model unchanged; resource audit and eleven gates before any main batch. P2: PROP and SB, 7 feeders x 2 draws, 20 then 8 days (56 runs), and the same at x 3 (56 runs). P3: F101,
   F34, then F397, F95, four fixed scenarios each: PROP at 5 + 0, 6 + 0, 8 + 0, 20 + 0, NOORD and PROP at 5 + 1 with the DUAL end, SB at 6 + 0, and the household twins at 6 + 0 (128 runs). About 480 job-hours, 9 to 11 h of the server, $31 to $38; the server starts
   only with the user's new yes. Main measure MAST; the feeder is the unit. Predictions: PROP at x 1 and 20 days 55 to 68% (not the 80% that counts as "works"), x 3 82 to 88%; PROP 5 + 1 less NOORD +1 to +5 points. P5 (matched spending) waits for the user's review of P3.
+- **X3M, X2M and the case studies: one probing day at load x 3 and x 2** (exploratory, 2026-12-27; `screened_feeders/PLAN_X3M.md`, `RESULTS_X3M.md`, `PLAN_X2M.md`, `RESULTS_X2M.md`). NOORD: the probing day without orders. PROP less NOORD
+  +5.4 points at x 3 (12 pairs) and +5.5 at x 2 (8 pairs), each carried by few cases. F101 and F34, scenario 0, x 3 are kept as selected illustrative cases (`screened_feeders/case_study/README.md`). **The user closed the real-feeder experiments
+  on 2026-12-28: no further runs, settings or scenarios; P5 is not run.**
 - *A check corrected (2026-12-23 22:18 UTC).* P3.1's seed-81 group stopped because a check wanted the first 8 days of a longer record equal to the last bit; in 2 of 32 cases
   the voltages differ by rounding (1.7e-13). The check now allows 1e-11; data, runs, settings and readings unchanged; group NOI81b (`remaining/PLAN_REMAINING.md`, end).
 - *A limit found before the launch.* The customers' data are 20 days long: 10 of the 96 cases can be observed for 18 days from their own

@@ -223,7 +223,7 @@ empty list. The method, the scores and the choice of the tree are not involved.
 
 **P3 by the rules fixed before the runs.** Framework: shown. Procurement: not shown. One probing day is not as good as 20 passive days. Microgrids: a loss, shown at 6 days.
 
-**P5.** The plan's advice rule asks for PROP less NOORD of at least 1 point on F34 and F397 together. It is -0.1 (+2.9 and -3.0). **My advice is therefore not to run P5.** The user decides.
+**P5.** The plan's advice rule asks for PROP less NOORD of at least 1 point on F34 and F397 together. It is -0.1 (+2.9 and -3.0). **My advice is therefore not to run P5.** The user decides. *(2026-12-28: the user closed the real-feeder experiments; P5 is not run.)*
 
 ## P4: why lines are missed (`RESULTS_LINES.md`)
 

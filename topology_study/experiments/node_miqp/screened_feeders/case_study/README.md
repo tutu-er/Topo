@@ -1,0 +1,114 @@
+# Two real-feeder case studies: F101 and F34, scenario 0, load x 3
+
+**Selected illustrative cases, based on real feeder topologies and scaled historical load profiles.** Chosen by the user on 2026-12-28 (UTC), after the results were known. No run was made for this package: it organises and checks the stored runs of study X3M.
+
+| | here |
+|---|---|
+| comparison table | [table.md](table.md), [table.tex](table.tex) |
+| topology figure (F101) | [figures/f101_topology.pdf](figures/f101_topology.pdf), [.png](figures/f101_topology.png) |
+| text, table and figure for a paper | [case_study.tex](case_study.tex) (the paper itself is not changed) |
+| every setting, read from the code | [settings.json](settings.json) |
+| code of this package | [case_study.py](case_study.py), [run.sh](run.sh) |
+| the run files used, SHA-256 | [runs.sha256](runs.sha256) |
+
+## Result
+
+MAST accuracy, % (customers kept). 5+0: five passive days. NOORD 5+1: a sixth day without orders. PROP 5+1: the same sixth day with orders.
+
+| feeder | PROP 5+0 | NOORD 5+1 | PROP 5+1 | gain of the orders, points |
+|---|---:|---:|---:|---:|
+| F101, 39 customers | 51.3 (20) | 51.3 (20) | 89.7 (35) | **+38.5** |
+| F34, 61 customers | 59.0 (36) | 59.0 (36) | 73.8 (45) | **+14.8** |
+
+- **F101: one line makes the difference.** Line A feeds 38 of the 39 customers and joins the two main branches. Without it only one branch counts. PROP finds it, the other two do not. PROP is not better everywhere: it leaves customers 33 and 38 of line D at the wrong
+  junction, while NOORD has line D right. Customers 23 and 28 are at the wrong junction in all three.
+- **F34: fuller groups, no further exact line.** All three find the same 4 of 7 lines. With orders PROP places 9 instead of 6 of the 11 customers of line F, and 7 of the 12 of line D, of which the others find nothing. It also has one more certified line (3, not 2; all true).
+
+## What these cases are not
+
+- **Not typical.** At load x 3, scenario 0 has the largest gain on both feeders. All 12 pairs at this load gain +5.4 points on average (6 better, 1 worse, 5 equal), and +2.2 without F101_0. The other three scenarios of F101 and F34 gain +1.1 on average.
+- **Not the recorded load.** The recorded loads of these feeders are small. At the recorded load the orders gave +1.2 points on four feeders, which is not shown to differ from zero.
+- **Not a field measurement.** Networks and hourly load profiles are recorded. Resources, cables to the customers, meter errors, power factors and the variation within an hour are simulated.
+- **Development evidence:** seed 81, development feeders. No independent confirmation.
+
+## Model
+
+**Data.** Non-Synthetic European Low Voltage Test System (Koirala, Suarez-Ramon, Mohamed, Arboleya, IJEPES 118 (2020) 105712; doi 10.17632/685vgp64sm.1, CC BY 4.0). F101 is its feeder 48_4, F34 its feeder 37_1. PV: PVGIS, Oviedo, 2019.
+
+**Screening**, the same rule for every feeder, fixed before any run:
+
+- A customer is kept if the recorded demand has a mean of at least 0.05 kW over the first 120 hours (1.2 kWh a day). F101: 39 of 50 kept, with 97.7% of the energy. F34: 61 of 78, 98.1%.
+- The power of the others is taken out of the simulation, so nothing is unmetered.
+- The network is derived again from the customers left: unloaded spurs go, series paths become one line, and lines below 0.5 milliohm are left out of the network and of the truth. F101 has 5 true lines, F34 has 7.
+
+**Load and readings.** Recorded hourly demand x 3, with 4% variation between quarter-hours, cut at the main fuse (14.5 kW a phase; it acts on F34 only: 2 to 3 customers, 1.2% of the energy). Power factor 0.90 to 0.99. Balanced LinDistFlow. Hourly readings with noise
+(voltage 0.05%, power 0.5%) and fixed gain errors (0.05%; 0.3%, 0.2% at the feeder head).
+
+**M-Adaptive resources**, an assumption, not a survey:
+
+| | setting |
+|---|---|
+| which customers | each with probability 0.6 (scenario 0: 25 of 39 on F101, 44 of 61 on F34) |
+| scale | s = min(1, 3 E / 13.7655), E the recorded kWh a day over the first five days |
+| PV; battery | s x (2 to 4) kWp; s x (3 to 6) kW for 4 hours |
+| control | self-consumption, half charge at the start, unity power factor, contracted import 14.5 kW |
+| orders | 4 sizes each way, at least 0.01 kW, 1.2 CNY/kWh up and 4.0 down, at most 12 customers an hour |
+| cap of an hour | 25% of the mean gross demand of the five days: 11.0 kW on F101, 22.2 kW on F34 |
+
+Scenario 0 is physical draw 0 (noise, cables, power factors) with resource configuration 0.
+
+## Solver configuration
+
+| part | setting |
+|---|---|
+| solver | Gurobi 13.0.0, one thread, relative gap 1e-4 |
+| tree searches (start and end of the day) | arm `WGT` (PROP), penalty P2. A node problem has 3600 s until the run is 2 h old, 240 s until 3 h, then 60 s |
+| end of the day | two searches, from new trees and from the day's leading tree; the lower score is the result |
+| search inside the day | arm `VAL0`, 240 s a node problem |
+| hourly orders | 20 s, relative gap 1% |
+| questions and certificates | 60 s a node problem |
+| builders' R-hat | each answer checked against the solver's objective, solved again where it does not fit (`remaining/rhat_repair.py`) |
+
+NOORD and PROP have the same start tree, demand, noise and end; only the orders differ.
+
+## Limitations to keep with the results
+
+1. **F101's gain rests on a small difference in score.** Line A improves the score of the found tree by 1.24 with orders, 0.14 without and 0.30 after five days; 4.6 counts as decided. The search also charges a price for choosing a line among several, here 0.55. With orders
+   line A was worth 1.08 to 1.18 when it was tested and was kept; without orders 0.32 to 0.63, always below its price then, and it was dropped. Other noise could turn this. Line A is not certified in either case.
+2. **NOORD had line A during the day.** The leading tree of its last hour contains A, keeps 37 of 39 customers and has a score better by 0.14 than the final tree. The final search removed A because of the price above. The reported result is the final tree, as for every case.
+3. **Stopped tree searches: only two problems, and they did not decide the result.** On F101, 2 of NOORD's 47 problems stopped at 240 s (gaps 23 and 36 score units), both in the second search. The first search had every problem proved and ended at the same tree. All other tree searches
+   of the two cases have every problem proved. `RESULTS_X3M.md` also counts one problem stopped at 60 s after each 5+0 search: it prepares the questions of the day and has no part in the tree.
+4. **Proved problems are not a proved tree.** Each step is solved to optimality; the sequence of steps can still end at a tree that is not the best.
+5. **The orders are good, not proved best.** All 24 hourly order problems of both PROP days stopped at 20 s (median gap to the bound: 271% on F101, about 2700% on F34).
+6. **A new run may differ.** These 20 s are wall time, so another machine can find other orders. The stored runs are the reference; everything after them is exact.
+7. **The readings favour the wrong groups that remain.** Every found tree scores better than the true tree (by 3 to 10), so more solver time would not repair them. Line G of F34 cannot be seen in the readings (its score is that of its own penalty).
+
+## Reproduce
+
+**From the stored runs** (minutes, no search). It writes the settings, table and figure again and compares them with this folder:
+
+```bash
+export CODE=<checkout of branch exp/edp_screened_20261226>  PIPE=<run archive>  CASES=<file for the two trees>  PY=<python with gurobipy 13.0.0>
+bash run.sh all        # or one step: settings, collect, table, figure, verify
+```
+
+`collect` rebuilds the readings of each run from the code and checks that the stored trees get the stored scores. The two cases' trees and run files are per-case data. They are kept in the local run archive (`case_study_F101_F34`), not in this repository.
+
+**From the beginning** (about 14 hours of one core for both cases). Code: commit `eb22a6ac` of `exp/edp_screened_20261226`; data in `data/` of that checkout. With the `PYTHONPATH` of `run.sh`, `PTID_PENALTY=p2`, `PIPE_REPAIR=1`, `PIPE_COMMIT=eb22a6aceee341a31f6636486c6f219cc11bdff9`, one thread, and `PTID_ETA_HOURS` **not** set (the tools set it themselves):
+
+```bash
+C=main_edp_feeder_F101S3M_0_n39_s81        # F34: main_edp_feeder_F34S3M_0_n61_s81
+mkdir -p start_F101S3M_0 noord_F101S3M_0 proposed_F101S3M_0
+python -B ../x3m_job.py start start_F101S3M_0 $C
+python -B ../x3m_job.py day noord_F101S3M_0 $C --kind noord --start start_F101S3M_0/start.jsonl
+python -B ../x3m_job.py day proposed_F101S3M_0 $C --kind proposed --start start_F101S3M_0/start.jsonl
+```
+
+## The other results, kept for reference
+
+| study | where |
+|---|---|
+| all 12 pairs at load x 3 (F101, F34, F95) | [PLAN_X3M.md](../PLAN_X3M.md), [RESULTS_X3M.md](../RESULTS_X3M.md), [RESULTS_X3M_AUDIT.md](../RESULTS_X3M_AUDIT.md) |
+| 8 pairs at load x 2 (F101, F34) | [PLAN_X2M.md](../PLAN_X2M.md), [RESULTS_X2M.md](../RESULTS_X2M.md) |
+| seven screened feeders at the recorded load | [PLAN_SF.md](../PLAN_SF.md), [REPORT_SF.md](../REPORT_SF.md) and its `RESULTS_*` files |
+| the first real-feeder test and its diagnosis | [../../real_feeders/](../../real_feeders/) |

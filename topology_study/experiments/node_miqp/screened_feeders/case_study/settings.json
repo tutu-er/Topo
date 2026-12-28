@@ -1,0 +1,153 @@
+{
+ "code": {
+  "branch": "exp/edp_screened_20261226",
+  "commit": "eb22a6aceee341a31f6636486c6f219cc11bdff9",
+  "made_with": "Python 3.11, gurobipy 13.0.0, one thread per run"
+ },
+ "cases": {
+  "feeders": {
+   "F101": "48_4",
+   "F34": "37_1"
+  },
+  "scenario": 0,
+  "seed": 81,
+  "load_scale": 3.0,
+  "passive_days": 5,
+  "sixth_day": "without orders (NOORD) or with orders (PROP)"
+ },
+ "screening": {
+  "mean_demand_at_least_kw": 0.05,
+  "over_first_hours": 120,
+  "applied_to": "the recorded demand, before scaling, noise and resources",
+  "line_at_least_ohm": 0.0005
+ },
+ "measurements": {
+  "voltage_noise": 0.0005,
+  "power_factor": [
+   0.9,
+   0.99
+  ],
+  "fuse_kw": 14.5
+ },
+ "resources": {
+  "name": "M-Adaptive",
+  "probability": 0.6,
+  "pv_kwp": [
+   2.0,
+   4.0
+  ],
+  "battery_kw": [
+   3.0,
+   6.0
+  ],
+  "battery_hours": 4.0,
+  "scale": "s = min(1, 3 E / E_ref), E the recorded kWh a day over the first five days",
+  "e_ref_kwh_a_day": 13.7655,
+  "contracted_import_kw": 14.5,
+  "control": "self-consumption, half charge at the start, unity power factor",
+  "battery_model_version": 2
+ },
+ "orders": {
+  "offers_each_way": 4,
+  "smallest_kw": 0.01,
+  "price_up_cny_kwh": 1.2,
+  "price_down_cny_kwh": 4.0,
+  "cap_share_of_mean_demand": 0.25,
+  "cap_version": 2,
+  "customers_an_hour_at_most": 12,
+  "solver_seconds": 20.0,
+  "solver_gap": 0.01
+ },
+ "decision_margin": {
+  "m": 4.6,
+  "meaning": "score units, ln 100: a question is closed and a line certified from this lead on"
+ },
+ "search_start_and_day_end": {
+  "arm": "WGT (PROP)",
+  "settings": {
+   "gate": 0.01,
+   "lam": 1.96,
+   "m": 4.6,
+   "K": 9,
+   "rounds": 8,
+   "large_n": 35,
+   "short_seconds": 60,
+   "long_seconds": 60,
+   "flip_seconds": 30,
+   "tighten": true,
+   "start_seconds": 5,
+   "repairs": 10,
+   "node_seconds": 3600.0,
+   "evidence": false,
+   "seed": 7,
+   "node_refinement": true,
+   "p_s": null,
+   "wide_node_miqp": true,
+   "node_gamma": 0.5,
+   "node_price_from": 3,
+   "node_swap": true,
+   "swap_passes": 3,
+   "labels": false,
+   "first_votes": 3,
+   "first_seconds": 3600.0,
+   "until_stable": true,
+   "select_loop": true,
+   "loop_prune": false,
+   "first_extra": 0.0,
+   "vote_credit": 0.0,
+   "wide_node_greedy": false,
+   "node_warm": true,
+   "pair_swap": false,
+   "node_threads": 1,
+   "cert_seconds": 0.0,
+   "select": true,
+   "end_steps": true,
+   "decided_step": false,
+   "prune_gamma": 0.5,
+   "node_pairs": false,
+   "root_gamma": 0.5,
+   "root_swap": false,
+   "end_prune": false,
+   "prev_root_swap": false,
+   "prev_prune": false,
+   "prev_margin": false,
+   "loop_polish": true,
+   "end_polish": false,
+   "reselect_every": true,
+   "select_price": "gen"
+  },
+  "penalty": "p2, eta from the first 120 hours",
+  "run_budget": [
+   {
+    "until_run_age_s": 7200.0,
+    "limit_per_node_problem_s": 3600.0
+   },
+   {
+    "until_run_age_s": 10800.0,
+    "limit_per_node_problem_s": 240.0
+   },
+   {
+    "until_run_age_s": null,
+    "limit_per_node_problem_s": 60.0
+   }
+  ],
+  "question_and_certificate_problems_s": 60,
+  "miqp_gap": 0.0001,
+  "threads": 1,
+  "builders_r_hat": "checked and repaired (remaining/rhat_repair.py)"
+ },
+ "search_inside_the_day": {
+  "arm": "VAL0",
+  "differs_from_WGT_in": {
+   "node_seconds": 240.0,
+   "node_price_from": 0,
+   "first_seconds": 900.0,
+   "loop_polish": false,
+   "end_polish": true,
+   "reselect_every": false,
+   "select_price": ""
+  },
+  "switches": "START_CLIMB=0, SWITCH_CLIMB=0"
+ },
+ "day_end": "DUAL: one search from new trees, one from the day's leading tree, both with WGT's limits (leader_fixed.py --dual --arms D --loop-arm WG --dual-limits WGT); the tree with the lower score H is the result"
+}

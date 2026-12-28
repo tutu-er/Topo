@@ -1,0 +1,23 @@
+% The two real-feeder case studies: text, table and figure, ready to be input from this folder. Numbers: table.tex and figures/ are written by case_study.py; those in the text are in table.md.
+\emph{Two illustrative cases on real feeder topologies.} We selected two cases to show what probing can change: feeders F101 and F34 of the Non-Synthetic European Low Voltage Test System~\cite{koirala}, scenario~0. The networks and the
+hourly load profiles are recorded data. The loads are multiplied by three, inactive customers (below 0.05\,kW on average) are removed, and the cables, meter errors, photovoltaics and batteries are simulated. The cases were chosen after the
+results were known: at this load, scenario~0 has the largest gain from the orders on both feeders. They illustrate a mechanism. They are neither an average nor evidence for real feeders in general.
+
+Table~\ref{tab:casestudy} compares PROP after five passive days, the same method after a sixth day without orders (NOORD) and after the same sixth day with orders (PROP). On F101 the orders raise the MAST accuracy from 51.3\% to 89.7\%
+(Fig.~\ref{fig:casestudy}). They do so by one line: line~A, which joins the two main branches near the feeder head. Without it, only one of the two branches can count. Not every change is an improvement: PROP leaves two customers of line~D at the wrong junction, whereas
+NOORD has line~D right. On F34 the accuracy rises from 59.0\% to 73.8\%. There the orders find no further line exactly, but two groups of customers become fuller.
+
+The gain on F101 is less certain than its size suggests. Line~A improves the score by 1.2 with orders and by 0.1 without, where 4.6 counts as decided, so the readings only lean towards it. On F34 the orders raise the support of both groups to 16.6.
+
+\begin{table}[t]
+\centering
+\caption{Two selected illustrative cases (real feeder topologies, historical load profiles $\times 3$, scenario 0). NOORD: the sixth day without orders}\label{tab:casestudy}
+\input{table}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/f101_topology}
+\caption{Feeder F101, scenario 0, load $\times 3$: a selected illustrative case. (a) True topology; A to E are its lines with the number of customers they feed. (b) PROP after five passive days. (c) The same after a sixth day without orders.
+(d) The same after that day with orders. Large numbers: MAST accuracy. The orders bring line~A (blue), which joins both main branches. Customers stand in the same order in all panels, except the one at the feeder head; the drawing is not to scale}\label{fig:casestudy}
+\end{figure}
