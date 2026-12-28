@@ -209,7 +209,7 @@ def tool(D, step, args, marker=None, never=None, span16=False, budget=False, eta
     env = dict(os.environ, PTID_PENALTY="p2", PTID_P0_STRICT="1", PYTHONDONTWRITEBYTECODE="1")
     env.pop("PTID_ETA_HOURS", None)
     if eta:
-        env["PTID_ETA_HOURS"] = "120"
+        env["PTID_ETA_HOURS"] = os.environ.get("PIPE_ETA", "120")       # 24 x the ordinary days before the probing (PLAN_LONG.md: 240)
     env["PIPE_BUDGET"] = "1" if budget else "0"
     script, args = tools()/args[0], list(map(str, args[1:]))
     cmd = [sys.executable, "-B", *([WRAPPER] if span16 else []), str(script), *args]

@@ -1,6 +1,6 @@
 # Two real-feeder case studies: F101 and F34, scenario 0, load x 3
 
-**Selected illustrative cases, based on real feeder topologies and scaled historical load profiles.** Chosen by the user on 2026-12-28 (UTC), after the results were known. No run was made for this package: it organises and checks the stored runs of study X3M.
+**Selected illustrative cases, based on real feeder topologies and scaled historical load profiles.** Chosen by the user on 2026-12-28 (UTC), after the results were known. No run was made for this package: it organises and checks the stored runs of study X3M. Longer tests of the same two cases are planned in `../PLAN_LONG.md`; they are not part of this package.
 
 | | here |
 |---|---|
