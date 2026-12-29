@@ -1,0 +1,17 @@
+data and method,trees,"MAST accuracy, %",customers misplaced,"complete paths, %","behind junctions, %",F1,junction lines found,false lines,certified: correct / wrong,"PROP less this row, points [95%]",better / worse / equal
+8 days: PROP,96,99.08,55 of 5976,93.4,88.6,0.990,109 of 120,15,60 / 1,-,-
+8 days: PROP without votes,96,98.78,73 of 5976,92.3,86.5,0.989,107 of 120,18,61 / 1,"+0.30 [+0.00, +0.68]",4 / 1 / 91
+8 days: PROP without swaps,96,98.88,67 of 5976,91.0,84.3,0.988,104 of 120,21,60 / 1,"+0.20 [+0.00, +0.52]",4 / 0 / 92
+8 days: PROP without the width price,96,96.89,186 of 5976,89.7,85.0,0.987,107 of 120,28,62 / 0 (20 of 96 not verified),"+2.19 [+0.54, +4.49]",10 / 5 / 81
+8 days: PROP without the width price and re-selection,96,90.51,567 of 5976,71.3,55.5,0.975,106 of 120,83,57 / 0 (53 of 96 not verified),"+8.57 [+6.03, +11.49]",47 / 3 / 46
+8 days: PROP without the search of wide nodes,96,58.03,2508 of 5976,42.5,0.0,0.956,0 of 120,54,0 / 0 (33 of 96 not verified) (1 true lines not tested),"+41.05 [+30.91, +49.62]",72 / 0 / 24
+8 days: greedy union search in place of the node MIQP,96,98.56,86 of 5976,90.0,82.4,0.987,101 of 120,22,60 / 1,"+0.52 [+0.00, +1.25]",4 / 0 / 92
+6 days: PROP,96,98.01,119 of 5976,82.2,69.7,0.973,89 of 120,39,35 / 0,-,-
+6 days: PROP without votes,96,97.94,123 of 5976,84.0,72.5,0.976,92 of 120,36,35 / 0,"+0.07 [-0.34, +0.52]",6 / 8 / 82
+6 days: PROP without swaps,96,97.93,124 of 5976,82.5,70.3,0.973,89 of 120,40,35 / 0,"+0.08 [-0.10, +0.35]",1 / 1 / 94
+6 days: PROP without the width price,96,97.12,172 of 5976,81.9,71.1,0.974,91 of 120,46,37 / 0 (32 of 96 not verified),"+0.89 [+0.00, +1.99]",8 / 7 / 81
+6 days: PROP without the width price and re-selection,96,91.33,518 of 5976,70.9,56.1,0.965,90 of 120,88,38 / 0 (55 of 96 not verified),"+6.68 [+4.35, +9.39]",40 / 8 / 48
+6 days: PROP without the search of wide nodes,96,55.46,2662 of 5976,41.9,0.0,0.949,0 of 120,37,0 / 0 (22 of 96 not verified) (1 true lines not tested),"+42.55 [+32.72, +50.79]",74 / 0 / 22
+6 days: greedy union search in place of the node MIQP,96,96.54,207 of 5976,82.9,71.4,0.975,91 of 120,34,36 / 0,"+1.47 [-0.10, +4.12]",6 / 3 / 87
+5 days: PROP,96,95.67,259 of 5976,73.9,57.2,0.949,75 of 120,70,19 / 0,-,-
+5 days: greedy union search in place of the node MIQP,96,94.39,335 of 5976,75.9,60.5,0.954,79 of 120,59,20 / 0,"+1.27 [-0.08, +3.15]",9 / 8 / 79

@@ -1,0 +1,22 @@
+condition,trees,"MAST accuracy, %",customers misplaced,"complete paths, %","behind junctions, %",F1,junction lines found,false lines,certified: correct / wrong,"this less normal, points [95%]",better / worse / equal
+"8 days, normal",96,99.08,55 of 5976,93.4,88.6,0.990,109 of 120,15,60 / 1,-,-
+"8 days, voltage noise x1.5",96,91.72,495 of 5976,64.5,42.0,0.934,61 of 120,78,8 / 0,"-7.36 [-10.10, -4.84]",1 / 75 / 20
+"8 days, voltage noise x2",96,76.36,1413 of 5976,39.1,7.6,0.827,17 of 120,164,1 / 0,"-22.72 [-28.53, -17.66]",0 / 95 / 1
+"8 days, normal, the 72 cases with junctions",72,98.88,52 of 4656,91.7,88.6,0.988,109 of 120,14,60 / 1,-,-
+"8 days, cabinet cables x0.5",72,80.37,914 of 4656,43.0,21.2,0.951,31 of 120,56,2 / 0,"-18.51 [-24.79, -13.01]",0 / 58 / 14
+"8 days, cabinet cables x2",72,99.10,42 of 4656,97.4,96.5,0.993,118 of 120,5,115 / 0,"+0.21 [+0.04, +0.44]",6 / 0 / 66
+"8 days, normal, the 32 cases with long records",32,99.25,15 of 1992,89.1,80.3,0.986,33 of 40,9,19 / 0,-,-
+"8 days, voltage noise x1.5, the same 32",32,93.12,137 of 1992,63.0,38.4,0.932,19 of 40,26,4 / 0,"-6.12 [-9.12, -3.82]",0 / 26 / 6
+"12 days, voltage noise x1.5, the same 32",32,98.29,34 of 1992,85.0,74.1,0.978,32 of 40,11,8 / 0,"-0.95 [-1.76, -0.37]",2 / 11 / 19
+"18 days, voltage noise x1.5, the same 32",32,99.10,18 of 1992,86.3,75.6,0.987,31 of 40,9,17 / 0,"-0.15 [-0.82, +0.42]",3 / 5 / 24
+"other layouts, 5 ordinary days",48,97.55,77 of 3144,82.0,77.4,0.972,68 of 84,23,36 / 2,-,-
+"other layouts, 6 ordinary days",48,98.95,33 of 3144,87.9,84.8,0.984,73 of 84,15,43 / 2,-,-
+"other layouts, 8 ordinary days",48,99.43,18 of 3144,95.4,94.3,0.994,80 of 84,6,60 / 1,-,-
+"other layouts, NOORD 5+1",48,98.54,46 of 3144,89.3,86.5,0.984,75 of 84,14,44 / 1,-,-
+"other layouts, PROP 5+1 (earlier settings)",48,99.62,12 of 3144,97.3,96.6,0.995,82 of 84,3,54 / 0,-,-
+"8 days, one unmetered load, board 5% of the load",4,99.60,1 of 252,98.8,98.3,0.993,6 of 6,0,1 / 0,-,-
+"8 days, one unmetered load, board 10% of the load",4,99.60,1 of 252,98.8,98.3,0.993,6 of 6,0,1 / 0,-,-
+"8 days, one unmetered load, junction 5% of the load",4,99.60,1 of 252,98.8,98.3,0.993,6 of 6,0,2 / 0,-,-
+"8 days, one unmetered load, junction 10% of the load",4,99.60,1 of 252,98.8,98.3,0.993,6 of 6,0,3 / 0,-,-
+"8 days, one unmetered load, line end 5% of the load",4,100.00,0 of 252,100.0,100.0,1.000,6 of 6,0,2 / 0,-,-
+"8 days, one unmetered load, line end 10% of the load",4,100.00,0 of 252,100.0,100.0,1.000,6 of 6,0,3 / 0,-,-
