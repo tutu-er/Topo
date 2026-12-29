@@ -277,7 +277,34 @@ class Evidence:
                     *self.table("rf3_cost", ["feeder", "days", "CNY settled, summed", "kWh delivered, summed", "PROP: accuracy, %", "true lines found", "false lines", "NOORD: accuracy, %", "true lines found", "false lines", "PROP certified: correct / wrong", "NOORD certified: correct / wrong"], cost, 2),
                     "**The search by itself.** PROP on ordinary days has the readings of NOORD and another way of searching. Where their trees differ, the search made the difference, not the readings.", "",
                     *self.table("rf3_search", ["feeder", "days in all", "PROP, ordinary days, %", "NOORD, %", "PROP with orders, %", "ordinary against NOORD (score of the tree)", "searches stopped / all, largest gap: ordinary", "NOORD", "PROP", "H of the true tree less the found one (PROP)"], seq, 1),
-                    "In every row the true tree does not score better than the found one, so a missing line is missing because the readings prefer another tree. Chains after ten ordinary days and all lengths to 20 days: `../screened_feeders/RESULTS_LONG.md`. State: verified.", ""]
+                    "In every row the true tree does not score better than the found one, so a missing line is missing because the readings prefer another tree. Chains after ten ordinary days and all lengths to 20 days: `../screened_feeders/RESULTS_LONG.md`. State: verified.", "", *self.scenarios()]
+
+    def scenarios(self):
+        """Study LONGS (PLAN_LONGS.md): F34's other three scenarios, one to three probing days."""
+        p = self.runs/"LONGS/read.json"
+        if not p.exists():
+            return []
+        import longs_read as R
+        A = load(p)
+        assert not A["missing"], A["missing"]
+        get = {(q["scenario"], q["method"], q["k"]): q for q in A["records"]}
+        rows, D = [], {}
+        for k in (1, 2, 3, 0):
+            c = e = 0.
+            for j in range(4):
+                p, n = get[k, "PROP", j], get.get((k, "NOORD", j), get[k, "PROP", 0])
+                if j:
+                    c, e = c+p["economics"]["settled"], e+p["economics"]["kwh_delivered"]
+                D[k, j] = acc(p)-acc(n)
+                cell = lambda q: [f"{acc(q):.1f}", f"{100*q['right']/q['n']:.0f}", f"{q['found']} ({q['letters'] or '-'})", q["false"], stored.certificate_cell(q), f"{q['stopped']} / {q['solves']}, {q['gap']:.1f}"]
+                rows.append([k, f"5+{j}", *cell(n), *cell(p), f"{D[k, j]:+.1f}", f"{c:.0f}", f"{e:.0f}"])
+        d = [D[k, 3] for k in (1, 2, 3)]
+        h = ["true paths, %", "true lines found", "false lines", "certified: correct / wrong", "searches stopped / all, largest gap"]
+        return ["**F34's other three scenarios** (study LONGS, load x 3; rules fixed before the runs: `../screened_feeders/PLAN_LONGS.md`)", "",
+                f"**Scenarios 1 to 3 after three days with orders: {', '.join(f'{x:+.1f}' for x in d)} points against the same days without; mean {sum(d)/3:+.1f}. By the rule: {R.rule(d)}.** "
+                f"With scenario 0 ({D[0, 3]:+.1f}), which was chosen because the orders helped there, the mean of four is {(sum(d)+D[0, 3])/4:+.1f}. Four related scenarios of one feeder: no interval and no test.", "",
+                *self.table("rf3_scenarios", ["scenario", "days", "NOORD: accuracy, %", *(f"NOORD: {x}" for x in h), "PROP: accuracy, %", *(f"PROP: {x}" for x in h), "**PROP less NOORD, points**", "CNY settled, summed", "kWh delivered, summed"], rows, 2),
+                "Support of each line, the check of the search and the cost by day: `../screened_feeders/RESULTS_LONGS.md`; figures 6 and 7. State: verified.", ""]
 
     # ------------------------------------------------------------------ the inventory
     def inventory(self):
@@ -341,6 +368,8 @@ class Evidence:
         add("Q6 RF2, supporting", "one probing day, x 1: F397, F95", ("SFM2", "SFM2b"), "earlier", S+"sf_read.py", S+"RESULTS_RUNS.md", ok, "five days failed in SFM2 (a solver fault) and ran again in SFM2b")
         add("Q6 RF2, supporting", "x 1 with microgrids, 8 and 20 ordinary days; homes, 6 days", ("SFML", "SFH6"), old, S+"sf_read.py", S+"RESULTS_RUNS.md", ok)
         add("Q6 RF3", "several probing days and long records, F101 and F34, scenario 0, x 3", ("LONG5", "LONG10", "LONGP"), "earlier", S+"long_read.py", S+"RESULTS_LONG.md", ok)
+        if (self.runs/"LONGS/read.json").exists():
+            add("Q6 RF3", "F34's scenarios 1 to 3, second and third probing day, x 3", ("LONGS2", "LONGS3"), "earlier", S+"longs_read.py", S+"RESULTS_LONGS.md", ok, "their first day: X3MA, X3MB; scenario 0: LONGP")
         add("Q6 RF3", "their first day, and the case studies", ("X3MB",), "earlier", S+"case_study/case_study.py", S+"case_study/table.md", ok)
         add("Q6, earlier real feeders", "seven feeders with every customer, x 3, ordinary days", [*src("RF_repaired"), "RF2", "RFR"], old, "../diagnostics/real_feeders.py, ../real_feeders/", P+"feeders.tex; ../real_feeders/RESULTS_RF2.md", gone, "as the main real-feeder study, by RF1 (feeders without inactive customers); the results are valid and in the paper")
         add("Q6, earlier real feeders", "the same, one to three probing days", ("EDP1", "EDP2", "EDP3", "EDM1", "EDM2"), "earlier", rq+", ../remaining/multi_read.py", P+"feeder_days.tex", gone, "as the main real-feeder study, by RF2 and RF3; the results are valid and in the paper")

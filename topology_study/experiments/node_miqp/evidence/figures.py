@@ -67,6 +67,14 @@ def data(runs, out):
             for L in "DFG":
                 rows.append([m, 5, k, 5+k, L, q["sizes"][S.LETTERS.index(L)], q["support"][S.LETTERS.index(L)], "yes" if L in q["letters"] else "no"])
     write(D/"fig3_support.csv", ["method", "ordinary days", "probing days", "days in all", "line", "customers", "support", "line in the found tree"], rows)
+    if (runs/"LONGS/read.json").exists():
+        A, B = [], []
+        for q in sorted(load(runs/"LONGS/read.json")["records"], key=lambda q: (q["scenario"], q["k"], q["method"])):
+            m = q["method"] if q["k"] else "ordinary"
+            A.append([q["scenario"], m, 5, q["k"], 5+q["k"], f"{acc(q):.4f}", q["kept"], q["n"], q["found"], q["false"]])
+            B += [[q["scenario"], m, 5, q["k"], 5+q["k"], L, q["sizes"][S.LETTERS.index(L)], q["support"][S.LETTERS.index(L)], "yes" if L in q["letters"] else "no"] for L in "DFG"]
+        write(D/"fig6_f34_scenarios.csv", ["scenario", "method", "ordinary days", "probing days", "days in all", "MAST accuracy, %", "customers counted", "customers", "true lines found", "false lines"], A)
+        write(D/"fig7_f34_support.csv", ["scenario", "method", "ordinary days", "probing days", "days in all", "line", "customers", "support", "line in the found tree"], B)
     ev, rows = E.Evidence(runs, out), []
     for s in (1, 2, 3):
         for c in ev.rf2_cases(s):
@@ -267,6 +275,65 @@ def scales(plt, out, name="fig4_load"):
     plt.close(fig)
 
 
+# ------------------------------------------------------------------ figures 6 and 7: F34's four scenarios, three probing days
+def scenarios(plt, out, name="fig6_f34_scenarios"):
+    from matplotlib.lines import Line2D
+    R = read(Path(out)/"figdata"/f"{name}.csv")
+    fig, axs = plt.subplots(1, 4, figsize=(S.WIDTH, 2.35), sharey=True, gridspec_kw=dict(left=.062, right=.985, top=.80, bottom=.165, wspace=.09))
+    for ax, tag, k in zip(axs, "abcd", (1, 2, 3, 0)):
+        V = {(r["method"], int(r["days in all"])): float(r["MAST accuracy, %"]) for r in R if int(r["scenario"]) == k}
+        end = {}
+        for m, z in (("NOORD", 3), ("PROP", 4)):
+            a = [(5, V["ordinary", 5]), *sorted((d, v) for (q, d), v in V.items() if q == m)]
+            ax.plot(*zip(*a), color=S.METHODS[m]["color"], lw=2.2, zorder=z)
+            ax.plot(*zip(*a[1:]), S.METHODS[m]["marker"], color=S.METHODS[m]["color"], mec="white", mew=.7, ms=7.4 if m == "NOORD" else 5.6, zorder=z+.5)
+            end[m] = a[-1]
+        ax.plot(5, V["ordinary", 5], "s", color=S.ORDINARY, ms=4.6, zorder=6)
+        up = end["PROP"][1] >= end["NOORD"][1]
+        for m in ("PROP", "NOORD") if end["PROP"][1] != end["NOORD"][1] else ("PROP",):
+            ax.annotate(f"{end[m][1]:.1f}", end[m], (0, 7 if (m == "PROP") == up else -13), textcoords="offset points", ha="center", fontsize=7)
+        S.title(ax, tag, f"scenario {k}")
+        ax.set(xticks=range(5, 9), xlim=(4.7, 8.5), ylim=(0, 104), yticks=range(0, 101, 20), xlabel="days of readings in all")
+        ax.grid(axis="y")
+    axs[0].set_ylabel("MAST accuracy, % of customers")
+    H = [Line2D([], [], color=S.METHODS[m]["color"], marker=S.METHODS[m]["marker"], lw=2.2, ms=5, label=t) for m, t in (("PROP", "PROP: 5 ordinary days, then days with orders"), ("NOORD", "NOORD: the same days without orders"))]
+    fig.legend(handles=[*H, Line2D([], [], color=S.ORDINARY, marker="s", ls="", ms=4.6, label="after 5 ordinary days")], loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(.5, 1.01), columnspacing=1.8, handlelength=2.8)
+    S.save(fig, Path(out)/"figures", name)
+    plt.close(fig)
+
+
+def supports(plt, out, name="fig7_f34_support"):
+    from matplotlib.lines import Line2D
+    R = read(Path(out)/"figdata"/f"{name}.csv")
+    top = 10*(max(float(r["support"]) for r in R)//10+1)+4
+    fig, axs = plt.subplots(3, 4, figsize=(S.WIDTH, 4.9), sharex=True, sharey=True, gridspec_kw=dict(left=.083, right=.985, top=.885, bottom=.085, wspace=.08, hspace=.12))
+    for i, L in enumerate("DFG"):
+        for j, k in enumerate((1, 2, 3, 0)):
+            ax, Q = axs[i][j], [r for r in R if r["line"] == L and int(r["scenario"]) == k]
+            s, = [r for r in Q if r["method"] == "ordinary"]
+            ax.axhline(0, color=S.ORDINARY, lw=.8)
+            for m in ("NOORD", "PROP"):
+                a = [(int(r["days in all"]), float(r["support"]), r["line in the found tree"] == "yes") for r in [s, *sorted((r for r in Q if r["method"] == m), key=lambda r: int(r["days in all"]))]]
+                ax.plot([p[0] for p in a], [p[1] for p in a], color=S.METHODS[m]["color"], lw=1.8, zorder=3)
+                for d, v, f in a[1:]:
+                    ax.plot(d, v, S.METHODS[m]["marker"], ms=5.4, mfc=S.METHODS[m]["color"] if f else "white", mec=S.METHODS[m]["color"], mew=1.2, zorder=4)
+            ax.plot(5, float(s["support"]), "s", ms=4.6, mfc=S.ORDINARY if s["line in the found tree"] == "yes" else "white", mec=S.ORDINARY, mew=1.1, zorder=5)
+            if i == 0:
+                ax.set_title(f"scenario {k}", loc="left", fontsize=8, fontweight="bold", pad=4)
+            if j == 0:
+                ax.set_ylabel(f"line {L} ({s['customers']} customers)\nsupport")
+            if i == 2:
+                ax.set_xlabel("days of readings in all")
+            ax.set(xticks=range(5, 9), xlim=(4.6, 8.5), ylim=(-14, top))
+            ax.grid(axis="y")
+    k = lambda m: Line2D([], [], color=S.METHODS[m]["color"], marker=S.METHODS[m]["marker"], lw=1.8, ms=5.4, mew=1.2, mfc="white")
+    g = lambda c: Line2D([], [], color=S.GRAY, marker="o", ls="", ms=5.4, mfc=c, mew=1.2)
+    H = [(k("PROP"), "PROP, days with orders after 5 ordinary days"), (k("NOORD"), "NOORD, the same days without orders"), (g(S.GRAY), "filled: the line is in the found tree"), (g("white"), "open: it is not"), (Line2D([], [], color=S.ORDINARY, marker="s", ls="", ms=4.6, mfc="white", mew=1.1), "after 5 ordinary days")]
+    fig.legend([h for h, _ in H], [t for _, t in H], loc="upper center", ncol=3, frameon=False, bbox_to_anchor=(.5, 1.005), columnspacing=1.8, handlelength=2.6)
+    S.save(fig, Path(out)/"figures", name)
+    plt.close(fig)
+
+
 def text(out):
     D = Path(out)/"figdata"
     V = {(r["feeder"], r["method"], int(r["ordinary days"]), int(r["probing days"])): float(r["MAST accuracy, %"]) for r in read(D/"fig2_days.csv")}
@@ -284,6 +351,13 @@ def text(out):
         ("fig5_f101_trees", "5. F101: the long line A one day earlier", f"Scenario 0, load x 3. With orders the line A (38 customers) is found on the sixth day ({V['F101', 'PROP', 5, 1]:.1f}% against {V['F101', 'NOORD', 5, 1]:.1f}%). A second day without orders finds it too ({V['F101', 'NOORD', 5, 2]:.1f}%, figure 2). "
          "Over the twelve cases of figure 4 with F101 this happens once: at x 3 scenarios 1 and 3 have A without orders on the sixth day, scenario 2 after five ordinary days.")):
         L += [f"## {head}", "", f"![{name}](figures/{name}.png)", "", body, ""]
+    if (D/"fig6_f34_scenarios.csv").exists():
+        import longs_read as LS
+        W = {(int(r["scenario"]), r["method"], int(r["probing days"])): float(r["MAST accuracy, %"]) for r in read(D/"fig6_f34_scenarios.csv")}
+        last = [W[k, "PROP", 3]-W[k, "NOORD", 3] for k in (1, 2, 3, 0)]
+        L += ["## 6. F34: three probing days in four scenarios", "", "![fig6_f34_scenarios](figures/fig6_f34_scenarios.png)", "", f"Load x 3, study LONGS. PROP less NOORD after 5+3: {', '.join(f'{d:+.1f}' for d in last[:3])} points in scenarios 1 to 3 and {last[3]:+.1f} in scenario 0, which was chosen because the orders helped there. "
+              f"By the rule fixed before the runs, for scenarios 1 to 3: **{LS.rule(last[:3])}** (mean {sum(last[:3])/3:+.1f}).", "",
+              "## 7. F34: the support of D, F and G in four scenarios", "", "![fig7_f34_support](figures/fig7_f34_support.png)", "", "As figure 3. Support needs the truth and is no certificate.", ""]
     (Path(out)/"FIGURES.md").write_text("\n".join(L).rstrip()+"\n", encoding="utf-8", newline="\n")
 
 
@@ -294,6 +368,9 @@ def draw(out):
     days(plt, out)
     support(plt, out)
     scales(plt, out)
+    if (Path(out)/"figdata/fig6_f34_scenarios.csv").exists():
+        scenarios(plt, out)
+        supports(plt, out)
     text(out)
     print("figures:", ", ".join(sorted(p.name for p in (Path(out)/"figures").glob("*.pdf"))))
 
