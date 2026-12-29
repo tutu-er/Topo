@@ -38,6 +38,18 @@ MAST accuracy (%), customers misplaced of 61, and the three weak lines D (12 cus
 - Expected: a gain smaller than in scenario 0, mostly from F. This is an expectation, not a rule.
 - Before the launch the support of D, F and G by 5 to 8 ordinary days will be calculated for the three scenarios (no search) and added here.
 
+**Added before the launch** (`../evidence/support.py`, 2026-12-29): support of a line = what the score of the true tree gets worse by without it; it needs the truth and is no certificate; below 0 the score is better without the line.
+
+| scenario | D: 5 / 6 / 7 / 8 ordinary days | D: PROP 5+1 | F: 5 / 6 / 7 / 8 | F: PROP 5+1 | G: 5 / 6 / 7 / 8 | G: PROP 5+1 |
+|---|---|---:|---|---:|---|---:|
+| 1 | +11.3 / +15.6 / +13.9 / +14.6 | +28.2 | -3.6 / -0.3 / +1.4 / -0.3 | -4.0 | -7.0 / -7.0 / -6.5 / -6.7 | -3.8 |
+| 2 | +2.9 / +2.3 / +1.1 / -1.0 | +17.3 | +1.9 / -0.4 / +1.9 / +1.8 | +2.0 | -6.7 / -6.9 / -6.5 / -6.9 | -7.1 |
+| 3 | +12.1 / +15.3 / +13.5 / +14.3 | +19.6 | -4.7 / -2.5 / -1.3 / -3.5 | +1.8 | -6.9 / -7.1 / -7.1 / -7.3 | -7.1 |
+| 0 | +1.5 / +0.7 / -0.2 / -2.1 | +16.6 | +3.0 / +0.6 / +2.5 / +4.4 | +16.6 | -7.0 / -7.2 / -7.3 / -7.4 | -7.2 |
+
+- Ordinary days do not help F or G in any scenario, and D only in 1 and 3.
+- The first day with orders raised F in scenario 0 only (to +16.6). In scenarios 1 to 3 it raised D and left F between -4.0 and +2.0. **So the gain of scenario 0, which came from D and F, is less likely here than the table above suggests.** The rules stay as they are.
+
 ## Reading, fixed now
 
 MAST accuracy first. d = PROP less NOORD at 5+3, in points. One customer is 1.6 points; 3 points or more is "ahead" or "behind", as in LONG.

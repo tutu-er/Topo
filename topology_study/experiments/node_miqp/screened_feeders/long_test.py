@@ -1,4 +1,4 @@
-"""Tests of long_tool.py's chain on F101 and F34, scenario 0, load x 3 (no search, about a minute each): python long_test.py F101|F34 [DAY1.jsonl]
+"""Tests of long_tool.py's chain on F101 and F34, load x 3 (no search, about a minute each): python long_test.py F101|F34 [DAY1.jsonl [SCENARIO]]      (scenario 0 without a number)
 
 1 without orders three chained days are the ordinary days, and the charge is the ordinary one
 2 with drawn orders on three days: the chained data are those of one world that runs through the 72 hours, and those of the batteries stepped quarter by quarter here; the next day starts with the
@@ -52,12 +52,12 @@ def by_hand(f, R):
     return np.array(out), s
 
 
-def main(x, stored=None):
+def main(x, stored=None, scenario=0):
     import numpy as np
     sf_tool.install()
     from ptid.runs import households as hh, node_study as ns, probe_cert as P, screened_case as SC
     from ptid.runs.node_study import BASE_KW, Simulator
-    case = lambda days: replace(SC.make(x+"S3M", 81, 0), hours=24*days)
+    case = lambda days: replace(SC.make(x+"S3M", 81, int(scenario)), hours=24*days)
     f = case(X+DAYS)
     same = lambda a, b: a.keys() == b.keys() and all(np.array_equal(a[k], b[k]) for k in a)
     sim, rng = Simulator(f), np.random.default_rng(1)
@@ -121,7 +121,7 @@ def main(x, stored=None):
         hour = np.abs(n1-n0).reshape(24, 4, f.n).mean(axis=1)
         print(f"3 {r['feeder']}: {int((np.abs(soc-usual) > .01).sum())} of {int(b.is_mg.sum())} batteries start the next day with another charge (up to {np.abs(soc-usual).max():.2f} kWh, "
               f"{np.abs(soc-usual).sum():.1f} kWh in all); its readings then differ by up to {hour.max():.2f} kW, the last time in hour {int(np.flatnonzero(hour.max(axis=1) > .01).max(initial=-1))}")
-    print("LONG TEST PASSED", x)
+    print("LONG TEST PASSED", x, f"scenario {scenario}")
 
 
 if __name__ == "__main__":
