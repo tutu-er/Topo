@@ -125,9 +125,13 @@ class Evidence:
             out += [f"**{title[0].upper()+title[1:]}**", "", *self.table(name, head, rows)]
         D = {m: L.pair(self.pick("5+1", "PROP"), self.pick("5+1", m)) for m in ("RAND-H", "RAND-F", "EXC")}
         words = ", ".join(f"{d['diff']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] over {m}" for m, d in D.items())
+        new = {p: {m: L.pair(self.pick("5+1", "PROP", p, None, True), self.pick("5+1", m, p, None, True)) for m in D} for p in ("A+M", "M", "A")} if not self.waiting else {}
+        say = lambda p: ", ".join(f"{d['diff']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] over {m}" for m, d in new[p].items())
+        first = (f"**With the adopted settings, no** (the comparison of record, all 96 cases): PROP is ahead by {say('A+M')}. {'Every interval lies above 0' if all(d['lo'] > 0 for d in new['A+M'].values()) else 'Not every interval lies above 0'}. The gain comes from the cases with microgrids ({say('M')}); "
+                 f"with homes only it is {'not ' if all(d['lo'] <= 0 for d in new['A'].values()) else ''}shown ({say('A')}).") if new else ""
         return ["## Q4. Would the same money spent by another rule do as well?", "",
-                f"**With the earlier settings, no**: PROP is ahead by {words} on all 96 cases, almost all of it with microgrids. "
-                + ("With the adopted settings seed 81 is finished (16 cases, same direction); seeds 82-86 run now (BMK8286), and the comparison of record is made when they have passed." if self.waiting else "The adopted settings are the comparison of record."), "",
+                *([first, ""] if new else []), f"{'With the earlier settings too' if new else '**With the earlier settings, no**'}: PROP is ahead by {words} on all 96 cases, almost all of it with microgrids."
+                + (" With the adopted settings seed 81 is finished (16 cases, same direction); seeds 82-86 run now (BMK8286), and the comparison of record is made when they have passed." if self.waiting else ""), "",
                 "RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions). RAND-F: random hours too, PROP's spending of the day (2). EXC: the most power for PROP's money in every hour (1). Repetitions are averaged within a case; certificates count every tree.", "", *out,
                 "State: earlier settings verified; adopted settings "+(f"incomplete ({', '.join(self.waiting)} not finished)." if self.waiting else "verified."), ""]
 
@@ -289,6 +293,10 @@ class Evidence:
         assert not A["missing"], A["missing"]
         get = {(q["scenario"], q["method"], q["k"]): q for q in A["records"]}
         rows, D = [], {}
+        assert all(e == 0 for q in A["records"] for _, _, _, e in R.near(q)), "a false line with a wrong customer: change the text"
+        F = {(k, m): [q[1] for q in R.near(get[k, m, 3]) if q[0] == "F"] for k in (1, 2, 3) for m in ("PROP", "NOORD")}
+        held = lambda m: ", ".join(str(F[k, m][0] if F[k, m] else 11 if "F" in get[k, m, 3]["letters"] else 0) for k in (1, 2, 3))
+        true = lambda m: ", ".join(str(get[k, m, 3]["found"]) for k in (1, 2, 3))
         for k in (1, 2, 3, 0):
             c = e = 0.
             for j in range(4):
@@ -303,6 +311,8 @@ class Evidence:
         return ["**F34's other three scenarios** (study LONGS, load x 3; rules fixed before the runs: `../screened_feeders/PLAN_LONGS.md`)", "",
                 f"**Scenarios 1 to 3 after three days with orders: {', '.join(f'{x:+.1f}' for x in d)} points against the same days without; mean {sum(d)/3:+.1f}. By the rule: {R.rule(d)}.** "
                 f"With scenario 0 ({D[0, 3]:+.1f}), which was chosen because the orders helped there, the mean of four is {(sum(d)+D[0, 3])/4:+.1f}. Four related scenarios of one feeder: no interval and no test.", "",
+                f"**The gain is a more complete line F, not one more exact line.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold {held('PROP')} of F's 11 customers, those without {held('NOORD')}. MAST counts them; the strict measures do not: "
+                f"PROP finds {true('PROP')} true lines, NOORD {true('NOORD')}, and complete paths and F1 show no gain. In scenario 1 part of the difference can be the search: PROP's tree scores {get[1, 'NOORD', 3]['cross']:.2f} better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is {R.mean(R.best_known(get, D)):+.1f} (calculated after the results).", "",
                 *self.table("rf3_scenarios", ["scenario", "days", "NOORD: accuracy, %", *(f"NOORD: {x}" for x in h), "PROP: accuracy, %", *(f"PROP: {x}" for x in h), "**PROP less NOORD, points**", "CNY settled, summed", "kWh delivered, summed"], rows, 2),
                 "Support of each line, the check of the search and the cost by day: `../screened_feeders/RESULTS_LONGS.md`; figures 6 and 7. State: verified.", ""]
 
@@ -348,7 +358,7 @@ class Evidence:
         add("Q2", "PROP without votes, without swaps", ("ABL81", "ABL8286"), old, rq, P+"ablation.tex", ok)
         add("Q2", "greedy union search", ("GRD81", "GRD8286"), old, "../remaining/greedy_read.py", P+"ablation.tex", ok, "a labelled baseline, not a proposal")
         add("Q3, Q4", "the day without orders (NOORD)", src("P1_closedR"), "no orders: valid for both settings", cp, P+"active.tex", ok)
-        add("Q3, Q4", "PROP 5+1 and matched spending (RAND-H, RAND-F, EXC)", src("P13"), "earlier", cp, P+"active.tex, matched.tex", ok, "to be replaced as the main comparison by the adopted settings when BMK8286 has passed")
+        add("Q3, Q4", "PROP 5+1 and matched spending (RAND-H, RAND-F, EXC)", src("P13"), "earlier", cp, P+"active.tex, matched.tex", ok, "supporting: the comparison of record has the adopted settings (CLN, BMK)")
         add("Q3", "PROP 5+1", ("CLN81", "CLN8286"), "adopted", "adopted.py", "tables/q3_probing.csv", ok)
         add("Q4", "matched spending", ("BMK81", "BMK8286"), "adopted", "adopted.py", "tables/q4_matched_adopted.csv", ok)
         add("Q3", "PROP 5+1 of seed 81 again", ("CLO81",), "earlier", "none", "none", gone, "a repeat, to see how far a day reproduces; the stored days (P13) are the reported ones")

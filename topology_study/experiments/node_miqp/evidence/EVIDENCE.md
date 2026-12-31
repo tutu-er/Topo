@@ -8,9 +8,9 @@ Written by `evidence.py` from the stored runs; plan: `PLAN_P0.md`. **Development
 
 **Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.
 
-**Day ends** (`check_ends.py`): all 1,560 reported probing days were read again. Each reports the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader. The accuracy of all 1,564 records is that tree's, measured again. In 584 days it is another tree than the final hourly Leader, in 136 days another than the day's own end, so taking a wrong tree would have shown.
+**Day ends** (`check_ends.py`): all 2,212 reported probing days were read again. Each reports the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader. The accuracy of all 2,228 records is that tree's, measured again. In 804 days it is another tree than the final hourly Leader, in 184 days another than the day's own end, so taking a wrong tree would have shown.
 
-**State of the 86 sources**: 70 verified, 2 with an incomplete check, 13 superseded, 1 running.
+**State of the 88 sources**: 73 verified, 2 with an incomplete check, 13 superseded, 0 running.
 
 ## Q1. Does PROP find the tree from ordinary days?
 
@@ -96,29 +96,31 @@ In the last two columns PROP is the row with the adopted settings. NOORD, 5+0, 6
 
 ## Q4. Would the same money spent by another rule do as well?
 
-**With the earlier settings, no**: PROP is ahead by +0.59 [+0.29, +0.93] over RAND-H, +0.47 [+0.21, +0.75] over RAND-F, +0.57 [+0.22, +0.93] over EXC on all 96 cases, almost all of it with microgrids. With the adopted settings seed 81 is finished (16 cases, same direction); seeds 82-86 run now (BMK8286), and the comparison of record is made when they have passed.
+**With the adopted settings, no** (the comparison of record, all 96 cases): PROP is ahead by +0.45 [+0.21, +0.72] over RAND-H, +0.42 [+0.06, +0.91] over RAND-F, +0.82 [+0.30, +1.39] over EXC. Every interval lies above 0. The gain comes from the cases with microgrids (+0.79 [+0.45, +1.14] over RAND-H, +0.67 [+0.17, +1.34] over RAND-F, +1.31 [+0.56, +2.19] over EXC); with homes only it is not shown (+0.10 [-0.20, +0.45] over RAND-H, +0.17 [-0.29, +0.66] over RAND-F, +0.33 [-0.10, +0.84] over EXC).
+
+With the earlier settings too: PROP is ahead by +0.59 [+0.29, +0.93] over RAND-H, +0.47 [+0.21, +0.75] over RAND-F, +0.57 [+0.22, +0.93] over EXC on all 96 cases, almost all of it with microgrids.
 
 RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions). RAND-F: random hours too, PROP's spending of the day (2). EXC: the most power for PROP's money in every hour (1). Repetitions are averaged within a case; certificates count every tree.
 
-**Adopted settings, seed 81 (16 cases)**
+**Adopted settings, all 96 cases**
 
 | data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | PROP less this row, points [95%] | better / worse / equal | CNY settled a day | median spend, ratio to PROP |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| homes: PROP | 8 | 99.80 | 1 of 498 | 99.4 | 98.9 | 0.996 | 10 of 10 | 0 | 4 / 0 | - | - | 575 | 1 |
-| homes: RAND-H | 40 | 99.80 | 1 of 498 | 99.4 | 98.9 | 0.996 | 10 of 10 | 0 | 16 / 0 | +0.00 [+0.00, +0.00] | 0 / 0 / 8 | 567 | 0.997 |
-| homes: RAND-F | 16 | 99.80 | 1 of 498 | 99.4 | 98.9 | 0.996 | 10 of 10 | 0 | 7 / 0 | +0.00 [+0.00, +0.00] | 0 / 0 / 8 | 565 | 0.997 |
-| homes: EXC | 8 | 99.80 | 1 of 498 | 99.4 | 98.9 | 0.996 | 10 of 10 | 0 | 3 / 0 | +0.00 [+0.00, +0.00] | 0 / 0 / 8 | 574 | 1.000 |
-| homes: NOORD | 8 | 99.80 | 1 of 498 | 99.4 | 98.9 | 0.996 | 10 of 10 | 0 | 4 / 0 | +0.00 [+0.00, +0.00] | 0 / 0 / 8 | 0 | - |
-| microgrids: PROP | 8 | 99.80 | 1 of 498 | 99.6 | 99.3 | 0.998 | 10 of 10 | 1 | 5 / 0 (1 true lines not tested) | - | - | 608 | 1 |
-| microgrids: RAND-H | 40 | 99.04 | 4.8 of 498 | 89.4 | 81.6 | 0.986 | 8.6 of 10 | 1.4 | 10 / 1 | +0.76 [+0.17, +1.71] | 5 / 1 / 2 | 604 | 0.999 |
-| microgrids: RAND-F | 16 | 99.20 | 4 of 498 | 89.6 | 82.4 | 0.988 | 8.5 of 10 | 1.5 | 3 / 0 | +0.60 [+0.20, +1.12] | 4 / 1 / 3 | 596 | 0.999 |
-| microgrids: EXC | 8 | 98.59 | 7 of 498 | 80.5 | 66.3 | 0.976 | 7 of 10 | 3 | 2 / 0 | +1.20 [-0.41, +2.78] | 4 / 1 / 3 | 608 | 1.000 |
-| microgrids: NOORD | 8 | 96.99 | 15 of 498 | 74.7 | 56.9 | 0.966 | 6 of 10 | 4 | 1 / 0 | +2.81 [+0.81, +4.76] | 4 / 0 / 4 | 0 | - |
-| all: PROP | 16 | 99.80 | 2 of 996 | 99.5 | 99.1 | 0.997 | 20 of 20 | 1 | 9 / 0 (1 true lines not tested) | - | - | 592 | 1 |
-| all: RAND-H | 80 | 99.42 | 5.8 of 996 | 94.4 | 90.3 | 0.991 | 18.6 of 20 | 1.4 | 26 / 1 | +0.38 [+0.09, +0.85] | 5 / 1 / 10 | 585 | 0.997 |
-| all: RAND-F | 32 | 99.50 | 5 of 996 | 94.5 | 90.7 | 0.992 | 18.5 of 20 | 1.5 | 10 / 0 | +0.30 [+0.10, +0.56] | 4 / 1 / 11 | 581 | 0.997 |
-| all: EXC | 16 | 99.20 | 8 of 996 | 90.0 | 82.6 | 0.986 | 17 of 20 | 3 | 5 / 0 | +0.60 [-0.20, +1.39] | 4 / 1 / 11 | 591 | 1.000 |
-| all: NOORD | 16 | 98.39 | 16 of 996 | 87.0 | 77.9 | 0.981 | 16 of 20 | 4 | 5 / 0 | +1.41 [+0.41, +2.38] | 4 / 0 / 12 | 0 | - |
+| homes: PROP | 48 | 99.43 | 17 of 2988 | 94.4 | 89.9 | 0.993 | 54 of 60 | 6 | 33 / 0 | - | - | 589 | 1 |
+| homes: RAND-H | 240 | 99.33 | 20 of 2988 | 92.4 | 86.5 | 0.989 | 52.4 of 60 | 9.2 | 130 / 1 | +0.10 [-0.20, +0.45] | 5 / 2 / 41 | 585 | 0.996 |
+| homes: RAND-F | 96 | 99.26 | 22 of 2988 | 92.1 | 86.0 | 0.989 | 53 of 60 | 9 | 52 / 2 | +0.17 [-0.29, +0.66] | 6 / 3 / 39 | 584 | 0.995 |
+| homes: EXC | 48 | 99.10 | 27 of 2988 | 89.3 | 81.0 | 0.986 | 49 of 60 | 13 | 24 / 0 | +0.33 [-0.10, +0.84] | 6 / 1 / 41 | 588 | 1.000 |
+| homes: NOORD | 48 | 99.20 | 24 of 2988 | 91.7 | 85.6 | 0.989 | 52 of 60 | 9 | 27 / 0 | +0.23 [-0.09, +0.70] | 4 / 2 / 42 | 0 | - |
+| microgrids: PROP | 48 | 99.50 | 15 of 2988 | 93.7 | 89.2 | 0.993 | 54 of 60 | 7 | 30 / 0 (1 true lines not tested) | - | - | 560 | 1 |
+| microgrids: RAND-H | 240 | 98.71 | 38.6 of 2988 | 87.8 | 79.2 | 0.983 | 49 of 60 | 14 | 82 / 2 | +0.79 [+0.45, +1.14] | 23 / 6 / 19 | 555 | 0.999 |
+| microgrids: RAND-F | 96 | 98.83 | 35 of 2988 | 88.8 | 80.8 | 0.986 | 50 of 60 | 13 | 32 / 0 | +0.67 [+0.17, +1.34] | 15 / 4 / 29 | 551 | 0.995 |
+| microgrids: EXC | 48 | 98.19 | 54 of 2988 | 82.5 | 71.2 | 0.975 | 45 of 60 | 22 | 13 / 0 | +1.31 [+0.56, +2.19] | 18 / 2 / 28 | 559 | 1.000 |
+| microgrids: NOORD | 48 | 96.65 | 100 of 2988 | 76.2 | 59.7 | 0.960 | 40 of 60 | 27 | 11 / 0 | +2.84 [+1.76, +4.08] | 27 / 0 / 21 | 0 | - |
+| all: PROP | 96 | 99.46 | 32 of 5976 | 94.0 | 89.5 | 0.993 | 108 of 120 | 13 | 63 / 0 (1 true lines not tested) | - | - | 575 | 1 |
+| all: RAND-H | 480 | 99.02 | 58.6 of 5976 | 90.1 | 82.9 | 0.986 | 101.4 of 120 | 23.2 | 212 / 3 | +0.45 [+0.21, +0.72] | 28 / 8 / 60 | 570 | 0.998 |
+| all: RAND-F | 192 | 99.05 | 57 of 5976 | 90.5 | 83.4 | 0.987 | 103 of 120 | 22 | 84 / 2 | +0.42 [+0.06, +0.91] | 21 / 7 / 68 | 568 | 0.995 |
+| all: EXC | 96 | 98.64 | 81 of 5976 | 85.9 | 76.1 | 0.981 | 94 of 120 | 35 | 37 / 0 | +0.82 [+0.30, +1.39] | 24 / 3 / 69 | 574 | 1.000 |
+| all: NOORD | 96 | 97.93 | 124 of 5976 | 84.0 | 72.6 | 0.975 | 92 of 120 | 36 | 38 / 0 | +1.54 [+0.92, +2.24] | 31 / 2 / 63 | 0 | - |
 
 **Earlier settings, all 96 cases**
 
@@ -140,7 +142,7 @@ RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions
 | all: EXC | 96 | 98.95 | 63 of 5976 | 89.6 | 82.2 | 0.984 | 102 of 120 | 24 | 39 / 1 | +0.57 [+0.22, +0.93] | 21 / 3 / 72 | 545 | 1.000 |
 | all: NOORD | 96 | 97.93 | 124 of 5976 | 84.0 | 72.6 | 0.975 | 92 of 120 | 36 | 38 / 0 | +1.59 [+0.94, +2.33] | 34 / 4 / 58 | 0 | - |
 
-State: earlier settings verified; adopted settings incomplete (BMK8286 not finished).
+State: earlier settings verified; adopted settings verified.
 
 ## Q5. How far does this hold?
 
@@ -347,3 +349,30 @@ Support of every true line (H of the true tree without the line, less with it; n
 | F34 | 10 | 57.4 | 68.9 | 96.7 | 3.1 better by NOORD's | 0 / 44, 0.0 | 0 / 54, 0.0 | 0 / 64, 0.0 | +3.9 |
 
 In every row the true tree does not score better than the found one, so a missing line is missing because the readings prefer another tree. Chains after ten ordinary days and all lengths to 20 days: `../screened_feeders/RESULTS_LONG.md`. State: verified.
+
+**F34's other three scenarios** (study LONGS, load x 3; rules fixed before the runs: `../screened_feeders/PLAN_LONGS.md`)
+
+**Scenarios 1 to 3 after three days with orders: +14.8, +9.8, +4.9 points against the same days without; mean +9.8. By the rule: the gain persists.** With scenario 0 (+21.3), which was chosen because the orders helped there, the mean of four is +12.7. Four related scenarios of one feeder: no interval and no test.
+
+**The gain is a more complete line F, not one more exact line.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold 10, 10, 9 of F's 11 customers, those without 0, 7, 5. MAST counts them; the strict measures do not: PROP finds 5, 4, 4 true lines, NOORD 5, 4, 5, and complete paths and F1 show no gain. In scenario 1 part of the difference can be the search: PROP's tree scores 1.37 better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is +4.9 (calculated after the results).
+
+| scenario | days | NOORD: accuracy, % | NOORD: true paths, % | NOORD: true lines found | NOORD: false lines | NOORD: certified: correct / wrong | NOORD: searches stopped / all, largest gap | PROP: accuracy, % | PROP: true paths, % | PROP: true lines found | PROP: false lines | PROP: certified: correct / wrong | PROP: searches stopped / all, largest gap | **PROP less NOORD, points** | CNY settled, summed | kWh delivered, summed |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 5+0 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 0 / 69, 0.0 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 0 / 69, 0.0 | +0.0 | 0 | 0 |
+| 1 | 5+1 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 0 / 61, 0.0 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 0 / 51, 0.0 | +0.0 | 1004 | 499 |
+| 1 | 5+2 | 68.9 | 66 | 5 (ABCDE) | 0 | 1 / 0 | 0 / 60, 0.0 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 1 / 79, 299.2 | +0.0 | 2019 | 978 |
+| 1 | 5+3 | 68.9 | 66 | 5 (ABCDE) | 0 | 2 / 0 | 0 / 63, 0.0 | 83.6 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 0 / 81, 0.0 | +14.8 | 3170 | 1449 |
+| 2 | 5+0 | 77.0 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 45, 0.0 | 77.0 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 45, 0.0 | +0.0 | 0 | 0 |
+| 2 | 5+1 | 73.8 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 74, 0.0 | 77.0 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 79, 0.0 | +3.3 | 1019 | 506 |
+| 2 | 5+2 | 75.4 | 46 | 4 (ABCE) | 2 | 2 / 0 | 3 / 80, 284.4 | 80.3 | 46 | 4 (ABCE) | 2 | 2 / 0 | 4 / 92, 204.4 | +4.9 | 2118 | 991 |
+| 2 | 5+3 | 72.1 | 46 | 4 (ABCE) | 2 | 2 / 0 | 1 / 69, 292.4 | 82.0 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 66, 0.0 | +9.8 | 3228 | 1486 |
+| 3 | 5+0 | 67.2 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 42, 0.0 | 67.2 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 42, 0.0 | +0.0 | 0 | 0 |
+| 3 | 5+1 | 73.8 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 0 / 87, 0.0 | 77.0 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 0 / 71, 0.0 | +3.3 | 1038 | 447 |
+| 3 | 5+2 | 78.7 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 0 / 68, 0.0 | 78.7 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 1 / 86, 295.5 | +0.0 | 2184 | 932 |
+| 3 | 5+3 | 75.4 | 66 | 5 (ABCDE) | 1 | 2 / 0 | 0 / 71, 0.0 | 80.3 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 83, 0.0 | +4.9 | 3304 | 1402 |
+| 0 | 5+0 | 59.0 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 47, 0.0 | 59.0 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 47, 0.0 | +0.0 | 0 | 0 |
+| 0 | 5+1 | 59.0 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 66, 0.0 | 73.8 | 46 | 4 (ABCE) | 2 | 2 / 0 | 0 / 96, 0.0 | +14.8 | 1180 | 513 |
+| 0 | 5+2 | 63.9 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 78, 0.0 | 78.7 | 64 | 5 (ABCEF) | 1 | 2 / 0 | 0 / 97, 0.0 | +14.8 | 2246 | 1001 |
+| 0 | 5+3 | 63.9 | 46 | 4 (ABCE) | 1 | 2 / 0 | 0 / 59, 0.0 | 85.2 | 84 | 6 (ABCDEF) | 0 | 2 / 0 | 0 / 70, 0.0 | +21.3 | 3239 | 1480 |
+
+Support of each line, the check of the search and the cost by day: `../screened_feeders/RESULTS_LONGS.md`; figures 6 and 7. State: verified.

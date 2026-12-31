@@ -3,7 +3,8 @@
   measure PIPE OUT.json          every finished run of the four scenarios; needs the case code, no search. Scenario 0 comes out as in study LONG (checked against LONG/read.json when it is there)
   show OUT.json [FILE.md]        the tables and the answers by the plan's rules
 
-support: how much worse the score of the true tree gets without a line (needs the truth, no certificate). cross: each arm's tree scored on the other arm's readings (reading rule 5)."""
+support: how much worse the score of the true tree gets without a line (needs the truth, no certificate). cross: each arm's tree scored on the other arm's readings (reading rule 5).
+Added after the results, no rule: `near` (which true line a false line comes from) and `best_known` (the differences when a marked arm is given the other arm's tree)."""
 
 import json
 import sys
@@ -111,6 +112,23 @@ def rule(D):
     return "the gain does not persist" if m < 1 else "mixed"
 
 
+def near(z):
+    """[letter of the closest true line, its customers in the false line, its size, other customers in the false line] for every false line, longest first."""
+    wrong = [set(t) for t in z["wrong_lines"]]
+    true = sorted([set(t) for t in z["tree"] if set(t) not in wrong]+[set(t) for t in z["missing"]], key=lambda C: (-len(C), min(C)))
+    assert [len(t) for t in true] == z["sizes"]
+    best = [(i, w) for w in sorted(wrong, key=lambda w: (-len(w), min(w))) for i in [min(range(len(true)), key=lambda i: len(true[i] ^ w))]]
+    return [["ABCDEFG"[i], len(w & true[i]), len(true[i]), len(w-true[i])] for i, w in best]
+
+
+which = lambda z: ", ".join(f"{a} {b} of {c}"+(f" and {e} others" if e else "") for a, b, c, e in near(z)) or "-"
+
+
+def best_known(get, d, j=LAST):
+    """The differences of scenarios 1 to 3 after j probing days when an arm whose tree scores worse than the other arm's, on its own readings, is given the other arm's tree: then both have the same tree."""
+    return [0. if any((get[k, m, j]["cross"] or 0) > 1e-3 for m in ("PROP", "NOORD")) else d[k, j] for k in (1, 2, 3)]
+
+
 def show(path, out=None):
     A = json.loads(Path(path).read_text(encoding="utf-8"))
     Z, gone = A["records"], A["missing"]
@@ -139,17 +157,19 @@ def show(path, out=None):
               f"4. The same rule on the mean of 5+2 and 5+3: {b} ({mean(D23):+.1f} points)"+(", the same answer." if a == b else ": **the result is fragile**."),
               "5. Could the search explain it? "+("In no pair does the other arm's tree score better on an arm's own readings." if not marks else "**Marked:** "+"; ".join(marks)+". There the arm did not find its best known tree."), "",
               "No interval and no test: four related scenarios of one feeder.", ""]
+        b = best_known(get, d)
+        L += ["**Added after the results, no rule:** with the better scoring tree in the marked arm too, that scenario's difference is 0. The three differences are then "+", ".join(f"{x:+.1f}" for x in b)+f", mean {mean(b):+.1f}: {rule(b)}.", ""] if marks else []
     sizes = Z[0]["sizes"]
     names = [f"{'ABCDEFG'[i]} ({s})" for i, s in enumerate(sizes)]
     L += ["## Lines, support and certificates", "", "Support: what the score of the true tree gets worse by without the line; it needs the truth and is no certificate. Certificates: junction lines of the found tree, with the full check of every false one. "
-          "D, F and G hold no other line, so PROP never certifies them.", "", "| run | true lines found | false lines | complete paths, % | behind junctions, % | F1 | "+" | ".join(names)+" | certified: correct / wrong | score of the true tree less that of the found one | the other arm's tree on these readings | searches stopped / all, largest gap | other problems stopped / all | hours |",
-          "|---|---|---:|---:|---:|---:|"+"---:|"*len(names)+"---:|---:|---|---:|---|---:|"]
+          "D, F and G hold no other line, so PROP never certifies them. The column \"which\" was added after the results: the true line that a false line comes from, with how many of its customers (and how many others) it holds.", "", "| run | true lines found | false lines | which | complete paths, % | behind junctions, % | F1 | "+" | ".join(names)+" | certified: correct / wrong | score of the true tree less that of the found one | the other arm's tree on these readings | searches stopped / all, largest gap | other problems stopped / all | hours |",
+          "|---|---|---:|---|---:|---:|---:|"+"---:|"*len(names)+"---:|---:|---|---:|---|---:|"]
     for k in (1, 2, 3, 0):
         for m, j in [("PROP", 0)]+[(m, j) for j in range(1, LAST+1) for m in ("NOORD", "PROP")]:
             z = get.get((k, m, j))
             if z:
                 x = "-" if j == 0 or "cross" not in z else "the same tree" if z["cross"] is None else f"{abs(z['cross']):.2f} {'better' if z['cross'] > 0 else 'worse'}"
-                L.append(f"| {k}: {m if j else 'PROP'} {X}+{j} | {z['letters'] or '-'} | {z['false']} | {100*z['right']/n:.0f} | {100*z['rb']/max(z['nb'], 1):.0f} | {2*z['found']/(z['true']+z['lines']):.2f} | "+" | ".join(f"{s:+.1f}" for s in z["support"])
+                L.append(f"| {k}: {m if j else 'PROP'} {X}+{j} | {z['letters'] or '-'} | {z['false']} | {which(z)} | {100*z['right']/n:.0f} | {100*z['rb']/max(z['nb'], 1):.0f} | {2*z['found']/(z['true']+z['lines']):.2f} | "+" | ".join(f"{s:+.1f}" for s in z["support"])
                          + f" | {stored.certificate_cell(z)} | {z['lead']+0:+.2f} | {x} | {z['stopped']} / {z['solves']}, {z['gap']:.1f} | {stored.add_other([z])} | {z['hours']:.1f} |")
     L += ["", "## Money and energy", "", "| probing day | orders | customers | CNY committed / settled | CNY settled, summed | kWh delivered | kWh, summed | hours at the cap (kW) | order problems by solver state |", "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
     for k in (1, 2, 3, 0):

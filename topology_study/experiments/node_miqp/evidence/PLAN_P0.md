@@ -1,6 +1,6 @@
 # Plan P0: the evidence in one place, and the figures
 
-Written 2026-12-29 (UTC). Asked for by the user on the same day. **Not started.** Stored results only: no search, no probing day, no server. Part P1 is `../screened_feeders/PLAN_LONGS.md` and follows when P0 is finished.
+Written 2026-12-29 (UTC). Asked for by the user on the same day. **Finished 2026-12-29** (`EVIDENCE.md`, `FIGURES.md`); P1 and the matched spending with the adopted settings added 2026-12-31. Stored results only: no search, no probing day, no server. Part P1 is `../screened_feeders/PLAN_LONGS.md` and follows when P0 is finished.
 
 ## Two facts that shape the plan
 

@@ -33,3 +33,15 @@ F101 and F34, four scenarios each, the same cases at every load. Thin lines join
 ![fig5_f101_trees](figures/fig5_f101_trees.png)
 
 Scenario 0, load x 3. With orders the line A (38 customers) is found on the sixth day (89.7% against 51.3%). A second day without orders finds it too (92.3%, figure 2). Over the twelve cases of figure 4 with F101 this happens once: at x 3 scenarios 1 and 3 have A without orders on the sixth day, scenario 2 after five ordinary days.
+
+## 6. F34: three probing days in four scenarios
+
+![fig6_f34_scenarios](figures/fig6_f34_scenarios.png)
+
+Load x 3, study LONGS. PROP less NOORD after 5+3: +14.8, +9.8, +4.9 points in scenarios 1 to 3 and +21.3 in scenario 0, which was chosen because the orders helped there. By the rule fixed before the runs, for scenarios 1 to 3: **the gain persists** (mean +9.8). There the gain is a more complete line F and comes on the third day; no further line is found exactly. In scenario 1 part of it can be the search (`../screened_feeders/RESULTS_LONGS.md`).
+
+## 7. F34: the support of D, F and G in four scenarios
+
+![fig7_f34_support](figures/fig7_f34_support.png)
+
+As figure 3. Support needs the truth and is no certificate. With orders the readings speak for F in all four scenarios after three days, without orders in none by more than 5. G stays unsupported.

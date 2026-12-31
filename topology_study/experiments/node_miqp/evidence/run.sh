@@ -14,10 +14,11 @@ export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg
 main="$N/remaining$S$CODE/topology_study$S$CODE/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
 real="$N/screened_feeders$S$N/real_feeders$S$N/remaining$S$CODE_SF/topology_study$S$CODE_SF/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
 # 1 the readings, each from the runs themselves
-PYTHONPATH="$main" ${PY:-python} -B "$H/check_ends.py" "$RUNS" "$RUNS/EVID/facts" "$W/read/ends.json" & a=$!
 PYTHONPATH="$main" ${PY:-python} -B "$H/adopted.py" "$RUNS" "$W/read/adopted.json" > "$W/adopted.log" & b=$!
 PYTHONPATH="$real" ${PY:-python} -B "$H/support.py" "$RUNS/PIPE" "$W/read/support.json" 4 > "$W/support.log" & c=$!
-wait $a; wait $b || { cat "$W/adopted.log"; exit 1; }; wait $c || { tail -20 "$W/support.log"; exit 1; }
+wait $b || { cat "$W/adopted.log"; exit 1; }
+PYTHONPATH="$main" ${PY:-python} -B "$H/check_ends.py" "$RUNS" "$RUNS/EVID/facts" "$W/read/ends.json" "$W/read" || { wait; exit 1; }          # the days against the list just made
+wait $c || { tail -20 "$W/support.log"; exit 1; }
 bad=0
 for f in ends adopted support; do
     if cmp -s "$W/read/$f.json" "$RUNS/EVID/$f.json"; then echo "same  EVID/$f.json"; elif [ "$mode" = accept ]; then cp "$W/read/$f.json" "$RUNS/EVID/$f.json"; echo "new   EVID/$f.json"; else echo "OTHER EVID/$f.json"; bad=1; fi

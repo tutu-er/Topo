@@ -1,6 +1,6 @@
 # Plan: do F34's gains over several probing days also show in its other scenarios? (LONGS)
 
-Written 2026-12-29 (UTC), before any of these runs. Asked for by the user on 2026-12-29 (part P1 of the request; part P0 is `../evidence/PLAN_P0.md` and comes first). **Not started.** The rules below are fixed from this commit on.
+Written 2026-12-29 (UTC), before any of these runs. Asked for by the user on 2026-12-29 (part P1 of the request; part P0 is `../evidence/PLAN_P0.md` and comes first). **Finished 2026-12-29 19:01 UTC, all 12 days, every check passed: `RESULTS_LONGS.md`.** The rules below were fixed before the runs and are unchanged.
 An illustrative simulation on one selected feeder with a real network and recorded load profiles scaled by 3. No change of PROP, of its two algorithms or of any setting; no reserved feeder, no seeds 93-94, no freeze.
 
 ## Runs: 12 probing days

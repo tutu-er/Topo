@@ -356,8 +356,8 @@ def text(out):
         W = {(int(r["scenario"]), r["method"], int(r["probing days"])): float(r["MAST accuracy, %"]) for r in read(D/"fig6_f34_scenarios.csv")}
         last = [W[k, "PROP", 3]-W[k, "NOORD", 3] for k in (1, 2, 3, 0)]
         L += ["## 6. F34: three probing days in four scenarios", "", "![fig6_f34_scenarios](figures/fig6_f34_scenarios.png)", "", f"Load x 3, study LONGS. PROP less NOORD after 5+3: {', '.join(f'{d:+.1f}' for d in last[:3])} points in scenarios 1 to 3 and {last[3]:+.1f} in scenario 0, which was chosen because the orders helped there. "
-              f"By the rule fixed before the runs, for scenarios 1 to 3: **{LS.rule(last[:3])}** (mean {sum(last[:3])/3:+.1f}).", "",
-              "## 7. F34: the support of D, F and G in four scenarios", "", "![fig7_f34_support](figures/fig7_f34_support.png)", "", "As figure 3. Support needs the truth and is no certificate.", ""]
+              f"By the rule fixed before the runs, for scenarios 1 to 3: **{LS.rule(last[:3])}** (mean {sum(last[:3])/3:+.1f}). There the gain is a more complete line F and comes on the third day; no further line is found exactly. In scenario 1 part of it can be the search (`../screened_feeders/RESULTS_LONGS.md`).", "",
+              "## 7. F34: the support of D, F and G in four scenarios", "", "![fig7_f34_support](figures/fig7_f34_support.png)", "", "As figure 3. Support needs the truth and is no certificate. With orders the readings speak for F in all four scenarios after three days, without orders in none by more than 5. G stays unsupported.", ""]
     (Path(out)/"FIGURES.md").write_text("\n".join(L).rstrip()+"\n", encoding="utf-8", newline="\n")
 
 

@@ -92,7 +92,7 @@ def records(runs, kept):
         p = runs/s/"read.json"
         for r in load(p)["records"] if p.exists() else ():
             if r["k"]:
-                yield (s if (r["X"], r["k"]) != (5, 1) else "X3M", f"main_edp_feeder_{r['feeder']}S3M_{r.get('scenario', 0)}_n{r['n']}_s81", f"{r['X']}+{r['k']}", r["method"], 1), r["kept"], f"{s}/read.json"
+                yield ("X3M" if (r["X"], r["k"]) == (5, 1) else "LONG" if r.get("scenario") == 0 else s, f"main_edp_feeder_{r['feeder']}S3M_{r.get('scenario', 0)}_n{r['n']}_s81", f"{r['X']}+{r['k']}", r["method"], 1), r["kept"], f"{s}/read.json"
 
 
 def main(runs, facts, out, kept=None):
