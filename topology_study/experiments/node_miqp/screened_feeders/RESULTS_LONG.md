@@ -84,13 +84,13 @@ True lines found exactly and false lines; how well the readings support each tru
 | probing day | orders | customers | CNY committed / settled | kWh delivered | hours at the cap (kW) | order problems by solver state |
 |---|---:|---:|---:|---:|---:|---|
 | 5+1 | 69 | 16 | 486 / 450 | 248.1 | 0 (11.0) | time limit: 24 |
-| 5+2 | 81 | 10 | 525 / 503 | 231.4 | 2 (10.4) | time limit: 24 |
-| 5+3 | 80 | 18 | 571 / 563 | 234.0 | 1 (10.2) | time limit: 24 |
+| 5+2 | 81 | 10 | 525 / 503 | 231.4 | 1 (10.4) | time limit: 24 |
+| 5+3 | 80 | 18 | 571 / 563 | 234.0 | 0 (10.2) | time limit: 24 |
 | 5+4 | 83 | 19 | 546 / 511 | 225.0 | 0 (10.1) | time limit: 24 |
-| 5+5 | 93 | 15 | 547 / 529 | 227.3 | 2 (10.0) | time limit: 24 |
-| 10+1 | 99 | 17 | 522 / 508 | 231.8 | 2 (10.0) | time limit: 24 |
-| 10+2 | 81 | 20 | 534 / 521 | 229.5 | 1 (9.9) | time limit: 24 |
-| 10+3 | 90 | 21 | 590 / 564 | 227.8 | 4 (9.9) | time limit: 24 |
+| 5+5 | 93 | 15 | 547 / 529 | 227.3 | 0 (10.0) | time limit: 24 |
+| 10+1 | 99 | 17 | 522 / 508 | 231.8 | 0 (10.0) | time limit: 24 |
+| 10+2 | 81 | 20 | 534 / 521 | 229.5 | 0 (9.9) | time limit: 24 |
+| 10+3 | 90 | 21 | 590 / 564 | 227.8 | 1 (9.9) | time limit: 24 |
 
 **The same readings twice.** A chain of probing days without orders has the readings of as many ordinary days, so NOORD X+k and PROP on X+k ordinary days answer the same question from another start. The same tree: 8 of 8.
 
@@ -152,13 +152,13 @@ True lines found exactly and false lines; how well the readings support each tru
 | probing day | orders | customers | CNY committed / settled | kWh delivered | hours at the cap (kW) | order problems by solver state |
 |---|---:|---:|---:|---:|---:|---|
 | 5+1 | 121 | 16 | 1207 / 1180 | 513.4 | 0 (22.2) | time limit: 24 |
-| 5+2 | 120 | 13 | 1102 / 1066 | 487.9 | 1 (21.3) | time limit: 24 |
-| 5+3 | 106 | 14 | 1031 / 993 | 478.2 | 1 (21.0) | time limit: 24 |
+| 5+2 | 120 | 13 | 1102 / 1066 | 487.9 | 0 (21.3) | time limit: 24 |
+| 5+3 | 106 | 14 | 1031 / 993 | 478.2 | 0 (21.0) | time limit: 24 |
 | 5+4 | 114 | 15 | 1095 / 1067 | 483.3 | 0 (20.9) | time limit: 24 |
-| 5+5 | 140 | 18 | 1082 / 1066 | 482.3 | 3 (20.9) | time limit: 24 |
-| 10+1 | 118 | 17 | 1127 / 1103 | 482.6 | 1 (20.9) | time limit: 24 |
-| 10+2 | 108 | 13 | 1045 / 1028 | 486.3 | 1 (20.9) | time limit: 24 |
-| 10+3 | 110 | 14 | 1069 / 1048 | 482.3 | 1 (20.9) | time limit: 24 |
+| 5+5 | 140 | 18 | 1082 / 1066 | 482.3 | 0 (20.9) | time limit: 24 |
+| 10+1 | 118 | 17 | 1127 / 1103 | 482.6 | 0 (20.9) | time limit: 24 |
+| 10+2 | 108 | 13 | 1045 / 1028 | 486.3 | 0 (20.9) | time limit: 24 |
+| 10+3 | 110 | 14 | 1069 / 1048 | 482.3 | 0 (20.9) | time limit: 24 |
 
 **The same readings twice.** A chain of probing days without orders has the readings of as many ordinary days, so NOORD X+k and PROP on X+k ordinary days answer the same question from another start. The same tree: 6 of 8. NOORD 5+5 ends at 68.9%, PROP 10+0 at 57.4%; NOORD's tree scores +3.06 better (with the penalty of the ordinary run +3.09). NOORD 10+3 ends at 73.8%, PROP 13+0 at 62.3%; NOORD's tree scores +2.51 better (with the penalty of the ordinary run +2.53).
 

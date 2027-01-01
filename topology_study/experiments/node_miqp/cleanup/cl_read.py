@@ -39,6 +39,7 @@ def days(runs, group, tag, version, seeds=(81,)):
             r, = R.rows(J/"day.jsonl")
             assert r["feeder"] == c, c
             q = C.dual(R.load(J/"end.json")[c], c, "5+1", tag, day=r["splits"]["1"]["days"][0])
+            assert R.cap_version(r["splits"]["1"]) == version, (c, "cap version")
             q.update(C.economics(r, R.cap_kw(c, version)))
             q["most"] = max((len(h["order"]) for h in r["splits"]["1"]["days"][0]["hourly"] if h.get("order")), default=0)
             out.append(q)

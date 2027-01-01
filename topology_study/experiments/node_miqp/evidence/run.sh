@@ -11,8 +11,8 @@ H="$(cd "$(dirname "$0")" && (pwd -W 2>/dev/null || pwd))"; N="$H/.."; mode="${1
 [ "$mode" = check ] || [ "$mode" = accept ] || { echo "unknown: $mode (check, accept)"; exit 2; }
 W="$(mktemp -d)"; W="$(cd "$W" && (pwd -W 2>/dev/null || pwd))"; trap 'rm -rf "$W"' EXIT; mkdir "$W/read" "$W/new"
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MPLBACKEND=Agg PYTHONDONTWRITEBYTECODE=1 PYTHONIOENCODING=utf-8 PTID_PENALTY=p2
-main="$N/remaining$S$CODE/topology_study$S$CODE/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
-real="$N/screened_feeders$S$N/real_feeders$S$N/remaining$S$CODE_SF/topology_study$S$CODE_SF/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
+main="$N/remaining$S$N$S$CODE/topology_study$S$CODE/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
+real="$N/screened_feeders$S$N$S$N/real_feeders$S$N/remaining$S$CODE_SF/topology_study$S$CODE_SF/topology_study/experiments/node_miqp/diagnostics$S$N/diagnostics$S$N/../../paper/scripts"
 # 1 the readings, each from the runs themselves
 PYTHONPATH="$main" ${PY:-python} -B "$H/adopted.py" "$RUNS" "$W/read/adopted.json" > "$W/adopted.log" & b=$!
 PYTHONPATH="$real" ${PY:-python} -B "$H/support.py" "$RUNS/PIPE" "$W/read/support.json" 4 > "$W/support.log" & c=$!

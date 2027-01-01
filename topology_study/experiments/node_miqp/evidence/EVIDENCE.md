@@ -6,15 +6,15 @@ Written by `evidence.py` from the stored runs; plan: `PLAN_P0.md`. **Development
 
 **X+0**: X ordinary days. **X+k**: then k probing days. **NOORD**: the same days without orders, the control. Intervals: 95%, over groups of cases that share their draws.
 
-**Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.
+**Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, rounded to whole kW (10 to 15 kW here), no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.
 
-**Day ends** (`check_ends.py`): all 2,212 reported probing days were read again. Each reports the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader. The accuracy of all 2,228 records is that tree's, measured again. In 804 days it is another tree than the final hourly Leader, in 184 days another than the day's own end, so taking a wrong tree would have shown.
+**Day ends** (`check_ends.py`): 2,268 probing days were read again, 56 of them not reported here (PSN, LYN and CLO). Every recorded setting is exactly the one of its study (`../validation/settings.py`). Each day's result is the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader, by the full-precision scores and the method's own rule (`../validation/dual.py`). The accuracy of all 2,228 records is that tree's, measured again. In 825 days it is another tree than the final hourly Leader, in 185 days another than the day's own end, so taking a wrong tree would have shown.
 
 **State of the 88 sources**: 73 verified, 2 with an incomplete check, 13 superseded, 0 running.
 
 ## Q1. Does PROP find the tree from ordinary days?
 
-**On the synthetic cases, yes.** MAST accuracy is 95.7, 98.0 and 99.1% after 5, 6 and 8 days; the best other method that needs no truth, SB, has 51.9, 54.1 and 57.0%. No other method finds more than 2 of the 120 junction lines. On real feeders the answer depends on the size of the load: Q6.
+**MAST accuracy on the synthetic cases: PROP 95.7, 98.0 and 99.1% after 5, 6 and 8 days**; the best other method that needs no truth, SB, 51.9, 54.1 and 57.0%. PROP is ahead of every other method at every length (every interval above 0). The most junction lines that another method finds: 2 of 120; PROP finds 75, 89 and 109. On real feeders the answer depends on the size of the load: Q6.
 
 | data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | PROP less this row, points [95%] | better / worse / equal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -44,7 +44,7 @@ Park et al. was run on 48 cases. SB is a local search without the node MIQP. Sta
 
 ## Q2. Which parts of PROP are needed?
 
-**The search of wide nodes is needed** (about 41 points), and the width price together with re-selection (about 7 to 9 points). For the width price alone the interval is above 0 after 8 days only and cases go both ways. For votes, for swaps and for the exact node search against a greedy one, no gain is shown at a single length; over all 288 runs of 8, 6 and 5 days the exact search gains 1.1 points [0.2, 2.5], from few cases (19 better, 11 worse).
+**A gain is shown at both lengths for the search of wide nodes (+41.0 points at 8 days, +42.6 at 6) and the width price together with re-selection (+8.6 points at 8 days, +6.7 at 6).** At one length only: the width price alone (+2.2 points at 8 days, +0.9 at 6). At neither: votes (+0.3 points at 8 days, +0.1 at 6), swaps (+0.2 points at 8 days, +0.1 at 6) and the exact node search against a greedy one (+0.5 points at 8 days, +1.5 at 6). Over all 288 runs of 8, 6 and 5 days the exact node search less the greedy one is +1.09 points [+0.16, +2.52]: shown, 19 better and 11 worse.
 
 | data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | PROP less this row, points [95%] | better / worse / equal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -65,11 +65,11 @@ Park et al. was run on 48 cases. SB is a local search without the node MIQP. Sta
 | 5 days: PROP | 96 | 95.67 | 259 of 5976 | 73.9 | 57.2 | 0.949 | 75 of 120 | 70 | 19 / 0 | - | - |
 | 5 days: greedy union search in place of the node MIQP | 96 | 94.39 | 335 of 5976 | 75.9 | 60.5 | 0.954 | 79 of 120 | 59 | 20 / 0 | +1.27 [-0.08, +3.15] | 9 / 8 / 79 |
 
-State: accuracy and lines verified. **Check incomplete** for the certificates of three variants (no width price; no width price and re-selection; no wide-node search): 215 trees hold false junction lines that were never tested. "Not verified" is not zero.
+State: accuracy and lines verified. **Check incomplete** for the certificates of three variants (no width price; no width price and re-selection; no wide-node search): 215 trees hold false junction lines that were never tested. "Not verified" is not zero. Votes and swaps (ABL) ran with the registered run budget, which shortened problems in 4 of 384 runs; PROP's own rows did not.
 
 ## Q3. What do the orders of one probing day add?
 
-**With microgrids, a clear gain; with homes only, none is shown.** PROP 5+1 less the same day without orders (NOORD): microgrids +2.84 points [+1.76, +4.08], homes +0.23 points [-0.09, +0.70], all 96 cases +1.54 points [+0.92, +2.24]. Against eight ordinary days, all cases: +0.38 points [-0.02, +0.85].
+**With microgrids a gain is shown; with homes only none is shown.** PROP 5+1 less the same day without orders (NOORD): microgrids +2.84 points [+1.76, +4.08], homes +0.23 points [-0.09, +0.70], all 96 cases +1.54 points [+0.92, +2.24]. Against eight ordinary days, all cases: +0.38 points [-0.02, +0.85] (no difference shown).
 
 | data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | PROP less this row, points [95%] | better / worse / equal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -96,11 +96,13 @@ In the last two columns PROP is the row with the adopted settings. NOORD, 5+0, 6
 
 ## Q4. Would the same money spent by another rule do as well?
 
-**With the adopted settings, no** (the comparison of record, all 96 cases): PROP is ahead by +0.45 [+0.21, +0.72] over RAND-H, +0.42 [+0.06, +0.91] over RAND-F, +0.82 [+0.30, +1.39] over EXC. Every interval lies above 0. The gain comes from the cases with microgrids (+0.79 [+0.45, +1.14] over RAND-H, +0.67 [+0.17, +1.34] over RAND-F, +1.31 [+0.56, +2.19] over EXC); with homes only it is not shown (+0.10 [-0.20, +0.45] over RAND-H, +0.17 [-0.29, +0.66] over RAND-F, +0.33 [-0.10, +0.84] over EXC).
+**With the adopted settings, no: PROP is ahead of every rule** (the comparison of record, all 96 cases): PROP less the rule +0.45 [+0.21, +0.72] over RAND-H, +0.42 [+0.06, +0.91] over RAND-F, +0.82 [+0.30, +1.39] over EXC. Every interval lies above 0. Microgrids: a gain is shown over every rule (+0.79 [+0.45, +1.14] over RAND-H, +0.67 [+0.17, +1.34] over RAND-F, +1.31 [+0.56, +2.19] over EXC). Homes only: no gain is shown (+0.10 [-0.20, +0.45] over RAND-H, +0.17 [-0.29, +0.66] over RAND-F, +0.33 [-0.10, +0.84] over EXC).
 
-With the earlier settings too: PROP is ahead by +0.59 [+0.29, +0.93] over RAND-H, +0.47 [+0.21, +0.75] over RAND-F, +0.57 [+0.22, +0.93] over EXC on all 96 cases, almost all of it with microgrids.
+With the earlier settings PROP less the rule is +0.59 [+0.29, +0.93] over RAND-H, +0.47 [+0.21, +0.75] over RAND-F, +0.57 [+0.22, +0.93] over EXC on all 96 cases (every interval above 0); 86% of the customers gained are in cases with microgrids (microgrids: a gain is shown over every rule; homes: no gain is shown).
 
 RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions). RAND-F: random hours too, PROP's spending of the day (2). EXC: the most power for PROP's money in every hour (1). Repetitions are averaged within a case; certificates count every tree.
+
+**Was the money matched?** The rule fixed before the runs: yes, if the median over cases of the spend ratio is at least 0.95 for RAND-H and RAND-F. adopted settings RAND-H 0.998, RAND-F 0.995, EXC 1.000: matched; earlier settings RAND-H 0.997, RAND-F 0.992, EXC 1.000: matched. The median is the standard one (until 2026-12-31 the upper of the two middle cases).
 
 **Adopted settings, all 96 cases**
 
@@ -108,7 +110,7 @@ RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | homes: PROP | 48 | 99.43 | 17 of 2988 | 94.4 | 89.9 | 0.993 | 54 of 60 | 6 | 33 / 0 | - | - | 589 | 1 |
 | homes: RAND-H | 240 | 99.33 | 20 of 2988 | 92.4 | 86.5 | 0.989 | 52.4 of 60 | 9.2 | 130 / 1 | +0.10 [-0.20, +0.45] | 5 / 2 / 41 | 585 | 0.996 |
-| homes: RAND-F | 96 | 99.26 | 22 of 2988 | 92.1 | 86.0 | 0.989 | 53 of 60 | 9 | 52 / 2 | +0.17 [-0.29, +0.66] | 6 / 3 / 39 | 584 | 0.995 |
+| homes: RAND-F | 96 | 99.26 | 22 of 2988 | 92.1 | 86.0 | 0.989 | 53 of 60 | 9 | 52 / 2 | +0.17 [-0.29, +0.66] | 6 / 3 / 39 | 584 | 0.994 |
 | homes: EXC | 48 | 99.10 | 27 of 2988 | 89.3 | 81.0 | 0.986 | 49 of 60 | 13 | 24 / 0 | +0.33 [-0.10, +0.84] | 6 / 1 / 41 | 588 | 1.000 |
 | homes: NOORD | 48 | 99.20 | 24 of 2988 | 91.7 | 85.6 | 0.989 | 52 of 60 | 9 | 27 / 0 | +0.23 [-0.09, +0.70] | 4 / 2 / 42 | 0 | - |
 | microgrids: PROP | 48 | 99.50 | 15 of 2988 | 93.7 | 89.2 | 0.993 | 54 of 60 | 7 | 30 / 0 (1 true lines not tested) | - | - | 560 | 1 |
@@ -133,11 +135,11 @@ RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions
 | homes: NOORD | 48 | 99.20 | 24 of 2988 | 91.7 | 85.6 | 0.989 | 52 of 60 | 9 | 27 / 0 | +0.23 [-0.03, +0.60] | 5 / 2 / 41 | 0 | - |
 | microgrids: PROP | 48 | 99.60 | 12 of 2988 | 91.6 | 85.2 | 0.992 | 52 of 60 | 8 | 28 / 0 | - | - | 540 | 1 |
 | microgrids: RAND-H | 240 | 98.53 | 43.8 of 2988 | 85.7 | 75.7 | 0.981 | 47 of 60 | 16 | 76 / 1 | +1.06 [+0.65, +1.52] | 28 / 4 / 16 | 532 | 0.999 |
-| microgrids: RAND-F | 96 | 98.78 | 36.5 of 2988 | 88.7 | 80.3 | 0.983 | 50 of 60 | 13 | 30 / 1 | +0.82 [+0.41, +1.26] | 20 / 3 / 25 | 530 | 0.993 |
+| microgrids: RAND-F | 96 | 98.78 | 36.5 of 2988 | 88.7 | 80.3 | 0.983 | 50 of 60 | 13 | 30 / 1 | +0.82 [+0.41, +1.26] | 20 / 3 / 25 | 530 | 0.992 |
 | microgrids: EXC | 48 | 98.69 | 39 of 2988 | 86.7 | 77.6 | 0.980 | 49 of 60 | 15 | 16 / 0 | +0.90 [+0.35, +1.49] | 16 / 1 / 31 | 540 | 1.000 |
 | microgrids: NOORD | 48 | 96.65 | 100 of 2988 | 76.2 | 59.7 | 0.960 | 40 of 60 | 27 | 11 / 0 | +2.95 [+1.83, +4.20] | 29 / 2 / 17 | 0 | - |
 | all: PROP | 96 | 99.51 | 29 of 5976 | 92.8 | 87.3 | 0.992 | 106 of 120 | 14 | 56 / 1 | - | - | 546 | 1 |
-| all: RAND-H | 480 | 98.92 | 64.4 of 5976 | 88.9 | 80.8 | 0.985 | 99.2 of 120 | 25.6 | 206 / 1 | +0.59 [+0.29, +0.93] | 34 / 7 / 55 | 538 | 0.998 |
+| all: RAND-H | 480 | 98.92 | 64.4 of 5976 | 88.9 | 80.8 | 0.985 | 99.2 of 120 | 25.6 | 206 / 1 | +0.59 [+0.29, +0.93] | 34 / 7 / 55 | 538 | 0.997 |
 | all: RAND-F | 192 | 99.05 | 57 of 5976 | 90.8 | 84.0 | 0.986 | 103 of 120 | 21.5 | 86 / 1 | +0.47 [+0.21, +0.75] | 24 / 5 / 67 | 536 | 0.992 |
 | all: EXC | 96 | 98.95 | 63 of 5976 | 89.6 | 82.2 | 0.984 | 102 of 120 | 24 | 39 / 1 | +0.57 [+0.22, +0.93] | 21 / 3 / 72 | 545 | 1.000 |
 | all: NOORD | 96 | 97.93 | 124 of 5976 | 84.0 | 72.6 | 0.975 | 92 of 120 | 36 | 38 / 0 | +1.59 [+0.94, +2.33] | 34 / 4 / 58 | 0 | - |
@@ -146,7 +148,7 @@ State: earlier settings verified; adopted settings verified.
 
 ## Q5. How far does this hold?
 
-**Voltage noise and short cables are the weak points.** From 99.1% PROP falls to 91.7% and 76.4% at 1.5 and 2 times the noise, and to 80.4% with cabinet cables half as long. More days repair the first (99.1% after 18 days). Longer cables (99.1%) and four other layouts (99.4%) are no problem. On the other layouts, all homes, the orders gain +1.08 points [+0.24, +2.54] over the same day without orders.
+**After 8 days PROP has 99.1% in the normal setting. A loss is shown with voltage noise x1.5 (91.7%, -7.36 points [-10.10, -4.84]), voltage noise x2 (76.4%, -22.72 points [-28.53, -17.66]) and cabinet cables half as long (80.4%, -18.51 points [-24.79, -13.01]);** none is shown with cabinet cables twice as long (99.1%, +0.21 points [+0.04, +0.44]). More days under noise x1.5, the same 32 cases, against 8 days at normal noise: 8 days -6.12 points [-9.12, -3.82], 12 days -0.95 points [-1.76, -0.37], 18 days -0.15 points [-0.82, +0.42]. On four other layouts PROP has 99.4% after 8 days. There, all homes, the orders add +1.08 points [+0.24, +2.54] over the same day without orders (a gain is shown).
 
 | condition | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | this less normal, points [95%] | better / worse / equal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -200,7 +202,7 @@ Illustrative simulations on real feeder topologies and historical load profiles,
 
 ### RF1. Seven screened feeders, ordinary days, no microgrids
 
-**At the recorded load PROP does not find these networks; at three times the load it finds much more.** 20 days: 48.9% at x 1, 77.2% at x 3. PROP is ahead of SB in all four settings. The readings explain most of it: at x 1 they support only 52% of the true lines even after 20 days, at x 3 86%.
+**After 20 days PROP has 48.9% at the recorded load and 77.2% at three times the load** (the difference: +28.3 [+16.8, +39.7] points). PROP's mean is above SB's in 4 of 4 settings (x 1, 8 days: +11.8 [+3.8, +20.4]; x 1, 20 days: +17.7 [+5.7, +31.4]; x 3, 8 days: +25.3 [+14.6, +36.4]; x 3, 20 days: +22.6 [+13.6, +30.0]). The readings explain most of it: at x 1 they support only 52% of the true lines even after 20 days, at x 3 86%.
 
 | load, days, method | MAST accuracy, % | complete paths, % | behind junctions, % | true lines found | false lines | support: true lines that the readings favour (needs the truth) | certified: correct / wrong |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -240,7 +242,7 @@ Means over a feeder's two draws first, then over the seven feeders; lines and ce
 
 ### RF2. F101 and F34, four scenarios, one probing day at three loads
 
-**The gain from the orders grows with the load: +3.4, +5.5 and +7.5 points at x 1, x 2 and x 3.** It rests partly on single cases: without the best case of each load it is smaller, and at x 3 most of it goes. Two feeders, selected because the orders helped them; no interval is given.
+**PROP less the same day without orders: +3.4, +5.5 and +7.5 points at x 1, x 2 and x 3, larger at every step of the load.** It rests partly on single cases: without the best case of each load it is +1.9, +3.8 and +2.7. Two feeders, selected because the orders helped them; no interval is given.
 
 | load | PROP 5+0, % | NOORD 5+1, % | PROP 5+1, % | **PROP less NOORD, points** | F101 | F34 | without the best case | better / worse / equal | certified, 5+0: correct / wrong | NOORD 5+1 | PROP 5+1 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -277,7 +279,7 @@ Eight matched cases a load: the same network, customers, record, draws, starting
 | x 3 F34 scenario 2 | 77.0 | 73.8 | 77.0 | +3.3 | 46 | 46 | 46 | ABCE / 2 | ABCE / 2 | ABCE / 2 | 2 / 0 | 2 / 0 | 2 / 0 | 1019 | 506 | 0 / 45 | 0 / 74 | 0 / 79 |
 | x 3 F34 scenario 3 | 67.2 | 73.8 | 77.0 | +3.3 | 46 | 66 | 66 | ABCE / 1 | ABCDE / 1 | ABCDE / 1 | 2 / 0 | 2 / 0 | 2 / 0 | 1038 | 447 | 0 / 42 | 0 / 87 | 0 / 71 |
 
-**F101's long line A (38 customers) is found one day earlier with orders in one of the twelve cases** (x 3, scenario 0). At x 3 the day without orders finds it too in scenarios 1 and 3, and scenario 2 has it after 5+0; at x 1 and x 2 no day finds it.
+**F101's long line A (38 customers) is found with orders and not without in 1 of 12 cases** (x 3 scenario 0). The day without orders finds it too, anew, in x 3 scenario 1 and x 3 scenario 3; the start after 5+0 has it in x 3 scenario 2; no run finds it at x 1 and x 2.
 
 Support of every true line (H of the true tree without the line, less with it; needs the truth, is no certificate; below 0 the readings prefer the tree without it):
 
@@ -308,11 +310,11 @@ Support of every true line (H of the true tree without the line, less with it; n
 | x 3 F34 scenario 2 | A +363.3 B +354.0 C +6725.3 D +2.9 E +209.2 F +1.9 G -6.7 | A +516.2 B +450.2 C +8612.0 D +2.2 E +228.6 F -0.4 G -6.9 | A +592.4 B +516.1 C +8667.5 D +17.3 E +232.1 F +2.0 G -7.1 |
 | x 3 F34 scenario 3 | A +419.3 B +339.6 C +6849.0 D +12.1 E +210.6 F -4.7 G -6.9 | A +577.2 B +442.4 C +8682.4 D +15.3 E +248.6 F -2.5 G -7.1 | A +627.2 B +516.6 C +8780.0 D +19.6 E +245.8 F +1.8 G -7.1 |
 
-**Supporting evidence, kept in full:** F397 at x 1 and F95 at x 1 and x 3 (`../screened_feeders/RESULTS_RUNS.md`, `RESULTS_X3M.md`). With them the gain is +1.2 points at x 1 (four feeders, not shown) and +5.4 at x 3 (three feeders).
+**Supporting evidence, kept in full:** F397 at x 1 and F95 at x 1 and x 3 (`../screened_feeders/RESULTS_RUNS.md`, `RESULTS_X3M.md`). With them the mean over the feeders is +1.2 points at x 1 (4 feeders) and +5.4 points at x 3 (3 feeders).
 
 ### RF3. F101 and F34, scenario 0, load x 3: several probing days
 
-**F34 (the main probing case): the orders keep helping.** NOORD stays between 59 and 69% while PROP rises to 96.7% after five days with orders; line F is found from the second day with orders on, line D from the third. **F101 (complementary): the orders are one day earlier, and a second ordinary day does the same.** Two cases chosen because the orders helped there; one scenario.
+**F34 (the main probing case): 96.7% after five days with orders, 68.9% after the same days without** (without orders between 59 and 69% on all five days). With orders it finds line D from day 3 on (never without orders) and line F from day 2 on (never without orders). **F101 (complementary): 89.7% after one day with orders against 51.3%; the two stay apart.** With orders it finds line A from day 1 on (without orders from day 2), line D from day 2 on (never without orders) and line E from day 3 on (without orders from day 3). Two cases chosen because the orders helped there; one scenario.
 
 **Cost and result, day by day** (summed over the probing days; NOORD costs nothing)
 
@@ -354,7 +356,7 @@ In every row the true tree does not score better than the found one, so a missin
 
 **Scenarios 1 to 3 after three days with orders: +14.8, +9.8, +4.9 points against the same days without; mean +9.8. By the rule: the gain persists.** With scenario 0 (+21.3), which was chosen because the orders helped there, the mean of four is +12.7. Four related scenarios of one feeder: no interval and no test.
 
-**The gain is a more complete line F, not one more exact line.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold 10, 10, 9 of F's 11 customers, those without 0, 7, 5. MAST counts them; the strict measures do not: PROP finds 5, 4, 4 true lines, NOORD 5, 4, 5, and complete paths and F1 show no gain. In scenario 1 part of the difference can be the search: PROP's tree scores 1.37 better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is +4.9 (calculated after the results).
+**The gain is a more complete line F, not one more exact line.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold 10, 10, 9 of F's 11 customers, those without 0, 7, 5. MAST counts them; the strict measures do not: PROP finds 5, 4, 4 true lines, NOORD 5, 4, 5; the means of complete paths and F1 change by -6.6 points and -0.073. In scenario 1 part of the difference can be the search: PROP's tree scores 1.37 better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is +4.9 (calculated after the results).
 
 | scenario | days | NOORD: accuracy, % | NOORD: true paths, % | NOORD: true lines found | NOORD: false lines | NOORD: certified: correct / wrong | NOORD: searches stopped / all, largest gap | PROP: accuracy, % | PROP: true paths, % | PROP: true lines found | PROP: false lines | PROP: certified: correct / wrong | PROP: searches stopped / all, largest gap | **PROP less NOORD, points** | CNY settled, summed | kWh delivered, summed |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

@@ -4,7 +4,7 @@ Written 2026-12-29 (UTC). Asked for by the user on the same day. **Finished 2026
 
 ## Two facts that shape the plan
 
-1. **There are two versions of PROP's probing settings.** The adopted ones (2026-12-28: cap of 0.2 kW per customer, no customer limit, no budgets) have PROP's day on all 96 synthetic cases. Their benchmarks exist for seed 81; seeds 82-86 (BMK8286) run now, expected until 00:30-02:00 UTC on 2026-12-30.
+1. **There are two versions of PROP's probing settings.** The adopted ones (2026-12-28: cap of 0.2 kW per customer rounded to whole kW, no customer limit, no budgets) have PROP's day on all 96 synthetic cases. Their benchmarks exist for seed 81; seeds 82-86 (BMK8286) run now, expected until 00:30-02:00 UTC on 2026-12-30.
    The earlier settings have every arm on all 96 cases. All real-feeder runs, and P1, use the earlier settings.
    **Rule: no comparison mixes the two.** The adopted set is the main one where it is complete. The matched-spend table shows the complete earlier set, labelled so, until BMK8286 has passed its checks; then the adopted set takes its place.
 2. **F101 supports less than "probing finds the upstream line earlier".** Line A (38 customers) is found one day earlier with orders in one of F101's twelve matched cases (x 3, scenario 0: with orders at 5+1, without at 5+2). At x 3 the day without orders finds it too in scenarios 1 and 3, and in scenario 2 it is there after 5+0. At x 1 and x 2 no 5+1 day finds it.

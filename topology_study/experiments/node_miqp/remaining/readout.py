@@ -63,8 +63,13 @@ def x0_records(j, D):
     return out
 
 
-def cap_kw(name, version=2):
-    """The hour's aggregate power cap (kW) of a case at 5 + 1, from its passive history, as the day computed it."""
+def cap_version(S):
+    """The version of the power cap that a day's record says it ran with: 2 (earlier settings) or 3 (adopted). No default: a record without it is refused."""
+    return S["switches"]["cap"]["version"]
+
+
+def cap_kw(name, version):
+    """The hour's aggregate power cap (kW) of a case at 5 + 1, from its passive history, as the day computed it. version: `cap_version` of the day's record."""
     from dataclasses import replace
 
     from of_check import cap_of
@@ -101,7 +106,7 @@ def day_records(j, D):
     x = C.dual(e, r["feeder"], "5+1", method, day=r["splits"]["1"]["days"][0])
     x["missing_at_start"] = missing_lines(r["feeder"], r["splits"]["1"], e["trees"]["D"])
     if kind != "noord":
-        x.update(C.economics(r, cap_kw(r["feeder"])))
+        x.update(C.economics(r, cap_kw(r["feeder"], cap_version(r["splits"]["1"]))))
     return [x]
 
 
@@ -167,7 +172,7 @@ def feeder_day(j, D):
               solver=C.solves(log), seconds=e["seconds"], kept_TN=C.measures(name, e["trees"]["N:every"])["kept"])
     x["missing_at_start"] = missing_lines(name, S, e["trees"]["D"])
     if kind != "noord":
-        x.update(C.economics(r, cap_kw(name)))
+        x.update(C.economics(r, cap_kw(name, cap_version(S))))
     data, truth = PB.probed_data(PB.case(name, 6, mc.pf_of(S)), S), canonical(C.case(name).truth()[0])
     x["evidence"] = {}
     for h in (120, 144):

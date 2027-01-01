@@ -26,7 +26,7 @@ Written 2026-12-28, after the user's "Yes, adopt them". **Not applied to `paper/
 
 ## Settings to correct
 
-- Table of cases, row "Limits": 0.2 kW per customer (10 to 15 kW in the cases); no limit on customers or spending; transformer and voltage unchanged.
+- Table of cases, row "Limits": 0.2 kW per customer, rounded to whole kW and at least 1 kW (10, 11, 14 or 15 kW in the cases); no limit on customers or spending; transformer and voltage unchanged.
 - Implementation table, row "Orders": "$\kappa_R\le1$; $\psi=4348$~CNY per score unit; at most 0.2~kW per customer".
 - Table of exact and approximate parts: "model and range of $\kappa_R$" becomes "model of $\kappa_R$".
 - State as assumptions: the operator knows each participant's largest possible change and the power factor of its device.

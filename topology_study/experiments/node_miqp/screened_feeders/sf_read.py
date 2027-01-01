@@ -15,6 +15,9 @@ from pathlib import Path
 
 import stored
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from validation.tolerances import CAP_KW  # noqa: E402
+
 ORDER, PROBE = ("F83", "F101", "F100", "F397", "F34", "F95", "F36"), ("F101", "F34", "F397", "F95")
 GROUPS = ("SFM1", "SFP20", "SFM2", "SFM2b", "SFH6", "SFML", "SFP8", "SFX20", "SFX8")
 mean = lambda v: sum(v)/len(v) if len(v) else float("nan")
@@ -40,6 +43,7 @@ def tree_of(f, tree):
 
 
 def economics(day, cap):
+    """The day's orders. cap: the hour's cap (kW), computed again with the method's own function. At the cap: within 1 W of it, as in every other table (until 2026-12-31: 99.9% of it, which counted more hours)."""
     H = day["hourly"]
     with_order = [h for h in H if h.get("order")]
     D = [h["delivery"] for h in H if h.get("delivery")]
@@ -49,7 +53,7 @@ def economics(day, cap):
     offered = [[max(d["offered_up"].values(), default=0.), max(d["offered_down"].values(), default=0.)] if "offered_up" in d else None for d in D]
     return dict(committed=day["cost"], settled=day["settled"], hours=len(with_order), orders=sum(len(h["order"]) for h in with_order), participants=len({i for h in with_order for i in h["order"]}),
                 kwh_accepted=total("kwh_accepted"), kwh_delivered=total("kwh_delivered"), kwh_short=total("kwh_short"), kwh_reverse=total("kwh_reverse"), cap=cap,
-                share=[round(k/cap, 4) for k in kw], at_cap=sum(k >= .999*cap for k in kw), at_twelve=sum(len(h["order"]) >= 12 for h in with_order),
+                share=[round(k/cap, 4) for k in kw], at_cap=sum(k >= cap-CAP_KW for k in kw), at_twelve=sum(len(h["order"]) >= 12 for h in with_order),
                 limits=dict(sum((collections.Counter(d.get("at_limit") or {}) for d in D), collections.Counter())), offered_max=offered,
                 offered_kw=[[sum(d["offered_up"].values()), sum(d["offered_down"].values())] if "offered_up" in d else None for d in D], hourly_cost=[h["cost"] or 0. for h in H],
                 hourly_kw=[[sum(v for v in (h.get("order") or {}).values() if v > 0), -sum(v for v in (h.get("order") or {}).values() if v < 0)] for h in H],

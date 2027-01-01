@@ -8,7 +8,9 @@ Conventions of every table and figure:
     are not independent (the four layouts are the same in every seed, and this dependence is not removed);
   - better / worse / tied counts cases by their (mean) meters kept; the sign tests are exact and two-sided, over the
     cases and over the groups' summed differences;
-  - a certificate count that is not known for every tree is None in every sum ("not verified"), never a smaller number or 0.
+  - a certificate count that is not known for every tree is None in every sum ("not verified"), never a smaller number or 0;
+  - nothing is dropped in silence: a record that stands twice, a case with another number of repetitions, a value that only some
+    repetitions have, and a comparison of two methods on different cases are errors.
 """
 import json
 import math
@@ -35,13 +37,20 @@ def pick(R, point, method, part="A+M", seeds=None):
                 and (seeds is None or r["seed"] in seeds):
             by[r["case"]].append(r)
     out = {}
+    if len({len(rs) for rs in by.values()}) > 1:
+        raise ValueError(f"{point} {method}: {sorted({len(rs) for rs in by.values()})} repetitions a case")
     for c, rs in by.items():
+        if len({r.get("rep", 1) for r in rs}) != len(rs):
+            raise ValueError(f"{point} {method} {c}: a repetition stands twice")
+        part_of = [k for k in SUMS if k not in KNOWN and 0 < sum(r.get(k) is not None for r in rs) < len(rs)]
+        if part_of:
+            raise ValueError(f"{point} {method} {c}: only some repetitions have {part_of}")
         x = dict(rs[0], reps=len(rs), all=rs)
         for k in SUMS:
             if k in KNOWN and any(r.get(k) is None for r in rs):
                 x[k] = None
-            elif any(r.get(k) is not None for r in rs):
-                x[k] = sum(r.get(k) or 0 for r in rs)/len(rs)
+            elif all(r.get(k) is not None for r in rs):
+                x[k] = sum(r[k] for r in rs)/len(rs)
         x["stopped"] = sum((r.get("solver") or {}).get("stopped", 0) for r in rs)
         x["miqps"] = sum((r.get("solver") or {}).get("miqps", 0) for r in rs)
         x["max_gap"] = max((r.get("solver") or {}).get("max_gap", 0) for r in rs)
@@ -74,8 +83,10 @@ def sign(b, w):
 
 
 def pair(X, Y, key="kept", draws=20000, seed=813):
-    """X minus Y over their common cases."""
-    C = sorted(set(X) & set(Y))
+    """X minus Y, case by case. Both must hold the same cases; a comparison on fewer is asked for by giving fewer."""
+    if set(X) != set(Y):
+        raise ValueError(f"other cases: {len(set(X)-set(Y))} only in the first, {len(set(Y)-set(X))} only in the second")
+    C = sorted(X)
     d = {c: X[c][key]-Y[c][key] for c in C}
     G = defaultdict(lambda: [0., 0])
     for c in C:

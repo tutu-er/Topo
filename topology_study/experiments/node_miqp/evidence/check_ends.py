@@ -1,15 +1,16 @@
-"""Does every reported 5+1 and later result come from the DUAL day end? Every probing day of the run archive that a table reports. No search.
+"""Is every reported 5+1 and later result the DUAL tree of a day that ran with its study's settings? Every probing day of the run archive. No search.
 
     python -B check_ends.py RUNS FACTS OUT.json [KEPT]      RUNS: the run archive; FACTS: ../certificates/facts.py's files; KEPT: the folder with adopted.json
-                                                            needs ptid/method/mast.py on the path (the accuracy measure), no case code
+                                                            needs ptid/method/mast.py on the path (the accuracy measure), and .. for validation/; no case code
 
 The day end DUAL (leader_fixed.py --dual): two last searches with PROP's settings (arm WGT, 3600 s a problem), one from new trees (N), one from the day's final Leader (L); the tree with the lower score H is the result D.
 A tree without any shared line is a tree. For every day:
-  1 both searches are there with a tree, the limits are PROP's, and the end repeats the day's own (`ok_a`)
-  2 D is the tree of the search with the lower H (a tie within 0.001: N), and neither the final Leader nor the day's own end stands in its place
-  3 the probing settings are those of its study: the adopted ones (cap version 3) or the earlier ones, never both in one study
-  4 the accuracy of D, measured here again, is the one in the table's record
-A record without a day, a day without a record, or any difference is an error."""
+  1 every recorded setting is exactly the one of its group (../validation/settings.py): battery model, cap, offers, weights, kappa, limits, penalty, solver limits, switches, code; adopted and earlier settings are never in one study
+  2 both searches are there with a tree, the limits are PROP's, and the end repeats the day's own (`ok_a`)
+  3 D is the tree of the search with the lower full-precision H, by the rule of the method itself (a tie within 1e-9: N; ../validation/dual.py), and neither the final Leader nor the day's own end stands in its place
+  4 its sums of money and energy agree, and no order is above the cap it logged (../validation/economics.py)
+  5 the accuracy of D, measured here again, is the one in the table's record
+A record without a day, a day without a record (but for the groups in UNREPORTED, which no table of the package uses yet), or any difference is an error."""
 
 import json
 import re
@@ -20,53 +21,37 @@ from pathlib import Path
 from ptid.method.mast import metrics
 from ptid.method.sets import canonical
 
-LIMITS = dict(arm="WGT", node_seconds=3600., first_seconds=3600.)
-GROUPS = dict(LAY81="LAY", LAY8286b="LAY", PSI81="PSI", PSI8286="PSI", CLN81="CLN", CLN8286="CLN", BMK81="BMK", BMK8286="BMK", EDP1="EDP", EDP2="EDP", EDP3="EDP", EDM1="EDM", EDM2="EDM",
-              SFM1="SFM", SFM2="SFM", SFM2b="SFM", X2M="X2M", X3MA="X3M", X3MB="X3M", LONG5="LONG", LONG10="LONG", LONGS2="LONGS", LONGS3="LONGS")          # group: study
-ADOPTED = ("CLN", "BMK")                                                  # the studies with the probing settings of 2026-12-28 (cap version 3); all others have the earlier ones
-LATER = ("BMK8286", "LONGS2", "LONGS3")                                   # read as soon as they have passed
-NAMES = dict(noord="NOORD", proposed="PROP", new="PROP")
+from validation import dual, economics, settings
+
+UNREPORTED = {"PSN": "value of the evidence, adopted settings", "LYN": "other layouts, adopted settings", "CLO": "seed 81 again, earlier settings: a repeat, superseded"}          # checked like the others; TRN has no day of its own
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 tree = lambda T: canonical(tuple(C) for C in T)
 
 
 def ends(runs):
-    """{(study, case, days before + probing days, rule, repetition): the day's end}, and the settings of the studies' days"""
-    E, V = {}, defaultdict(set)
-
-    def settings(study, path):
-        V[study] |= set(re.findall(r'"cap": {"version": (\d)', path.read_text(encoding="utf-8")))
-
-    def put(k, e):
-        assert k not in E, k
-        E[k] = e
-    for part in ("P13S81", "P13S82to86"):
-        settings("P13", runs/f"P13/{part}/plan.jsonl")
-        for c, e in load(runs/f"P13/{part}/prop_end.json").items():
-            put(("P13", c, "5+1", "PROP", 1), e)
-        for p in sorted((runs/f"P13/{part}/jobs").glob("*/end.json")):
-            (c, e), = load(p).items()
-            settings("P13", p.parent/"day.jsonl")
-            rule, rep = re.match(r"(RAND-H|RAND-F|EXC)(\d+)_", p.parent.name).groups()
-            put(("P13", c, "5+1", rule, int(rep)), e)
-    for c, e in load(runs/"P1_closedR/end_WGTnoord_s8186.json").items():
-        put(("P13", c, "5+1", "NOORD", 1), e)
-    for g in GROUPS:
-        if g in LATER and not (runs/"PIPE"/g/"PASSED").exists():
+    """{(study, case, days before + probing days, rule, repetition): the day's end}, {study: its settings}, and what is wrong with the days' settings, results or sums"""
+    E, V, bad = {}, defaultdict(set), []
+    for g, job, method, rep, psi, case, row, e in settings.days(runs):
+        study, (S, day) = settings.STUDY[g], (row["splits"]["1"], row["splits"]["1"]["days"][0])
+        chain = re.search(r"_(\d+)p(\d+)$", job)
+        m = re.match(r"[a-z]+(\d+)_", job) if g[:3] == "EDM" else None
+        k = (study, case, "+".join(chain.groups()) if chain else f"5+{m[1]}" if m else "5+1", method if psi is None else f"PROP {psi}", rep)
+        if k in E:
+            bad.append(f"{' '.join(map(str, k))}: two days ({g} {job})")
             continue
-        for p in sorted((runs/"PIPE"/g/"jobs").glob("*/end.json")):
-            if not (p.parent/"done.json").exists():                        # a job that failed and ran again in another group (SFM2b)
-                continue
-            (c, e), = load(p).items()
-            settings(GROUPS[g], p.parent/"day.jsonl")
-            j = p.parent.name
-            rule, rep = re.match(r"(RAND-H|RAND-F|EXC|noord|proposed|new|psi)(\d*)_?", j).groups()
-            chain = re.search(r"_(\d+)p(\d+)$", j)
-            point = "+".join(chain.groups()) if chain else f"5+{rep}" if g[:3] == "EDM" else "5+1"
-            if rule == "psi":
-                rule, rep = "PROP psi"+rep, 1
-            put((GROUPS[g], c, point, NAMES.get(rule, rule), int(rep) if rule[0] in "RE" else 1), e)
-    return E, V
+        E[k] = e
+        before, probing = map(int, k[2].split("+"))
+        if S["hours"] != 24*(before+probing):
+            bad.append(f"{' '.join(map(str, k))}: {S['hours']} hours")
+        try:
+            V[study].add(settings.check_day(row, g, method, case, rep, psi)["settings"])
+            settings.check_end(e, row, f"{g} {job}")
+            dual.check(e, f"{g} {job}")
+            cap = economics.adopted_cap(economics.customers(case)) if settings.GROUPS[g]["settings"] == "adopted" else economics.logged_cap(day["hourly"])
+            bad += [f"{g} {job} {case}: {x}" for x in economics.problems(day, cap)]
+        except (settings.Refused, dual.Wrong, ValueError) as x:
+            bad.append(str(x))
+    return E, V, bad
 
 
 def records(runs, kept):
@@ -98,19 +83,13 @@ def records(runs, kept):
 def main(runs, facts, out, kept=None):
     runs = Path(runs)
     F = {k: v for n in ("main", "real", "screened") for k, v in load(Path(facts)/f"{n}.json").items()}
-    (E, V), bad, T, seen, size = ends(runs), [], defaultdict(lambda: defaultdict(int)), set(), {}
-    bad += [f"{g}: cap versions {sorted(v)}" for g, v in V.items() if v != {"3"} and (g in ADOPTED or not v <= {"1", "2"})]
+    (E, V, bad), T, seen, size = ends(runs), defaultdict(lambda: defaultdict(int)), set(), {}
+    bad += [f"{g}: {sorted(v)} settings in one study" for g, v in V.items() if len(v) != 1]
     for k, e in E.items():
         t, w = T[k[0]], e["why"]["D"]
         t["days"] += 1
-        say = lambda x: bad.append(f"{' '.join(map(str, k))}: {x}")
-        if not all(e["trees"].get(q) is not None for q in ("D", "N:every", "L:every")) or e["ok_a"] is not True or {q: e["dual_limits"].get(q) for q in LIMITS} != LIMITS:
-            say("not a complete DUAL end with PROP's limits")
-            continue
         D, N, L, own, leader = (tree(e["trees"][q]) for q in ("D", "N:every", "L:every", "logged", "L0"))
-        path = "N" if w["H_N"] <= w["H_L"]+1e-3 else "L"
-        if w["path"] != path or D != dict(N=N, L=L)[path] or abs(w["H"]-min(w["H_N"], w["H_L"])) > 1e-3 or w["identical"] != (N == L):
-            say(f"the result is not the better search's tree: {w}")
+        path = w["path"]                                                   # checked in `ends`
         for q, v in (("N", path == "N" and N != L), ("L", path == "L" and N != L), ("same", N == L), ("other than the final Leader", D != leader), ("other than the day's own end", D != own)):
             t[q] += bool(v)
         f = F[k[1]]
@@ -124,13 +103,13 @@ def main(runs, facts, out, kept=None):
             bad.append(f"{' '.join(map(str, k))}: {v} customers in {source}, {size[k]} in the DUAL tree")
         seen.add(k)
         T[k[0]]["records"] += 1
-    bad += [f"{' '.join(map(str, k))}: a day that no record reports" for k in size if k not in seen]
+    bad += [f"{' '.join(map(str, k))}: a day that no record reports" for k in size if k not in seen and k[0] not in UNREPORTED]
     q = ("days", "records", "same", "N", "L", "other than the final Leader", "other than the day's own end")
     print("| study | days | records checked | both searches the same tree | kept: from new trees | kept: from the Leader | result other than the final Leader | other than the day's own end | probing settings |\n|---|"+"---:|"*7+"---|")
     for g, t in T.items():
-        print(f"| {g} | "+" | ".join(str(t[z]) for z in q)+f" | {'adopted' if g in ADOPTED else 'earlier'} |")
+        print(f"| {g} | "+" | ".join(str(t[z]) for z in q)+f" | {' and '.join(sorted(V[g]))}{'; not reported yet: '+UNREPORTED[g] if g in UNREPORTED else ''} |")
     print(f"| **all** | "+" | ".join(str(sum(t[z] for t in T.values())) for z in q)+" | |")
-    Path(out).write_text(json.dumps(dict(studies={g: {z: t[z] for z in q} for g, t in T.items()}, days=len(E), records=R, errors=bad), indent=1)+"\n", encoding="utf-8", newline="\n")
+    Path(out).write_text(json.dumps(dict(studies={g: dict({z: t[z] for z in q}, settings=" and ".join(sorted(V[g])), reported=g not in UNREPORTED) for g, t in T.items()}, days=len(E), records=R, errors=bad), indent=1)+"\n", encoding="utf-8", newline="\n")
     print("DAY ENDS PASSED" if not bad else f"{len(bad)} ERRORS", len(E), "days", R, "records")
     print("\n".join(bad[:20]))
     return bool(bad)

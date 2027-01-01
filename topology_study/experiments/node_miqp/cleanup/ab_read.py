@@ -13,7 +13,6 @@ import plan
 import readout as R
 
 NEAR = .5                                    # points: the registered limit of the old psi study
-CAP = R.cap_kw
 
 
 def passed(runs, g):
@@ -24,8 +23,7 @@ def passed(runs, g):
 
 
 def records(runs, kind, old, seeds, want=lambda j: True):
-    """The jobs' records. The power limit is the one of the settings the days ran with (version 3 new, 2 old)."""
-    R.cap_kw = lambda name, version=2: CAP(name, 2 if old else 3)
+    """The jobs' records. The power limit is the one each day's record says it ran with (readout.cap_version: 3 new, 2 old)."""
     out = []
     for part in ("81", "8286") if len(seeds) > 1 else ("81",):
         g = kind+part
@@ -72,7 +70,6 @@ def psn(runs, S, old, seeds):
 
 
 def lyn(runs, S, old, seeds):
-    R.cap_kw = lambda name, version=2: CAP(name, 2)
     base = []                                # the start, 6 + 0, SB and the day without orders place no order: stored
     for g in ("LAY81", "LAY8286b") if len(seeds) > 1 else ("LAY81",):
         D = passed(runs, g)

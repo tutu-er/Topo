@@ -34,14 +34,19 @@ def split(text, head):
 
 
 def make(pipe, kept, new):
-    """Every reading and table in the folder `new`, the studies beside each other."""
+    """Every reading and table in the folder `new`, the studies beside each other; LONGS after LONG, since it compares its scenario 0 with that reading."""
     code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import sf_lines as R; R.show({','.join(str(kept/k) for k in KEEPS[:6])!r}, {str(kept/KEEPS[6])!r}, {str(new/'LINES.md')!r}, {str(kept/KEEPS[7])!r})"
     P = [("LINES", subprocess.Popen([sys.executable, "-B", "-c", code], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8"))]
-    for n, (script, kind, _, _, _) in STUDIES.items():
+    def study(n, *more):
+        script, kind = STUDIES[n][:2]
         env = dict(os.environ, **({"SF_KIND": kind} if kind else {}))
-        code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import {script[:-3]} as R; R.measure({str(pipe)!r}, {str(new/n)+'.json'!r}); R.show({str(new/n)+'.json'!r}, {str(new/n)+'.md'!r})"
-        P.append((n, subprocess.Popen([sys.executable, "-B", "-c", code], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")))
+        code = f"import sys; sys.path.insert(0, {str(HERE)!r}); import {script[:-3]} as R; R.measure({', '.join(repr(str(a)) for a in (pipe, new/(n+'.json'), *more))}); R.show({str(new/n)+'.json'!r}, {str(new/n)+'.md'!r})"
+        return n, subprocess.Popen([sys.executable, "-B", "-c", code], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    P += [study(n) for n in STUDIES if n != "LONGS"]
     out = {n: (p.communicate()[0], p.returncode) for n, p in P}
+    if out["LONG"][1] == 0:
+        n, p = study("LONGS", new/"LONG.json")
+        out[n] = (p.communicate()[0], p.returncode)
     for n, (text, code) in out.items():
         assert code == 0, f"{n}: {text[-1500:]}"
 

@@ -1,8 +1,9 @@
-"""The probing days with the settings adopted on 2026-12-28 (hour's cap 0.2 kW a customer, no customer limit, no budgets; code d10a7409), measured like the paper's records. No search.
+"""The probing days with the settings adopted on 2026-12-28 (hour's cap 0.2 kW a customer, rounded to whole kW, at least 1; no customer limit, no budgets; code d10a7409), measured like the paper's records. No search.
 
     python -B adopted.py RUNS OUT.json      groups CLN81, CLN8286 (PROP) and BMK81, BMK8286 (RAND-H 5, RAND-F 2, EXC 1); a group that has not passed is left out and named
 
-Needs the case code fbe496d, remaining/ and paper/scripts on the path. One record a day: collect.dual (accuracy, lines, certificates of the DUAL tree) and collect.economics."""
+Needs the case code fbe496d, remaining/, paper/scripts and .. (validation/) on the path. One record a day: collect.dual (accuracy, lines, certificates of the DUAL tree) and collect.economics. Every recorded setting, the day end's choice
+and the cap of every day are checked first (validation/); the benchmarks logged their cap, PROP's days did not: theirs is the same function of the same case."""
 
 import json
 import sys
@@ -11,6 +12,7 @@ from pathlib import Path
 import collect as C
 import plan
 import readout as R
+from validation import dual, economics, settings
 
 RULES = {"RAND-H": 5, "RAND-F": 2, "EXC": 1}
 plain = C.measures
@@ -31,17 +33,17 @@ def measures(name, tree):
 
 
 def day(D, job, name, method, rep):
+    """The record of one day. D: the group's folder."""
     r, = R.rows(D/"jobs"/job/"day.jsonl")
     S, end = r["splits"]["1"], R.load(D/"jobs"/job/"end.json")[name]
     H = S["days"][0]["hourly"]
     assert r["feeder"] == name and len(H) == 24
-    if method == "PROP":
-        assert S["switches"]["cap"] == dict(version=3, kw_per_customer=.2) and not any(r["budget"][k] for k in ("homes", "cap_hour", "cap_day")), f"{job}: not the adopted settings"
-        cap = float(round(.2*C.case(name).n))
-    else:
-        b, cap = S["baseline"], {round(h["baseline"]["cap_kw"], 6) for h in H if "baseline" in h}
-        assert (b["rule"], b["rep"]) == (method, rep) and len(cap) == 1, job
-        cap = cap.pop()
+    assert settings.check_day(r, D.name, method, name, rep)["settings"] == "adopted", job
+    settings.check_end(end, r, job)
+    dual.check(end, job)
+    cap = economics.adopted_cap(C.case(name).n)
+    assert economics.logged_cap(H) in (None, cap) and (method == "PROP" or economics.logged_cap(H) == cap), f"{job}: another cap"
+    assert not economics.problems(S["days"][0], cap), f"{job}: {economics.problems(S['days'][0], cap)}"
     q = C.dual(end, name, "5+1", method, rep, day=S["days"][0])
     q.update(C.economics(r, cap), most=max((len(h["order"]) for h in H if h.get("order")), default=0))
     if method != "PROP":

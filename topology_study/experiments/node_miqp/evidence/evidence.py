@@ -4,7 +4,9 @@
                                                needs numpy, ../../../paper/scripts (lib.py), ../screened_feeders and ../certificates; no case code
 How the kept readings are made and compared: run.sh.
 
-Four statements, never mixed: accuracy (MAST), structure (paths and lines), support (what the readings say for a true line; needs the truth), certificates (what the method itself claims)."""
+Four statements, never mixed: accuracy (MAST), structure (paths and lines), support (what the readings say for a true line; needs the truth), certificates (what the method itself claims).
+
+No sentence of the text holds a result of its own: every number, direction and "shown" is computed here from the records (`shown`: the 95% interval lies on one side of 0), so a changed result changes the sentence."""
 
 import csv
 import hashlib
@@ -13,11 +15,13 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parents[2]/"paper/scripts"), str(HERE.parent/"screened_feeders"), str(HERE.parent/"certificates")]
+sys.path[:0] = [str(HERE.parents[2]/"paper/scripts"), str(HERE.parent/"screened_feeders"), str(HERE.parent/"certificates"), str(HERE.parent)]
 import certificates as K  # noqa: E402
 import lib as L  # noqa: E402
 import sf_read as SR  # noqa: E402
 import stored  # noqa: E402
+from validation import economics  # noqa: E402
+from validation.tolerances import DECISIONS  # noqa: E402
 
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 acc, mean = SR.acc, SR.mean
@@ -28,6 +32,21 @@ HEAD = ["data and method", "trees", "MAST accuracy, %", "customers misplaced", "
 
 def md(head, rows, left=1):
     return ["| "+" | ".join(head)+" |", "|"+"---|"*left+"---:|"*(len(head)-left), *("| "+" | ".join(map(str, r))+" |" for r in rows), ""]
+
+
+def pts(d):
+    """A paired difference in words."""
+    return f"{d['diff']:+.2f} points [{d['lo']:+.2f}, {d['hi']:+.2f}]"
+
+
+def shown(d):
+    """1: the interval of a paired difference lies above 0; -1: below; 0: neither, so no difference is shown."""
+    return 1 if d["lo"] > 1e-9 else -1 if d["hi"] < -1e-9 else 0
+
+
+def listed(v):
+    v = list(v)
+    return v[0] if len(v) == 1 else ", ".join(v[:-1])+" and "+v[-1] if v else "none"
 
 
 def cert(X):
@@ -70,18 +89,22 @@ class Evidence:
 
     # ------------------------------------------------------------------ Q1 to Q5: the 96 synthetic cases
     def q1(self):
-        rows = []
-        for d in (5, 6, 8):
-            ref = self.pick(f"{d}+0", "PROP")
-            rows += [row(f"{d} days: {NAME.get(m, m)}", self.pick(f"{d}+0", m), None if m == "PROP" else ref) for m in ("PROP", "SB", "RNJ-t", "RG-t", "Flynn", "best builder")]
-            late = range(84, 87)
-            rows.append(row(f"{d} days: Park et al., seeds 84-86", self.pick(f"{d}+0", "Park"), self.pick(f"{d}+0", "PROP", seeds=late)))
-        a = {d: L.total(self.pick(f"{d}+0", "PROP"))["mast"] for d in (5, 6, 8)}
-        b = {d: L.total(self.pick(f"{d}+0", "SB"))["mast"] for d in (5, 6, 8)}
+        rows, D, others = [], (5, 6, 8), ("SB", "RNJ-t", "RG-t", "Flynn", "best builder")
+        for d in D:
+            ref, P = self.pick(f"{d}+0", "PROP"), self.pick(f"{d}+0", "Park")
+            rows += [row(f"{d} days: {NAME.get(m, m)}", self.pick(f"{d}+0", m), None if m == "PROP" else ref) for m in ("PROP", *others)]
+            rows.append(row(f"{d} days: Park et al., seeds {min(r['seed'] for r in P.values())}-{max(r['seed'] for r in P.values())}", P, {c: ref[c] for c in P}))
+        T = {(d, m): L.total(self.pick(f"{d}+0", m)) for d in D for m in ("PROP", *others, "Park")}
+        line = lambda m: listed(f"{T[d, m]['mast']:.1f}" for d in D)
+        best = {d: max((m for m in (*others[:-1], "Park")), key=lambda m: T[d, m]["mast"]) for d in D}            # without the one that is chosen with the truth
+        ahead = all(shown(L.pair({c: r for c, r in self.pick(f"{d}+0", "PROP").items() if c in self.pick(f"{d}+0", m)}, self.pick(f"{d}+0", m))) == 1 for d in D for m in (*others, "Park"))
+        assert len(set(best.values())) == 1, best
+        most, of = max((T[d, m]["cab"], T[d, m]["cabs"]) for d in D for m in (*others, "Park"))
         return ["## Q1. Does PROP find the tree from ordinary days?", "",
-                f"**On the synthetic cases, yes.** MAST accuracy is {a[5]:.1f}, {a[6]:.1f} and {a[8]:.1f}% after 5, 6 and 8 days; the best other method that needs no truth, SB, has {b[5]:.1f}, {b[6]:.1f} and {b[8]:.1f}%. "
-                "No other method finds more than 2 of the 120 junction lines. On real feeders the answer depends on the size of the load: Q6.", "",
-                *self.table("q1_passive", HEAD, rows), "Park et al. was run on 48 cases. SB is a local search without the node MIQP. State: verified.", ""]
+                f"**MAST accuracy on the synthetic cases: PROP {line('PROP')}% after {listed(map(str, D))} days**; the best other method that needs no truth, {best[5]}, {line(best[5])}%. "
+                f"PROP is {'ahead of every other method at every length (every interval above 0)' if ahead else 'not ahead of every other method at every length'}. "
+                f"The most junction lines that another method finds: {most:.0f} of {of:.0f}; PROP finds {listed(format(T[d, 'PROP']['cab'], '.0f') for d in D)}. On real feeders the answer depends on the size of the load: Q6.", "",
+                *self.table("q1_passive", HEAD, rows), f"Park et al. was run on {T[8, 'Park']['N']} cases. SB is a local search without the node MIQP. State: verified.", ""]
 
     def q2(self):
         rows = []
@@ -89,11 +112,19 @@ class Evidence:
             ref = self.pick(f"{d}+0", "PROP")
             rows += [row(f"{d} days: PROP", ref), *(row(f"{d} days: {NAME[m]}", self.pick(f"{d}+0", m), ref) for m in V)]
         bad = sum(r.get("false_cert") is None for r in self.R if r["point"] in ("8+0", "6+0") and r["method"] in ("PROP-price", "PROP-price-reselect", "PROP-nodeMIQP"))
+        PART = {"PROP-nodeMIQP": "the search of wide nodes", "PROP-price-reselect": "the width price together with re-selection", "PROP-price": "the width price alone", "PROP-votes": "votes", "PROP-swaps": "swaps", "PROP-greedy": "the exact node search against a greedy one"}
+        G = {m: {d: L.pair(self.pick(f"{d}+0", "PROP"), self.pick(f"{d}+0", m)) for d in (8, 6)} for m in PART}
+        tell = lambda m: f"{PART[m]} ({G[m][8]['diff']:+.1f} points at 8 days, {G[m][6]['diff']:+.1f} at 6)"
+        both, one, no = ([m for m in PART if f([shown(G[m][d]) == 1 for d in (8, 6)])] for f in (all, lambda v: any(v) and not all(v), lambda v: not any(v)))
+        runs = lambda m: {(d, c): r for d in (8, 6, 5) for c, r in self.pick(f"{d}+0", m).items()}
+        cut = [sum((load(p)["budget"]["shortened"] or {}).values()) for g in ("ABL81", "ABL8286") for p in sorted((self.runs/"PIPE"/g/"jobs").glob("*/row.json"))]
+        g = L.pair(runs("PROP"), runs("PROP-greedy"))
         return ["## Q2. Which parts of PROP are needed?", "",
-                "**The search of wide nodes is needed** (about 41 points), and the width price together with re-selection (about 7 to 9 points). For the width price alone the interval is above 0 after 8 days only and cases go both ways. "
-                "For votes, for swaps and for the exact node search against a greedy one, no gain is shown at a single length; over all 288 runs of 8, 6 and 5 days the exact search gains 1.1 points [0.2, 2.5], from few cases (19 better, 11 worse).", "",
+                f"**A gain is shown at both lengths for {listed(tell(m) for m in both)}.** At one length only: {listed(tell(m) for m in one)}. At neither: {listed(tell(m) for m in no)}. "
+                f"Over all {g['cases']} runs of 8, 6 and 5 days the exact node search less the greedy one is {pts(g)}: {'shown' if shown(g) == 1 else 'not shown'}, {g['better']} better and {g['worse']} worse.", "",
                 *self.table("q2_parts", HEAD, rows),
-                f"State: accuracy and lines verified. **Check incomplete** for the certificates of three variants (no width price; no width price and re-selection; no wide-node search): {bad} trees hold false junction lines that were never tested. \"Not verified\" is not zero.", ""]
+                f"State: accuracy and lines verified. **Check incomplete** for the certificates of three variants (no width price; no width price and re-selection; no wide-node search): {bad} trees hold false junction lines that were never tested. \"Not verified\" is not zero. "
+                f"Votes and swaps (ABL) ran with the registered run budget, which shortened problems in {sum(map(bool, cut))} of {len(cut)} runs; PROP's own rows did not.", ""]
 
     def q3(self):
         rows = []
@@ -103,15 +134,24 @@ class Evidence:
                      row(f"{name}: **PROP 5+1, adopted settings**", ref), row(f"{name}: PROP 5+1, earlier settings", self.pick("5+1", "PROP", part), ref), row(f"{name}: 8 ordinary days", self.pick("8+0", "PROP", part), ref)]
         g = {p: L.pair(self.pick("5+1", "PROP", p, adopted=True), self.pick("5+1", "NOORD", p)) for p in ("A", "M", "A+M")}
         e8 = L.pair(self.pick("5+1", "PROP", adopted=True), self.pick("8+0", "PROP"))
-        s = lambda d: f"{d['diff']:+.2f} points [{d['lo']:+.2f}, {d['hi']:+.2f}]"
+        word = {1: "a gain is shown", 0: "none is shown", -1: "a loss is shown"}
         return ["## Q3. What do the orders of one probing day add?", "",
-                f"**With microgrids, a clear gain; with homes only, none is shown.** PROP 5+1 less the same day without orders (NOORD): microgrids {s(g['M'])}, homes {s(g['A'])}, all 96 cases {s(g['A+M'])}. Against eight ordinary days, all cases: {s(e8)}.", "",
+                f"**With microgrids {word[shown(g['M'])]}; with homes only {word[shown(g['A'])]}.** PROP 5+1 less the same day without orders (NOORD): microgrids {pts(g['M'])}, homes {pts(g['A'])}, all {g['A+M']['cases']} cases {pts(g['A+M'])}. "
+                f"Against eight ordinary days, all cases: {pts(e8)} ({ {1: 'a gain', 0: 'no difference', -1: 'a loss'}[shown(e8)]} shown).", "",
                 *self.table("q3_probing", HEAD, rows),
                 "In the last two columns PROP is the row with the adopted settings. NOORD, 5+0, 6+0 and 8+0 have no orders, so they do not depend on the settings. The two rows of PROP 5+1 are shown beside each other and never pooled. State: verified; every day is a DUAL end.", ""]
 
     def money(self, X, ref):
-        ratio = [sum(r["settled"] for r in x["all"])/x["reps"]/ref[c]["settled"] for c, x in X.items() if ref[c]["settled"] > 0]
-        return f"{L.total(X)['settled']/len(X):.0f}", f"{sorted(ratio)[len(ratio)//2]:.3f}" if X is not ref else "1"
+        """Settled money a day, and the median over cases of the ratio to PROP (validation/economics.py). A case in which PROP spent nothing would have no ratio: it is an error here, never left out."""
+        of = lambda Z: {c: [r["settled"] for r in x["all"]] for c, x in Z.items()}
+        q = economics.spend(of(X), of(ref))
+        assert not q["zero"] and q["cases"] == len(X), q
+        return f"{L.total(X)['settled']/len(X):.0f}", f"{q['median']:.3f}" if X is not ref else "1"
+
+    def spend_gate(self, adopted):
+        """{rule: the median spend ratio over all cases}; the rules fixed before the runs: RAND-H and RAND-F match PROP's spending if it is at least 0.95."""
+        of = lambda m: {c: [r["settled"] for r in x["all"]] for c, x in self.pick("5+1", m, adopted=adopted).items()}
+        return {m: economics.spend(of(m), of("PROP"))["median"] for m in ("RAND-H", "RAND-F", "EXC")}
 
     def q4(self):
         out, head = [], [*HEAD, "CNY settled a day", "median spend, ratio to PROP"]
@@ -125,14 +165,22 @@ class Evidence:
             out += [f"**{title[0].upper()+title[1:]}**", "", *self.table(name, head, rows)]
         D = {m: L.pair(self.pick("5+1", "PROP"), self.pick("5+1", m)) for m in ("RAND-H", "RAND-F", "EXC")}
         words = ", ".join(f"{d['diff']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] over {m}" for m, d in D.items())
+        old = {m: (L.pair(self.pick("5+1", "PROP", "M"), self.pick("5+1", m, "M")), L.pair(self.pick("5+1", "PROP", "A"), self.pick("5+1", m, "A"))) for m in D}
+        gain = lambda s: sum(r["kept"] for r in self.pick("5+1", "PROP", s).values())-mean([sum(r["kept"] for r in self.pick("5+1", m, s).values()) for m in D])
+        gate = {new: self.spend_gate(new) for new in ((False,) if self.waiting else (False, True))}
+        met = lambda q: f"{', '.join(f'{m} {v:.3f}' for m, v in q.items())}: {'matched' if min(q['RAND-H'], q['RAND-F']) >= DECISIONS['spend matched'][0] else 'NOT matched'}"
         new = {p: {m: L.pair(self.pick("5+1", "PROP", p, None, True), self.pick("5+1", m, p, None, True)) for m in D} for p in ("A+M", "M", "A")} if not self.waiting else {}
         say = lambda p: ", ".join(f"{d['diff']:+.2f} [{d['lo']:+.2f}, {d['hi']:+.2f}] over {m}" for m, d in new[p].items())
-        first = (f"**With the adopted settings, no** (the comparison of record, all 96 cases): PROP is ahead by {say('A+M')}. {'Every interval lies above 0' if all(d['lo'] > 0 for d in new['A+M'].values()) else 'Not every interval lies above 0'}. The gain comes from the cases with microgrids ({say('M')}); "
-                 f"with homes only it is {'not ' if all(d['lo'] <= 0 for d in new['A'].values()) else ''}shown ({say('A')}).") if new else ""
+        every = lambda Q: all(shown(d) == 1 for d in Q.values())
+        some = lambda Q: "a gain is shown over every rule" if every(Q) else "no gain is shown" if not any(shown(d) == 1 for d in Q.values()) else f"a gain is shown over {listed(m for m, d in Q.items() if shown(d) == 1)} only"
+        first = (f"**With the adopted settings{', no: PROP is ahead of every rule' if every(new['A+M']) else ', not in every comparison'}** (the comparison of record, all {new['A+M']['EXC']['cases']} cases): PROP less the rule {say('A+M')}. "
+                 f"{'Every interval lies above 0' if every(new['A+M']) else 'Not every interval lies above 0'}. Microgrids: {some(new['M'])} ({say('M')}). Homes only: {some(new['A'])} ({say('A')}).") if new else ""
         return ["## Q4. Would the same money spent by another rule do as well?", "",
-                *([first, ""] if new else []), f"{'With the earlier settings too' if new else '**With the earlier settings, no**'}: PROP is ahead by {words} on all 96 cases, almost all of it with microgrids."
+                *([first, ""] if new else []), f"With the earlier settings PROP less the rule is {words} on all {D['EXC']['cases']} cases ({'every interval above 0' if every(D) else 'not every interval above 0'}); {100*gain('M')/gain('A+M'):.0f}% of the customers gained are in cases with microgrids "
+                f"(microgrids: {some({m: v[0] for m, v in old.items()})}; homes: {some({m: v[1] for m, v in old.items()})})."
                 + (" With the adopted settings seed 81 is finished (16 cases, same direction); seeds 82-86 run now (BMK8286), and the comparison of record is made when they have passed." if self.waiting else ""), "",
-                "RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions). RAND-F: random hours too, PROP's spending of the day (2). EXC: the most power for PROP's money in every hour (1). Repetitions are averaged within a case; certificates count every tree.", "", *out,
+                "RAND-H: random customers, PROP's hours and spending in every hour (5 repetitions). RAND-F: random hours too, PROP's spending of the day (2). EXC: the most power for PROP's money in every hour (1). Repetitions are averaged within a case; certificates count every tree.", "",
+                "**Was the money matched?** The rule fixed before the runs: yes, if the median over cases of the spend ratio is at least 0.95 for RAND-H and RAND-F. "+"; ".join(f"{'adopted' if k else 'earlier'} settings {met(gate[k])}" for k in sorted(gate, reverse=True))+". The median is the standard one (until 2026-12-31 the upper of the two middle cases).", "", *out,
                 "State: earlier settings verified; adopted settings "+(f"incomplete ({', '.join(self.waiting)} not finished)." if self.waiting else "verified."), ""]
 
     def q5(self):
@@ -165,15 +213,25 @@ class Evidence:
         o = L.pair(self.pick("5+1 other", "PROP"), self.pick("5+1 other", "NOORD"))
         tr = [[NAME.get(m, m), *(f"{L.total(self.pick(f'5+1 data {q}', m))['mast']:.1f}" for q in ("NOORD", "RAND-H", "RAND-F", "EXC", "PROP"))] for m in ("best builder", "RG-t", "RNJ-t", "SB", "PROP, one start", "PROP, both starts")]
         ps = [row(n, X) for n, X in (("no orders", self.pick("5+1", "NOORD", "M")), ("a quarter of PROP's value", self.pick("5+1 value x1/4", "PROP")), ("PROP's value", self.pick("5+1", "PROP", "M")), ("four times PROP's value", self.pick("5+1 value x4", "PROP")))]
-        m = {k: L.total(self.pick(k, "PROP"))["mast"] for k in ("8+0", "8+0 noise x1.5", "8+0 noise x2", "8+0 cables x0.5", "8+0 cables x2", "8+0 other", "18+0 long x1.5")}
+        at = lambda k: L.total(self.pick(k, "PROP"))["mast"]
+        less = lambda X, Y: L.pair(X, {c: Y[c] for c in X})
+        C = {"voltage noise x1.5": "8+0 noise x1.5", "voltage noise x2": "8+0 noise x2", "cabinet cables half as long": "8+0 cables x0.5", "cabinet cables twice as long": "8+0 cables x2"}
+        Z = {k: less(self.pick(p, "PROP"), normal) for k, p in C.items()}
+        say = lambda k: f"{k} ({at(C[k]):.1f}%, {pts(Z[k])})"
+        lost, kept = [k for k in Z if shown(Z[k]) == -1], [k for k in Z if shown(Z[k]) != -1]
+        far = {d: less(self.pick(f"{d}+0 long x1.5", "PROP"), base) for d in (8, 12, 18)}
+        small = {(len(self.pick(p, "PROP")), *sorted({r["seed"] for r in self.pick(p, "PROP").values()})) for p in places}
+        assert len(small) == 1, small
+        (size, seed), = small
         return ["## Q5. How far does this hold?", "",
-                f"**Voltage noise and short cables are the weak points.** From {m['8+0']:.1f}% PROP falls to {m['8+0 noise x1.5']:.1f}% and {m['8+0 noise x2']:.1f}% at 1.5 and 2 times the noise, and to {m['8+0 cables x0.5']:.1f}% with cabinet cables half as long. More days repair the first ({m['18+0 long x1.5']:.1f}% after 18 days). "
-                f"Longer cables ({m['8+0 cables x2']:.1f}%) and four other layouts ({m['8+0 other']:.1f}%) are no problem. On the other layouts, all homes, the orders gain {o['diff']:+.2f} points [{o['lo']:+.2f}, {o['hi']:+.2f}] over the same day without orders.", "",
+                f"**After 8 days PROP has {at('8+0'):.1f}% in the normal setting. A loss is shown with {listed(say(k) for k in lost)};** none is shown with {listed(say(k) for k in kept)}. "
+                f"More days under noise x1.5, the same {len(base)} cases, against 8 days at normal noise: {', '.join(f'{d} days {pts(v)}' for d, v in far.items())}. On four other layouts PROP has {at('8+0 other'):.1f}% after 8 days. "
+                f"There, all homes, the orders add {pts(o)} over the same day without orders ({ {1: 'a gain is', 0: 'no gain is', -1: 'a loss is'}[shown(o)]} shown).", "",
                 *self.table("q5_robustness", head, rows),
                 "**Other methods on the readings of one probing day** (MAST accuracy, %; the day's orders chosen by the rule in the column; the reported DUAL tree is \"both starts\")", "",
                 *self.table("q5_transfer", ["identification", "NOORD", "RAND-H", "RAND-F", "EXC", "PROP"], tr),
                 "**Another money value of the evidence**, microgrid cases, PROP 5+1, earlier settings", "", *self.table("q5_value", HEAD[:-2], [r[:-2] for r in ps]),
-                "The unmetered loads were tested on 4 cases of seed 81 for each place and share: a small test. Probing days in this section have the earlier settings. State: verified.", ""]
+                f"The unmetered loads were tested on {size} cases of seed {seed} for each place and share: a small test. Probing days in this section have the earlier settings. State: verified.", ""]
 
     # ------------------------------------------------------------------ Q6: the real feeders
     def sf_cases(self):
@@ -208,8 +266,11 @@ class Evidence:
                                              ("PROP, 20 less 8 days, x 1", ("S", 20, "PROP"), ("S", 8, "PROP")), ("PROP, 20 less 8 days, x 3", ("S3", 20, "PROP"), ("S3", 8, "PROP")))]
         v = {r[0]: r for r in rows}
         a = lambda s, d, m="PROP": v[f"x {s}, {d} days: {m}"][1]
+        sb = [r for r in diff if "SB" in r[0]]
+        more = [r for r in sb if float(r[1].split()[0]) > 0]
+        up = next(r for r in diff if r[0] == "PROP, x 3 less x 1, 20 days")
         return ["### RF1. Seven screened feeders, ordinary days, no microgrids", "",
-                f"**At the recorded load PROP does not find these networks; at three times the load it finds much more.** 20 days: {a(1, 20)}% at x 1, {a(3, 20)}% at x 3. PROP is ahead of SB in all four settings. "
+                f"**After 20 days PROP has {a(1, 20)}% at the recorded load and {a(3, 20)}% at three times the load** (the difference: {up[1]} points). PROP's mean is above SB's in {len(more)} of {len(sb)} settings ({'; '.join(f'{r[0][13:].strip()}: {r[1]}' for r in sb)}). "
                 f"The readings explain most of it: at x 1 they support only {v['x 1, 20 days: PROP'][6]} of the true lines even after 20 days, at x 3 {v['x 3, 20 days: PROP'][6]}.", "",
                 *self.table("rf1_passive", ["load, days, method", "MAST accuracy, %", "complete paths, %", "behind junctions, %", "true lines found", "false lines", "support: true lines that the readings favour (needs the truth)", "certified: correct / wrong"], rows),
                 "Means over a feeder's two draws first, then over the seven feeders; lines and certificates are sums over 14 trees.", "",
@@ -238,17 +299,29 @@ class Evidence:
                              *(stored.certificate_cell(c[m]) for m in M), f"{E['settled']:.0f}", f"{E['kwh_delivered']:.0f}", *(f"{c[m]['stopped']} / {c[m]['solves']}" for m in M)])
                 sup.append([f"x {s} {c['feeder']} scenario {c['case']}", *(" ".join(f"{'ABCDEFG'[i]} {v:+.1f}" for i, v in enumerate(r["runs"][m]["support"])) for m in M)])
         g = [r[4] for r in av]
-        A = [(s, k) for s in (1, 2, 3) for k in range(4) for c in self.rf2_cases(s) if (c["feeder"], c["case"]) == ("F101", k) and self.has(c["PROP 5+1"], "F101", 0) and not self.has(c["NOORD 5+1"], "F101", 0)]
-        assert A == [(3, 0)], A
+        F = {(s, c["case"]): {m: self.has(c[m], "F101", 0) for m in M} for s in (1, 2, 3) for c in self.rf2_cases(s) if c["feeder"] == "F101"}
+        long = max(map(len, self.lines("F101")))
+        name = lambda K: listed(f"x {s} scenario {k}" for s, k in K)
+        only, quiet, start = [q for q, v in F.items() if v[M[2]] and not v[M[1]]], [q for q, v in F.items() if v[M[1]] and not v[M[0]]], [q for q, v in F.items() if v[M[0]]]
+        never = [f"x {s}" for s in (1, 2, 3) if not any(any(v.values()) for (q, _), v in F.items() if q == s)]
+        grows = float(g[0]) < float(g[1]) < float(g[2])
+        cut = [float(r[7].split()[0]) for r in av]
+
+        def wide(s):
+            """PROP less NOORD at load s over every feeder that ran it: the mean of the feeders' means."""
+            V = {}
+            for c in self.X[s]:
+                V.setdefault(c["feeder"], []).append(acc(c[M[2]])-acc(c[M[1]]))
+            return f"{mean([mean(v) for v in V.values()]):+.1f} points at x {s} ({len(V)} feeders)"
         return ["### RF2. F101 and F34, four scenarios, one probing day at three loads", "",
-                f"**The gain from the orders grows with the load: {g[0]}, {g[1]} and {g[2]} points at x 1, x 2 and x 3.** It rests partly on single cases: without the best case of each load it is smaller, and at x 3 most of it goes. "
+                f"**PROP less the same day without orders: {g[0]}, {g[1]} and {g[2]} points at x 1, x 2 and x 3{', larger at every step of the load' if grows else ''}.** It rests partly on single cases: without the best case of each load it is {listed(f'{v:+.1f}' for v in cut)}. "
                 "Two feeders, selected because the orders helped them; no interval is given.", "",
                 *self.table("rf2_means", ["load", "PROP 5+0, %", "NOORD 5+1, %", "PROP 5+1, %", "**PROP less NOORD, points**", "F101", "F34", "without the best case", "better / worse / equal", "certified, 5+0: correct / wrong", "NOORD 5+1", "PROP 5+1"], av),
                 "Eight matched cases a load: the same network, customers, record, draws, starting tree, demand and noise in NOORD and PROP. The load scale also changes the size of the microgrids and the hour's cap: it is demand and flexibility together.", "",
                 *self.table("rf2_cases", ["case", "5+0, %", "NOORD, %", "PROP, %", "PROP less NOORD", "complete paths 5+0, %", "NOORD", "PROP", "lines found / false, 5+0", "NOORD", "PROP", "certified 5+0", "NOORD", "PROP", "CNY settled", "kWh delivered", "searches stopped / all, 5+0", "NOORD", "PROP"], rows),
-                "**F101's long line A (38 customers) is found one day earlier with orders in one of the twelve cases** (x 3, scenario 0). At x 3 the day without orders finds it too in scenarios 1 and 3, and scenario 2 has it after 5+0; at x 1 and x 2 no day finds it.", "",
+                f"**F101's long line A ({long} customers) is found with orders and not without in {len(only)} of {len(F)} cases** ({name(only)}). The day without orders finds it too, anew, in {name(quiet)}; the start after 5+0 has it in {name(start)}; no run finds it at {listed(never)}.", "",
                 "Support of every true line (H of the true tree without the line, less with it; needs the truth, is no certificate; below 0 the readings prefer the tree without it):", "", *self.table("rf2_support", ["case", *M], sup),
-                "**Supporting evidence, kept in full:** F397 at x 1 and F95 at x 1 and x 3 (`../screened_feeders/RESULTS_RUNS.md`, `RESULTS_X3M.md`). With them the gain is +1.2 points at x 1 (four feeders, not shown) and +5.4 at x 3 (three feeders).", ""]
+                "**Supporting evidence, kept in full:** F397 at x 1 and F95 at x 1 and x 3 (`../screened_feeders/RESULTS_RUNS.md`, `RESULTS_X3M.md`). With them the mean over the feeders is "+f"{wide(1)} and {wide(3)}.", ""]
 
     def lines(self, x):
         """The true lines of a feeder, largest first: A, B, C ..."""
@@ -260,8 +333,19 @@ class Evidence:
         return self.lines(x)[i] in [sorted(t) for t in q["tree"]]
 
     def rf3(self):
+        Q = {x: {(q["method"], q["X"], q["k"]): q for q in self.LONG if q["feeder"] == x} for x in ("F101", "F34")}
+        P, B = {x: [acc(Q[x]["PROP", 5, k]) for k in range(6)] for x in Q}, {x: [acc(Q[x]["NOORD", 5, k]) for k in range(1, 6)] for x in Q}
+
+        def first(x, i, m):
+            """The first probing day from which on line i of feeder x is always there; None if it is not there at the end."""
+            V = [self.has(Q[x][m, 5, k], x, i) for k in range(1, 6)]
+            return next((k+1 for k in range(5) if all(V[k:])), None)
+        new = lambda x: [(i, first(x, i, "PROP"), first(x, i, "NOORD")) for i in range(len(self.lines(x))) if first(x, i, "PROP") and not self.has(Q[x]["PROP", 5, 0], x, i)]
+        say = lambda x: listed(f"line {'ABCDEFG'[i]} from day {p} on ({f'without orders from day {n}' if n else 'never without orders'})" for i, p, n in new(x))
+        alike = next((k for k in range(1, 6) if all(abs(P["F101"][j]-B["F101"][j-1]) < 1e-9 for j in range(k, 6))), None)
         out = ["### RF3. F101 and F34, scenario 0, load x 3: several probing days", "",
-               "**F34 (the main probing case): the orders keep helping.** NOORD stays between 59 and 69% while PROP rises to 96.7% after five days with orders; line F is found from the second day with orders on, line D from the third. **F101 (complementary): the orders are one day earlier, and a second ordinary day does the same.** "
+               f"**F34 (the main probing case): {P['F34'][5]:.1f}% after five days with orders, {B['F34'][4]:.1f}% after the same days without** (without orders between {min(B['F34']):.0f} and {max(B['F34']):.0f}% on all five days). With orders it finds {say('F34')}. "
+               f"**F101 (complementary): {P['F101'][1]:.1f}% after one day with orders against {B['F101'][0]:.1f}%; {f'from day {alike} on both have the same accuracy' if alike else 'the two stay apart'}.** With orders it finds {say('F101')}. "
                "Two cases chosen because the orders helped there; one scenario.", ""]
         cost, seq = [], []
         for x in ("F101", "F34"):
@@ -281,7 +365,8 @@ class Evidence:
                     *self.table("rf3_cost", ["feeder", "days", "CNY settled, summed", "kWh delivered, summed", "PROP: accuracy, %", "true lines found", "false lines", "NOORD: accuracy, %", "true lines found", "false lines", "PROP certified: correct / wrong", "NOORD certified: correct / wrong"], cost, 2),
                     "**The search by itself.** PROP on ordinary days has the readings of NOORD and another way of searching. Where their trees differ, the search made the difference, not the readings.", "",
                     *self.table("rf3_search", ["feeder", "days in all", "PROP, ordinary days, %", "NOORD, %", "PROP with orders, %", "ordinary against NOORD (score of the tree)", "searches stopped / all, largest gap: ordinary", "NOORD", "PROP", "H of the true tree less the found one (PROP)"], seq, 1),
-                    "In every row the true tree does not score better than the found one, so a missing line is missing because the readings prefer another tree. Chains after ten ordinary days and all lengths to 20 days: `../screened_feeders/RESULTS_LONG.md`. State: verified.", "", *self.scenarios()]
+                    ("In every row the true tree does not score better than the found one, so a missing line is missing because the readings prefer another tree." if all(float(r[-1]) >= -.05 for r in seq) else
+                     f"In {sum(float(r[-1]) < -.05 for r in seq)} of {len(seq)} rows the true tree scores better than the found one: there the search missed it.")+" Chains after ten ordinary days and all lengths to 20 days: `../screened_feeders/RESULTS_LONG.md`. State: verified.", "", *self.scenarios()]
 
     def scenarios(self):
         """Study LONGS (PLAN_LONGS.md): F34's other three scenarios, one to three probing days."""
@@ -307,12 +392,14 @@ class Evidence:
                 cell = lambda q: [f"{acc(q):.1f}", f"{100*q['right']/q['n']:.0f}", f"{q['found']} ({q['letters'] or '-'})", q["false"], stored.certificate_cell(q), f"{q['stopped']} / {q['solves']}, {q['gap']:.1f}"]
                 rows.append([k, f"5+{j}", *cell(n), *cell(p), f"{D[k, j]:+.1f}", f"{c:.0f}", f"{e:.0f}"])
         d = [D[k, 3] for k in (1, 2, 3)]
+        gain = lambda f: mean([f(get[k, "PROP", 3])-f(get[k, "NOORD", 3]) for k in (1, 2, 3)])
+        path, lines3, f1 = gain(lambda q: 100*q["right"]/q["n"]), gain(lambda q: q["found"]), gain(lambda q: 2*q["found"]/(q["lines"]+q["true"]))
         h = ["true paths, %", "true lines found", "false lines", "certified: correct / wrong", "searches stopped / all, largest gap"]
         return ["**F34's other three scenarios** (study LONGS, load x 3; rules fixed before the runs: `../screened_feeders/PLAN_LONGS.md`)", "",
                 f"**Scenarios 1 to 3 after three days with orders: {', '.join(f'{x:+.1f}' for x in d)} points against the same days without; mean {sum(d)/3:+.1f}. By the rule: {R.rule(d)}.** "
                 f"With scenario 0 ({D[0, 3]:+.1f}), which was chosen because the orders helped there, the mean of four is {(sum(d)+D[0, 3])/4:+.1f}. Four related scenarios of one feeder: no interval and no test.", "",
-                f"**The gain is a more complete line F, not one more exact line.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold {held('PROP')} of F's 11 customers, those without {held('NOORD')}. MAST counts them; the strict measures do not: "
-                f"PROP finds {true('PROP')} true lines, NOORD {true('NOORD')}, and complete paths and F1 show no gain. In scenario 1 part of the difference can be the search: PROP's tree scores {get[1, 'NOORD', 3]['cross']:.2f} better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is {R.mean(R.best_known(get, D)):+.1f} (calculated after the results).", "",
+                f"**{'The gain is a more complete line F, not one more exact line' if lines3 <= 0 else f'Exact lines: {lines3:+.2f} a scenario'}.** Every false line in these runs is a true line with some customers left out; none holds a wrong customer. At 5+3 the trees with orders hold {held('PROP')} of F's 11 customers, those without {held('NOORD')}. MAST counts them; the strict measures do not: "
+                f"PROP finds {true('PROP')} true lines, NOORD {true('NOORD')}; the means of complete paths and F1 change by {path:+.1f} points and {f1:+.3f}. In scenario 1 part of the difference can be the search: PROP's tree scores {get[1, 'NOORD', 3]['cross']:.2f} better on NOORD's own readings than NOORD's tree. With the better tree in both arms the mean is {R.mean(R.best_known(get, D)):+.1f} (calculated after the results).", "",
                 *self.table("rf3_scenarios", ["scenario", "days", "NOORD: accuracy, %", *(f"NOORD: {x}" for x in h), "PROP: accuracy, %", *(f"PROP: {x}" for x in h), "**PROP less NOORD, points**", "CNY settled, summed", "kWh delivered, summed"], rows, 2),
                 "Support of each line, the check of the search and the cost by day: `../screened_feeders/RESULTS_LONGS.md`; figures 6 and 7. State: verified.", ""]
 
@@ -395,13 +482,15 @@ class Evidence:
         E, n = self.ends, {s: sum(r[9] == s for r in F) for s in ("verified", "check incomplete", "superseded", "running")}
         assert not E["errors"]
         s = lambda k: sum(t[k] for t in E["studies"].values())
+        later = {g: t["days"] for g, t in E["studies"].items() if not t["reported"]}
         text = ["# The evidence for PROP, by research question", "",
                 "Written by `evidence.py` from the stored runs; plan: `PLAN_P0.md`. **Development evidence**: seeds 81-86 and seven real feeders, no freeze, no independent confirmation. Where every number comes from: `INVENTORY.csv`. The tables as data: `tables/`. The figures: `FIGURES.md`.", "",
                 "**Four different statements, in this order in every table:** *accuracy* (MAST: the share of customers in the largest common tree); *structure* (complete paths, lines found, false lines); *support* (what the readings say for a true line; needs the truth, real feeders only); *certificates* (what the method claims without the truth). "
                 "Certificates have one definition (`../certificates/certificates.py`): junction lines of the found tree only; \"wrong\" needs the full check of every false one, else it says \"not verified\".", "",
                 "**X+0**: X ordinary days. **X+k**: then k probing days. **NOORD**: the same days without orders, the control. Intervals: 95%, over groups of cases that share their draws.", "",
-                "**Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.", "",
-                f"**Day ends** (`check_ends.py`): all {E['days']:,} reported probing days were read again. Each reports the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader. The accuracy of all {E['records']:,} records is that tree's, measured again. "
+                "**Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, rounded to whole kW (10 to 15 kW here), no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.", "",
+                f"**Day ends** (`check_ends.py`): {E['days']:,} probing days were read again{f', {sum(later.values())} of them not reported here ({listed(later)})' if later else ''}. Every recorded setting is exactly the one of its study (`../validation/settings.py`). "
+                f"Each day's result is the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader, by the full-precision scores and the method's own rule (`../validation/dual.py`). The accuracy of all {E['records']:,} records is that tree's, measured again. "
                 f"In {s('other than the final Leader')} days it is another tree than the final hourly Leader, in {s(chr(111)+'ther than the day'+chr(39)+'s own end')} days another than the day's own end, so taking a wrong tree would have shown.", "",
                 f"**State of the {len(F)} sources**: {n['verified']} verified, {n['check incomplete']} with an incomplete check, {n['superseded']} superseded, {n['running']} running.", "",
                 *self.q1(), *self.q2(), *self.q3(), *self.q4(), *self.q5(),

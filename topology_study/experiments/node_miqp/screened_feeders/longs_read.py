@@ -21,7 +21,7 @@ mean = R.mean
 acc = lambda q: 100*q["kept"]/q["n"]
 
 
-def measure(pipe, out):
+def measure(pipe, out, old=None):
     import long_job as J
     import long_tool as L
     import rf_model as RM
@@ -86,7 +86,7 @@ def measure(pipe, out):
                 for z, o in ((p, n), (n, p)):                          # above 0: on its own readings the other arm's tree scores better
                     v = M[z["method"], d][1]
                     z["cross"] = None if stored.same_tree(p["tree"], n["tree"]) else round(v(z["tree"])-v(o["tree"]), 2)
-    old = Path(pipe).parent/"LONG/read.json"
+    old = Path(old or Path(pipe).parent/"LONG/read.json")          # the reading of study LONG: rebuild.py gives the one it has just made
     if old.exists():
         O, n = {(z["method"], z["k"]): z for z in json.loads(old.read_text())["records"] if z["feeder"] == FEEDER and z["X"] == X and z["k"] <= LAST and z["method"] in ("PROP", "NOORD")}, 0
         for z in Z:
