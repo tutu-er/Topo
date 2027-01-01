@@ -18,6 +18,7 @@ NEAR, MATCH = .5, (.95, 1.05)
 GRID = (0., 312.5, 625., 1250., 2500., 5000., 20000., 80000.)
 STORED = {0.: ("5+1", "NOORD"), 5000.: ("5+1 value x1/4", "PROP"), 20000.: ("5+1", "PROP"), 80000.: ("5+1 value x4", "PROP")}       # of the M cases' eight settings, those that exist
 RULES = ("RAND-H", "EXC")
+GIVEN, DAYS = (0., 5000., 20000., 80000.), ("NOORD", "psi/4", "psi", "4 psi")       # the stored settings and their names in cross.py
 point = lambda x, V: f"{x}+1 V={V:g}"
 
 
@@ -68,6 +69,10 @@ class Read:
         for f in files:
             x = json.load(open(f, encoding="utf-8"))
             self.R, Z = self.R+x["records"], Z+x["hours"]
+        self.less = {}                                                             # (case, day): the day's wrong tree less the true tree, H on the day's own readings (cross.py; item 4 of the readings)
+        for f in ("cross.jsonl", "own_P1.jsonl", "own_P2.jsonl", "own_P3.jsonl"):
+            if (Path(runs)/"EFFECT"/f).exists():
+                self.less.update({(x["case"], x["day"]): x["less_true"][x["day"]] for x in map(json.loads, open(Path(runs)/"EFFECT"/f, encoding="utf-8"))})
         self.H = {}
         for z in Z:
             if z["seed"] in seeds:
@@ -90,6 +95,11 @@ class Read:
         C = sorted(X)
         r = ratio([X[c]["n"]-X[c]["kept"] for c in C], [Y[c]["n"]-Y[c]["kept"] for c in C], [self.L.group(X[c]) for c in C], lambda a, b: 100*(1-a/b))
         return f"{r[0]:.0f} [{r[1]:.0f}, {r[2]:.0f}]"
+
+    def own(self, X, day):
+        """{case: H of its tree less H of the true tree} for the trees of X with an error. Above 0: the search missed the better true tree."""
+        short = lambda c: "_".join(c.split("_")[i] for i in (3, 4, 6))                # main_edp_dev_M2p_0_n74_s81: M2p_0_s81
+        return {c: self.less[c, day if day in DAYS else f"{day}_{short(c)}"] for c, r in X.items() if not r["exact"]}
 
     def table(self, title, head, rows, name=None):
         self.text += [f"### {title}", "", "| "+" | ".join(head)+" |", "|---|"+"---:|"*(len(head)-1), *("| "+" | ".join(map(str, r))+" |" for r in rows), ""]
@@ -134,6 +144,12 @@ class Read:
         lab = lambda V: "NOORD" if V == 0 else f"V = {V:g}"
         self.accuracy("P1: accuracy at every value of the evidence (reference: V = 20,000)", [(lab(V), X[V]) for V in grid], ref, "p1_accuracy")
         self.spending("P1: what was bought", [(lab(V), 5, "PROP" if V else "NOORD", V) for V in grid if V], "p1_spending")
+        own, rows = {V: self.own(X[V], DAYS[GIVEN.index(V)] if V in GIVEN else f"PROP_psi{int(V)}") for V in grid}, []
+        for V, v in own.items():
+            a = sorted(v.values())
+            rows.append([lab(V), len(a), sum(u < 0 for u in a), sum(u > 0 for u in a), *([f"{(a[(len(a)-1)//2]+a[len(a)//2])/2:+.1f}", f"{a[0]:+.1f}", f"{a[-1]:+.1f}"] if a else "---")])
+        self.table("P1: the trees with an error, scored against the true tree on their own readings (H less the truth's)", ["", "trees with an error", "the readings prefer the wrong tree", "the search missed the true tree", "median", "lowest", "highest"], rows, "p1_errors")
+        miss = {c for c, v in own[0.].items() if v > 0}
         C, rows = sorted(ref), []
         G = [L.group(ref[c]) for c in C]
         for a, b in zip(grid, grid[1:]):
@@ -143,13 +159,25 @@ class Read:
             r = ratio(cny, kept, G) if sum(kept) > 0 else None
             rows.append([f"{lab(a)} to {lab(b)}", f"{sum(cny)/len(C):+.0f}", f"{sum(kept):+.0f}", self.ci(d), self.ci(p), "-" if r is None else f"{r[0]:,.0f}", "improves" if d["lo"] > 0 else "gets worse" if d["hi"] < 0 else "no change shown"])
         self.table("P1: from one setting to the next", ["step", "settled, CNY a day", "customers placed right", "MAST, points", "complete paths, points", "CNY for each more customer placed right", "the step"], rows, "p1_steps")
+        rows, count = [], lambda V, f: "{:+.0f} [{:+.0f}, {:+.0f}]".format(*ratio([float(X[V][c][f]) for c in C], [float(ref[c][f]) for c in C], G, lambda a, b: a-b))
+        for V in grid:
+            if V != 20000.:
+                rows.append([lab(V), *(count(V, f) for f in ("certified", "cab", "exact"))])
+        self.table("P1: counts less those of V = 20,000 [95%] (added after the results were seen)", ["", "cabinet lines found and certified", "cabinet lines found", "trees without error"], rows, "p1_counts")
         rows = []
         for V in grid[1:]:
             K = {"all": C, "start without error": [c for c in C if self.pick("5+0")[c]["exact"]], "start with errors": [c for c in C if not self.pick("5+0")[c]["exact"]]}
             gain = L.pair(X[V], X[0.])
             r = ratio([X[V][c]["settled"] for c in C], [X[V][c]["kept"]-X[0.][c]["kept"] for c in C], G)
-            rows.append([lab(V), self.ci(gain), self.fewer(X[V], X[0.]), f"{r[0]:,.0f} [{r[1]:,.0f}, {r[2]:,.0f}]" if gain["lo"] > 0 else "gain not shown", *(f"{sum(X[V][c]['settled'] for c in k)/max(1, len(k)):.0f} ({len(k)})" for k in K.values())])
-        self.table("P1: gain over NOORD and its price", ["", "MAST, points", "fewer misplaced, % [95%]", "CNY for each more customer placed right [95%]", "settled, all cases", "cases whose start has no error (the truth is needed to know)", "the others"], rows, "p1_gain")
+            f = lambda Y: {c: y for c, y in Y.items() if c not in miss}
+            rows.append([lab(V), self.ci(gain), self.ci(L.pair(f(X[V]), f(X[0.]))), self.fewer(X[V], X[0.]), f"{r[0]:,.0f} [{r[1]:,.0f}, {r[2]:,.0f}]" if gain["lo"] > 0 else "gain not shown", *(f"{sum(X[V][c]['settled'] for c in k)/max(1, len(k)):.0f} ({len(k)})" for k in K.values())])
+        self.table("P1: gain over NOORD and its price", ["", "MAST, points", f"the same without the {len(miss)} cases in which NOORD's search missed the true tree", "fewer misplaced, % [95%]", "CNY for each more customer placed right [95%]", "settled, all cases", "cases whose start has no error (the truth is needed to know)", "the others"], rows, "p1_gain")
+        days = {d: self.pick(f"{d}+0") for d in (6, 8)}
+        self.table("P1: five ordinary days and one day at each setting, less ordinary days only", ["", *(f"less {d} ordinary days ({L.total(Y)['n']-L.total(Y)['kept']:.0f} misplaced), MAST, points" for d, Y in days.items())],
+                   [[lab(V), *(self.ci(L.pair(X[V], Y)) for Y in days.values())] for V in grid], "p1_ordinary")
+        low = next(V for V in grid if V)
+        h = [(h["cost"], 4.605170186*h["cost"]/h["worth"]) for z in self.H[5, "PROP", low] for h in z["hours"] if h["kw"] > 0 and h.get("worth")]          # an hour's price, and the V at which its orders would just pay on average
+        self.text += [f"Of the money at V = {low:g}, the share in hours whose orders pay on average at a lower V: "+", ".join(f"V = {low/k:.4g}: {100*sum(c for c, v in h if v <= low/k)/sum(c for c, _ in h):.0f}%" for k in (2, 4, 8, 16))+" (added after the results were seen).", ""]
         out = []
         for limit in (NEAR, NEAR/2):
             near = [V for V in grid if V and (V == 20000. or L.pair(X[V], ref)["lo"] > -limit and L.pair(X[V], ref, "right")["hi"] >= 0)]

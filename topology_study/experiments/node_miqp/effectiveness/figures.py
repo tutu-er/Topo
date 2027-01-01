@@ -1,4 +1,5 @@
-"""The four figures of P0, from figdata/p0_*.csv alone.   python -B figures.py OUTDIR        needs evidence/style.py on the path"""
+"""The four figures of P0, from figdata/p0_*.csv alone.   python -B figures.py OUTDIR        needs evidence/style.py on the path
+The figure of P1, from results/figdata/P1_all_*.csv alone.   python -B figures.py p1 OUTDIR"""
 import csv
 import sys
 from pathlib import Path
@@ -135,8 +136,55 @@ def difficulty(plt, out):
     plt.close(fig)
 
 
+def p1(plt, out):
+    """P1: accuracy, structure and certificates against the money, at eight values of the evidence."""
+    def rows(name):
+        with open(Path(out)/"results/figdata"/f"P1_all_{name}.csv", encoding="utf-8", newline="") as g:
+            return {(r[""] if r[""] == "NOORD" else r[""][4:]): r for r in csv.DictReader(g)}
+    T, B = rows("p1_accuracy"), rows("p1_spending")
+    K, part = list(T), lambda v: [float(t) for t in v.replace("/", " ").split()]
+    x = [0., *(float(B[k]["settled, CNY a day"]) for k in K[1:])]
+    look = [(S.NOORD, "D"), *[(S.ORDERS, "o")]*(len(K)-1)]
+    fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.9))
+    fig.subplots_adjust(left=.07, right=.985, top=.79, bottom=.145, wspace=.16)
+    a = axes[0]
+    V = np.array([part(T[k]["MAST, % [95%]"].replace("[", "").replace(",", "").replace("]", "")) for k in K])
+    a.plot(x[:2], V[:2, 0], color=S.ORDERS, lw=1.1, ls=(0, (3, 2)), zorder=2)                 # nothing was run between
+    a.plot(x[1:], V[1:, 0], color=S.ORDERS, lw=1.5, zorder=2)
+    for i, k in enumerate(K):
+        c, m = look[i]
+        a.errorbar(x[i], V[i, 0], [[V[i, 0]-V[i, 1]], [V[i, 2]-V[i, 0]]], fmt=m, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
+        if i:
+            a.annotate(f"{float(k):,g}", (x[i], 100.1), ({1: 8, 2: -5, 6: 4, 7: -4}.get(i, 0), 0), textcoords="offset points", ha={1: "right", 2: "left", 6: "right", 7: "left"}.get(i, "center"), va="bottom", fontsize=6.7)
+    a.set_ylim(94.9, 100.6)
+    a.set_ylabel("MAST accuracy, % of customers")
+    S.title(a, "a", "Accuracy; above: V in CNY (20,000 = default)")
+    b = axes[1]
+    Q = (("trees without any error", "#c05a1c", "v", ":", lambda r: 100*float(r["exact trees"])/48), ("complete paths", "#1f6fd6", "o", "-", lambda r: float(r["complete paths, %"])),
+         ("cabinet lines found", "#2f9e77", "^", "-.", lambda r: 100*part(r["cabinet lines"])[0]/part(r["cabinet lines"])[1]), ("cabinet lines found and certified", "#8a63b8", "s", "--", lambda r: 100*part(r["certified: correct / wrong"])[0]/part(r["cabinet lines"])[1]))
+    for _, c, m, ls, f in Q:
+        b.plot(x[1:], [f(T[k]) for k in K[1:]], color=c, ls=ls, lw=1.5)
+        b.plot(x[:2], [f(T[k]) for k in K[:2]], color=c, lw=.9, alpha=.45)                     # nothing was run between
+        b.plot(x, [f(T[k]) for k in K], color=c, marker=m, ls="", ms=5, mec="white", mew=.6)
+    b.set_ylim(0, 103)
+    b.set_ylabel("share of all, %")
+    S.title(b, "b", "Structure and certificates")
+    for ax in axes:
+        ax.grid(axis="y")
+        ax.set_xlim(-25, 665)
+        ax.set_xlabel("settled payment, CNY a day (mean of 48 cases)")
+    L = plt.Line2D
+    fig.legend(handles=[L([], [], color=S.NOORD, marker="D", ls="", ms=5.5, label="NOORD"), L([], [], color=S.ORDERS, marker="o", lw=1.5, ms=5.5, label="PROP, MAST accuracy")], loc="upper left", bbox_to_anchor=(.06, 1.), ncol=2, frameon=False, columnspacing=1.4, handletextpad=.5)
+    fig.legend(handles=[L([], [], color=c, marker=m, ls=ls, lw=1.5, ms=5, label=n) for n, c, m, ls, _ in Q], loc="upper right", bbox_to_anchor=(.995, 1.), ncol=2, frameon=False, columnspacing=1.4, handlelength=2.6)
+    S.save(fig, Path(out)/"figures", "p1_fig1_money")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     plt = S.begin()
+    if sys.argv[1] == "p1":
+        p1(plt, sys.argv[2])
+        sys.exit()
     for f in (accuracy, structure, hours, difficulty):
         f(plt, sys.argv[1])
     print("figures:", *sorted(p.name for p in (Path(sys.argv[1])/"figures").glob("p0_*.pdf")))
