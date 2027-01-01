@@ -7,8 +7,8 @@ Written 2027-01-01. Every commit below is on the remote. The exact settings of e
 | What | Branch | Commit | State |
 |---|---|---|---|
 | Research code, adopted probing settings (as run) | `exp/probing_cleanup_20261227` | `d10a7409cd5679c260c2fcd639d175fdad5a73ac` | pinned; made CLN, BMK, PSN, LYN, TRN. The server's checkout for the running jobs has the same commit |
-| Research code, consolidated | `exp/prop_consolidated_20270101` | `0f0bc792` (the package); the branch's last commit is in `AUDIT_CONSOLIDATION_2027-01-01.md` | d10a7409 + three reviewed side branches + the production package `ptid/prop`; same results |
-| Standalone | the same branch, `topology_study/standalone` | the branch's last commit | generated from `ptid/prop` by `make_standalone.py`; a test refuses a copy that is not the package |
+| Research code, consolidated | `exp/prop_consolidated_20270101` | `ae0e8317` (the package is unchanged since `0f0bc792`) | d10a7409 + three reviewed side branches + the production package `ptid/prop`; same results |
+| Standalone | the same branch, `topology_study/standalone` | `ae0e8317` | generated from `ptid/prop` by `make_standalone.py`; a test refuses a copy that is not the package |
 | Experiment records, readings, reports | `exp/node_miqp_20261128` | this folder's own commit | `topology_study/ptid` on this branch is OLD (November 2026). It runs nothing; never use or merge it |
 
 The raw runs (day rows, day ends, logs) are not in the repository. They are in the local archive `runs_mirror` and on the server; checksums are in `../evidence/package.sha256`, `../screened_feeders/tables.sha256` and each group's `SHA256SUMS`.
@@ -22,7 +22,7 @@ The raw runs (day rows, day ends, logs) are not in the repository. They are in t
 | `a6138612` | standalone: budget checks, one certificate report, data fingerprints, closed-loop check | no |
 | `e9fe3414`, `31f71a17` | the merge of the three, and the correction of a fault that the merge made | no |
 | `0f0bc792` | the production package `ptid/prop` with its tests, CODE_GUIDE.md, PROPOSED_METHOD.md | no (checked, see the audit) |
-| after it | the standalone as a copy of the package; `equivalence/` | no |
+| `ae0e8317` | the standalone as a copy of the package; `equivalence/` | no |
 
 ## Which code made which group
 
