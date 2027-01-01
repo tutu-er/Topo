@@ -115,7 +115,8 @@ Names in the stored rows and in the production code:
 | `pytest ptid/tests/test_prop_package.py` | one test for each fault of the review of 2027-01-01; the package's parts against the study's code; no unused code, no import of history | 0.5 min |
 | `pytest ptid/tests/test_standalone.py` | the standalone is the package, needs nothing else, and its documents fit the code | seconds |
 | `pytest ptid/tests` | the same and the study's own tests | about 5 min in 4 parts |
-| `equivalence/` | whole probing days with DUAL by three codes (the study's, the package, the standalone), compared at full precision | 15 to 45 min a case |
+| `equivalence/trace.py`, `compare.py` | whole probing days with DUAL by three codes (the study's, the package, the standalone), compared at full precision | 20 min to 2 h a case |
+| `equivalence/stored.py` | the package gives the money, the energy, the readings' model, the scores, DUAL's choice and the accuracy of the days the server stored | about 1 min a day; `--search` 5 to 40 |
 
 `equivalence/trace.py` runs one code on a stored start tree and writes down every step; `equivalence/compare.py` compares two
 traces. Both codes get deterministic limits: a timed solve stops after a fixed amount of solver work, and clocks stand still. In

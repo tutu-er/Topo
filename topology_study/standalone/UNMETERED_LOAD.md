@@ -1,5 +1,8 @@
 # The unmetered load in Algorithms 1 and 2
 
+The names of functions in sections 1 to 6 are those of the study's code (`ptid/method`, `ptid/runs`), where this was
+developed and where its checks run. The table below gives each piece's place in the production code, `prop/`.
+
 An unmetered load is power that the PCC meter (the transformer's LV side) sees but no customer meter does. Examples
 are street lights, an unmetered home, a charger, or PV that nobody meters. Both algorithms model it as one more leaf,
 `s`, of the tree. Its place, the lines it hangs below, is unknown like every other part of the tree, and it is found,
@@ -180,32 +183,28 @@ The day reports the load's path and place gap, and `path_right` when the truth i
 
 ## 6. Code
 
-| what | where |
+| what | where (`prop/`) |
 | --- | --- |
-| balance, gate | `topo/method/model.py`: `balance`, `load_share`, `GATE` |
-| model with the load | `topo/method/model.py`: `Model(P, Q, Y, V0sq, u)` (`leaves = n + 1`, flows `[P, u]`), `saturated_sigma2`, `time_basis` |
-| pool and starts | `topo/method/identify.py`: `with_load`, `load_options`, `place_load` |
-| node MIQP with the load among a node's children | `topo/method/search.py`: `node_miqp` (`meters = [[i for i in kid if i < n] ...]`; the pair columns carry every child's flow) |
-| leaf moves (meters and the load) | `topo/runs/node_probe2.py`: `move`, `meter_options`, `meter_moves`, `polish` |
-| certificate with the load | `topo/runs/node_probe2.py`: `certify` (the one-meter check, meters only); `topo/runs/node_study.py`: `node_label` (the union that differs only by the load is excluded) |
-| the load's place and its gap | `topo/runs/node_probe2.py`: `load_place`, `PLACE_MARGIN`; `meter_lines` (the tree's meter groupings) |
-| the load's evidence | `topo/method/identify.py`: `evidence`, `place_costs` |
-| Algorithm 1 with the load | `alg1.py` (lines 1-17, the load in lines 1-6, 9-13, 15, 16) |
-| the day's leaves | `topo/runs/node_study.py`: `model_of(data, load=...)`; `topo/runs/node_probe2.py`: `on_leaves`, `refit` (identify's lines with the load) |
-| the forecast's flows | `topo/runs/probe_cert.py`: `leaf_flows` |
-| the place question | `topo/runs/probe_cert.py`: `load_places`, `questions`, `target`; `alternatives` (the load's moves across a line) |
-| the questions' weights | `topo/runs/probe_cert.py`: `question_weights` (HG-W, w_R = 2 p_R) and `p_wrong` (p_R) |
-| a check feeder with a hidden load | `topo/runs/node_study.py`: `LoadFeeder` (12 meters, the load at a lateral's bus) |
-| the study's cases with a hidden load | `cases.case(..., hidden=(place, share, kind))`, `run_case.py --hidden cabinet,0.10,homes` (main_cases' E8 twins) |
+| balance, gate | `identification/model.py`: `balance`, `load_share`; `config.GATE` |
+| model with the load | `identification/model.py`: `Model(P, Q, Y, V0sq, u)` (`leaves = n + 1`, flows `[P, u]`), `saturated_sigma2`, `time_basis` |
+| pool and starts | `identification/load.py`: `with_load`, `places`, `best_place` |
+| node MIQP with the load among a node's children | `identification/node_search.py`: `node_miqp` |
+| leaf moves (meters and the load) | `identification/moves.py`: `move`, `options`, `best_moves`, `polish` |
+| certificate with the load | `evaluation/certificates.py`: `certify` (the one-meter check, meters only); `identification/line_test.py`: `line_test` (the union that differs only by the load is excluded) |
+| the load's place and its gap | `identification/load.py`: `place`; `config.PLACE_MARGIN` |
+| the day's leaves | `identification/model.py`: `model_of(data, load=...)`; `identification/sets.py`: `on_leaves` |
+| the forecast's flows | `probing/prediction.py`: `leaf_flows` |
+| the place question | `probing/questions.py`: `edits`, `target` |
+| the questions' weights | `probing/weights.py`: `weights` |
+
+The evidence that a load exists at all (eq. 12), the check feeder with a hidden load and the cases with a hidden load (E8)
+are in the study's code only: no adopted step uses the first, and none of the 96 evaluated cases has an unmetered load.
 
 ## 7. Checks
 
-- `check_equivalence.py`: Algorithm 1 as written gives the study's tree on the load feeder, and it reports the load's
-  path against the truth (check 6); PROP's rung on the load feeder (start, probing day, DUAL) is the study's own
-  (check 7).
-- `alg2_smoke.py out.json --load`: a probing day on the load feeder. It keeps a question about the load's place
-  (named `load ...`) while the place is open, and reports where the load ends up. On this feeder the place is decided
-  before the day (gap 12.5), so no place question is kept; the day ends with the path right (gap 25.8).
+These ran on the study's code. `ptid/tests/test_prop_package.py` compares the production code with it on small feeders with
+and without a load: the whole of Algorithm 1, the questions, the line tests, and the load's place with its gap.
+
 - E8 at scale, arm S (`experiments/node_miqp/hidden_S81.jsonl`, `diagnostics/hidden_compare.py`): 36 twins of A1, M1 and
   A2p, two evaluations each, one load at a cabinet's bus, a lateral's end or the board, 5% and 10%. Every load is
   modelled. The path is right in 35 of 36. The meters are never worse than in the same evaluation without the load,

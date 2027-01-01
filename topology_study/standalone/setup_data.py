@@ -3,7 +3,7 @@
     edp_profiles.npz            real customer load profiles: the Non-Synthetic European LV Test System (EDP, Spain;
                                 Koirala, Suarez-Ramon, Mohamed, Arboleya, IJEPES 118 (2020) 105712; data DOI
                                 10.17632/685vgp64sm.1, CC BY 4.0), homes only, split into a development and a test pool
-                                by transformer (topo/cases/edp.py builds it from the dataset)
+                                by transformer (ptid/cases/edp.py builds it from the dataset)
     pvgis_oviedo_2019/*.csv     PVGIS hourly PV output for east, south and west roofs at Oviedo, 2019 (EU JRC PVGIS;
                                 SOURCE.txt), used by the microgrid (M) cases
 
@@ -30,7 +30,7 @@ def main():
     else:
         npz, pv = REPO/"outputs"/"topology_study"/"edp_profiles.npz", REPO/"data_external"/"pvgis_oviedo_2019"
     if not npz.exists() or not pv.exists():
-        raise SystemExit(f"missing {npz} or {pv}: build edp_profiles.npz with topo/cases/edp.py from the EDP dataset, "
+        raise SystemExit(f"missing {npz} or {pv}: build edp_profiles.npz with ptid/cases/edp.py from the EDP dataset, "
                          "or pass --from DIR")
     import datafp
     shutil.copy2(npz, data/"edp_profiles.npz")
