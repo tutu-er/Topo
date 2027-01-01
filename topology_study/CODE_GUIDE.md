@@ -11,6 +11,24 @@ case goes from synthetic data to a reported tree, and how experiments are launch
   This guide covers the research tree: `ptid/`, the diagnostics tools, the experiment scripts and how results
   flow from them.
 
+> **Adopted on 2026-12-28 (the user: "Yes, adopt them"): new probing settings.** New probing runs of PROP use branch
+> `exp/probing_cleanup_20261227` at `d10a7409`. The rest of this guide still describes the pinned commit, whose
+> settings produced every probing result in the paper so far. What differs:
+>
+> | Setting | Pinned commit (stored results) | Adopted |
+> |---|---|---|
+> | Power cap (`order_cap`) | 25% of mean demand (`AGG_SHARE`, `CAP_VERSION` 2) | round(0.2 N) kW, at least 1 kW, N = metered customers (`KW_PER_CUSTOMER`, `CAP_VERSION` 3) |
+> | Customers an hour | at most 12 | no limit (optional) |
+> | CNY an hour, a day | 2000, 30000 | no limit (each optional; 0 a day still means no orders) |
+> | kappa_R | in [0.25, 1] (`KAPPA_MIN`) | in (0, 1], no floor |
+> | psi | 20000 / m CNY per unit of H | the same number, read as a tuning coefficient |
+> | `--budget` | `12,2000,30000,20000` | leave it out (default `none,none,none,20000`) |
+>
+> The older scripts that pass `--budget 12,2000,30000,20000` repeat old runs only. `preflight.py` on the new branch
+> refuses ordering days with an older cap or another budget. The cap is adopted for the synthetic cases; the cap of the
+> real feeders is still open. Evidence: `experiments/node_miqp/cleanup/` (96 development cases, not worse). This is no
+> freeze.
+
 ## Contents
 
 1. What the project does, and PROP in one paragraph

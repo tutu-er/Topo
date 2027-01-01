@@ -8,6 +8,10 @@ This is the method that the paper's final run uses: Algorithm 1 (identification;
 numbers are in `standalone/CORRESPONDENCE.md`. [METHOD.md](METHOD.md) explains the draft's algorithms in plain
 words; section 13 lists what changed since the version of 2026-11-30 (commit `cde79ef`, arm D).
 
+**Later versions.** This text describes the freeze of 2026-12-04. The current method is PROP (arm WGT), described in
+`paper/procedure.tex` and [CODE_GUIDE.md](CODE_GUIDE.md); the note at the top of the guide lists the probing settings
+adopted on 2026-12-28.
+
 **Numbers.** The equation and lemma numbers here, in METHOD.md, the standalone and the code's comments follow an
 earlier draft: eq. 2 the balance, eq. 9 the tree MIQP, eq. 10 the node MIQP, eq. 12 the load's evidence, eq. 13 the
 separation, eq. 15 the order, Lemma 4 the evidence of an hour. In `paper/procedure.tex` v20 (the frozen draft) they
