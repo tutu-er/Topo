@@ -191,7 +191,7 @@ def plans_of(rows, plan_rows, k, rule, rep, basis, settings=(), fill=P.FILLS[0])
                 why = "the plan's day ran under another budget"
             elif ran != runs and (mc.is_microgrid(name) or not {ran, runs} <= {"menus", "battery"}):
                 why = "the plan's day ran in another world"
-            elif layout.startswith("M") and ran == "battery" and model_versions(Q.get("switches")) != (
+            elif mc.is_microgrid(name) and ran == "battery" and model_versions(Q.get("switches")) != (
                     households.BATTERY_VERSION, P.CAP_VERSION):
                 why = "the plan's day ran under another resource-model version"
         if why is not None:
