@@ -36,7 +36,7 @@ python -m prop A1_0 --seed 81 --days 8 --ordinary         # no probing: 8 + 0
 
 `A1_0` is a layout and a draw. Evaluated layouts: A1, A2s2, A2p, N0 (homes) and M1, M2s, M2p, M0 (microgrids), draws 0 and 1,
 seeds 81 to 86. Each row holds its settings, the hours, DUAL's two searches, the accuracy, the certificates and the costs, and
-it is checked before it is written (`prop/evaluation/check.py`).
+it is checked before it is written (`prop/evaluation/check.py`); a refused one goes to `rows.jsonl.refused` and ends the run.
 
 Every solve uses one thread. Time limits are wall-clock (3600 s for the first tree and for a node, 60 s for the Re-selection
 and for a line test, 20 s for an hour's order). Gurobi stops when it proves the optimum, so the long limits bind only on hard

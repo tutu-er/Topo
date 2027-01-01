@@ -3,7 +3,7 @@ python -m ptid.prop CASE --ordinary [--days 8]
 
 CASE: a layout and a draw, as A1_0 or M2p_1. The start tree is found on all days but the last, the last day is probed by each
 method; a spending rule follows PROP's day, so PROP is run first. --ordinary: no probing, Algorithm 1 on all the days. Writes
-one row per day, checked before it is written."""
+one row per day, checked before it is written; a refused one goes to FILE.jsonl.refused and ends the run."""
 from __future__ import annotations
 
 import argparse
@@ -39,18 +39,22 @@ def main():
     show = lambda name, x: print(f"{name:10} MAST {x['kept']}/{x['n']}  right paths {x['right']}  lines {x['found']}/{x['lines']}, "
                                  f"{x['false']} false  cabinets {x['cabinets_found']}/{x['cabinets']}", flush=True)
 
+    def write(row, end=""):
+        if a.out:
+            with open(f"{a.out}{end}", "a", encoding="utf-8") as f:
+                f.write(json.dumps(row)+"\n")
+
     def keep(row):
         """Check a row, show it, write it."""
         bad = problems(row)
         if bad:
+            write(row, ".refused")
             raise SystemExit(f"{row['method']}: the row is refused: {bad}")
         show(row["method"], row["accuracy"])
         c, e = row["certificate_count"], row.get("economics")
         print(f"{'':10} certified {c['correct']} right, {c['wrong']} wrong of {c['eligible']}"+("" if e is None else (
             f"; {e['hours']} hours with orders, {e['settled']:.0f} CNY, {e['kwh_delivered']:.1f} kWh")), flush=True)
-        if a.out:
-            with a.out.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(row)+"\n")
+        write(row)
 
     print(case.name)
     if a.ordinary:

@@ -2,6 +2,9 @@
 (Algorithm 2), its end (DUAL), and the evaluation; or Algorithm 1 alone on ordinary days."""
 from __future__ import annotations
 
+from functools import cache
+import hashlib
+from pathlib import Path
 import time
 
 from . import config
@@ -19,6 +22,15 @@ from .probing.day_end import dual
 from .resources.simulator import Simulator
 
 METHODS = (PROP, NOORD, "RAND-H", "RAND-F", "EXC")
+
+
+@cache
+def source():
+    """Which code makes a row: the package's name and a digest of its source files (line endings apart)."""
+    h, here = hashlib.sha256(), Path(__file__).parent
+    for name in sorted(p.relative_to(here).as_posix() for p in here.rglob("*.py")):
+        h.update(name.encode()+(here/name).read_bytes().replace(b"\r\n", b"\n"))
+    return dict(package=__package__, sha256=h.hexdigest()[:16])
 
 
 def start_tree(case, sim=None):
@@ -39,11 +51,12 @@ def run_ordinary(case, sim=None):
 
 
 def evaluated(case, model, tree, **about):
-    """The row of a final tree: what it came from, the settings, and its evaluation."""
+    """The row of a final tree: what it came from, the code and its settings, and its evaluation."""
     solvelog.clear()
     tests = certificates(model, tree)
-    return dict(case=case.name, days=case.hours//24, **about, settings=config.record(), units=dict(bound_pu=BOUND_PU),
-                tree=[list(C) for C in tree], unmetered_load=place(model, tree), accuracy=accuracy(tree, case),
+    return dict(case=case.name, days=case.hours//24, **about, code=source(), settings=config.record(),
+                units=dict(bound_pu=BOUND_PU), tree=[list(C) for C in tree], unmetered_load=place(model, tree),
+                accuracy=accuracy(tree, case),
                 certificates=tests, certificate_count=count(tests, case),
                 certificate_solver=solvelog.summary(config.M))
 

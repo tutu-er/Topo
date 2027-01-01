@@ -45,6 +45,7 @@ These are checks of equality, not results: the work limit differs from productio
 | --- | --- | --- | --- |
 | A1_0 (homes) | PROP | study, `ptid.prop`, `prop` | 50 orders in 10 hours; DUAL takes the new path |
 | M1_0 (microgrids) | PROP | study, `ptid.prop`, `prop` | 67 orders in 24 hours, batteries, questions built 5 times; DUAL takes the new path, the two searches end apart |
+| M2p_1 (microgrids, 74 customers, two cabinets) | PROP | study, `ptid.prop`, `prop` | 86 orders in 24 hours, 7,401 offers, questions built 6 times; DUAL takes the new path |
 | A1_1 (homes) | PROP | study, `ptid.prop` | 144 orders in 17 hours; DUAL takes the leader's path |
 | A1_0 | NOORD, RAND-H, RAND-F, EXC | study, `ptid.prop` | the other methods |
 | A1_0, M2p_1 | Algorithm 1 on five days | study, `ptid.prop` | 2 passes and 17 lines; 3 passes and 26 lines |

@@ -22,6 +22,7 @@ from ptid.prop.identification.node_search import best_new_line, node_miqp, quick
 from ptid.prop.probing import algorithm2, day_end, orders, questions, weights
 from ptid.prop.resources.cases import EVALUATED, LAYOUTS, Case, case_of
 from ptid.prop.resources.simulator import Simulator
+from ptid.prop.resources.units import BASE_KW
 
 ROOT = Path(config.__file__).resolve().parent
 ADAPTERS = {"baselines/passive.py", "resources/real_feeders.py"}
@@ -451,3 +452,34 @@ def test_a_finished_row_is_checked_against_its_own_record():
         row = finished_row()
         change(row)
         assert any(word in p for p in problems(row)), (word, problems(row))
+
+
+def test_an_order_over_the_cap_by_the_solvers_tolerance_is_allowed():
+    """The order MIQP keeps the cap within 1e-6 pu (2e-4 kW); the largest excess of a stored day is 1.9e-4 kW."""
+    row = finished_row()
+    for kw, bad in ((10.00019, False), (10.01, True)):
+        row["day"]["hours"][3]["order"] = {"4": kw/BASE_KW}
+        row["economics"] = eco.economics(row["day"])
+        assert any("over the cap" in p for p in problems(row)) == bad
+
+
+def test_a_row_names_its_code():
+    from ptid.prop import run
+    got = run.source()
+    assert got["package"] == "ptid.prop" and len(got["sha256"]) == 16 and int(got["sha256"], 16) and got == run.source()
+
+
+@pytest.mark.parametrize("bad", ([], ["a fault"]))
+def test_the_command_writes_a_row_and_keeps_a_refused_one_apart(bad, monkeypatch, tmp_path):
+    from ptid.prop import __main__ as command
+    row, out = dict(finished_row(), method="ordinary days"), tmp_path/"rows.jsonl"
+    for name, value in dict(Simulator=lambda case: None, run_ordinary=lambda *x: row, problems=lambda r: bad).items():
+        monkeypatch.setattr(command, name, value)
+    monkeypatch.setattr("sys.argv", ["prop", "A1_0", "--ordinary", "--out", str(out)])
+    if bad:
+        with pytest.raises(SystemExit, match="a fault"):
+            command.main()
+    else:
+        command.main()
+    written = Path(f"{out}.refused" if bad else out)
+    assert [p.name for p in tmp_path.iterdir()] == [written.name] and json.loads(written.read_text(encoding="utf-8")) == row

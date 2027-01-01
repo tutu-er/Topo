@@ -84,7 +84,7 @@ SPEND_TOL = 1e-6                # CNY: a smaller budget buys nothing
 EXC_POWER_TOL_KW, EXC_COST_TOL_CNY, EXC_SOLVER_TOL, EXC_CUTS = 1e-3, 1e-2, 1e-9, 50     # EXC's two MILPs
 HOLD_TOL_KW = 1e-7              # an offer is held when it is delivered within this in every quarter-hour
 LIMIT_TOL = 1e-9                # kW, kWh: the counters of limits reached or passed
-AT_CAP_KW = 1e-3                # reports: an hour's orders are at the cap when within 1 W of it
+AT_CAP_KW = 1e-3                # an hour's orders are at the cap when within 1 W of it, over it only beyond 1 W
 
 NAMES = tuple(k for k in dict(globals()) if k.isupper())
 

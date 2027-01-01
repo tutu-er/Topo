@@ -63,7 +63,8 @@ NOORD needs no module: it is `probe_day` with nothing bought.
 3. `algorithm2.probe_day` runs the 24 hours: `Standing.update` (scores, leader, questions, kappa), `buy` (the order),
    `participants.deliver`, and the new readings.
 4. `day_end.dual` runs `algorithm1.search` from a new first tree and from the day's leader.
-5. `accuracy`, `certificates` and `economics` evaluate the tree and the day; the row stores `config.record()`.
+5. `accuracy`, `certificates` and `economics` evaluate the tree and the day; the row stores `config.record()` and
+   `run.source()`, a digest of the package's source files that says which code made it.
 
 ## 4. Run it
 
@@ -79,6 +80,18 @@ python -B -m ptid.prop A1_0 --seed 81 --days 8 --ordinary
 
 The command line takes the development seeds 81 to 86 only. Seeds 93 and 94 and the seven reserved real feeders are kept for a
 confirmation that has not been registered.
+
+**From rows to tables.** Each line of `rows.jsonl` is one evaluated tree with its whole record. A row that fails `check.py` goes to
+`rows.jsonl.refused` and ends the run. The reader is on the reports' branch (`exp/node_miqp_20261128`,
+`topology_study/experiments/node_miqp/evidence/rows.py`), with this checkout on the path:
+
+```
+PYTHONPATH=<this folder> python -B rows.py OUT.json rows.jsonl [more.jsonl ...]
+```
+
+It checks every row once more with its own copy of the settings, computes every number a second time with the study's functions,
+and writes the records from which all tables are made. Rows of two codes, a missing repetition, or a spending rule that did not
+follow PROP's own day are refused.
 
 **Changing the method:** change `ptid/prop`, run the tests, then `python standalone/make_standalone.py`. A new setting goes into
 `config.py`; rows made before it are then refused by `check.py`, as they should be.

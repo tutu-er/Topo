@@ -53,7 +53,7 @@ def of_day(row):
         bad.append("not the hours 0 to 23")
     for h in day["hours"]:
         d = h["delivery"]
-        if power_kw(h) > day["cap_kw"]+1e-6:
+        if power_kw(h) > day["cap_kw"]+config.AT_CAP_KW:          # the solver keeps the cap within 1e-6 pu = 2e-4 kW
             bad.append(f"hour {h['hour']}: {power_kw(h)} kW, over the cap")
         if d["settled"] > h["cost"]*(1+1e-9)+config.COST_TOL or d["kwh_delivered"] > d["kwh_accepted"]*(1+1e-9)+1e-9:
             bad.append(f"hour {h['hour']}: more settled or delivered than accepted")
