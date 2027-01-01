@@ -1,0 +1,252 @@
+"""The readings of P1 to P3 (EXPERIMENTS.md, "Probing effectiveness and spending"), written before any of their days was run.
+
+    python -B eff_read.py collect RUNS OUT.json GROUP [GROUP ...]       the records and the hours of finished groups (needs the code: ptid, paper/scripts/collect.py)
+    python -B eff_read.py read P1|P2|P3 RUNS OUTDIR REC.json [...] [--seeds 81]        the tables, from those files and the stored records (PAPER_v37, EFFECT/hours.json)
+    python -B eff_read.py rehearse RUNS OUTDIR                          the same tables from stored days alone, against published numbers
+
+Accuracy, sums, paired differences and intervals are the paper's (collect.adopted_day, lib.py). NEAR: a setting is practically comparable with the reference when the whole 95% interval of its
+paired difference in MAST lies above -NEAR points (the limit registered for the first study of psi)."""
+import csv
+import json
+import os
+import re
+import sys
+from collections import Counter
+from pathlib import Path
+
+NEAR, MATCH = .5, (.95, 1.05)
+GRID = (0., 312.5, 625., 1250., 2500., 5000., 20000., 80000.)
+STORED = {0.: ("5+1", "NOORD"), 5000.: ("5+1 value x1/4", "PROP"), 20000.: ("5+1", "PROP"), 80000.: ("5+1 value x4", "PROP")}       # of the M cases' eight settings, those that exist
+RULES = ("RAND-H", "EXC")
+point = lambda x, V: f"{x}+1 V={V:g}"
+
+
+# ------------------------------------------------------------------ collect
+def collect(runs, out, groups):
+    import collect as C
+    import hours as H
+    C.RUNS = runs
+    R, Z, n = [], [], Counter()
+    for g in groups:
+        x = 4 if g.startswith("EFD") else 5
+        for i, D in sorted(C.jobs(g, "the study of probing effectiveness").items()):
+            m = re.fullmatch(r"(start|NOORD|PROP|RAND-H|EXC)(\d?)(?:_psi(\d+))?_(\w+)_(\d)_s(\d+)", i)
+            if m[1] == "start":
+                r, = (json.loads(t) for t in open(os.path.join(D, "start.jsonl"), encoding="utf-8") if t.strip())
+                s = r["splits"]["1"]["start"]
+                full = C.K.start_check(open(os.path.join(D, "..", "PROP_psi20000"+i[5:], "wrong.log"), encoding="utf-8").read())
+                R.append(C.rec(r["feeder"], f"{x}+0", "PROP", s["tree"], **C.certs(r["feeder"], s["tree"], s["certified"], full), solver=C.solves(s["solve_log"]), seconds=r["splits"]["1"]["seconds"]))
+                n["starts"] += 1
+                continue
+            r, = (json.loads(t) for t in open(os.path.join(D, "day.jsonl"), encoding="utf-8") if t.strip())
+            name, V, rep = r["feeder"], float(r["budget"]["value"]), int(m[2] or 1)
+            assert C.short(name) == f"{m[4]}_{m[5]}_s{m[6]}" and r["splits"]["1"]["hours"] == 24*(x+1) and (m[3] is None or int(V) == int(m[3])), i
+            if m[1] == "NOORD":
+                e = json.load(open(os.path.join(D, "end.json"), encoding="utf-8"))[name]
+                R.append(dict(C.dual(e, name, f"{x}+1", "NOORD", day=r["splits"]["1"]["days"][0])))
+            else:
+                R.append(C.adopted_day(D, name, point(x, V), m[1], rep, V))
+            z = H.day(r, m[1], rep, 0. if m[1] == "NOORD" else V)
+            z.pop("start")
+            Z.append(dict(z, x=x))
+            n[f"{g} {m[1]}"] += 1
+    Path(out).write_text(json.dumps(dict(records=R, hours=Z)), encoding="utf-8", newline="\n")
+    print(dict(n))
+
+
+# ------------------------------------------------------------------ read
+class Read:
+    def __init__(self, runs, files, seeds):
+        import lib as L
+        self.L, self.seeds, self.text, self.csv = L, seeds, [], {}
+        self.R = [r for r in L.load(Path(runs)/"PAPER_v37") if r["set"] == "M"]
+        Z = [dict(z, x=5) for z in json.load(open(Path(runs)/"EFFECT/hours.json", encoding="utf-8")) if z["set"] == "M"]
+        for V, (q, m) in STORED.items():                                           # the stored days under this study's names
+            if V:
+                self.R += [dict(r, point=point(5, V)) for r in self.R if (r["point"], r["method"]) == (q, m)]
+        self.R += [dict(r, point=point(5, 20000.)) for r in self.R if r["point"] == "5+1" and r["method"] in RULES]
+        for f in files:
+            x = json.load(open(f, encoding="utf-8"))
+            self.R, Z = self.R+x["records"], Z+x["hours"]
+        self.H = {}
+        for z in Z:
+            if z["seed"] in seeds:
+                self.H.setdefault((z["x"], z["method"], z["value"]), []).append(z)
+
+    def pick(self, q, m="PROP"):
+        X = self.L.pick(self.R, q, m, "M", self.seeds)
+        assert len(X) == 8*len(self.seeds), f"{q} {m}: {len(X)} cases"
+        return X
+
+    def at(self, V, x=5, m="PROP"):
+        return self.pick(f"{x}+1", "NOORD") if V == 0 else self.pick(point(x, V), m)
+
+    def ci(self, p, d=2):
+        return f"{p['diff']:+.{d}f} [{p['lo']:+.{d}f}, {p['hi']:+.{d}f}] {p['better']}/{p['worse']}/{p['tied']}"
+
+    def fewer(self, X, Y):
+        """Errors that X avoids of Y's, %: 100 (1 - misplaced in X / misplaced in Y), 95% interval over the groups."""
+        from p0 import ratio
+        C = sorted(X)
+        r = ratio([X[c]["n"]-X[c]["kept"] for c in C], [Y[c]["n"]-Y[c]["kept"] for c in C], [self.L.group(X[c]) for c in C], lambda a, b: 100*(1-a/b))
+        return f"{r[0]:.0f} [{r[1]:.0f}, {r[2]:.0f}]"
+
+    def table(self, title, head, rows, name=None):
+        self.text += [f"### {title}", "", "| "+" | ".join(head)+" |", "|---|"+"---:|"*(len(head)-1), *("| "+" | ".join(map(str, r))+" |" for r in rows), ""]
+        if name:
+            self.csv[name] = [head, *rows]
+
+    def accuracy(self, title, rows, ref=None, name=None):
+        """rows: [(label, records)]; ref: the records every row is compared with."""
+        L, out = self.L, []
+        for label, X in rows:
+            t, a = L.total(X), L.interval(X)
+            err = t["n"]-t["kept"]
+            p = None if ref is None or X is ref else L.pair(X, ref)
+            out.append([label, f"{a[0]:.2f} [{a[1]:.2f}, {a[2]:.2f}]", f"{err:.1f}", f"{t['path']:.1f}", f"{t['behind']:.1f}", f"{t['cab']:.1f}/{t['cabs']:.0f}", f"{t['F1']:.3f}", f"{t['missed']:.1f}", f"{t['false']:.1f}", f"{t['exact']:.1f}",
+                        f"{L.count(t, 'certified', '.1f')} / {L.count(t, 'false_cert', '.1f')}", "-" if p is None else self.ci(p), f"{t['stopped']}/{t['miqps']}"])
+        self.table(title, ["", "MAST, % [95%]", "misplaced", "complete paths, %", "behind cabinets, %", "cabinet lines", "F1", "true lines missed", "false lines", "exact trees", "certified: correct / wrong",
+                           "less the reference, points, better/worse/equal", "tree problems stopped"], out, name)
+
+    def spending(self, title, rows, name=None):
+        """rows: [(label, x, method, V)]"""
+        import numpy as np
+        out = []
+        for label, x, m, V in rows:
+            X, D = self.at(V, x, m), self.H[x, m, V]
+            k = len(D)
+            H = [(h["kw"]/z["cap"], h) for z in D for h in z["hours"]]
+            buy = [u for u, h in H if h["kw"] > 0]
+            s = [h for _, h in H if "status" in h]
+            stop = [h["gap"] for h in s if h["status"] == "time limit"]
+            t = self.L.total(X)
+            out.append([label, f"{t['settled']/t['N']:.0f}", f"{np.median([r['settled'] for r in X.values()]):.0f}", f"{t['kwh_delivered']/t['N']:.0f}", f"{t['orders']/t['N']:.0f}", f"{t['users']/t['N']:.1f}", f"{t['hours']/t['N']:.1f}",
+                        sum(all(h["kw"] == 0 for h in z["hours"]) for z in D), f"{100*np.mean(buy):.0f}" if buy else "-", f"{100*np.mean([u >= .95 for u in buy]):.0f}" if buy else "-",
+                        *(f"{sum(z['hours'][h]['open'] for z in D)/k:.1f}" for h in (0, 12, 23)), f"{sum(h['new'] for _, h in H)/k:.2f}", "-" if not s else f"{100*np.mean([h['status'] == 'optimal' for h in s]):.0f}", "-" if not stop else f"{np.median(stop):.2f}"])
+        self.table(title, ["", "settled, CNY a day", "median", "delivered, kWh", "orders", "customers", "hours", "days without an order", "mean share of the cap, %", "hours at 95% of the cap or more, %", "open questions, hour 0", "12", "23", "new leaders a day",
+                           "order problems proved, %", "gap of the stopped, median"], out, name)
+
+    # -------------------------------------------------------------- P1
+    def P1(self, grid=GRID):
+        from p0 import ratio
+        L, ref = self.L, self.at(20000.)
+        X = {V: self.at(V) for V in grid}
+        lab = lambda V: "NOORD" if V == 0 else f"V = {V:g}"
+        self.accuracy("P1: accuracy at every value of the evidence (reference: V = 20,000)", [(lab(V), X[V]) for V in grid], ref, "p1_accuracy")
+        self.spending("P1: what was bought", [(lab(V), 5, "PROP" if V else "NOORD", V) for V in grid if V], "p1_spending")
+        C, rows = sorted(ref), []
+        G = [L.group(ref[c]) for c in C]
+        for a, b in zip(grid, grid[1:]):
+            d, p = L.pair(X[b], X[a]), L.pair(X[b], X[a], "right")
+            cny = [X[b][c]["settled"]-(X[a][c]["settled"] if a else 0.) for c in C]
+            kept = [X[b][c]["kept"]-X[a][c]["kept"] for c in C]
+            r = ratio(cny, kept, G) if sum(kept) > 0 else None
+            rows.append([f"{lab(a)} to {lab(b)}", f"{sum(cny)/len(C):+.0f}", f"{sum(kept):+.0f}", self.ci(d), self.ci(p), "-" if r is None else f"{r[0]:,.0f}", "improves" if d["lo"] > 0 else "gets worse" if d["hi"] < 0 else "no change shown"])
+        self.table("P1: from one setting to the next", ["step", "settled, CNY a day", "customers placed right", "MAST, points", "complete paths, points", "CNY for each more customer placed right", "the step"], rows, "p1_steps")
+        rows = []
+        for V in grid[1:]:
+            K = {"all": C, "start without error": [c for c in C if self.pick("5+0")[c]["exact"]], "start with errors": [c for c in C if not self.pick("5+0")[c]["exact"]]}
+            gain = L.pair(X[V], X[0.])
+            r = ratio([X[V][c]["settled"] for c in C], [X[V][c]["kept"]-X[0.][c]["kept"] for c in C], G)
+            rows.append([lab(V), self.ci(gain), self.fewer(X[V], X[0.]), f"{r[0]:,.0f} [{r[1]:,.0f}, {r[2]:,.0f}]" if gain["lo"] > 0 else "gain not shown", *(f"{sum(X[V][c]['settled'] for c in k)/max(1, len(k)):.0f} ({len(k)})" for k in K.values())])
+        self.table("P1: gain over NOORD and its price", ["", "MAST, points", "fewer misplaced, % [95%]", "CNY for each more customer placed right [95%]", "settled, all cases", "cases whose start has no error (the truth is needed to know)", "the others"], rows, "p1_gain")
+        out = []
+        for limit in (NEAR, NEAR/2):
+            near = [V for V in grid if V and (V == 20000. or L.pair(X[V], ref)["lo"] > -limit and L.pair(X[V], ref, "right")["hi"] >= 0)]
+            first = next(V for V in grid if V and all(W in near for W in grid if V <= W <= 20000.))
+            t = L.total(X[first])
+            out.append(first)
+            self.text += [f"{'**Lowest setting practically comparable with V = 20,000**' if limit == NEAR else 'With half that limit'} (it and every setting up to 20,000: the MAST interval above -{limit} points, complete paths not shown worse): "
+                          f"V = {first:g}, {t['settled']/len(C):.0f} CNY a day, {t['n']-t['kept']:.0f} misplaced.", ""]
+        return out[0]
+
+    # -------------------------------------------------------------- P2
+    def P2(self, values=(20000., 5000., 1250.), x=5):
+        L, diff = self.L, {}
+        for V in values:
+            P, N = self.at(V, x), self.at(0., x)
+            B = {m: self.at(V, x, m) for m in RULES}
+            self.accuracy(f"{x} + 1, V = {V:g}: PROP and the two rules at its spending (reference: PROP)", [("NOORD", N), ("PROP", P), *((m, B[m]) for m in RULES)], P, f"{x}p1_V{V:g}_accuracy")
+            self.spending(f"{x} + 1, V = {V:g}: what was bought", [("PROP", x, "PROP", V), *((m, x, m, V) for m in RULES)], f"{x}p1_V{V:g}_spending")
+            rows = []
+            for m in RULES:
+                days = {c: [r["settled"]/P[c]["settled"] for r in B[m][c]["all"]] for c in P if P[c]["settled"] > 0}
+                every = sorted(v for d in days.values() for v in d)
+                ok = [c for c, d in days.items() if MATCH[0] <= sum(d)/len(d) <= MATCH[1]]
+                f = lambda X: {c: X[c] for c in ok}
+                med = every[len(every)//2] if len(every) % 2 else (every[len(every)//2-1]+every[len(every)//2])/2
+                diff[V, m] = {c: dict(P[c], kept=P[c]["kept"]-B[m][c]["kept"]) for c in P}
+                rows.append([m, self.ci(L.pair(P, B[m])), self.ci(L.pair(P, B[m], "right")), self.fewer(P, B[m]), f"{med:.3f}", "met" if med >= MATCH[0] else "NOT met", f"{100*sum(v < MATCH[0] for v in every)/len(every):.0f}", f"{every[0]:.2f}",
+                             len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
+            self.table(f"{x} + 1, V = {V:g}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "settled / PROP's settled, median over the days", "registered limit 0.95", "days below 0.95, %", "lowest",
+                       "cases where PROP bought nothing", f"cases whose mean ratio lies in {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{V:g}_pairs")
+        rows = [[f"{m}: V = {V:g} against V = {values[0]:g}", self.ci(L.pair(diff[V, m], diff[values[0], m]))] for V in values[1:] for m in RULES]
+        if rows:
+            self.table(f"{x} + 1: is PROP's lead over a rule larger when less is spent?", ["rule and setting", "change of the lead, points"], rows, f"{x}p1_lead")
+
+    # -------------------------------------------------------------- P3
+    def P3(self, values=(20000., 5000.)):
+        L = self.L
+        passive = {d: self.pick(f"{d}+0") for d in (4, 5, 6, 8)}
+        new = {V: self.at(V, 4) for V in values}
+        rows = [("4 ordinary days", passive[4]), ("NOORD 4 + 1", self.at(0., 4)), *((f"PROP 4 + 1, V = {V:g}", X) for V, X in new.items()), *((f"{d} ordinary days", passive[d]) for d in (5, 6, 8)), ("NOORD 5 + 1", self.at(0.)), ("PROP 5 + 1, V = 20000", self.at(20000.))]
+        self.accuracy("P3: four ordinary days and one day with orders (reference: PROP 4 + 1, V = 20,000)", rows, new[20000.], "p3_accuracy")
+        out = []
+        for V, X in new.items():
+            out += [[f"PROP 4 + 1, V = {V:g}, less {name}", self.ci(L.pair(X, Y)), self.ci(L.pair(X, Y, "right")), self.fewer(X, Y), "yes" if L.pair(X, Y)["lo"] > -NEAR else "no"] for name, Y in rows if Y is not X and not name.startswith("PROP 4")]
+        self.table("P3: what one day with orders after four ordinary days is worth", ["pair", "MAST, points", "complete paths, points", "fewer misplaced, % [95%]", f"practically no worse (interval above -{NEAR})"], out, "p3_pairs")
+        gain = {x: {c: dict(r, kept=r["kept"]-self.at(0., x)[c]["kept"]) for c, r in self.at(20000., x).items()} for x in (4, 5)}
+        self.text += [f"Gain of the orders (PROP less NOORD, V = 20,000) after four days less the gain after five: {self.ci(L.pair(gain[4], gain[5]))} points.", ""]
+        self.P2(values, 4)
+
+    def write(self, out, name, head):
+        out = Path(out)
+        (out/"figdata").mkdir(parents=True, exist_ok=True)
+        (out/f"{name}.md").write_text("\n".join([head, "", *self.text]), encoding="utf-8", newline="\n")
+        for k, rows in self.csv.items():
+            with open(out/"figdata"/f"{name}_{k}.csv", "w", encoding="utf-8", newline="") as g:
+                csv.writer(g, lineterminator="\n").writerows(rows)
+        print(f"{name}.md", len(self.text), "lines,", len(self.csv), "csv files")
+
+
+def rehearse(runs, out):
+    """The stored settings in the place of the new ones: the numbers of P0 and of the paper must come out."""
+    r = Read(runs, [], range(81, 87))
+    first = r.P1((0., 5000., 20000., 80000.))
+    r.P2((20000.,))
+    with open(Path(__file__).resolve().parent/"figdata/p0_accuracy.csv", encoding="utf-8", newline="") as g:
+        P = [p for p in csv.DictReader(g) if p["set"] == "M"]
+    mine = {**{t[0]: t for t in r.csv["p1_accuracy"][1:]}, **{t[0]: t for t in r.csv["5p1_V20000_accuracy"][1:]}}
+    money = {**{t[0]: t for t in r.csv["p1_spending"][1:]}, **{t[0]: t for t in r.csv["5p1_V20000_spending"][1:]}}
+    for p in P:
+        t, v = mine[p["setting"] if p["setting"] in mine else f"V = {float(p['V']):g}"], [float(p[k]) for k in ("mast", "lo", "hi")]
+        assert t[1] == f"{v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}]" and t[3:5] == [f"{float(p['paths']):.1f}", f"{float(p['behind']):.1f}"], (p, t)
+        if t[0] != "NOORD":
+            assert money[t[0]][1] == f"{float(p['settled_cny_a_day']):.0f}", (p, money[t[0]])
+    with open(Path(__file__).resolve().parent/"figdata/p0_room.csv", encoding="utf-8", newline="") as g:
+        room = {p["compared_with"]: p for p in csv.DictReader(g) if p["set"] == "M"}
+    for t in r.csv["5p1_V20000_pairs"][1:]:
+        p = [float(room[t[0]][k]) for k in ("diff", "lo", "hi", "fewer", "fewer_lo", "fewer_hi")]
+        assert t[1].startswith("{:+.2f} [{:+.2f}, {:+.2f}]".format(*p[:3])) and t[3] == "{:.0f} [{:.0f}, {:.0f}]".format(*p[3:]), (p, t)
+    assert first == 5000.
+    print("REHEARSAL PASSED:", len(P), "settings and", len(r.csv["5p1_V20000_pairs"])-1, "pairs equal P0's tables")
+    r.write(out, "rehearsal", "# Rehearsal on stored days: no new result")
+
+
+def main(what, *a):
+    if what == "collect":
+        return collect(a[0], a[1], a[2:])
+    if what == "rehearse":
+        return rehearse(*a)
+    seeds = range(81, 87)
+    if "--seeds" in a:
+        i = a.index("--seeds")
+        seeds, a = [int(s) for s in a[i+1].split(",")], a[:i]+a[i+2:]
+    part, runs, out, *files = a
+    r = Read(runs, files, seeds)
+    getattr(r, part)()
+    r.write(out, f"{part}_{'seed81' if list(seeds) == [81] else 'all'}", f"# {part}, M cases, seeds {seeds[0]} to {seeds[-1]}: tables\n\nMade by eff_read.py. Development cases; the text is in the report.")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

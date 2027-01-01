@@ -1,0 +1,142 @@
+"""The four figures of P0, from figdata/p0_*.csv alone.   python -B figures.py OUTDIR        needs evidence/style.py on the path"""
+import csv
+import sys
+from pathlib import Path
+
+import numpy as np
+
+import style as S
+
+SETTINGS = ("NOORD", "psi/4", "psi", "4 psi")
+NAME = {"NOORD": "no orders", "psi/4": "ψ/4", "psi": "ψ", "4 psi": "4ψ", "RAND-H": "RAND-H", "EXC": "EXC"}
+RAND, EXC = "#8a63b8", "#2f9e77"                                                 # two colours more than the evidence package has; marks differ too
+TITLE = {"M": "Microgrids (M)", "A": "Homes (A)"}
+
+
+def table(out, name):
+    with open(Path(out)/"figdata"/f"{name}.csv", encoding="utf-8", newline="") as g:
+        rows = list(csv.DictReader(g))
+    num = lambda v: v if not v.replace(".", "", 1).replace("-", "", 2).replace("e", "", 1).isdigit() else float(v)
+    return [{k: num(v) for k, v in r.items()} for r in rows]
+
+
+def accuracy(plt, out):
+    """1: accuracy against the money that was settled."""
+    T = table(out, "p0_accuracy")
+    fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.55), sharey=True)
+    fig.subplots_adjust(left=.075, right=.99, top=.80, bottom=.16, wspace=.06)
+    for ax, s, tag in zip(axes, "MA", "ab"):
+        R = {r["setting"]: r for r in T if r["set"] == s}
+        x, y = ([R[k][f] for k in SETTINGS] for f in ("settled_cny_a_day", "mast"))
+        ax.plot(x[:2], y[:2], color=S.ORDERS, lw=1.1, ls=(0, (3, 2)), zorder=2)               # nothing was run between
+        ax.plot(x[1:], y[1:], color=S.ORDERS, lw=1.6, zorder=2)
+        for k in SETTINGS:
+            r = R[k]
+            c, m = (S.NOORD, "D") if k == "NOORD" else (S.ORDERS, "o")
+            ax.errorbar(r["settled_cny_a_day"], r["mast"], [[r["mast"]-r["lo"]], [r["hi"]-r["mast"]]], fmt=m, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
+            if k != "NOORD":
+                ax.annotate(NAME[k], (r["settled_cny_a_day"], 100.12), ha="center", va="bottom", fontsize=7.5)
+        for k, c, m, dx in (("RAND-H", RAND, "s", -11), ("EXC", EXC, "^", 11)):
+            r = R[k]
+            ax.errorbar(r["settled_cny_a_day"]+dx, r["mast"], [[r["mast"]-r["lo"]], [r["hi"]-r["mast"]]], fmt=m, ms=5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=3)
+        S.title(ax, tag, TITLE[s])
+        ax.grid(axis="y")
+        ax.set_xlim(-45, 790)
+        ax.set_ylim(94.9, 100.55)
+        ax.set_xlabel("settled payment, CNY a day (mean of 48 cases)")
+    axes[0].set_ylabel("MAST accuracy, % of customers")
+    L = plt.Line2D
+    fig.legend(handles=[L([], [], color=S.NOORD, marker="D", ls="", ms=5.5, label="NOORD: the day without orders"), L([], [], color=S.ORDERS, marker="o", lw=1.6, ms=5.5, label="PROP at ψ/4, ψ, 4ψ"),
+                        L([], [], color=RAND, marker="s", ls="", ms=5, label="RAND-H at PROP's spending (ψ)"), L([], [], color=EXC, marker="^", ls="", ms=5, label="EXC at PROP's spending (ψ)")], loc="upper center", ncol=4, frameon=False, columnspacing=1.4, handletextpad=.5)
+    S.save(fig, Path(out)/"figures", "p0_fig1_accuracy")
+    plt.close(fig)
+
+
+def structure(plt, out):
+    """2: what of the structure is recovered, against the money."""
+    T = table(out, "p0_accuracy")
+    K = (("paths", "complete paths", "#1f6fd6", "o", "-"), ("behind", "complete paths behind a cabinet", "#8a63b8", "s", "--"), ("cabinets", "cabinet lines found", "#2f9e77", "^", "-."), ("exact", "trees without any error", "#c05a1c", "v", ":"))
+    fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.75), sharey=True)
+    fig.subplots_adjust(left=.075, right=.99, top=.80, bottom=.15, wspace=.06)
+    for ax, s, tag in zip(axes, "MA", "ab"):
+        R = {r["setting"]: r for r in T if r["set"] == s}
+        for f, _, c, m, ls in K:
+            x, y = ([R[k][g] for k in SETTINGS] for g in ("settled_cny_a_day", f))
+            ax.plot(x[:2], y[:2], color=c, lw=.9, alpha=.45)                                 # nothing was run between
+            ax.plot(x[1:], y[1:], color=c, ls=ls, lw=1.5)
+            ax.plot(x, y, color=c, marker=m, ls="", ms=5.5, mec="white", mew=.7, zorder=4)
+        for k in SETTINGS:
+            ax.annotate(NAME[k], (R[k]["settled_cny_a_day"], 21.5), (-9 if k == "NOORD" else 0, 0), textcoords="offset points", ha="left" if k == "NOORD" else "center", fontsize=7)
+        S.title(ax, tag, TITLE[s])
+        ax.grid(axis="y")
+        ax.set_xlim(-45, 790)
+        ax.set_ylim(18, 103)
+        ax.set_xlabel("settled payment, CNY a day (mean of 48 cases)")
+    axes[0].set_ylabel("share recovered, %")
+    fig.legend(handles=[plt.Line2D([], [], color=c, marker=m, ls=ls, lw=1.5, ms=5.5, label=n) for _, n, c, m, ls in K], loc="upper center", ncol=4, frameon=False, columnspacing=1.4, handlelength=2.6)
+    S.save(fig, Path(out)/"figures", "p0_fig2_structure")
+    plt.close(fig)
+
+
+def hours(plt, out):
+    """3: the day hour by hour."""
+    T = table(out, "p0_hours")
+    look = {"NOORD": (S.NOORD, "-"), "psi/4": ("#7fb2ee", "-"), "psi": (S.ORDERS, "-"), "4 psi": ("#0b3a75", "-"), "RAND-H": (RAND, "--")}
+    fig, axes = plt.subplots(2, 3, figsize=(S.WIDTH, 4.0), sharex=True)
+    fig.subplots_adjust(left=.065, right=.985, top=.865, bottom=.095, wspace=.24, hspace=.36)
+    for row, s in zip(axes, "MA"):
+        for ax, (f, title, keys) in zip(row, (("kw", "power ordered, kW", ("psi/4", "psi", "4 psi")), ("open", "open questions", ("NOORD", "RAND-H", "psi/4", "psi", "4 psi")), ("settled_cny", "payment, CNY an hour", ("psi/4", "psi", "4 psi")))):
+            for k in keys:
+                R = [r for r in T if r["set"] == s and r["setting"] == k]
+                ax.plot([r["hour"]+.5 for r in R], [r[f] for r in R], color=look[k][0], ls=look[k][1], lw=1.5)
+            if f == "kw":
+                R = [r for r in T if r["set"] == s and r["setting"] == "NOORD"]
+                ax.plot([0, 24], [R[0]["cap"]]*2, color=S.ORDINARY, lw=.9, ls=(0, (4, 2)))
+                ax.annotate("cap of the hour", (12, R[0]["cap"]), (0, 3), textcoords="offset points", ha="center", fontsize=7)
+                if s == "M":
+                    can = [r["offered_kw"] for r in R]
+                    ax.text(.5, .06, f"offered: {min(can):.0f} to {max(can):.0f} kW in every hour", transform=ax.transAxes, ha="center", fontsize=6.7, color=S.GRAY)
+                ax.set_ylim(0, 16.5)
+            else:
+                ax.set_ylim(0)
+            S.title(ax, "abcdef"[3*"MA".index(s)+[a is ax for a in row].index(True)], f"{'Microgrids' if s == 'M' else 'Homes'}: {title}")
+            ax.grid(axis="y")
+            ax.set_xlim(0, 24)
+            ax.set_xticks(range(0, 25, 6))
+    for ax in axes[1]:
+        ax.set_xlabel("hour of the probing day")
+    fig.legend(handles=[plt.Line2D([], [], color=look[k][0], ls=look[k][1], lw=1.5, label={"NOORD": "NOORD", "RAND-H": "RAND-H at ψ's spending"}.get(k, "PROP at "+NAME[k])) for k in look], loc="upper center", ncol=5, frameon=False, columnspacing=1.5)
+    S.save(fig, Path(out)/"figures", "p0_fig3_hours")
+    plt.close(fig)
+
+
+def difficulty(plt, out):
+    """4: what is left wrong, against how hard the case is: by the truth, and by what is known before the day."""
+    T = table(out, "p0_classes")
+    fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.75), sharey=True)
+    fig.subplots_adjust(left=.075, right=.99, top=.80, bottom=.205, wspace=.06)
+    K = (("start", "after 5 ordinary days", S.BASE), ("NOORD", "NOORD", S.NOORD), ("EXC", "EXC", EXC), ("RAND-H", "RAND-H", RAND), ("PROP", "PROP", S.ORDERS))
+    for ax, (k, title, label), tag in zip(axes, (("misplaced at the start", "Microgrids, by the truth: errors of the start tree", "customers misplaced at the start"), ("sum of weights", "Microgrids, by what is known before the day", "sum of the question weights at hour 0 (quarters of the cases)")), "ab"):
+        R = [r for r in T if r["set"] == "M" and r["indicator"] == k]
+        for j, (f, _, c) in enumerate(K):
+            v = [r[f] for r in R]
+            b = ax.bar(np.arange(len(R))+(j-2)*.165, v, .15, color=c, zorder=3)
+            if f in ("NOORD", "PROP"):
+                for q, h in zip(b, v):
+                    ax.annotate(f"{h:.1f}", (q.get_x()+q.get_width()/2, h), (0, 1.5), textcoords="offset points", ha="center", fontsize=6.3)
+        ax.set_xticks(range(len(R)), [f"{str(r['class']).replace('.0', '') if k != 'sum of weights' else r['class']}\n{r['cases']:.0f} cases" for r in R])
+        ax.tick_params(axis="x", length=0)
+        S.title(ax, tag, title)
+        ax.grid(axis="y")
+        ax.set_xlabel(label)
+    axes[0].set_ylabel("misplaced customers a case")
+    fig.legend(handles=[plt.Rectangle((0, 0), 1, 1, color=c, label=n) for _, n, c in K], loc="upper center", ncol=5, frameon=False, columnspacing=1.5, handlelength=1.1, handleheight=.9)
+    S.save(fig, Path(out)/"figures", "p0_fig4_difficulty")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    plt = S.begin()
+    for f in (accuracy, structure, hours, difficulty):
+        f(plt, sys.argv[1])
+    print("figures:", *sorted(p.name for p in (Path(sys.argv[1])/"figures").glob("p0_*.pdf")))

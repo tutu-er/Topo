@@ -60,7 +60,7 @@ def replay(row):
     require(kind in ("menus", "battery"), "wrong participant model")
     if f.der:
         require(kind == "battery" and switch["world"]["battery_world"]["version"] == 2
-                and switch["cap"]["version"] == 2, "M needs battery 2 and cap 2")
+                and switch["cap"]["version"] in (2, 3), "M needs battery 2 and cap 2 or 3")
 
     sim = ns.Simulator(f)
     history = sim.hours(0, START)

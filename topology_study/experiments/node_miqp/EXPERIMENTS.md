@@ -6693,6 +6693,67 @@ the day end's candidates and their treatment) and the parameters by role (the st
 the base line price beta = ln N - lambda; the wide-node price; ε; the evidence margin m = ln 100; psi; the computational
 limits). No freeze and no confirmation run until the user decides.
 
+### Probing effectiveness and spending (registered 2027-01-01, before any of its runs; P0 is calculation on stored days)
+
+The user (2027-01-01): "Please proceed with a systematic investigation of probing effectiveness and procurement efficiency, prioritising the M-set microgrid cases. ... Keep the current PROP algorithm unchanged throughout this
+investigation." Order: P0, P1, P2, P3. Folder `effectiveness/`; findings of P0 in `effectiveness/P0_REPORT.md`, its tables in `effectiveness/p0_tables.md`.
+
+**Fixed for all parts.** PROP as it stands (Algorithms 1 and 2, m, scoring, penalties, question weights, battery model 2, offers, cap 0.2 kW a customer, 20 s for an order, DUAL day end); code d10a7409, the code of the stored days
+with the adopted settings. The default stays V = psi m = 20,000 CNY. M cases only: layouts M0, M1, M2s, M2p, two draws, seeds 81-86 (48 cases). Seeds 93-94, the reserved feeders, a freeze and the paper are not touched.
+
+**Runs**
+
+| Part | Groups | Days with orders | New runs | Job-hours |
+|---|---|---|---|---:|
+| P1 | EFV81, EFV8286 | 5 + 1 | PROP at V = 312.5, 625, 1,250, 2,500 | 192 days, 256 h |
+| P2 | EFMa81, EFMa8286 | 5 + 1 | RAND-H (5 repetitions) and EXC at the spending of PROP at V = 5,000 | 288 days, 396 h |
+| P2 | EFMb81, EFMb8286 | 5 + 1 | the same at the spending of P1's days at V = 1,250 | 288 days, 396 h |
+| P3 | EFDa81, EFDa8286 | 4 + 1 | the 4 + 0 start, NOORD, PROP, RAND-H (5), EXC at V = 20,000 | 48 starts and 384 days, 561 h |
+| P3 | EFDb81, EFDb8286 | 4 + 1 | PROP, RAND-H (5), EXC at V = 5,000 | 336 days, 460 h |
+
+Together 2,068 job-hours: by the queue's own launch rule about 40 hours on 58 cores, about 140 USD at 3.44 USD an hour. P1 alone: 6 to 7 hours, about 22 USD. P1 and P2: 19 hours, about 65 USD. The hours are means of the stored days
+of the same kind; P3's are upper guesses. At most 2.1 GB a job.
+
+**Stored rows that are used again, and why they fit.** The same code d10a7409, settings, start trees and world digest: PROP at V = 20,000 (CLN), 5,000 and 80,000 (PSN), RAND-H and EXC at V = 20,000 (BMK). V = 0 is NOORD: with no value
+no order is worth its price. Its days are of a6f837c; orders are the only thing that the adopted settings changed, and NOORD has none.
+Checked on 2027-01-01: each case has one world digest over all its stored days with orders (1,056 days, 96 cases), and NOORD's days have the same world and start tree to the last bit in 48 of 48 M cases. The passive points 5 + 0, 6 + 0 and 8 + 0 are PROP's stored trees. Every new day is
+compared with a stored day of its case (5 + 1) or with PROP's day of its case (4 + 1): demand, PV, source voltage, noise, gains, the batteries' charge at the start of the day and the start tree must be equal, every number of them.
+
+**What differs between the arms of one part.** P1: V, nothing else; V is written into the budget of PROP's stored start, as for the stored days at a quarter and four times psi. P2: the rule that picks the offers; RAND-H with the registered
+"repair" fill and EXC as they are, each hour settling at most what PROP settled in that hour of its day at the same V. P3: the ordinary history is four days; the day with orders is the case's fifth day.
+
+**No information from day 5 (P3).** The start, eta (a 96-hour window), the customers' forecasts, the batteries' charge and the first offers use the first 96 hours. Test `effectiveness/no_future.py`: the demand of day 5 is multiplied by random factors
+of 0.3 to 3 and the source voltage of that day changed; all of these must stay exactly equal. All 48 M cases passed on 2027-01-01; each start job repeats the test on the server.
+
+**Order of the runs.** Seed 81 first in every group. Seeds 82-86 of a group start when its seed-81 group has passed its checks, whatever the accuracy is. P1 has the highest priority; groups further down fill free cores only. Seed-81 tables are
+reported as soon as a group has passed.
+
+**Validity.** A group counts only if every check passes: settings and code of every row (preflight, with exactly the expected V), world and start equal, participants and offers (of_check), settled money of the rules against PROP's
+(baseline_ratio), the day end's rules, the full check of wrong certificates, digests. A day without any order is allowed at a low V and is counted.
+
+**Reading, fixed now** (`effectiveness/eff_read.py`; rehearsed on the stored days, where it gives P0's numbers). MAST accuracy first; then complete paths, paths behind cabinets, cabinet lines, F1, missed and false lines, exact trees, certificates
+correct and wrong by the full check; settled money, energy, orders, customers, hours, use of the cap; how the solves ended. Repetitions are averaged within a case first. Differences are paired by case; 95% intervals are drawn over the 24 groups
+of cases that share a seed and a number of customers, since such cases share noise draws. All settings are shown, also where nothing is gained.
+
+1. **P1, the curve of accuracy against money.** For each step between neighbouring values: the change in MAST, its interval and the money for each more customer placed right. A step *improves* when its interval is above 0. The *rapid* region is
+   the steps that improve, the *saturation* region begins at the lowest V that is practically comparable with V = 20,000, and so is every larger V up to it. *Practically comparable*: the whole interval of the paired MAST difference lies above -0.5 points
+   (the limit registered for the first study of psi) and complete paths are not shown to be worse. Since 0.5 points are 15 customers, as many as PROP misplaces in all 48 cases, the result with half that limit is printed beside it.
+   This calibrates on development cases. The default is not changed by it.
+2. **P2, targeted orders against the same money spent otherwise.** PROP less RAND-H and PROP less EXC at V = 20,000 (stored), 5,000 and 1,250. PROP *gets more from the same money* at a V when the interval is above 0. Whether the lead is larger at low
+   spending: the lead at 5,000 and at 1,250 less the lead at 20,000, with intervals. Spending match: the registered limit, median settled ratio at least 0.95 over all days of a rule; days below 0.95 are counted. Second reading on the cases whose
+   mean ratio lies in 0.95 to 1.05.
+3. **P3, four ordinary days.** PROP 4 + 1 less 4 + 0, NOORD 4 + 1, 5 + 0, 6 + 0, 8 + 0, and less RAND-H and EXC. One day with orders *is worth* x ordinary days when PROP 4 + 1 is practically no worse than x + 0 (interval above -0.5 points). Whether
+   orders help more after a shorter history: the gain over NOORD after four days less the gain after five.
+4. Missing evidence or a missed tree: each reported tree with an error is scored against the true tree on its own readings (`effectiveness/cross.py`; added after P0, in which NOORD's search missed a better true tree in 8 of 48 M cases). A gain is
+   reported in full, and beside it with the cases left out in which the other arm's search failed. A diagnosis with the truth; no run depends on it.
+5. Four separate conclusions: orders against none; targeted against matched spending; the effect of psi; the effect of the shorter history.
+
+Seven settings and several pairs are compared and no interval is corrected for that, so a single interval that just excludes 0 is weak evidence. The same setting run twice gave another tree in 1 of 16 cases (3 customers; P0), so differences of a few
+customers are within what the clock-limited solves alone can do. The A set at 4 + 1 waits until the M results have been looked at.
+
+**Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
+`cleanup/bm_job.py`, on `remaining/jobqueue.py`.
+
 ### Phase D: the paper (this PC, during B and C)
 
 | in the paper | experiment | what it shows (MAST accuracy first) |
