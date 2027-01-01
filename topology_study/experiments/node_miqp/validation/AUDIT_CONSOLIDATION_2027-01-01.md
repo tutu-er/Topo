@@ -89,7 +89,7 @@ One case makes the interval of the other layouts so wide: A1b_1 of seed 82, wher
 
 | Case | Method | Codes | The day | Result |
 |---|---|---|---|---|
-| A1_0, homes | PROP | study, package, standalone | 50 orders in 10 hours, 114.61 CNY; DUAL takes the new path | identical |
+| A1_0, homes | PROP | study, package, standalone | 50 orders in 10 hours, 114.61 CNY; DUAL takes the new path | identical; the package again at `e07491f5`: identical |
 | M1_0, microgrids | PROP | study, package, standalone | 67 orders in 24 hours, 594.28 CNY, batteries; questions built 5 times; the two searches of DUAL end apart (H 3752.70 and 3756.21) | identical |
 | M2p_1, microgrids, 74 customers | PROP | study, package, standalone | 86 orders in 24 hours, 889.74 CNY; 7,401 offers; questions built 6 times; H 5468.4326 from both searches | identical |
 | A1_1, homes | PROP | study, package | 144 orders in 17 hours, 294.98 CNY; DUAL takes the leader's path | identical |
@@ -123,7 +123,7 @@ Largest differences: committed and settled money 0; the distance of an order fro
 | Evidence package rebuilt from the stored runs | passed: 17 tables and 7 figures |
 | Screened feeders, case study, the paper's tables rebuilt | passed; all 17 of the paper's tables unchanged |
 | Old and new reading scripts on the seed-81 groups PSN, LYN, TRN and CLN | the same output files |
-| The reader of the package's rows (`evidence/rows.py`, `validation/rows.py`) | 33 faults made on purpose are refused; 912 stored days (PROP, RAND-H, RAND-F, EXC on the 96 cases; PROP on the other layouts), written in the new format and read back, give exactly the records of the evidence package, and the 168 cells of its table of matched spending |
+| The reader of the package's rows (`evidence/rows.py`, `validation/rows.py`) | 33 faults made on purpose are refused; 912 stored days (PROP, RAND-H, RAND-F, EXC on the 96 cases; PROP on the other layouts), written in the new format and read back, give exactly the records of the evidence package, and the 168 cells of its table of matched spending; the first row that the package itself wrote (A1_0, seed 81, six ordinary days) is read, and its tree, accuracy and certificates are those of the stored run |
 | The standalone is the package | `make_standalone.py --check`: 35 files |
 
 The evidence package was rebuilt three times: after the corrections of the readers, where the numbers of section 3 changed; after the cleaning of the production code, where all 43 files stayed the same; and with the last server runs, where the day-end counts and the new results of section 3 were added and every other number stayed the same. After the paper's version 37 only its source list (`INVENTORY.csv`) changed: it names the runs behind the new tables.
