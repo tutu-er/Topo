@@ -282,7 +282,7 @@ def matched():
             q = pair(X, P("5+1", m, s))
             ax.errorbar(q["diff"], y, xerr=[[q["diff"]-q["lo"]], [q["hi"]-q["diff"]]], fmt="o", color=BLUE, ms=5.5, mec="white", mew=.7,
                         elinewidth=1.4, capsize=2)
-            ax.text(2.02, y, f"{q['better']}/{q['worse']}/{q['tied']}", va="center", fontsize=7)
+            ax.text(2.32, y, f"{q['better']}/{q['worse']}/{q['tied']}", va="center", fontsize=7)
             t = total(P("5+1", m, s))
             bx.scatter(t["settled"]/T["settled"], y, s=30, color=GRAY, marker="s", edgecolor="white", lw=.7, zorder=3,
                        label="settled spend" if not ticks else None)
@@ -290,7 +290,7 @@ def matched():
                        label="delivered energy" if not ticks else None)
             ticks.append((y, m))
             y -= 1
-        ax.text(-1.16, y+3.85, dict(M="M: microgrids", A="A: homes").get(s, "A + M"), fontsize=7.5, fontweight="bold", va="center", ha="left")
+        ax.text(-1.24, y+3.85, dict(M="M: microgrids", A="A: homes").get(s, "A + M"), fontsize=7.5, fontweight="bold", va="center", ha="left")
         y -= 1.1
     for a in axs:
         a.set_yticks([t[0] for t in ticks], [t[1] for t in ticks])
@@ -298,8 +298,8 @@ def matched():
         a.spines["left"].set_visible(False)
         grid(a, "x")
     ax.axvline(0, color=INK, lw=.8)
-    ax.set(xlim=(-.55, 2.6), xticks=(-.5, 0, .5, 1, 1.5), xlabel="PROP minus the rule, MAST points (95% interval)", title="(a) Accuracy")
-    ax.text(2.02, .95, "better/worse/tied", fontsize=7, va="center")
+    ax.set(xlim=(-.55, 3.), xticks=(-.5, 0, .5, 1, 1.5, 2), xlabel="PROP minus the rule, MAST points (95% interval)", title="(a) Accuracy")
+    ax.text(2.32, .95, "better/worse/tied", fontsize=7, va="center")
     bx.axvline(1, color=INK, lw=.8)
     bx.set(xlim=(.87, 1.16), xlabel="Ratio to PROP", title="(b) Spend and energy")
     bx.legend(loc="lower right", bbox_to_anchor=(1.02, .98), ncol=2, handletextpad=.1, columnspacing=.8)
@@ -313,7 +313,7 @@ def matched():
 def tradeoff():
     fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.35), sharey=True, gridspec_kw=dict(wspace=.1))
     for ax, s, t, off in zip(axs, ("A", "M"), ("(a) A: homes", "(b) M: microgrids"),
-                             ({"RAND-H": (-6, -11), "RAND-F": (-5, 4), "EXC": (6, 5), "PROP": (0, 27)},
+                             ({"RAND-H": (-6, 5), "RAND-F": (-6, -11), "EXC": (6, 5), "PROP": (0, 27)},
                               {"RAND-H": (6, -10), "RAND-F": (6, 5), "EXC": (6, 5), "PROP": (6, 5)})):
         for m in ("RAND-H", "RAND-F", "EXC", "PROP"):
             X = P("5+1", m, s)
@@ -325,8 +325,8 @@ def tradeoff():
             ax.annotate(f"{m} ({x['settled']/x['N']:.0f} CNY)", (e, v[0]), textcoords="offset points", xytext=off[m], fontsize=7,
                         ha="right" if off[m][0] < 0 else "left" if off[m][0] else "center", fontweight="bold" if m == "PROP" else None,
                         bbox=dict(fc="white", ec="none", pad=.3, alpha=.8), zorder=5)
-        ax.set(title=t, xlabel="Delivered energy (kWh per probing day)", ylim=(97.4, 100.05),
-               xlim=(110, 196) if s == "A" else (200, 254))
+        ax.set(title=t, xlabel="Delivered energy (kWh per probing day)", ylim=(96.9, 100.1),
+               xlim=(112, 222) if s == "A" else (212, 272))
         grid(ax)
     axs[0].set_ylabel("MAST accuracy (%)")
     save(fig, "fig8_tradeoff")
@@ -359,13 +359,16 @@ def chosen_feeder():
     return sorted(en, key=lambda c: (en[c]["kept"]/en[c]["n"], en[c]["layout"], en[c]["draw"]))[(len(en)-1)//2]
 
 
+def day_folder(name):
+    """PROP's probing day of a case with the adopted settings (groups CLN81, CLN8286)."""
+    _, _, _, layout, draw, _, s = name.split("_")
+    return os.path.join(RUNS, "PIPE", "CLN81" if s == "s81" else "CLN8286", "jobs", f"new_{layout}_{draw}_{s}")
+
+
 def day_log(name):
-    for part in ("P13S81", "P13S82to86"):
-        for line in open(os.path.join(RUNS, "P13", part, "plan.jsonl"), encoding="utf-8"):
-            r = json.loads(line)
-            if r["feeder"] == name:
-                return r["splits"]["1"]["days"][0]
-    raise SystemExit(name)
+    r, = (json.loads(x) for x in open(os.path.join(day_folder(name), "day.jsonl"), encoding="utf-8") if x.strip())
+    assert r["feeder"] == name
+    return r["splits"]["1"]["days"][0]
 
 
 def day_figure(name, out):
@@ -546,10 +549,10 @@ def value():
     """What the money buys: accuracy against spending for three values of evidence and the other rules, and when the orders are bought."""
     fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.45), gridspec_kw=dict(width_ratios=(1.25, 1), wspace=.26))
     ax = axs[0]
-    V = ((r"$\psi_0/4$", "5+1 value x1/4", "#8fbdf0"), (r"$\psi_0$", "5+1", BLUE), (r"$4\psi_0$", "5+1 value x4", "#0f3f78"))
-    pts = [("no orders", P("5+1", "NOORD", "M"), GRAY, "s", (7, 0))]
-    pts += [(m, P("5+1", m, "M"), GRAY, k, o) for m, k, o in (("RAND-H", "s", (-7, -6)), ("RAND-F", "s", (-7, 3)), ("EXC", "D", (7, -3)))]
-    pts += [(n, P(q, "PROP", "M"), c, "o", o) for (n, q, c), o in zip(V, ((-7, 0), (-7, 1), (8, 0)))]
+    V = ((r"$\psi/4$", "5+1 value x1/4", "#8fbdf0"), (r"$\psi$", "5+1", BLUE), (r"$4\psi$", "5+1 value x4", "#0f3f78"))
+    pts = [("no orders", P("5+1", "NOORD"), GRAY, "s", (7, 0))]
+    pts += [(m, P("5+1", m), GRAY, k, o) for m, k, o in (("RAND-H", "s", (-7, -6)), ("RAND-F", "s", (-7, 3)), ("EXC", "D", (7, -3)))]
+    pts += [(n, P(q, "PROP"), c, "o", o) for (n, q, c), o in zip(V, ((-7, 0), (-7, 1), (8, 0)))]
     line = []
     for n, X, c, k, o in pts:
         v, t = interval(X), total(X)
@@ -560,11 +563,11 @@ def value():
         if k == "o" or n == "no orders":
             line.append((e, v[0]))
     ax.plot(*zip(*line), color=GRAY, lw=.8, ls=(0, (4, 3)), zorder=2)
-    ax.set(xlim=(-25, 660), ylim=(95, 100.2), xlabel="Settled spending (CNY per probing day)", ylabel="MAST accuracy (%)", title="(a) Accuracy and spending, microgrids")
+    ax.set(xlim=(-25, 760), ylim=(96.9, 100.2), xlabel="Settled spending (CNY per probing day)", ylabel="MAST accuracy (%)", title="(a) Accuracy and spending, 96 cases")
     grid(ax)
     ax = axs[1]
-    for (n, q, c), dy in zip(V, (-4, 3, 1)):
-        X = P(q, "PROP", "M")
+    for (n, q, c), dy in zip(V, (-1, -3, 4)):
+        X = P(q, "PROP")
         s = np.array([100*np.mean([r["all"][0]["hourly_cost"][h] > 0 for r in X.values()]) for h in range(24)])
         ax.plot(range(24), s, color=c, lw=1.8, marker="o", ms=2.6)
         ax.text(23.5, s[-1]+dy, n, fontsize=7.5, va="center", fontweight="bold")

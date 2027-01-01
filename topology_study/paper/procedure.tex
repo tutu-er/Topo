@@ -1,13 +1,15 @@
 % =====================================================================
 %  Passive identification and cost-aware probing of low-voltage feeders
-%  Revision draft v22 (2026-12-22). DEVELOPMENT EVIDENCE ONLY: seeds 81-86,
+%  Revision draft v37 (2027-01-01). DEVELOPMENT EVIDENCE ONLY: seeds 81-86,
 %  method PROP not frozen, no independent confirmation, seeds 93-94 untouched.
 %
-%  Method: PROP = code arm WGT of topology_study/ptid at commit fbe496d.
+%  Method: PROP = code arm WGT of topology_study/ptid at commit fbe496d; probing days with the adopted limits: d10a7409.
 %  47288963 = fbe496d + one commit (logging and refusals only).
 %  Every table and figure: PROVENANCE.md. Outline: OUTLINE_AND_INVENTORY.md.
 %  Mathematical review: MATH_REVIEW_2026-12-22.md. Open work: MISSING_EXPERIMENTS.md.
 %
+%  v37 against v36: probing days, rules, value of evidence, transfer and other layouts from the runs with the adopted limits
+%  (0.2 kW per customer, no customer limit, no budgets, kappa_R <= 1). Passive results unchanged. See PROVENANCE.md, section 0.
 %  v22 against v21 (git keeps v21 and all earlier drafts):
 %   * structure: model, Algorithm 1, Algorithm 2, then the experiments; the
 %     unmetered load is Appendix B; the results of the v16-v19 code are gone;
@@ -52,7 +54,7 @@
 \begin{document}
 
 \title{Low-Voltage Feeder Topology from Smart Meters:\\ Passive Identification and Cost-Aware Active Probing}
-\author{Working draft v22 --- development evidence only (method PROP, not frozen; authors to be added)}
+\author{Working draft v37 --- development evidence only (method PROP, not frozen; authors to be added)}
 \maketitle
 
 \begin{abstract}
@@ -67,12 +69,12 @@ separate the competing topologies and buys the order whose expected evidence is 
 We report development results on 96 simulated cases with four feeder layouts of 52 to 74 customers and measured household
 loads. After eight passive days the first algorithm places 99.1\% of the meters correctly (maximum agreement subtree)
 and finds 109 of 120 cabinet lines; without a search at the large junctions it finds none. After five days, one probing day at about
-550~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
+575~CNY raises the accuracy from 95.7\% to 99.5\%, against 97.9\% for the same day without orders.
 On seven real feeders with their own customers and balanced loads it keeps 71\% of the meters after eight days and 82\% after 16;
 there one probing day brings no gain over the same day without orders, and after three days a gain of 4 points is not significant.
 It depends on precise voltage readings: with 1.5 and 2 times the voltage noise its accuracy after eight days falls to 91.7\% and 76.4\%; in a test
 with 1.5 times the noise, 18 days instead of eight brought it back.
-At equal spending the targeted orders beat random and largest-energy orders by 0.8 to 1.1 percentage points on feeders
+At equal spending the targeted orders beat random and largest-energy orders by 0.7 to 1.3 percentage points on feeders
 with microgrids; on feeders with ordinary homes we find no clear difference. The method is not frozen and the results are not
 independently confirmed.
 \end{abstract}
@@ -147,7 +149,7 @@ $c(v)$, $U(v)$; $K$; $w(c)$ & Children of node $v$; their unions of 2 to $|c(v)|
 $T$; $T_1$; $\mathcal C$ & Current or returned tree; first tree; certified cabinet lines (\ref{eq:cert})\\
 $m=4.6$ & Margin of certificates, of answered questions and of a change of leader\\
 $\ell$; $R$; $\delta_R$ & Leader of the hour; a question (rival tree); evidence it still lacks\\
-$u$; $c(u)$; $\Uset_h$ & Order (power change per meter); its price; orders available in hour $h$\\
+$u$; $c(u)$; $\Uset_h$; $\bar P$ & Order (power change per meter); its price; orders available in hour $h$; largest total power of an order\\
 $q_R(u)$; $\kappa_R$; $w_R$; $\psi$ & Predicted separation (\ref{eq:sep}); share of it that arrives; weight (\ref{eq:weights}); CNY per score unit\\
 \bottomrule
 \end{tabular}
@@ -525,7 +527,7 @@ posterior is
 p(\kappa\mid r)\propto\exp\!\Big[-\tfrac12(\kappa-1)^2-\tfrac{\kappa^2}4\sum_he_h\Big]
 \cosh\!\Big(\tfrac\kappa2\sum_hr_h\Big),\qquad0\le\kappa\le2 .
 \end{equation}
-$\kappa_R$ is its mean, kept within $[0.25,1]$: the share of the predicted evidence that arrives, whichever tree it favours. The
+$\kappa_R$ is its mean, or 1 if the mean is larger: the share of the predicted evidence that arrives, whichever tree it favours. The mean is always positive. The
 order uses $\tilde q_R(u)=\kappa_Rq_R(u)$. $\kappa_R$ is an empirical correction, not a probability that $R$ is wrong. It treats hours as independent
 and uses twice the forecast as variance, while the order's model below uses $\tilde q_R$; the two agree in the mean only.
 
@@ -537,7 +539,8 @@ hour $h$ is
 u^\ast=\arg\max_{u\in\Uset_h}\Big\{\psi\sum_{R\ \text{open}}w_R\big[\chi(\delta_R,\tilde q_R(u))-\chi(\delta_R,\tilde q_R(0))\big]-c(u)\Big\},
 \end{equation}
 and it is placed only if its value is positive. The bracket is the gain over buying nothing, since the hour's ordinary
-readings are free. $\psi=20\,000/m$~CNY converts score units to money. The weight
+readings are free. The coefficient $\psi=4348$~CNY per score unit sets the trade-off between evidence and spending. It is a tuning coefficient, not an estimate of what a
+wrong tree costs. Dividing by $\psi$ gives the same decision with the single price $\lambda=1/\psi$ on spending. The weight
 \begin{equation}\label{eq:weights}
 w_R=\frac2{1+e^{g_R/2}},\qquad g_R=H(R)-H(\ell),
 \end{equation}
@@ -557,10 +560,10 @@ Part (iii) has a plain meaning: when a question is almost answered, a small orde
 \subsection{Offers, limits and the order MIQP}\label{sec:order}
 Each hour, every participant offers a quarter, half, three quarters and all of its largest possible change in each direction, with a price
 for each size. The offers depend on the participant's state, such as its battery charge
-(Section~\ref{sec:setting}). The operator can accept or reject an offer but not resize it. An order $u\in\Uset_h$ takes at most one offer per customer
-and at most 12 customers. It moves at most 25\% of the customers' mean demand on the passive days, stays within 2000~CNY per hour and 30\,000~CNY per day,
-and keeps the transformer within its rating and every voltage within $[0.96,1.035]$~pu, with a margin of 2.33 standard deviations, under the leader \emph{and}
-every question. The network must stay safe whichever tree is right.
+(Section~\ref{sec:setting}). The operator can accept or reject an offer but not resize it. An order $u\in\Uset_h$ takes at most one offer per customer.
+Its total power $\sum_i|u_i|$ is at most $\bar P$, a limit set by the operator; here $\bar P$ is $0.2$~kW per metered customer, rounded to 1~kW. It keeps the transformer within its rating and every voltage
+within $[0.96,1.035]$~pu, with a margin of 2.33 standard deviations, under the leader \emph{and} every question. The network must stay safe whichever tree is right.
+The operator can add a limit on the customers or on the spending; we use none and report both as outcomes.
 
 Problem (\ref{eq:block}) is a mixed-integer program: one binary per offer, each $\tilde q_R$ quadratic in the binaries, and each $\chi$ approximated
 from above by tangents that are refined at every solution. For $\delta_R\ge\tfrac12$ the tangents are exact in the limit because
@@ -592,7 +595,7 @@ Section~\ref{sec:cert} are computed for the returned tree.
      \State update the feedback sums with the last hour
   \EndIf
   \State $\delta_R\gets m-[H(R)-H(\ell)]$, $w_R$ by (\ref{eq:weights}), $\kappa_R$ by (\ref{eq:feedback}), $\tilde q_R\gets\kappa_Rq_R$
-  \If{some $\delta_R>0$ and budget is left}
+  \If{some $\delta_R>0$}
      \State $u\gets$ solution of (\ref{eq:block}) over the hour's offers;\ \ place $u$ if its value is positive
   \EndIf
   \State run hour $h$;\ \ add its readings to $D$
@@ -620,7 +623,7 @@ Exact given fixed Gaussian predictions & Expected log-likelihood ratio (Lemma~\r
 $\chi$ (Lemma~\ref{lem:kappa})\\
 Sufficient condition & Corollary~\ref{cor:truth}; not checkable from data\\
 Modelling assumptions & Radial, balanced, constant topology; linearised power flow; Gaussian errors with one covariance per hour; $0\le r,x\le\bar\theta$\\
-Approximations and calibrated values & Line price $\beta$; width price with factor $\tfrac12$; margin $m$; response limit 0.1~pu; model and range of
+Approximations and calibrated values & Line price $\beta$; width price with factor $\tfrac12$; margin $m$; response limit 0.1~pu; model of
 $\kappa_R$; slope $\tfrac12$ of the weights; $\psi$; order MIQP stopped at 20~s\\
 \bottomrule
 \end{tabular}
@@ -652,6 +655,7 @@ meters report hourly means. Each meter has a fixed gain error and hourly noise: 
 lateral, with $x=0.4r$.
 
 \emph{Participants.} Table~\ref{tab:resources} gives the resources, prices and limits. All of them are assumptions of the simulation, not market data.
+We also assume that the operator knows the largest change each participant can make in the next hour and the power factor of its device.
 
 \begin{table}[!t]
 \caption{Participants, offers and limits of the probing day}\label{tab:resources}
@@ -665,11 +669,15 @@ must be holdable for the whole hour under the microgrid's own forecast\\
 Offers & $\tfrac14,\tfrac12,\tfrac34$ and all of the largest change, up and down; at least 0.01~kW; paid as delivered\\
 Prices (CNY/kWh) & Microgrids: 1.2 up, 4 down. Homes start from these prices and bid higher as the ordered change and the state's deviation grow; at most
 twice (up) or two and a half times (down) the base price\\
-Limits & 12 customers an order; 25\% of the mean demand (7.7 to 15.3~kW in the cases); 2000~CNY an hour, 30\,000~CNY a day; transformer rating;
-voltage in $[0.96,1.035]$~pu for the leader and every question\\
+Limits & Total power of an order: 0.2~kW per customer, rounded to whole kW and at least 1~kW (10, 11, 14 or 15~kW in the cases); transformer rating;
+voltage in $[0.96,1.035]$~pu for the leader and every question; no limit on customers or spending\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\emph{Earlier limits.} The limits were simplified during development. Before, an order moved at most 25\% of the mean demand (7.7 to 15.3~kW) and used at most 12 customers, $\kappa_R$ was kept above 0.25, and there were
+budgets in CNY that never bound. Every probing day on the synthetic layouts was run again with the present limits. On the 96 cases PROP keeps 99.46\% of the meters now and 99.51\% before, a difference of $-0.05$ points
+($-0.20$ to 0.07). Two parts still use the earlier limits and say so: the probing days on the real feeders (Section~\ref{sec:e6}) and the offline study of the order MIQP (Appendix~\ref{app:order}).
 
 \emph{Data sets.} ``5~+~0'', ``6~+~0'' and ``8~+~0'' are 5, 6 and 8 passive days. ``5~+~1'' is five passive days and one probing
 day. The sixth day has the same loads and meter noise with and without orders, so pairs of results differ only in the orders.
@@ -784,13 +792,13 @@ Table~\ref{tab:active} and Fig.~\ref{fig:active} give the levels. Over all 96 ca
 \begin{itemize}
 \item the additional ordinary day gains 2.34 points (1.42 to 3.53);
 \item the day end without orders changes nothing that we can see: $-0.08$ points ($-0.45$ to 0.24);
-\item the orders gain a further 1.59 points (0.94 to 2.33); 34 cases are better, 4 worse and 58 tied.
+\item the orders gain a further 1.54 points (0.92 to 2.24); 31 cases are better, 2 worse and 63 tied.
 \end{itemize}
-The orders help mainly with microgrids: $+2.95$ points (1.83 to 4.20) in set~M. In set~A the gain is $+0.23$ points and the interval includes zero ($-0.03$ to 0.60). One reason is that little is
-left to gain there: NOORD already reaches 99.2\%. In set~M the probing day even exceeds eight passive days, by 0.97 points (0.46 to 1.48).
+The orders help mainly with microgrids: $+2.84$ points (1.76 to 4.08) in set~M. In set~A the gain is $+0.23$ points and the interval includes zero ($-0.09$ to 0.70). One reason is that little is
+left to gain there: NOORD already reaches 99.2\%. In set~M the probing day even exceeds eight passive days, by 0.87 points (0.44 to 1.30).
 
-The passes at the end of the day matter. The last hourly leader has 98.1\% (A) and 98.7\% (M), and the final tree 99.4\% and 99.6\%. The questions
-change one edit at a time, and the passes combine several. The second start matters little: its tree was chosen on 2 of the 96 days.
+The passes at the end of the day matter. The last hourly leader has 98.1\% (A) and 98.7\% (M), and the final tree 99.4\% and 99.5\%. The questions
+change one edit at a time, and the passes combine several. The second start matters little: its tree was chosen on 1 of the 96 days.
 
 \subsection{E4: does targeting matter at equal spending?}\label{sec:e4}
 A better tree after probing could come from the money alone. We therefore replay each probing day with three rules that do not look at the
@@ -800,7 +808,8 @@ topology questions when they choose an order:
 \item \emph{RAND-F} does the same in randomly drawn hours (2 repetitions);
 \item \emph{EXC} buys the largest total power change that PROP's hourly amount allows, by an exact program; ties go to the order that spends more.
 \end{itemize}
-The rules share PROP's start tree, offers, limits, meter noise and day end. The voltage limits still use PROP's questions, for safety. Repetitions are averaged within a case.
+All methods start from the same passive result and use the same limits, meter noise and day end. After the first order, batteries, offers and candidate trees may develop differently, so later menus are not
+identical. The voltage limits still use PROP's questions, for safety. Repetitions are averaged within a case.
 
 \begin{table}[!t]
 \caption{E4, orders at matched spending. Ratios are settled spending and delivered energy relative to PROP. ``Groups'' and $p$: sign test over the 24
@@ -815,25 +824,26 @@ groups of equal seed and size}\label{tab:matched}
 \label{fig:matched}
 \end{figure}
 
-\emph{Microgrids.} PROP is better than all three rules (Table~\ref{tab:matched}, Fig.~\ref{fig:matched}): by 1.06 points against RAND-H (0.65 to 1.52), 0.90 against EXC (0.35 to 1.49)
-and 0.82 against RAND-F (0.41 to 1.26).
+\emph{Microgrids.} PROP is better than all three rules (Table~\ref{tab:matched}, Fig.~\ref{fig:matched}): by 0.79 points against RAND-H (0.45 to 1.14), 1.31 against EXC (0.56 to 2.19)
+and 0.67 against RAND-F (0.17 to 1.34).
 
-\emph{Homes.} The differences are 0.12 to 0.23 points and every interval reaches zero. We cannot say whether targeting helps there.
+\emph{Homes.} The differences are 0.10 to 0.33 points and every interval includes zero. We cannot say whether targeting helps there.
+Over both sets together the difference to RAND-F is 0.42 points (0.06 to 0.91), but the sign test over the groups does not confirm it ($p=0.12$).
 
-\emph{Energy is not the reason.} EXC delivers 6\% more energy than PROP for the same money and is still less accurate (Fig.~\ref{fig:tradeoff}). What counts is which
-customers move, not how much. The two random rules deliver 8 to 9\% less energy, so their comparison mixes targeting with energy.
+\emph{Energy is not the reason.} EXC delivers 6.5\% more energy than PROP for the same money (1.6\% more with microgrids) and is still less accurate (Fig.~\ref{fig:tradeoff}). What counts is which
+customers move, not how much. The two random rules deliver 9\% less energy (11\% with microgrids), so their comparison mixes targeting with energy.
 
-\emph{RAND-F is a weak test of timing.} PROP buys in 95\% of the hours, so drawing the hours at random changes little.
+\emph{RAND-F is a weak test of timing.} PROP buys in 94\% of the hours, so drawing the hours at random changes little.
 
-\emph{Checks.} The random rules spent 1.4\% and 1.8\% less than PROP. The result is the same on the cases with at least 95\% of PROP's spending, and on those where every MIQP of the day end was proved
-(Table~\ref{tab:sensitivity}). The number of cabinet lines found supports this only against RAND-H (set~M: 52 against 47 of 60;
-interval of the difference 1.6 to 9.2). Against EXC and RAND-F the difference in cabinet lines is not clear.
+\emph{Checks.} The random rules spent 0.8\% (RAND-H) and 1.2\% (RAND-F) less than PROP. With microgrids the result is the same on the cases with at least 95\% of PROP's spending, and on those where every MIQP of the day end was proved
+(Table~\ref{tab:sensitivity}). The number of cabinet lines found points the same way. In set~M PROP finds 54 of 60, against 49 with RAND-H,
+45 with EXC and 50 with RAND-F; the intervals of the differences are 1.6 to 8.9, 3.2 to 15.4 and 0.5 to 8.4 lines.
 
 \emph{Data or identification?} PROP combines better data with its own identification. To separate the two we gave the six days of every rule to every method (Table~\ref{tab:transfer}, Fig.~\ref{fig:transfer}). None of
-the methods sees the true topology, except that the best builder is chosen with it. \emph{The identification makes the large difference.} On the same data PROP keeps 42 to 44 points more meters than SB, whoever bought
-the orders. \emph{PROP's data help nearly every method.} Compared with the day without orders they add 1.6 points to PROP, 1.4 to SB, 2.9 to RG and 3.8 to RNJ, each with an interval above zero; for the best builder the gain
-is not clear. RNJ gains in 47 cases and loses in 41, so its mean gain comes from a few cases. Orders aimed at PROP's questions are not better than random ones for the other methods: SB keeps 1.2 points less on PROP's data than on
-RAND-H's, with an interval that includes zero.
+the methods sees the true topology, except that the best builder is chosen with it. \emph{The identification makes the large difference.} On the same data PROP keeps 42 to 45 points more meters than SB, whoever bought
+the orders. \emph{PROP's data also help other methods.} Compared with the day without orders they add 1.5 points to PROP, 3.3 to SB and 1.0 to the best builder, each with an interval above zero. For RG (1.6) and RNJ (2.6) the
+interval includes zero; RNJ gains in 50 cases and loses in 41. Orders aimed at PROP's questions are not clearly better than random ones for the other methods: against RAND-H's data, SB keeps 1.1 points more on PROP's ($-0.7$ to 3.0)
+and RG 1.2 points less ($-2.7$ to 0.2).
 
 \begin{table}[!t]
 \caption{E4, every method on the data of every rule: MAST accuracy (\%) after five passive days and one probing day, 96 cases. Last column: gain from PROP's data with 95\% interval. SB uses the first repetition of a random rule}\label{tab:transfer}
@@ -861,63 +871,64 @@ RAND-H's, with an interval that includes zero.
 \input{tables/economics}
 \end{table}
 
-\emph{Cost.} A probing day settles at about 550~CNY (Table~\ref{tab:economics}; 56 to 1179~CNY over the cases) and moves 153~kWh with homes or 233~kWh with microgrids. The largest hourly amount was
-111~CNY, far below the limit of 2000~CNY. The budgets therefore never bind. The value of the evidence and the technical limits set the spending.
+\emph{Cost.} A probing day settles at about 575~CNY (Table~\ref{tab:economics}; 56 to 1383~CNY over the cases) and moves 163~kWh with homes or 247~kWh with microgrids. The largest hourly amount was
+119~CNY. No limit on the spending was set; the value of the evidence and the technical limits decide it.
 
-\emph{The value of the evidence.} The method has one economic parameter, the value $\psi$ of a score unit. We repeated the 48 microgrid days in closed loop with a quarter and with four times its value
-$\psi_0=20\,000/m$~CNY (Table~\ref{tab:value}, Fig.~\ref{fig:value}). \emph{Accuracy does not depend on it.} The mean stays at 99.6\%, and only 2 of the 48 trees differ from the reference in the number of meters kept, at
-either value. Spending does: a quarter of the value costs 18\% less than $\psi_0$, four times the value costs 5\% more. The three settings start alike and part later: all buy on every day in the first two hours, and in the second half of the day
-$\psi_0/4$ buys on 69 to 81\% of the days in each hour, $\psi_0$ on 79 to 94\%. The higher value cannot buy much more, because PROP already uses 94\% of the power cap at $\psi_0$. What the extra money buys is, if anything, certainty rather than
-accuracy: 25, 28 and 32 of the 60 true cabinet lines are certified. This was expected for the higher value; for the lower one we had expected a visible loss, and there is none. On these cases the reference value could thus be cut. We
-keep it, since all other results use it.
+\emph{The value of the evidence.} The method has one economic parameter, the coefficient $\psi$. We repeated all 96 days in closed loop with a quarter and with four times its value (Table~\ref{tab:value}, Fig.~\ref{fig:value}).
+\emph{More spending does not bring more accuracy here.} The accuracy is 99.7\%, 99.5\% and 99.5\% at $\psi/4$, $\psi$ and $4\psi$, and the spending 426, 575 and 667~CNY a day. Compared with $\psi$, a quarter of it costs 26\% less and keeps 0.20 points more of the
+meters (0.03 to 0.46); six cases are better and none is worse ($p=0.03$ over the cases, 0.06 over the groups). Four times the value costs 16\% more, and the accuracy is the same within 0.05 points (0.00 to 0.15). The rule written before the runs called the
+accuracy insensitive if it stayed within 0.5 points and sensitive if the interval excluded zero. For $\psi/4$ both hold, so the rule gives no single answer: the effect is small, and it favours the lower value. The number of certified cabinet lines hardly changes either (64, 63 and 61
+of 120). The three settings start alike and part later: all buy on nearly every day in the first two hours, and in the second half of the day $\psi/4$ buys on 68 to 80\% of the days in each hour, $\psi$ on 82 to 93\%.
+On these cases $\psi$ could thus be cut. We keep the value, because it was set before this comparison and all other results use it; choosing it by these cases would be one more tuning step on development data.
 
 \begin{table}[!t]
-\caption{E5, PROP at three values of the evidence, set M (48 cases). Certified: true and false cabinet lines. Last column: meters gained over no orders per 1000~CNY}\label{tab:value}
+\caption{E5, PROP at three values of the coefficient $\psi$. Certified: true and false cabinet lines. Last column: meters gained over no orders per 1000~CNY}\label{tab:value}
 \centering\scriptsize\setlength{\tabcolsep}{2.6pt}
 \input{tables/value}
 \end{table}
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig11_value}
-\caption{E5, set M: (a) accuracy against settled spending for PROP at three values of the evidence and for the other rules, with 95\% intervals; the dashed line only joins PROP's points to the day without orders. (b) Share of the
-48 days with an order in each hour.}
+\caption{E5, 96 cases: (a) accuracy against settled spending for PROP at three values of the coefficient $\psi$ and for the other rules, with 95\% intervals; the vertical axis starts at 97\%, and the dashed line only joins PROP's points to the day without
+orders. (b) Share of the 96 days with an order in each hour.}
 \label{fig:value}
 \end{figure}
 
-\emph{Which limits bind.} With microgrids PROP uses 94\% of the power cap on average, with homes 59\%. The limit of 12 customers binds in 31\% of PROP's order hours with homes and in none with
-microgrids. EXC's orders lie within 1~W of the power cap in 582 of its 1069 order hours with microgrids (54\%) and in 336 of 1106 with homes (30\%). Its log names the cap as the reason for stopping in only 127
-and 1 hours, because it records one reason per hour and tests the spending target first. We count binding limits from the orders themselves.
+\emph{Which limits bind.} With microgrids PROP uses 94\% of the power cap on average, with homes 56\%. The number of customers is not limited. PROP's orders use 3.7 customers on average with microgrids and at most 11; with homes they use 9.2, more than 12 in 296 of 1128 order hours (26\%),
+and at most 24. EXC's orders lie within 1~W of the power cap in 553 of its 1032 order hours with microgrids (54\%) and in 332 of 1102 with homes (30\%). Its log names the cap as the reason for stopping in only 128
+and 7 hours, because it records one reason per hour and tests the spending target first. We count binding limits from the orders themselves.
 
-\emph{Delivery.} No order violated the power cap, the voltage band or the transformer rating, for any rule. Between 1.4\% and 5.4\% of the accepted energy was not delivered, because the actual load
-or charge differed from the participant's forecast. The ordered microgrid batteries were at their power limit in 18\% and at a charge limit in 3.5\% of the quarter-hours with orders from PROP.
+\emph{Delivery.} No order violated the power cap, the voltage band or the transformer rating, for any rule. Between 2.1\% and 5.8\% of the accepted energy was not delivered, because the actual load
+or charge differed from the participant's forecast. The ordered microgrid batteries were at their power limit in 19\% and at a charge limit in 3.7\% of the quarter-hours with orders from PROP.
 
-\emph{Solver.} Of PROP's 2264 order MIQPs, 961 reached the 1\% gap and 1303 stopped at 20~s, with a median gap between the best order and its
-upper bound of 27\% (A) and 72\% (M) of the bound. To see what these stops cost, we solved the stored problems again offline, with longer limits and with a second exact formulation (Appendix~\ref{app:order}).
+\emph{Solver.} Of PROP's 2238 order MIQPs, 839 reached the 1\% gap and 1399 stopped at 20~s, with a median gap between the best order and its
+upper bound of 39\% (A) and 78\% (M) of the bound. Because this limit is a computing time, the order found in a stopped hour can depend on the computer. What such stops cost was studied on the days with the earlier limits, where 1303 of 2264 had stopped with median gaps of 27\% and 72\%. We solved those stored problems again offline, with longer limits and with a second exact formulation (Appendix~\ref{app:order}).
+The study was not repeated with the present limits, under which the gaps are larger.
 Two quantities must be kept apart. Longer solves \emph{found} better orders worth 1.1\% of the upper bound in set~A (0.6 to 1.7) and 0.6\% in set~M (0.3 to 1.0), in total over the stopped hours. Another 0.25\% (A) and 1.3\% (M) is
 \emph{still open}: no better order is known, but the bounds do not exclude one. So the large gaps came mostly from loose bounds. The loss found is uneven. In the median hour it is 0.1\% and 0.3\%, but 12\% and 15\% of the stopped hours lose more than 5\%. With homes
 these hours all lie on the two larger layouts, and the better orders use 11 customers instead of 7. By the criteria registered before the check, this is neither near-optimal nor a material loss, in the registered sample of 248 hours and in all hours alike. The value is
 the method's own objective; whether better orders would give better trees has not been tested. At the same limit of 20~s the second formulation stops less often (30\% against 45\% of the problems in set~A, 41\% against 75\% in set~M) and loses less value in set~M; in set~A the gain in value is not
-significant. PROP keeps its formulation: the registered rule asked for a clear advantage in both sets. The topology MIQPs behind PROP's day ends (Table~\ref{tab:cert}) were all proved, 4353 of 4353.
+significant. PROP keeps its formulation: the registered rule asked for a clear advantage in both sets. The topology MIQPs behind PROP's day ends (Table~\ref{tab:cert}) were all proved, 4346 of 4346.
 
-\emph{When the money is spent.} The leader changed on 38 of the 48 days with microgrids. The last change came at hour 4.5 in the median, and 67\% of the money on these days was committed after it. Later orders can still confirm the leader or prepare the final passes. Whether part of this spending can be saved is an open question.
+\emph{When the money is spent.} The leader changed on 39 of the 48 days with microgrids. The last change came at hour 4 in the median, and 60\% of the money on these days was committed after it. Later orders can still confirm the leader or prepare the final passes. Whether part of this spending can be saved is an open question.
 
 \begin{table}[!t]
 \caption{Certificates of cabinet lines, solver status and computing time. Recall: true cabinet lines found. Coverage: true cabinet lines
-certified. False-certificate proportion: false lines among all certified lines. Times: whole run for passive days, day end only for 5~+~1}\label{tab:cert}
+certified. False-certificate proportion: false lines among all certified lines. Times: whole run for passive days, day end only for 5~+~1. In one tree of PROP,
+5~+~1, a false line makes a true lateral look like a cabinet line; the run did not test it, and it is not counted}\label{tab:cert}
 \centering\scriptsize\setlength{\tabcolsep}{3.5pt}
 \input{tables/certificates}
 \end{table}
 
-\emph{Certificates.} Table~\ref{tab:cert} reports three different quantities. After PROP's probing day, 106 of the 120 true cabinet lines are found (recall), and 56 of the 120 are certified (coverage).
-One certified line is false, so the false-certificate proportion is 1 of 57. That line holds 30 meters of a 74-meter feeder with two cabinets side by side and passes the test by a small margin (gap 4.93 against $m=4.6$). The true line has 31 meters; one is left out.
-The data of this feeder often prefer that error: with microgrids on the same feeder the same line is falsely certified at $\psi_0/4$ and at $4\psi_0$ (gaps 4.63 and 5.39), and once each with RAND-H and RAND-F.
-These are repeats of one error, not independent ones. On passive data the proportions are 0 of 19, 0 of 35 and 1 of 61 at 5, 6 and 8 days. The certificate is thus rarely
-wrong here but silent on half of the lines. With so few false certificates, the proportions do not rank the methods. Coverage is 47\% with PROP, 32\% without orders, and 32 to 36\% with the other rules.
+\emph{Certificates.} Table~\ref{tab:cert} reports three different quantities. After PROP's probing day, 108 of the 120 true cabinet lines are found (recall), and 63 of the 120 are certified (coverage).
+No certified line is false (0 of 63). This does not make a certificate error-free. On one 74-meter feeder with two cabinets side by side (seed 85) a line of 30 meters, which leaves out one of the true 31, is falsely certified by a small margin (gaps 4.63 to 4.93 against $m=4.6$):
+by PROP at $4\psi$, by PROP with the earlier limits, and in two days of RAND-H. These are repeats of one error, not independent ones. RAND-H has one more false certificate on another feeder, and RAND-F certifies one false line in both of its repetitions of one case. On passive data the proportions are 0 of 19, 0 of 35 and 1 of 61 at 5, 6 and 8 days. The certificate is thus rarely
+wrong here but silent on half of the lines. With so few false certificates, the proportions do not rank the methods. Coverage is 63 of 120 lines with PROP and 38 of 120 without orders, and 31 to 35\% with the other rules.
 
-\emph{A representative day.} Fig.~\ref{fig:day} follows one day, chosen by a fixed rule: among the 28 microgrid days on feeders with cabinets on which the leader changed, the day with the median number of
-wrong lines at the start (four), and among equals the first by seed and layout. The five-day tree has one false line and misses three true ones; 43 of 52 meters agree. The first orders change the leader four times by hour 9. After that two questions remain.
-From hour 16 one of them scores better than the leader, but by less than $m$, so the leader stays (49 of 52 meters). The passes at the end of the day return the true tree. Of the 562~CNY committed, 335 were spent after the last change of leader.
-Appendix~\ref{app:extra} shows a day that ends badly.
+\emph{A representative day.} Fig.~\ref{fig:day} follows one day, chosen by a fixed rule: among the 29 microgrid days on feeders with cabinets on which the leader changed, the day with the median number of
+wrong lines at the start (four), and among equals the first by seed and layout. The five-day tree has one false line and misses three true ones; 43 of 52 meters agree. The leader changes four times by hour 11. After that two or three questions remain.
+From hour 18 one of them scores better than the leader, but by less than $m$, so the leader stays (49 of 52 meters). The passes at the end of the day return the true tree. Of the 666~CNY committed, 343 were spent after the last change of leader.
+Appendix~\ref{app:extra} shows a day that leaves errors.
 
 \begin{figure}[!t]
 \centering
@@ -959,7 +970,7 @@ were known. In 15 of the 31 cases even error-free readings favour the true tree 
 better. The fixed gain errors change the difference by less than one unit. After 16 days 14 of the 17 false lines differ from a missing true line by at most five meters, which is why the MAST accuracy stays high when only 54\% of
 the paths are exact. On the IEEE feeder, with 50 nested lines, PROP adds almost no false line but leaves out those that the data do not show, and a builder that joins everything keeps more meters.
 
-\emph{One probing day on the real feeders.} We ran the comparison of E3 on the same 14 cases (Table~\ref{tab:feederdays}). The orders bring no gain: after one probing day PROP keeps 70.6\% of the meters, against 71.0\% after
+\emph{One probing day on the real feeders.} We ran the comparison of E3 on the same 14 cases (Table~\ref{tab:feederdays}), with the earlier limits of Section~\ref{sec:setting}. The orders bring no gain: after one probing day PROP keeps 70.6\% of the meters, against 71.0\% after
 the same day without orders. The difference is $-0.4$ points $[-1.6, 1.1]$; two cases are better, six are worse and six are equal. This differs from the synthetic layouts, and the logs show why. At the start 35 true lines were missing. For 30 of
 them the day asked about the meters in which PROP's closest line was wrong, and for 24 such a meter had an order. But the orders added only 0.5 units of $H$ to the evidence of a missing line in the median, while in all 12 wrong final trees
 the data favour the wrong tree by 2.4 to 18.4 units. One day of orders is too weak to overturn whole wrong branches. A day costs 902~CNY here. All eight certified lines are true.
@@ -973,7 +984,7 @@ The other accuracy measures hardly move: the share of right paths stays at 39\%,
 better by 6.3 points $[2.1, 10.5]$. This comparison was added after the results were known. On these feeders a longer record is the cheaper way where the operator can wait.
 
 \begin{table}[!t]
-\caption{E6, seven real feeders, two draws each (14 cases), with up to three probing days. Path: right path to the substation (\%). Certif.: certified junction lines, true/false}\label{tab:feederdays}
+\caption{E6, seven real feeders, two draws each (14 cases), with up to three probing days. Orders with the earlier limits (Section~\ref{sec:setting}). Path: right path to the substation (\%). Certif.: certified junction lines, true/false}\label{tab:feederdays}
 \centering\scriptsize\setlength{\tabcolsep}{3pt}
 \input{tables/feeder_days}
 \end{table}
@@ -981,7 +992,7 @@ better by 6.3 points $[2.1, 10.5]$. This comparison was added after the results 
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig14_feeder_days}
-\caption{Probing days on the real feeders. (a) PROP on five passive days followed by one to three probing days, with and without orders, beside passive days only. (b) PROP's orders less the same number of passive days, and less the
+\caption{Probing days on the real feeders, with the earlier limits. (a) PROP on five passive days followed by one to three probing days, with and without orders, beside passive days only. (b) PROP's orders less the same number of passive days, and less the
 same days without orders, with 95\% intervals over the seven feeders. (c) Meters gained after three probing days, by feeder: less eight passive days (black), less no orders (grey).}
 \label{fig:feederdays}
 \end{figure*}
@@ -989,7 +1000,7 @@ same days without orders, with 95\% intervals over the seven feeders. (c) Meters
 \begin{figure*}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{fig13_examples}
-\caption{Two reconstructions. Left: the case of Fig.~\ref{fig:day}. Right: the real feeder with the median share of kept meters after one probing day. The four trees of a case show the meters in the same order, so a branch that
+\caption{Two reconstructions. Left: the case of Fig.~\ref{fig:day}. Right: the real feeder with the median share of kept meters after one probing day (earlier limits). The four trees of a case show the meters in the same order, so a branch that
 crosses others joins meters that are apart in the true tree. Triangle: substation. $x+y$: $x$ passive days and $y$ probing days.}
 \label{fig:examples}
 \end{figure*}
@@ -1039,8 +1050,9 @@ and a run took 126 minutes on average instead of 14.
 them where accuracy was lost. The certificate becomes rare rather than wrong.
 
 \emph{Other layouts.} We ran both algorithms on 48 cases with homes on four other layouts (Table~\ref{tab:layouts}). After eight passive days PROP reaches 99.4\%. After five passive days and one
-probing day it reaches 99.6\%, finds 82 of 84 cabinet lines and certifies 54 of them, none wrongly. The same day without orders gives 98.5\%. The gain of the orders is $1.1$ points $[0.2, 2.5]$; nine cases are better and none
-is worse. One case makes more than half of it; without this case the gain is $0.5$ points $[0.2, 0.9]$. After eight passive days SB reaches 40.2\%, RNJ 44.1\% and RG 26.3\%. A probing day costs 480~CNY here.
+probing day it reaches 99.2\%, finds 82 of 84 cabinet lines and certifies 54 of them, none wrongly. The same day without orders gives 98.5\%. The gain of the orders is $0.7$ points $[-0.9, 2.3]$; ten cases are better and one
+is worse. The interval includes zero, so by our rule a gain is \emph{not shown} here. The worse case decides this: its tree has one extra, false line with 20 meters behind it, and 16 of its 52 meters are misplaced. The true tree was found from the other start of the day end, but
+its score was higher by 0.22. All MIQPs of this day end were proved, so the data, not the search, chose the wrong tree. Without this case the gain would be $1.2$ points $[0.3, 2.7]$, a check made after the results were known. With the earlier limits the gain was $1.1$ points $[0.2, 2.5]$, with nine cases better and none worse. After eight passive days SB reaches 40.2\%, RNJ 44.1\% and RG 26.3\%. A probing day costs 506~CNY here.
 
 \begin{table}[!t]
 \caption{E6, four other layouts, 48 cases with homes. Path: right path to the substation (\%). Certif.: certified cabinet lines, true/false}\label{tab:layouts}
@@ -1055,7 +1067,7 @@ have not been tested with PROP. One unmetered load is tested on four cases only 
 \section{Conclusions and Limitations}\label{sec:concl}
 The paper combines two steps. The first finds the topology of an LV feeder, including its unmetered cabinets, from recorded meter data. Its core is a node MIQP that
 searches all unions of the branches at a junction. On 96 development cases, none of the compared methods without such a search returned a cabinet line, while the full algorithm found 109 of
-120 after eight days and placed 99.1\% of the meters correctly. Most of this comes from searching the unions at all; searching them exactly adds about one point over a greedy search. The second step buys demand changes that answer the remaining questions. One probing day after five passive days reached 99.5\%, 1.6 points more than
+120 after eight days and placed 99.1\% of the meters correctly. Most of this comes from searching the unions at all; searching them exactly adds about one point over a greedy search. The second step buys demand changes that answer the remaining questions. One probing day after five passive days reached 99.5\%, 1.5 points more than
 the same day without orders. At equal spending, targeted orders were better than random and largest-energy orders on feeders with microgrids.
 
 The limitations are the following.
@@ -1066,11 +1078,12 @@ same day without orders; after three days the gain of 4 to 5 points lies on two 
 \item \emph{Scope.} The method and all tests use the radial, balanced DistFlow model. A feeder must be described well by its single-phase equivalent.
 \item \emph{Meter precision.} The results need voltage readings with an hourly noise near 0.05\%. At 0.075\% and 0.1\% the accuracy after eight days falls to 91.7\% and 76.4\%, and a cabinet cable of
 half the impedance has a similar effect (80.4\%). At 0.075\% a record of 18 days repaired the loss on 32 cases; at higher noise the days needed are only an extrapolation.
-\item \emph{Homes.} On the 48 main cases with homes neither the orders nor their targeting show a clear benefit, because recorded data already give 99\%. On four other layouts with homes the orders added $1.1$ points,
-more than half of it on one case.
+\item \emph{Homes.} On the 48 main cases with homes neither the orders nor their targeting show a clear benefit, because recorded data already give 99\%. On four other layouts with homes the orders added $0.7$ points,
+and the interval includes zero ($-0.9$ to 2.3).
 \item \emph{Certificates are local.} They compare a cabinet line with its alternatives at one node and with single-meter moves. They do not cover joint changes and carry no error probability.
 \item \emph{Search.} The passes stop at a tree that single steps do not improve. Two lines that pay only together, or a line hidden by an earlier rejected one, can be missed.
-\item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven loses more than 5\% of its attainable value, and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
+\item \emph{Spending.} A quarter of the coefficient $\psi$ gave trees at least as accurate for 26\% less money. The value used is therefore not the cheapest, and how to set it for a given feeder is open.
+\item \emph{Orders.} Where the order MIQP stopped at its time limit, one order in seven lost more than 5\% of its attainable value (measured with the earlier limits), and the effect on the trees is not known. A second formulation is faster (Appendix~\ref{app:order}) but has not been used in the method, and the solver's bounds for it are not fully reliable. Prices, participation and offers are assumed.
 \end{itemize}
 The next step is an independent confirmation: the method is frozen first and then run once on new seeds and on real feeders that were not used here.
 
@@ -1232,13 +1245,14 @@ First tree & Local search from the empty selection and from each builder's lines
 MIQPs & Gurobi 13, one thread, default tolerances (relative gap $10^{-4}$); coefficients scaled by their column norms\\
 Time limits & First tree and node MIQPs 3600~s; Re-selection 60~s; node MIQPs of the certificates and the questions 60~s; order MIQP 20~s or 1\%\\
 Passes & At most 8; at most 10 generated lines and 3 swap sweeps per pass; enumeration up to 9 children\\
-Orders & $\kappa_R\in[0.25,1]$; $\psi=20\,000/4.6$~CNY per score unit; at most 12 customers\\
+Orders & $\kappa_R\le1$; $\psi=4348$~CNY per score unit; at most 0.2~kW per customer in total\\
 Day end & Two starts, passes with the limits above\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Solving the Order Problem}\label{app:order}
+All measurements in this appendix use the stored order problems of PROP's days with the earlier limits (Section~\ref{sec:setting}). The formulations and the proof do not depend on the limits.
 \subsection{Two formulations}
 Let $x\in\{0,1\}^N$ select offers, and let $\mathcal X$ hold the limits of Section~\ref{sec:order}, which are linear in $x$ and one more binary (``anything
 bought''). With $u=Px$, each discounted separation is a convex quadratic, $\tilde q_R(x)=c_R+l_R\tp x+x\tp H_Rx$ with
@@ -1308,13 +1322,13 @@ realistic size, against none for the product form. Among the 2259 large problems
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.98\textwidth]{figA1_day_contrast}
-\caption{A day that ends badly (layout M2p, 74 meters, seed 86). Panels as in Fig.~\ref{fig:day}.}
+\caption{A day that leaves errors (layout M2p, 74 meters, seed 83). Panels as in Fig.~\ref{fig:day}.}
 \label{fig:contrast}
 \end{figure}
-\emph{A contrasting day.} Fig.~\ref{fig:contrast} shows the day with the most wrong lines at the end among the 28 days of the selection in Section~\ref{sec:e5}. The tree has two false and three
-missing lines at the start and again at the end, although 70 instead of 66 of the 74 meters agree. The leader changes once, at hour 11. The day costs
-799~CNY, the last questions come closer to the target but are not all answered, and the passes do not improve the last leader's accuracy. Neither cabinet line is exactly right, so only 17
-meters have the exact path to the transformer although 70 agree in the MAST sense. The case shows both why we report the two measures together and that a day of orders can leave errors in place.
+\emph{A contrasting day.} Fig.~\ref{fig:contrast} shows the day with the most wrong lines at the end among the 29 days of the selection in Section~\ref{sec:e5}. The tree has three false and four
+missing lines at the start and two of each at the end; 73 instead of 71 of the 74 meters agree. The leader changes twice, at hours 4 and 5. The day costs
+821~CNY, three questions are still open in its last hour, and the passes do not improve the last leader's accuracy. Neither cabinet line is exactly right, so only 21
+meters have the exact path to the transformer although 73 agree in the MAST sense. The case shows both why we report the two measures together and that a day of orders can leave errors in place.
 
 % =====================================================================
 \begin{thebibliography}{20}

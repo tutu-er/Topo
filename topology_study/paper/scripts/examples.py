@@ -24,11 +24,10 @@ def lines(path):
 
 def synthetic(name):
     sb, = [r for r in lines(os.path.join(RUNS, "P1_apply", "ref", "d6_SBP2_s8186.jsonl")) if r["feeder"]["name"] == name]
-    for part in ("P13S81", "P13S82to86"):
-        for r in lines(os.path.join(RUNS, "P13", part, "plan.jsonl")):
-            if r["feeder"] == name:
-                end = json.load(open(os.path.join(RUNS, "P13", part, "prop_end.json"), encoding="utf-8"))[name]
-                return sb["arms"]["SB"]["tree"], r["splits"]["1"]["start"]["tree"], end["trees"]["D"]
+    F.RUNS = RUNS
+    r, = lines(os.path.join(F.day_folder(name), "day.jsonl"))
+    end = json.load(open(os.path.join(F.day_folder(name), "end.json"), encoding="utf-8"))[name]
+    return sb["arms"]["SB"]["tree"], r["splits"]["1"]["start"]["tree"], end["trees"]["D"]
 
 
 def real(name):

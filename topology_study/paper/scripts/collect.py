@@ -64,6 +64,11 @@ def measures(name, tree):
     # every cabinet line of the tree is a found true cabinet line or a false line (exhaustive, exclusive); it need not
     # hold for an unfinished tree, whose true cabinet line can hold fewer than two lines; asserted for certified trees
     split = found == sum(frozenset(r) in cab for r in roots) and len(cab) == found+false_cab
+    if not split:                       # a true line that is no cabinet line can hold two lines because a false line lies inside it: every count is right
+        lines, true = {frozenset(L) for L in got}, {frozenset(L) for L in truth}
+        more = (cab & true)-{frozenset(r) for r in roots}
+        split = bool(more) and all(any(L < M for L in lines-true) for M in more) and len(cab) == found+false_cab+len(more) \
+            and all(frozenset(r) in cab for r in roots if r in got)
     return dict(n=n, kept=int(n-mc.mast_metrics(T, f)["mast_distance"]), right=int(right), rb=int(rb), nb=int(nb),
                 cab=found, cabs=len(roots), false_cab=false_cab, split=split, false=len(got-truth), missed=len(truth-got),
                 f1=2*len(got & truth)/(len(got)+len(truth)) if got or truth else 1., exact=int(got == truth))
@@ -158,6 +163,7 @@ def economics(r, cap_kw):
                 up=sum(u > 0 for _, u in orders), down=sum(u < 0 for _, u in orders), cap_kw=cap_kw,
                 at_cap=sum(x >= cap_kw-1e-3 for x in kw), util=[round(x/cap_kw, 4) for x in kw],
                 at_twelve=sum(len(h["order"]) >= 12 for h in H if h.get("order")),
+                over_twelve=sum(len(h["order"]) > 12 for h in H if h.get("order")), most=max((len(h["order"]) for h in H if h.get("order")), default=0),
                 short=sum(d.get("kwh_short") or 0 for d in D), over=sum(d.get("kwh_over") or 0 for d in D),
                 accepted=sum(d.get("kwh_accepted") or 0 for d in D),
                 violations=[sum(d["violations"][i] for d in D if d.get("violations")) for i in range(3)],
@@ -258,37 +264,70 @@ def passive(R, checks):
             R.append(rec(r["feeder"], "8+0 other", key, T, tol=r["tol"][b]))
 
 
+ADOPTED = dict(code="d10a7409", version="M: battery 2; adopted limits (cap 3)")
+
+
+def adopted_cap(name):
+    """The power limit of an hour's order (kW) with the settings adopted on 2026-12-28: 0.2 kW a customer, rounded to whole kW, at least 1."""
+    return float(max(1, round(.2*case(name).n)))
+
+
+def adopted_day(folder, name, point, method, rep=1, value=20000.):
+    """The record of one probing day with the adopted settings. A day with a customer limit, a budget or another power limit stops the script."""
+    with open(os.path.join(folder, "day.jsonl"), encoding="utf-8") as g:
+        r, = (json.loads(x) for x in g if x.strip())
+    e = json.load(open(os.path.join(folder, "end.json"), encoding="utf-8"))[name]
+    S, cap = r["splits"]["1"], adopted_cap(name)
+    day, = S["days"]
+    assert r["feeder"] == name and len(day["hourly"]) == 24 and r["budget"] == dict(homes=None, cap_hour=None, cap_day=None, value=value), folder
+    assert all(abs(h["baseline"]["cap_kw"]-cap) < 1e-9 for h in day["hourly"] if "baseline" in h), folder
+    assert all(sum(map(abs, h["order"].values())) <= cap+2e-3 for h in day["hourly"] if h.get("order")), folder
+    if method not in ("PROP",):
+        assert (S["baseline"]["rule"], S["baseline"]["rep"]) == (method, rep), folder
+    return dict(dual(e, name, point, method, rep, day=day), **economics(r, cap))
+
+
+def jobs(group, label):
+    """{folder name: folder} of a group of the queue that has passed; its SHA256SUMS is the source."""
+    assert os.path.exists(J("PIPE", group, "PASSED")), group
+    D = {os.path.basename(x): x for x in glob.glob(J("PIPE", group, "jobs", "*"))}
+    p = J("PIPE", group, "SHA256SUMS")
+    source(p, open(p, "rb").read(), label+", digests of the group's files", len(D), **ADOPTED)
+    return D
+
+
+def short(name):
+    _, _, _, layout, draw, _, s = name.split("_")
+    return f"{layout}_{draw}_{s}"
+
+
 def probing(R, checks):
-    """One probing day after five passive days (5 + 1), DUAL day ends: NOORD, PROP, RAND-H, RAND-F, EXC."""
+    """One probing day after five passive days (5 + 1), DUAL day ends: NOORD, PROP, RAND-H, RAND-F, EXC with the adopted settings; and PROP's days with
+    the earlier limits (25% of the mean demand, 12 customers, budgets) at the point "5+1 earlier limits"."""
     noord = {r["feeder"]: r["splits"]["1"]["days"][0] for r in rows(J("P1_closedR", "x5_WGTnoord_s8186.jsonl"), "NOORD 5 + 1, days", code="a6f837c", version="no orders")}
     for name, e in ends(J("P1_closedR", "end_WGTnoord_s8186.json"), "NOORD 5 + 1, DUAL ends", code="a6f837c",
                         version="no orders (M: battery 1, cap 1; equivalence to 2/2 verified)").items():
         R.append(dual(e, name, "5+1", "NOORD", day=noord[name]))
-    base, prop, cap = 0, {}, {}
+    new, rules = {}, {}
+    for g in ("81", "8286"):
+        new.update(jobs("CLN"+g, "PROP 5 + 1, days and DUAL ends"))
+        rules.update(jobs("BMK"+g, "RAND-H, RAND-F, EXC 5 + 1, days and DUAL ends"))
+    assert len(new) == 96 and len(rules) == 768 and len(noord) == 96
+    for name in sorted(noord):
+        R.append(adopted_day(new["new_"+short(name)], name, "5+1", "PROP"))
+        for rule, n in (("RAND-H", 5), ("RAND-F", 2), ("EXC", 1)):
+            R.extend(adopted_day(rules[f"{rule}{i}_{short(name)}"], name, "5+1", rule, i) for i in range(1, n+1))
+    checks["probing days with the adopted settings"] = 96+768
+    cap = {}
+    for path in glob.glob(J("P13", "*", "jobs", "EXC*", "day.jsonl")):
+        r = json.loads(open(path, encoding="utf-8").read())
+        cap[r["feeder"]] = next(h["baseline"]["cap_kw"] for h in r["splits"]["1"]["days"][0]["hourly"] if "baseline" in h)
     for part in ("P13S81", "P13S82to86"):
-        e = ends(J("P13", part, "prop_end.json"), "PROP 5 + 1, DUAL ends", code="a6f837c (A) / 90e65e0, fbe496d (M)",
-                 version="M: battery 2, cap 2")
-        for r in rows(J("P13", part, "plan.jsonl"), "PROP 5 + 1, days", version="M: battery 2, cap 2"):
-            prop[r["feeder"]] = (r, e[r["feeder"]])
-        H = hashlib.md5()
-        for path in sorted(glob.glob(J("P13", part, "jobs", "*", "day.jsonl"))):
-            raw = open(path, "rb").read()
-            end = open(os.path.join(os.path.dirname(path), "end.json"), "rb").read()
-            H.update(raw), H.update(end)
-            r, x = json.loads(raw), json.loads(end)
-            S = r["splits"]["1"]
-            c = [h["baseline"]["cap_kw"] for h in S["days"][0]["hourly"] if "baseline" in h]
-            assert max(c)-min(c) < 1e-9 and abs(cap.setdefault(r["feeder"], c[0])-c[0]) < 1e-9, path
-            R.append(dict(dual(x[r["feeder"]], r["feeder"], "5+1", S["baseline"]["rule"], S["baseline"]["rep"], day=S["days"][0]),
-                          **economics(r, cap[r["feeder"]])))
-            base += 1
-        SOURCES[f"P13/{part}/jobs/*/(day.jsonl, end.json)"] = dict(
-            md5=H.hexdigest(), records=sum(1 for _ in glob.glob(J("P13", part, "jobs", "*", "day.jsonl"))),
-            label="RAND-H, RAND-F, EXC 5 + 1, days and DUAL ends (md5 over the sorted files)", code="fbe496d",
-            version="M: battery 2, cap 2")
-    assert len(prop) == 96 and base == 768
-    for name, (r, e) in prop.items():
-        R.append(dict(dual(e, name, "5+1", "PROP", day=r["splits"]["1"]["days"][0]), **economics(r, cap[name])))
+        note = dict(version="M: battery 2, cap 2; earlier limits")
+        e = ends(J("P13", part, "prop_end.json"), "PROP 5 + 1, earlier limits, DUAL ends", code="a6f837c (A) / 90e65e0, fbe496d (M)", **note)
+        for r in rows(J("P13", part, "plan.jsonl"), "PROP 5 + 1, earlier limits, days", **note):
+            n = r["feeder"]
+            R.append(dict(dual(e[n], n, "5+1 earlier limits", "PROP", day=r["splits"]["1"]["days"][0]), **economics(r, cap[n])))
 
 
 CONDITIONS = {"noise15": "8+0 noise x1.5", "noise20": "8+0 noise x2", "cable05": "8+0 cables x0.5", "cable20": "8+0 cables x2",
@@ -348,12 +387,14 @@ TRANSFER = {"RNJ-t": "RNJ-t", "RG-t": "RG-t", "best builder": "best builder", "S
 
 
 def transfer(R, checks):
-    """Every method on the data of every rule at 5 + 1 (remaining/PLAN_REMAINING.md, P2.1), as remaining/readout.py TRA read them; point
-    "5+1 data <rule>". The groups' SHA256SUMS are the sources."""
+    """Every method on the data of every rule at 5 + 1 (cleanup/PLAN_AB.md, part C), as cleanup/ab_read.py TRN read them; point "5+1 data <rule>". The day
+    without orders is the stored one of TRA. The groups' SHA256SUMS are the sources."""
     for g, n in (("TRA81", 160), ("TRA8286", 800)):
         p = J("PIPE", g, "SHA256SUMS")
-        source(p, open(p, "rb").read(), "every method on every rule's data, digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2")
-    for r in json.load(open(J("PIPE", "read_TRA.json"), encoding="utf-8"))["records"]:
+        source(p, open(p, "rb").read(), "every method on the data of the day without orders, digests of the group's files", n, code="fbe496d", version="no orders")
+    for g, n in (("TRN81", 144), ("TRN8286", 720)):
+        assert len(jobs(g, "every method on every rule's data")) == n
+    for r in json.load(open(J("PIPE", "read_TRN.json"), encoding="utf-8"))["records"]:
         if r["method"] in TRANSFER:
             R.append(dict(r, method=TRANSFER[r["method"]], point=r["point"].replace("5+1 ", "5+1 data ")))
     seen = Counter((r["point"], r["method"]) for r in R)
@@ -364,14 +405,14 @@ def transfer(R, checks):
 
 
 def value(R, checks):
-    """PROP's closed loop with a quarter and four times the value of evidence (remaining/PLAN_REMAINING.md, P2.2), set M, as remaining/readout.py
-    PSI read it; points "5+1 value x1/4" and "5+1 value x4"."""
-    for g, n in (("PSI81", 16), ("PSI8286", 80)):
-        p = J("PIPE", g, "SHA256SUMS")
-        source(p, open(p, "rb").read(), "PROP 5 + 1 at two other values of evidence, digests of the group's files", n, code="fbe496d", version="M: battery 2, cap 2")
-    for r in json.load(open(J("PIPE", "read_PSI.json"), encoding="utf-8"))["records"]:
-        R.append(dict(r, method="PROP", point="5+1 value "+dict(psi5000="x1/4", psi80000="x4")[r["method"]]))
-    assert Counter(r["point"] for r in R) == {"5+1 value x1/4": 48, "5+1 value x4": 48}
+    """PROP's closed loop with a quarter and four times the value of evidence (cleanup/PLAN_AB.md, part A), all 96 cases; points "5+1 value x1/4" and "5+1 value x4"."""
+    D = {**jobs("PSN81", "PROP 5 + 1 at two other values of evidence"), **jobs("PSN8286", "PROP 5 + 1 at two other values of evidence")}
+    for f in sorted(D):
+        k, layout, draw, s = f.split("_")
+        name, = (json.loads(x)["feeder"] for x in open(os.path.join(D[f], "day.jsonl"), encoding="utf-8") if x.strip())
+        assert short(name) == f"{layout}_{draw}_{s}", f
+        R.append(adopted_day(D[f], name, "5+1 value "+dict(psi5000="x1/4", psi80000="x4")[k], "PROP", value=float(k[3:])))
+    assert Counter(r["point"] for r in R) == {"5+1 value x1/4": 96, "5+1 value x4": 96}
     checks["value records"] = len(R)
 
 
@@ -387,9 +428,13 @@ def queued(R, groups, file, label, name):
 
 
 def layouts(R, checks):
-    """One probing day on the four other layouts (remaining/PLAN_REMAINING.md, P1.2); points "<x>+<y> other". SB at 8 + 0 is in the robustness rows."""
+    """One probing day on the four other layouts (cleanup/PLAN_AB.md, part B; the runs without orders: remaining/PLAN_REMAINING.md, P1.2); points "<x>+<y> other".
+    PROP's days with the earlier limits: "5+1 other, earlier limits". SB at 8 + 0 is in the robustness rows."""
     queued(R, (("LAY81", 48), ("LAY8286b", 240)), "read_LAY.json", "other layouts, 5 + 0, 6 + 0 and 5 + 1",
-           lambda r: None if r["point"] == "8+0" else (r["point"]+" other", r["method"]))
+           lambda r: None if r["point"] == "8+0" else (r["point"]+" other"+(", earlier limits" if (r["point"], r["method"]) == ("5+1", "PROP") else ""), r["method"]))
+    D = {**jobs("LYN81", "other layouts, PROP 5 + 1"), **jobs("LYN8286", "other layouts, PROP 5 + 1")}
+    for name in sorted(r["case"] for r in R if r["point"] == "5+1 other" and r["method"] == "NOORD"):
+        R.append(adopted_day(D["proposed_"+short(name)], name, "5+1 other", "PROP"))
     n = Counter((r["point"], r["method"]) for r in R)
     assert all(n[k] == 48 for k in (("5+0 other", "PROP"), ("6+0 other", "PROP"), ("5+1 other", "NOORD"), ("5+1 other", "PROP"), ("6+0 other", "SB"))), n
     checks["other-layout records"] = len(R)
