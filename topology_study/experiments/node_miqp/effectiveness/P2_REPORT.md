@@ -1,7 +1,7 @@
 # P2: targeted orders against the same money spent otherwise. Seed 81, V = 5,000, first results
 
 Written 2027-01-01. Eight M cases of development seed 81, one day with orders after five ordinary days. New: RAND-H (five repetitions) and EXC, each hour settling at most what PROP settled in that hour at V = 5,000. Reused: PROP at V = 5,000, NOORD, and all three at V = 20,000.
-Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending". Tables: `results/P2_seed81_V5000.md`. The part at V = 1,250, where the question about low spending is decided, is running.
+Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending". Tables: `results/P2_seed81_V5000.md`. The part at V = 1,250, where the question about low spending is decided, waits in the queue behind P1.
 
 **Checks.** All 48 new days passed (settings, same world and start, offers and delivery, spending, day end, certificates, digests). Spending matches: the median of settled money over PROP's is 1.000 for both rules, the lowest single day is 0.97, and no day lies below the registered 0.95. So the reading on "well matched cases" is the same as on all cases. No tree problem of the new days was stopped by time.
 
