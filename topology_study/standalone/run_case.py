@@ -26,6 +26,7 @@ for key in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ.setdefault(key, "1")          # one thread per worker; Gurobi uses Threads=1 in every solve
 
 HERE = Path(__file__).resolve().parent
+VERIFIED_H = .01     # alg1.VERIFIED_H (kept here so that reading rows needs no Gurobi)
 PASSIVE = 5     # the rung's passive days: 5 + 1 against 6 + 0 (the paper's point; --passive changes it)
 
 
@@ -36,11 +37,23 @@ def x0(f, days):
     from topo.method import model as model_module
     model_module.ETA_HOURS = None
     out = alg1.algorithm1(cases.readings(f, days))
-    cert = [json.loads(L) for L, c in out["certified"].items() if c["decided"]]
+    groups = [sorted(i for i in json.loads(L) if i < f.n) for L, c in out["certified"].items() if c["decided"]]
+    return dict(out, **certificates(f, out["tree"], groups), load_accuracy=cases.load_accuracy(f, out["load"]))
+
+
+def certificates(f, tree, groups):
+    """One certificate report for Algorithms 1 and 2 (2026-12-19 audit): `groups` are the meter sets of every cabinet
+    line of the output tree that passes the certificate (node_probe2.certify, 60 s; Algorithm 1 certifies every
+    cabinet line, alg2.false_certified re-checks every false one: the full check). certified_true: per true cabinet line
+    of f.root_lines(), certified or not; false_certified: every certified group that is not a true line (all sizes;
+    node_probe2.outcome's `wrong` counts only those over half the meters and is reported as wrong_big)."""
     true = set(map(tuple, f.truth()[0]))
-    wrong = [g for g in (sorted(i for i in L if i < f.n) for L in cert) if tuple(g) not in true]
-    return dict(out, accuracy=cases.accuracy(f, out["tree"], cert), false_certified=wrong,
-                load_accuracy=cases.load_accuracy(f, out["load"]))
+    g = {tuple(sorted(x)) for x in groups}
+    false = sorted(list(x) for x in g if x not in true)
+    import cases
+    return dict(certified_true=[tuple(sorted(L)) in g for L in f.root_lines()], false_certified=false,
+                wrong_big=sum(len(x) > f.n/2 for x in false),
+                accuracy=cases.accuracy(f, tree, [tuple(sorted(x)) for x in g]))
 
 
 def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plain=True):
@@ -49,7 +62,10 @@ def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plai
     (passive + 1) + 0 on the same days."""
     import alg2
     import cases
+    import datafp
     from topo.runs.node_study import code_version
+    if datafp.fingerprint() is None:
+        raise SystemExit("data missing: run setup_data.py")
     if point == "x0":
         f = cases.case(layout, seed, draw, hidden=hidden, days=days)
     else:
@@ -57,7 +73,8 @@ def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plai
         f = cases.case(layout, seed, draw, hidden=hidden, days=days)
     t0 = time.perf_counter()
     row = dict(case=f.name, layout=layout, seed=seed, draw=draw, point=point, days=days,
-               passive=None if point == "x0" else passive, code=code_version())
+               passive=None if point == "x0" else passive, code=code_version(), data=datafp.fingerprint(),
+               config=config())
     if point == "x0" or (point == "probe" and plain):
         row["alg1"] = x0(f, days)
     if point == "start":
@@ -77,16 +94,25 @@ def run(layout, seed, draw, point="x0", days=8, passive=PASSIVE, hidden=(), plai
     return row
 
 
+def config():
+    """What this process runs with, read from the live objects (2026-12-19 audit: recorded settings must be the ones
+    executed): Algorithm 1's settings, the P2 price's penalty, Gurobi's version, the order cap's share and window."""
+    from dataclasses import asdict
+    import alg1
+    import gurobipy
+    from topo.runs import probe_cert
+    return dict(alg1=asdict(alg1.settings()), penalty="p2 (folded in topo/)", p_s="2 (folded in topo/)",
+                verified_h=alg1.VERIFIED_H, gurobi=".".join(map(str, gurobipy.gurobi.version())),
+                order_cap=dict(share=probe_cert.AGG_SHARE, window="the passive hours (the data's)"))
+
+
 def side(f, x, **more):
     """A rung's start or end: its tree, certificates (the true cabinet lines it certified, in the order of
     f.root_lines(); every false cabinet line that passes the certificate), the unmetered load's place when it is
     modelled, the solver check, the seconds and the measures."""
-    import cases
-    cert = [L for L, c in zip(f.root_lines(), x["certified"]) if c]
-    wrong = x["false_certified"]
-    return dict(tree=x["tree"], certified=x["certified"], wrong=x["wrong"], false_certified=wrong,
-                load=x.get("load"), solver=x["solver"], seconds=x["seconds"],
-                accuracy=cases.accuracy(f, x["tree"], cert+[tuple(g) for g in wrong]), **more)
+    groups = [list(L) for L, c in zip(f.root_lines(), x["certified"]) if c]+[list(g) for g in x["false_certified"]]
+    return dict(tree=x["tree"], certified=x["certified"], load=x.get("load"), solver=x["solver"],
+                seconds=x["seconds"], **certificates(f, x["tree"], groups), **more)
 
 
 def solver_text(s):
@@ -97,7 +123,9 @@ def solver_text(s):
     stopped = tree["gaps_h"]+node["gaps_h"]
     gaps = "" if not stopped else (" (gaps " + ", ".join("none" if g is None else f"{g:.2f}" for g in stopped) +
                                    f" H; {tree['gap_at_least_m']+node['gap_at_least_m']} at least m)")
-    return f"MIQPs {proved}/{n} proved, {len(stopped)} stopped{gaps}"
+    verified = tree.get("verified", 0)+node.get("verified", 0)
+    return (f"MIQPs {proved}/{n} solver-optimal (status 2, within MIPGap; {verified} with a gap below "
+            f"{VERIFIED_H} H), {len(stopped)} stopped{gaps}")
 
 
 def line(name, a, solver, seconds):
@@ -122,7 +150,7 @@ def show(row):
         x, s, e = L["passive"], L["start"], L["end"]
         print(line(f"{row['case']} {x}+0 start", s["accuracy"], s["solver"], s["seconds"]))
         print(line(f"{row['case']} {x}+1 (DUAL: T_{e['dual']['path']})", e["accuracy"], e["solver"], e["seconds"]) +
-              f"; {e['cost']:.0f} CNY, {e['hours']} order hours")
+              f"; committed {e['cost']:.0f} CNY, settled {e['settled']:.0f} CNY, {e['hours']} order hours")
         if "alg1" in row:                                           # x + 1 against (x + 1) + 0, the same Algorithm 1
             d = e["accuracy"]["mast_kept"]-row["alg1"]["accuracy"]["mast_kept"]
             print(f"{row['case']} {x}+1 against {x+1}+0: {'better' if d > 0 else 'worse' if d < 0 else 'equal'} "

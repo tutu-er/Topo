@@ -993,7 +993,10 @@ def main(argv):
     a.arms_given = any(x == "--arms" or x.startswith("--arms=") for x in argv)   # --dual --arms D: the P2 study
     assert not a.rows_out or a.certs, "--rows-out needs --certs (a rule's own tree needs its own outcome)"
     rows = [json.loads(line) for p in a.rows for line in open(p, encoding="utf-8") if line.strip()]
+    read = len(rows)
     rows = list({r["feeder"]: r for r in rows}.values())         # a feeder once (the last row)
+    if len(rows) < read:                                # the 2026-12-22 review: said, no longer silent
+        print(f"WARNING: {read-len(rows)} repeated rows dropped, the last row of each feeder kept", flush=True)
     from ptid.runs.main_cases import is_microgrid
     rows = [r for r in rows if ("M" if is_microgrid(r["feeder"]) else "A") in a.sets]
     if a.only:
