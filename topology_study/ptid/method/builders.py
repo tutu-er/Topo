@@ -22,6 +22,7 @@ import numpy as np
 from scipy import sparse
 from scipy.cluster.hierarchy import linkage
 
+from . import solvelog
 from .model import box_ls, env, gls_gamma
 from .sets import basis, canonical, lines_of
 
@@ -60,10 +61,17 @@ def d1(u):
 
 
 # ------------------------------------------------------------------ R-hat (eq. B1)
+R_HAT_TOL = 1e-4    # |fit of the returned R - reported objective| / objective: sound answers had at most 3e-6, wrong ones
+                    # at least 1e-3 (experiments/node_miqp/P3/NOTE_RHAT.md)
+
+
 def r_hat(Pm, Ym, gamma):
     """Symmetric nonnegative R with R_ii - R_ij >= margin, least squares of Ym on Pm R under S (Gurobi barrier).
     The problem is scaled as in the predecessor so that the same QP is solved. R is in the units of Ym: twice the
-    shared path resistance (LinDistFlow on V^2), as in the registered builder; left so, so that its trees stay the same."""
+    shared path resistance (LinDistFlow on V^2), as in the registered builder; left so, so that its trees stay the same.
+    The barrier can report "optimal" with an R that fits far worse than its objective (found 2026-12-23 on real feeders
+    with meters without load). So the fit is computed again from the answer; where the two differ, or the status is not
+    OPTIMAL, the same QP is solved by dual simplex and the event logged. A sound first answer is returned as it is."""
     T, n = Pm.shape
     ii, jj = np.triu_indices(n)
     k = len(ii)
@@ -91,14 +99,28 @@ def r_hat(Pm, Ym, gamma):
         if len(pairs):
             m.addMConstr(order, v, ">", np.full(len(pairs), margin/scale))
         m.setMObjective(.25*(H+H.T), -A.T@b, .5*float(b@b), sense=gp.GRB.MINIMIZE)   # 0.5 ||A v - b||^2
+
+        def answer():
+            """(values or None, what is wrong with them or None) of the solve just made."""
+            status = int(m.Status)
+            if not m.SolCount:
+                return None, f"status {status}"
+            x, reported = np.array(v.X), 2*float(m.ObjVal)
+            off = float(np.sum((A@np.maximum(x, 0.)-b)**2))
+            sound = status == gp.GRB.OPTIMAL and abs(off-reported) <= R_HAT_TOL*max(reported, 1e-6)    # NaN: not sound
+            return x, None if sound else f"status {status}, fit {off:.4g}, reported {reported:.4g}"
+
         m.optimize()
-        if m.Status == gp.GRB.NUMERIC:          # E15's F34_1 (2026-12-06): the same QP again, numerically careful;
-            m.reset()                           # never reached where the first solve ends optimal (no tree moves)
-            m.Params.NumericFocus = 3
+        values, wrong = answer()
+        if wrong is not None:
+            status = int(m.Status)
+            m.reset()
+            m.Params.Method = 1                 # dual simplex
             m.optimize()
-        if m.Status not in (gp.GRB.OPTIMAL, gp.GRB.SUBOPTIMAL):
-            raise RuntimeError(f"R-hat QP ended with status {m.Status}")
-        values = np.array(v.X)
+            values, still = answer()
+            if still is not None:
+                raise RuntimeError(f"R-hat QP: barrier: {wrong}; dual simplex: {still}")
+            solvelog.check("r_hat", f"barrier: {wrong}; dual simplex: sound", status, n)
     R = np.zeros((n, n))
     R[ii, jj] = R[jj, ii] = np.maximum(values*scale, 0.)
     if gamma == 1. and n > 1:

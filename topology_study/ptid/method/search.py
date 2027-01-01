@@ -434,11 +434,14 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
     adds lines: without this move a line one lateral too wide or too narrow stays whenever adding the right line does
     not pay its price. Nodes of at most max_children children are enumerated, wider ones solved by the node MIQP
     (started at L), or skipped without wide_node_miqp. Lines in `keep` (the anchors) stay.
-    Returns (tree, info); info["swaps"] lists dict(old, new, gain in crit, children, by)."""
+    Returns (tree, info); info["swaps"] lists dict(old, new, gain in crit, children, by). info["unresolved"] lists the
+    swaps that the wide nodes' solves do not rule out: the solver's gap (1e-4 of the objective) can exceed PRICING_TOL,
+    so with the lower bound L a better swap of up to `left` = crit - L may remain (dict(line, children, status, left in
+    crit, None without a bound)). It is a record; it changes no swap."""
     leaves = model.leaves
     tree = list(lines_of(tree, leaves))
     keep = set(map(tuple, keep))
-    info = dict(swaps=[], enumerated=0, by_miqp=0, by_greedy=0, skipped=0)
+    info = dict(swaps=[], enumerated=0, by_miqp=0, by_greedy=0, skipped=0, unresolved=[])
     current = Fitter(model, tree).crit(tree)
     for L in sorted(tree, key=lambda C: (-len(C), C)):
         if L not in tree or L in keep:
@@ -447,6 +450,7 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
         family = canonical([*basis(leaves), *rest])
         parent = min((v for v in family if set(L) < set(v)), key=len)
         kids = children(family, leaves)[parent]
+        solved = None                                     # (status, lower bound) of a node MIQP
         if len(kids) > max_children and wide_greedy:      # the greedy baseline, started at L
             start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
             line = greedy_union(model, rest, kids, start=start)
@@ -457,7 +461,7 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
             continue
         elif len(kids) > max_children:
             start = {a for a, kid in enumerate(kids) if set(kid) <= set(L)}
-            line, _, _ = node_miqp(model, rest, kids, node_seconds, start=start)
+            line, _, *solved = node_miqp(model, rest, kids, node_seconds, start=start, return_bound=True)
             info["by_miqp"] += 1
             candidates, by = ([] if line is None else [line]), "miqp"
         else:
@@ -471,6 +475,9 @@ def node_swap(model, tree, max_children=9, node_seconds=60., chunk=200, *, wide_
                 v = fit.crit([*rest, U])
                 if v < value-PRICING_TOL:
                     best, value = U, v
+        if solved is not None and (solved[1] is None or value-solved[1] > PRICING_TOL):
+            info["unresolved"].append(dict(line=list(best), children=len(kids), status=solved[0],
+                                           left=None if solved[1] is None else value-solved[1]))
         if best != L:
             tree = [*rest, best]
             info["swaps"].append(dict(old=list(L), new=list(best), gain=current-value, children=len(kids), by=by))

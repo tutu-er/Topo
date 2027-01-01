@@ -381,7 +381,7 @@ def price_select(model, tree, universe, require, seconds, st):
 
 def swaps(model, tree, require, st):
     """Line swaps at their own nodes (search.node_swap), pass after pass until none lowers the score or swap_passes
-    passes were made; the anchors stay. Returns (tree, info) with every swap made."""
+    passes were made; the anchors stay. Returns (tree, info) with every swap made and the last pass's unresolved ones."""
     made, passes = [], 0
     keep = [C for group in require for C in group]
     for passes in range(1, st.swap_passes+1):
@@ -391,7 +391,7 @@ def swaps(model, tree, require, st):
         if not info["swaps"]:
             break
     return tree, dict(swaps=made, passes=passes, enumerated=info["enumerated"], by_miqp=info["by_miqp"],
-                      skipped=info["skipped"])
+                      skipped=info["skipped"], unresolved=info["unresolved"])
 
 
 def evidence(model, tree, pool, seconds, st):
@@ -510,6 +510,7 @@ def pass_log(x):
                 reselect=(p.get("re_solve") or {}).get("status"),
                 swaps=[{k: s.get(k) for k in ("old", "new", "gain", "children")}
                        for s in (x.get("swap") or {}).get("swaps", [])],
+                swaps_unresolved=(x.get("swap") or {}).get("unresolved", []),      # not ruled out by the solver's bounds
                 polish_moves=x.get("polish_moves"),
                 scans=[dict(best=s.get("best"), raw_h=s.get("best_raw_h"), price_h=s.get("best_price_h"),
                             raw_best=s.get("raw_best"), nodes=s.get("node_gains", []))
