@@ -4,7 +4,7 @@ One directory with everything needed to review and run the study: the method's c
 development runs and checks, the protocol, the results so far, the plan and the paper draft. It replaces the scattered
 pieces under `rnj_wzzt_dr/` for review; those stay unchanged (CHANGES.md).
 
-**To understand the current code (PROP, commit `fbe496d`), start with [CODE_GUIDE.md](CODE_GUIDE.md)** (2026-12-22). The
+**To understand the current code (PROP, `ptid/prop` on branch `exp/prop_consolidated_20270101`), start with [CODE_GUIDE.md](CODE_GUIDE.md)** (2027-01-01). The
 rest of this file describes earlier versions of the method.
 
 ## 实验入口与结果清单
