@@ -2,7 +2,7 @@
 
 What was asked: consolidate the code of PROP, correct what is wrong in it or around it, and show that nothing of the method changed. PROP and its settings are as adopted on 2026-12-28. No new experiment, no freeze, seeds 93 and 94 and the reserved feeders not touched, the manuscript left aside.
 
-**Result in short.** The production code is now one package, `ptid/prop`, and the standalone is a generated copy of it. On full days with DUAL, the old code, the package and the standalone are identical, compared at full precision, and the package reproduces all 96 stored PROP days at the adopted settings. Ten issues were confirmed in the old code, checks and reports, one fault was made and corrected while merging, and seven were found in the new package before anything ran with it; none of them affected a stored result. Three spend ratios change by 0.001, and the counts of "hours at the cap" and of checked day ends change; no accuracy, line, interval or certificate number does. One decision is open before a freeze: the time limit of the hourly order (section 7, point 1).
+**Result in short.** The production code is now one package, `ptid/prop`, and the standalone is a generated copy of it. On full days with DUAL, the old code, the package and the standalone are identical, compared at full precision, and the package reproduces all 96 stored PROP days at the adopted settings. Ten issues were confirmed in the old code, checks and reports, one fault was made and corrected while merging, and seven were found in the new package before anything ran with it; none of them affected a stored result. Three spend ratios change by 0.001, and the counts of "hours at the cap" and of checked day ends change; no accuracy, line, interval or certificate number does. The one question about the method's definition, the time limit of the hourly order, was decided the same day: it stays at 20 seconds (section 7, point 1).
 
 ## 1. The authoritative versions
 
@@ -112,9 +112,9 @@ Largest differences: committed and settled money 0; the distance of an order fro
 
 The evidence package was rebuilt twice: after the corrections of the readers, where the numbers of section 3 changed, and after the cleaning of the production code, where nothing changed.
 
-## 7. What is not resolved
+## 7. What is decided, and what is not resolved
 
-1. **The hourly order depends on the computer's speed.** Its limit is 20 seconds. In the 96 adopted PROP days 1,399 of 2,238 orders stopped there (microgrids 845 of 1,098, homes 554 of 1,140); 91 of the 96 days have at least one. The same code on another computer can then buy another order and get other readings. All other solves of these days finished: every start tree, and all 4,227 node MIQPs of the day ends. This is how the method was adopted, and a limit in work units instead of seconds would be a new setting, so nothing was changed. It is the one point to decide before a freeze.
+1. **Decided: the hourly order keeps its limit of 20 seconds** (the user, 2027-01-01: "Keep 20 seconds"). So the order can depend on the computer's speed. In the 96 adopted PROP days 1,399 of 2,238 orders stopped there (microgrids 845 of 1,098, homes 554 of 1,140); 91 of the 96 days have at least one. The same code on another computer can then buy another order and get other readings. All other solves of these days finished: every start tree, and all 4,227 node MIQPs of the day ends. What follows: nothing changes in the code or the results; runs that are compared must come from the same kind of computer under a similar load (all the adopted ones come from the same server); and the paper has to say that orders can depend on the computer, which its text does not say yet for the adopted settings.
 2. **PSN8286 and LYN8286 are still running** (the other session's plan). Their settings are registered in `settings.py`; their rows are checked by the same command when they arrive.
 3. **Three old ablation variants (215 trees) have no certificates** and stay "not verified". No experiment was started for them.
 4. **Two probing settings exist.** The paper's main tables and the real feeders have the earlier ones; CLN, BMK, PSN, LYN and TRN the adopted ones. No table mixes them, and the checks refuse it.
@@ -123,11 +123,10 @@ The evidence package was rebuilt twice: after the corrections of the readers, wh
 
 ## 8. Ready for a freeze?
 
-**The code and the records are ready; the decision is not only about code.** What a freeze still needs, in this order:
+**The code, the records and the method's definition are ready.** What a freeze still needs, in this order:
 
-1. **Decide the order's time limit** (section 7, point 1): keep 20 seconds and state that orders depend on the computer, or fix the solver's work instead, which is a new setting and needs a check against the adopted days. This is the only open point about the method's definition.
-2. **Let PSN8286 and LYN8286 finish** and pass the same validation.
-3. **Write the reader for the new rows.** `ptid/prop` stores one complete row a day in its own format. The reports read the older files. Production rows need a small reader before a confirmation can be reported.
-4. **Register the confirmation** (cases, comparisons, decision rule) before seeds 93 and 94 are opened. The production package refuses these seeds until that is done.
+1. **Let PSN8286 and LYN8286 finish** and pass the same validation.
+2. **Write the reader for the new rows.** `ptid/prop` stores one complete row a day in its own format. The reports read the older files. Production rows need a small reader before a confirmation can be reported.
+3. **Register the confirmation** (cases, comparisons, decision rule) before seeds 93 and 94 are opened. The production package refuses these seeds until that is done.
 
 No freeze, tag or confirmation was made.

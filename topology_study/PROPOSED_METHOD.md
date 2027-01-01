@@ -69,7 +69,8 @@ Each hour h = 0 ... 23:
    where E_R(u) = E[min(delta_R, Z)], Z ~ N(q_R/2, q_R): the evidence expected on question R, counted only up to what R still
    needs (delta_R = m - g_R). q_R(u) is the squared distance between the readings that the leader and R predict under u,
    measured against the noise and the uncertainty of both predictions. In a prediction a line's r + x tan(phi) counts at most 0.1 pu. The order MIQP stops within 1% of its bound
-   or after 20 s (or when its 12 rounds of refined tangents are used up).
+   or after 20 s (or when its 12 rounds of refined tangents are used up). The 20 s are part of the method (decided on
+   2027-01-01); section 8 says what follows from them.
 7. **Delivery.** The participants deliver what they can, and the meters read the hour.
 
 Limits of an hour: one offer per customer; max(1, round(0.2 n)) kW in all for n customers (10 to 15 kW in the evaluated cases);
@@ -147,5 +148,7 @@ with another, a missing or an unknown setting is refused. What defines a case is
 fuses and microgrid sizes belong to the case's name (`resources/cases.py`).
 
 A solver limit can decide a result, so each row also keeps how its solves ended. Two matter. An order may stop at 20 s, and then
-depends on the computer's speed. A tree or node MIQP counts as proved at a relative gap of 1e-4, which is 0.4 to 0.7 H on the
+it is the best order found by then, which depends on the computer's speed. On the 96 days at the adopted settings 1,399 of 2,238
+orders stopped there. Runs that are compared therefore have to come from the same kind of computer under a similar load. The limit
+stays at 20 s (decided on 2027-01-01): a limit in solver work would be another setting. A tree or node MIQP counts as proved at a relative gap of 1e-4, which is 0.4 to 0.7 H on the
 evaluated cases.
