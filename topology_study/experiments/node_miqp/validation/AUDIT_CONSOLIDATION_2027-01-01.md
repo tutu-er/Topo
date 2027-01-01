@@ -2,14 +2,14 @@
 
 What was asked: consolidate the code of PROP, correct what is wrong in it or around it, and show that nothing of the method changed. PROP and its settings are as adopted on 2026-12-28. No new experiment, no freeze, seeds 93 and 94 and the reserved feeders not touched, the manuscript left aside.
 
-**Result in short.** The production code is now one package, `ptid/prop`, and the standalone is a generated copy of it. On full days with DUAL, the old code, the package and the standalone are identical, compared at full precision, and the package reproduces all 96 stored PROP days at the adopted settings. Ten issues were confirmed in the old code, checks and reports, one fault was made and corrected while merging, and seven were found in the new package before anything ran with it; none of them affected a stored result. Three spend ratios change by 0.001, and the counts of "hours at the cap" and of checked day ends change; no accuracy, line, interval or certificate number does. The last server runs arrived during the audit and passed every check; with them a gain from the orders on the four other layouts is **not shown** at the adopted settings, and the package says so now (section 3). The one question about the method's definition, the time limit of the hourly order, was decided the same day: it stays at 20 seconds (section 7, point 1).
+**Result in short.** The production code is now one package, `ptid/prop`, and the standalone is a generated copy of it. On full days with DUAL, the old code, the package and the standalone are identical, compared at full precision, and the package reproduces all 96 stored PROP days at the adopted settings. Ten issues were confirmed in the old code, checks and reports, one fault was made and corrected while merging, and eight were found in the new package before any result was made with it; none of them affected a stored result. Three spend ratios change by 0.001, and the counts of "hours at the cap" and of checked day ends change; no accuracy, line, interval or certificate number does. The last server runs arrived during the audit and passed every check; with them a gain from the orders on the four other layouts is **not shown** at the adopted settings, and the package says so now (section 3). The one question about the method's definition, the time limit of the hourly order, was decided the same day: it stays at 20 seconds (section 7, point 1).
 
 ## 1. The authoritative versions
 
 | What | Where | Commit |
 |---|---|---|
-| Research code | branch `exp/prop_consolidated_20270101`, `topology_study/ptid/prop` | `ae0e8317` (the package itself is unchanged since `0f0bc792`) |
-| Standalone | the same commit, `topology_study/standalone`: a generated copy of `ptid/prop` | `ae0e8317` |
+| Research code | branch `exp/prop_consolidated_20270101`, `topology_study/ptid/prop` | `e07491f5` (since `0f0bc792` only the row's record and its check changed, findings 19 and 20; the algorithms are the same files) |
+| Standalone | the same commit, `topology_study/standalone`: a generated copy of `ptid/prop` | `e07491f5` |
 | Experiment records, checks, reports | branch `exp/node_miqp_20261128`, `topology_study/experiments/node_miqp` | the commit that holds this file |
 | The code that made the adopted results | branch `exp/probing_cleanup_20261227` | `d10a7409`: verified as the exact revision of every CLN, BMK, PSN, LYN and TRN record, and the server's checkout |
 
@@ -46,6 +46,8 @@ The new package was then read line by line by a second reader who had not writte
 | 16 | `config.py` was not complete (kappa's prior, the sizes of the offers and of the homes' devices), and the MIQP gap of 1e-4 stood under "rounding only" although it is 0.4 to 0.7 H | C | all moved there; the gap is now listed as a solver limit, with its size |
 | 17 | The texts said that the old leader "stays as a rival" when the leader changes. It is then at least m behind, so it never does; it can return at a later rebuild. The stored runs did the same | R | the texts corrected; the behaviour is unchanged |
 | 18 | Branches that cannot be reached, in the leader update and in the tree MIQP's check | C | removed |
+| 19 | The row check refused an hour above the cap by more than 1e-6 kW, but the order problem keeps the cap only within its solver's tolerance, 1e-6 pu = 2e-4 kW. Found with the stored days: 3 of the 144 PROP days (one on the other layouts) have such an hour, by 6e-5 kW at most, so each would have been refused after hours of computing, and its row lost | V | an hour is over the cap from 1 W, as in the study's checks; a refused row is kept in a file of its own (`.refused`) |
+| 20 | A row did not say which code made it | V | every row has the package's name and a digest of its source files; rows of two codes are not read together |
 
 No finding invalidates a stored result, and none needs a change of the algorithm.
 
@@ -89,6 +91,7 @@ One case makes the interval of the other layouts so wide: A1b_1 of seed 82, wher
 |---|---|---|---|---|
 | A1_0, homes | PROP | study, package, standalone | 50 orders in 10 hours, 114.61 CNY; DUAL takes the new path | identical |
 | M1_0, microgrids | PROP | study, package, standalone | 67 orders in 24 hours, 594.28 CNY, batteries; questions built 5 times; the two searches of DUAL end apart (H 3752.70 and 3756.21) | identical |
+| M2p_1, microgrids, 74 customers | PROP | study, package, standalone | 86 orders in 24 hours, 889.74 CNY; 7,401 offers; questions built 6 times; H 5468.4326 from both searches | identical |
 | A1_1, homes | PROP | study, package | 144 orders in 17 hours, 294.98 CNY; DUAL takes the leader's path | identical |
 | A1_0 | NOORD, RAND-H, RAND-F, EXC | study, package | the spending rules with the money of PROP's day | identical |
 | A1_0, M2p_1 | Algorithm 1 on five days | study, package | 17 lines in 2 passes; 26 lines in 3 passes | identical |
@@ -113,24 +116,25 @@ Largest differences: committed and settled money 0; the distance of an order fro
 
 | Check | Result |
 |---|---|
-| Code branch, all tests (the study's own, the package's, the standalone's, the comparison tools') | 1,356 passed, none failed |
+| Code branch, all tests (the study's own, the package's, the standalone's, the comparison tools') | 1,360 passed, none failed |
 | of them one or more for each confirmed issue in code | `test_prop_package.py`, `test_prop_resources.py`, `test_standalone.py`, `test_equivalence.py` |
 | Notes branch: certificates, longer tests, stored-run readers, validation | passed |
 | The whole archive: settings, day ends, money and energy, certificates | passed: 5,810 records, 2,468 day ends, the last server runs included |
 | Evidence package rebuilt from the stored runs | passed: 17 tables and 7 figures |
 | Screened feeders, case study, the paper's tables rebuilt | passed; all 17 of the paper's tables unchanged |
 | Old and new reading scripts on the seed-81 groups PSN, LYN, TRN and CLN | the same output files |
+| The reader of the package's rows (`evidence/rows.py`, `validation/rows.py`) | 33 faults made on purpose are refused; 912 stored days (PROP, RAND-H, RAND-F, EXC on the 96 cases; PROP on the other layouts), written in the new format and read back, give exactly the records of the evidence package, and the 168 cells of its table of matched spending |
 | The standalone is the package | `make_standalone.py --check`: 35 files |
 
-The evidence package was rebuilt three times: after the corrections of the readers, where the numbers of section 3 changed; after the cleaning of the production code, where all 43 files stayed the same; and with the last server runs, where the day-end counts and the new results of section 3 were added and every other number stayed the same.
+The evidence package was rebuilt three times: after the corrections of the readers, where the numbers of section 3 changed; after the cleaning of the production code, where all 43 files stayed the same; and with the last server runs, where the day-end counts and the new results of section 3 were added and every other number stayed the same. After the paper's version 37 only its source list (`INVENTORY.csv`) changed: it names the runs behind the new tables.
 
 ## 7. What is decided, and what is not resolved
 
 1. **Decided: the hourly order keeps its limit of 20 seconds** (the user, 2027-01-01: "Keep 20 seconds"). So the order can depend on the computer's speed. In the 96 adopted PROP days 1,399 of 2,238 orders stopped there (microgrids 845 of 1,098, homes 554 of 1,140); 91 of the 96 days have at least one. The same code on another computer can then buy another order and get other readings. All other solves of these days finished: every start tree, and all 4,227 node MIQPs of the day ends. What follows: nothing changes in the code or the results; runs that are compared must come from the same kind of computer under a similar load (all the adopted ones come from the same server); and the paper has to say that orders can depend on the computer, which its text does not say yet for the adopted settings.
 2. **A gain from the orders on the other layouts is not shown at the adopted settings** (section 3). Any text that says so holds for the earlier settings only.
 3. **Three old ablation variants (215 trees) have no certificates** and stay "not verified". No experiment was started for them.
-4. **Two probing settings exist.** The paper's main tables and the real feeders have the earlier ones; CLN, BMK, PSN, LYN and TRN the adopted ones. No table mixes them, and the checks refuse it.
-5. **The manuscript** still describes the earlier probing settings, with their results. It was left aside in this audit, as asked; another session has begun to update it. Its tables were rebuilt and all 17 are unchanged; what its text needs for the adopted settings is listed in `cleanup/PAPER_CHANGES.md`.
+4. **Two probing settings exist.** The real feeders have the earlier ones; the synthetic cases were run with both, and CLN, BMK, PSN, LYN and TRN are the adopted ones. No table mixes them, and the checks refuse it.
+5. **The manuscript** was left aside in this audit, as asked. Its tables at version 36 were rebuilt and all 17 were unchanged. Another session then updated it to the adopted settings (version 37, `879af345`); that text was not reviewed here. Its records and the evidence package's were compared by that session: the 1,104 common days are equal in every shared field.
 6. **The older log rounds hourly costs to 0.1 CNY** in 35 P13 days. Their day totals are exact.
 7. **The rebuild of the evidence needs two checkouts of older code** (`fbe496d` and the branch of the screened feeders, `../evidence/run.sh`). On this computer they lie in temporary folders, and an automatic cleanup emptied one on 2027-01-01; it was restored from git. The raw runs and the data were not touched.
 
@@ -138,7 +142,7 @@ The evidence package was rebuilt three times: after the corrections of the reade
 
 **The code, the records and the method's definition are ready.** What a freeze still needs, in this order:
 
-1. **Write the reader for the new rows.** `ptid/prop` stores one complete row a day in its own format. The reports read the older files. Production rows need a small reader before a confirmation can be reported.
-2. **Register the confirmation** (cases, comparisons, decision rule) before seeds 93 and 94 are opened. The production package refuses these seeds until that is done.
+1. ~~Write the reader for the new rows.~~ **Done** (`../evidence/rows.py`). It reads the package's rows into the records that every table is made from, and computes each number twice: by the study's functions and by the package.
+2. **Register the confirmation** (cases, comparisons, decision rule) before seeds 93 and 94 are opened. The production package and the reader refuse these seeds until that is done.
 
 No freeze, tag or confirmation was made.

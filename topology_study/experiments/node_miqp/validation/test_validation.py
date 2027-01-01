@@ -3,7 +3,7 @@
 import copy
 import json
 
-from validation import certs, dual, economics, settings as S, tolerances
+from validation import certs, dual, economics, rows, settings as S, tolerances
 
 CASE = {"CLN81": "main_edp_dev_M1_0_n68_s81", "P13S81": "main_edp_dev_M1_0_n68_s81", "BMK81": "main_edp_dev_M1_0_n68_s81", "P1_closedR": "main_edp_dev_M1_0_n68_s81", "PSN81": "main_edp_dev_M1_0_n68_s81"}
 
@@ -175,6 +175,19 @@ def test_shared_readers_drop_nothing():
     refused(L.pick, [r("a"), r("a", 2), r("b")], "5+1", "X")               # a repetition is missing
     refused(L.pick, [r("a"), r("a", 2, settled=None)], "5+1", "X")         # was averaged as 0
     refused(L.pair, L.pick([r("a"), r("b")], "5+1", "X"), L.pick([r("a")], "5+1", "X"))
+
+
+def test_the_packages_settings_are_those_of_the_stored_runs():
+    """rows.SETTINGS (what a row of ptid/prop must record) against what the runs with the adopted settings recorded, name by name where both have one."""
+    P, W, B, E, R = rows.SETTINGS, S.WORLD, S.BATTERY[2], S.BASE["EXC"]["exc"], S.switches(S.A6, "earlier", True)["refit"]
+    pairs = dict(HOMES_TAKE_PART=W["share"], HOMES_WITH_BATTERY=W["battery_share"], HOME_BATTERY_KW=W["battery"][0], HOME_BATTERY_KWH=W["battery"][1], HOME_BATTERY_START=W["battery"][2], HOME_LOAD_KW=W["load"][0],
+                 HOME_LOAD_KWH=W["load"][1], HOME_LOAD_SHARE=W["defer"], HOME_LOAD_RETURN=W["rebound"], OFFER_SIZES=W["sizes"], PRICE_UP=W["prices"][0], PRICE_DOWN=W["prices"][1], HOLD_TOL_KW=B["hold_tol"],
+                 HOLD_BISECTIONS=B["bisect"], LIMIT_TOL=B["limit_tol"], CAP_VERSION=S.CAP["adopted"]["version"], CAP_KW_PER_CUSTOMER=S.CAP["adopted"]["kw_per_customer"], HOURLY_BUDGET_CNY=S.LIMITS["adopted"]["cap_hour"],
+                 DAILY_BUDGET_CNY=S.LIMITS["adopted"]["cap_day"], VALUE_CNY=S.GROUPS["CLN81"]["value"], FIRST_VOTES=R["first_votes"], MAX_PASSES=R["rounds"], FIRST_SECONDS=S.DUAL["first_seconds"], NODE_SECONDS=S.DUAL["node_seconds"],
+                 NODE_GAMMA=S.LOOP["node_gamma"], PRICED_FROM=S.LOOP["node_price_from"], ENUMERATE_UP_TO=S.LOOP["K"], M=S.SWITCHES["lead_margin"], MAX_RESPONSE_PU=S.SWITCHES["rb_max"], ORDER_SECONDS=S.SWITCHES["order_seconds"],
+                 ORDER_GAP=S.SWITCHES["order_gap"], EXC_POWER_TOL_KW=E["tol_kw"], EXC_COST_TOL_CNY=E["gap_cny"], EXC_SOLVER_TOL=E["solver_tol"], EXC_CUTS=E["cuts"], DUAL_TIE=tolerances.DUAL_TIE, AT_CAP_KW=tolerances.CAP_KW)
+    assert R["first_seconds"] == R["node_seconds"] == 3600. and E["seconds"] == P["ORDER_SECONDS"]
+    assert S.differences(pairs, {k: P[k] for k in pairs}) == []
 
 
 if __name__ == "__main__":
