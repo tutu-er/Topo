@@ -1,5 +1,8 @@
 # Partial topology identification and cost-aware probing (2026-11-27)
 
+> **Start with [CODE_GUIDE.md](CODE_GUIDE.md)** (2027-01-01): the production code is `ptid/prop`, the method is in
+> [PROPOSED_METHOD.md](PROPOSED_METHOD.md). The rest of this page describes the study as it was in November 2026.
+
 One directory with everything needed to review and run the study: the method's code, the readers of the cases, the
 development runs and checks, the protocol, the results so far, the plan and the paper draft. It replaces the scattered
 pieces under `rnj_wzzt_dr/` for review; those stay unchanged (CHANGES.md).

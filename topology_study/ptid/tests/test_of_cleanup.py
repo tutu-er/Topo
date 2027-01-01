@@ -4,7 +4,7 @@ temporary devices, KAPPA_HALF folded to p0 = 1/2), and the hourly log's "terms" 
 the passive rate, its margin, Z_DAY and SAMPLE_HOURS (with Z_DAY = 0 a question's need was its target whatever the
 rate) and the KAPPA switch with kappa_of's "leader" rule. It changes no decision: against probe_cert as of REF (the
 commit before OF, loaded from git), the same weights, needs and kappa_R to the bit on fixed inputs, the same order, and
-the same probing day on alg2_smoke's 12-meter check feeder (check 7's) with the real order: the same data, hourly log
+the same probing day on a 12-meter check feeder with the real order: the same data, hourly log
 (but "terms" / "p_R"; its "need" and "kappa" compared), targets (but the devices' fields), costs and trees.
 PTID_P0_STRICT=1: a test that needs git's REF fails instead of being skipped. Run from topology_study:
     python -m pytest -q ptid/tests/test_of_cleanup.py"""
@@ -141,8 +141,11 @@ def test_order_builds_the_menu_once(monkeypatch):
     assert info["offered"] == 3 and info["kept"] == calls[-1] <= 3
 
 
+FEEDER = dict(blocks=6, per=2, shared=(0, 2, 3), r_shared=.012, excitation=.32, hours=72, seed=3)
+
+
 def test_smoke_day_as_before(monkeypatch):
-    """alg2_smoke's 12-meter check feeder (check 7's): 2 passive days, then the study's probing day (probe_settings
+    """A 12-meter check feeder (FEEDER): 2 passive days, then the study's probing day (probe_settings
     with VAL0 and D3's START_CLIMB=0, SWITCH_CLIMB=0, as day_replay runs PROP's day; probing_day with its day end) from
     the true tree less its largest inner line, with the real hourly order: today's day is REF's (the data, every
     hour's order and cost, the log but "terms" / "p_R", the targets but the devices' fields, the day's leader and end
@@ -153,11 +156,9 @@ def test_smoke_day_as_before(monkeypatch):
     from ptid.runs import main_cases as mc
     from ptid.runs.node_study import Feeder, Simulator, truth
     ref = reference_module()
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2]/"standalone"))
-    import alg2_smoke
     monkeypatch.setattr(ref, "order_cap", P.order_cap)
     monkeypatch.setattr(ref, "KAPPA_MIN", 0.)
-    f = Feeder(**alg2_smoke.FEEDER)
+    f = Feeder(**FEEDER)
     hours = f.hours-24
     true = [tuple(C) for C in truth(f)[0]]
     inner = max((C for C in true if 2 <= len(C) < f.n), key=len)
