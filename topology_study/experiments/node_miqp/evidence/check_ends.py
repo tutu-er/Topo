@@ -23,7 +23,8 @@ from ptid.method.sets import canonical
 
 from validation import dual, economics, settings
 
-UNREPORTED = {"PSN": "value of the evidence, adopted settings", "LYN": "other layouts, adopted settings", "CLO": "seed 81 again, earlier settings: a repeat, superseded"}          # checked like the others; TRN has no day of its own
+UNREPORTED = {"CLO": "seed 81 again, earlier settings: a repeat, superseded"}          # checked like the others; TRN has no day of its own
+VALUE = {"5+1 value x1/4": "PROP psi5000", "5+1 value x4": "PROP psi80000"}
 load = lambda p: json.loads(Path(p).read_text(encoding="utf-8"))
 tree = lambda T: canonical(tuple(C) for C in T)
 
@@ -65,7 +66,8 @@ def records(runs, kept):
             m = {"x1/4": "PROP psi5000", "x4": "PROP psi80000"}[p.split(" ")[2]]
         yield (g, r["case"], p.split(" ")[0], m, r["rep"]), r["kept"], "paper_data.json"
     for r in load(kept/"adopted.json")["records"]:
-        yield ("CLN" if r["method"] == "PROP" else "BMK", r["case"], r["point"], r["method"], r["rep"]), r["kept"], "adopted.json"
+        m = {"PSN81": VALUE, "PSN8286": VALUE}.get(r["group"], {}).get(r["point"], r["method"])
+        yield (settings.STUDY[r["group"]], r["case"], r["point"].split(" ")[0], m, r["rep"]), r["kept"], "adopted.json"
     for r in load(runs/"SF/read_all.json")["records"]:
         if r["point"] == "5+1":
             yield ("SFM", f"main_edp_feeder_{r['layout']}_{r['case']}_n{r['n']}_s81", "5+1", r["method"], 1), r["kept"], "SF/read_all.json"

@@ -1,6 +1,6 @@
 # The last probing results that need the adopted settings
 
-Written 2026-12-31, before any run. The user: "Yes, prepare it". **LAUNCHED 2027-01-01 05:50:06 UTC on the user's own "Signed in, start it"; no results yet.** Development evidence only; no freeze or tag; seeds 93-94 stay untouched.
+Written 2026-12-31, before any run. The user: "Yes, prepare it". **LAUNCHED 2027-01-01 05:50:06 UTC on the user's own "Signed in, start it"; all six groups PASSED, last at 12:51:37 UTC. Results at the end.** Development evidence only; no freeze or tag; seeds 93-94 stay untouched.
 
 ## What the paper keeps, and what the new settings change
 
@@ -58,3 +58,29 @@ No new variant of the probing algorithm is added. The paper has no ablation of t
 - The reader, run on the stored days with the old settings, gives the published numbers of all three studies on all six seeds.
 
 Files: ab_job.py, ab_server.sh, ab_read.py.
+
+## Result (read 2027-01-01)
+
+All 1,104 jobs passed every check; the copies on the PC have equal checksums. Read with the frozen scripts (d2dab70d) and with the current ones: identical output for all three parts. Stopped node MIQPs on PROP's days: part A 1 of 4,236 at psi/4, none at psi and 4 psi; part B none of 2,524.
+
+**Part A, 96 cases, 5,976 meters.**
+
+| | MAST % | right path % | behind cabinets % | F1 | cabinet lines | false lines | certified | wrong cert. | settled CNY |
+|---|---|---|---|---|---|---|---|---|---|
+| no orders | 97.93 | 83.95 | 72.64 | 0.975 | 92/120 | 36 | 38 | 0 | 0 |
+| psi/4 | 99.67 | 96.00 | 92.96 | 0.995 | 112/120 | 8 | 64 | 0 | 40,932 |
+| psi | 99.46 | 94.04 | 89.52 | 0.993 | 108/120 | 13 | 63 | 0 | 55,165 |
+| 4 psi | 99.51 | 94.93 | 91.12 | 0.994 | 110/120 | 11 | 61 | 1 | 63,989 |
+
+- psi/4 less psi: +0.20 [+0.03, +0.46], 6 better, 0 worse, 90 equal (p 0.031; groups p 0.062). 4 psi less psi: +0.05 [+0.00, +0.15], 3 better, 1 worse.
+- **The written rule is not clear here.** Both intervals lie within 0.5 points of 0 ("insensitive"), and the one of psi/4 also excludes 0 ("sensitive"). The reader, written before any result, tests the first condition first and prints "insensitive". Say it in full: the effect is at most half a point, and the lower psi is slightly better here, with 26% less spending; 4 psi spends 16% more.
+- Microgrids alone: +0.13 [0.00, 0.31] and +0.07 [0.00, 0.21], insensitive. Homes alone: +0.27 [0.00, 0.76] and +0.03 [-0.20, 0.29], no difference shown but not excluded.
+- psi stays as it is, as fixed in advance. This is a sensitivity study, not a tuning.
+
+**Part B, 48 cases, four other layouts.** PROP with orders 99.24% (right path 96.85, behind cabinets 96.02, F1 0.996, 82/84 cabinet lines, 4 false lines, 54 certificates, 0 wrong); without orders 98.54%; 6 + 0 98.95%.
+
+- PROP less no orders: +0.70 [-0.94, +2.35], 10 better, 1 worse, 37 equal. No layout is worse on average (A2s 99.51 against 98.77, A1b 97.12 against 96.79, A2s3 100.00 against 99.75, A2p2 99.77 against 98.42). **By the rule, a gain from the orders is not shown**, where the old settings had shown one (+1.08 [0.24, 2.54]).
+- New less old settings: -0.38 [-1.67, +0.26], 2 better, 1 worse, 45 equal.
+- One case decides both: A1b_1_s82 has one extra false line of 20 meters, which puts 16 of 52 meters in the wrong place (0 wrong without orders and with the old settings). The correct tree was found too, by the second search, and lost by 0.22 in H (3,770.87 against 3,770.65), so this is close to a tie in the data, not a search failure. Without this case the gain would be about +1.4 points; that is a remark made after seeing the result, not a reading.
+
+**Part C, 96 cases, descriptive.** MAST % by the data of each rule (no orders, RAND-H, RAND-F, EXC, PROP): our method with both starts 97.93, 99.02, 99.05, 98.64, 99.46; SB 54.12, 56.33, 54.48, 54.90, 57.41; RNJ tuned 45.20, 47.78, 47.77, 45.35, 47.84; RG tuned 36.68, 39.39, 39.70, 39.73, 38.24; best untuned builder 16.06, 17.01, 16.77, 16.88, 17.03. PROP's data less no orders: our method +1.54 [0.92, 2.24], SB +3.30 [1.87, 4.95]. PROP's data less RAND-H's: our method +0.45 [0.21, 0.72]; not shown for SB and the builders.

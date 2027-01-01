@@ -49,7 +49,7 @@ Two versions of the probing settings exist. They are never in one comparison.
 | X2M | load x 2 | earlier | 8bdf20d6 | 8bdf20d6 |
 | ABL, GRD, NOI, UNM, RF2, RFR | runs on ordinary days | no probing | fbe496d0 | - |
 
-On 2027-01-01 08:52 UTC PSN8286 and LYN8286 were still running; their rows are checked when they arrive.
+The last two groups of the adopted settings, LYN8286 and PSN8286, finished on 2027-01-01 at 10:47 and 12:51 UTC and passed the validation.
 
 ## Older rows that are used again, and why this is right
 

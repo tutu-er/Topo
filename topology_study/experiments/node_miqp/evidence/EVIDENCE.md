@@ -8,9 +8,9 @@ Written by `evidence.py` from the stored runs; plan: `PLAN_P0.md`. **Development
 
 **Two versions of the probing settings.** *Adopted* (2026-12-28): the hour's cap is 0.2 kW a customer, rounded to whole kW (10 to 15 kW here), no limit on customers or money. *Earlier*: 25% of the mean demand, 12 customers, 2,000 CNY an hour, 30,000 CNY a day. All real-feeder runs have the earlier ones. No comparison mixes the two.
 
-**Day ends** (`check_ends.py`): 2,268 probing days were read again, 56 of them not reported here (PSN, LYN and CLO). Every recorded setting is exactly the one of its study (`../validation/settings.py`). Each day's result is the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader, by the full-precision scores and the method's own rule (`../validation/dual.py`). The accuracy of all 2,228 records is that tree's, measured again. In 825 days it is another tree than the final hourly Leader, in 185 days another than the day's own end, so taking a wrong tree would have shown.
+**Day ends** (`check_ends.py`): 2,468 probing days were read again, 16 of them not reported here (CLO). Every recorded setting is exactly the one of its study (`../validation/settings.py`). Each day's result is the DUAL tree: the better of two last searches with PROP's limits, one from new trees and one from the day's Leader, by the full-precision scores and the method's own rule (`../validation/dual.py`). The accuracy of all 2,468 records is that tree's, measured again. In 870 days it is another tree than the final hourly Leader, in 189 days another than the day's own end, so taking a wrong tree would have shown.
 
-**State of the 88 sources**: 73 verified, 2 with an incomplete check, 13 superseded, 0 running.
+**State of the 94 sources**: 79 verified, 2 with an incomplete check, 13 superseded, 0 running.
 
 ## Q1. Does PROP find the tree from ordinary days?
 
@@ -148,7 +148,7 @@ State: earlier settings verified; adopted settings verified.
 
 ## Q5. How far does this hold?
 
-**After 8 days PROP has 99.1% in the normal setting. A loss is shown with voltage noise x1.5 (91.7%, -7.36 points [-10.10, -4.84]), voltage noise x2 (76.4%, -22.72 points [-28.53, -17.66]) and cabinet cables half as long (80.4%, -18.51 points [-24.79, -13.01]);** none is shown with cabinet cables twice as long (99.1%, +0.21 points [+0.04, +0.44]). More days under noise x1.5, the same 32 cases, against 8 days at normal noise: 8 days -6.12 points [-9.12, -3.82], 12 days -0.95 points [-1.76, -0.37], 18 days -0.15 points [-0.82, +0.42]. On four other layouts PROP has 99.4% after 8 days. There, all homes, the orders add +1.08 points [+0.24, +2.54] over the same day without orders (a gain is shown).
+**After 8 days PROP has 99.1% in the normal setting. A loss is shown with voltage noise x1.5 (91.7%, -7.36 points [-10.10, -4.84]), voltage noise x2 (76.4%, -22.72 points [-28.53, -17.66]) and cabinet cables half as long (80.4%, -18.51 points [-24.79, -13.01]);** none is shown with cabinet cables twice as long (99.1%, +0.21 points [+0.04, +0.44]). More days under noise x1.5, the same 32 cases, against 8 days at normal noise: 8 days -6.12 points [-9.12, -3.82], 12 days -0.95 points [-1.76, -0.37], 18 days -0.15 points [-0.82, +0.42]. On four other layouts PROP has 99.4% after 8 days. There, all homes, the orders add +0.70 points [-0.94, +2.35] over the same day without orders with the adopted settings (no gain is shown; 10 cases better, 1 worse) and +1.08 points [+0.24, +2.54] with the earlier ones (a gain is shown). The largest loss with the adopted settings is one case, A1b 1 of seed 82: 16 of 52 customers misplaced, against 0 without orders.
 
 | condition | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | this less normal, points [95%] | better / worse / equal |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -166,7 +166,8 @@ State: earlier settings verified; adopted settings verified.
 | other layouts, 6 ordinary days | 48 | 98.95 | 33 of 3144 | 87.9 | 84.8 | 0.984 | 73 of 84 | 15 | 43 / 2 | - | - |
 | other layouts, 8 ordinary days | 48 | 99.43 | 18 of 3144 | 95.4 | 94.3 | 0.994 | 80 of 84 | 6 | 60 / 1 | - | - |
 | other layouts, NOORD 5+1 | 48 | 98.54 | 46 of 3144 | 89.3 | 86.5 | 0.984 | 75 of 84 | 14 | 44 / 1 | - | - |
-| other layouts, PROP 5+1 (earlier settings) | 48 | 99.62 | 12 of 3144 | 97.3 | 96.6 | 0.995 | 82 of 84 | 3 | 54 / 0 | - | - |
+| other layouts, **PROP 5+1, adopted settings** | 48 | 99.24 | 24 of 3144 | 96.9 | 96.0 | 0.996 | 82 of 84 | 4 | 54 / 0 | - | - |
+| other layouts, PROP 5+1, earlier settings | 48 | 99.62 | 12 of 3144 | 97.3 | 96.6 | 0.995 | 82 of 84 | 3 | 54 / 0 | - | - |
 | 8 days, one unmetered load, board 5% of the load | 4 | 99.60 | 1 of 252 | 98.8 | 98.3 | 0.993 | 6 of 6 | 0 | 1 / 0 | - | - |
 | 8 days, one unmetered load, board 10% of the load | 4 | 99.60 | 1 of 252 | 98.8 | 98.3 | 0.993 | 6 of 6 | 0 | 1 / 0 | - | - |
 | 8 days, one unmetered load, junction 5% of the load | 4 | 99.60 | 1 of 252 | 98.8 | 98.3 | 0.993 | 6 of 6 | 0 | 2 / 0 | - | - |
@@ -185,7 +186,16 @@ State: earlier settings verified; adopted settings verified.
 | PROP, one start | 97.9 | 98.9 | 98.8 | 98.9 | 99.4 |
 | PROP, both starts | 97.9 | 98.9 | 99.0 | 98.9 | 99.5 |
 
-**Another money value of the evidence**, microgrid cases, PROP 5+1, earlier settings
+**Another money value of the evidence**, PROP 5+1, adopted settings, all 96 cases. Less PROP's value: a quarter of PROP's value +0.20 points [+0.03, +0.46], -26% money (a gain shown); four times PROP's value +0.05 points [+0.00, +0.15], +16% money (no difference shown). PROP's value was fixed before these runs and is not tuned with them.
+
+| data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong | this less PROP's value, points [95%] | better / worse / equal | CNY settled a day |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| no orders | 96 | 97.93 | 124 of 5976 | 84.0 | 72.6 | 0.975 | 92 of 120 | 36 | 38 / 0 | -1.54 [-2.24, -0.92] | 2 / 31 / 63 | 0 |
+| a quarter of PROP's value | 96 | 99.67 | 20 of 5976 | 96.0 | 93.0 | 0.995 | 112 of 120 | 8 | 64 / 0 | +0.20 [+0.03, +0.46] | 6 / 0 / 90 | 426 |
+| PROP's value | 96 | 99.46 | 32 of 5976 | 94.0 | 89.5 | 0.993 | 108 of 120 | 13 | 63 / 0 (1 true lines not tested) | - | - | 575 |
+| four times PROP's value | 96 | 99.51 | 29 of 5976 | 94.9 | 91.1 | 0.994 | 110 of 120 | 11 | 61 / 1 (1 true lines not tested) | +0.05 [+0.00, +0.15] | 3 / 1 / 92 | 667 |
+
+The same with the earlier settings, microgrid cases
 
 | data and method | trees | MAST accuracy, % | customers misplaced | complete paths, % | behind junctions, % | F1 | junction lines found | false lines | certified: correct / wrong |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -194,7 +204,7 @@ State: earlier settings verified; adopted settings verified.
 | PROP's value | 48 | 99.60 | 12 of 2988 | 91.6 | 85.2 | 0.992 | 52 of 60 | 8 | 28 / 0 |
 | four times PROP's value | 48 | 99.56 | 13 of 2988 | 92.7 | 87.4 | 0.992 | 53 of 60 | 7 | 32 / 1 |
 
-The unmetered loads were tested on 4 cases of seed 81 for each place and share: a small test. Probing days in this section have the earlier settings. State: verified.
+The unmetered loads were tested on 4 cases of seed 81 for each place and share: a small test. The table of other methods has the days of the earlier settings; the same reading on the days of the adopted settings is in `../cleanup/PLAN_AB.md` (part C). State: verified.
 
 ## Q6. What happens on real feeders?
 

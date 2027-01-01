@@ -207,12 +207,22 @@ class Evidence:
         for p, n in (("5+0 other", "other layouts, 5 ordinary days"), ("6+0 other", "other layouts, 6 ordinary days"), ("8+0 other", "other layouts, 8 ordinary days")):
             cond(n, p)
         cond("other layouts, NOORD 5+1", "5+1 other", "NOORD")
-        cond("other layouts, PROP 5+1 (earlier settings)", "5+1 other")
+        rows.append(row("other layouts, **PROP 5+1, adopted settings**", self.pick("5+1 other", "PROP", adopted=True)))
+        cond("other layouts, PROP 5+1, earlier settings", "5+1 other")
         places = sorted({r["point"] for r in self.R if r["point"].startswith("8+0 load")})
         rows += [row(f"8 days, one unmetered load, {p[9:].replace('cabinet', 'junction').replace('end', 'line end').replace('0.05', '5%').replace('0.1', '10%')} of the load", self.pick(p, "PROP")) for p in places]
-        o = L.pair(self.pick("5+1 other", "PROP"), self.pick("5+1 other", "NOORD"))
+        plain = self.pick("5+1 other", "NOORD")
+        o, new = L.pair(self.pick("5+1 other", "PROP"), plain), self.pick("5+1 other", "PROP", adopted=True)
+        o2, worst = L.pair(new, plain), min(new, key=lambda c: new[c]["kept"]-plain[c]["kept"])
+        lay = lambda d: {1: "a gain is shown", 0: "no gain is shown", -1: "a loss is shown"}[shown(d)]
         tr = [[NAME.get(m, m), *(f"{L.total(self.pick(f'5+1 data {q}', m))['mast']:.1f}" for q in ("NOORD", "RAND-H", "RAND-F", "EXC", "PROP"))] for m in ("best builder", "RG-t", "RNJ-t", "SB", "PROP, one start", "PROP, both starts")]
         ps = [row(n, X) for n, X in (("no orders", self.pick("5+1", "NOORD", "M")), ("a quarter of PROP's value", self.pick("5+1 value x1/4", "PROP")), ("PROP's value", self.pick("5+1", "PROP", "M")), ("four times PROP's value", self.pick("5+1 value x4", "PROP")))]
+        mine = self.pick("5+1", "PROP", adopted=True)
+        vals = {n: X for n, X in (("no orders", self.pick("5+1", "NOORD")), ("a quarter of PROP's value", self.pick("5+1 value x1/4", "PROP", adopted=True)), ("PROP's value", mine), ("four times PROP's value", self.pick("5+1 value x4", "PROP", adopted=True)))}
+        gap = {n: L.pair(X, mine) for n, X in vals.items() if X is not mine}
+        spent = lambda X: sum(r["settled"] for x in X.values() for r in x["all"])
+        tell = lambda n: f"{n} {pts(gap[n])}, {100*(spent(vals[n])/spent(mine)-1):+.0f}% money ({ {1: 'a gain', 0: 'no difference', -1: 'a loss'}[shown(gap[n])]} shown)"
+        pa = [[*row(n, X)[:-2], f"{gap[n]['diff']:+.2f} [{gap[n]['lo']:+.2f}, {gap[n]['hi']:+.2f}]" if n in gap else "-", f"{gap[n]['better']} / {gap[n]['worse']} / {gap[n]['tied']}" if n in gap else "-", f"{spent(X)/len(X):.0f}" if n != "no orders" else "0"] for n, X in vals.items()]
         at = lambda k: L.total(self.pick(k, "PROP"))["mast"]
         less = lambda X, Y: L.pair(X, {c: Y[c] for c in X})
         C = {"voltage noise x1.5": "8+0 noise x1.5", "voltage noise x2": "8+0 noise x2", "cabinet cables half as long": "8+0 cables x0.5", "cabinet cables twice as long": "8+0 cables x2"}
@@ -226,12 +236,15 @@ class Evidence:
         return ["## Q5. How far does this hold?", "",
                 f"**After 8 days PROP has {at('8+0'):.1f}% in the normal setting. A loss is shown with {listed(say(k) for k in lost)};** none is shown with {listed(say(k) for k in kept)}. "
                 f"More days under noise x1.5, the same {len(base)} cases, against 8 days at normal noise: {', '.join(f'{d} days {pts(v)}' for d, v in far.items())}. On four other layouts PROP has {at('8+0 other'):.1f}% after 8 days. "
-                f"There, all homes, the orders add {pts(o)} over the same day without orders ({ {1: 'a gain is', 0: 'no gain is', -1: 'a loss is'}[shown(o)]} shown).", "",
+                f"There, all homes, the orders add {pts(o2)} over the same day without orders with the adopted settings ({lay(o2)}; {o2['better']} cases better, {o2['worse']} worse) and {pts(o)} with the earlier ones ({lay(o)}). "
+                f"The largest loss with the adopted settings is one case, {' '.join(worst.split('_')[3:5])} of seed {new[worst]['seed']}: {new[worst]['n']-new[worst]['kept']:.0f} of {new[worst]['n']:.0f} customers misplaced, against {plain[worst]['n']-plain[worst]['kept']:.0f} without orders.", "",
                 *self.table("q5_robustness", head, rows),
                 "**Other methods on the readings of one probing day** (MAST accuracy, %; the day's orders chosen by the rule in the column; the reported DUAL tree is \"both starts\")", "",
                 *self.table("q5_transfer", ["identification", "NOORD", "RAND-H", "RAND-F", "EXC", "PROP"], tr),
-                "**Another money value of the evidence**, microgrid cases, PROP 5+1, earlier settings", "", *self.table("q5_value", HEAD[:-2], [r[:-2] for r in ps]),
-                f"The unmetered loads were tested on {size} cases of seed {seed} for each place and share: a small test. Probing days in this section have the earlier settings. State: verified.", ""]
+                f"**Another money value of the evidence**, PROP 5+1, adopted settings, all {len(mine)} cases. Less PROP's value: {'; '.join(tell(n) for n in gap if n != 'no orders')}. PROP's value was fixed before these runs and is not tuned with them.", "",
+                *self.table("q5_value_adopted", [*HEAD[:-2], "this less PROP's value, points [95%]", "better / worse / equal", "CNY settled a day"], pa),
+                "The same with the earlier settings, microgrid cases", "", *self.table("q5_value", HEAD[:-2], [r[:-2] for r in ps]),
+                f"The unmetered loads were tested on {size} cases of seed {seed} for each place and share: a small test. The table of other methods has the days of the earlier settings; the same reading on the days of the adopted settings is in `../cleanup/PLAN_AB.md` (part C). State: verified.", ""]
 
     # ------------------------------------------------------------------ Q6: the real feeders
     def sf_cases(self):
@@ -452,6 +465,9 @@ class Evidence:
         add("Q5", "noise, cables, other layouts, 8 days", src("ROB"), old, cp, P+"robustness.tex", ok)
         add("Q5", "more days under noise x1.5", ("NOI81b", "NOI8286"), old, rq, P+"robustness.tex", ok)
         add("Q5", "other layouts, 5 and 6 days and 5+1", ("LAY81", "LAY8286b"), "earlier", rq, P+"layouts.tex", ok)
+        add("Q5", "other layouts, PROP 5+1", ("LYN81", "LYN8286"), "adopted", "adopted.py", "tables/q5_robustness.csv", ok)
+        add("Q5", "value of evidence", ("PSN81", "PSN8286"), "adopted", "adopted.py", "tables/q5_value_adopted.csv", ok)
+        add("Q5", "every method on the readings of a probing day", ("TRN81", "TRN8286"), "adopted", "../cleanup/ab_read.py", "../cleanup/PLAN_AB.md", ok, "settings and sources checked by ../validation/")
         add("Q5", "one unmetered load", ("UNM81",), old, rq, P+"load.tex", ok, "4 cases of seed 81 for each place and share")
         add("Q5", "every method on the readings of a probing day", ("TRA81", "TRA8286"), "earlier", rq, P+"transfer.tex", ok)
         add("Q5", "value of evidence", ("PSI81", "PSI8286"), "earlier", rq, P+"value.tex", ok)

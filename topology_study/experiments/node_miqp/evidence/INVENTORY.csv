@@ -50,6 +50,12 @@ Q5,more days under noise x1.5,PIPE/NOI81b,120,fbe496d0,passive (no orders),803a5
 Q5,more days under noise x1.5,PIPE/NOI8286,96,fbe496d0,passive (no orders),f9ce48209b88022c,../remaining/readout.py,../../../paper/tables/robustness.tex,verified,
 Q5,"other layouts, 5 and 6 days and 5+1",PIPE/LAY81,48,fbe496d0,earlier,a940cbe0b5dd4aeb,../remaining/readout.py,../../../paper/tables/layouts.tex,verified,
 Q5,"other layouts, 5 and 6 days and 5+1",PIPE/LAY8286b,240,fbe496d0,earlier,658d1fd6c8bb61e2,../remaining/readout.py,../../../paper/tables/layouts.tex,verified,
+Q5,"other layouts, PROP 5+1",PIPE/LYN81,8,d10a7409,adopted,2904535e54ca8095,adopted.py,tables/q5_robustness.csv,verified,
+Q5,"other layouts, PROP 5+1",PIPE/LYN8286,40,d10a7409,adopted,cb5471daf711fc2d,adopted.py,tables/q5_robustness.csv,verified,
+Q5,value of evidence,PIPE/PSN81,32,d10a7409,adopted,600df4a38b4833a1,adopted.py,tables/q5_value_adopted.csv,verified,
+Q5,value of evidence,PIPE/PSN8286,160,d10a7409,adopted,729e414a306d24ac,adopted.py,tables/q5_value_adopted.csv,verified,
+Q5,every method on the readings of a probing day,PIPE/TRN81,144,d10a7409,adopted,b3848b1a5ffd2ca5,../cleanup/ab_read.py,../cleanup/PLAN_AB.md,verified,settings and sources checked by ../validation/
+Q5,every method on the readings of a probing day,PIPE/TRN8286,720,d10a7409,adopted,8c06441a97b9b886,../cleanup/ab_read.py,../cleanup/PLAN_AB.md,verified,settings and sources checked by ../validation/
 Q5,one unmetered load,PIPE/UNM81,48,fbe496d0,passive (no orders),6a916e47221a62a6,../remaining/readout.py,../../../paper/tables/load.tex,verified,4 cases of seed 81 for each place and share
 Q5,every method on the readings of a probing day,PIPE/TRA81,160,fbe496d0,earlier,c9cd65a44acc2eb9,../remaining/readout.py,../../../paper/tables/transfer.tex,verified,
 Q5,every method on the readings of a probing day,PIPE/TRA8286,800,fbe496d0,earlier,1afc6e07558e189e,../remaining/readout.py,../../../paper/tables/transfer.tex,verified,
