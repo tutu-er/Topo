@@ -2,6 +2,8 @@
 
 Made by eff_read.py. Development cases; the text is in the report.
 
+Without the records of V = 19.53125 and 78.125 (not given).
+
 ### P1: accuracy at every value of the evidence (reference: V = 20,000)
 
 |  | MAST, % [95%] | misplaced | complete paths, % | behind cabinets, % | cabinet lines | F1 | true lines missed | false lines | exact trees | certified: correct / wrong | less the reference, points, better/worse/equal | tree problems stopped |
@@ -14,6 +16,8 @@ Made by eff_read.py. Development cases; the text is in the report.
 | V = 5000 | 99.63 [99.32, 99.90] | 11.0 | 95.1 | 91.5 | 55.0/60 | 0.995 | 8.0 | 5.0 | 41.0 | 29.0 / 0.0 | +0.13 [+0.00, +0.31] 3/0/45 | 0/2080 |
 | V = 20000 | 99.50 [99.18, 99.77] | 15.0 | 93.7 | 89.2 | 54.0/60 | 0.993 | 10.0 | 7.0 | 38.0 | 30.0 / 0.0 | +0.00 [+0.00, +0.00] 0/0/48 | 0/2182 |
 | V = 80000 | 99.56 [99.30, 99.80] | 13.0 | 93.8 | 89.2 | 54.0/60 | 0.993 | 9.0 | 7.0 | 39.0 | 32.0 / 1.0 | +0.07 [+0.00, +0.21] 1/0/47 | 0/2192 |
+
+Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap: 90.17 H.
 
 ### P1: what was bought
 
@@ -89,7 +93,7 @@ Made by eff_read.py. Development cases; the text is in the report.
 | V = 20000 | +2.61 [+1.78, +3.46] 28/0/20 | +0.87 [+0.44, +1.30] 15/3/30 |
 | V = 80000 | +2.68 [+1.82, +3.56] 28/0/20 | +0.94 [+0.47, +1.41] 16/3/29 |
 
-Of the money at V = 312.5, the share in hours whose orders pay on average at a lower V: V = 156.2: 70%, V = 78.12: 55%, V = 39.06: 41%, V = 19.53: 26% (added after the results were seen).
+Of the money at V = 312.5, the share in hours whose orders pay on average at a lower V: V = 156.25: 70%, V = 78.125: 55%, V = 39.0625: 41%, V = 19.53125: 26% (added after the results were seen).
 
 **Lowest setting practically comparable with V = 20,000** (it and every setting up to 20,000: the MAST interval above -0.5 points, complete paths not shown worse): V = 312.5, 181 CNY a day, 15 misplaced.
 

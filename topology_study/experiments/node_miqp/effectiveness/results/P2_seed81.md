@@ -11,6 +11,8 @@ Made by eff_read.py. Development cases; the text is in the report.
 | RAND-H | 99.04 [98.25, 99.77] | 4.8 | 89.4 | 81.6 | 8.6/10 | 0.986 | 3.4 | 1.4 | 5.2 | 2.0 / 0.2 | -0.76 [-1.71, -0.17] 1/5/2 | 0/2108 |
 | EXC | 98.59 [97.22, 100.00] | 7.0 | 80.5 | 66.3 | 7.0/10 | 0.976 | 6.0 | 3.0 | 4.0 | 2.0 / 0.0 | -1.20 [-2.78, +0.41] 1/4/3 | 1/457 |
 
+Of the 3 stopped tree problems, 0 ended without a known gap. Largest known gap: 46.80 H.
+
 ### 5 + 1, V = 20000: what was bought
 
 |  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day | order problems proved, % | gap of the stopped, median |
@@ -35,6 +37,8 @@ Made by eff_read.py. Development cases; the text is in the report.
 | RAND-H | 99.04 [98.42, 99.61] | 4.8 | 91.0 | 84.4 | 8.8/10 | 0.987 | 3.4 | 1.4 | 5.2 | 2.0 / 0.2 | -0.96 [-1.58, -0.39] 0/5/3 | 0/2167 |
 | EXC | 99.60 [99.17, 100.00] | 2.0 | 98.6 | 97.5 | 10.0/10 | 0.994 | 2.0 | 0.0 | 6.0 | 2.0 / 0.0 | -0.40 [-0.83, +0.00] 0/2/6 | 0/462 |
 
+Of the 2 stopped tree problems, 0 ended without a known gap. Largest known gap: 42.02 H.
+
 ### 5 + 1, V = 5000: what was bought
 
 |  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day | order problems proved, % | gap of the stopped, median |
@@ -58,6 +62,8 @@ Made by eff_read.py. Development cases; the text is in the report.
 | PROP | 100.00 [100.00, 100.00] | 0.0 | 100.0 | 100.0 | 10.0/10 | 1.000 | 0.0 | 0.0 | 8.0 | 3.0 / 0.0 | - | 0/390 |
 | RAND-H | 98.71 [97.78, 99.67] | 6.4 | 84.9 | 74.0 | 7.8/10 | 0.981 | 4.6 | 2.4 | 5.0 | 1.6 / 0.2 | -1.29 [-2.22, -0.33] 0/5/3 | 2/2294 |
 | EXC | 98.80 [98.18, 99.57] | 6.0 | 97.2 | 94.9 | 10.0/10 | 0.987 | 4.0 | 1.0 | 5.0 | 1.0 / 0.0 | -1.20 [-1.82, -0.43] 0/3/5 | 0/464 |
+
+Of the 4 stopped tree problems, 0 ended without a known gap. Largest known gap: 42.02 H.
 
 ### 5 + 1, V = 1250: what was bought
 

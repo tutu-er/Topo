@@ -66,11 +66,26 @@ def collect(runs, out, groups):
 
 
 # ------------------------------------------------------------------ read
+def plans(stored, adopted):
+    """The stored days of the rules, each with its settled money over the PROP day's it was planned from: the paper's records do not hold this ratio, the evidence package's do. Refused when the two do not describe the same day."""
+    key = lambda r: (r["case"], r["method"], r["point"], r.get("rep", 1))
+    E, out = {key(r): r for r in adopted if "spend_ratio" in r}, []
+    for r in stored:
+        if r["method"] in RULES and r["point"] == "5+1":
+            e = E.get(key(r))
+            if e is None or any(e[k] != r[k] for k in ("settled", "kwh_delivered", "kept")):
+                raise settings.Refused(f"{key(r)}: no such day in the evidence package, or another one")
+            r = dict(r, spend_ratio=e["spend_ratio"])
+        out.append(r)
+    return out
+
+
 class Read:
     def __init__(self, runs, files, seeds):
         import lib as L
         self.L, self.seeds, self.text, self.csv = L, seeds, [], {}
         self.R = [r for r in L.load(Path(runs)/"PAPER_v37") if r["set"] == "M"]
+        self.R = plans(self.R, json.load(open(Path(runs)/"EVID/adopted.json", encoding="utf-8"))["records"])
         Z = [dict(z, x=5) for z in json.load(open(Path(runs)/"EFFECT/hours.json", encoding="utf-8")) if z["set"] == "M"]
         for V, (q, m) in STORED.items():                                           # the stored days under this study's names
             if V:

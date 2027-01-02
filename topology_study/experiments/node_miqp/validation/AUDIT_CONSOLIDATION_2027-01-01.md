@@ -92,7 +92,7 @@ One case makes the interval of the other layouts so wide: A1b_1 of seed 82, wher
 | A1_0, homes | PROP | study, package, standalone | 50 orders in 10 hours, 114.61 CNY; DUAL takes the new path | identical; the package again at `e07491f5`: identical |
 | M1_0, microgrids | PROP | study, package, standalone | 67 orders in 24 hours, 594.28 CNY, batteries; questions built 5 times; the two searches of DUAL end apart (H 3752.70 and 3756.21) | identical |
 | M2p_1, microgrids, 74 customers | PROP | study, package, standalone | 86 orders in 24 hours, 889.74 CNY; 7,401 offers; questions built 6 times; H 5468.4326 from both searches | identical |
-| A1_1, homes | PROP | study, package | 144 orders in 17 hours, 294.98 CNY; DUAL takes the leader's path | identical |
+| A1_1, homes | PROP | study, package, standalone (2027-01-02) | 144 orders in 17 hours, 294.98 CNY; 4,011 offers; DUAL takes the leader's path: H 3734.69550005103 from new trees, 3729.1096814848775 from the leader | identical |
 | A1_0 | NOORD, RAND-H, RAND-F, EXC | study, package | the spending rules with the money of PROP's day | identical |
 | A1_0, M2p_1 | Algorithm 1 on five days | study, package | 17 lines in 2 passes; 26 lines in 3 passes | identical |
 
@@ -146,3 +146,19 @@ The evidence package was rebuilt three times: after the corrections of the reade
 2. **Register the confirmation** (cases, comparisons, decision rule) before seeds 93 and 94 are opened. The production package and the reader refuse these seeds until that is done.
 
 No freeze, tag or confirmation was made.
+
+## 9. Findings closed on 2027-01-02
+
+The user (2027-01-02) asked for the remaining findings to be closed before the planned runs go on. Both algorithms, all defaults and all solver settings are unchanged (code `8cba147f`; the change touches `check.py`, `solvelog.summary` and tests).
+
+| Finding | What was wrong | Now | Effect on stored results |
+|---|---|---|---|
+| Imports above a contract | `over_import` (an order makes a microgrid import more than its contract) was logged, and no check looked at it | the package's check refuses it; `validation/economics.py` counts it beside the hours in which a customer is above its contract without any order, which are the case's own | none: 0 imports above a contract caused or made worse by an order in 2,468 stored days and the 288 new ones. Without orders customers are above their contract in LONG5, LONG10, LONGS2 and LONGS3 (38, 13, 27 and 27 hours) |
+| Unknown gaps | a stopped solve without a known gap was counted among those open by at least m | counted apart (`unknown`), with the solver's own status of each stopped solve; a summary whose counts do not add up is refused | none: no stored search or node problem stopped without a known gap |
+| Certificates with an unmetered load | the notes counted a junction's lines with the load as one more line; the package did not | one rule: a line with and without the load is one line, the load with one customer is none | none: no stored tree holds the load in a line (24 runs of UNM81) |
+| Standalone when DUAL takes the leader | compared only for the study's code and the package | A1_1 of seed 81, all three codes: identical (section 5); a quick test of both paths of `dual` in the suite | none |
+| Several values of psi | the readers knew one value and a name without it | `validation/values.py` is the one list; V is part of every experiment's name; the default's check stays as strict as before and refuses 312.5 | none: P1's tables are reproduced exactly |
+| Matched spending | checked on the server by the code that made the days | computed again from the logs alone (`effectiveness/matched.py`) | none: 384 days of the two rules pass |
+| 4 + 1 days | the window was set, and not tested from outside | `effectiveness/window.py`: start, eta and forecasts from 96 hours, the same charge, nothing later is known | see `EXPERIMENTS.md`, "Checks added 2027-01-02" |
+
+Tests: 1,368 of the code branch passed before the last three were added, and these three passed; the notes' tests, the whole archive (5,810 records and the new groups) and faults made on purpose for each new check passed.

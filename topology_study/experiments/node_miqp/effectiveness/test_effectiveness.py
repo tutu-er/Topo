@@ -303,6 +303,14 @@ def test_the_tables_pair_a_rule_only_with_the_prop_day_it_was_planned_from():
     assert "planned from" in refused(reader(stored).paired, 1250., 5, "RAND-H")
 
 
+def test_the_stored_rule_days_get_their_plan_from_the_same_day_only():
+    day = dict(case="c", method="EXC", point="5+1", rep=1, settled=9., kwh_delivered=3., kept=52)
+    given = [day, dict(day, method="PROP")]
+    assert E.plans(given, [dict(day, spend_ratio=.9)]) == [dict(day, spend_ratio=.9), given[1]]
+    for other in ({"settled": 9.1}, {"kept": 51}, {"rep": 2}, {"case": "d"}):
+        assert "another one" in refused(E.plans, given, [dict(day, spend_ratio=.9, **other)])
+
+
 if __name__ == "__main__":
     for name, f in list(globals().items()):
         if re.match("test_", name):

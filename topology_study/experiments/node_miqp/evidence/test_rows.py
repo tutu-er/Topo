@@ -26,7 +26,7 @@ from validation import rows as V
 from validation.settings import Refused
 
 CODE = dict(package="ptid.prop", sha256="0123456789abcdef")
-NONE = dict(solves=0, proved=0, stopped=0, gaps_h=[], open_by_margin=0)
+NONE = dict(solves=0, proved=0, stopped=0, gaps_h=[], status={}, unknown=0, open_by_margin=0)
 plain = lambda x: json.loads(json.dumps(x))
 
 
@@ -35,8 +35,10 @@ def solves(log):
     out = {}
     for name, kind in (("search_tree", "tree"), ("search_node", "node")):
         xs = [x for x in log if x["kind"] == kind and x.get("step") != "certificate"]
-        gaps = [x["gap"] for x in xs if x["status"] != 2]
-        out[name] = dict(solves=len(xs), proved=len(xs)-len(gaps), stopped=len(gaps), gaps_h=gaps, open_by_margin=sum(g is None or g >= 4.6 for g in gaps))
+        ends = [x for x in xs if x["status"] != 2]
+        gaps = [x["gap"] for x in ends]
+        out[name] = dict(solves=len(xs), proved=len(xs)-len(gaps), stopped=len(gaps), gaps_h=gaps, status={str(s): sum(x["status"] == s for x in ends) for s in sorted({x["status"] for x in ends})},
+                         unknown=sum(g is None for g in gaps), open_by_margin=sum(g is not None and g >= 4.6 for g in gaps))
     return dict(out, test_node=NONE, repaired=0)
 
 

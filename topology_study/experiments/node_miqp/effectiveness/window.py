@@ -64,7 +64,7 @@ def logs(J, X, short):
     return S, D, E, eta, bad
 
 
-def check(J, X, short):
+def check(J, X, short, at=AT):
     from ptid.method import probe
     from ptid.runs import households, main_cases as mc, probe_cert as P
     from ptid.runs.node_study import Simulator, join, model_of
@@ -123,7 +123,7 @@ def check(J, X, short):
         return out, sim.hours(n0+k, 1), offers
 
     worst = 0.
-    for k in AT:
+    for k in at:
         def other(self, *a, **b):
             d, v = (np.array(x) for x in real(self, *a, **b))
             g, t = np.random.default_rng([7, k]), 4*(n0+k)
@@ -154,7 +154,7 @@ def check(J, X, short):
     e = E[day]
     h1, want = score(data, e["trees"]["D"]), e["why"]["D"]["H"]
     say(len(data["P"]) == 24*(X+1) and abs(h1-want) <= 2e-3, f"H of the day's tree {h1}, logged {want}")
-    return dict(case=short, days=len(D), replayed=day, eta=eta, eta_of_a_day_more=more, H_start=[h0, hs], H_end=[h1, want], hours_tested=list(AT), largest_difference=worst, problems=bad)
+    return dict(case=short, days=len(D), replayed=day, eta=eta, eta_of_a_day_more=more, H_start=[h0, hs], H_end=[h1, want], hours_tested=list(at), largest_difference=worst, problems=bad)
 
 
 if __name__ == "__main__":
