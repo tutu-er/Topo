@@ -6751,6 +6751,14 @@ of cases that share a seed and a number of customers, since such cases share noi
 Seven settings and several pairs are compared and no interval is corrected for that, so a single interval that just excludes 0 is weak evidence. The same setting run twice gave another tree in 1 of 16 cases (3 customers; P0), so differences of a few
 customers are within what the clock-limited solves alone can do. The A set at 4 + 1 waits until the M results have been looked at.
 
+**P1b, two lower values (added 2027-01-02, before any of its runs).** P1 on all 48 cases found the same accuracy at 181 CNY a day (V = 312.5, the lowest value tested) as at the default's 560, so the least money that is enough stayed unknown. The user
+(2027-01-02, asked "Also run P1 at V = 78 and V = 20 while the server is on?"): "Yes, run both". Groups EFVb81 and EFVb8286: PROP at V = 19.53125 and 78.125 CNY (a sixteenth and a quarter of 312.5), 5 + 1, the same 48 cases, code, settings, starts, world and
+checks as P1: 96 days, 128 job-hours, about 2.2 hours of the full server, about 8 USD. They go before the waiting days of P2 and P3; seeds 82-86 wait for seed 81. The values were chosen after P1 had been read, because its steep part lies below its grid;
+they are the last ones, whatever they show, and both are reported.
+*Reading:* P1's rules without a change, on the ten values 0, 19.53, 78.1, 312.5, 625, 1,250, 2,500, 5,000, 20,000 and 80,000: which steps improve, the lowest V that is practically comparable with V = 20,000 (it and every V up to it), the same with half the
+limit, the CNY for each more customer placed right, and wrong trees scored against the truth. Beside it, as in P1: certified lines less the default's. *Expected from P1's hours:* about a quarter of the money of V = 312.5 (50 CNY a day) pays at V = 19.53 and
+about half (100 CNY) at 78.1, if the questions stayed the same; they will not, since fewer answers leave more questions open. Days without any order are likely in the cases whose start is right, and count.
+
 **Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
 `cleanup/bm_job.py`, on `remaining/jobqueue.py`.
 

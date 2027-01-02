@@ -1,6 +1,6 @@
 """The jobs of P1 to P3 of the study of probing effectiveness (EXPERIMENTS.md, "Probing effectiveness and spending"): plan files for remaining/jobqueue.py, one job, one group's final check.
 
-  python eff_job.py plan IN CODE OUTDIR                          writes OUTDIR/<group>.json for the ten groups
+  python eff_job.py plan IN CODE OUTDIR                          writes OUTDIR/<group>.json for the twelve groups
   python eff_job.py start DIR CASE X IN                          PROP's start on X ordinary days (X = 4: P3)
   python eff_job.py day DIR CASE ARM X VALUE START IN [PLAN] [--ref DAY]      one probing day: PROP, NOORD, RAND-H1..5 or EXC1
   python eff_job.py final GROUPDIR PLAN.json X VALUE IN          the group's check
@@ -9,6 +9,7 @@ The steps of a day, their tools, settings and checks are jobs.py's (PROP, NOORD)
 row's budget, as for the stored psi/4 and 4 psi days) and X = 4. expect.py tells the two checking tools that know only the earlier values which one to expect, exactly.
 
   EFV   P1  PROP at V = 312.5, 625, 1250, 2500, 5 + 1                              192 days
+  EFVb  P1  PROP at V = 19.53125 and 78.125, 5 + 1 (added after P1 was read)        96 days
   EFM   P2  RAND-H (5 repetitions) and EXC at PROP's spending for V = 5000 (stored PSN days) and 1250 (EFV's days), 5 + 1      2 x 288
   EFD   P3  4 + 1: the 4 + 0 start, NOORD, PROP, RAND-H, EXC at V = 20000, then PROP, RAND-H, EXC at V = 5000                  48 starts, 720 days
 Seed 81 first in each; seeds 82-86 wait for that group's PASSED, which looks at correctness only."""
@@ -25,7 +26,7 @@ HERE = Path(__file__).resolve().parent
 LAYOUTS = ("M2p", "M2s", "M0", "M1")
 SEEDS = {"81": (81,), "8286": (82, 83, 84, 85, 86)}
 REPS = {"RAND-H": 5, "EXC": 1}
-TAG = {312.5: "psi312", 625.: "psi625", 1250.: "psi1250", 2500.: "psi2500", 5000.: "psi5000", 20000.: "psi20000"}
+TAG = {19.53125: "psi19", 78.125: "psi78", 312.5: "psi312", 625.: "psi625", 1250.: "psi1250", 2500.: "psi2500", 5000.: "psi5000", 20000.: "psi20000"}
 HOURS = {"PROP": dict(M0=.84, M1=.60, M2s=1.39, M2p=2.5), "NOORD": dict(M0=.75, M1=.5, M2s=1.2, M2p=2.2), "RAND-H": dict(M0=.88, M1=.52, M2s=1.33, M2p=2.74),     # means of the stored days
          "EXC": dict(M0=.85, M1=.50, M2s=1.33, M2p=2.95), "start": dict(M0=.5, M1=.4, M2s=.9, M2p=2.)}                                                             # starts: PROP at 5 days, rounded up
 
@@ -151,6 +152,7 @@ def groups(IN, code, commit, home):
         starts, prop, late = f"{IN}/starts_new_s{part}.jsonl", f"{IN}/plan_new_s{part}.jsonl", 20*(part != "81")
         wait = lambda g: [] if part == "81" else [g+"81"]
         group("EFV"+part, 10+late//20, 5, 20000., [job(c, "PROP", 5, V, starts, None, prop) for c in C for V in (312.5, 625., 1250., 2500.)], wait("EFV"))
+        group("EFVb"+part, 12+late//20, 5, 20000., [job(c, "PROP", 5, V, starts, None, prop) for c in C for V in (19.53125, 78.125)], wait("EFVb"))
         group("EFMa"+part, 20+late, 5, 5000., [j for c in C for j in bench(c, 5, 5000., starts, f"{run}/PSN{part}/jobs/psi5000_{P.short(c)}/day.jsonl")], wait("EFMa"))
         group("EFMb"+part, 21+late, 5, 1250., [j for c in C for j in bench(c, 5, 1250., starts, f"{run}/EFV{part}/jobs/{job_id('PROP', 1250., c)}/day.jsonl")], ["EFV"+part, *wait("EFMb")])
         J = []
