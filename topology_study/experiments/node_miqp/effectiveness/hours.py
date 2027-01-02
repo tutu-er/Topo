@@ -12,7 +12,8 @@ One record a day: case, method, rep, value (V = m psi, CNY) and hours, a list of
   raw, seen   the gap change expected with the order (q/2, without kappa), and the one that came, over the questions open in this and the next hour under one leader
   new         the leader is new in this hour: its questions were built again
   sum, got    as plan, without taking off E_R(0), and what came of it: the gap change, counted up to what the question still needed (both over the questions of raw and seen)
-  status, gap the order MIQP's end and (bound - J) / bound; 1 when it stopped without a finite bound (nobound)
+  status, gap the order MIQP's end and (bound - J) / bound. Without a finite bound (nobound) the gap is not known: None; files made before 2027-01-02 hold 1 there, so read it with `gap(h)` only.
+              A known gap of 1 is another thing: the best order found gains no more than it costs, while the bound still allows a gain
 """
 import json
 import math
@@ -36,6 +37,19 @@ def weight(gap):
     return 2/(1+math.exp(min(50., gap/2)))
 
 
+def gap(h):
+    """The known gap of an hour's order problem, or None."""
+    return None if h.get("nobound") else h["gap"]
+
+
+def solver(hours):
+    """How the order problems of these hours ended: dict(problems, proved, known=[gaps of those stopped with a bound], unknown=stopped without one, other=ended in another way than by proof or by time; they too are in known or unknown)."""
+    S = [h for h in hours if "status" in h]
+    stop = [h for h in S if h["status"] != "optimal"]
+    known = [gap(h) for h in stop if gap(h) is not None]
+    return dict(problems=len(S), proved=len(S)-len(stop), known=sorted(known), unknown=len(stop)-len(known), other=sum(h["status"] != "time limit" for h in stop))
+
+
 def hour(h, after):
     u, d, s = h["order"] or {}, h.get("delivery") or {}, h.get("solver") or {}
     x = dict(open=len(h["open"]), unsure=round(sum(weight(g) for g in h["open"].values()), 4), new=bool(h["asked"]),
@@ -56,7 +70,7 @@ def hour(h, after):
     if s.get("status"):
         b, j = s.get("bound"), max(s["J"], 0.)
         x["nobound"] = b is None or not math.isfinite(b)
-        x["status"], x["gap"] = s["status"], 1. if x["nobound"] else 0. if b <= 0 else round(max(0., b-j)/b, 4)
+        x["status"], x["gap"] = s["status"], None if x["nobound"] else 0. if b <= 0 else round(max(0., b-j)/b, 4)
     return x
 
 

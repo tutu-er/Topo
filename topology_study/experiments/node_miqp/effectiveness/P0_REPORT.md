@@ -36,8 +36,9 @@ Money is the settled amount of one day. Intervals are 95%, drawn over the 24 gro
   leader is found out. After it, on days that end with the right tree, 79% of the prediction arrives in M and 108% in A. So the predictions are fair once the leader is right.
 - **The break-even value of each order.** At psi 68% of the money in M goes to orders that are worth their price only at V above 312.5, 50% above 625, 33% above 1,250, 23% above 2,500 and 14% above 5,000. Lower values should therefore cut the spending step by step;
   what that does to the accuracy cannot be read from stored days, since the later hours would go another way.
-- **Order problems and the solver.** At psi 23% of the order problems in M are proved within 1%, the median gap of the others is 78%. The bounds are weak, so how far the orders are from the best ones is not known. The tree problems of the day ends are
-  solved: 1 of 4,236 stopped at psi/4, none at the other settings.
+- **Order problems and the solver.** At psi 23% of the order problems in M are proved within 1%; the others stopped at 20 s, all with a known gap, 78% in the median. The bounds are weak, so how far the orders are from the best ones is not known. The tree problems of the day ends are
+  solved: 1 of 4,236 stopped at psi/4, none at the other settings. (Corrected 2027-01-02: an order problem that stopped without any finite bound has an unknown gap. 12 of the 6,748 order problems of this part are of this kind, none of them in M at psi.
+  They were counted as gaps of 100% in the medians of `p0_tables.md`, section 5; now they have a column of their own. Two medians changed by 0.01.)
 
 ### Is the current setting excessive?
 

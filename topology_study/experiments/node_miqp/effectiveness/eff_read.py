@@ -11,13 +11,18 @@ import json
 import os
 import sys
 from collections import Counter
+from statistics import median
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import hours  # noqa: E402
 from validation import settings  # noqa: E402
 from validation.values import DEFAULT, experiment, point, tag, text  # noqa: E402
 
 NEAR, MATCH = .5, (.95, 1.05)
+MATCHING = ("**How the money is matched.** The target of an hour is PROP's settled money of that hour plus what the rule's earlier hours left of their targets (the carry). One hour of a rule can therefore settle more than PROP did in that hour, but the rule's money from the "
+            "start of the day to any hour is never above PROP's. Orders are placed only in hours in which PROP placed orders; what is left after the last of them is not spent. *Ratio of a day:* one rule day's settled money over that of the PROP day it was planned from (RAND-H: "
+            "five days in a case). *Ratio of a case:* the mean settled money of its repetitions over PROP's. The registered limit is on the days, the second reading on the cases.")
 LOW = (19.53125, 78.125)                                                            # added after P1 was read (groups EFVb81, EFVb8286): in the tables when their records are given
 GRID = (0., *LOW, 312.5, 625., 1250., 2500., 5000., 20000., 80000.)
 STORED = {0.: ("5+1", "NOORD"), 5000.: ("5+1 value x1/4", "PROP"), 20000.: ("5+1", "PROP"), 80000.: ("5+1 value x4", "PROP")}       # of the M cases' eight settings, those that exist
@@ -78,6 +83,12 @@ def plans(stored, adopted):
             r = dict(r, spend_ratio=e["spend_ratio"])
         out.append(r)
     return out
+
+
+def ratios(P, B):
+    """Settled money of a rule over PROP's: ({case: [the ratio of each of its days]}, {case: the ratio of the case, its repetitions' mean}). A case in which PROP spent nothing has none."""
+    days = {c: [r["settled"]/P[c]["settled"] for r in B[c]["all"]] for c in P if P[c]["settled"] > 0}
+    return days, {c: sum(d)/len(d) for c, d in days.items()}
 
 
 class Read:
@@ -175,10 +186,11 @@ class Read:
         self.table(title, ["", "MAST, % [95%]", "misplaced", "complete paths, %", "behind cabinets, %", "cabinet lines", "F1", "true lines missed", "false lines", "exact trees", "certified: correct / wrong",
                            "less the reference, points, better/worse/equal", "tree problems stopped"], out, name)
         S = [r.get("solver") or {} for _, X in rows for a in X.values() for r in a["all"]]
-        known, k = [s["unknown_gap"] for s in S if "unknown_gap" in s], sum(s.get("stopped", 0) for s in S)
+        k, none = sum(s.get("stopped", 0) for s in S), sum(s.get("unknown_gap", 0) for s in S)
         silent = sum(s.get("stopped", 0) for s in S if "unknown_gap" not in s)
-        self.text += [f"Of the {k} stopped tree problems, {sum(known)} ended without a known gap"+(f"; for {silent} of them the stored record does not say." if silent else ".")
-                      + f" Largest known gap: {max((s.get('max_gap', 0.) for s in S), default=0.):.2f} H.", ""]
+        most = max((s["max_gap"] for s in S if s.get("stopped", 0) > s.get("unknown_gap", 0)), default=None)
+        self.text += [f"Of the {k} stopped tree problems, {k-none-silent} have a known gap and {none} an unknown one"+(f"; for {silent} the stored record does not say." if silent else ".")
+                      + ("" if most is None else f" Largest known gap: {most:.2f} H."), ""]
 
     def spending(self, title, rows, name=None):
         """rows: [(label, x, method, V)]"""
@@ -189,14 +201,20 @@ class Read:
             k = len(D)
             H = [(h["kw"]/z["cap"], h) for z in D for h in z["hours"]]
             buy = [u for u, h in H if h["kw"] > 0]
-            s = [h for _, h in H if "status" in h]
-            stop = [h["gap"] for h in s if h["status"] == "time limit"]
             t = self.L.total(X)
             out.append([label, f"{t['settled']/t['N']:.0f}", f"{np.median([r['settled'] for r in X.values()]):.0f}", f"{t['kwh_delivered']/t['N']:.0f}", f"{t['orders']/t['N']:.0f}", f"{t['users']/t['N']:.1f}", f"{t['hours']/t['N']:.1f}",
                         sum(all(h["kw"] == 0 for h in z["hours"]) for z in D), f"{100*np.mean(buy):.0f}" if buy else "-", f"{100*np.mean([u >= .95 for u in buy]):.0f}" if buy else "-",
-                        *(f"{sum(z['hours'][h]['open'] for z in D)/k:.1f}" for h in (0, 12, 23)), f"{sum(h['new'] for _, h in H)/k:.2f}", "-" if not s else f"{100*np.mean([h['status'] == 'optimal' for h in s]):.0f}", "-" if not stop else f"{np.median(stop):.2f}"])
-        self.table(title, ["", "settled, CNY a day", "median", "delivered, kWh", "orders", "customers", "hours", "days without an order", "mean share of the cap, %", "hours at 95% of the cap or more, %", "open questions, hour 0", "12", "23", "new leaders a day",
-                           "order problems proved, %", "gap of the stopped, median"], out, name)
+                        *(f"{sum(z['hours'][h]['open'] for z in D)/k:.1f}" for h in (0, 12, 23)), f"{sum(h['new'] for _, h in H)/k:.2f}"])
+        self.table(title, ["", "settled, CNY a day", "median", "delivered, kWh", "orders", "customers", "hours", "days without an order", "mean share of the cap, %", "hours at 95% of the cap or more, %", "open questions, hour 0", "12", "23", "new leaders a day"], out, name)
+        out = []
+        for label, x, m, V in rows:
+            e = hours.solver([h for z in self.H[x, m, V] for h in z["hours"]])
+            if e["problems"]:
+                g = e["known"]
+                out.append([label, e["problems"], f"{100*e['proved']/e['problems']:.0f}", len(g), *(f"{100*np.percentile(g, q):.0f}" if g else "-" for q in (50, 90)), sum(v >= 1 for v in g), f"{e['unknown']} ({100*e['unknown']/e['problems']:.0f}%)", e["other"]])
+        self.table(title.replace("what was bought", "how PROP's order problems ended"), ["", "order problems", "proved within 1%, %", "stopped, gap known", "median of the known gaps, %", "90% of them below, %", "known gaps of 100%: no order better than none was found", "stopped without a finite bound: gap unknown",
+                   "of the stopped, ended by the solver's own failure and not by time"], out, name and name+"_solver")
+        self.text += ["RAND-H draws its offers and solves nothing; the two problems that EXC solves in an hour are counted by matched.py.", ""] if any(m in RULES for _, _, m, _ in rows) else []
 
     # -------------------------------------------------------------- P1
     def P1(self, grid=GRID):
@@ -254,9 +272,18 @@ class Read:
                           f"V = {text(first)}, {t['settled']/len(C):.0f} CNY a day, {t['n']-t['kept']:.0f} misplaced.", ""]
         return out[0]
 
+    def given(self, values, x):
+        """The values whose rule days are given; the others are named in the text. A value with only a part of its days is not left out here: `pick` refuses it."""
+        there = [V for V in values if any(r["point"] == point(x, V) and r["method"] in RULES and r["seed"] in self.seeds for r in self.R)]
+        if len(there) < len(values):
+            self.text += [f"Without the days of the rules after {x} ordinary days at V = "+" and ".join(text(V) for V in values if V not in there)+" (not given).", ""]
+        return there
+
     # -------------------------------------------------------------- P2
-    def P2(self, values=(20000., 5000., 1250.), x=5):
+    def P2(self, values=(20000., 5000., 1250., 312.5), x=5):
         L, diff, cut, miss = self.L, {}, {}, []
+        values = self.given(values, x)
+        self.text += [MATCHING, ""]
         for V in values:
             P, N = self.at(V, x), self.at(0., x)
             B = {m: self.paired(V, x, m) for m in RULES}
@@ -264,21 +291,21 @@ class Read:
             self.spending(f"{x} + 1, V = {text(V)}: what was bought", [("PROP", x, "PROP", V), *((m, x, m, V) for m in RULES)], f"{x}p1_V{text(V)}_spending")
             rows = []
             for m in RULES:
-                days = {c: [r["settled"]/P[c]["settled"] for r in B[m][c]["all"]] for c in P if P[c]["settled"] > 0}
+                days, mean = ratios(P, B[m])
                 every = sorted(v for d in days.values() for v in d)
-                ok = [c for c, d in days.items() if MATCH[0] <= sum(d)/len(d) <= MATCH[1]]
+                ok = [c for c, v in mean.items() if MATCH[0] <= v <= MATCH[1]]
                 f = lambda X: {c: X[c] for c in ok}
-                med = every[len(every)//2] if len(every) % 2 else (every[len(every)//2-1]+every[len(every)//2])/2
+                med = median(every)
                 diff[V, m] = {c: dict(P[c], kept=P[c]["kept"]-B[m][c]["kept"]) for c in P}
                 own = self.own(B[m], V, x, m)
                 F, lost, k = self.found(B[m], own), {q for q, v in own.items() if v > 0}, sum(len(a["all"]) for a in B[m].values())
                 cut[V, m] = {c: dict(P[c], kept=P[c]["kept"]-F[c]["kept"]) for c in F}
                 miss.append([f"{m}, V = {text(V)}", k, len(own), len(own)-len(lost), len(lost), f"{sum((r['n']-r['kept'])/len(a['all']) for c, a in B[m].items() for r in a['all'] if (c, r.get('rep', 1)) in lost):.1f} of {sum(a['n']-a['kept'] for a in B[m].values()):.1f}",
                              self.ci(L.pair(P, B[m])), self.ci(L.pair({c: P[c] for c in F}, F)), self.ci(L.pair({c: P[c] for c in F}, F, "right")), len(F)])
-                rows.append([m, self.ci(L.pair(P, B[m])), self.ci(L.pair(P, B[m], "right")), self.fewer(P, B[m]), f"{med:.3f}", "met" if med >= MATCH[0] else "NOT met", f"{100*sum(v < MATCH[0] for v in every)/len(every):.0f}", f"{every[0]:.2f}",
-                             len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
-            self.table(f"{x} + 1, V = {text(V)}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "settled / PROP's settled, median over the days", "registered limit 0.95", "days below 0.95, %", "lowest",
-                       "cases where PROP bought nothing", f"cases whose mean ratio lies in {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{text(V)}_pairs")
+                rows.append([m, self.ci(L.pair(P, B[m])), self.ci(L.pair(P, B[m], "right")), self.fewer(P, B[m]), f"{med:.3f}", "met" if med >= MATCH[0] else "NOT met", f"{every[0]:.3f}", f"{sum(v < MATCH[0] for v in every)} of {len(every)}",
+                             f"{median(mean.values()):.3f}", f"{min(mean.values()):.3f}", f"{sum(v < MATCH[0] for v in mean.values())} of {len(mean)}", len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
+            self.table(f"{x} + 1, V = {text(V)}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "ratio of a day: median", "registered limit 0.95, on the days", "lowest day", "days below 0.95", "ratio of a case: median", "lowest case", "cases below 0.95",
+                       "cases where PROP bought nothing (no ratio)", f"cases with a ratio of {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{text(V)}_pairs")
         self.table(f"{x} + 1: missing evidence or a missed tree? The rules' trees with an error, scored against the true tree on their own readings", ["rule and setting", "days", "with an error", "the readings prefer the wrong tree", "the search missed the true tree",
                    "misplaced in the days with a missed tree (mean of the repetitions)", "PROP less the rule, all days: MAST, points", "without the days with a missed tree: MAST, points", "complete paths, points", "cases left"], miss, f"{x}p1_missed")
         rows = []
@@ -291,18 +318,43 @@ class Read:
             self.table(f"{x} + 1: is PROP's lead over a rule larger when less is spent?", ["rule and setting", "change of the lead, points", "the same without the days with a missed tree"], rows, f"{x}p1_lead")
 
     # -------------------------------------------------------------- P3
+    def gains(self, values):
+        """The gain of the orders after four ordinary days against that after five, at the same V (registered 2027-01-02, "the gain of the orders after four against after five days")."""
+        from p0 import ratio
+        L, T, room = self.L, [], []
+        less = lambda X, Y: {c: dict(X[c], **{k: X[c][k]-Y[c][k] for k in ("kept", "right")}) for c in X}
+        none, start = {x: self.at(0., x) for x in (4, 5)}, {x: self.pick(f"{x}+0") for x in (4, 5)}
+        for V in values:
+            X = {x: self.at(V, x) for x in (4, 5)}
+            bad = {c for x in (4, 5) for Y, v in ((X[x], V), (none[x], 0.)) for (c, _), w in self.own(Y, v, x).items() if w > 0}
+            part = lambda Y: {c: y for c, y in Y.items() if c not in bad}
+            rows = [("PROP x + 1 less NOORD x + 1: the gain of the orders", none, lambda Y: Y), (f"the same without the {len(bad)} cases in which a search of PROP or NOORD missed the true tree", none, part), ("PROP x + 1 less the start x + 0", start, lambda Y: Y),
+                    *((f"PROP x + 1 less {m} x + 1", {x: self.paired(V, x, m) for x in (4, 5)}, lambda Y: Y) for m in RULES)]
+            for name, Y, f in rows:
+                G = {x: f(less(X[x], Y[x])) for x in (4, 5)}
+                d = L.pair(G[4], G[5])
+                T.append([f"V = {text(V)}: {name}", *(self.ci(L.pair(f(X[x]), f(Y[x]))) for x in (4, 5)), self.ci(d), "larger after four days" if d["lo"] > 0 else "smaller after four days" if d["hi"] < 0 else "no difference shown", self.ci(L.pair(G[4], G[5], "right"))])
+            for x in (4, 5):
+                C, g = sorted(X[x]), L.pair(X[x], none[x])
+                r = ratio([X[x][c]["settled"] for c in C], [X[x][c]["kept"]-none[x][c]["kept"] for c in C], [L.group(X[x][c]) for c in C]) if g["lo"] > 0 else None
+                e, p = (sum(Y[c]["n"]-Y[c]["kept"] for c in C) for Y in (none[x], X[x]))
+                room.append([f"V = {text(V)}, {x} + 1", f"{sum(start[x][c]['n']-start[x][c]['kept'] for c in C):.0f}", f"{e:.0f}", f"{p:.0f}", self.fewer(X[x], none[x]), f"{sum(X[x][c]['settled'] for c in C)/len(C):.0f}", "gain not shown" if r is None else f"{r[0]:,.0f} [{r[1]:,.0f}, {r[2]:,.0f}]"])
+        self.table("P3: does a day with orders gain more after four ordinary days than after five? MAST, points", ["V and gain", "after four days", "after five days", "four less five", "reading", "complete paths: four less five, points"], T, "p3_gain")
+        self.table("P3: the room for a gain, and how much of it the orders use", ["setting", "misplaced in the start", "misplaced with a day without orders (NOORD)", "misplaced with PROP's orders", "fewer misplaced with the orders, % [95%]", "settled, CNY a day", "CNY for each more customer placed right [95%]"], room, "p3_room")
+        self.text += ["The day with orders is the case's fifth day in 4 + 1 and its sixth in 5 + 1: a difference holds the other day as well as the shorter history.", ""]
+
     def P3(self, values=(20000., 5000.)):
         L = self.L
+        values = self.given(values, 4)
         passive = {d: self.pick(f"{d}+0") for d in (4, 5, 6, 8)}
         new = {V: self.at(V, 4) for V in values}
-        rows = [("4 ordinary days", passive[4]), ("NOORD 4 + 1", self.at(0., 4)), *((f"PROP 4 + 1, V = {text(V)}", X) for V, X in new.items()), *((f"{d} ordinary days", passive[d]) for d in (5, 6, 8)), ("NOORD 5 + 1", self.at(0.)), ("PROP 5 + 1, V = 20000", self.at(20000.))]
+        rows = [("4 ordinary days", passive[4]), ("NOORD 4 + 1", self.at(0., 4)), *((f"PROP 4 + 1, V = {text(V)}", X) for V, X in new.items()), *((f"{d} ordinary days", passive[d]) for d in (5, 6, 8)), ("NOORD 5 + 1", self.at(0.)), *((f"PROP 5 + 1, V = {text(V)}", self.at(V)) for V in values)]
         self.accuracy("P3: four ordinary days and one day with orders (reference: PROP 4 + 1, V = 20,000)", rows, new[20000.], "p3_accuracy")
         out = []
         for V, X in new.items():
             out += [[f"PROP 4 + 1, V = {text(V)}, less {name}", self.ci(L.pair(X, Y)), self.ci(L.pair(X, Y, "right")), self.fewer(X, Y), "yes" if L.pair(X, Y)["lo"] > -NEAR else "no"] for name, Y in rows if Y is not X and not name.startswith("PROP 4")]
         self.table("P3: what one day with orders after four ordinary days is worth", ["pair", "MAST, points", "complete paths, points", "fewer misplaced, % [95%]", f"practically no worse (interval above -{NEAR})"], out, "p3_pairs")
-        gain = {x: {c: dict(r, kept=r["kept"]-self.at(0., x)[c]["kept"]) for c, r in self.at(20000., x).items()} for x in (4, 5)}
-        self.text += [f"Gain of the orders (PROP less NOORD, V = 20,000) after four days less the gain after five: {self.ci(L.pair(gain[4], gain[5]))} points.", ""]
+        self.gains(values)
         self.P2(values, 4)
 
     def write(self, out, name, head):

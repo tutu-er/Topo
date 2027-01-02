@@ -1,11 +1,16 @@
 """Does a 4 + 1 day use exactly four ordinary days, and nothing of what comes later? (EXPERIMENTS.md, "Probing effectiveness and spending", checks added 2027-01-02)
 
-    PTID_ETA_HOURS=96 python -B window.py OUT.json JOBS X SHORT [SHORT ...]        JOBS: the folder of a 4 + 1 group's jobs (EFDa81/jobs); X = 4; SHORT: M1_0_s81. Needs the code of the runs; nothing is solved.
+    PTID_ETA_HOURS=96 python -B window.py OUT.json JOBS[,JOBS] X SHORT [SHORT ...] [--logs]        JOBS: the job folders of the 4 + 1 groups of one part, V = 20,000 and 5,000 together (EFDa81/jobs,EFDb81/jobs); X = 4; SHORT: M1_0_s81, or all
+                                                                     --logs: only the logged part (seconds). The whole check needs the code of the runs; nothing is solved.
 
-From the logs of every finished day of the case:
+The two values share one start: EFDa made it, EFDb has no start job of its own. It is therefore looked for in all folders and must be there once.
+From the logs of every finished day of the case, at every value:
+  start      exactly the start that was made for the case: the tree and the whole record of its search, and the same switches
   hours      the start was made on 24 X hours, the day is the next 24, and eta is that of 24 X hours in the start, in the day and at its end
-  batteries  the same charge and the same offers in hour 0 for every method
-Calculated again from the case, with the stored orders delivered:
+  batteries  the same charge and the same offers in hour 0 for every method and value
+  world      one digest of the data and noise for every method and value
+  days       a group that has passed holds every day: PROP, RAND-H 1 to 5 and EXC, and NOORD once for both values
+Calculated again from the case; the last three for a PROP day of each value, with its stored orders delivered:
   history    the readings of the first 24 X hours are those of the longer cases (6 and 8 days), bit for bit, so 4 + 1 and the ordinary days of 5 + 0, 6 + 0 and 8 + 0 see the same record
   eta        from the eigenvalues of the first 24 X hours' (P, Q) scatter, written out here; eta of one day more must be another number
   charge     at hour 24 X: the batteries' own passive course in the 6-day case, and what the day logged
@@ -20,6 +25,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from validation.values import TAGS  # noqa: E402
 
 AT = (0, 1, 7, 13, 19, 23)
 Y_TOL = 1e-11                                                                     # Y: the power flow repeats until the worst hour of its rows has settled
@@ -38,13 +46,34 @@ def row(path):
     return r
 
 
-def logs(J, X, short):
-    """What the finished days of the case recorded; (start row, {job: row}, {job: end})."""
-    start, D, E, bad = row(J/f"start_{short}/start.jsonl"), {}, {}, []
-    for p in sorted(J.glob(f"*_{short}/done.json")):
-        if not p.parent.name.startswith("start"):
-            D[p.parent.name] = row(p.parent/"day.jsonl")
-            (E[p.parent.name],) = json.loads((p.parent/"end.json").read_text(encoding="utf-8")).values()
+def logs(folders, X, short):
+    """What the finished days of the case recorded, in the folders of all its values; (start, {job: row}, {job: end}, eta, problems)."""
+    at = [J/f"start_{short}/start.jsonl" for J in folders if (J/f"start_{short}/start.jsonl").exists()]
+    if len(at) != 1:
+        raise ValueError(f"{short}: {len(at)} starts in {[str(J) for J in folders]}, must be one")
+    start, D, E, W, bad = row(at[0]), {}, {}, {}, []
+    for J in folders:
+        here = []
+        for p in sorted(J.glob(f"*_{short}/done.json")):
+            j = p.parent.name
+            if j.startswith("start"):
+                continue
+            if j in D:
+                bad.append(f"{j}: twice")
+            D[j] = row(p.parent/"day.jsonl")
+            (E[j],) = json.loads((p.parent/"end.json").read_text(encoding="utf-8")).values()
+            W[j] = json.loads((p.parent/"world.json").read_text(encoding="utf-8"))
+            here.append(j)
+            V = D[j]["budget"]["value"]
+            if not j.startswith("NOORD") and f"_{TAGS.get(V)}_" not in j or D[j]["feeder"] != start["feeder"]:
+                bad.append(f"{j}: V = {V} in the row, or another case")
+        if (J.parent/"PASSED").exists():
+            tags = {j.split("_")[1] for j in here if not j.startswith("NOORD")}
+            want = sorted(f"{a}_{t}_{short}" for t in tags for a in ("PROP", "EXC1", *(f"RAND-H{k}" for k in range(1, 6))))+[f"NOORD_{short}"]*(J == at[0].parents[1])
+            if len(tags) != 1 or sorted(here) != sorted(want):
+                bad.append(f"{J.parent.name} has passed with the days {here}")
+    if len({(w["case"], w["fields"], w["sha256"]) for w in W.values()}) != 1:
+        bad.append("other data or noise in one of the days")
     S = start["splits"]["1"]
     eta = S["start"]["penalty"]["eta"]
     if S["start"]["hours"] != 24*X or S["start"]["penalty"] != dict(kind="p2", eta_hours=24*X, eta=eta):
@@ -53,6 +82,8 @@ def logs(J, X, short):
     for j, r in D.items():
         s, e = r["splits"]["1"], E[j]
         H = s["days"][0]["hourly"]
+        if s["start"] != S["start"] or s["start_switches"] != S["switches"]:
+            bad.append(f"{j}: another start: {[k for k in S['start'] if s['start'].get(k) != S['start'][k]] or 'its switches'}")
         if s["start"]["hours"] != 24*X or s["hours"] != 24*(X+1) or [h["hour"] for h in H] != list(range(24)) or s["start"]["tree"] != S["start"]["tree"]:
             bad.append(f"{j}: hours or start")
         if s["penalty"] != dict(kind="p2", eta_hours=24*X, eta=eta) or e["penalty"]["eta"] != eta or e["penalty"]["N"] != 24*(X+1)*e["n"]:
@@ -64,14 +95,14 @@ def logs(J, X, short):
     return S, D, E, eta, bad
 
 
-def check(J, X, short, at=AT):
+def check(folders, X, short, at=AT):
     from ptid.method import probe
     from ptid.runs import households, main_cases as mc, probe_cert as P
     from ptid.runs.node_study import Simulator, join, model_of
     from probed_baselines import case
-    S, D, E, eta, bad = logs(J, X, short)
-    day = next((j for j in sorted(D) if j.startswith("PROP")), None) or sorted(D)[0]
-    r = D[day]
+    S, D, E, eta, bad = logs(folders, X, short)
+    props = [j for j in sorted(D) if j.startswith("PROP")] or sorted(D)[:1]
+    r = D[props[0]]
     s, n0 = r["splits"]["1"], 24*X
     pf, c, hourly = mc.pf_of(s), r["feeder"], s["days"][0]["hourly"]
     mc.probe_settings((None, None, None, r["budget"]["value"]), (), "WGT")
@@ -102,8 +133,19 @@ def check(J, X, short, at=AT):
     a = fc(history, n0)
     hour0 = history["P"][0::24]
     say(len(hour0) == X and np.allclose(a["p"], hour0.mean(0)-history["P"].mean(0), rtol=0, atol=1e-12), "the method's forecast of hour 0")
-    # ---------------------------------------------------------------- hour by hour, with another future
-    real = type(f).demand
+    # ---------------------------------------------------------------- hour by hour, with another future: the PROP day of each value
+    real, worst, end = type(f).demand, 0., {}
+    for day in props:
+        mc.probe_settings((None, None, None, D[day]["budget"]["value"]), (), "WGT")
+        d, end[day] = future(f, sim, n0, D[day]["splits"]["1"]["days"][0]["hourly"], E[day], history, keys, fc, real, at, lambda ok, x: say(ok, f"{day}: {x}"))
+        worst = max(worst, d)
+    return dict(case=short, days=len(D), replayed=props, eta=eta, eta_of_a_day_more=more, H_start=[h0, hs], H_end=end, hours_tested=list(at), largest_difference=worst, problems=bad)
+
+
+def future(f, sim, n0, hourly, ended, history, keys, fc, real, at, say):
+    """One day: what each of its hours knows must not change with what comes later; H of its reported tree. Returns (largest difference, [H, the logged H])."""
+    from ptid.runs import households, probe_cert as P
+    from ptid.runs.node_study import Simulator, join, model_of
 
     def known(k, f, sim):
         """All that is known when hour k is ordered, and that hour's reading without an order."""
@@ -151,17 +193,24 @@ def check(J, X, short, at=AT):
         w.menu(e["hour"])
         dp, dq, _ = w.deliver(e["hour"], u)
         data = join(data, sim.hours(n0+e["hour"], 1, dp, dq))
-    e = E[day]
-    h1, want = score(data, e["trees"]["D"]), e["why"]["D"]["H"]
-    say(len(data["P"]) == 24*(X+1) and abs(h1-want) <= 2e-3, f"H of the day's tree {h1}, logged {want}")
-    return dict(case=short, days=len(D), replayed=day, eta=eta, eta_of_a_day_more=more, H_start=[h0, hs], H_end=[h1, want], hours_tested=list(at), largest_difference=worst, problems=bad)
+    h1, want = P.score(model_of(data, load=False)[0], [tuple(L) for L in ended["trees"]["D"]]), ended["why"]["D"]["H"]
+    say(len(data["P"]) == n0+24 and abs(h1-want) <= 2e-3, f"H of the day's tree {h1}, logged {want}")
+    return worst, [h1, want]
 
 
 if __name__ == "__main__":
-    out, J, X, cases = sys.argv[1], Path(sys.argv[2]), int(sys.argv[3]), sys.argv[4:]
-    assert os.environ.get("PTID_ETA_HOURS") == str(24*X), "PTID_ETA_HOURS must be the ordinary hours"
-    R = [check(J, X, c) for c in cases]
+    only = "--logs" in sys.argv
+    out, folders, X, *cases = [a for a in sys.argv[1:] if a != "--logs"]
+    folders, X = [Path(J) for J in folders.split(",")], int(X)
+    if cases == ["all"]:
+        cases = sorted(p.parent.name[6:] for J in folders for p in J.glob("start_*/start.jsonl"))
+    if only:
+        R = [dict(case=c, days=len(D), eta=eta, problems=bad) for c in cases for _, D, _, eta, bad in [logs(folders, X, c)]]
+    else:
+        assert os.environ.get("PTID_ETA_HOURS") == str(24*X), "PTID_ETA_HOURS must be the ordinary hours"
+        R = [check(folders, X, c) for c in cases]
     json.dump(R, open(out, "w", encoding="utf-8"), indent=1)
     for r in R:
-        print("WINDOW HELD" if not r["problems"] else "PROBLEMS", r["case"], f"{r['days']} days, {r['replayed']} replayed; eta {r['eta']:.6f} (a day more: {r['eta_of_a_day_more']:.6f}); H start {r['H_start'][0]:.3f}, end {r['H_end'][0]:.3f}", r["problems"])
+        print(("LOGS HELD" if only else "WINDOW HELD") if not r["problems"] else "PROBLEMS", r["case"], f"{r['days']} days; eta {r['eta']:.6f}", "" if only else f"(a day more: {r['eta_of_a_day_more']:.6f}); H start {r['H_start'][0]:.3f}; "
+              + ", ".join(f"{j} replayed, H at its end {h[0]:.3f}" for j, h in r["H_end"].items()), r["problems"])
     sys.exit(any(r["problems"] for r in R))

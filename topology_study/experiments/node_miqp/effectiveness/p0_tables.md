@@ -113,19 +113,19 @@ V = m psi, CNY. An order with a break-even value above V is not worth its price 
 
 ## 5. How the solves ended
 
-Gap: (bound - value) / bound of an order problem stopped at 20 s. The bound is weak, so a large gap does not show a poor order; it shows that the order is not proved.
+Gap: (bound - value) / bound of an order problem stopped at 20 s. The bound is weak, so a large gap does not show a poor order; it shows that the order is not proved. A problem stopped without a finite bound has no known gap: it is counted by itself and is in none of the gap columns.
 
-| cases: setting | order problems | proved within 1%, % | stopped at 20 s | of them without a finite bound | their gap, median | 90% | stopped with a gap ≤ 0.1, % | tree problems of the day ends | stopped |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| microgrids: psi/4 | 1119 | 26 | 829 | 8 | 0.78 | 0.98 | 9 | 2080 | 0 |
-| microgrids: psi | 1098 | 23 | 845 | 0 | 0.78 | 0.97 | 9 | 2182 | 0 |
-| microgrids: 4 psi | 1113 | 21 | 880 | 2 | 0.68 | 0.96 | 11 | 2192 | 0 |
-| homes: psi/4 | 1140 | 56 | 498 | 1 | 0.60 | 0.99 | 15 | 2156 | 1 |
-| homes: psi | 1140 | 51 | 554 | 1 | 0.39 | 0.93 | 23 | 2164 | 0 |
-| homes: 4 psi | 1138 | 49 | 579 | 0 | 0.29 | 0.90 | 30 | 2210 | 0 |
-| all: psi/4 | 2259 | 41 | 1327 | 9 | 0.73 | 0.98 | 12 | 4236 | 1 |
-| all: psi | 2238 | 37 | 1399 | 1 | 0.66 | 0.96 | 15 | 4346 | 0 |
-| all: 4 psi | 2251 | 35 | 1459 | 2 | 0.51 | 0.93 | 19 | 4402 | 0 |
+| cases: setting | order problems | proved within 1%, % | stopped at 20 s | of them without a finite bound: gap unknown | the known gaps, median | 90% | known gaps ≤ 0.1, % | known gaps of 1: no order better than none was found | tree problems of the day ends | stopped |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| microgrids: psi/4 | 1119 | 26 | 829 | 8 | 0.78 | 0.98 | 10 | 42 | 2080 | 0 |
+| microgrids: psi | 1098 | 23 | 845 | 0 | 0.78 | 0.97 | 9 | 15 | 2182 | 0 |
+| microgrids: 4 psi | 1113 | 21 | 880 | 2 | 0.67 | 0.96 | 11 | 2 | 2192 | 0 |
+| homes: psi/4 | 1140 | 56 | 498 | 1 | 0.60 | 0.99 | 15 | 27 | 2156 | 1 |
+| homes: psi | 1140 | 51 | 554 | 1 | 0.39 | 0.93 | 23 | 0 | 2164 | 0 |
+| homes: 4 psi | 1138 | 49 | 579 | 0 | 0.29 | 0.90 | 30 | 0 | 2210 | 0 |
+| all: psi/4 | 2259 | 41 | 1327 | 9 | 0.72 | 0.98 | 12 | 69 | 4236 | 1 |
+| all: psi | 2238 | 37 | 1399 | 1 | 0.66 | 0.96 | 15 | 15 | 4346 | 0 |
+| all: 4 psi | 2251 | 35 | 1459 | 2 | 0.51 | 0.93 | 19 | 2 | 4402 | 0 |
 
 The same setting run twice (seed 81, the earlier limits; only solves that stop on clock time, 20 s for an order and 60 s for a question's tree, can make a difference):
 

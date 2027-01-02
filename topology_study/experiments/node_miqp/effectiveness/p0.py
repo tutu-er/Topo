@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+import hours
 import lib as L
 
 VALUES = ((0., "NOORD", "5+1", "NOORD"), (5000., "psi/4", "5+1 value x1/4", "PROP"), (20000., "psi", "5+1", "PROP"), (80000., "4 psi", "5+1 value x4", "PROP"))
@@ -219,11 +220,12 @@ class P0:
         for s, title in SETS:
             for v, name, q, m in VALUES[1:]:
                 H = [h for zs in self.days("PROP", v, s).values() for z in zs for h in z["hours"] if "status" in h]
-                stop = [h["gap"] for h in H if h["status"] == "time limit"]
+                e = hours.solver(H)
+                stop = e["known"]
                 t = L.total(self.pick(q, m, s))
-                rows.append([f"{title}: {name}", len(H), f"{100*sum(h['status'] == 'optimal' for h in H)/len(H):.0f}", len(stop), sum(h["nobound"] for h in H), f"{np.median(stop):.2f}", f"{np.percentile(stop, 90):.2f}", f"{100*sum(g <= .1 for g in stop)/len(stop):.0f}", f"{t['miqps']:.0f}", f"{t['stopped']:.0f}"])
-        self.say("## 5. How the solves ended", "", "Gap: (bound - value) / bound of an order problem stopped at 20 s. The bound is weak, so a large gap does not show a poor order; it shows that the order is not proved.", "",
-                 *md(["cases: setting", "order problems", "proved within 1%, %", "stopped at 20 s", "of them without a finite bound", "their gap, median", "90%", "stopped with a gap ≤ 0.1, %", "tree problems of the day ends", "stopped"], rows))
+                rows.append([f"{title}: {name}", len(H), f"{100*e['proved']/len(H):.0f}", len(stop)+e["unknown"], e["unknown"], f"{np.median(stop):.2f}", f"{np.percentile(stop, 90):.2f}", f"{100*sum(g <= .1 for g in stop)/len(stop):.0f}", sum(g >= 1 for g in stop), f"{t['miqps']:.0f}", f"{t['stopped']:.0f}"])
+        self.say("## 5. How the solves ended", "", "Gap: (bound - value) / bound of an order problem stopped at 20 s. The bound is weak, so a large gap does not show a poor order; it shows that the order is not proved. A problem stopped without a finite bound has no known gap: it is counted by itself and is in none of the gap columns.", "",
+                 *md(["cases: setting", "order problems", "proved within 1%, %", "stopped at 20 s", "of them without a finite bound: gap unknown", "the known gaps, median", "90%", "known gaps ≤ 0.1, %", "known gaps of 1: no order better than none was found", "tree problems of the day ends", "stopped"], rows))
 
     def readings(self):
         """cross.py: each final tree's H less the true tree's, on the readings of the day it came from and of the other days of the case."""

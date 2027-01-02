@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[2]/"paper/scripts")]
 import eff_job  # noqa: E402
 import eff_read as E  # noqa: E402
+import hours as H  # noqa: E402
 import matched as M  # noqa: E402
 from validation import rows, settings as S, values as V  # noqa: E402
 
@@ -161,13 +162,13 @@ def prop_day(value=1250., X=5, more=1.):
     return a_day({3: hour(3, [(0, 2.*more), (1, 1.)], .9), 7: hour(7, [(2, -1.5)], .8), 20: hour(20, [(3, 3.)])}, value, X=X)
 
 
-def rule_day(rule="RAND-H", rep=1, value=1250., X=5, p=None, like=None):
+def rule_day(rule="RAND-H", rep=1, value=1250., X=5, p=None, like=None, shares=(.95, .95, .95)):
     """A day that follows the rules exactly: PROP's settled money of each of its hours and what earlier hours left over."""
     paid = {h["hour"]: h["delivery"]["settled"] for h in (p or prop_day(value, X))["splits"]["1"]["days"][0]["hourly"] if h["order"]}
     carry, H = 0., {}
     for k, (h, t) in enumerate(paid.items()):
         who, target, a = k % 3, t+carry, (like or rep)/10                                           # each repetition shares the same money out in another way
-        z = hour(h, [(who, (1-a)*(target-.1*k)/1.2), (who+1, a*(target-.1*k)/1.2)] if k != 1 else [(who, -target/4.)], .95)
+        z = hour(h, [(who, (1-a)*(target-.1*k)/1.2), (who+1, a*(target-.1*k)/1.2)] if k != 1 else [(who, -target/4.)], shares[k])
         left = max(0., target-z["delivery"]["settled"])
         H[h] = dict(z, baseline=dict(plan=t, carry_in=carry, target=target, settled=z["delivery"]["settled"], carry_out=left, cap_kw=10.))
         carry = left
@@ -231,6 +232,31 @@ def test_more_bought_than_allowed_is_refused():
     z = dict(hour(3, [(2, 2.5)], 1.), baseline=dict(plan=t, carry_in=0., target=t, settled=3., carry_out=t-3., cap_kw=10.))
     q = a_day({3: z}, 1250., dict(rule="RAND-H", rep=1, basis="settled", plan={"3": t}, unspent=t-3.))
     assert "over the cap" in refused(M.pair, q, p, "RAND-H", 1, 1250., 5)
+
+
+def test_an_hour_may_settle_more_than_prop_out_of_the_carry_but_the_day_never_runs_ahead():
+    p, r = prop_day(), rule_day(shares=(.5, .95, 1.))
+    z, own, mine = M.pair(r, p, "RAND-H", 1, 1250., 5), *([h["delivery"]["settled"] for h in d["splits"]["1"]["days"][0]["hourly"]] for d in (p, r))
+    assert z["above"] == sum(a > b+.01 for a, b in zip(mine, own)) > 0, "the old words (at most what PROP settled in that hour) would refuse this right day"
+    assert all(sum(mine[:k+1]) <= sum(own[:k+1])+1e-9 for k in range(24))
+
+
+def test_excs_own_problems_are_counted_and_an_unknown_gap_apart():
+    p, r = prop_day(), rule_day("EXC", 1)
+    log = [h["baseline"] for h in r["splits"]["1"]["days"][0]["hourly"] if h.get("baseline")]
+    for b, (status, bound) in zip(log, ((["optimal", "optimal"], [3., 4.]), (["optimal", "time limit"], [3., 4.1]), (["time limit", "time limit"], [None, 5.]))):
+        b.update(status=status, obj=[3., 4.], bound=bound)
+    z = M.pair(r, p, "EXC", 1, 1250., 5)
+    assert (z["problems"], z["stopped"], z["unknown"]) == (6, 3, 1)
+
+
+def test_an_unknown_gap_is_never_a_number():
+    log = lambda status, J, bound: H.hour(dict(open={}, order=None, cost=0., asked=False, solver=dict(status=status, J=J, bound=bound)), None)
+    day = [log("optimal", 2., 2.01), log("time limit", 1., 4.), log("time limit", 0., 4.), log("time limit", 0., float("inf")), log("time limit", 1., None), log("5", 0., float("inf"))]
+    assert [h["gap"] for h in day] == [.005, .75, 1., None, None, None] and [h["nobound"] for h in day] == [False]*3+[True]*3
+    assert H.solver(day) == dict(problems=6, proved=1, known=[.75, 1.], unknown=3, other=1)
+    old = [dict(h, gap=1.) if h["nobound"] else h for h in day]                                           # the files made before 2027-01-02
+    assert H.solver(old) == H.solver(day), "a 1 that only stood for an unknown gap is not read as 100%"
 
 
 def archive(root, change=None):
@@ -301,6 +327,33 @@ def test_the_tables_pair_a_rule_only_with_the_prop_day_it_was_planned_from():
     assert len(reader(stored).paired(1250., 5, "RAND-H")) == 8
     stored[1]["spend_ratio"] *= 1.001
     assert "planned from" in refused(reader(stored).paired, 1250., 5, "RAND-H")
+
+
+def test_the_ratio_of_a_day_is_not_the_ratio_of_a_case():
+    P, B = ({"a": dict(settled=10.), "b": dict(settled=20.), "c": dict(settled=0.)}, {"a": dict(all=[dict(settled=s) for s in (9., 10., 10., 10., 10.)]), "b": dict(all=[dict(settled=20.)]*5), "c": dict(all=[dict(settled=0.)]*5)})
+    days, case = E.ratios(P, B)
+    assert days == {"a": [.9, 1., 1., 1., 1.], "b": [1.]*5} and {c: round(v, 12) for c, v in case.items()} == {"a": .98, "b": 1.}, "one day is below 0.95, no case is; no ratio where PROP spent nothing"
+
+
+def test_the_gain_after_four_days_is_compared_with_that_after_five_at_the_same_value():
+    def days(x, V, none, prop, rule, money):
+        out = []
+        for k in range(8):
+            c = dict(set="M", seed=81, n=52, right=50, solver={}, case=f"main_edp_dev_M{k}_0_n52_s81", draw=0, layout=f"M{k}", exact=True)
+            out += [dict(c, method="NOORD", point=f"{x}+1", kept=none, settled=0.), dict(c, method="PROP", point=f"{x}+0", kept=none-1, settled=0.), dict(c, method="PROP", point=V_(x, V), kept=prop, settled=money)]
+            out += [dict(c, method=m, rep=i, point=V_(x, V), kept=rule, settled=money, plan_cny=money) for m, n in E.REPS.items() for i in n]
+        return out
+    V_ = V.point
+    r = reader(days(4, 5000., 46, 52, 50, 300.)+days(5, 5000., 49, 51, 50, 200.)+[q for q in days(5, 20000., 0, 52, 50, 500.) if q["method"] != "NOORD" and "+0" not in q["point"]])
+    r.text, r.csv, r.own = [], {}, lambda *a: {}
+    r.gains((5000.,))
+    gain = {t[0].split(": ")[1].split(" less ")[1].split(" x")[0].split(":")[0]: t for t in r.csv["p3_gain"][1:] if "the same" not in t[0]}
+    say = lambda t: [float(q.split(" ")[0]) for q in t[1:4]]
+    assert say(gain["NOORD"]) == [11.54, 3.85, 7.69] and "larger after four" in gain["NOORD"][4], gain["NOORD"]
+    assert say(gain["the start"]) == [13.46, 5.77, 7.69] and say(gain["RAND-H"]) == [3.85, 1.92, 1.92] and say(gain["EXC"]) == [3.85, 1.92, 1.92], gain
+    four, five = r.csv["p3_room"][1:]
+    assert four[1:4] == ["56", "48", "0"] and five[1:4] == ["32", "24", "8"] and four[5:] == ["300", "50 [50, 50]"] and five[6] == "100 [100, 100]", (four, five)
+    assert "planned from" in refused(reader([dict(q, plan_cny=301.) if q["method"] == "EXC" else q for q in r.R]).paired, 5000., 4, "EXC")
 
 
 def test_the_stored_rule_days_get_their_plan_from_the_same_day_only():

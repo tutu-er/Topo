@@ -73,6 +73,8 @@ The step from 1,250 to 2,500 rests on 4 cases and 8 customers; 3 of the 8 are in
 - Five cases end with an error at all nine settings, with 6 to 11 of the misplaced customers. More money does not remove them, and the readings prefer the wrong tree in every one of them.
 - NOORD's search missed a better true tree in 8 cases. Without these cases the gain of V = 312.5 over NOORD is +2.53 points [+1.44, +3.73] and not +2.84, and that of the default +2.57 [+1.46, +3.81]. So the gain does not rest on the search alone.
 - Of the tree problems of the day ends 3 of 2,921 at V = 19.53 and 4 of 2,591 at 78.1 were stopped by time, all with a known gap, and none at the four values from 312.5 to 2,500 (11 of 3,417 for NOORD). Of the order problems 39% were proved within 1% at V = 312.5 and 23% at the default.
+- *Order problems that stopped (corrected 2027-01-02).* A problem without a finite bound has an unknown gap. They are 14% of the order problems at V = 19.53, 13% at 78.1, 8% at 312.5, 5% at 625 and 0 to 3% above; until now they were counted as gaps of 100%. The known gaps are large too: 100% in the median at the two lowest values,
+  96% at 312.5, 78% at the default. A known gap of 100% means that no order better than none was found while the bound still allows one. So at low V the 20 s are least able to say whether a better order existed. One problem (M1_1 s84, V = 78.1, one open question) was ended by the solver after 2 s as unbounded, with no order.
 
 ## Against ordinary days
 

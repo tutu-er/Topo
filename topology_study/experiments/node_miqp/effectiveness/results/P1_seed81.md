@@ -1,4 +1,4 @@
-# P1, M cases, seed 81, ten values: tables
+# P1, M cases, seeds 81 to 81: tables
 
 Made by eff_read.py. Development cases; the text is in the report.
 
@@ -17,21 +17,35 @@ Made by eff_read.py. Development cases; the text is in the report.
 | V = 20000 | 99.80 [99.42, 100.00] | 1.0 | 99.6 | 99.3 | 10.0/10 | 0.998 | 0.0 | 1.0 | 7.0 | 5.0 / 0.0 | +0.00 [+0.00, +0.00] 0/0/8 | 0/349 |
 | V = 80000 | 99.80 [99.42, 100.00] | 1.0 | 99.6 | 99.3 | 10.0/10 | 0.998 | 0.0 | 1.0 | 7.0 | 5.0 / 0.0 | +0.00 [+0.00, +0.00] 0/0/8 | 0/382 |
 
-Of the 4 stopped tree problems, 0 ended without a known gap. Largest known gap: 42.02 H.
+Of the 4 stopped tree problems, 4 have a known gap and 0 an unknown one. Largest known gap: 42.02 H.
 
 ### P1: what was bought
 
-|  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day | order problems proved, % | gap of the stopped, median |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| V = 19.53125 | 38 | 37 | 26 | 6 | 4.4 | 4.4 | 0 | 49 | 3 | 13.9 | 7.9 | 5.2 | 1.12 | 55 | 1.00 |
-| V = 78.125 | 69 | 43 | 44 | 12 | 7.2 | 5.9 | 0 | 65 | 30 | 13.9 | 6.2 | 4.8 | 1.25 | 44 | 1.00 |
-| V = 312.5 | 176 | 144 | 98 | 29 | 11.0 | 10.9 | 0 | 75 | 49 | 13.9 | 3.6 | 2.4 | 2.12 | 27 | 0.99 |
-| V = 625 | 224 | 141 | 121 | 37 | 12.4 | 11.5 | 0 | 86 | 63 | 13.9 | 3.5 | 2.4 | 2.12 | 25 | 0.99 |
-| V = 1250 | 376 | 331 | 190 | 60 | 16.1 | 18.2 | 0 | 85 | 70 | 13.9 | 3.0 | 2.2 | 2.25 | 28 | 0.84 |
-| V = 2500 | 420 | 318 | 209 | 66 | 18.8 | 18.2 | 0 | 94 | 86 | 13.9 | 3.1 | 2.1 | 2.25 | 24 | 0.84 |
-| V = 5000 | 528 | 553 | 243 | 76 | 20.2 | 21.5 | 0 | 93 | 85 | 13.9 | 3.0 | 2.1 | 2.25 | 14 | 0.77 |
-| V = 20000 | 608 | 595 | 268 | 89 | 21.6 | 23.2 | 0 | 95 | 90 | 13.9 | 2.8 | 2.0 | 2.25 | 23 | 0.69 |
-| V = 80000 | 686 | 629 | 282 | 90 | 21.6 | 23.9 | 0 | 97 | 94 | 13.9 | 2.6 | 1.9 | 2.25 | 8 | 0.66 |
+|  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V = 19.53125 | 38 | 37 | 26 | 6 | 4.4 | 4.4 | 0 | 49 | 3 | 13.9 | 7.9 | 5.2 | 1.12 |
+| V = 78.125 | 69 | 43 | 44 | 12 | 7.2 | 5.9 | 0 | 65 | 30 | 13.9 | 6.2 | 4.8 | 1.25 |
+| V = 312.5 | 176 | 144 | 98 | 29 | 11.0 | 10.9 | 0 | 75 | 49 | 13.9 | 3.6 | 2.4 | 2.12 |
+| V = 625 | 224 | 141 | 121 | 37 | 12.4 | 11.5 | 0 | 86 | 63 | 13.9 | 3.5 | 2.4 | 2.12 |
+| V = 1250 | 376 | 331 | 190 | 60 | 16.1 | 18.2 | 0 | 85 | 70 | 13.9 | 3.0 | 2.2 | 2.25 |
+| V = 2500 | 420 | 318 | 209 | 66 | 18.8 | 18.2 | 0 | 94 | 86 | 13.9 | 3.1 | 2.1 | 2.25 |
+| V = 5000 | 528 | 553 | 243 | 76 | 20.2 | 21.5 | 0 | 93 | 85 | 13.9 | 3.0 | 2.1 | 2.25 |
+| V = 20000 | 608 | 595 | 268 | 89 | 21.6 | 23.2 | 0 | 95 | 90 | 13.9 | 2.8 | 2.0 | 2.25 |
+| V = 80000 | 686 | 629 | 282 | 90 | 21.6 | 23.9 | 0 | 97 | 94 | 13.9 | 2.6 | 1.9 | 2.25 |
+
+### P1: how PROP's order problems ended
+
+|  | order problems | proved within 1%, % | stopped, gap known | median of the known gaps, % | 90% of them below, % | known gaps of 100%: no order better than none was found | stopped without a finite bound: gap unknown | of the stopped, ended by the solver's own failure and not by time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| V = 19.53125 | 192 | 55 | 59 | 100 | 100 | 42 | 28 (15%) | 0 |
+| V = 78.125 | 192 | 44 | 72 | 100 | 100 | 43 | 36 (19%) | 0 |
+| V = 312.5 | 192 | 27 | 126 | 99 | 100 | 51 | 15 (8%) | 0 |
+| V = 625 | 192 | 25 | 131 | 97 | 100 | 52 | 13 (7%) | 0 |
+| V = 1250 | 192 | 28 | 137 | 84 | 100 | 15 | 1 (1%) | 0 |
+| V = 2500 | 192 | 24 | 138 | 83 | 100 | 18 | 7 (4%) | 0 |
+| V = 5000 | 192 | 14 | 164 | 77 | 97 | 5 | 1 (1%) | 0 |
+| V = 20000 | 192 | 23 | 148 | 69 | 95 | 4 | 0 (0%) | 0 |
+| V = 80000 | 192 | 8 | 176 | 66 | 91 | 1 | 0 (0%) | 0 |
 
 ### P1: the trees with an error, scored against the true tree on their own readings (H less the truth's)
 

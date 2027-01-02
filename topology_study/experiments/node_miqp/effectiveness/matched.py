@@ -6,7 +6,7 @@ Plain Python: nothing of ptid and (but for the list of registered values) none o
 
   pairing       the PROP day of the same case, the same ordinary days and the same value V = m psi, exactly; V is in the job's name and in the row, and both must agree with the register (../validation/values.py). The day's 24 targets must
                 be this PROP day's hours and no other PROP day's of the case (two values can buy the same day, order by order: then it does not matter)
-  start         the same start tree, line by line, with the same record of its search, and the same eta
+  start         the same start tree, line by line, with the same record of its search, and the same eta; and PROP's days of the case at all values have this one start (4 + 1: EFDb uses the start that EFDa made)
   world         the same digest of what no order can change (readings of the ordinary days, every noise draw and gain, demand, source voltage, PV, the batteries at the day's start), for every day of the case: PROP, rules, NOORD,
                 every value. From the logs alone: the offers of hour 0, made before any order
   money         committed = 1.2 CNY a kWh up + 4 down on the accepted orders, settled = the same prices on the energy delivered in the order's direction, quarter-hour by quarter-hour and at most the order; hour by hour, and the day's sums
@@ -16,7 +16,10 @@ Plain Python: nothing of ptid and (but for the list of registered values) none o
   repetitions   RAND-H 1 to 5 and EXC 1 for every case, and no two repetitions with the same orders (but where nothing could be bought)
   --rec         the records that the tables are made from hold these sums
 
-A day that differs stops the check. How close the money came is reported, not judged: the registered criterion is the median ratio of at least 0.95 (`MATCH`)."""
+So an hour of a rule can settle more than PROP did in it, but the rule's money from the start of the day to any hour is never above PROP's; what is left after PROP's last hour is not spent.
+
+A day that differs stops the check. How close the money came is reported, not judged. Two ratios: that OF A DAY, one rule day's settled money over PROP's (RAND-H has five of them in a case), and that OF A CASE, the mean settled money of the
+repetitions over PROP's. The registered criterion, a median of at least 0.95 (`MATCH`), is on the days."""
 import csv
 import json
 import re
@@ -131,9 +134,14 @@ def pair(r, p, rule, rep, V, X, others=()):
         need(abs(q["carry_out"]-carry) <= 1e-6 and abs(q["settled"]-x["settled"]) <= CNY, f"hour {h}: carry {q['carry_out']}, must be {carry}")
     for who, H in (("the rule", mine), ("PROP", own)):
         need(max(h["accepted"] for h in H) <= cap+1e-3, f"{who} is over the cap of {cap} kW")
+    run = [sum(h["settled"] for h in H[:k+1]) for H in (mine, own) for k in range(24)]
+    need(all(a <= b+1e-6 for a, b in zip(run[:24], run[24:])), "the rule's money from the start of the day is above PROP's")
+    above = sum(h["settled"] > want.get(k, 0.)+.01 for k, h in enumerate(mine))                     # hours that settled more than PROP in the same hour, out of the carry
+    ends = [(s, (hi-lo) if hi is not None else None) for h in log if h.get("baseline") and rule == "EXC" for s, lo, hi in zip(*(h["baseline"].get(k) or () for k in ("status", "obj", "bound")))]      # EXC solves two problems an hour: power, then money
     S, T = sum(h["settled"] for h in mine), sum(want.values())
     need(abs(R["days"][0]["targets"]["baseline"]["unspent"]-carry) <= 1e-6 and abs(S+carry-T) <= 1e-6, f"settled {S} and unspent {carry} are not PROP's {T}")
     return dict(settled=S, prop=T, unspent=carry, ratio=S/T if T > 1e-6 else None, kwh=sum(h["delivered"] for h in mine), prop_kwh=sum(h["delivered"] for h in own), committed=sum(h["committed"] for h in mine),
+                above=above, problems=len(ends), stopped=sum(s != "optimal" for s, _ in ends), unknown=sum(s != "optimal" and g is None for s, g in ends),
                 hours=sum(bool(h["order"]) for h in mine), prop_hours=len(want), orders=sum(len(h["order"]) for h in mine), cap=mean([h["accepted"]/cap for h in mine if h["order"]] or [0.]),
                 prop_cap=mean([h["accepted"]/cap for h in own if h["order"]] or [0.]), by_hour=[h["order"] for h in mine])
 
@@ -147,7 +155,8 @@ def check(runs, groups, rec=()):
         X, V, source, prefix = PLAN[g]
         need((J/g/"PASSED").exists() and (J/source/"PASSED").exists(), f"{g} or {source} has not passed")
         props, seen = defaultdict(dict), defaultdict(dict)
-        for h in {source, *(k for k in ("CLN81", "CLN8286", "PSN81", "PSN8286", "EFV81", "EFV8286", "EFVb81", "EFVb8286") if X == 5 and k.endswith("8286") == g.endswith("8286") and (J/k/"PASSED").exists())}:
+        for h in {source, *(k for k in ("CLN81", "CLN8286", "PSN81", "PSN8286", "EFV81", "EFV8286", "EFVb81", "EFVb8286") if X == 5 and k.endswith("8286") == g.endswith("8286") and (J/k/"PASSED").exists()),
+                  *(k for k in (g.replace("EFDb", "EFDa"), g.replace("EFDa", "EFDb")) if X == 4 and (J/k/"PASSED").exists())}:                  # 4 + 1: the other value's group of the same part too
             for D in (J/h/"jobs").iterdir():
                 if D.name.startswith("start") or not (D/"done.json").exists():
                     continue
@@ -158,6 +167,9 @@ def check(runs, groups, rec=()):
                         p = row(D/"day.jsonl")
                         need(p["budget"]["value"] == v and v not in props[c], f"{h}/{D.name}: V = {p['budget']['value']} in the row, or this value twice")
                         props[c][v] = (p, D.name)
+        for c, P in props.items():
+            S = [(p["splits"]["1"]["start"], p["splits"]["1"]["penalty"]["eta"]) for p, _ in P.values()]
+            need(all(s == S[0] for s in S), f"{c}: PROP's days at V = {', '.join(map(text, P))} have other starts or eta")
         for D in sorted((J/g/"jobs").iterdir()):
             m, rep, v, c = ("start", 0, None, "") if D.name.startswith("start") else job_of(D.name)
             if m not in REPS or c.split("_")[0] not in M_LAYOUTS:
@@ -190,8 +202,9 @@ def check(runs, groups, rec=()):
     return out, {k: len(w) for k, w in world.items()}, used
 
 
-HEAD = ["V", "ordinary days", "rule", "cases", "days", "PROP, CNY a day", "the rule", "ratio: median of the cases", "lowest case", "cases below 0.95", "days below 0.95", "lowest day", "left unspent, CNY a day", "delivered kWh: PROP / rule", "hours: PROP / rule",
-        "mean share of the cap, %: PROP / rule"]
+HEAD = ["V", "ordinary days", "rule", "cases", "days", "PROP, CNY a day", "the rule", "ratio of a day: median", "lowest", "days below 0.95", "ratio of a case (mean of its repetitions): median", "lowest", "cases below 0.95", "left unspent, CNY a day",
+        "hours a day that settled more than PROP's same hour, from the carry", "delivered kWh: PROP / rule", "hours: PROP / rule",
+        "mean share of the cap, %: PROP / rule", "the rule's own order problems: proved / stopped / of them with an unknown gap"]
 
 
 def table(D):
@@ -201,12 +214,13 @@ def table(D):
         T[X, V, m][c].append(z)
     out = []
     for (X, V, m), C in sorted(T.items(), key=lambda k: (-k[0][0], k[0][1], k[0][2] != "RAND-H")):
-        per = {c: {k: mean(z[k] for z in zs) for k in ("settled", "prop", "unspent", "kwh", "prop_kwh", "hours", "prop_hours", "cap", "prop_cap")} for c, zs in C.items()}
+        per = {c: {k: mean(z[k] for z in zs) for k in ("settled", "prop", "unspent", "above", "kwh", "prop_kwh", "hours", "prop_hours", "cap", "prop_cap")} for c, zs in C.items()}
         q = {c: x["settled"]/x["prop"] for c, x in per.items() if x["prop"] > 1e-6}
         d = [z["ratio"] for zs in C.values() for z in zs if z["ratio"] is not None]
-        a = lambda k: mean(x[k] for x in per.values())
-        out.append([text(V), X, m, len(per), sum(map(len, C.values())), f"{a('prop'):.0f}", f"{a('settled'):.0f}", f"{median(q.values()):.3f}", f"{min(q.values()):.3f} ({min(q, key=q.get)})", sum(x < MATCH for x in q.values()), sum(x < MATCH for x in d),
-                    f"{min(d):.3f}", f"{a('unspent'):.1f}", f"{a('prop_kwh'):.0f} / {a('kwh'):.0f}", f"{a('prop_hours'):.1f} / {a('hours'):.1f}", f"{100*a('prop_cap'):.0f} / {100*a('cap'):.0f}"])
+        a, n = lambda k: mean(x[k] for x in per.values()), {k: sum(z[k] for zs in C.values() for z in zs) for k in ("problems", "stopped", "unknown")}
+        out.append([text(V), X, m, len(per), sum(map(len, C.values())), f"{a('prop'):.0f}", f"{a('settled'):.0f}", f"{median(d):.3f}", f"{min(d):.3f}", sum(x < MATCH for x in d), f"{median(q.values()):.3f}", f"{min(q.values()):.3f} ({min(q, key=q.get)})", sum(x < MATCH for x in q.values()),
+                    f"{a('unspent'):.1f}", f"{a('above'):.1f}", f"{a('prop_kwh'):.0f} / {a('kwh'):.0f}", f"{a('prop_hours'):.1f} / {a('hours'):.1f}", f"{100*a('prop_cap'):.0f} / {100*a('cap'):.0f}",
+                    "none (draws)" if m == "RAND-H" else f"{n['problems']-n['stopped']} / {n['stopped']} / {n['unknown']}"])
     return out
 
 

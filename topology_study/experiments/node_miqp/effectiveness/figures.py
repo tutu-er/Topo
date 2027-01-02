@@ -217,17 +217,18 @@ def p0m(plt, out):
 
 
 def p2(plt, out, name):
-    """P2: PROP and the two rules at the same money, at three levels of spending; PROP's lead with and without the days whose search missed the true tree."""
+    """P2: PROP and the two rules at the same money, at every level of spending whose days are there; PROP's lead with and without the days whose search missed the true tree."""
     def rows(part, key=""):
         with open(Path(out)/"results/figdata"/f"P2_{name}_5p1_{part}.csv", encoding="utf-8", newline="") as g:
             return {r[key]: r for r in csv.DictReader(g)}
     num = lambda v: [float(t) for t in v.replace("[", "").replace("]", "").replace(",", " ").split()[:3]]
-    LEVEL, ARMS = (1250, 5000, 20000), (("PROP", S.ORDERS, "o"), ("RAND-H", RAND, "s"), ("EXC", EXC, "^"))
+    LEVEL = [V for V in ("312.5", "1250", "5000", "20000") if (Path(out)/"results/figdata"/f"P2_{name}_5p1_V{V}_accuracy.csv").exists()]
+    ARMS, say = (("PROP", S.ORDERS, "o"), ("RAND-H", RAND, "s"), ("EXC", EXC, "^")), lambda V: f"{float(V):,g}"
     T, B = {V: rows(f"V{V}_accuracy") for V in LEVEL}, {V: rows(f"V{V}_spending") for V in LEVEL}
     fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.8))
     fig.subplots_adjust(left=.07, right=.985, top=.80, bottom=.15, wspace=.18)
     a, b = axes
-    zero = num(T[5000]["NOORD"]["MAST, % [95%]"])
+    zero = num(T["5000"]["NOORD"]["MAST, % [95%]"])
     for i, (m, c, k) in enumerate(ARMS):
         x = [float(B[V][m]["settled, CNY a day"]) for V in LEVEL]
         y = [num(T[V][m]["MAST, % [95%]"]) for V in LEVEL]
@@ -235,7 +236,7 @@ def p2(plt, out, name):
         a.errorbar([v+7*(i-1) for v in x], [t[0] for t in y], [[t[0]-t[1] for t in y], [t[2]-t[0] for t in y]], fmt=k, ls="-", lw=1.4, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4-i)
     a.errorbar([0], zero[:1], [[zero[0]-zero[1]], [zero[2]-zero[0]]], fmt="D", ms=5.5, color=S.NOORD, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
     for V in LEVEL:
-        a.annotate(f"{V:,}", (float(B[V]["PROP"]["settled, CNY a day"]), 100.1), ha="center", va="bottom", fontsize=6.7)
+        a.annotate(say(V), (float(B[V]["PROP"]["settled, CNY a day"]), 100.1), ha="center", va="bottom", fontsize=6.7)
     a.set_ylim(min(94.9, zero[1]-.2), 100.6)
     a.set_xlim(-25, 665)
     a.set_xlabel("settled payment, CNY a day (mean of the cases)")
@@ -249,8 +250,8 @@ def p2(plt, out, name):
                 d, lo, hi = num(r[col])
                 b.errorbar(i+.26*(2*j-1)+dx, d, [[d-lo], [hi-d]], fmt=k, ms=5.5, color=c, mfc=face, mec=c, mew=1., elinewidth=.9, capsize=2)
     b.axhline(0, color="#555555", lw=.8)
-    b.set_xticks(range(3), [f"V = {V:,}\n{float(B[V]['PROP']['settled, CNY a day']):.0f} CNY a day" for V in LEVEL])
-    b.set_xlim(-.55, 2.55)
+    b.set_xticks(range(len(LEVEL)), [f"V = {say(V)}\n{float(B[V]['PROP']['settled, CNY a day']):.0f} CNY a day" for V in LEVEL])
+    b.set_xlim(-.55, len(LEVEL)-.45)
     b.set_ylabel("PROP's lead, points of MAST")
     S.title(b, "b", "Lead over each rule; open: search failures left out")
     for ax in axes:
