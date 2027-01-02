@@ -69,10 +69,10 @@ class Read:
         for f in files:
             x = json.load(open(f, encoding="utf-8"))
             self.R, Z = self.R+x["records"], Z+x["hours"]
-        self.less = {}                                                             # (case, day): the day's wrong tree less the true tree, H on the day's own readings (cross.py; item 4 of the readings)
-        for f in ("cross.jsonl", "own_P1.jsonl", "own_P2.jsonl", "own_P3.jsonl"):
+        self.less = {}                                                             # (ordinary days, case, day): the day's wrong tree less the true tree, H on the day's own readings (cross.py; item 4 of the readings)
+        for f in ("cross.jsonl", "own_BMK.jsonl", "own_P1.jsonl", "own_P2.jsonl", "own_P3.jsonl"):
             if (Path(runs)/"EFFECT"/f).exists():
-                self.less.update({(x["case"], x["day"]): x["less_true"][x["day"]] for x in map(json.loads, open(Path(runs)/"EFFECT"/f, encoding="utf-8"))})
+                self.less.update({(4 if "P3" in f else 5, z["case"], z["day"]): z["less_true"][z["day"]] for z in map(json.loads, open(Path(runs)/"EFFECT"/f, encoding="utf-8"))})
         self.H = {}
         for z in Z:
             if z["seed"] in seeds:
@@ -96,10 +96,25 @@ class Read:
         r = ratio([X[c]["n"]-X[c]["kept"] for c in C], [Y[c]["n"]-Y[c]["kept"] for c in C], [self.L.group(X[c]) for c in C], lambda a, b: 100*(1-a/b))
         return f"{r[0]:.0f} [{r[1]:.0f}, {r[2]:.0f}]"
 
-    def own(self, X, day):
-        """{case: H of its tree less H of the true tree} for the trees of X with an error. Above 0: the search missed the better true tree."""
-        short = lambda c: "_".join(c.split("_")[i] for i in (3, 4, 6))                # main_edp_dev_M2p_0_n74_s81: M2p_0_s81
-        return {c: self.less[c, day if day in DAYS else f"{day}_{short(c)}"] for c, r in X.items() if not r["exact"]}
+    def own(self, X, V, x=5, m="PROP"):
+        """{(case, repetition): H of its tree less H of the true tree} for the trees of X with an error. Above 0: the search missed the better true tree."""
+        out = {}
+        for c, a in X.items():
+            for r in a["all"]:
+                if not r["exact"]:
+                    k, short = r.get("rep", 1), "_".join(c.split("_")[i] for i in (3, 4, 6))        # main_edp_dev_M2p_0_n74_s81: M2p_0_s81
+                    day = DAYS[GIVEN.index(V)] if x == 5 and m == "PROP" and V in GIVEN else "NOORD_"+short if V == 0 else f"{m}{k if m in RULES else ''}{'' if (x, V) == (5, 20000.) else f'_psi{int(V)}'}_{short}"
+                    out[c, k] = self.less[x, c, day]
+        return out
+
+    def found(self, X, own):
+        """X without the days whose search missed the true tree: each case averaged over its other repetitions; a case that has none is left out."""
+        out = {}
+        for c, a in X.items():
+            rs = [r for r in a["all"] if own.get((c, r.get("rep", 1)), 0) <= 0]
+            if rs:
+                out[c] = dict(a, **{k: sum(r[k] for r in rs)/len(rs) for k in ("kept", "right")})
+        return out
 
     def table(self, title, head, rows, name=None):
         self.text += [f"### {title}", "", "| "+" | ".join(head)+" |", "|---|"+"---:|"*(len(head)-1), *("| "+" | ".join(map(str, r))+" |" for r in rows), ""]
@@ -144,12 +159,12 @@ class Read:
         lab = lambda V: "NOORD" if V == 0 else f"V = {V:g}"
         self.accuracy("P1: accuracy at every value of the evidence (reference: V = 20,000)", [(lab(V), X[V]) for V in grid], ref, "p1_accuracy")
         self.spending("P1: what was bought", [(lab(V), 5, "PROP" if V else "NOORD", V) for V in grid if V], "p1_spending")
-        own, rows = {V: self.own(X[V], DAYS[GIVEN.index(V)] if V in GIVEN else f"PROP_psi{int(V)}") for V in grid}, []
+        own, rows = {V: self.own(X[V], V) for V in grid}, []
         for V, v in own.items():
             a = sorted(v.values())
             rows.append([lab(V), len(a), sum(u < 0 for u in a), sum(u > 0 for u in a), *([f"{(a[(len(a)-1)//2]+a[len(a)//2])/2:+.1f}", f"{a[0]:+.1f}", f"{a[-1]:+.1f}"] if a else "---")])
         self.table("P1: the trees with an error, scored against the true tree on their own readings (H less the truth's)", ["", "trees with an error", "the readings prefer the wrong tree", "the search missed the true tree", "median", "lowest", "highest"], rows, "p1_errors")
-        miss = {c for c, v in own[0.].items() if v > 0}
+        miss = {c for (c, _), v in own[0.].items() if v > 0}
         C, rows = sorted(ref), []
         G = [L.group(ref[c]) for c in C]
         for a, b in zip(grid, grid[1:]):
@@ -190,7 +205,7 @@ class Read:
 
     # -------------------------------------------------------------- P2
     def P2(self, values=(20000., 5000., 1250.), x=5):
-        L, diff = self.L, {}
+        L, diff, cut, miss = self.L, {}, {}, []
         for V in values:
             P, N = self.at(V, x), self.at(0., x)
             B = {m: self.at(V, x, m) for m in RULES}
@@ -204,13 +219,25 @@ class Read:
                 f = lambda X: {c: X[c] for c in ok}
                 med = every[len(every)//2] if len(every) % 2 else (every[len(every)//2-1]+every[len(every)//2])/2
                 diff[V, m] = {c: dict(P[c], kept=P[c]["kept"]-B[m][c]["kept"]) for c in P}
+                own = self.own(B[m], V, x, m)
+                F, lost, k = self.found(B[m], own), {q for q, v in own.items() if v > 0}, sum(len(a["all"]) for a in B[m].values())
+                cut[V, m] = {c: dict(P[c], kept=P[c]["kept"]-F[c]["kept"]) for c in F}
+                miss.append([f"{m}, V = {V:g}", k, len(own), len(own)-len(lost), len(lost), f"{sum((r['n']-r['kept'])/len(a['all']) for c, a in B[m].items() for r in a['all'] if (c, r.get('rep', 1)) in lost):.1f} of {sum(a['n']-a['kept'] for a in B[m].values()):.1f}",
+                             self.ci(L.pair(P, B[m])), self.ci(L.pair({c: P[c] for c in F}, F)), self.ci(L.pair({c: P[c] for c in F}, F, "right")), len(F)])
                 rows.append([m, self.ci(L.pair(P, B[m])), self.ci(L.pair(P, B[m], "right")), self.fewer(P, B[m]), f"{med:.3f}", "met" if med >= MATCH[0] else "NOT met", f"{100*sum(v < MATCH[0] for v in every)/len(every):.0f}", f"{every[0]:.2f}",
                              len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
             self.table(f"{x} + 1, V = {V:g}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "settled / PROP's settled, median over the days", "registered limit 0.95", "days below 0.95, %", "lowest",
                        "cases where PROP bought nothing", f"cases whose mean ratio lies in {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{V:g}_pairs")
-        rows = [[f"{m}: V = {V:g} against V = {values[0]:g}", self.ci(L.pair(diff[V, m], diff[values[0], m]))] for V in values[1:] for m in RULES]
+        self.table(f"{x} + 1: missing evidence or a missed tree? The rules' trees with an error, scored against the true tree on their own readings", ["rule and setting", "days", "with an error", "the readings prefer the wrong tree", "the search missed the true tree",
+                   "misplaced in the days with a missed tree (mean of the repetitions)", "PROP less the rule, all days: MAST, points", "without the days with a missed tree: MAST, points", "complete paths, points", "cases left"], miss, f"{x}p1_missed")
+        rows = []
+        for V in values[1:]:
+            for m in RULES:
+                C = set(cut[V, m]) & set(cut[values[0], m])
+                f = lambda X: {c: X[c] for c in C}
+                rows.append([f"{m}: V = {V:g} against V = {values[0]:g}", self.ci(L.pair(diff[V, m], diff[values[0], m])), self.ci(L.pair(f(cut[V, m]), f(cut[values[0], m])))])
         if rows:
-            self.table(f"{x} + 1: is PROP's lead over a rule larger when less is spent?", ["rule and setting", "change of the lead, points"], rows, f"{x}p1_lead")
+            self.table(f"{x} + 1: is PROP's lead over a rule larger when less is spent?", ["rule and setting", "change of the lead, points", "the same without the days with a missed tree"], rows, f"{x}p1_lead")
 
     # -------------------------------------------------------------- P3
     def P3(self, values=(20000., 5000.)):

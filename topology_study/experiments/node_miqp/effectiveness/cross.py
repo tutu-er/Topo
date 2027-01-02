@@ -1,12 +1,14 @@
 """Every final tree of a case, and the true tree, scored on the readings of each of its probing days. No search: the readings are rebuilt from the logged orders, as the day end does.
 
     PTID_ETA_HOURS=120 PTID_PENALTY=p2 python -B cross.py RUNS OUT.jsonl [WORKERS]        needs the code (ptid) and its diagnostics on the path
-    PTID_ETA_HOURS=24X PTID_PENALTY=p2 python -B cross.py own RUNS OUT.jsonl WORKERS GROUP...        the days of finished groups (P1 to P3) whose tree is not exact: each only against the truth, on its own readings
+    PTID_ETA_HOURS=24X PTID_PENALTY=p2 python -B cross.py own RUNS OUT.jsonl WORKERS GROUP[:REGEX]...        the days of finished groups (P1 to P3) whose tree is not exact: each only against the truth, on its own readings;
+                                                                                                             REGEX: only the days whose name begins with a match
 
 Cases: every one in which NOORD's tree or one of PROP's trees (a quarter, one, four times psi) is not exact. For a day and a tree, H less the true tree's H on that day's readings:
 above 0: the readings prefer the truth, so a search that ends elsewhere has missed it; below 0: the readings prefer the wrong tree, and no search by H can help."""
 import json
 import os
+import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -71,9 +73,10 @@ def own(runs, out, workers, *groups):
     from ptid.runs import main_cases as mc
     J, n = [], 0
     for g in groups:
+        g, _, only = g.partition(":")
         assert (Path(runs)/"PIPE"/g/"PASSED").exists(), g
         for D in sorted((Path(runs)/"PIPE"/g/"jobs").iterdir()):
-            if (D/"day.jsonl").exists():
+            if (D/"day.jsonl").exists() and re.match(only, D.name):
                 r = json.loads(open(D/"day.jsonl", encoding="utf-8").readline())
                 c, e, S = r["feeder"], json.load(open(D/"end.json", encoding="utf-8"))[r["feeder"]], r["splits"]["1"]
                 assert S["hours"] == int(os.environ["PTID_ETA_HOURS"])+24 and os.environ.get("PTID_PENALTY") == "p2", D.name

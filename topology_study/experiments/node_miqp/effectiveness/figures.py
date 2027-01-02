@@ -1,5 +1,6 @@
 """The four figures of P0, from figdata/p0_*.csv alone.   python -B figures.py OUTDIR        needs evidence/style.py on the path
-The figure of P1, from results/figdata/P1_all_*.csv alone.   python -B figures.py p1 OUTDIR"""
+The figure of P1, from results/figdata/P1_all_*.csv alone.   python -B figures.py p1 OUTDIR
+The figure of P2, from results/figdata/P2_NAME_*.csv alone.   python -B figures.py p2 OUTDIR NAME        NAME: seed81 or all"""
 import csv
 import sys
 from pathlib import Path
@@ -180,8 +181,56 @@ def p1(plt, out):
     plt.close(fig)
 
 
+def p2(plt, out, name):
+    """P2: PROP and the two rules at the same money, at three levels of spending; PROP's lead with and without the days whose search missed the true tree."""
+    def rows(part, key=""):
+        with open(Path(out)/"results/figdata"/f"P2_{name}_5p1_{part}.csv", encoding="utf-8", newline="") as g:
+            return {r[key]: r for r in csv.DictReader(g)}
+    num = lambda v: [float(t) for t in v.replace("[", "").replace("]", "").replace(",", " ").split()[:3]]
+    LEVEL, ARMS = (1250, 5000, 20000), (("PROP", S.ORDERS, "o"), ("RAND-H", RAND, "s"), ("EXC", EXC, "^"))
+    T, B = {V: rows(f"V{V}_accuracy") for V in LEVEL}, {V: rows(f"V{V}_spending") for V in LEVEL}
+    fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.8))
+    fig.subplots_adjust(left=.07, right=.985, top=.80, bottom=.15, wspace=.18)
+    a, b = axes
+    zero = num(T[5000]["NOORD"]["MAST, % [95%]"])
+    for i, (m, c, k) in enumerate(ARMS):
+        x = [float(B[V][m]["settled, CNY a day"]) for V in LEVEL]
+        y = [num(T[V][m]["MAST, % [95%]"]) for V in LEVEL]
+        a.plot([0, x[0]], [zero[0], y[0][0]], color=c, lw=.9, alpha=.45, zorder=1)              # nothing of this comparison was run between
+        a.errorbar([v+7*(i-1) for v in x], [t[0] for t in y], [[t[0]-t[1] for t in y], [t[2]-t[0] for t in y]], fmt=k, ls="-", lw=1.4, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4-i)
+    a.errorbar([0], zero[:1], [[zero[0]-zero[1]], [zero[2]-zero[0]]], fmt="D", ms=5.5, color=S.NOORD, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
+    for V in LEVEL:
+        a.annotate(f"{V:,}", (float(B[V]["PROP"]["settled, CNY a day"]), 100.1), ha="center", va="bottom", fontsize=6.7)
+    a.set_ylim(min(94.9, zero[1]-.2), 100.6)
+    a.set_xlim(-25, 665)
+    a.set_xlabel("settled payment, CNY a day (mean of the cases)")
+    a.set_ylabel("MAST accuracy, % of customers")
+    S.title(a, "a", "Accuracy at the same spending; above: V in CNY")
+    M = rows("missed", "rule and setting")
+    for j, (m, c, k) in enumerate(ARMS[1:]):
+        for i, V in enumerate(LEVEL):
+            r = M[f"{m}, V = {V}"]
+            for dx, col, face in ((-.055, "PROP less the rule, all days: MAST, points", c), (.055, "without the days with a missed tree: MAST, points", "white")):
+                d, lo, hi = num(r[col])
+                b.errorbar(i+.26*(2*j-1)+dx, d, [[d-lo], [hi-d]], fmt=k, ms=5.5, color=c, mfc=face, mec=c, mew=1., elinewidth=.9, capsize=2)
+    b.axhline(0, color="#555555", lw=.8)
+    b.set_xticks(range(3), [f"V = {V:,}\n{float(B[V]['PROP']['settled, CNY a day']):.0f} CNY a day" for V in LEVEL])
+    b.set_xlim(-.55, 2.55)
+    b.set_ylabel("PROP's lead, points of MAST")
+    S.title(b, "b", "Lead over each rule; open: search failures left out")
+    for ax in axes:
+        ax.grid(axis="y")
+    L = plt.Line2D
+    fig.legend(handles=[L([], [], color=S.NOORD, marker="D", ls="", ms=5.5, label="NOORD"), *(L([], [], color=c, marker=k, lw=1.4, ms=5.5, label=m) for m, c, k in ARMS)], loc="upper left", bbox_to_anchor=(.06, 1.), ncol=4, frameon=False, columnspacing=1.6, handletextpad=.5)
+    S.save(fig, Path(out)/"figures", f"p2_fig1_same_money_{name}")
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     plt = S.begin()
+    if sys.argv[1] == "p2":
+        p2(plt, sys.argv[2], sys.argv[3])
+        sys.exit()
     if sys.argv[1] == "p1":
         p1(plt, sys.argv[2])
         sys.exit()
