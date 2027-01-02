@@ -1,7 +1,7 @@
 # P1: how much does the value of evidence have to be?
 
 Written 2027-01-01, after all 48 M cases (development seeds 81 to 86). One day with orders after five ordinary days. New: 192 days at V = psi m = 312.5, 625, 1,250 and 2,500 CNY. Reused: NOORD (V = 0), 5,000, 20,000 (the default) and 80,000. Only V differs.
-Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending", fixed before the runs. Tables: `results/P1_all.md`. Figure: `figures/p1_fig1_money`. Seed 81 alone, reported first: the last section and `results/P1_seed81.md`.
+Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending", fixed before the runs. Tables: `results/P1_all.md`. Figure: `figures/p1_fig1_money`. Seed 81 alone, reported first: the last section and `results/P1_seed81.md` (now with the two lower values).
 
 ## The answer in short
 
@@ -72,6 +72,28 @@ One day at 181 CNY after five ordinary days is better than six ordinary days by 
 - Development cases, microgrids only. In sets without microgrids orders brought little at any value (P0).
 - 0.5 points are 15 customers, as many as the default misplaces in all. The limit was fixed before the runs, and the half limit is given beside it for that reason.
 - Not tested: V below 312.5. In the days at V = 312.5, 55% of the money lies in hours whose orders would pay on average already at V = 78, and 26% at V = 20. So lower values would still buy, but what accuracy that gives cannot be read from these days.
+
+## Two lower values, seed 81 (2027-01-02, 8 cases)
+
+P1 found the same accuracy at its lowest value as at the default, so the least money that is enough stayed open. The user agreed to two more values, V = 19.53 and 78.1 CNY (registered before their runs, the last ones whatever they show). Seed 81 first; the 40 cases of seeds 82 to 86 are running.
+
+| V, CNY | settled, CNY a day | hours with orders | MAST, % [95%] | misplaced (of 498) | complete paths, % | cabinet lines | trees without error | certified: correct / wrong |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 0 (NOORD) | 0 | 0 | 96.99 [95.24, 99.08] | 15 | 74.7 | 6 / 10 | 3 / 8 | 1 / 0 |
+| **19.53** | 38 | 4.4 | 97.99 [96.83, 99.19] | 10 | 85.1 | 8 / 10 | 5 / 8 | 1 / 0 |
+| **78.1** | 69 | 5.9 | 97.99 [95.13, 100] | 10 | 83.5 | 7 / 10 | 5 / 8 | 1 / 1 |
+| 312.5 | 176 | 10.9 | 99.80 [99.46, 100] | 1 | 94.8 | 9 / 10 | 7 / 8 | 2 / 0 |
+| 1,250 | 376 | 18.2 | 100 | 0 | 100 | 10 / 10 | 8 / 8 | 3 / 0 |
+| 20,000 (default) | 608 | 23.2 | 99.80 [99.42, 100] | 1 | 99.6 | 10 / 10 | 7 / 8 | 5 / 0 |
+
+- *On this seed the low-investment region begins to show.* At 38 and 69 CNY a day 10 customers stay misplaced, against 15 without orders and 1 at 176 CNY. The gain over NOORD is +1.00 points at both values and is not shown ([0.00, +2.19] and [-0.39, +2.50]).
+- *Neither value is comparable with the default* by the fixed rule: -1.81 points [-3.17, -0.41] and -1.81 [-4.87, +0.41].
+- *The step from 78.1 to 312.5 is the largest* (+9 customers for 107 CNY a day) but rests on two cases, [0.00, +4.33].
+- *One of the three wrong trees at each value is a missed tree, not missing evidence:* M2p_1, where the search at V = 78.1 missed a true tree that scores 6.8 better. It holds 8 of the 10 misplaced customers there, and 4 of the 10 at V = 19.53. Without it the counts are 2 and 6.
+- *The wrong certificate at V = 78.1* is PROP's first on seed 81 in this study: a false cabinet line of M2p_0 with a gap of 4.63, just above m = 4.6. The same weak spot as on all 48 cases above, in another case.
+- Every case bought something; no day was without orders.
+
+All 16 days passed the same checks as P1. Eight cases decide nothing here: the reading on all 48 cases counts.
 
 ## Seed 81 alone, as first reported (2027-01-01, 8 cases)
 

@@ -6772,7 +6772,7 @@ from the delivered energy, the cap, and repetitions 1 to 5 of RAND-H and 1 of EX
 at hour 96 the same for every method) is checked on seeds 82-86 too. EFDa8286 and EFDb8286 wait for EFDa81 and EFDb81 to pass (1) to (3).
 (4) *Limits and solver ends.* No order may make a contracted import go over its limit (`validation/economics.py`, and the package's own check); a stopped problem without a known gap is counted apart and never as closed.
 *Found so far:* all stored days of seed 81 and P1 pass (1), (2) and (4): 288 days of this study, 2,468 of the earlier ones. P0 is completed from stored days (P0_REPORT.md, section 5).
-(2) holds for the 144 rule days of seed 81 at the three values and the 240 of seeds 82-86 at V = 20,000; EFMa8286 and EFMb8286 went on at 04:08 UTC. (3) holds for six of the eight 4 + 1 cases of seed 81 (M0, M1, M2s; 41 days); M2p_0 and M2p_1 are not finished, so EFDa8286 and
+(2) holds for the 144 rule days of seed 81 at the three values and the 240 of seeds 82-86 at V = 20,000; EFMa8286 and EFMb8286 went on at 04:08 UTC. EFVb81 passed (1) and (4) and EFVb8286 went on at 07:07 UTC; EFMa8286 (240 days) passed (1), (2) and (4). (3) holds for six of the eight 4 + 1 cases of seed 81 (M0, M1, M2s; 41 days); M2p_0 and M2p_1 are not finished, so EFDa8286 and
 EFDb8286 wait. 25 and more faults made on purpose for (2) and 11 for (3) were all found (test_effectiveness.py, test_window.py). Code: `8cba147f` holds the checks; the runs keep d10a7409.
 
 **Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
