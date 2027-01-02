@@ -89,6 +89,19 @@ EFFECT = {k+p: x for p in ("81", "8286") for k, x in {
     "EFDb": _g("EFD", "adopted", [D1], [D1], ("PROP", *_RULES), value=_v("psi5000"), eta=96, hours=(120,), start_settings="adopted")}.items()}
 
 
+def registered(name):
+    """The name of every job that a group of the study of V must hold, from the protocol alone (never from the plan file or from what is there): four layouts, two draws, one seed or five; RAND-H five times, EXC once; the 4 + 0 starts
+    in EFDa only."""
+    if name not in EFFECT:
+        raise Refused(f"{name}: no registered list of jobs")
+    g, out = EFFECT[name], []
+    for c in (f"{x}_{k}_s{s}" for s in ((81,) if name.endswith("81") else range(82, 87)) for x in ("M2p", "M2s", "M0", "M1") for k in (0, 1)):
+        for m in g["methods"]:
+            out += [f"NOORD_{c}"] if m == "NOORD" else [f"{m}{r}_{t}_{c}" for t in g["value"] for r in {"PROP": ("",), "RAND-H": (1, 2, 3, 4, 5), "EXC": (1,)}[m]]
+        out += [f"start_{c}"]*(name[:-len("81" if name.endswith("81") else "8286")] == "EFDa")
+    return sorted(out)
+
+
 def group_of(name):
     """A group's settings, from either list."""
     if name not in GROUPS and name not in EFFECT:
@@ -311,8 +324,9 @@ def days(runs, groups=None):
 def main(runs, *groups):
     """Every stored run of the archive against its group; prints one line a group. groups: only these days (the study of V: `EFFECT`)."""
     from collections import Counter, defaultdict
-    N, bad, short, seen = defaultdict(Counter), [], Counter(), set()
+    N, bad, short, seen, there = defaultdict(Counter), [], Counter(), set(), defaultdict(set)
     for g, job, method, rep, psi, case, r, e in days(runs, groups):
+        there[g].add(job)
         try:
             V = value_in(g, method, psi)
             k = (group_of(g)["settings"], g if g not in EFFECT else "study of V", *experiment(r["splits"]["1"]["hours"]//24-1, method, rep, V, case))
@@ -324,6 +338,9 @@ def main(runs, *groups):
             N[g][(w["settings"], w["commit"][:8], f"cap {w['cap']}", f"V = {V:.10g}" if g in EFFECT and method != "NOORD" else "")] += 1
         except Refused as x:
             bad.append(str(x))
+    for g in groups:                                                                                     # nothing missing, and nothing that was not planned
+        want = {j for j in registered(g) if not j.startswith("start")} if g in EFFECT else there[g]
+        bad += [f"{g}: {j} is missing" for j in sorted(want-there[g])]+[f"{g}: {j} is not registered" for j in sorted(there[g]-want)]
     for g in [*PASSIVE, *TRANSFER] if not groups else ():
         D = Path(runs)/"PIPE"/g
         for p in sorted((D/"jobs").glob("*/row.json")) if (D/"PASSED").exists() else ():

@@ -6803,7 +6803,21 @@ that it replays differ. `matched.py` compares the two groups of a part in the sa
   second reading (0.95 to 1.05) is on the cases. Each number says which it is.
 - *An unknown gap.* A problem that stopped without a finite bound (an order) or whose record holds no gap (a tree) has an unknown gap. It is counted by itself, and medians, quantiles and largest values are over the known gaps only. Until now the order problems' medians counted it as 100%.
 
-**Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
+**Gates in the queue (2027-01-02, 14:56 UTC, before any day of seeds 82-86 of P3 and P2c).** The user (2027-01-02): "Integrate the independent `matched.py` and `window.py` checks into the scheduler. Do not release seeds 82-86 until all required seed-81
+cases, repetitions and enhanced checks have passed. Prevent incomplete groups from passing silently." Until now a person ran these checks on the PC and then took a PAUSE file away. Now each check is a group of the queue (`effectiveness/gate.py`, installed by `eff_gate.sh`):
+
+| gate | checks | and lets start |
+|---|---|---|
+| EFGa81 | EFDa81 (4 + 1, V = 20,000): records, and the full window check of each of the 8 cases | EFDa8286 |
+| EFGb81 | EFDb81 (4 + 1, V = 5,000) together with EFDa81: records, and the full window check of each case with a PROP day of both values replayed | EFDb8286 (with EFDa8286, whose starts it uses) |
+| EFGc81 | EFMc81 (V = 312.5): records | EFMc8286 |
+| EFGa8286, EFGb8286, EFGc8286 | the same for seeds 82-86; the full window check of all 40 cases at both values | nothing; they say that the group may be read |
+
+*Records* are: the group complete against the register; the validation package (gates (1) and (4)); `matched.py` (2), for 4 + 1 over both values; the logged part of `window.py` (3). *The register* is `validation/settings.py`, `registered`: every job's name from the protocol, never from the plan file or from what is in the folder. It closes
+three ways in which a group could have passed with days missing: the validation package left out a job without done.json and did not say so; `matched.py` took its cases from PROP's days that were there; `window.py all` from the starts that were there. All three now refuse. Each output must still have the digest that its job wrote, and the gate's last
+step refuses days that changed after they were checked. A refused check holds its gate, and what is behind it never starts. Each comparison is released by its own seed 81, as registered. Tests: `test_gate.py` (17 faults in a gate, 4 in real records, and the queue's own launch rule on the real plan files).
+
+**Scripts.** `eff_job.py` (groups, one job, a group's check), `gate.py` and `eff_gate.sh` (the gates), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
 `cleanup/bm_job.py`, on `remaining/jobqueue.py`.
 
 ### Phase D: the paper (this PC, during B and C)

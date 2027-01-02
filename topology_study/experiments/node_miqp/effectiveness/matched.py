@@ -13,6 +13,7 @@ Plain Python: nothing of ptid and (but for the list of registered values) none o
   targets       target(h) = PROP's settled money of hour h + the carry; carry = target less what this hour settled; nothing bought in other hours; committed never above the target; the last carry is what the day left unspent, and
                 settled + unspent = PROP's settled money
   cap           max(1, round(0.2 N)) kW, the same for both
+  cases         the eight registered microgrid cases of each seed (4 layouts, 2 draws), no more and no fewer: with a case missing in PROP's days and in the rules' the check would otherwise not notice
   repetitions   RAND-H 1 to 5 and EXC 1 for every case, and no two repetitions with the same orders (but where nothing could be bought)
   --rec         the records that the tables are made from hold these sums
 
@@ -38,6 +39,7 @@ PLAN = {**{f"BMK{p}": (5, 20000., f"CLN{p}", "new") for p in ("81", "8286")}, **
         **{f"EFMb{p}": (5, 1250., f"EFV{p}", "PROP_psi1250") for p in ("81", "8286")}, **{f"EFMc{p}": (5, 312.5, f"EFV{p}", "PROP_psi312") for p in ("81", "8286")}, **{f"EFDa{p}": (4, 20000., f"EFDa{p}", "PROP_psi20000") for p in ("81", "8286")},
         **{f"EFDb{p}": (4, 5000., f"EFDb{p}", "PROP_psi5000") for p in ("81", "8286")}}
 CNY, KW = 1e-9, 5e-7+1e-9                                                         # equal money; an order is logged to 1e-6 kW
+cases = lambda group: {f"{x}_{k}_s{s}" for s in ((81,) if group.endswith("81") else range(82, 87)) for x in M_LAYOUTS for k in (0, 1)}                   # the registered cases of a group
 short = lambda case: "_".join(case.split("_")[i] for i in (3, 4, 6))
 
 
@@ -167,6 +169,7 @@ def check(runs, groups, rec=()):
                         p = row(D/"day.jsonl")
                         need(p["budget"]["value"] == v and v not in props[c], f"{h}/{D.name}: V = {p['budget']['value']} in the row, or this value twice")
                         props[c][v] = (p, D.name)
+        need({c for c in props if V in props[c]} == cases(g), f"{g}: PROP's days at V = {text(V)} are those of {sorted(c for c in props if V in props[c])}, must be {sorted(cases(g))}")
         for c, P in props.items():
             S = [(p["splits"]["1"]["start"], p["splits"]["1"]["penalty"]["eta"]) for p, _ in P.values()]
             need(all(s == S[0] for s in S), f"{c}: PROP's days at V = {', '.join(map(text, P))} have other starts or eta")

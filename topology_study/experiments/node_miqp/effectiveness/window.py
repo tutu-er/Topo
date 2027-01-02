@@ -1,6 +1,7 @@
 """Does a 4 + 1 day use exactly four ordinary days, and nothing of what comes later? (EXPERIMENTS.md, "Probing effectiveness and spending", checks added 2027-01-02)
 
-    PTID_ETA_HOURS=96 python -B window.py OUT.json JOBS[,JOBS] X SHORT [SHORT ...] [--logs]        JOBS: the job folders of the 4 + 1 groups of one part, V = 20,000 and 5,000 together (EFDa81/jobs,EFDb81/jobs); X = 4; SHORT: M1_0_s81, or all
+    PTID_ETA_HOURS=96 python -B window.py OUT.json JOBS[,JOBS] X SHORT [SHORT ...] [--logs]        JOBS: the job folders of the 4 + 1 groups of one part, V = 20,000 and 5,000 together (EFDa81/jobs,EFDb81/jobs); X = 4; SHORT: M1_0_s81, or all:
+                                                                     every registered case of the groups' seeds (one that is missing stops the check)
                                                                      --logs: only the logged part (seconds). The whole check needs the code of the runs; nothing is solved.
 
 The two values share one start: EFDa made it, EFDb has no start job of its own. It is therefore looked for in all folders and must be there once.
@@ -203,7 +204,8 @@ if __name__ == "__main__":
     out, folders, X, *cases = [a for a in sys.argv[1:] if a != "--logs"]
     folders, X = [Path(J) for J in folders.split(",")], int(X)
     if cases == ["all"]:
-        cases = sorted(p.parent.name[6:] for J in folders for p in J.glob("start_*/start.jsonl"))
+        from validation.settings import registered
+        cases = sorted({"_".join(j.split("_")[-3:]) for J in folders for j in registered(J.resolve().parent.name)})
     if only:
         R = [dict(case=c, days=len(D), eta=eta, problems=bad) for c in cases for _, D, _, eta, bad in [logs(folders, X, c)]]
     else:

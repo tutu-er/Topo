@@ -10,6 +10,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parents[2]/"paper/scripts")]
@@ -259,7 +260,7 @@ def test_an_unknown_gap_is_never_a_number():
     assert H.solver(old) == H.solver(day), "a 1 that only stood for an unknown gap is not read as 100%"
 
 
-def archive(root, change=None):
+def archive(root, change=None, cases=("M1_0_s81",)):
     """A small archive: one case, PROP at 1,250 and 5,000 (groups EFV81, PSN81), the two rules of EFMb81. change(folder) spoils it."""
     J = Path(root)/"PIPE"
     world = dict(case=CASE, fields=456, sha256="a")
@@ -271,7 +272,8 @@ def archive(root, change=None):
             put("EFMb81", f"{m}{k}_psi1250_M1_0_s81", rule_day(m, k))
     if change:
         change(J)
-    return M.check(root, ["EFMb81"])
+    with patch.object(M, "cases", lambda g: set(cases)):                                                    # the small archive's own register
+        return M.check(root, ["EFMb81"])
 
 
 def test_the_groups_check():
@@ -298,6 +300,24 @@ def test_the_groups_check():
             else:
                 got = refused(archive, d, change)
                 assert word in got, (name, got)
+    with tempfile.TemporaryDirectory() as d:                                                                 # a registered case that is missing everywhere, in PROP's days and in the rules'
+        assert "must be ['M1_0_s81', 'M1_1_s81']" in refused(archive, d, None, ("M1_0_s81", "M1_1_s81"))
+
+
+def test_a_case_or_a_day_that_is_missing_everywhere_is_noticed():
+    """The register comes from the protocol, and the validation package compares a group with it."""
+    for g in S.EFFECT:
+        R = S.registered(g)
+        days = [j for j in R if not j.startswith("start")]
+        assert len(R) == len(set(R)) and {"_".join(j.split("_")[-3:]) for j in R} == M.cases(g)
+        assert len(days) == len(M.cases(g))*sum({"PROP": len(S.EFFECT[g]["value"]), "NOORD": 1, "RAND-H": 5, "EXC": 1}[m] for m in S.EFFECT[g]["methods"]), g
+    refused(S.registered, "BMK81")
+    all_ = [("EFV81", j, *S.of_job(j), "_".join(j.split("_")[-3:]), dict(splits={"1": dict(hours=144)}), None) for j in S.registered("EFV81")]
+    for there, missing in ((all_, 0), (all_[:-1], 1), ([x for x in all_ if not x[1].endswith("M0_0_s81")], 4)):
+        said = []
+        with patch.multiple(S, days=lambda runs, groups: iter(there), check_day=lambda *a: dict(settings="adopted", commit="d" * 8, cap=3), check_end=lambda *a: None), patch("builtins.print", lambda *a: said.append(" ".join(map(str, a)))):
+            assert S.main("no archive", "EFV81") == bool(missing)
+        assert sum(x.count("is missing") for x in said) == missing, said[-1][:300]
 
 
 # ------------------------------------------------------------------ the tables
