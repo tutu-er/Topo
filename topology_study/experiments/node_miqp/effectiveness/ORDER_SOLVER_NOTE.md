@@ -60,22 +60,23 @@ the results hold this, because they are measured on the days as they were run. K
 **What.** In hours 0 to 2 the PC rebuilt another predicted gain for the same stored order than the server had logged (168 against 140 CNY in hour 0). The server's own rebuild gives the logged value exactly. The cause is customer 46. It has no active power in the whole record, so the record says nothing about its own service cable. The fit then returns some value between the
 bounds, and which one depends on the computer.
 
-That alone would be harmless. But the prediction of an order (`ptid/method/probe.py`, `prediction`) treats that arbitrary value **as if it were known exactly**: the covariance of the fitted parameters is a pseudo-inverse, which gives zero uncertainty to a parameter about which there is no information, where it should give a very large one. The leader and its rival get
-different arbitrary values, so an order to this customer seems to tell them apart. In truth both can fit the reading by choosing another cable.
+That alone would be harmless. But the prediction of an order (`ptid/method/probe.py`, `prediction`) uses this arbitrary value, and eq. 13 counts no uncertainty for the response to an order (it counts that of the passive part only). The leader and its rival get different arbitrary values (example: 0.998 pu in the leader, 0.000 in a rival, from the same record), so an order to
+this customer seems to tell them apart. In truth both can fit the reading by choosing another cable.
 
 **How common.** 109 of the 2,988 customers in the 48 M cases have (almost) no active power in the record (mean below 0.1% of the median customer's); 42 cases have at least one. About 10% of the money that PROP orders goes to them at V = 20,000 (2,847 of 27,423 CNY), 11% at 1,250 and 17% at 312.5.
 
-**Does the counted gain arrive?** Read from the stored days of all 48 cases: the gain that an hour's order was credited with, and how much of it was there one hour later (share, with its 95% interval over the cases):
+**Does the counted evidence arrive?** Read from the stored days of all 48 cases: the evidence e that an order was predicted to bring on a question (units of H, questions with e of at least 1), and how far the question's gap moved in the next hour, in either direction. k is the delivered share: 1 as predicted, 0 nothing; evidence for the rival counts as evidence.
 
-| orders of PROP | V = 20,000: credited, arrived | share | V = 312.5: credited, arrived | share |
+| orders of PROP, V = 20,000 | questions | median e | median move | k [95%] |
 |---|---:|---:|---:|---:|
-| the first order to such a customer, hour 0 | 751, −42 | −0.06 [−0.17, 0.04] | 751, −43 | −0.06 [−0.16, 0.04] |
-| the first order to such a customer, later | 238, 18 | 0.07 [−0.06, 0.22] | 268, 20 | 0.07 [−0.06, 0.24] |
-| again to such a customer | 103, −46 | −0.44 [−0.76, 0.03] | 84, −45 | −0.53 [−0.87, −0.21] |
-| no such customer | 392, 136 | 0.35 [0.08, 0.65] | 361, 69 | 0.19 [−0.08, 0.43] |
+| the first order to such a customer, hour 0 | 392 | 13.1 | 0.27 | 0.00 [0.00, 0.00] |
+| the first order to such a customer, later | 129 | 12.3 | 0.27 | 0.00 [0.00, 0.00] |
+| again to such a customer | 41 | 2.5 | 2.0 | 0.56 [0.14, 0.81] |
+| no such customer, later hours | 161 | 2.0 | 2.0 | 0.73 [0.51, 0.95] |
 
-At V = 20,000, two thirds of all the gain that PROP credits to its orders (989 of 1,485) belongs to first orders to such customers, and almost none of it arrives. At hour 0 this is the order in 39 of the 48 cases. This reading has limits: it looks one hour ahead only, a question also moves for other reasons than the order, and the other orders do not deliver all of their
-credit either.
+At V = 20,000, two thirds of all the gain that PROP credits to its orders (989 of 1,485) belongs to first orders to such customers, and nothing of it arrives. At hour 0 this is the order in 39 of the 48 cases. Hours with such a first order are 6% of the ordering hours at V = 20,000 and 24% at V = 78.1.
+
+*Corrected on 2027-01-02, 15:25 UTC.* The first version of this section measured the arrived gain with its sign, so evidence for the rival counted as a loss. That was unfair to the other orders (it gave them a share of 0.35 instead of 0.73). It also named the covariance of the fitted cables as the cause; in the code the response to an order has no uncertainty at all.
 
 **What it means.**
 
@@ -83,4 +84,4 @@ credit either.
 - *It more likely holds PROP back than helps it:* some of its money, and often its first hour, go to orders that teach a cable instead of answering a question. Whether PROP would do better without it is **not known** and was not tested.
 - *It is a matter of the method*, not of the record: a repair changes which orders PROP places, and would need new probing days. So nothing was changed, and the runs of P2 and P3 go on with PROP as it is.
 
-The choice is the user's: keep PROP as it is and name this as a limitation, or plan a small test of a repair on seed 81 after this study has ended.
+The user chose to have a test planned (2027-01-02): `PLAN_CABLE_TEST.md`.

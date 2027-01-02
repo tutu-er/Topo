@@ -6819,7 +6819,7 @@ step refuses days that changed after they were checked. A refused check holds it
 
 **The order solver's "unbounded" hour (2027-01-02; `effectiveness/ORDER_SOLVER_NOTE.md`).** One of 27,178 stored order problems (EFVb8286, PROP at V = 78.125, M1_1, seed 84, hour 18) ended "unbounded". Rebuilt and repeated on both computers: a numerical fault of Gurobi's second solve in the same model, not of the formulation, which has a finite optimum by
 construction; every order that could pay was valued without a solver and none does. No stored result is affected. The validation package now refuses a group in which an order problem ends in any other way than proved or at its time limit, until the hour has been examined. Found on the way and left to the user, with nothing changed: the prediction of an order takes the cable
-of a customer without any power in the record as exactly known, so PROP credits such orders with gain that does not arrive.
+of a customer without any power in the record as exactly known, so PROP credits such orders with gain that does not arrive. The user (2027-01-02): "Plan the test". The plan is `effectiveness/PLAN_CABLE_TEST.md` (one repaired version, PROP-C; seed 81 first); nothing of it is registered or run before the user's own yes.
 
 **Scripts.** `eff_job.py` (groups, one job, a group's check), `gate.py` and `eff_gate.sh` (the gates), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
 `cleanup/bm_job.py`, on `remaining/jobqueue.py`.
