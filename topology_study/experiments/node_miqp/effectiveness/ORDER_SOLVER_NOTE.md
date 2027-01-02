@@ -49,7 +49,7 @@ From now on the validation package names every order problem that ends in any ot
 536 of the 27,178 order problems have no finite bound in the log. They are reported apart, as "unknown". Two causes were seen, and in both the solver did have a bound that the code did not keep:
 
 - **No solution was found in the time.** One such hour was solved again (V = 19.53, M2p_0, seed 86, hour 0, 12 open questions): after 20 seconds the solver had a bound of 59 CNY but no solution, not even "buy nothing", because the code gives it a starting point only when its short list has found an order that pays. The code then records "no bound" and buys nothing. In a longer
-  solve the bound was down to 2.6 CNY after two and a half minutes, so at most 2.6 CNY of value was missed in that hour.
+  solve the same problem was solved after 215 seconds: no order pays there, so nothing was missed in that hour.
 - **Only the last round is recorded.** When an earlier round was solved and a later one stopped early or failed, the earlier valid bound is dropped. This is what turned the hour of section 1 into "unknown": its first round had proved 0.000005 CNY.
 
 How many of the 536 belong to each cause cannot be read from the logs. By value of V: 161 at 19.53, 152 at 78.1, 89 at 312.5, 62 at 625, 30 at 1,250, 17 at 2,500, 14 at 5,000, 9 at 20,000, 2 at 80,000 (each distinct stored day once, all studies together). In 535 of them no order was placed. So at low V an order that pays may sometimes have been missed;

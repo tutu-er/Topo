@@ -320,6 +320,32 @@ def test_a_case_or_a_day_that_is_missing_everywhere_is_noticed():
         assert sum(x.count("is missing") for x in said) == missing, said[-1][:300]
 
 
+def test_the_summary_refuses_a_gap():
+    """summary.py, `complete`: a registered day without a record, a record twice, a wrong tree without its score, and a passed group whose records are not given are all refused; a group that has not passed is only named."""
+    import summary
+    from types import SimpleNamespace
+    jobs = S.registered("EFV81")
+    def go(change=None):
+        with tempfile.TemporaryDirectory() as d:
+            D = Path(d)/"PIPE/EFV81"
+            for j in jobs:
+                (D/"jobs"/j).mkdir(parents=True)
+                (D/"jobs"/j/"done.json").write_text("{}")
+            (D/"PASSED").write_text("")
+            R = [dict(case=f"main_edp_dev_{'_'.join(j.split('_')[2:4])}_n52_s81", method="PROP", point=summary.point(5, S.EFFECT["EFV81"]["value"][j.split("_")[1]]), exact=i > 2) for i, j in enumerate(jobs)]
+            less = {(5, r["case"], j): .1 for r, j in zip(R, jobs) if not r["exact"]}
+            files = [str(Path(d)/"rec_EFV81.json")]
+            if change:
+                change(D, R, less, files)
+            (Path(d)/"rec_EFV81.json").write_text(json.dumps(dict(records=R, hours=[])))
+            with patch.object(S, "EFFECT", {g: S.EFFECT[g] for g in ("EFV81", "EFMc81")}):
+                return summary.complete(d, files, SimpleNamespace(less=less))
+    assert go() == [["EFV81", 32, 32, 32, 3, 3, "complete"], ["EFMc81", 48, "-", "-", "-", "-", "not finished"]]
+    for change in (lambda D, R, less, f: R.pop(), lambda D, R, less, f: R.append(R[0]), lambda D, R, less, f: R.__setitem__(5, R[6]), lambda D, R, less, f: less.pop(next(iter(less))), lambda D, R, less, f: f.clear(),
+                   lambda D, R, less, f: f.append(f[0]), lambda D, R, less, f: (D/"jobs"/jobs[4]/"done.json").unlink()):
+        refused(go, change)
+
+
 # ------------------------------------------------------------------ the tables
 def reader(R):
     import lib
