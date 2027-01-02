@@ -58,13 +58,20 @@ def note(kind, status, size, seconds=0., **extra):
 
 
 def summary(margin):
-    """{search_tree, search_node, test_node: dict(solves, proved, stopped, gaps of the stopped ones in H, how many of those
-    are open by at least `margin`), repaired: fits solved again}: the solver check of a run."""
+    """The solver check of a run. {search_tree, search_node, test_node: dict(solves, proved, stopped, status: how many of the
+    stopped ones ended with which Gurobi status (9 time, anything else named by its number), gaps_h: their gaps in H (None: no
+    incumbent or no bound, so nothing is known), unknown: how many of these are None, open_by_margin: how many known gaps are at
+    least `margin`), starts: dict(solves, stopped) of the local searches, which prove nothing, repaired: fits solved again}.
+    A solve with an unknown gap is never counted as closed: it is in `stopped` and in `unknown`."""
     out = {}
     for name, steps, kind in (("search_tree", SEARCH_STEPS, "tree"), ("search_node", SEARCH_STEPS, "node"),
                               ("test_node", None, "node")):
         xs = [x for x in LOG if x["kind"] == kind and (x["step"] in SEARCH_STEPS) == (steps is not None)]
-        stopped = [x["gap"] for x in xs if x["status"] != gp.GRB.OPTIMAL]
-        out[name] = dict(solves=len(xs), proved=len(xs)-len(stopped), stopped=len(stopped), gaps_h=stopped,
-                         open_by_margin=sum(g is None or g >= margin for g in stopped))
-    return dict(out, repaired=sum(x["kind"] == "check" and x["what"] != "noise" for x in LOG))
+        ends = [x for x in xs if x["status"] != gp.GRB.OPTIMAL]
+        gaps = [x["gap"] for x in ends]
+        out[name] = dict(solves=len(xs), proved=len(xs)-len(ends), stopped=len(ends), gaps_h=gaps,
+                         status={str(s): sum(x["status"] == s for x in ends) for s in sorted({x["status"] for x in ends})},
+                         unknown=sum(g is None for g in gaps), open_by_margin=sum(g is not None and g >= margin for g in gaps))
+    local = [x["status"] != gp.GRB.OPTIMAL for x in LOG if x["kind"] == "local"]
+    return dict(out, starts=dict(solves=len(local), stopped=sum(local)),
+                repaired=sum(x["kind"] == "check" and x["what"] != "noise" for x in LOG))

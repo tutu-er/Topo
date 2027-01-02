@@ -133,6 +133,22 @@ def test_dual_breaks_ties_at_1e_9_on_full_scores():
     assert config.DUAL_TIE == 1e-9 < config.POLISH_MARGIN < config.M
 
 
+@pytest.mark.parametrize("H_leader, path", ((99., "leader"), (100.-5e-10, "new"), (101., "new")))
+def test_dual_returns_the_tree_of_the_path_it_reports(monkeypatch, H_leader, path):
+    """Both searches stand still here, so each keeps its own start; the two trees and their scores are given."""
+    canonical = sets.canonical
+    new, leader = canonical([(0, 1), (2, 3)]), canonical([(0, 1, 2), (3, 4)])
+    H, asked = {new: 100., leader: H_leader}, []
+    monkeypatch.setattr(day_end, "first_tree", lambda data, eta_hours: (SimpleNamespace(leaves=5), new, dict(pool_lines=[])))
+    monkeypatch.setattr(day_end, "search", lambda model, start: (asked.append(canonical(start)), (start, 1, "no change"))[1])
+    monkeypatch.setattr(day_end, "score", lambda model, tree: H[canonical(tree)])
+    _, tree, info = day_end.dual({}, leader)
+    assert asked == [new, leader] and info["path"] == path and canonical(tree) == (leader if path == "leader" else new)
+    assert info["H"] == H[canonical(tree)] and (info["H_new"], info["H_leader"]) == (100., H_leader) and not info["same_tree"]
+    _, tree, info = day_end.dual({}, new)                          # the leader is the new first tree: one search, path "new"
+    assert asked[2:] == [new] and info["same_start"] and info["path"] == "new" and canonical(tree) == new
+
+
 # ------------------------------------------------------------------ 2.4 money
 def test_the_spend_ratio_is_the_median_of_case_means():
     days, prop = {"a": [1., 3.], "b": [5.], "c": [9.], "d": [1.]}, {"a": 2., "b": 10., "c": 10., "d": 10.}
@@ -367,11 +383,15 @@ def finished_row(layout="A1", cap=10.):
     day["hours"][3].update(order={"4": .01}, cost=3., delivery=dict(settled=2., kwh_delivered=1.5, kwh_accepted=2., outside=0))
     run = dict(tree=tree, H=10.)
     tests = [dict(line=list(L), node_gap=9., move_gap=8., certified=True) for L in sets.junction_lines(tree)]
+    none = dict(solves=0, proved=0, stopped=0, gaps_h=[], status={}, unknown=0, open_by_margin=0)
+    solver = dict(search_tree=none, search_node=dict(solves=3, proved=1, stopped=2, gaps_h=[5., None], status={"9": 2}, unknown=1,
+                                                     open_by_margin=1), test_node=dict(none, solves=1, stopped=1, gaps_h=[None], status={"9": 1}, unknown=1))
+    day["solver"] = solver
     return json.loads(json.dumps(dict(
-        case=case.name, days=6, settings=config.record(), units=dict(bound_pu=1.), tree=tree,
+        case=case.name, days=6, settings=config.record(), certificate_solver=solver, units=dict(bound_pu=1.), tree=tree,
         accuracy=acc.accuracy(case.true_lines, case), certificates=tests, certificate_count=certs.count(tests, case),
         economics=eco.economics(day), day=day,
-        end=dict(path="new", H=10., H_new=10., H_leader=10., runs=dict(new=run, leader=run)))))
+        end=dict(solver=solver, path="new", H=10., H_new=10., H_leader=10., runs=dict(new=run, leader=run)))))
 
 
 @pytest.mark.parametrize("layout", EVALUATED)
@@ -393,6 +413,64 @@ def test_lines_are_told_apart_by_their_meters_when_a_load_is_modelled():
     assert certs.eligible([(0, 1), (2, 3), (0, 1, 2, 3), (0, 1, 2, 3, 6)], 6) == [(0, 1, 2, 3, 6)]
     assert certs.eligible([(0, 1), (2, 3), (0, 1, 2, 3, 4, 5)], 6) == []
     assert certs.eligible([(0, 1), (2, 3), (0, 1, 2, 3)], 6) == sets.junction_lines([(0, 1), (2, 3), (0, 1, 2, 3)])
+
+
+def test_an_order_may_not_push_a_microgrid_over_its_contract(monkeypatch):
+    """The battery's own rule keeps an order within the contracted import, and what a customer imports above its contract without any order is
+    its own. A battery without that rule is caught: each quarter-hour is logged, and the row is refused for it (`over_import`)."""
+    from ptid.prop.resources.participants import MicrogridPCC
+    case = Case("M1", 81, 0, 144)
+    people = MicrogridPCC(case, Simulator(case), 120)
+    mg, i, right = people.mg, int(np.argmax(people.mg.kw)), people.mg.ordered
+    people.charge[:] = mg.kwh/2
+    charge, u = people.charge.copy(), np.zeros(case.n)
+    u[i] = 1./BASE_KW
+
+    def careless(net, with_order, without, order):              # adds the order whatever the contract says
+        (_, _, _), (off, b) = right(net, with_order, without, np.zeros(case.n))
+        return (off+order, with_order+(off-net+order)/4, off-net+order), (off, b)
+    for contract, battery, order, over in ((mg.import_kw, right, u, 0), (mg.import_kw-1e3, right, u, 0), (mg.import_kw-1e3, right, None, 0),
+                                           (mg.import_kw, careless, u, 0), (mg.import_kw-1e3, careless, u, 4)):
+        people.hour, people.charge = 0, charge.copy()
+        with monkeypatch.context() as m:
+            m.setattr(mg, "import_kw", contract)
+            m.setattr(mg, "ordered", battery)
+            got = people.deliver(0, order)[2]
+        assert got["over_import"] == over and (order is None or got["kwh_accepted"] == pytest.approx(1.))
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_certificates_agree_with_themselves_and_the_studys_count_when_a_load_is_modelled(seed):
+    """Certificates, their count, the row's check and the study's count use the same lines, also with the load as one more leaf: a line with
+    and without the load is one line, a customer with the load is none, and neither is the line of all customers."""
+    data, _ = readings(seed, load_kw=1.5)
+    model, has = model_module.model_of(data)
+    assert has and model.leaves == model.n+1
+    n, rng = model.n, np.random.default_rng(seed)
+    tree = random_tree(rng, model.leaves, model.leaves)
+    lines = set(tree)
+    with_load = next((L for L in tree if n in L), None)
+    if with_load and len(with_load) > 2:                        # the same line without the load, and the whole side of the load
+        lines.add(tuple(i for i in with_load if i != n))
+    lines.add(tuple(range(n)))
+    tree = sets.canonical(lines)
+    tests = certs.certificates(model, tree)
+    by_meters = [tuple(i for i in t["line"] if i < n) for t in tests]
+    assert len(set(by_meters)) == len(by_meters) and tuple(range(n)) not in by_meters and all(len(L) > 1 for L in by_meters)
+    case = SimpleNamespace(n=n, true_lines=sets.canonical(by_meters[:1]+[(0, 1)]))
+    count = certs.count(tests, case)
+    assert count["eligible"] == len(certs.eligible(tree, n)) == len(tests) and count["certified"] == count["correct"]+count["wrong"]
+    K = notes_certificates()
+    if K is None:
+        pytest.skip("the counting of the stored runs is on the notes branch")
+    assert set(by_meters) == K.junction_lines(tree, n)
+    flags = {L: t["certified"] for L, t in zip(by_meters, tests)}
+    true = {L: c for L, c in flags.items() if L in case.true_lines}
+    false = {L: c for L, c in flags.items() if L not in case.true_lines}
+    q = K.count(tree, n, case.true_lines, true, dict(tested=len(false), wrong=sum(false.values()), lines=list(false),
+                                                     wrong_lines=[L for L, c in false.items() if c]))
+    assert (q["eligible_true"], q["certified"], q["false_cert"], q["untested"], q["outside"]) == (
+        count["eligible_true"], count["correct"], count["wrong"], 0, 0)
 
 
 def test_a_leader_change_rebuilds_and_the_old_leader_is_no_question_yet(monkeypatch):
@@ -433,7 +511,25 @@ def test_the_certificates_solves_are_recorded(monkeypatch):
     case = Case("A1", 81, 0, 144)
     solvelog.note("node", 2, 3)                                 # of an earlier step: not the certificates'
     row = run.evaluated(case, None, sets.canonical(case.true_lines))
-    assert row["certificate_solver"]["test_node"] == dict(solves=1, proved=0, stopped=1, gaps_h=[None], open_by_margin=1)
+    assert row["certificate_solver"]["test_node"] == dict(solves=1, proved=0, stopped=1, gaps_h=[None], status={"9": 1}, unknown=1,
+                                                          open_by_margin=0)
+
+
+def test_the_solver_check_reports_every_end_and_unknown_gaps_apart():
+    solvelog.clear()
+    with solvelog.stage("generation"):
+        solvelog.note("node", 2, 5, gap=0.)
+        solvelog.note("node", 9, 5, gap=.5)
+        solvelog.note("node", 9, 5, gap=config.M)
+        solvelog.note("node", 9, 5)                             # no incumbent: nothing is known. It is no gap of 0, and no gap over M
+        solvelog.note("node", 11, 5, gap=0.)                    # interrupted: another end than time keeps its number
+        solvelog.note("local", 9, 5)
+        solvelog.note("local", 2, 5)
+    got = solvelog.summary(config.M)
+    assert got["search_node"] == dict(solves=5, proved=1, stopped=4, gaps_h=[.5, config.M, None, 0.], status={"9": 3, "11": 1}, unknown=1,
+                                      open_by_margin=1)
+    assert got["starts"] == dict(solves=2, stopped=1) and got["search_tree"] == dict(
+        solves=0, proved=0, stopped=0, gaps_h=[], status={}, unknown=0, open_by_margin=0)
 
 
 def test_a_finished_row_is_checked_against_its_own_record():
@@ -447,7 +543,12 @@ def test_a_finished_row_is_checked_against_its_own_record():
         "over the cap": lambda r: r["day"]["hours"][3]["order"].update({"5": .05}),
         "more settled": lambda r: r["day"]["hours"][3]["delivery"].update(settled=5.),
         "accuracy": lambda r: r["accuracy"].update(kept=1),
-        "hours 0 to 23": lambda r: r["day"]["hours"].pop()}
+        "hours 0 to 23": lambda r: r["day"]["hours"].pop(),
+        "a device outside": lambda r: r["day"]["hours"][3]["delivery"].update(outside=1),
+        "above the contract": lambda r: r["day"]["hours"][3]["delivery"].update(over_import=1),
+        "the solver check of the certificates": lambda r: r["certificate_solver"]["test_node"].update(unknown=0),
+        "the solver check of the day end": lambda r: r["end"]["solver"]["search_node"].update(stopped=0, proved=3),
+        "status missing": lambda r: r["day"]["solver"]["search_tree"].pop("status")}
     for word, change in spoil.items():
         row = finished_row()
         change(row)

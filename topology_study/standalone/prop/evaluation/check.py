@@ -15,7 +15,7 @@ from .economics import economics, power_kw
 
 def problems(row):
     """What is wrong with a row, in words."""
-    return of_tree(row)+(of_day(row) if "day" in row else [])
+    return of_tree(row)+of_solver(row)+(of_day(row) if "day" in row else [])
 
 
 def of_tree(row):
@@ -35,6 +35,25 @@ def of_tree(row):
         bad.append("a certificate against its gaps")
     if row["certificate_count"] != count(row["certificates"], case):
         bad.append("certificate count")
+    return bad
+
+
+def of_solver(row):
+    """Every solver summary of the row: its counts add up, and no stopped solve is without a word on its gap."""
+    bad = []
+    for where, s in (("the search", (row.get("search") or {}).get("solver")), ("the start", (row.get("start") or {}).get("solver")),
+                     ("the day", (row.get("day") or {}).get("solver")), ("the day end", (row.get("end") or {}).get("solver")),
+                     ("the certificates", row.get("certificate_solver"))):
+        for name in ("search_tree", "search_node", "test_node") if s else ():
+            x = s[name]
+            if lack := {"solves", "proved", "stopped", "status", "gaps_h", "unknown", "open_by_margin"}-set(x):
+                bad.append(f"the solver check of {where}, {name}: {', '.join(sorted(lack))} missing")
+                continue
+            gaps = x["gaps_h"]                      # status "2" is Gurobi's OPTIMAL: such a solve is proved, never stopped
+            if (x["proved"]+x["stopped"] != x["solves"] or len(gaps) != x["stopped"] or sum(x["status"].values()) != x["stopped"]
+                    or x["unknown"] != sum(g is None for g in gaps) or "2" in x["status"]
+                    or x["open_by_margin"] != sum(g is not None and g >= config.M for g in gaps)):
+                bad.append(f"the solver check of {where}, {name}")
     return bad
 
 
@@ -59,6 +78,8 @@ def of_day(row):
             bad.append(f"hour {h['hour']}: more settled or delivered than accepted")
         if d["outside"]:
             bad.append(f"hour {h['hour']}: a device outside its limits")
+        if d.get("over_import"):                    # quarter-hours in which an order made a microgrid import above its contract
+            bad.append(f"hour {h['hour']}: {d['over_import']} imports above the contract")
         if "target" in h and h["cost"] > h["target"]+config.COST_TOL:
             bad.append(f"hour {h['hour']}: {h['cost']} CNY, over its target {h['target']}")
     return bad
