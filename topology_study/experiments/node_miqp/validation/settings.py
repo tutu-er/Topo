@@ -208,6 +208,23 @@ def check_day(row, group, method, case, rep=1, psi=None):
     return dict(study=g["study"], settings=g["settings"], commit=S["switches"]["code"]["commit"], cap=(S["switches"].get("cap") or {}).get("version", 1))
 
 
+EXAMINED = {("EFVb8286", "PROP_psi78_M1_1_s84", 18): "'unbounded' by the solver's second solve in the same model; no order is worth its price in that hour, and none was placed (effectiveness/ORDER_SOLVER_NOTE.md)"}
+
+
+def check_solver(row, group, job):
+    """Refuses a day in which an order problem (PROP's, or one of EXC's) ended otherwise than proved or at its time limit, unless that hour was examined (EXAMINED). Returns the examined ones of this day."""
+    known = []
+    for d in row["splits"]["1"]["days"]:
+        for h in d.get("hourly") or []:
+            for s in [(h.get("solver") or {}).get("status"), *((h.get("baseline") or {}).get("status") or [])]:
+                if s in (None, "optimal", "time limit"):
+                    continue
+                if (group, job, h["hour"]) not in EXAMINED:
+                    raise Refused(f"{group} {job}: hour {h['hour']}: an order problem ended with the solver's status {s!r}; examine the hour first")
+                known.append((group, job, h["hour"]))
+    return known
+
+
 def check_end(e, row, where):
     """Refuses a day end that is not a complete DUAL end with PROP's limits on this day's readings."""
     bad = differences(DUAL, {k: e.get("dual_limits", {}).get(k) for k in DUAL}, "dual_limits")+differences(dict(LOOP), e.get("loop_rule"), "loop_rule")
@@ -324,7 +341,7 @@ def days(runs, groups=None):
 def main(runs, *groups):
     """Every stored run of the archive against its group; prints one line a group. groups: only these days (the study of V: `EFFECT`)."""
     from collections import Counter, defaultdict
-    N, bad, short, seen, there = defaultdict(Counter), [], Counter(), set(), defaultdict(set)
+    N, bad, short, seen, there, examined = defaultdict(Counter), [], Counter(), set(), defaultdict(set), []
     for g, job, method, rep, psi, case, r, e in days(runs, groups):
         there[g].add(job)
         try:
@@ -335,6 +352,7 @@ def main(runs, *groups):
             seen.add(k)
             w = check_day(r, g, method, case, rep, psi)
             check_end(e, r, f"{g} {job} {case}")
+            examined += check_solver(r, g, job)
             N[g][(w["settings"], w["commit"][:8], f"cap {w['cap']}", f"V = {V:.10g}" if g in EFFECT and method != "NOORD" else "")] += 1
         except Refused as x:
             bad.append(str(x))
@@ -358,6 +376,8 @@ def main(runs, *groups):
     print("| group | records | settings, commit, cap | runs with problems shortened by the run budget |\n|---|---:|---|---:|")
     for g, c in N.items():
         print(f"| {g} | {sum(c.values())} | {'; '.join(' '.join(z for z in k if z)+f' ({n})' for k, n in sorted(c.items()))} | {short[g] if g in PASSIVE and PASSIVE[g]['budget'] else ''} |")
+    for x in examined:
+        print("examined before:", *x, "-", EXAMINED[x])
     print("SETTINGS PASSED" if not bad else f"{len(bad)} REFUSED", sum(sum(c.values()) for c in N.values()), "records")
     print("\n".join(bad[:20]))
     return bool(bad)

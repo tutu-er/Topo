@@ -190,6 +190,21 @@ def test_the_packages_settings_are_those_of_the_stored_runs():
     assert S.differences(pairs, {k: P[k] for k in pairs}) == []
 
 
+def test_an_order_problem_that_ends_strangely_is_named():
+    day = lambda *q: dict(splits={"1": dict(days=[dict(hourly=[dict(hour=h, solver=dict(status=a) if a else None, baseline=dict(status=b) if b else None) for h, a, b in q])])})
+    good = day((0, "optimal", None), (1, "time limit", None), (2, None, ["optimal", "time limit"]), (18, None, None))
+    assert S.check_solver(good, "EFVb8286", "PROP_psi78_M1_1_s84") == []
+    (g, j, h), = S.EXAMINED
+    assert S.check_solver(day((h, "5", None)), g, j) == [(g, j, h)]                                          # the one hour that was examined, and only that hour of that day
+    for row, a, b in ((day((h-1, "5", None)), g, j), (day((h, "5", None)), g, j+"x"), (day((h, "5", None)), "EFV81", j), (day((3, None, ["optimal", "12"])), g, j), (day((3, "unbounded", None)), g, j)):
+        try:
+            S.check_solver(row, a, b)
+        except S.Refused as x:
+            assert "examine the hour first" in str(x)
+        else:
+            raise AssertionError((a, b))
+
+
 if __name__ == "__main__":
     for k, f in list(globals().items()):
         if k.startswith("test_"):

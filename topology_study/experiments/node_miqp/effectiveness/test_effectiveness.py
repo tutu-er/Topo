@@ -312,7 +312,7 @@ def test_a_case_or_a_day_that_is_missing_everywhere_is_noticed():
         assert len(R) == len(set(R)) and {"_".join(j.split("_")[-3:]) for j in R} == M.cases(g)
         assert len(days) == len(M.cases(g))*sum({"PROP": len(S.EFFECT[g]["value"]), "NOORD": 1, "RAND-H": 5, "EXC": 1}[m] for m in S.EFFECT[g]["methods"]), g
     refused(S.registered, "BMK81")
-    all_ = [("EFV81", j, *S.of_job(j), "_".join(j.split("_")[-3:]), dict(splits={"1": dict(hours=144)}), None) for j in S.registered("EFV81")]
+    all_ = [("EFV81", j, *S.of_job(j), "_".join(j.split("_")[-3:]), dict(splits={"1": dict(hours=144, days=[])}), None) for j in S.registered("EFV81")]
     for there, missing in ((all_, 0), (all_[:-1], 1), ([x for x in all_ if not x[1].endswith("M0_0_s81")], 4)):
         said = []
         with patch.multiple(S, days=lambda runs, groups: iter(there), check_day=lambda *a: dict(settings="adopted", commit="d" * 8, cap=3), check_end=lambda *a: None), patch("builtins.print", lambda *a: said.append(" ".join(map(str, a)))):
