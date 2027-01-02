@@ -149,6 +149,13 @@ class Read:
         r = ratio([X[c]["n"]-X[c]["kept"] for c in C], [Y[c]["n"]-Y[c]["kept"] for c in C], [self.L.group(X[c]) for c in C], lambda a, b: 100*(1-a/b))
         return f"{r[0]:.0f} [{r[1]:.0f}, {r[2]:.0f}]"
 
+    def counts(self, X, Y):
+        """Sums over the cases of X less those of Y, 95% interval over the groups: cabinet lines found, found and certified, certified wrongly, trees without error."""
+        from p0 import ratio
+        C = sorted(X)
+        g = [self.L.group(X[c]) for c in C]
+        return ["{:+.1f} [{:+.1f}, {:+.1f}]".format(*ratio([float(X[c][f]) for c in C], [float(Y[c][f]) for c in C], g, lambda a, b: a-b)) for f in ("cab", "certified", "false_cert", "exact")]
+
     def own(self, X, V, x=5, m="PROP"):
         """{(case, repetition): H of its tree less H of the true tree} for the trees of X with an error. Above 0: the search missed the better true tree."""
         out = {}
@@ -306,6 +313,8 @@ class Read:
                              f"{median(mean.values()):.3f}", f"{min(mean.values()):.3f}", f"{sum(v < MATCH[0] for v in mean.values())} of {len(mean)}", len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
             self.table(f"{x} + 1, V = {text(V)}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "ratio of a day: median", "registered limit 0.95, on the days", "lowest day", "days below 0.95", "ratio of a case: median", "lowest case", "cases below 0.95",
                        "cases where PROP bought nothing (no ratio)", f"cases with a ratio of {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{text(V)}_pairs")
+            self.table(f"{x} + 1, V = {text(V)}: counts of PROP less those of each rule, over all cases [95%] (added 2027-01-02, after two values had been read)", ["rule", "cabinet lines found", "found and certified", "certified wrongly", "trees without error"],
+                       [[m, *self.counts(P, B[m])] for m in RULES], f"{x}p1_V{text(V)}_counts")
         self.table(f"{x} + 1: missing evidence or a missed tree? The rules' trees with an error, scored against the true tree on their own readings", ["rule and setting", "days", "with an error", "the readings prefer the wrong tree", "the search missed the true tree",
                    "misplaced in the days with a missed tree (mean of the repetitions)", "PROP less the rule, all days: MAST, points", "without the days with a missed tree: MAST, points", "complete paths, points", "cases left"], miss, f"{x}p1_missed")
         rows = []
