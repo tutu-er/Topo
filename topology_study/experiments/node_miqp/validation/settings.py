@@ -84,6 +84,7 @@ _RULES = ("RAND-H", "EXC")
 EFFECT = {k+p: x for p in ("81", "8286") for k, x in {
     "EFV": _g("EFV", "adopted", [D1], [A6], ("PROP",), value=_v("psi312", "psi625", "psi1250", "psi2500")), "EFVb": _g("EFV", "adopted", [D1], [A6], ("PROP",), value=_v("psi19", "psi78")),
     "EFMa": _g("EFM", "adopted", [D1], [A6], _RULES, value=_v("psi5000")), "EFMb": _g("EFM", "adopted", [D1], [A6], _RULES, value=_v("psi1250")),
+    "EFMc": _g("EFM", "adopted", [D1], [A6], _RULES, value=_v("psi312")),
     "EFDa": _g("EFD", "adopted", [D1], [D1], ("NOORD", "PROP", *_RULES), value=_v("psi20000"), eta=96, hours=(120,), start_settings="adopted"),
     "EFDb": _g("EFD", "adopted", [D1], [D1], ("PROP", *_RULES), value=_v("psi5000"), eta=96, hours=(120,), start_settings="adopted")}.items()}
 

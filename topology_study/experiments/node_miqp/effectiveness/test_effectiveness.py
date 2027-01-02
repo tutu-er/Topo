@@ -50,7 +50,7 @@ def test_every_reader_has_the_same_values():
             p = S.group_of(source)["value"]
             assert p[prefix.replace("PROP_", "")] == v, g
     assert {x for g in S.EFFECT.values() for x in g["value"].values()} == set(eff_job.TAG), "every value of the plan is checked, and no other"
-    planned = {g+p for g in ("EFV", "EFVb", "EFMa", "EFMb", "EFDa", "EFDb") for p in ("81", "8286")}
+    planned = {g+p for g in ("EFV", "EFVb", "EFMa", "EFMb", "EFMc", "EFDa", "EFDb") for p in ("81", "8286")}
     assert set(S.EFFECT) == planned and not planned & set(S.GROUPS), "the study of V is never read as the method's own runs"
 
 
@@ -81,7 +81,7 @@ def test_an_experiments_name_is_unique_over_the_plan():
                     without.add((x["eta"]//24, m, k))
     for g, m, t in (("CLN81", "PROP", None), ("PSN81", "PROP", "psi5000"), ("PSN81", "PROP", "psi80000"), ("P1_closedR", "NOORD", None), ("BMK81", "RAND-H", None), ("BMK81", "EXC", None)):
         add(g, *V.experiment(5, m, 1, S.value_in(g, m, t), CASE))
-    assert len(seen) == (4+2)+(6+6)+(8+7)+6 and len(without) == 15, (len(seen), len(without))            # EFV, EFVb; EFMa, EFMb; EFDa, EFDb; stored. Without V, 39 experiments would share 15 names
+    assert len(seen) == (4+2)+(6+6+6)+(8+7)+6 and len(without) == 15, (len(seen), len(without))            # EFV, EFVb; EFMa, EFMb, EFMc; EFDa, EFDb; stored. Without V, 45 experiments would share 15 names
 
 
 # ------------------------------------------------------------------ the recorded settings of one day

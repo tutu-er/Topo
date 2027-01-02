@@ -6708,10 +6708,11 @@ with the adopted settings. The default stays V = psi m = 20,000 CNY. M cases onl
 | P1 | EFV81, EFV8286 | 5 + 1 | PROP at V = 312.5, 625, 1,250, 2,500 | 192 days, 256 h |
 | P2 | EFMa81, EFMa8286 | 5 + 1 | RAND-H (5 repetitions) and EXC at the spending of PROP at V = 5,000 | 288 days, 396 h |
 | P2 | EFMb81, EFMb8286 | 5 + 1 | the same at the spending of P1's days at V = 1,250 | 288 days, 396 h |
+| P2c | EFMc81, EFMc8286 | 5 + 1 | the same at the spending of P1's days at V = 312.5 (added 2027-01-02, below) | 288 days, 396 h |
 | P3 | EFDa81, EFDa8286 | 4 + 1 | the 4 + 0 start, NOORD, PROP, RAND-H (5), EXC at V = 20,000 | 48 starts and 384 days, 561 h |
 | P3 | EFDb81, EFDb8286 | 4 + 1 | PROP, RAND-H (5), EXC at V = 5,000 | 336 days, 460 h |
 
-Together 2,068 job-hours: by the queue's own launch rule about 40 hours on 58 cores, about 140 USD at 3.44 USD an hour. P1 alone: 6 to 7 hours, about 22 USD. P1 and P2: 19 hours, about 65 USD. The hours are means of the stored days
+Together (without P2c) 2,068 job-hours: by the queue's own launch rule about 40 hours on 58 cores, about 140 USD at 3.44 USD an hour. P1 alone: 6 to 7 hours, about 22 USD. P1 and P2: 19 hours, about 65 USD. The hours are means of the stored days
 of the same kind; P3's are upper guesses. At most 2.1 GB a job.
 
 **Stored rows that are used again, and why they fit.** The same code d10a7409, settings, start trees and world digest: PROP at V = 20,000 (CLN), 5,000 and 80,000 (PSN), RAND-H and EXC at V = 20,000 (BMK). V = 0 is NOORD: with no value
@@ -6720,7 +6721,8 @@ Checked on 2027-01-01: each case has one world digest over all its stored days w
 compared with a stored day of its case (5 + 1) or with PROP's day of its case (4 + 1): demand, PV, source voltage, noise, gains, the batteries' charge at the start of the day and the start tree must be equal, every number of them.
 
 **What differs between the arms of one part.** P1: V, nothing else; V is written into the budget of PROP's stored start, as for the stored days at a quarter and four times psi. P2: the rule that picks the offers; RAND-H with the registered
-"repair" fill and EXC as they are, each hour settling at most what PROP settled in that hour of its day at the same V. P3: the ordinary history is four days; the day with orders is the case's fifth day.
+"repair" fill and EXC as they are, with PROP's settled money of each hour of its day at the same V as the target and what earlier hours left over carried into the next one ("The carry", below; until 2027-01-02 this line said
+"each hour settling at most what PROP settled in that hour", which is wrong: an hour can settle more when earlier ones settled less). P3: the ordinary history is four days; the day with orders is the case's fifth day.
 
 **No information from day 5 (P3).** The start, eta (a 96-hour window), the customers' forecasts, the batteries' charge and the first offers use the first 96 hours. Test `effectiveness/no_future.py`: the demand of day 5 is multiplied by random factors
 of 0.3 to 3 and the source voltage of that day changed; all of these must stay exactly equal. All 48 M cases passed on 2027-01-01; each start job repeats the test on the server.
@@ -6774,6 +6776,32 @@ at hour 96 the same for every method) is checked on seeds 82-86 too. EFDa8286 an
 *Found so far:* all stored days of seed 81 and P1 pass (1), (2) and (4): 288 days of this study, 2,468 of the earlier ones. P0 is completed from stored days (P0_REPORT.md, section 5).
 (2) holds for the 144 rule days of seed 81 at the three values and the 240 of seeds 82-86 at V = 20,000; EFMa8286 and EFMb8286 went on at 04:08 UTC. EFVb81 passed (1) and (4) and EFVb8286 went on at 07:07 UTC; it passed at 12:22 UTC, so P1 and P1b are complete (P1_REPORT.md); EFMa8286 (240 days) passed (1), (2) and (4). (3) holds for seven of the eight 4 + 1 cases of seed 81 with all their 56 days at V = 20,000; M2p_1 is not finished, so EFDa8286 and
 EFDb8286 wait. 25 and more faults made on purpose for (2) and 11 for (3) were all found (test_effectiveness.py, test_window.py). Code: `8cba147f` holds the checks; the runs keep d10a7409.
+
+**P2c: matched spending at V = 312.5; and the gain of the orders after four against after five days (added 2027-01-02, 14:08 UTC, before any day of EFMc and before any day at V = 5,000 after four ordinary days).** The user (2027-01-02): "1. Complete P2
+first. [...] 2. Complete P3 (4+1). Fix the shared-start validation issue, enforce the 96-hour history and no-future-information checks for both settings, and compare the incremental probing gains between 4+1 and 5+1 at the same V (20,000 and 5,000). 3. Add
+matched-spending comparisons at V = 312.5. Run RAND-H (five repetitions) and EXC using PROP's existing days and the registered matching protocol. Start with seed 81, verify all checks, then extend to all 48 M cases. 4. Correct the remaining reporting issues.
+[...] Register the additional comparisons before running them. Prioritize P2 and P3 while using available server capacity efficiently. Keep the algorithm and default psi unchanged."
+*Runs.* EFMc81 (48 days) and EFMc8286 (240): RAND-H, repetitions 1 to 5, and EXC, 5 + 1, planned from P1's stored PROP days at V = 312.5 (EFV81, EFV8286). Code, settings, starts, world, rules, seeds of the draws and checks are those of EFMa and EFMb; only the PROP day that
+gives the targets is another. About 396 job-hours, 7 to 8 hours of the full server, about 25 USD. In the queue they come after P3 and fill the cores that P3 leaves free. Seeds 82-86 wait until seed 81 has passed gates (1), (2) and (4).
+*What was known when this was written.* P1 on all 48 cases: PROP at V = 312.5 settles 181 CNY a day and misplaces 15 of 2,988 customers (99.50%), and it is the lowest setting that is practically comparable with the default. That is why the user chose it. PROP's side is therefore
+not blind: a value picked for its good result may look a little better than it is, and this is said beside the result. P2 had been read at V = 20,000 and 5,000 on 48 cases and at 1,250 on seed 81. No rule's day at 312.5 existed. Of 4 + 1, seven of the eight
+cases of seed 81 at V = 20,000 had been looked at while the reader was rehearsed; nothing at 5,000 and nothing of seeds 82-86.
+*Reading of P2c:* P2's rules without a change. PROP *gets more from the same money* at V = 312.5 when the interval of PROP less the rule is above 0, for RAND-H and for EXC apart. Beside it: the lead at 312.5 less the lead at 20,000, the lead without the days whose search missed
+the true tree, and the second reading on the well matched cases. 312.5 is the last value of this comparison, whatever it shows.
+*Reading of the gain, 4 + 1 against 5 + 1, at V = 20,000 and at V = 5,000.* For x = 4 and 5 and each V, paired by case: (a) the gain of the orders, PROP x + 1 less NOORD x + 1, the same day without any order; (b) PROP x + 1 less the start x + 0; (c) PROP's lead over RAND-H and over
+EXC. For each, the gain after four days less the gain after five with its interval over the 24 groups. Orders *help more after the shorter history* at a V when the interval of (a) is above 0 there; (b) and (c) are printed beside it. Also printed: how many errors NOORD leaves (the room for a
+gain), the share of them that the orders avoid, the settled money and the CNY for each more customer placed right, and (a) without the cases in which a search missed the true tree. One limit holds for all of it: the day with orders is the case's fifth day in 4 + 1 and its sixth in 5 + 1, so the
+difference holds the other day as well as the shorter history.
+*The shared start.* The days at V = 5,000 after four ordinary days (EFDb) have no start job: they use the 4 + 0 start that EFDa made for the same case. `window.py` looked for it in the group's own folder, so gate (3) could not be run on EFDb. It now takes the two groups of a part together:
+every day at both values must hold exactly that start (tree, its search record, its certificates, eta, 96 hours), one digest of the data and noise, and the same charge and offers in hour 0; and the calculation with another future is made for a PROP day at each of the two values, since the orders
+that it replays differ. `matched.py` compares the two groups of a part in the same way. On seeds 82-86 the logged part runs on both values.
+
+**Words used for the spending and for the solver (2027-01-02; they replace looser words in the reports).**
+- *The carry.* The target of an hour is PROP's settled money of that hour plus what the rule's own earlier hours left of their targets. So one hour of a rule can settle more than PROP did in that hour, but the rule's money from the start of the day to any hour is never above PROP's. Orders are
+  placed only in hours in which PROP placed orders. What is left after the last of them is not spent and is reported.
+- *Two ratios.* The ratio *of a day* is one rule day's settled money over that of the PROP day it was planned from; RAND-H has five of them in a case. The ratio *of a case* is the mean settled money of the repetitions over PROP's. The registered limit (median at least 0.95) is on the days; the
+  second reading (0.95 to 1.05) is on the cases. Each number says which it is.
+- *An unknown gap.* A problem that stopped without a finite bound (an order) or whose record holds no gap (a tree) has an unknown gap. It is counted by itself, and medians, quantiles and largest values are over the known gaps only. Until now the order problems' medians counted it as 100%.
 
 **Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
 `cleanup/bm_job.py`, on `remaining/jobqueue.py`.

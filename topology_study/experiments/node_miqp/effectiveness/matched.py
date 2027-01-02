@@ -32,7 +32,7 @@ UP, DOWN, MATCH = 1.2, 4., .95                                                  
 REPS = {"RAND-H": {1, 2, 3, 4, 5}, "EXC": {1}}
 M_LAYOUTS = ("M0", "M1", "M2s", "M2p")
 PLAN = {**{f"BMK{p}": (5, 20000., f"CLN{p}", "new") for p in ("81", "8286")}, **{f"EFMa{p}": (5, 5000., f"PSN{p}", "psi5000") for p in ("81", "8286")},            # group: (ordinary days, V, the group and the prefix of its PROP days)
-        **{f"EFMb{p}": (5, 1250., f"EFV{p}", "PROP_psi1250") for p in ("81", "8286")}, **{f"EFDa{p}": (4, 20000., f"EFDa{p}", "PROP_psi20000") for p in ("81", "8286")},
+        **{f"EFMb{p}": (5, 1250., f"EFV{p}", "PROP_psi1250") for p in ("81", "8286")}, **{f"EFMc{p}": (5, 312.5, f"EFV{p}", "PROP_psi312") for p in ("81", "8286")}, **{f"EFDa{p}": (4, 20000., f"EFDa{p}", "PROP_psi20000") for p in ("81", "8286")},
         **{f"EFDb{p}": (4, 5000., f"EFDb{p}", "PROP_psi5000") for p in ("81", "8286")}}
 CNY, KW = 1e-9, 5e-7+1e-9                                                         # equal money; an order is logged to 1e-6 kW
 short = lambda case: "_".join(case.split("_")[i] for i in (3, 4, 6))

@@ -1,6 +1,6 @@
 """The jobs of P1 to P3 of the study of probing effectiveness (EXPERIMENTS.md, "Probing effectiveness and spending"): plan files for remaining/jobqueue.py, one job, one group's final check.
 
-  python eff_job.py plan IN CODE OUTDIR                          writes OUTDIR/<group>.json for the twelve groups
+  python eff_job.py plan IN CODE OUTDIR                          writes OUTDIR/<group>.json for the fourteen groups
   python eff_job.py start DIR CASE X IN                          PROP's start on X ordinary days (X = 4: P3)
   python eff_job.py day DIR CASE ARM X VALUE START IN [PLAN] [--ref DAY]      one probing day: PROP, NOORD, RAND-H1..5 or EXC1
   python eff_job.py final GROUPDIR PLAN.json X VALUE IN          the group's check
@@ -11,6 +11,7 @@ row's budget, as for the stored psi/4 and 4 psi days) and X = 4. expect.py tells
   EFV   P1  PROP at V = 312.5, 625, 1250, 2500, 5 + 1                              192 days
   EFVb  P1  PROP at V = 19.53125 and 78.125, 5 + 1 (added after P1 was read)        96 days
   EFM   P2  RAND-H (5 repetitions) and EXC at PROP's spending for V = 5000 (stored PSN days) and 1250 (EFV's days), 5 + 1      2 x 288
+  EFMc  P2  the same at PROP's spending for V = 312.5 (EFV's days), 5 + 1 (added 2027-01-02)     288 days
   EFD   P3  4 + 1: the 4 + 0 start, NOORD, PROP, RAND-H, EXC at V = 20000, then PROP, RAND-H, EXC at V = 5000                  48 starts, 720 days
 Seed 81 first in each; seeds 82-86 wait for that group's PASSED, which looks at correctness only."""
 import json
@@ -155,6 +156,7 @@ def groups(IN, code, commit, home):
         group("EFVb"+part, 12+late//20, 5, 20000., [job(c, "PROP", 5, V, starts, None, prop) for c in C for V in (19.53125, 78.125)], wait("EFVb"))
         group("EFMa"+part, 20+late, 5, 5000., [j for c in C for j in bench(c, 5, 5000., starts, f"{run}/PSN{part}/jobs/psi5000_{P.short(c)}/day.jsonl")], wait("EFMa"))
         group("EFMb"+part, 21+late, 5, 1250., [j for c in C for j in bench(c, 5, 1250., starts, f"{run}/EFV{part}/jobs/{job_id('PROP', 1250., c)}/day.jsonl")], ["EFV"+part, *wait("EFMb")])
+        group("EFMc"+part, 32+late, 5, 312.5, [j for c in C for j in bench(c, 5, 312.5, starts, f"{run}/EFV{part}/jobs/{job_id('PROP', 312.5, c)}/day.jsonl")], ["EFV"+part, *wait("EFMc")])      # after P3 in the queue
         J = []
         for c in C:
             at, own = f"@GROUP/jobs/{job_id('start', 0, c)}/start.jsonl", job_id("PROP", 20000., c)
