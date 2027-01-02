@@ -47,7 +47,7 @@ largest response that the code already allows a cable in an order's prediction (
 - After the first order the readings fix the cable, the standard deviation falls below the limit, and the customer is treated as today.
 - Nothing else changes: Algorithm 1, the questions, weights, V, the cap, the voltage check, the order problem and its 20 seconds, and the certificates.
 
-Called **PROP-C** below (C for cable). There is one version and no variant of it. I looked at one other limit, 0.029 pu (the spread of a value about which only the range 0 to 0.1 is known). It gave the same credit to the orders, but it also took in about half of all customers, many of whose cables the record does show. With 0.1, 64 of the 498 customers of seed 81 are above the limit at the start of the day. So 0.1 is kept, and it is not changed after any result.
+Called **PROP-C** below (C for cable). There is one version and no variant of it. I looked at one other limit, 0.029 pu (the spread of a value about which only the range 0 to 0.1 is known). It gave nearly the same credit to the orders (102.5 in all against 98.9), but it also took in about half of all customers, many of whose cables the record does show. With 0.1, 64 of the 498 customers of seed 81 are above the limit at the start of the day. So 0.1 is kept, and it is not changed after any result.
 
 *Checked by calculation on stored hours* (seed 81, hours 0 to 2 of the eight V = 20,000 days, the logged orders; no day simulated):
 
