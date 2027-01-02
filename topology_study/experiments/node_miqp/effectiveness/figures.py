@@ -147,7 +147,7 @@ def p1(plt, out):
     K, part = list(T), lambda v: [float(t) for t in v.replace("/", " ").split()]
     x = [0., *(float(B[k]["settled, CNY a day"]) for k in K[1:])]
     look = [(S.NOORD, "D"), *[(S.ORDERS, "o")]*(len(K)-1)]
-    AT = {"312.5": (8, "right"), "625": (-5, "left"), "20000": (4, "right"), "80000": (-4, "left")}      # labels that would touch their neighbour
+    AT = {"19.53125": (5, "right"), "78.125": (-5, "left"), "312.5": (8, "right"), "625": (-5, "left"), "20000": (4, "right"), "80000": (-4, "left")}      # labels that would touch their neighbour
     fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.9))
     fig.subplots_adjust(left=.07, right=.985, top=.79, bottom=.145, wspace=.16)
     a = axes[0]
@@ -158,7 +158,7 @@ def p1(plt, out):
         c, m = look[i]
         a.errorbar(x[i], V[i, 0], [[V[i, 0]-V[i, 1]], [V[i, 2]-V[i, 0]]], fmt=m, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
         if i:
-            a.annotate(f"{float(k):,g}", (x[i], 100.1), (AT.get(k, (0, ""))[0], 0), textcoords="offset points", ha=AT.get(k, (0, "center"))[1], va="bottom", fontsize=6.7)
+            a.annotate(f"{float(k):,g}" if float(k) > 100 else f"{float(k):.1f}", (x[i], 100.1), (AT.get(k, (0, ""))[0], 0), textcoords="offset points", ha=AT.get(k, (0, "center"))[1], va="bottom", fontsize=6.7)
     a.set_ylim(94.9, 100.6)
     a.set_ylabel("MAST accuracy, % of customers")
     S.title(a, "a", "Accuracy; above: V in CNY (20,000 = default)")

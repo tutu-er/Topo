@@ -2,13 +2,13 @@
 
 Made by eff_read.py. Development cases; the text is in the report.
 
-Without the records of V = 19.53125 and 78.125 (not given).
-
 ### P1: accuracy at every value of the evidence (reference: V = 20,000)
 
 |  | MAST, % [95%] | misplaced | complete paths, % | behind cabinets, % | cabinet lines | F1 | true lines missed | false lines | exact trees | certified: correct / wrong | less the reference, points, better/worse/equal | tree problems stopped |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | NOORD | 96.65 [95.37, 97.80] | 100.0 | 76.2 | 59.7 | 40.0/60 | 0.960 | 61.0 | 27.0 | 16.0 | 11.0 / 0.0 | -2.84 [-4.08, -1.76] 0/27/21 | 11/3417 |
+| V = 19.53125 | 98.16 [97.43, 98.84] | 55.0 | 82.0 | 68.9 | 44.0/60 | 0.976 | 35.0 | 19.0 | 25.0 | 13.0 / 0.0 | -1.34 [-1.95, -0.77] 1/17/30 | 3/2921 |
+| V = 78.125 | 98.76 [97.99, 99.40] | 37.0 | 85.4 | 74.7 | 46.0/60 | 0.983 | 23.0 | 15.0 | 31.0 | 15.0 / 1.0 | -0.74 [-1.47, -0.19] 1/9/38 | 4/2591 |
 | V = 312.5 | 99.50 [99.01, 99.83] | 15.0 | 92.5 | 87.3 | 53.0/60 | 0.991 | 12.0 | 7.0 | 39.0 | 22.0 / 1.0 | +0.00 [-0.30, +0.29] 2/2/44 | 0/2387 |
 | V = 625 | 99.33 [98.82, 99.73] | 20.0 | 91.5 | 85.2 | 52.0/60 | 0.991 | 13.0 | 8.0 | 37.0 | 20.0 / 1.0 | -0.17 [-0.44, +0.03] 1/3/44 | 0/2308 |
 | V = 1250 | 99.36 [98.82, 99.80] | 19.0 | 92.6 | 87.4 | 53.0/60 | 0.991 | 13.0 | 7.0 | 39.0 | 22.0 / 0.0 | -0.13 [-0.41, +0.10] 2/3/43 | 0/2167 |
@@ -17,12 +17,14 @@ Without the records of V = 19.53125 and 78.125 (not given).
 | V = 20000 | 99.50 [99.18, 99.77] | 15.0 | 93.7 | 89.2 | 54.0/60 | 0.993 | 10.0 | 7.0 | 38.0 | 30.0 / 0.0 | +0.00 [+0.00, +0.00] 0/0/48 | 0/2182 |
 | V = 80000 | 99.56 [99.30, 99.80] | 13.0 | 93.8 | 89.2 | 54.0/60 | 0.993 | 9.0 | 7.0 | 39.0 | 32.0 / 1.0 | +0.07 [+0.00, +0.21] 1/0/47 | 0/2192 |
 
-Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap: 90.17 H.
+Of the 18 stopped tree problems, 0 ended without a known gap. Largest known gap: 90.17 H.
 
 ### P1: what was bought
 
 |  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day | order problems proved, % | gap of the stopped, median |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| V = 19.53125 | 38 | 26 | 27 | 7 | 4.6 | 3.8 | 2 | 56 | 12 | 12.7 | 7.0 | 5.0 | 1.25 | 58 | 1.00 |
+| V = 78.125 | 87 | 49 | 54 | 15 | 7.3 | 5.8 | 2 | 73 | 36 | 12.7 | 5.0 | 3.7 | 1.77 | 49 | 1.00 |
 | V = 312.5 | 181 | 131 | 103 | 29 | 11.8 | 10.2 | 0 | 80 | 56 | 12.7 | 3.8 | 2.6 | 2.19 | 39 | 0.99 |
 | V = 625 | 228 | 164 | 123 | 36 | 14.0 | 11.8 | 0 | 84 | 63 | 12.7 | 3.9 | 2.5 | 2.25 | 38 | 0.94 |
 | V = 1250 | 322 | 252 | 166 | 51 | 16.3 | 15.7 | 0 | 85 | 70 | 12.7 | 3.7 | 2.2 | 2.15 | 32 | 0.89 |
@@ -36,6 +38,8 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 |  | trees with an error | the readings prefer the wrong tree | the search missed the true tree | median | lowest | highest |
 |---|---:|---:|---:|---:|---:|---:|
 | NOORD | 32 | 24 | 8 | -2.2 | -11.9 | +14.8 |
+| V = 19.53125 | 23 | 21 | 2 | -3.7 | -6.7 | +1.6 |
+| V = 78.125 | 17 | 16 | 1 | -2.1 | -6.6 | +6.8 |
 | V = 312.5 | 9 | 9 | 0 | -2.7 | -4.7 | -0.1 |
 | V = 625 | 11 | 11 | 0 | -2.0 | -5.0 | -0.4 |
 | V = 1250 | 9 | 7 | 2 | -2.4 | -4.6 | +24.9 |
@@ -48,7 +52,9 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 
 | step | settled, CNY a day | customers placed right | MAST, points | complete paths, points | CNY for each more customer placed right | the step |
 |---|---:|---:|---:|---:|---:|---:|
-| NOORD to V = 312.5 | +181 | +85 | +2.84 [+1.80, +4.05] 27/0/21 | +16.27 [+9.77, +22.91] 26/0/22 | 102 | improves |
+| NOORD to V = 19.53125 | +38 | +45 | +1.51 [+0.79, +2.41] 17/0/31 | +5.79 [+1.75, +10.56] 16/0/32 | 40 | improves |
+| V = 19.53125 to V = 78.125 | +49 | +18 | +0.60 [-0.10, +1.30] 11/3/34 | +3.35 [-3.92, +10.81] 11/4/33 | 132 | no change shown |
+| V = 78.125 to V = 312.5 | +93 | +22 | +0.74 [+0.22, +1.40] 8/0/40 | +7.13 [+1.61, +13.95] 8/0/40 | 204 | improves |
 | V = 312.5 to V = 625 | +48 | -5 | -0.17 [-0.42, +0.00] 1/3/44 | -1.00 [-2.57, +0.00] 1/3/44 | - | no change shown |
 | V = 625 to V = 1250 | +94 | +1 | +0.03 [-0.07, +0.14] 2/1/45 | +1.10 [-2.44, +5.07] 2/1/45 | 4,505 | no change shown |
 | V = 1250 to V = 2500 | +86 | +8 | +0.27 [+0.03, +0.56] 4/0/44 | +2.51 [+0.10, +5.97] 4/0/44 | 513 | improves |
@@ -61,6 +67,8 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 |  | cabinet lines found and certified | cabinet lines found | trees without error |
 |---|---:|---:|---:|
 | NOORD | -19 [-27, -11] | -14 [-22, -7] | -22 [-29, -15] |
+| V = 19.53125 | -17 [-25, -10] | -10 [-16, -5] | -13 [-19, -8] |
+| V = 78.125 | -15 [-23, -7] | -8 [-16, -2] | -7 [-13, -1] |
 | V = 312.5 | -8 [-15, -2] | -1 [-4, +2] | +1 [-2, +4] |
 | V = 625 | -10 [-18, -2] | -2 [-5, +0] | -1 [-4, +2] |
 | V = 1250 | -8 [-16, +1] | -1 [-4, +2] | +1 [-2, +4] |
@@ -72,6 +80,8 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 
 |  | MAST, points | the same without the 8 cases in which NOORD's search missed the true tree | fewer misplaced, % [95%] | CNY for each more customer placed right [95%] | settled, all cases | cases whose start has no error (the truth is needed to know) | the others |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| V = 19.53125 | +1.51 [+0.79, +2.41] 17/0/31 | +1.02 [+0.44, +1.71] 10/0/30 | 45 [30, 58] | 40 [29, 67] | 38 (48) | 7 (6) | 42 (42) |
+| V = 78.125 | +2.11 [+1.00, +3.43] 21/2/25 | +1.63 [+0.54, +2.93] 13/2/25 | 63 [38, 82] | 66 [48, 119] | 87 (48) | 14 (6) | 98 (42) |
 | V = 312.5 | +2.84 [+1.80, +4.05] 27/0/21 | +2.53 [+1.44, +3.73] 19/0/21 | 85 [71, 94] | 102 [80, 141] | 181 (48) | 50 (6) | 199 (42) |
 | V = 625 | +2.68 [+1.62, +3.91] 27/0/21 | +2.32 [+1.24, +3.55] 19/0/21 | 80 [64, 91] | 137 [100, 212] | 228 (48) | 78 (6) | 250 (42) |
 | V = 1250 | +2.71 [+1.63, +3.95] 28/1/19 | +2.36 [+1.25, +3.62] 20/1/19 | 81 [64, 93] | 191 [137, 303] | 322 (48) | 138 (6) | 348 (42) |
@@ -85,6 +95,8 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 |  | less 6 ordinary days (93 misplaced), MAST, points | less 8 ordinary days (41 misplaced), MAST, points |
 |---|---:|---:|
 | NOORD | -0.23 [-0.95, +0.38] 2/4/42 | -1.97 [-3.05, -1.02] 0/21/27 |
+| V = 19.53125 | +1.27 [+0.69, +1.88] 18/1/29 | -0.47 [-1.10, +0.10] 6/12/30 |
+| V = 78.125 | +1.87 [+1.06, +2.73] 23/2/23 | +0.13 [-0.57, +0.78] 10/8/30 |
 | V = 312.5 | +2.61 [+1.79, +3.47] 28/0/20 | +0.87 [+0.39, +1.34] 16/5/27 |
 | V = 625 | +2.44 [+1.64, +3.29] 28/0/20 | +0.70 [+0.30, +1.11] 15/4/29 |
 | V = 1250 | +2.48 [+1.67, +3.33] 29/1/18 | +0.74 [+0.33, +1.15] 15/4/29 |
@@ -93,7 +105,7 @@ Of the 11 stopped tree problems, 0 ended without a known gap. Largest known gap:
 | V = 20000 | +2.61 [+1.78, +3.46] 28/0/20 | +0.87 [+0.44, +1.30] 15/3/30 |
 | V = 80000 | +2.68 [+1.82, +3.56] 28/0/20 | +0.94 [+0.47, +1.41] 16/3/29 |
 
-Of the money at V = 312.5, the share in hours whose orders pay on average at a lower V: V = 156.25: 70%, V = 78.125: 55%, V = 39.0625: 41%, V = 19.53125: 26% (added after the results were seen).
+Of the money at V = 19.53125, the share in hours whose orders pay on average at a lower V: V = 9.765625: 63%, V = 4.8828125: 43%, V = 2.44140625: 15%, V = 1.220703125: 1% (added after the results were seen).
 
 **Lowest setting practically comparable with V = 20,000** (it and every setting up to 20,000: the MAST interval above -0.5 points, complete paths not shown worse): V = 312.5, 181 CNY a day, 15 misplaced.
 
