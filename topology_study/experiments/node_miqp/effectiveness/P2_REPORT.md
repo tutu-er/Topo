@@ -1,7 +1,7 @@
 # P2: targeted orders against the same money spent otherwise. 48 cases, V = 20,000, 5,000 and 1,250
 
 Written 2027-01-02, after all 48 M cases at the three values. One day with orders after five ordinary days, development seeds 81 to 86. New: RAND-H (five repetitions) and EXC at PROP's spending for V = 5,000 and V = 1,250, 576 days. Reused: PROP at every value, NOORD, and the two rules at V = 20,000 (the default).
-Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending", fixed before the runs. Tables: `results/P2_all.md`, seed 81 alone in `results/P2_seed81.md`. Figure: `figures/p2_fig1_same_money_all`. V = 312.5 (group EFMc) was registered on 2027-01-02 and is added here when its days have run.
+Rules: `EXPERIMENTS.md`, "Probing effectiveness and spending", fixed before the runs. Tables: `results/P2_all.md`, seed 81 alone in `results/P2_seed81.md`. Figure: `figures/p2_fig1_same_money_all`. V = 312.5 (group EFMc) was registered on 2027-01-02. Its seed 81 is read in the section "V = 312.5" below; the other 40 cases are running and are added here when they have passed.
 
 **Conclusion.** For the same money PROP's orders identify the network better than random orders (RAND-H) and than orders that only fill the cap (EXC), at all three levels of spending and against both rules: 0.70 to 1.31 points of MAST, every interval above 0, 61 to 72% fewer misplaced customers.
 That the lead grows when less is spent is not established: it is a little larger against RAND-H at V = 1,250 and not against EXC.
@@ -36,6 +36,29 @@ RAND-H's repetitions are averaged within a case first, so its counts need not be
 - **Where PROP is worse.** One to six of the 48 cases at each value and rule, never by more than 3 customers. M2p_0 s86 and M2s_0 s86 are among them at all three values.
 - **Wrong certificates.** PROP has none at these three values. RAND-H has 2 in its 240 days at each value (0.4 in a mean repetition). Too few to compare.
 - **More money does not help the rules steadily.** EXC misplaces 54, 32 and 54 customers at 322, 467 and 559 CNY a day. It has one day in each case, so a part of this is chance. RAND-H gains from 1,250 to 5,000 and nothing after that.
+
+## V = 312.5: a first reading on seed 81 (8 of the 48 cases)
+
+Added 2027-01-02, after EFMc81 (48 days) had passed every check. **Eight cases in four groups are too few for a conclusion**; the intervals are given because the tables have them. The result on all 48 cases will replace this section. PROP's side was known when V = 312.5 was chosen (P1: the lowest value comparable with the default), so it may look a little better than it is.
+
+| seed 81, V = 312.5 | settled, CNY a day | MAST, % | misplaced (of 498) | complete paths, % | cabinet lines (of 10) | trees without error (of 8) | certified: correct / wrong | tree problems stopped |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| NOORD | 0 | 96.99 | 15 | 74.7 | 6 | 3 | 1 / 0 | 2 of 503 |
+| PROP | 176 | 99.80 | 1 | 94.8 | 9 | 7 | 2 / 0 | 0 of 403 |
+| RAND-H | 176 | 98.27 | 8.6 | 87.7 | 8.4 | 4.0 | 1.8 / 0 | 2 of 2,501 |
+| EXC | 176 | 97.39 | 13 | 83.7 | 8 | 3 | 1 / 0 | 1 of 464 |
+
+| PROP less, seed 81 | MAST, points [95%] | better / worse / equal | without the days whose search missed the true tree |
+|---|---:|---:|---:|
+| RAND-H | +1.53 [+0.67, +2.00] | 5 / 1 / 2 | +1.37 [+0.65, +1.90] |
+| EXC | +2.41 [+1.93, +3.32] | 5 / 1 / 2 | +2.40 [+0.96, +3.49], 6 cases |
+
+- **Same direction as at the three larger values.** PROP is worse in one case, M2p_0: it misplaces 1 customer there, EXC none and RAND-H one in five repetitions.
+- **The lead over the lead at V = 20,000:** +0.76 [0.00, +1.34] points over RAND-H and +1.20 [-0.72, +2.70] over EXC. Not shown to be larger.
+- **Certificates do not separate the methods here:** 2, 1.8 and 1 correct, none wrong.
+- **The money matches closely:** the lowest ratio of a day is 0.994 over 48 days; none is below 0.95. RAND-H delivers 83 kWh a day, PROP 98, EXC 104.
+- **PROP's order problems** (192): 27% proved within 1%; 126 stopped with a known gap (99% in the median; in 51 of them no order better than none was found); 15 (8%) stopped with an unknown gap. All five stopped tree problems have a known gap.
+- **Wrong trees of the rules:** 25 in 48 days; in 19 the readings themselves prefer the wrong tree, in 6 the search missed the true one.
 
 ## Is the lead larger when less is spent?
 

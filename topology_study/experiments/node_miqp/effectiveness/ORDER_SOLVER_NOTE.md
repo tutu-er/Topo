@@ -76,6 +76,8 @@ this customer seems to tell them apart. In truth both can fit the reading by cho
 
 At V = 20,000, two thirds of all the gain that PROP credits to its orders (989 of 1,485) belongs to first orders to such customers, and nothing of it arrives. At hour 0 this is the order in 39 of the 48 cases. Hours with such a first order are 6% of the ordering hours at V = 20,000 and 24% at V = 78.1.
 
+*Checked by calculation for hour 0 of all 48 cases* (added 2027-01-02, 17:45 UTC; the predictions rebuilt from the stored days, every one equal to its log). At V = 20,000, 40 cases order from such a customer. If only its own cable may differ freely between the two trees, the gain credited in these cases falls from 571 to 132 units of H (23%). In the other 8 cases it does not change (21.4). At V = 1,250 and 312.5 it is 41 cases each, and 23% and 22% are left.
+
 *Corrected on 2027-01-02, 15:25 UTC.* The first version of this section measured the arrived gain with its sign, so evidence for the rival counted as a loss. That was unfair to the other orders (it gave them a share of 0.35 instead of 0.73). It also named the covariance of the fitted cables as the cause; in the code the response to an order has no uncertainty at all.
 
 **What it means.**

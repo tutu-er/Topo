@@ -2,8 +2,6 @@
 
 Made by eff_read.py. Development cases; the text is in the report.
 
-Without the days of the rules after 5 ordinary days at V = 312.5 (not given).
-
 **How the money is matched.** The target of an hour is PROP's settled money of that hour plus what the rule's earlier hours left of their targets (the carry). One hour of a rule can therefore settle more than PROP did in that hour, but the rule's money from the start of the day to any hour is never above PROP's. Orders are placed only in hours in which PROP placed orders; what is left after the last of them is not spent. *Ratio of a day:* one rule day's settled money over that of the PROP day it was planned from (RAND-H: five days in a case). *Ratio of a case:* the mean settled money of its repetitions over PROP's. The registered limit is on the days, the second reading on the cases.
 
 ### 5 + 1, V = 20000: PROP and the two rules at its spending (reference: PROP)
@@ -129,6 +127,47 @@ RAND-H draws its offers and solves nothing; the two problems that EXC solves in 
 | RAND-H | +2.2 [+0.0, +4.4] | +1.4 [+0.0, +3.0] | -0.2 [-0.6, +0.0] | +3.0 [+0.8, +5.2] |
 | EXC | +0.0 [+0.0, +0.0] | +2.0 [+0.0, +4.0] | +0.0 [+0.0, +0.0] | +3.0 [+1.0, +4.0] |
 
+### 5 + 1, V = 312.5: PROP and the two rules at its spending (reference: PROP)
+
+|  | MAST, % [95%] | misplaced | complete paths, % | behind cabinets, % | cabinet lines | F1 | true lines missed | false lines | exact trees | certified: correct / wrong | less the reference, points, better/worse/equal | tree problems stopped |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| NOORD | 96.99 [95.24, 99.08] | 15.0 | 74.7 | 56.9 | 6.0/10 | 0.966 | 9.0 | 4.0 | 3.0 | 1.0 / 0.0 | -2.81 [-4.37, -0.92] 0/4/4 | 2/503 |
+| PROP | 99.80 [99.46, 100.00] | 1.0 | 94.8 | 92.0 | 9.0/10 | 0.993 | 2.0 | 1.0 | 7.0 | 2.0 / 0.0 | - | 0/403 |
+| RAND-H | 98.27 [97.69, 99.31] | 8.6 | 87.7 | 78.8 | 8.4/10 | 0.977 | 6.0 | 2.6 | 4.0 | 1.8 / 0.0 | -1.53 [-2.00, -0.67] 1/5/2 | 2/2501 |
+| EXC | 97.39 [96.65, 97.97] | 13.0 | 83.7 | 72.8 | 8.0/10 | 0.974 | 7.0 | 2.0 | 3.0 | 1.0 / 0.0 | -2.41 [-3.32, -1.93] 1/5/2 | 1/464 |
+
+Of the 5 stopped tree problems, 5 have a known gap and 0 an unknown one. Largest known gap: 42.02 H.
+
+### 5 + 1, V = 312.5: what was bought
+
+|  | settled, CNY a day | median | delivered, kWh | orders | customers | hours | days without an order | mean share of the cap, % | hours at 95% of the cap or more, % | open questions, hour 0 | 12 | 23 | new leaders a day |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| PROP | 176 | 144 | 98 | 29 | 11.0 | 10.9 | 0 | 75 | 49 | 13.9 | 3.6 | 2.4 | 2.12 |
+| RAND-H | 176 | 144 | 83 | 45 | 21.9 | 10.9 | 0 | 62 | 29 | 13.9 | 8.8 | 6.2 | 0.68 |
+| EXC | 176 | 144 | 104 | 91 | 28.8 | 10.9 | 0 | 78 | 66 | 13.9 | 10.6 | 7.8 | 0.75 |
+
+### 5 + 1, V = 312.5: how PROP's order problems ended
+
+|  | order problems | proved within 1%, % | stopped, gap known | median of the known gaps, % | 90% of them below, % | known gaps of 100%: no order better than none was found | stopped without a finite bound: gap unknown | of the stopped, ended by the solver's own failure and not by time |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| PROP | 192 | 27 | 126 | 99 | 100 | 51 | 15 (8%) | 0 |
+
+RAND-H draws its offers and solves nothing; the two problems that EXC solves in an hour are counted by matched.py.
+
+### 5 + 1, V = 312.5: PROP less each rule, and how well the spending matches
+
+| rule | MAST, points | complete paths, points | fewer misplaced with PROP, % [95%] | ratio of a day: median | registered limit 0.95, on the days | lowest day | days below 0.95 | ratio of a case: median | lowest case | cases below 0.95 | cases where PROP bought nothing (no ratio) | cases with a ratio of 0.95 to 1.05 | MAST in these cases, points |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| RAND-H | +1.53 [+0.67, +2.00] 5/1/2 | +7.07 [+2.51, +13.39] 5/1/2 | 88 [74, 100] | 0.999 | met | 0.994 | 0 of 40 | 0.999 | 0.997 | 0 of 8 | 0 | 8 | +1.53 [+0.67, +2.00] 5/1/2 |
+| EXC | +2.41 [+1.93, +3.32] 5/1/2 | +11.04 [+3.10, +28.35] 5/1/2 | 92 [80, 100] | 1.000 | met | 0.996 | 0 of 8 | 1.000 | 0.996 | 0 of 8 | 0 | 8 | +2.41 [+1.93, +3.32] 5/1/2 |
+
+### 5 + 1, V = 312.5: counts of PROP less those of each rule, over all cases [95%] (added 2027-01-02, after two values had been read)
+
+| rule | cabinet lines found | found and certified | certified wrongly | trees without error |
+|---|---:|---:|---:|---:|
+| RAND-H | +0.6 [+0.0, +1.2] | +0.2 [+0.0, +0.6] | +0.0 [+0.0, +0.0] | +3.0 [+0.8, +5.2] |
+| EXC | +1.0 [+0.0, +3.0] | +1.0 [+0.0, +3.0] | +0.0 [+0.0, +0.0] | +4.0 [+1.0, +7.0] |
+
 ### 5 + 1: missing evidence or a missed tree? The rules' trees with an error, scored against the true tree on their own readings
 
 | rule and setting | days | with an error | the readings prefer the wrong tree | the search missed the true tree | misplaced in the days with a missed tree (mean of the repetitions) | PROP less the rule, all days: MAST, points | without the days with a missed tree: MAST, points | complete paths, points | cases left |
@@ -139,6 +178,8 @@ RAND-H draws its offers and solves nothing; the two problems that EXC solves in 
 | EXC, V = 5000 | 8 | 2 | 1 | 1 | 1.0 of 2.0 | +0.40 [+0.00, +0.83] 2/0/6 | +0.23 [+0.00, +0.71] 1/0/6 | +0.70 [+0.00, +2.13] 1/0/6 | 7 |
 | RAND-H, V = 1250 | 40 | 15 | 11 | 4 | 2.4 of 6.4 | +1.29 [+0.33, +2.22] 5/0/3 | +0.93 [+0.33, +1.69] 5/0/3 | +13.08 [+0.49, +25.38] 5/0/3 | 8 |
 | EXC, V = 1250 | 8 | 3 | 2 | 1 | 2.0 of 6.0 | +1.20 [+0.43, +1.82] 3/0/5 | +0.93 [+0.00, +1.76] 2/0/5 | +1.63 [+0.00, +2.78] 2/0/5 | 7 |
+| RAND-H, V = 312.5 | 40 | 20 | 16 | 4 | 0.8 of 8.6 | +1.53 [+0.67, +2.00] 5/1/2 | +1.37 [+0.65, +1.90] 4/1/3 | +6.43 [+1.63, +12.80] 4/1/3 | 8 |
+| EXC, V = 312.5 | 8 | 5 | 3 | 2 | 3.0 of 13.0 | +2.41 [+1.93, +3.32] 5/1/2 | +2.40 [+0.96, +3.49] 3/1/2 | +12.80 [+1.60, +32.37] 3/1/2 | 6 |
 
 ### 5 + 1: is PROP's lead over a rule larger when less is spent?
 
@@ -148,3 +189,5 @@ RAND-H draws its offers and solves nothing; the two problems that EXC solves in 
 | EXC: V = 5000 against V = 20000 | -0.80 [-2.71, +0.98] 1/3/4 | -1.40 [-2.92, +0.00] 0/3/4 |
 | RAND-H: V = 1250 against V = 20000 | +0.52 [+0.00, +1.19] 4/1/3 | +0.57 [-0.07, +1.05] 4/1/3 |
 | EXC: V = 1250 against V = 20000 | +0.00 [-1.19, +1.56] 1/3/4 | -0.70 [-1.19, +0.00] 0/3/4 |
+| RAND-H: V = 312.5 against V = 20000 | +0.76 [+0.00, +1.34] 5/2/1 | +1.00 [+0.00, +1.76] 5/2/1 |
+| EXC: V = 312.5 against V = 20000 | +1.20 [-0.72, +2.70] 4/2/2 | +0.53 [-0.99, +2.33] 2/2/2 |
