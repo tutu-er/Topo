@@ -139,7 +139,7 @@ def difficulty(plt, out):
 
 
 def p1(plt, out):
-    """P1: accuracy, structure and certificates against the money, at eight values of the evidence."""
+    """P1: accuracy, structure and certificates against the money, at every value of the evidence in the tables."""
     def rows(name):
         with open(Path(out)/"results/figdata"/f"P1_all_{name}.csv", encoding="utf-8", newline="") as g:
             return {(r[""] if r[""] == "NOORD" else r[""][4:]): r for r in csv.DictReader(g)}
@@ -147,6 +147,7 @@ def p1(plt, out):
     K, part = list(T), lambda v: [float(t) for t in v.replace("/", " ").split()]
     x = [0., *(float(B[k]["settled, CNY a day"]) for k in K[1:])]
     look = [(S.NOORD, "D"), *[(S.ORDERS, "o")]*(len(K)-1)]
+    AT = {"312.5": (8, "right"), "625": (-5, "left"), "20000": (4, "right"), "80000": (-4, "left")}      # labels that would touch their neighbour
     fig, axes = plt.subplots(1, 2, figsize=(S.WIDTH, 2.9))
     fig.subplots_adjust(left=.07, right=.985, top=.79, bottom=.145, wspace=.16)
     a = axes[0]
@@ -157,7 +158,7 @@ def p1(plt, out):
         c, m = look[i]
         a.errorbar(x[i], V[i, 0], [[V[i, 0]-V[i, 1]], [V[i, 2]-V[i, 0]]], fmt=m, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, zorder=4)
         if i:
-            a.annotate(f"{float(k):,g}", (x[i], 100.1), ({1: 8, 2: -5, 6: 4, 7: -4}.get(i, 0), 0), textcoords="offset points", ha={1: "right", 2: "left", 6: "right", 7: "left"}.get(i, "center"), va="bottom", fontsize=6.7)
+            a.annotate(f"{float(k):,g}", (x[i], 100.1), (AT.get(k, (0, ""))[0], 0), textcoords="offset points", ha=AT.get(k, (0, "center"))[1], va="bottom", fontsize=6.7)
     a.set_ylim(94.9, 100.6)
     a.set_ylabel("MAST accuracy, % of customers")
     S.title(a, "a", "Accuracy; above: V in CNY (20,000 = default)")
