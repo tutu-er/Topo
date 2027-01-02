@@ -9,17 +9,20 @@ paired difference in MAST lies above -NEAR points (the limit registered for the 
 import csv
 import json
 import os
-import re
 import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from validation import settings  # noqa: E402
+from validation.values import DEFAULT, experiment, point, tag, text  # noqa: E402
+
 NEAR, MATCH = .5, (.95, 1.05)
-GRID = (0., 312.5, 625., 1250., 2500., 5000., 20000., 80000.)
+LOW = (19.53125, 78.125)                                                            # added after P1 was read (groups EFVb81, EFVb8286): in the tables when their records are given
+GRID = (0., *LOW, 312.5, 625., 1250., 2500., 5000., 20000., 80000.)
 STORED = {0.: ("5+1", "NOORD"), 5000.: ("5+1 value x1/4", "PROP"), 20000.: ("5+1", "PROP"), 80000.: ("5+1 value x4", "PROP")}       # of the M cases' eight settings, those that exist
-RULES = ("RAND-H", "EXC")
+RULES, REPS = ("RAND-H", "EXC"), {"RAND-H": [1, 2, 3, 4, 5], "EXC": [1]}
 GIVEN, DAYS = (0., 5000., 20000., 80000.), ("NOORD", "psi/4", "psi", "4 psi")       # the stored settings and their names in cross.py
-point = lambda x, V: f"{x}+1 V={V:g}"
 
 
 # ------------------------------------------------------------------ collect
@@ -27,30 +30,37 @@ def collect(runs, out, groups):
     import collect as C
     import hours as H
     C.RUNS = runs
-    R, Z, n = [], [], Counter()
+    R, Z, n, seen = [], [], Counter(), set()
     for g in groups:
         x = 4 if g.startswith("EFD") else 5
         for i, D in sorted(C.jobs(g, "the study of probing effectiveness").items()):
-            m = re.fullmatch(r"(start|NOORD|PROP|RAND-H|EXC)(\d?)(?:_psi(\d+))?_(\w+)_(\d)_s(\d+)", i)
-            if m[1] == "start":
+            if i.startswith("start_"):
                 r, = (json.loads(t) for t in open(os.path.join(D, "start.jsonl"), encoding="utf-8") if t.strip())
                 s = r["splits"]["1"]["start"]
                 full = C.K.start_check(open(os.path.join(D, "..", "PROP_psi20000"+i[5:], "wrong.log"), encoding="utf-8").read())
                 R.append(C.rec(r["feeder"], f"{x}+0", "PROP", s["tree"], **C.certs(r["feeder"], s["tree"], s["certified"], full), solver=C.solves(s["solve_log"]), seconds=r["splits"]["1"]["seconds"]))
                 n["starts"] += 1
                 continue
-            r, = (json.loads(t) for t in open(os.path.join(D, "day.jsonl"), encoding="utf-8") if t.strip())
-            name, V, rep = r["feeder"], float(r["budget"]["value"]), int(m[2] or 1)
-            assert C.short(name) == f"{m[4]}_{m[5]}_s{m[6]}" and r["splits"]["1"]["hours"] == 24*(x+1) and (m[3] is None or int(V) == int(m[3])), i
-            if m[1] == "NOORD":
-                e = json.load(open(os.path.join(D, "end.json"), encoding="utf-8"))[name]
+            r, = settings.read(open(os.path.join(D, "day.jsonl"), encoding="utf-8").read())
+            m, rep, psi = settings.of_job(i)
+            name, e = r["feeder"], json.load(open(os.path.join(D, "end.json"), encoding="utf-8"))[r["feeder"]]
+            V = settings.value_in(g, m, psi)                                       # of the job's name, exactly; the row must hold the same number (check_day)
+            settings.check_day(r, g, m, name, rep, psi)
+            settings.check_end(e, r, f"{g} {i}")
+            k = experiment(x, m, rep, V, name)
+            if not i.endswith("_"+C.short(name)) or r["splits"]["1"]["hours"] != 24*(x+1) or k in seen:
+                raise settings.Refused(f"{g} {i}: another case, other days, or {k} twice")
+            seen.add(k)
+            if m == "NOORD":
                 R.append(dict(C.dual(e, name, f"{x}+1", "NOORD", day=r["splits"]["1"]["days"][0])))
             else:
-                R.append(C.adopted_day(D, name, point(x, V), m[1], rep, V))
-            z = H.day(r, m[1], rep, 0. if m[1] == "NOORD" else V)
+                R.append(C.adopted_day(D, name, point(x, V), m, rep, V))
+            if m in RULES:
+                R[-1]["plan_cny"] = sum(r["splits"]["1"]["baseline"]["plan"].values())                 # the settled money of the PROP day it was planned from: says in the tables which PROP day it belongs to
+            z = H.day(r, m, rep, 0. if m == "NOORD" else V)
             z.pop("start")
             Z.append(dict(z, x=x))
-            n[f"{g} {m[1]}"] += 1
+            n[f"{g} {m}"] += 1
     Path(out).write_text(json.dumps(dict(records=R, hours=Z)), encoding="utf-8", newline="\n")
     print(dict(n))
 
@@ -69,6 +79,9 @@ class Read:
         for f in files:
             x = json.load(open(f, encoding="utf-8"))
             self.R, Z = self.R+x["records"], Z+x["hours"]
+        once = Counter((r["case"], r["method"], r["point"], r.get("rep", 1)) for r in self.R if r["point"].split(" ")[0][-2:] == "+1")
+        if any(k > 1 for k in once.values()):
+            raise settings.Refused(f"records given twice: {[q for q, k in once.items() if k > 1][:3]}")
         self.less = {}                                                             # (ordinary days, case, day): the day's wrong tree less the true tree, H on the day's own readings (cross.py; item 4 of the readings)
         for f in ("cross.jsonl", "own_BMK.jsonl", "own_P1.jsonl", "own_P2.jsonl", "own_P3.jsonl"):
             if (Path(runs)/"EFFECT"/f).exists():
@@ -80,8 +93,22 @@ class Read:
 
     def pick(self, q, m="PROP"):
         X = self.L.pick(self.R, q, m, "M", self.seeds)
-        assert len(X) == 8*len(self.seeds), f"{q} {m}: {len(X)} cases"
+        if len(X) != 8*len(self.seeds):
+            raise settings.Refused(f"{q} {m}: {len(X)} cases, must be {8*len(self.seeds)}")
+        for c, a in X.items():
+            if sorted(r.get("rep", 1) for r in a["all"]) != REPS.get(m, [1]):
+                raise settings.Refused(f"{q} {m} {c}: repetitions {sorted(r.get('rep', 1) for r in a['all'])}, must be {REPS.get(m, [1])}")
         return X
+
+    def paired(self, V, x, m):
+        """A rule's days at V with PROP's days at the same V. Refused unless each was planned from exactly this PROP day: its targets add up to this day's settled money (the stored days hold the ratio to it)."""
+        B, P = self.at(V, x, m), self.at(V, x)
+        for c, a in B.items():
+            for r in a["all"]:
+                plan = r["plan_cny"] if "plan_cny" in r else r["settled"]/r["spend_ratio"] if r.get("spend_ratio") else None
+                if plan is None and P[c]["settled"] > 0. or plan is not None and abs(plan-P[c]["settled"]) > 1e-6*max(1., plan):
+                    raise settings.Refused(f"{m} {r.get('rep', 1)} {c}, V = {text(V)}: planned from {plan} CNY, PROP's day at this V settled {P[c]['settled']}")
+        return B
 
     def at(self, V, x=5, m="PROP"):
         return self.pick(f"{x}+1", "NOORD") if V == 0 else self.pick(point(x, V), m)
@@ -103,7 +130,7 @@ class Read:
             for r in a["all"]:
                 if not r["exact"]:
                     k, short = r.get("rep", 1), "_".join(c.split("_")[i] for i in (3, 4, 6))        # main_edp_dev_M2p_0_n74_s81: M2p_0_s81
-                    day = DAYS[GIVEN.index(V)] if x == 5 and m == "PROP" and V in GIVEN else "NOORD_"+short if V == 0 else f"{m}{k if m in RULES else ''}{'' if (x, V) == (5, 20000.) else f'_psi{int(V)}'}_{short}"
+                    day = DAYS[GIVEN.index(V)] if x == 5 and m == "PROP" and V in GIVEN else "NOORD_"+short if V == 0 else f"{m}{k if m in RULES else ''}{'' if (x, V) == (5, 20000.) else '_'+tag(V)}_{short}"
                     out[c, k] = self.less[x, c, day]
         return out
 
@@ -132,6 +159,11 @@ class Read:
                         f"{L.count(t, 'certified', '.1f')} / {L.count(t, 'false_cert', '.1f')}", "-" if p is None else self.ci(p), f"{t['stopped']}/{t['miqps']}"])
         self.table(title, ["", "MAST, % [95%]", "misplaced", "complete paths, %", "behind cabinets, %", "cabinet lines", "F1", "true lines missed", "false lines", "exact trees", "certified: correct / wrong",
                            "less the reference, points, better/worse/equal", "tree problems stopped"], out, name)
+        S = [r.get("solver") or {} for _, X in rows for a in X.values() for r in a["all"]]
+        known, k = [s["unknown_gap"] for s in S if "unknown_gap" in s], sum(s.get("stopped", 0) for s in S)
+        silent = sum(s.get("stopped", 0) for s in S if "unknown_gap" not in s)
+        self.text += [f"Of the {k} stopped tree problems, {sum(known)} ended without a known gap"+(f"; for {silent} of them the stored record does not say." if silent else ".")
+                      + f" Largest known gap: {max((s.get('max_gap', 0.) for s in S), default=0.):.2f} H.", ""]
 
     def spending(self, title, rows, name=None):
         """rows: [(label, x, method, V)]"""
@@ -155,8 +187,12 @@ class Read:
     def P1(self, grid=GRID):
         from p0 import ratio
         L, ref = self.L, self.at(20000.)
+        none = [V for V in LOW if V in grid and not any(r["point"] == point(5, V) for r in self.R)]
+        grid = tuple(V for V in grid if V not in none)
+        if none:
+            self.text += ["Without the records of V = "+" and ".join(map(text, none))+" (not given).", ""]
         X = {V: self.at(V) for V in grid}
-        lab = lambda V: "NOORD" if V == 0 else f"V = {V:g}"
+        lab = lambda V: "NOORD" if V == 0 else f"V = {text(V)}"
         self.accuracy("P1: accuracy at every value of the evidence (reference: V = 20,000)", [(lab(V), X[V]) for V in grid], ref, "p1_accuracy")
         self.spending("P1: what was bought", [(lab(V), 5, "PROP" if V else "NOORD", V) for V in grid if V], "p1_spending")
         own, rows = {V: self.own(X[V], V) for V in grid}, []
@@ -192,7 +228,7 @@ class Read:
                    [[lab(V), *(self.ci(L.pair(X[V], Y)) for Y in days.values())] for V in grid], "p1_ordinary")
         low = next(V for V in grid if V)
         h = [(h["cost"], 4.605170186*h["cost"]/h["worth"]) for z in self.H[5, "PROP", low] for h in z["hours"] if h["kw"] > 0 and h.get("worth")]          # an hour's price, and the V at which its orders would just pay on average
-        self.text += [f"Of the money at V = {low:g}, the share in hours whose orders pay on average at a lower V: "+", ".join(f"V = {low/k:.4g}: {100*sum(c for c, v in h if v <= low/k)/sum(c for c, _ in h):.0f}%" for k in (2, 4, 8, 16))+" (added after the results were seen).", ""]
+        self.text += [f"Of the money at V = {text(low)}, the share in hours whose orders pay on average at a lower V: "+", ".join(f"V = {low/k:.10g}: {100*sum(c for c, v in h if v <= low/k)/sum(c for c, _ in h):.0f}%" for k in (2, 4, 8, 16))+" (added after the results were seen).", ""]
         out = []
         for limit in (NEAR, NEAR/2):
             near = [V for V in grid if V and (V == 20000. or L.pair(X[V], ref)["lo"] > -limit and L.pair(X[V], ref, "right")["hi"] >= 0)]
@@ -200,7 +236,7 @@ class Read:
             t = L.total(X[first])
             out.append(first)
             self.text += [f"{'**Lowest setting practically comparable with V = 20,000**' if limit == NEAR else 'With half that limit'} (it and every setting up to 20,000: the MAST interval above -{limit} points, complete paths not shown worse): "
-                          f"V = {first:g}, {t['settled']/len(C):.0f} CNY a day, {t['n']-t['kept']:.0f} misplaced.", ""]
+                          f"V = {text(first)}, {t['settled']/len(C):.0f} CNY a day, {t['n']-t['kept']:.0f} misplaced.", ""]
         return out[0]
 
     # -------------------------------------------------------------- P2
@@ -208,9 +244,9 @@ class Read:
         L, diff, cut, miss = self.L, {}, {}, []
         for V in values:
             P, N = self.at(V, x), self.at(0., x)
-            B = {m: self.at(V, x, m) for m in RULES}
-            self.accuracy(f"{x} + 1, V = {V:g}: PROP and the two rules at its spending (reference: PROP)", [("NOORD", N), ("PROP", P), *((m, B[m]) for m in RULES)], P, f"{x}p1_V{V:g}_accuracy")
-            self.spending(f"{x} + 1, V = {V:g}: what was bought", [("PROP", x, "PROP", V), *((m, x, m, V) for m in RULES)], f"{x}p1_V{V:g}_spending")
+            B = {m: self.paired(V, x, m) for m in RULES}
+            self.accuracy(f"{x} + 1, V = {text(V)}: PROP and the two rules at its spending (reference: PROP)", [("NOORD", N), ("PROP", P), *((m, B[m]) for m in RULES)], P, f"{x}p1_V{text(V)}_accuracy")
+            self.spending(f"{x} + 1, V = {text(V)}: what was bought", [("PROP", x, "PROP", V), *((m, x, m, V) for m in RULES)], f"{x}p1_V{text(V)}_spending")
             rows = []
             for m in RULES:
                 days = {c: [r["settled"]/P[c]["settled"] for r in B[m][c]["all"]] for c in P if P[c]["settled"] > 0}
@@ -222,12 +258,12 @@ class Read:
                 own = self.own(B[m], V, x, m)
                 F, lost, k = self.found(B[m], own), {q for q, v in own.items() if v > 0}, sum(len(a["all"]) for a in B[m].values())
                 cut[V, m] = {c: dict(P[c], kept=P[c]["kept"]-F[c]["kept"]) for c in F}
-                miss.append([f"{m}, V = {V:g}", k, len(own), len(own)-len(lost), len(lost), f"{sum((r['n']-r['kept'])/len(a['all']) for c, a in B[m].items() for r in a['all'] if (c, r.get('rep', 1)) in lost):.1f} of {sum(a['n']-a['kept'] for a in B[m].values()):.1f}",
+                miss.append([f"{m}, V = {text(V)}", k, len(own), len(own)-len(lost), len(lost), f"{sum((r['n']-r['kept'])/len(a['all']) for c, a in B[m].items() for r in a['all'] if (c, r.get('rep', 1)) in lost):.1f} of {sum(a['n']-a['kept'] for a in B[m].values()):.1f}",
                              self.ci(L.pair(P, B[m])), self.ci(L.pair({c: P[c] for c in F}, F)), self.ci(L.pair({c: P[c] for c in F}, F, "right")), len(F)])
                 rows.append([m, self.ci(L.pair(P, B[m])), self.ci(L.pair(P, B[m], "right")), self.fewer(P, B[m]), f"{med:.3f}", "met" if med >= MATCH[0] else "NOT met", f"{100*sum(v < MATCH[0] for v in every)/len(every):.0f}", f"{every[0]:.2f}",
                              len(P)-len(days), len(ok), self.ci(L.pair(f(P), f(B[m]))) if ok else "-"])
-            self.table(f"{x} + 1, V = {V:g}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "settled / PROP's settled, median over the days", "registered limit 0.95", "days below 0.95, %", "lowest",
-                       "cases where PROP bought nothing", f"cases whose mean ratio lies in {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{V:g}_pairs")
+            self.table(f"{x} + 1, V = {text(V)}: PROP less each rule, and how well the spending matches", ["rule", "MAST, points", "complete paths, points", "fewer misplaced with PROP, % [95%]", "settled / PROP's settled, median over the days", "registered limit 0.95", "days below 0.95, %", "lowest",
+                       "cases where PROP bought nothing", f"cases whose mean ratio lies in {MATCH[0]} to {MATCH[1]}", "MAST in these cases, points"], rows, f"{x}p1_V{text(V)}_pairs")
         self.table(f"{x} + 1: missing evidence or a missed tree? The rules' trees with an error, scored against the true tree on their own readings", ["rule and setting", "days", "with an error", "the readings prefer the wrong tree", "the search missed the true tree",
                    "misplaced in the days with a missed tree (mean of the repetitions)", "PROP less the rule, all days: MAST, points", "without the days with a missed tree: MAST, points", "complete paths, points", "cases left"], miss, f"{x}p1_missed")
         rows = []
@@ -235,7 +271,7 @@ class Read:
             for m in RULES:
                 C = set(cut[V, m]) & set(cut[values[0], m])
                 f = lambda X: {c: X[c] for c in C}
-                rows.append([f"{m}: V = {V:g} against V = {values[0]:g}", self.ci(L.pair(diff[V, m], diff[values[0], m])), self.ci(L.pair(f(cut[V, m]), f(cut[values[0], m])))])
+                rows.append([f"{m}: V = {text(V)} against V = {text(values[0])}", self.ci(L.pair(diff[V, m], diff[values[0], m])), self.ci(L.pair(f(cut[V, m]), f(cut[values[0], m])))])
         if rows:
             self.table(f"{x} + 1: is PROP's lead over a rule larger when less is spent?", ["rule and setting", "change of the lead, points", "the same without the days with a missed tree"], rows, f"{x}p1_lead")
 
@@ -244,11 +280,11 @@ class Read:
         L = self.L
         passive = {d: self.pick(f"{d}+0") for d in (4, 5, 6, 8)}
         new = {V: self.at(V, 4) for V in values}
-        rows = [("4 ordinary days", passive[4]), ("NOORD 4 + 1", self.at(0., 4)), *((f"PROP 4 + 1, V = {V:g}", X) for V, X in new.items()), *((f"{d} ordinary days", passive[d]) for d in (5, 6, 8)), ("NOORD 5 + 1", self.at(0.)), ("PROP 5 + 1, V = 20000", self.at(20000.))]
+        rows = [("4 ordinary days", passive[4]), ("NOORD 4 + 1", self.at(0., 4)), *((f"PROP 4 + 1, V = {text(V)}", X) for V, X in new.items()), *((f"{d} ordinary days", passive[d]) for d in (5, 6, 8)), ("NOORD 5 + 1", self.at(0.)), ("PROP 5 + 1, V = 20000", self.at(20000.))]
         self.accuracy("P3: four ordinary days and one day with orders (reference: PROP 4 + 1, V = 20,000)", rows, new[20000.], "p3_accuracy")
         out = []
         for V, X in new.items():
-            out += [[f"PROP 4 + 1, V = {V:g}, less {name}", self.ci(L.pair(X, Y)), self.ci(L.pair(X, Y, "right")), self.fewer(X, Y), "yes" if L.pair(X, Y)["lo"] > -NEAR else "no"] for name, Y in rows if Y is not X and not name.startswith("PROP 4")]
+            out += [[f"PROP 4 + 1, V = {text(V)}, less {name}", self.ci(L.pair(X, Y)), self.ci(L.pair(X, Y, "right")), self.fewer(X, Y), "yes" if L.pair(X, Y)["lo"] > -NEAR else "no"] for name, Y in rows if Y is not X and not name.startswith("PROP 4")]
         self.table("P3: what one day with orders after four ordinary days is worth", ["pair", "MAST, points", "complete paths, points", "fewer misplaced, % [95%]", f"practically no worse (interval above -{NEAR})"], out, "p3_pairs")
         gain = {x: {c: dict(r, kept=r["kept"]-self.at(0., x)[c]["kept"]) for c, r in self.at(20000., x).items()} for x in (4, 5)}
         self.text += [f"Gain of the orders (PROP less NOORD, V = 20,000) after four days less the gain after five: {self.ci(L.pair(gain[4], gain[5]))} points.", ""]
@@ -274,7 +310,7 @@ def rehearse(runs, out):
     mine = {**{t[0]: t for t in r.csv["p1_accuracy"][1:]}, **{t[0]: t for t in r.csv["5p1_V20000_accuracy"][1:]}}
     money = {**{t[0]: t for t in r.csv["p1_spending"][1:]}, **{t[0]: t for t in r.csv["5p1_V20000_spending"][1:]}}
     for p in P:
-        t, v = mine[p["setting"] if p["setting"] in mine else f"V = {float(p['V']):g}"], [float(p[k]) for k in ("mast", "lo", "hi")]
+        t, v = mine[p["setting"] if p["setting"] in mine else f"V = {text(float(p['V']))}"], [float(p[k]) for k in ("mast", "lo", "hi")]
         assert t[1] == f"{v[0]:.2f} [{v[1]:.2f}, {v[2]:.2f}]" and t[3:5] == [f"{float(p['paths']):.1f}", f"{float(p['behind']):.1f}"], (p, t)
         if t[0] != "NOORD":
             assert money[t[0]][1] == f"{float(p['settled_cny_a_day']):.0f}", (p, money[t[0]])

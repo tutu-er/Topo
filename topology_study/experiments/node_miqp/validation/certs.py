@@ -14,10 +14,10 @@ import certificates as K  # noqa: E402
 from . import settings  # noqa: E402
 
 
-def main(runs):
+def main(runs, *groups):
     F = {k: v for n in ("main", "real", "screened") for k, v in json.loads((Path(runs)/f"EVID/facts/{n}.json").read_text(encoding="utf-8")).items()}
     T, bad = OrderedDict(), []
-    for g, job, method, rep, psi, case, r, e in settings.days(runs):
+    for g, job, method, rep, psi, case, r, e in settings.days(runs, groups):
         t = T.setdefault((g, method), Counter())
         try:
             own = {tuple(sorted(L)) for L in e["trees"]["D"]} == {tuple(sorted(L)) for L in r["splits"]["1"]["days"][0]["tree"]}

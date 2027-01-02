@@ -1,6 +1,7 @@
 """The checks that every stored run must pass before a table may use it, in plain Python (no case code, no solver, no numpy).
 
   settings      the exact configuration of every experiment group, and the check of one record against it
+  values        the registered values of the evidence V = m psi, and the unique name of an experiment
   dual          the day end's rule on the full-precision scores
   economics     money, energy, participants, the hour's cap; the spend ratio
   tolerances    the numerical tolerances, apart from the decision margins

@@ -40,21 +40,25 @@ def check(e, where=""):
     return path
 
 
-def main(runs):
-    """Every stored day end of the archive, synthetic and real feeders."""
+def main(runs, *groups):
+    """Every stored day end of the archive, synthetic and real feeders, or of these groups."""
     from . import settings
     n = {"N": 0, "L": 0}
-    other, near, bad = 0, [], []
-    for g, job, method, rep, psi, case, _, e in settings.days(runs):
+    other, near, bad, led = 0, [], [], []
+    for g, job, method, rep, psi, case, _, e in settings.days(runs, groups):
         try:
-            n[check(e, f"{g} {job} {case}")] += 1
+            path = check(e, f"{g} {job} {case}")
+            n[path] += 1
+            led += [f"{g} {job}"] if path == "L" else []
         except Wrong as x:
             bad.append(str(x))
         if lines(e["trees"]["N:every"]) != lines(e["trees"]["L:every"]):
             other += 1
             near.append((abs(e["runs"]["N:every"]["H"]-e["runs"]["L:every"]["H"]), g, job, case))
     near.sort()
-    print(f"{sum(n.values())} day ends: result from new trees {n['N']}, from the Leader {n['L']}; the two searches' trees differ in {other}; the closest two different trees are {near[0][0]:.4f} H apart ({' '.join(near[0][1:])})")
+    print(f"{sum(n.values())} day ends: result from new trees {n['N']}, from the Leader {n['L']}; the two searches' trees differ in {other}"
+          +(f"; the closest two different trees are {near[0][0]:.4f} H apart ({' '.join(near[0][1:])})" if near else ""))
+    print("result from the Leader in: "+(", ".join(led) if led else "none"))
     print("DUAL PASSED" if not bad else f"{len(bad)} WRONG")
     print("\n".join(bad[:20]))
     return bool(bad)

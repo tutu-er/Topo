@@ -22,6 +22,16 @@ def test_eligible_lines_come_from_the_found_tree():
     assert K.junction_lines([A, B, (0, 1, 2, 3, 8)], 8) == {C}, "an unmetered load (leaf n) is no customer"
 
 
+def test_an_unmetered_load_makes_no_line_of_its_own():
+    L = 8                                                          # the load's leaf
+    assert K.junction_lines([A, (*A, L), (*C, L)], 8) == set(), "a line with and without the load is one line: C holds only A"
+    assert K.junction_lines([A, B, C, (*C, L)], 8) == {C}, "and is counted once"
+    assert K.junction_lines([A, B, tuple(range(8))], 8) == set(), "all customers together are no line: the load is at the transformer"
+    assert K.junction_lines([(0, L), (1, L), (0, 1, 2, L)], 8) == set(), "one customer with the load is no line"
+    q = K.of_tree(F, [A, B, D, C, (*C, L), (*E, L)], [True, True], None)
+    assert (q["certified"], q["eligible_true"], q["false_cert"], q["untested"], q["outside"]) == (2, 2, 0, 0, 0)
+
+
 def test_correct_and_wrong_use_the_same_lines():
     q = K.of_tree(F, TRUTH, [True, False], dict(tested=0, wrong=0))
     assert (q["certified"], q["false_cert"], q["eligible_true"], q["eligible_false"], q["untested"], q["outside"]) == (1, 0, 2, 0, 0, 0)

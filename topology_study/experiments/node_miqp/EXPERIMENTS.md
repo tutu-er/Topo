@@ -6759,6 +6759,20 @@ they are the last ones, whatever they show, and both are reported.
 limit, the CNY for each more customer placed right, and wrong trees scored against the truth. Beside it, as in P1: certified lines less the default's. *Expected from P1's hours:* about a quarter of the money of V = 312.5 (50 CNY a day) pays at V = 19.53 and
 about half (100 CNY) at 78.1, if the questions stayed the same; they will not, since fewer answers leave more questions open. Days without any order are likely in the cases whose start is right, and count.
 
+**Checks added 2027-01-02, before the days of seeds 82-86 of P1b, P2 and P3 go on.** The user (2027-01-02): "Please address the remaining implementation and validation issues before proceeding with the planned experiments. 1. Support multiple psi values [...]
+2. Strengthen matched-expenditure checks [...] 3. Verify the 4+1 configuration [...] 4. Resolve the remaining audit findings [...] 5. Complete P0 first [...] 6. Then proceed with the original experimental plan". Part of the plan was running already. From
+2027-01-02 03:38 UTC no new day of EFVb8286, EFMa8286, EFMb8286, EFDa8286 or EFDb8286 was started (the queue's PAUSE file of each group); what was running went on, and so did the groups of seed 81 (EFVb81, EFDa81, EFDb81). Nothing was stopped. Algorithms,
+default parameters, solver settings, groups, values, cases, rules and the readings above stay as registered; only the gates below are new. They read the logs and choose nothing.
+*Before a group of seeds 82-86 goes on, and again before any table is made from it:*
+(1) *Values.* `validation/values.py` is the one list of registered values; a tag in a job's name (`psi312`) stands for exactly one (312.5). V is part of an experiment's name: (ordinary days, method, repetition, V, case). `python -m validation RUNS GROUP...` checks every setting of each day of these groups
+(`settings.EFFECT`, apart from the groups of the paper), DUAL's choice, money, limits and certificates; `eff_read.py collect` refuses a day that does not pass. The default's own check is unchanged and refuses V = 312.5.
+(2) *Matched spending.* `effectiveness/matched.py` computes again from the logs, without any tool that checked the days on the server: the pair (same case, days and V), the same start tree and eta, one digest of the data and noise for all days of a case, PROP's settled money of each hour as the target, the carry, the settled money
+from the delivered energy, the cap, and repetitions 1 to 5 of RAND-H and 1 of EXC. A difference stops the reading; how close the money came is reported.
+(3) *4 + 1.* `effectiveness/window.py` on every 4 + 1 case of seed 81: start, eta and forecasts use the 96 hours and no others, the batteries' charge at hour 96 is the one of the longer cases, and a change of all later demand and voltage changes nothing that an hour's order knows. The logged part of it (hours, eta, charge and offers
+at hour 96 the same for every method) is checked on seeds 82-86 too. EFDa8286 and EFDb8286 wait for EFDa81 and EFDb81 to pass (1) to (3).
+(4) *Limits and solver ends.* No order may make a contracted import go over its limit (`validation/economics.py`, and the package's own check); a stopped problem without a known gap is counted apart and never as closed.
+*Found so far:* all stored days of seed 81 and P1 pass (1), (2) and (4): 288 days of this study, 2,468 of the earlier ones. P0 is completed from stored days (P0_REPORT.md, section 5).
+
 **Scripts.** `eff_job.py` (groups, one job, a group's check), `expect.py` (tells two checking tools the value or the number of days to expect), `no_future.py`, `eff_server.sh`, `eff_read.py`; the steps of a day are those of `remaining/jobs.py` and
 `cleanup/bm_job.py`, on `remaining/jobqueue.py`.
 

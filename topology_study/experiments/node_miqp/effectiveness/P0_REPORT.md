@@ -9,7 +9,8 @@ Money is the settled amount of one day. Intervals are 95%, drawn over the 24 gro
 1. **In M the money is well spent up to about 470 CNY a day, and nothing is gained after that.** NOORD misplaces 100 customers, psi/4 11, psi 15, 4 psi 13. The step from psi/4 to psi costs 93 CNY a day more and brings no accuracy (difference +0.13 points
    in favour of psi/4, [0.00, 0.31]).
 2. **So the returns diminish, and the default psi buys more than it uses.** At psi, 67% of the money in M is spent after the day's last new leading tree, 26% in hours in which little is open, and the six cases that already start with the right tree still
-   get 556 CNY a day. But the excess is small in M (17%), because the power cap limits the spending and not psi. In A it is large (35%).
+   get 556 CNY a day. But the excess is small in M (17%), because the power cap limits the spending and not psi. In A it is large (35%). (Completed in section 5: the money after the last new leader is not simply lost. At every value the day end still corrects 18 to 31
+   customers from the readings that came with it. What is excess is its growth, from 65 to 406 CNY a day, which brings no more of them.)
 3. **The lower end is not known.** Between 0 and 467 CNY a day there is no stored point, and nearly the whole gain lies there. This is what P1 must fill.
 4. **Targeting matters in M, not in A.** In M PROP leaves 61% fewer misplaced customers than RAND-H and 72% fewer than EXC at the same money. In A the differences are not shown: NOORD is right in 37 of 48 cases, so there is almost nothing to gain.
 5. **psi/4 is not shown to be better than psi.** It is better in six cases and worse in none. In five of them the readings of psi's day prefer a wrong tree by less than m, and other orders turn the result; in one the search missed the true tree. Running one setting twice changes the result about as often.
@@ -72,6 +73,8 @@ have found the right one. This needs the truth and is a diagnosis only.
 - *Solver variability: possible in all six, and about as strong as the effect itself.* More than half of the order problems stop after 20 s before they are proved within 1%. The same setting run twice on seed 81 (earlier limits) gave other orders in 10 of 16 cases and another result in 1 of 16, by 3 customers. psi/4 and psi differ in 6 of 96.
 
 In five of the six cases RAND-H, at psi's money, finds the right tree in some repetitions and not in others. And psi/4 did not always win by spending less: in M0_0_s83 it spent almost four times as much, because one question stayed open and kept the orders going.
+
+(Section 5 follows the three microgrid cases among them through P1's four lower values.)
 
 **So these six cases are no evidence that a smaller psi is better.** They are close calls that other orders turn one way or the other. All six went the same way; by chance alone that happens in 3% of such sets of six, or 6% when the two cases that share their noise are counted as one (both directions counted). P1 runs four more settings and will show whether it holds.
 
@@ -143,9 +146,64 @@ Protocol, criteria and hours: `EXPERIMENTS.md`, "Probing effectiveness and spend
 
 **Limits.** Development cases only; several comparisons, and no interval is corrected for that. In 7 of the 96 cases the settings already differ in the questions at midnight, because the tree problems that make the questions stop at 60 s. P0 chooses nothing: psi, m and the algorithm stay as they are.
 
+## 5. Completed on 2027-01-02: the same three questions over seven values
+
+P1's days at V = 312.5, 625, 1,250 and 2,500 are stored now, so three analyses that had only three values can use seven (48 M cases, 336 days of PROP; no new run). Script: `p0_more.py`; all tables: `p0_more.md`. These readings were chosen after P0 and P1 had been seen.
+
+**Money after the day's last new leader.**
+
+| V, CNY | settled, CNY a day | before the last new leader | after it | share after it, % [95%] | misplaced, last leader | misplaced, reported tree | days in which the day end changed the tree |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 312.5 | 181 | 115 | 65 | 36 [28, 45] | 42 | 15 | 11 of 48 |
+| 625 | 228 | 149 | 79 | 35 [26, 46] | 38 | 20 | 8 |
+| 1,250 | 322 | 139 | 183 | 57 [45, 68] | 45 | 19 | 9 |
+| 2,500 | 408 | 167 | 240 | 59 [50, 69] | 42 | 11 | 11 |
+| 5,000 | 467 | 175 | 292 | 62 [54, 73] | 29 | 11 | 9 |
+| 20,000 | 560 | 185 | 375 | 67 [59, 76] | 39 | 15 | 12 |
+| 80,000 | 609 | 203 | 406 | 67 [57, 76] | 31 | 13 | 10 |
+
+- **A higher value mostly buys more after the leader has settled.** From V = 312.5 to 80,000 the money before the last new leader grows by 88 CNY a day, the money after it by 341.
+- **That money is not simply lost.** The reported tree is not the last leader but the result of DUAL on all readings of the day. In 8 to 12 of 48 days it is another tree, and it places 18 to 31 more customers right (net) than the last leader did. How much of this comes from the late readings and how much
+  from DUAL's wider search, stored days cannot tell: with 65 CNY a day after the last leader DUAL gains 27 customers, with 375 it gains 24.
+- So "after the last new leader" is an upper bound of the excess, and it is known only afterwards. A rule that stops when the leader has settled would need the future.
+
+**Predicted and realised evidence.**
+
+| V, CNY | before the last new leader: expected, seen (H a day) | seen / expected, % | after it, exact trees: expected, seen | seen / expected, % [95%] | whole day, % [95%] |
+|---|---:|---:|---:|---:|---:|
+| 312.5 | 19.9, -2.7 | -13 | 4.0, 2.6 | 65 [42, 91] | 2 [-7, 11] |
+| 625 | 21.2, -2.6 | -12 | 3.7, 2.4 | 64 [40, 90] | 2 [-8, 12] |
+| 1,250 | 20.0, -2.5 | -12 | 5.3, 2.9 | 56 [41, 72] | 6 [-4, 15] |
+| 2,500 | 20.8, -2.3 | -11 | 4.9, 3.1 | 63 [44, 84] | 5 [-3, 15] |
+| 5,000 | 20.9, -2.5 | -12 | 4.7, 3.8 | 81 [61, 102] | 7 [-2, 17] |
+| 20,000 | 20.5, -2.0 | -10 | 4.4, 3.5 | 79 [58, 101] | 8 [-1, 19] |
+| 80,000 | 21.6, -1.6 | -8 | 4.5, 3.3 | 74 [52, 95] | 8 [-1, 18] |
+
+- **The pattern does not depend on psi.** At every value about 20 H a day are expected before the last new leader and none arrive: the questions take a wrong tree for the true one, so its rivals gain instead of losing. This is how the wrong leader is found, and it is also where three quarters of the predicted evidence of a day goes.
+- **After it, on days that end with the right tree, 56 to 81% arrives.** So predictions are too high even then: the interval lies below 100% at every value but 5,000 and 20,000, where it just reaches it. Differences between the values are not shown. On days that end with a wrong tree 24 to 57% arrives.
+- **Large predictions are the worst.** In single hours with more than 5 H expected, 21 to 46% arrives (4 to 7 hours at each value, so this is only an indication); hours with up to 0.5 H expected are right on average at V of 5,000 and more. Hour by hour the correlation of expected and seen is 0.3 to 0.5: one hour's outcome is mostly noise.
+- This split uses the end of the day and the truth. It is a diagnosis and changes nothing in the method.
+
+**The six cases.** Three are microgrid cases and have the new values; the three homes cases (A2p_0_s83, A2p_0_s86, A2p_1_s83) have none, since P1 ran M only. Misplaced customers, and in brackets the CNY settled:
+
+| case | 312.5 | 625 | 1,250 | 2,500 | 5,000 | 20,000 | 80,000 | RAND-H at 20,000's money |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| M0_0_s83 | 2 (25) | 2 (59) | 2 (111) | 0 (315) | 0 (601) | 2 (159) | 2 (410) | 2 0 2 2 0 |
+| M1_1_s83 | 1 (90) | 1 (173) | 0 (309) | 0 (570) | 0 (518) | 1 (606) | 1 (617) | 1 1 0 0 1 |
+| M2s_1_s81 | 0 (164) | 0 (141) | 0 (373) | 0 (235) | 0 (613) | 1 (724) | 1 (746) | 0 0 0 0 1 |
+
+- **They do not say "smaller is better".** Two of the three are wrong again at 312.5 and 625, as at 20,000; all three are right only at 2,500 and 5,000.
+- **Outside these three cases V = 2,500, 5,000 and 20,000 place every customer alike** (net 0), and 312.5, 625 and 1,250 lose 1, 6 and 6 customers. Since the three cases were picked because psi/4 did better in them, its lead of 4 customers must not be read as an effect.
+- **V = 2,500 is the one new fact in its favour:** it was run later and is right in all three. But with the same money spent at random each of these trees comes out right in 2, 2 and 4 of 5 repetitions, so three hits happen by chance in about 13% of such tries. Not shown.
+- In four of the five wrong days at the new values the readings prefer the wrong tree, by 0.4 to 2.7 H; in one (M0_0_s83 at 1,250) the search missed the true tree by 0.2 H. That is P0's picture again: close calls, no common cause.
+- In 9 of the 48 M cases the seven values do not all end with the same number of misplaced customers, and in 5 of these 9 the result goes up and down along the scale. **So accuracy between 181 and 609 CNY a day moves by single cases that turn on close calls, and not by the value.**
+
+**What P0 answers in the end.** Procurement is efficient where it finds a wrong leader out, and that costs 115 to 203 CNY a day. What a higher psi adds comes later, when the leader has mostly settled: it confirms (certificates, see P1) and no longer corrects more. The evidence the method expects is not what it gets: about 2 to 8% over the whole day.
+
 ## Figures
 
 1. `figures/p0_fig1_accuracy`: accuracy against the money spent.
 2. `figures/p0_fig2_structure`: paths, cabinets and lines against the money spent.
 3. `figures/p0_fig3_hours`: orders, offers and open questions by the hour.
 4. `figures/p0_fig4_difficulty`: gain of probing against the difficulty of the start (M).
+5. `figures/p0_fig5_leader_evidence`: money before and after the last new leader, and predicted against realised evidence, at seven values (M).

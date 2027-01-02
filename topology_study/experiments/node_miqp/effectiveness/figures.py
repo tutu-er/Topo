@@ -1,4 +1,5 @@
 """The four figures of P0, from figdata/p0_*.csv alone.   python -B figures.py OUTDIR        needs evidence/style.py on the path
+The fifth figure of P0 (its completion over seven values), from figdata/p0_more_*.csv alone.   python -B figures.py p0m OUTDIR
 The figure of P1, from results/figdata/P1_all_*.csv alone.   python -B figures.py p1 OUTDIR
 The figure of P2, from results/figdata/P2_NAME_*.csv alone.   python -B figures.py p2 OUTDIR NAME        NAME: seed81 or all"""
 import csv
@@ -181,6 +182,39 @@ def p1(plt, out):
     plt.close(fig)
 
 
+def p0m(plt, out):
+    """P0 completed: money before and after the day's last new leader, and the evidence that came of what was expected, at seven values (M)."""
+    T, R = table(out, "p0_more_leader"), table(out, "p0_more_evidence")
+    x, lab = np.arange(len(T)), [f"{float(r['V, CNY']):,g}" for r in T]
+    fig, (a, b) = plt.subplots(1, 2, figsize=(S.WIDTH, 2.7))
+    fig.subplots_adjust(left=.07, right=.985, top=.91, bottom=.155, wspace=.2)
+    lo, hi = ([float(r[k]) for r in T] for k in ("before it, CNY a day", "after it, CNY a day"))
+    a.bar(x, lo, .62, color=S.ORDERS, edgecolor="white", lw=.8, label="before the last new leader")
+    a.bar(x, hi, .62, bottom=lo, color=S.ORDERS, alpha=.38, edgecolor="white", lw=.8, label="after it")
+    for i, (u, v) in enumerate(zip(lo, hi)):
+        a.annotate(T[i]["money after it, % [95%]"].split(" ")[0]+"%", (i, u+v), ha="center", va="bottom", fontsize=7, xytext=(0, 1.5), textcoords="offset points")
+    a.set_ylabel("settled payment, CNY a day")
+    a.set_ylim(0, 690)
+    S.title(a, "a", "Money; above: share after the last new leader")
+    a.legend(loc="upper left", frameon=False, fontsize=7)
+    for part, c, m, dx, name in (("after, exact", S.ORDERS, "o", .09, "after the last new leader, exact trees"), ("before", "#5f6368", "D", -.09, "before the last new leader")):
+        q = [r for r in R if r["part"] == part]
+        y = [100*r["ratio"] for r in q]
+        b.errorbar(x+dx, y, [[100*(r["ratio"]-r["lo"]) for r in q], [100*(r["hi"]-r["ratio"]) for r in q]], fmt=m, ms=5.5, color=c, mec="white", mew=.7, elinewidth=.9, capsize=2, label=name)
+    b.axhline(100, color="#555555", lw=.8, ls=(0, (3, 2)))
+    b.axhline(0, color="#555555", lw=.8)
+    b.set_ylim(-45, 145)
+    b.set_ylabel("evidence seen, % of expected")
+    S.title(b, "b", "Predicted and realised evidence")
+    b.legend(loc="upper left", frameon=False, fontsize=7, ncol=1)
+    for ax in (a, b):
+        ax.grid(axis="y")
+        ax.set_xticks(x, lab)
+        ax.set_xlabel("value of the evidence V, CNY (default 20,000)")
+    S.save(fig, Path(out)/"figures", "p0_fig5_leader_evidence")
+    plt.close(fig)
+
+
 def p2(plt, out, name):
     """P2: PROP and the two rules at the same money, at three levels of spending; PROP's lead with and without the days whose search missed the true tree."""
     def rows(part, key=""):
@@ -230,6 +264,9 @@ if __name__ == "__main__":
     plt = S.begin()
     if sys.argv[1] == "p2":
         p2(plt, sys.argv[2], sys.argv[3])
+        sys.exit()
+    if sys.argv[1] == "p0m":
+        p0m(plt, sys.argv[2])
         sys.exit()
     if sys.argv[1] == "p1":
         p1(plt, sys.argv[2])

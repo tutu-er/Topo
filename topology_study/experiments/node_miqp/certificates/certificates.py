@@ -24,9 +24,10 @@ def groups(tree, n):
 
 
 def junction_lines(tree, n):
-    """The eligible lines of a tree, by their customers."""
-    T = [frozenset(map(int, L)) for L in {tuple(sorted(L)) for L in tree}]
-    return {tuple(sorted(i for i in L if i < n)) for L in T if sum(C < L for C in T) >= 2}
+    """The eligible lines of a tree, by their customers. With an unmetered load, a line with the load and the same line without it are one line, a customer with the load beside it is none, and neither is the line of all
+    customers: the same rule as the production package's (ptid/prop/evaluation/certificates.py; corrected 2027-01-02, no stored tree holds the load, so no count changed)."""
+    G = {g for g in (frozenset(int(i) for i in L if i < n) for L in tree) if 1 < len(g) < n}
+    return {tuple(sorted(g)) for g in G if sum(h < g for h in G) >= 2}
 
 
 def answers(roots, found, certified):

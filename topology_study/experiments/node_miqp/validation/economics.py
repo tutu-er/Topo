@@ -56,9 +56,32 @@ def problems(day, cap=None):
         bad.append(f"energy: accepted {total('kwh_accepted')}, short {total('kwh_short')}, ordered {day['kwh']}, delivered {day['kwh_delivered']}")
     if day["hours"] != sum(bool(h.get("order")) for h in H) or day["homes"] != sum(len(h.get("order") or {}) for h in H):
         bad.append("the counts of hours or orders differ")
+    bad += limits(H)
     if cap is not None:
         bad += [f"hour {h['hour']}: {hour_kw(h):.4f} kW, above the cap of {cap} kW" for h in H if hour_kw(h) > cap+CAP_KW]
     return bad
+
+
+def limits(H):
+    """Device and contract limits that the day's log says an order passed. A contracted import counts only when the order caused the excess or made it larger; customers above their contract without any order (`pre`) are the case's own.
+    The older runs log `violations` (battery power, battery charge, import, in quarter-hours) and `import_limit`, the package `outside` and `over_import`. A count that is missing is said by `limit_log`, never read as zero."""
+    bad = []
+    for h in H:
+        d, at = h.get("delivery") or {}, f"hour {h['hour']}"
+        i = d.get("import_limit") or {}
+        if any(d.get("violations") or ()):
+            bad.append(f"{at}: device or import limits passed {d['violations']}")
+        if any(i.get("caused") or ()) or any(i.get("worsened") or ()):
+            bad.append(f"{at}: an order made a contracted import go over its limit: {i}")
+        if d.get("outside") or d.get("over_import"):
+            bad.append(f"{at}: a device outside its limits {d.get('outside')}, imports above the contract {d.get('over_import')}")
+    return bad
+
+
+def limit_log(H, microgrids):
+    """Whether every hour with an order logs the counters that `limits` reads (older homes' runs log none: said in the table)."""
+    D = [h["delivery"] for h in H if h.get("order")]
+    return all(("violations" in d and ("import_limit" in d or not microgrids)) or ("outside" in d and ("over_import" in d or not microgrids)) for d in D)
 
 
 def participants(day):
@@ -75,15 +98,15 @@ def spend(X, ref):
     return dict(median=median(r.values()) if r else None, cases=len(r), least=min(r.values(), default=None), zero=zero)
 
 
-def main(runs):
-    """Every stored probing day of the archive."""
+def main(runs, *groups):
+    """Every stored probing day of the archive, or of these groups."""
     import collections
 
     from . import settings
     T, bad, caps, wait = collections.OrderedDict(), [], {}, []
-    for g, job, method, rep, psi, case, r, e in settings.days(runs):
+    for g, job, method, rep, psi, case, r, e in settings.days(runs, groups):
         S = r["splits"]["1"]
-        day, adopted = S["days"][0], settings.GROUPS[g]["settings"] == "adopted"
+        day, adopted = S["days"][0], settings.group_of(g)["settings"] == "adopted"
         k = ("adopted" if adopted else "earlier", case, S["hours"])
         cap = logged_cap(day["hourly"])
         if adopted:
@@ -93,20 +116,22 @@ def main(runs):
         elif cap is not None:
             if caps.setdefault(k, cap) != cap:
                 bad.append(f"{g} {job} {case}: cap {cap} kW, another rule had {caps[k]}")
-        wait.append((g, job, method, case, day, k, cap))
-    for g, job, method, case, day, k, cap in wait:
+        wait.append((g, job, method, case, day, k, cap, f", V = {settings.value_in(g, method, psi):.10g}" if g in settings.EFFECT and method != "NOORD" else ""))
+    for g, job, method, case, day, k, cap, V in wait:
         cap = cap if cap is not None else caps.get(k)
         bad += [f"{g} {job} {case}: {x}" for x in problems(day, cap)]
-        t = T.setdefault((g, method), collections.Counter())
+        t = T.setdefault((g, method+V), collections.Counter())
         kw = [hour_kw(h) for h in day["hourly"] if h.get("order")]
         t.update(days=1, settled=day["settled"], committed=day["cost"], ordered=day["kwh"], delivered=day["kwh_delivered"], orders=day["homes"], people=participants(day), hours=len(kw), zero=int(day["settled"] <= CNY),
                  known=len(kw) if cap else 0, full=sum(at_cap(x, cap) for x in kw) if cap else 0, util=sum(x/cap for x in kw) if cap else 0., stop=sum((h.get("baseline") or {}).get("stop") == "cap" for h in day["hourly"]))
         t["most"] = max(t["most"], *(len(h.get("order") or {}) for h in day["hourly"]))
-    print("| group, rule | days | CNY committed | settled | kWh ordered | delivered | orders | participants a day | most in an hour | hours with orders | at the cap | mean share of the cap | hours that the cap stopped (logged) | days without spending |\n|---|"+"---:|"*13)
+        t["limits"] += limit_log(day["hourly"], case.split("_")[3][0] == "M" or "import_limit" in str(day["hourly"][0]))
+        t["pre"] += sum(any(((h.get("delivery") or {}).get("import_limit") or {}).get("pre") or ()) for h in day["hourly"])
+    print("| group, rule | days | CNY committed | settled | kWh ordered | delivered | orders | participants a day | most in an hour | hours with orders | at the cap | mean share of the cap | hours that the cap stopped (logged) | days without spending | days whose log holds the device and import counters, none passed by an order | hours in which a customer is above its contracted import without any order |\n|---|"+"---:|"*15)
     for (g, m), t in T.items():
         if m != "NOORD":
             print(f"| {g}, {m} | {t['days']} | {t['committed']:.0f} | {t['settled']:.0f} | {t['ordered']:.0f} | {t['delivered']:.0f} | {t['orders']} | {t['people']/t['days']:.1f} | {t['most']} | {t['hours']} | "
-                  +(f"{t['full']} | {100*t['util']/t['known']:.1f}%" if t["known"] == t["hours"] and t["hours"] else "no log | no log")+f" | {t['stop'] if m in ('RAND-H', 'RAND-F') else ''} | {t['zero']} |")
+                  +(f"{t['full']} | {100*t['util']/t['known']:.1f}%" if t["known"] == t["hours"] and t["hours"] else "no log | no log")+f" | {t['stop'] if m in ('RAND-H', 'RAND-F') else ''} | {t['zero']} | {t['limits']} | {t['pre']} |")
     print("ECONOMICS PASSED" if not bad else f"{len(bad)} PROBLEMS", len(wait), "days")
     print("\n".join(bad[:20]))
     return bool(bad)

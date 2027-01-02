@@ -14,6 +14,8 @@ import json
 import re
 from pathlib import Path
 
+from .values import DEFAULT, VALUES, Unregistered, experiment, value as value_of
+
 A6, E9, FB, D1, EB, S7, S6, X8 = ("a6f837cc0ec5335808efc87e2ed652c96e728444", "90e65e090c3f11abc7c3a21330c907a7d347cff9", "fbe496d0fef33a2b5684904307fad48b3c538ddb", "d10a7409cd5679c260c2fcd639d175fdad5a73ac",
                                   "eb22a6aceee341a31f6636486c6f219cc11bdff9", "725ba0a013b2b6eb6c5b1a19be2b7813c240bc3c", "b679d1ca18eccc477aad1a126440c907fd219297", "8bdf20d6b17f74363803cfdeee7663bc5765d661")
 REUSE = {
@@ -75,14 +77,47 @@ GROUPS = {"P13S81": _g("P13", "earlier", _p13, [A6], ("PROP", "RAND-H", "RAND-F"
           "LONG5": _g("LONG", "earlier", [EB], [EB], ("NOORD", "PROP"), hours=(168, 192, 216, 240)), "LONG10": _g("LONG", "earlier", [EB], [EB], ("NOORD", "PROP"), hours=(264, 288, 312), eta=240),
           "LONGS2": _g("LONGS", "earlier", [EB], [EB], ("NOORD", "PROP"), hours=(168,)), "LONGS3": _g("LONGS", "earlier", [EB], [EB], ("NOORD", "PROP"), hours=(192,))}
 STUDY = {g: x["study"] for g, x in GROUPS.items()}
+# The study of probing effectiveness and spending (EXPERIMENTS.md, 2027-01-01): the adopted settings in everything but V, which stands in each job's name and is checked exactly. Apart from `GROUPS`, so that the evidence package and the paper, which
+# read GROUPS, never take a day with another V for the method's own. Its 4 + 1 starts are made by code d10a7409 itself and therefore record its cap and kappa (`start_settings`); their eta is that of 96 hours.
+_v = lambda *tags: {t: VALUES[t] for t in tags}
+_RULES = ("RAND-H", "EXC")
+EFFECT = {k+p: x for p in ("81", "8286") for k, x in {
+    "EFV": _g("EFV", "adopted", [D1], [A6], ("PROP",), value=_v("psi312", "psi625", "psi1250", "psi2500")), "EFVb": _g("EFV", "adopted", [D1], [A6], ("PROP",), value=_v("psi19", "psi78")),
+    "EFMa": _g("EFM", "adopted", [D1], [A6], _RULES, value=_v("psi5000")), "EFMb": _g("EFM", "adopted", [D1], [A6], _RULES, value=_v("psi1250")),
+    "EFDa": _g("EFD", "adopted", [D1], [D1], ("NOORD", "PROP", *_RULES), value=_v("psi20000"), eta=96, hours=(120,), start_settings="adopted"),
+    "EFDb": _g("EFD", "adopted", [D1], [D1], ("PROP", *_RULES), value=_v("psi5000"), eta=96, hours=(120,), start_settings="adopted")}.items()}
+
+
+def group_of(name):
+    """A group's settings, from either list."""
+    if name not in GROUPS and name not in EFFECT:
+        raise Refused(f"unknown group {name}")
+    return GROUPS[name] if name in GROUPS else EFFECT[name]
+
+
+def value_in(group_name, method, psi):
+    """The V that a day of this group must record. In a group with more than one value, or of the study of V, a day with orders must name its value; the name must be registered and one of the group's. Without orders V cannot act:
+    such a day keeps the default in its record."""
+    v = group_of(group_name)["value"]
+    if not isinstance(v, dict):
+        if psi is not None:
+            raise Refused(f"{group_name} {method}: the name holds {psi}, but this group has one value, {v:g}")
+        return v
+    if method == "NOORD":
+        if psi is not None:
+            raise Refused(f"{group_name} NOORD: a day without orders has no value ({psi})")
+        return DEFAULT
+    if psi not in v:
+        raise Refused(f"{group_name} {method}: value {psi!r}, must be one of {list(v)}")
+    return v[psi]
 
 
 def expected(group, method, case, psi=None):
     """What a probing day of this group must record, apart from its commits (several can be right, see `GROUPS`)."""
-    g = GROUPS[group]
+    g = group_of(group)
     if method not in g["methods"]:
         raise Refused(f"{group} has no {method}")
-    value = g["value"][psi] if isinstance(g["value"], dict) else g["value"]
+    value = value_in(group, method, psi)
     budget = dict(LIMITS[g["settings"]], value=value)
     if method == "NOORD":
         budget["cap_day"] = 0.
@@ -136,7 +171,7 @@ def check_day(row, group, method, case, rep=1, psi=None):
         if c not in commits:
             bad.append(f"{k}.code.commit = {c!r}, must be one of {commits}")
             continue
-        s = g["settings"] if not start else "earlier"                       # no start was made with the adopted settings: it has no orders (REUSE["start"])
+        s = g["settings"] if not start else g.get("start_settings", "earlier")          # a start has no orders, so its probing switches do not act (REUSE["start"]); all but the 4 + 1 study's were made by older codes
         bad += differences(switches(c, s, start), got, k)
     bad += differences(dict(START_CLIMB=0., SWITCH_CLIMB=0., added=[]), S.get("overrides"), "overrides")
     p = S.get("penalty") or {}
@@ -229,10 +264,14 @@ NAMES = dict(noord="NOORD", proposed="PROP", new="PROP", old="PROP", psi="PROP")
 
 
 def of_job(job):
-    """(method, repetition, psi or None) from a job's name."""
-    m = re.match(r"(RAND-H|RAND-F|EXC)(\d+)_", job)
+    """(method, repetition, tag of V or None) from a job's name. A tag must be registered (values.py). The study of V names PROP, NOORD and the value: PROP_psi312_M1_0_s81, RAND-H3_psi1250_M1_0_s81, NOORD_M1_0_s81."""
+    m = re.match(r"(RAND-H|RAND-F|EXC)(\d+)_(?:(psi\w*?)_)?|(PROP|NOORD)_(?:(psi\w*?)_)?", job)
     if m:
-        return m[1], int(m[2]), None
+        tag = m[3] or m[5]
+        try:
+            return m[1] or m[4], int(m[2] or 1), tag and (value_of(tag), tag)[1]
+        except Unregistered as x:
+            raise Refused(f"{job}: {x}") from None
     m = re.match(r"(noord|proposed|new|old|psi)(\d*)_", job)
     if not m:
         raise Refused(f"unknown job {job}")
@@ -268,22 +307,23 @@ def days(runs, groups=None):
             yield (g, p.parent.name, *of_job(p.parent.name), c, r, e)
 
 
-def main(runs, out=None):
-    """Every stored run of the archive against its group; prints one line a group."""
+def main(runs, *groups):
+    """Every stored run of the archive against its group; prints one line a group. groups: only these days (the study of V: `EFFECT`)."""
     from collections import Counter, defaultdict
     N, bad, short, seen = defaultdict(Counter), [], Counter(), set()
-    for g, job, method, rep, psi, case, r, e in days(runs):
-        k = (g, method, rep, psi, case, r["splits"]["1"]["hours"])
+    for g, job, method, rep, psi, case, r, e in days(runs, groups):
         try:
+            V = value_in(g, method, psi)
+            k = (group_of(g)["settings"], g if g not in EFFECT else "study of V", *experiment(r["splits"]["1"]["hours"]//24-1, method, rep, V, case))
             if k in seen:
-                raise Refused(f"{k}: twice")
+                raise Refused(f"{g} {job}, {k}: twice")
             seen.add(k)
             w = check_day(r, g, method, case, rep, psi)
             check_end(e, r, f"{g} {job} {case}")
-            N[g][w["settings"], w["commit"][:8], f"cap {w['cap']}"] += 1
+            N[g][(w["settings"], w["commit"][:8], f"cap {w['cap']}", f"V = {V:.10g}" if g in EFFECT and method != "NOORD" else "")] += 1
         except Refused as x:
             bad.append(str(x))
-    for g in [*PASSIVE, *TRANSFER]:
+    for g in [*PASSIVE, *TRANSFER] if not groups else ():
         D = Path(runs)/"PIPE"/g
         for p in sorted((D/"jobs").glob("*/row.json")) if (D/"PASSED").exists() else ():
             r, = read(json.dumps(json.loads(p.read_text(encoding="utf-8"), object_pairs_hook=once)))
